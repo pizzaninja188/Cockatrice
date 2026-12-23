@@ -12,17 +12,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, LegalPermanentAction};
 
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![vec!["island".into(); 30], vec!["forest".into(); 30]]),
-        true,
+        Some([vec!["island".into(); 30], vec!["forest".into(); 30]]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn plot_actions(e: &mut GameEngine, player: i32) -> Vec<LegalPermanentAction> {

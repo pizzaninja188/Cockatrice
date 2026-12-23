@@ -10,7 +10,6 @@ struct Card {
     body: Option<(i32, i32)>,
     activation: &'static str,
     amount: u32,
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -22,7 +21,6 @@ const CARDS: &[Card] = &[
         body: None,
         activation: "{2}",
         amount: 1,
-        fingerprint: "2d5ad87bfd6ae4e8150dd3c8b52edcf2376fe0cdcbcaa2c320aa4246682fd0d1",
     },
     Card {
         id: "stone_haven_medic",
@@ -32,7 +30,6 @@ const CARDS: &[Card] = &[
         body: Some((1, 3)),
         activation: "{W}",
         amount: 1,
-        fingerprint: "393fda746fb256a583eed2d9f559e311e35d597fa7a404d4b8357f6f91e3f98e",
     },
     Card {
         id: "tanglebloom",
@@ -42,7 +39,6 @@ const CARDS: &[Card] = &[
         body: None,
         activation: "{1}",
         amount: 1,
-        fingerprint: "0fb0d817204d585b28b5cec2eb9f84fc538b84cb05adbff2af7f4bef8022e1c3",
     },
     Card {
         id: "tower_of_eons",
@@ -52,7 +48,6 @@ const CARDS: &[Card] = &[
         body: None,
         activation: "{8}",
         amount: 10,
-        fingerprint: "4aee9613b8d1be843a1f09e64e8940356dc2ee6ccada4bb12ef5bc2e70499159",
     },
 ];
 
@@ -100,26 +95,6 @@ fn q32_activated_lifegain_batch_maps_definitions() {
         assert!(
             matches!(ability.effect.as_slice(), [SpellEffectKind::GainLife { amount, .. }] if amount == &Amount::Fixed(card.amount)),
             "{}: printed life",
-            card.id
-        );
-    }
-}
-
-#[test]
-fn q32_activated_lifegain_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}", card.id);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
             card.id
         );
     }

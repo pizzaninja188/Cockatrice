@@ -64,20 +64,13 @@ fn issue_154_authors_the_seven_changeling_cards() {
 
 #[test]
 fn issue_154_changeling_satisfies_a_live_goblin_lord() {
-    let decks = Some(vec![
-        deck_with("mountain", &["goblin_chieftain", "chitinous_graspling"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         154_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["goblin_chieftain", "chitinous_graspling"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "chitinous_graspling");
     ensure_card_in_hand(&mut engine, 0, "goblin_chieftain");
     let changeling = put_creature_on_battlefield(&mut engine, 0, "chitinous_graspling");
@@ -101,23 +94,16 @@ fn issue_154_changeling_satisfies_a_live_goblin_lord() {
 
 #[test]
 fn issue_154_changeling_can_be_beheld_as_a_dragon_from_hand() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["caustic_exhale", "chitinous_graspling", "grizzly_bears"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         154_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "swamp",
+                &["caustic_exhale", "chitinous_graspling", "grizzly_bears"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "caustic_exhale");
     ensure_card_in_hand(&mut engine, 0, "chitinous_graspling");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);

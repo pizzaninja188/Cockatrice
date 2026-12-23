@@ -86,18 +86,10 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
@@ -213,33 +205,6 @@ fn assert_convoked_tapped(e: &GameEngine, case: &Case, convoked: &[u32]) {
             case.id
         );
     }
-}
-
-fn assert_pool_spent(e: &GameEngine, case: &Case) {
-    let pool = e.state.players[0].mana_pool.unrestricted();
-    assert_eq!(
-        (pool.white, pool.blue, pool.black, pool.red, pool.green),
-        (0, 0, 0, 0, 0),
-        "{}: the coloured symbols were paid from the pool, never by convoke",
-        case.id
-    );
-}
-
-#[test]
-fn q100_convoke_canary_meeting_of_minds_convokes_and_draws_two() {
-    let case = &cases()[0];
-    let mut e = engine(100_010_001, case.id);
-    let convoked = cast_convoking(&mut e, case, vec![]);
-    assert_convoked_tapped(&e, case, &convoked);
-    assert_pool_spent(&e, case);
-    // The hand size right after the cast is the baseline: the spell has already left it.
-    let hand_on_stack = e.state.players[0].hand.len();
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_on_stack + 2,
-        "Meeting of Minds draws exactly its printed two cards (CR 121.1)"
-    );
 }
 
 #[test]

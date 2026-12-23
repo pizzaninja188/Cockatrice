@@ -9,7 +9,7 @@
 //    sorcery." -> N/A: the corpus prints no split cards in this queue and the engine counts one
 //    graveyard card once; the family scenario does not create a split-card object.
 //   "Cryptic Serpent's ability doesn't change its mana cost or mana value. It just reduces the cost
-//    to cast the spell." -> EXERCISED: the registry test asserts mana value 7 and the scenario pays
+//    to cast the spell." -> EXERCISED: `card-author identity` checks the cost (mana value 7) and the scenario pays
 //    the reduced total.
 //   "Cryptic Serpent's ability can't reduce its cost to less than {U}{U}." -> EXERCISED: a full
 //    graveyard of six instant/sorcery cards reduces the generic five to zero and never the colored

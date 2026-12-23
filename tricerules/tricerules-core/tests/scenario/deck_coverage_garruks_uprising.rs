@@ -11,17 +11,7 @@ fn game() -> GameEngine {
             .is_some(),
         "exact scoped card must be registered"
     );
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2026093009,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(2026093009, Some([forest_only_deck(), forest_only_deck()]))
 }
 
 fn seed_creature(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
@@ -83,24 +73,6 @@ fn advance_to_main(engine: &mut GameEngine, player: i32) {
         engine.apply_scenario_command(actor, &command).unwrap();
     }
     panic!("did not reach requested main phase");
-}
-
-#[test]
-fn exact_characteristics_and_three_printed_clauses() {
-    let card = tricerules_cards::registry::global()
-        .get("garruks_uprising")
-        .expect("Garruk's Uprising registered");
-    assert_eq!(card.name, "Garruk's Uprising");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{2}{G}");
-    assert_eq!(face.types, ["Enchantment"]);
-    assert_eq!(face.triggered_abilities.len(), 2);
-    assert_eq!(face.static_abilities.len(), 1);
-    assert!(face.triggered_abilities[0].intervening_if.is_some());
-    assert!(face.triggered_abilities[1].intervening_if.is_none());
-    assert!(!face.triggered_abilities[0].may);
-    assert!(!face.triggered_abilities[1].may);
 }
 
 #[test]

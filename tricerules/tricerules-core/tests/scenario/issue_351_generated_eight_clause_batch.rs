@@ -8,6 +8,7 @@
 //! CR 602.1/611.2a/702.17 the mana-activated reach grant and its expiry; CR 602.1/509.1b/208
 //! the power-bounded unblockable activation; CR 603.6a/611.3 the source-excluding mass -2/-2 and
 //! its cleanup; and CR 604.1/611.3 the live control-an-artifact self modifier.
+use super::helpers::advance_main1_to_declare_attackers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,34 +17,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::BlockPair;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 #[test]

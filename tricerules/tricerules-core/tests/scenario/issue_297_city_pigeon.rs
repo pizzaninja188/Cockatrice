@@ -1,17 +1,10 @@
+use super::helpers::resolve_entire_stack_three_player;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 
 fn three_player_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
+    let mut engine = engine_at_start(seed, None);
     engine
         .state
         .players
@@ -25,50 +18,25 @@ fn three_player_main1(seed: u64) -> GameEngine {
     engine
 }
 
-fn resolve_entire_stack_three_player(engine: &mut GameEngine) {
-    loop {
-        answer_trigger_order_in_engine_order(engine);
-        if engine.state.stack.is_empty() {
-            break;
-        }
-        for _ in 0..engine.state.players.len() {
-            if engine.state.stack.is_empty() {
-                break;
-            }
-            let player = engine.state.priority_player_id();
-            engine
-                .apply_scenario_command(player, &pass())
-                .expect("three-player priority pass");
-        }
-    }
-}
-
 #[test]
 fn issue_297_city_pigeon_leaves_to_hand_graveyard_and_exile_once() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "city_pigeon",
-                "city_pigeon",
-                "city_pigeon",
-                "unsummon",
-                "lightning_bolt",
-                "wander_off",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         297_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "city_pigeon",
+                    "city_pigeon",
+                    "city_pigeon",
+                    "unsummon",
+                    "lightning_bolt",
+                    "wander_off",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     for card_id in ["unsummon", "lightning_bolt", "wander_off"] {
         relocate_to_hand(&mut engine, 0, card_id);
@@ -120,20 +88,10 @@ fn issue_297_city_pigeon_leaves_to_hand_graveyard_and_exile_once() {
 
 #[test]
 fn issue_297_city_pigeon_uses_last_known_controller_but_owner_zone() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         297_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["unsummon"]), deck_with("forest", &[])]),
+    );
 
     let city = inject_creature_under_foreign_control(&mut engine, 1, 0, "city_pigeon");
     assert_eq!(engine.state.objects[&city].owner, 1);
@@ -199,20 +157,13 @@ fn issue_297_city_pigeon_multiplayer_food_stays_with_event_controller() {
 
 #[test]
 fn issue_297_city_pigeon_blink_has_one_leave_food_and_no_return_duplicate() {
-    let decks = Some(vec![
-        deck_with("plains", &["city_pigeon", "wander_off"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         297_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["city_pigeon", "wander_off"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     relocate_to_hand(&mut engine, 0, "city_pigeon");
     assert!(

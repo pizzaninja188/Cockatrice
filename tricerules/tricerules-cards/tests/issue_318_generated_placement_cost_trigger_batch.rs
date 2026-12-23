@@ -11,8 +11,8 @@ use tricerules_cards::primitives::{
     SpellCostModifier, TargetGroupDef, TargetMatchFilter,
 };
 use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, Color, Layout, ManaCost,
-    ProgramOwnerId, SpellEffectKind, TriggerCondition,
+    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, Color, ManaCost, ProgramOwnerId,
+    SpellEffectKind, TriggerCondition,
 };
 
 fn single_group(targeting: &tricerules_cards::primitives::TargetingDef) -> &TargetGroupDef {
@@ -20,70 +20,6 @@ fn single_group(targeting: &tricerules_cards::primitives::TargetingDef) -> &Targ
         panic!("expected exactly one authored target group");
     };
     group
-}
-
-#[test]
-fn issue_318_registers_the_five_reviewed_identities() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, face_count, layout) in [
-        ("misleading_motes", "Misleading Motes", 1, Layout::Normal),
-        ("run_behind", "Run Behind", 1, Layout::Normal),
-        ("edgewall_pack", "Edgewall Pack", 1, Layout::Normal),
-        ("stratosoarer", "Stratosoarer", 1, Layout::Normal),
-        ("thieving_otter", "Thieving Otter", 1, Layout::Normal),
-    ] {
-        let definition = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("missing reviewed card {id}"));
-        assert_eq!(definition.name, name);
-        assert_eq!(registry.id_for_name(name), Some(id));
-        assert_eq!(definition.layout, layout);
-        assert_eq!(definition.face_count(), face_count);
-    }
-}
-
-#[test]
-fn issue_318_misleading_motes_offers_the_owners_placement_choice() {
-    let definition = tricerules_cards::registry::global()
-        .get("misleading_motes")
-        .expect("Misleading Motes");
-    let face = definition.primary_face();
-    assert_eq!(face.face_id.as_str(), "misleading_motes");
-    assert_eq!(face.mana_cost.to_string(), "{3}{U}");
-    assert_eq!(face.types, ["Instant"]);
-    assert_eq!(face.colors(), vec![Color::Blue]);
-    assert!(face.cost_modifiers.is_empty());
-    assert!(face.triggered_abilities.is_empty());
-    assert!(face.spell_effect.is_empty());
-    let program = tricerules_cards::registry::global()
-        .compiled_program_for_owner(&ProgramOwnerId::face(
-            "misleading_motes",
-            face.face_id.clone(),
-        ))
-        .expect("Misleading Motes has a typed owner-choice Program");
-    assert_eq!(program.target_bindings.len(), 1);
-    assert!(matches!(
-        program.body.steps.as_slice(),
-        [step] if matches!(&step.kind,
-            CompiledInstructionKind::Perform(effect)
-                if matches!(effect.as_ref(), SpellEffectKind::PutInOwnersLibrary {
-                    subject: EffectSubject::Chosen(filter),
-                    placement: LibraryPlacement::OwnerChoiceTopOrBottom,
-                } if **filter == ObjectFilter::default_creature()))
-    ));
-    let targeting = face
-        .targeting
-        .as_ref()
-        .expect("Misleading Motes targets a creature");
-    let group = single_group(targeting);
-    assert_eq!((group.min, group.max), (1, 1));
-    let schema =
-        tricerules_cards::primitives::TargetSchema::compile_program(program, Some(targeting))
-            .expect("Misleading Motes target schema");
-    assert_eq!(schema.groups[0].prompt, "Choose target creature");
-    assert!(group.effect_indices.is_empty());
-    assert!(group.relation.is_none());
-    assert!(group.distinct_from.is_empty());
 }
 
 #[test]
@@ -253,95 +189,4 @@ fn issue_318_stratosoarer_grants_flying_and_keeps_basic_landcycling() {
     assert!(cycling.targeting.is_none());
     assert_eq!(cycling.timing, tricerules_cards::ActivationTiming::Normal);
     assert!(cycling.activation_limit.is_none());
-}
-
-#[test]
-fn issue_318_thieving_otter_draws_on_any_damage_to_an_opponent() {
-    let definition = tricerules_cards::registry::global()
-        .get("thieving_otter")
-        .expect("Thieving Otter");
-    let face = definition.primary_face();
-    assert_eq!(face.face_id.as_str(), "thieving_otter");
-    assert_eq!(face.mana_cost.to_string(), "{2}{U}");
-    assert_eq!(face.types, ["Creature", "Otter"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.colors(), vec![Color::Blue]);
-    assert!(face.keywords.is_empty());
-    assert!(face.spell_effect.is_empty());
-    assert!(face.static_abilities.is_empty());
-
-    let [ability] = face.triggered_abilities.as_slice() else {
-        panic!("Thieving Otter must have exactly one damage trigger");
-    };
-    assert_eq!(ability.ability_id.as_str(), "triggered_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        ability.trigger,
-        TriggerCondition::WheneverSelfDealsDamageToOpponent
-    );
-    assert!(!ability.may);
-    assert!(ability.intervening_if.is_none());
-    assert!(ability.targeting.is_none());
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: Amount::Fixed(1),
-        }]
-    );
-}
-
-#[test]
-fn issue_318_fingerprint_rows_match_the_presentation_registry() {
-    let registry = tricerules_cards::registry::global();
-    let cases: &[(&str, &str, &str, &str)] = &[
-        (
-            "misleading_motes",
-            "misleading_motes",
-            "Misleading Motes",
-            "Misleading Motes",
-        ),
-        ("run_behind", "run_behind", "Run Behind", "Run Behind"),
-        (
-            "edgewall_pack",
-            "edgewall_pack",
-            "Edgewall Pack",
-            "Edgewall Pack",
-        ),
-        (
-            "stratosoarer",
-            "stratosoarer",
-            "Stratosoarer",
-            "Stratosoarer",
-        ),
-        (
-            "thieving_otter",
-            "thieving_otter",
-            "Thieving Otter",
-            "Thieving Otter",
-        ),
-    ];
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, face_id, card_name, face_name) in cases {
-        let presentation = registry
-            .presentation_face(id, face_id)
-            .unwrap_or_else(|| panic!("missing presentation metadata for {id}/{face_id}"));
-        assert_eq!(presentation.card_name, *card_name);
-        assert_eq!(presentation.face_name, *face_name);
-        assert_eq!(presentation.oracle_text_sha256.len(), 64);
-
-        let row = fingerprints
-            .lines()
-            .find(|line| {
-                line.starts_with(&format!("{id}\t")) && line.contains(&format!("\t{face_id}\t"))
-            })
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}/{face_id}"));
-        assert!(
-            row.ends_with(&presentation.oracle_text_sha256),
-            "fingerprint drift for {id}/{face_id}: {row}"
-        );
-    }
 }

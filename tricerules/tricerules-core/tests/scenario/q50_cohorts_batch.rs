@@ -4,57 +4,32 @@
 //! placement spells; CR 115.1, 400.7 and 404.1 govern filtered graveyard
 //! returns; CR 122.1, 502.3 and 614.5 govern stun counters and untap
 //! replacement. Pinned rulings are cited in the family records.
+use super::helpers::{first_player_mana, flashback_cast, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    CastMethod, CastSpell, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
+use tricerules_proto::ruled::v1::{ResolutionChoiceDecision, RuledCommand};
 
 fn engine(seed: u64, land: &str, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(land, &[card]),
-        deck_with("forest", &["grizzly_bears", "bonesplitter", "oakenform"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(land, &[card]),
+            deck_with("forest", &["grizzly_bears", "bonesplitter", "oakenform"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, card: &str, mana: &ManaGift, target: u32) -> Result<(), String> {
     ensure_in_hand(e, 0, card);
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     let slot = hand_index_for_card(e, 0, card);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map(|_| ())
         .map_err(|error| error.to_string())
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 // ── 01 put target on top of its owner's library ────────────────────────────
@@ -74,56 +49,12 @@ fn q50_put_top_canary_simplest_repel_puts_the_target_on_top() {
         target,
     )
     .expect("cast Repel");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact mana");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "exact mana");
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Library);
     assert_eq!(e.state.objects[&target].owner, 1);
     assert_eq!(e.state.players[1].library.front().copied(), Some(target));
     assert!(!e.state.players[1].battlefield.contains(&target));
-}
-
-#[test]
-fn q50_put_top_canary_hardest_banishment_decree_accepts_three_card_types() {
-    for (index, (card, mana)) in [
-        (
-            "bonesplitter",
-            ManaGift {
-                w: 2,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "crusade",
-            ManaGift {
-                w: 2,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "grizzly_bears",
-            ManaGift {
-                w: 2,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(50_011_000 + index as u64, "plains", "banishment_decree");
-        let target = inject_permanent_on_battlefield(&mut e, 1, card);
-        cast_at(&mut e, "banishment_decree", &mana, target).expect("cast the decree");
-        pass_both_players(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Library,
-            "{card}: a legal card type is placed on top"
-        );
-        assert_eq!(e.state.players[1].library.front().copied(), Some(target));
-    }
 }
 
 #[test]
@@ -308,93 +239,6 @@ fn q50_put_top_cards_accept_each_disjunctive_branch() {
             e.state.players[1].library.front() == Some(&target),
             "{id}: the permanent is on top"
         );
-    }
-}
-
-#[test]
-fn q50_put_top_cards_fizzle_when_the_target_leaves() {
-    for (index, (id, mana)) in [
-        (
-            "repel",
-            ManaGift {
-                u: 1,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "grasp_of_phantoms",
-            ManaGift {
-                u: 1,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "run_aground",
-            ManaGift {
-                u: 1,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "banishment_decree",
-            ManaGift {
-                w: 2,
-                c: 3,
-                ..Default::default()
-            },
-        ),
-        (
-            "temporal_eddy",
-            ManaGift {
-                u: 2,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-        (
-            "fallow_earth",
-            ManaGift {
-                g: 1,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(50_014_000 + index as u64, "island", id);
-        let target = if id == "fallow_earth" {
-            inject_permanent_on_battlefield(&mut e, 1, "forest")
-        } else {
-            inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears")
-        };
-        cast_at(&mut e, id, &mana, target).expect("cast the placement spell");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{id}");
-        assert!(
-            !e.state.players[1].library.contains(&target),
-            "{id}: a stale target is not placed on the library"
-        );
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
-}
-
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
     }
 }
 
@@ -671,21 +515,13 @@ fn stun_cases() -> [StunCase; 4] {
 }
 
 fn stun_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -839,28 +675,6 @@ fn q50_tap_stun_cards_scope_opponent_only_targets_and_reject_noncreatures() {
     }
 }
 
-#[test]
-fn q50_tap_stun_freeze_in_place_fizzles_without_scrying_when_the_target_leaves() {
-    let case = &stun_cases()[3];
-    let mut e = stun_engine(50_036_001, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let top = [inject_library_card(&mut e, 0, "storm_crow")];
-    e.state.players[0].library.retain(|oid| !top.contains(oid));
-    e.state.players[0].library.push_front(top[0]);
-    cast_at(&mut e, case.id, &case.mana, target).expect("cast Freeze in Place");
-    e.state.players[1].battlefield.retain(|oid| *oid != target);
-    e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-    e.state.players[1].graveyard.push(target);
-    *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert!(
-        e.state.pending_resolution.is_none(),
-        "the pinned ruling: no scry when the target is illegal"
-    );
-    assert_eq!(e.state.players[0].library.front().copied(), Some(top[0]));
-}
-
 // ── 04-06 enters-triggered targeted modifications ─────────────────────────
 
 fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
@@ -892,44 +706,14 @@ fn advance_to_next_upkeep(e: &mut GameEngine) {
 }
 
 #[test]
-fn q50_etb_shrink_canary_simplest_eyeblight_assassin_shrinks() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        50_040_001,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("swamp", &["eyeblight_assassin"]),
-            deck_with("forest", &[]),
-        ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    move_ready_to_battlefield(&mut e, 0, "eyeblight_assassin");
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-        .expect("choose the shrink target");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.effective_power(target), Some(1));
-    assert_eq!(e.effective_toughness(target), Some(1));
-}
-
-#[test]
 fn q50_etb_shrink_canary_hardest_black_dragon_flying_shrinks_three() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         50_041_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["black_dragon"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     let target = inject_creature_with_stats(&mut e, 1, "craw_wurm", 6, 4);
     move_ready_to_battlefield(&mut e, 0, "black_dragon");
     e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
@@ -952,16 +736,10 @@ fn q50_etb_shrink_cards_target_only_opposing_creatures_and_expire() {
     .into_iter()
     .enumerate()
     {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             50_042_000 + index as u64,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("island", &[id]), deck_with("forest", &[])]),
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("island", &[id]), deck_with("forest", &[])]),
+        );
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_with_stats(&mut e, 1, "craw_wurm", 6, 4);
         move_ready_to_battlefield(&mut e, 0, id);
@@ -1000,19 +778,13 @@ fn q50_etb_shrink_cards_target_only_opposing_creatures_and_expire() {
 
 #[test]
 fn q50_etb_pump_canary_simplest_haazda_officer_pumps() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         50_050_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("plains", &["haazda_officer", "grizzly_bears"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     let target = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     move_ready_to_battlefield(&mut e, 0, "haazda_officer");
     e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
@@ -1024,19 +796,13 @@ fn q50_etb_pump_canary_simplest_haazda_officer_pumps() {
 
 #[test]
 fn q50_etb_pump_canary_hardest_rage_scarred_berserker_grants_indestructible() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         50_051_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["rage-scarred_berserker"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     move_ready_to_battlefield(&mut e, 0, "rage-scarred_berserker");
     e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
@@ -1060,19 +826,13 @@ fn q50_etb_pump_cards_target_only_your_creatures_and_expire() {
     .into_iter()
     .enumerate()
     {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             50_052_000 + index as u64,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("plains", &[id, "grizzly_bears"]),
                 deck_with("forest", &[]),
             ]),
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+        );
         let own = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         move_ready_to_battlefield(&mut e, 0, id);
@@ -1093,48 +853,14 @@ fn q50_etb_pump_cards_target_only_your_creatures_and_expire() {
 }
 
 #[test]
-fn q50_etb_counter_canary_simplest_jade_bearer_adds_a_counter() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        50_060_001,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("forest", &["jade_bearer"]),
-            deck_with("forest", &[]),
-        ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    let target = inject_creature_on_battlefield(&mut e, 0, "merfolk_traders");
-    move_ready_to_battlefield(&mut e, 0, "jade_bearer");
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-        .expect("choose the Merfolk");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target]
-            .counters
-            .get(&CounterKind::PlusOnePlusOne),
-        Some(&1)
-    );
-}
-
-#[test]
 fn q50_etb_counter_canary_hardest_stromkirk_mentor_excludes_source() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         50_061_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["stromkirk_mentor"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     let other = inject_creature_on_battlefield(&mut e, 0, "vampire_sovereign");
     let source = move_ready_to_battlefield(&mut e, 0, "stromkirk_mentor");
     assert!(
@@ -1169,16 +895,10 @@ fn q50_etb_counter_cards_require_another_typed_creature_you_control() {
     .into_iter()
     .enumerate()
     {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             50_062_000 + index as u64,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("forest", &[id]), deck_with("forest", &[])]),
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("forest", &[id]), deck_with("forest", &[])]),
+        );
         let wrong = inject_creature_on_battlefield(&mut e, 0, illegal_type);
         let opposing = inject_creature_on_battlefield(&mut e, 1, legal);
         let right = inject_creature_on_battlefield(&mut e, 0, legal);
@@ -1218,108 +938,13 @@ fn q50_etb_counter_cards_require_another_typed_creature_you_control() {
     }
 }
 
-#[test]
-fn q50_etb_triggered_cards_fizzle_stale_targets() {
-    for (index, (id, target_card)) in [
-        ("eyeblight_assassin", "grizzly_bears"),
-        ("black_dragon", "grizzly_bears"),
-        ("faerie_duelist", "grizzly_bears"),
-        ("brinebarrow_intruder", "grizzly_bears"),
-        ("haazda_officer", "grizzly_bears"),
-        ("herald_of_the_fair", "grizzly_bears"),
-        ("rage-scarred_berserker", "grizzly_bears"),
-        ("stromkirk_mentor", "vampire_sovereign"),
-        ("sanguine_glorifier", "vampire_sovereign"),
-        ("jade_bearer", "merfolk_traders"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
-            50_063_000 + index as u64,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("forest", &[id]), deck_with("forest", &[])]),
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
-        let owner = if matches!(
-            id,
-            "eyeblight_assassin" | "black_dragon" | "faerie_duelist" | "brinebarrow_intruder"
-        ) {
-            1
-        } else {
-            0
-        };
-        let target = inject_creature_on_battlefield(&mut e, owner, target_card);
-        let observer = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        move_ready_to_battlefield(&mut e, 0, id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-            .unwrap_or_else(|error| panic!("{id}: choose target: {error:?}"));
-        e.state.players[owner]
-            .battlefield
-            .retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        e.state.players[owner].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{id}");
-        if matches!(
-            id,
-            "eyeblight_assassin"
-                | "black_dragon"
-                | "faerie_duelist"
-                | "brinebarrow_intruder"
-                | "haazda_officer"
-                | "herald_of_the_fair"
-                | "rage-scarred_berserker"
-        ) {
-            assert_eq!(e.effective_power(observer), Some(2), "{id}: no stale pump");
-            assert_eq!(
-                e.effective_toughness(observer),
-                Some(2),
-                "{id}: no stale pump"
-            );
-        } else {
-            assert_eq!(
-                e.state.objects[&target]
-                    .counters
-                    .get(&CounterKind::PlusOnePlusOne),
-                None,
-                "{id}: no stale counter"
-            );
-        }
-    }
-}
-
 // ── 07 optional basic-land or subtype search into hand ────────────────────
 
-fn select_search_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
 fn search_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn reach_search_branch(e: &mut GameEngine, card: &str) {
@@ -1329,7 +954,7 @@ fn reach_search_branch(e: &mut GameEngine, card: &str) {
         e.state.pending_resolution.is_some(),
         "{card}: the optional search branch is offered"
     );
-    e.apply_scenario_command(0, &select_search_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .unwrap_or_else(|error| panic!("{card}: choose to search: {error:?}"));
     assert!(
         e.state.pending_resolution.is_some(),
@@ -1456,24 +1081,16 @@ fn bolt(e: &mut GameEngine, caster: usize, victim: u32) {
 }
 
 fn treasure_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "swords_to_plowshares"]),
-        deck_with(
-            "mountain",
-            &[card, "lightning_bolt", "swords_to_plowshares"],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "swords_to_plowshares"]),
+            deck_with(
+                "mountain",
+                &[card, "lightning_bolt", "swords_to_plowshares"],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -1572,25 +1189,6 @@ fn q50_destroy_canary_simplest_naturalize_destroys_an_artifact() {
 }
 
 #[test]
-fn q50_destroy_canary_hardest_return_to_the_earth_destroys_a_flying_creature() {
-    let mut e = engine(50_091_001, "forest", "return_to_the_earth");
-    let flyer = inject_creature_on_battlefield(&mut e, 1, "storm_crow");
-    cast_at(
-        &mut e,
-        "return_to_the_earth",
-        &ManaGift {
-            g: 1,
-            c: 3,
-            ..Default::default()
-        },
-        flyer,
-    )
-    .expect("cast Return to the Earth");
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&flyer].zone, Zone::Graveyard);
-}
-
-#[test]
 fn q50_destroy_cards_accept_only_their_printed_target_types() {
     for (index, (id, mana, legal, illegal)) in [
         (
@@ -1684,54 +1282,6 @@ fn q50_destroy_cards_accept_only_their_printed_target_types() {
             "{id}: {illegal} is not a legal target"
         );
         assert_eq!(e.state.objects[&rejected].zone, Zone::Battlefield, "{id}");
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
-}
-
-#[test]
-fn q50_destroy_cards_fizzle_when_the_target_already_left() {
-    for (index, (id, mana, target_card)) in [
-        (
-            "naturalize",
-            ManaGift {
-                g: 1,
-                c: 1,
-                ..Default::default()
-            },
-            "bonesplitter",
-        ),
-        (
-            "natures_chant",
-            ManaGift {
-                g: 1,
-                c: 1,
-                ..Default::default()
-            },
-            "bonesplitter",
-        ),
-        (
-            "return_to_the_earth",
-            ManaGift {
-                g: 1,
-                c: 3,
-                ..Default::default()
-            },
-            "storm_crow",
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(50_094_000 + index as u64, "forest", id);
-        let target = inject_permanent_on_battlefield(&mut e, 1, target_card);
-        cast_at(&mut e, id, &mana, target).expect("cast the destroy spell");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        e.state.players[1].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{id}");
-        assert!(!e.state.players[0].graveyard.contains(&target), "{id}");
         assert!(e.state.stack.is_empty(), "{id}");
     }
 }

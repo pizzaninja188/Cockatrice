@@ -1,4 +1,5 @@
 //! Prepared capability fixtures for Ajani's public top-card reveal. No actual card admission.
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -61,17 +62,8 @@ fn identity(engine: &GameEngine) -> Vec<(u32, u64)> {
     engine.state.players[0]
         .library
         .iter()
-        .map(|id| (*id, generation(engine, *id)))
+        .map(|id| (*id, generation_of(engine, *id)))
         .collect()
-}
-
-fn generation(engine: &GameEngine, id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn start(engine: &mut GameEngine, source: u32) -> rv1::ResolutionChoiceRequired {
@@ -220,7 +212,7 @@ fn matching_creature_planeswalker_or_both_goes_to_hand_without_choice() {
         assert!(engine.state.pending_resolution.is_none());
         assert!(engine.state.players[0].hand.contains(&top));
         assert_eq!(engine.state.objects[&top].zone, Zone::Hand);
-        assert_eq!(generation(&engine, top), 1);
+        assert_eq!(generation_of(&engine, top), 1);
         assert_eq!(engine.state.players[0].life, 27);
         assert!(result.events.iter().any(|e|matches!(&e.ev,Some(Ev::CardsRevealed(r)) if r.cards.len()==1 && r.cards[0].object_id==top && r.cards[0].zone_change_generation==0)));
     }

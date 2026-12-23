@@ -14,36 +14,21 @@
 //! 603.6a (entry triggers), 603.10a (dies triggers look back in time), 605.1a/605.3b (mana
 //! abilities), 608.2b (stale targets), 611.2a/613.4c/514.2 (until-end-of-turn pump),
 //! 614.1d/614.12 (enters tapped) and 701.21 (sacrifice).
+use super::helpers::{choose_graveyard_target, hand_size, put_on_library_top, target_in_group};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, CastCostGroupSelection, ChooseTriggerTarget, CostObjectRef, CostObjectRefs,
-    RuledCommand, TargetRef, TargetRefKind,
+    ruled_command::Cmd, CastCostGroupSelection, CostObjectRef, CostObjectRefs,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn cast_bolt(e: &mut GameEngine, player: usize, target: u32) {
@@ -58,37 +43,6 @@ fn cast_bolt(e: &mut GameEngine, player: usize, target: u32) {
     );
     let slot = hand_index_for_card(e, player, "lightning_bolt");
     semantic::accepted(e, player as i32, &cast_spell(slot, target_object(target)));
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let id = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != id);
-    e.state.players[player].library.push_front(id);
-    id
-}
-
-fn choose_graveyard_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Graveyard as i32,
-                ..Default::default()
-            }],
-            ..Default::default()
-        })),
-    }
-}
-
-fn target_in_group(object_id: u32, group_index: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
 }
 
 fn object_ref(e: &GameEngine, object_id: u32) -> CostObjectRef {
@@ -308,7 +262,7 @@ fn q116_pump_canary_simplest_martial_glory_uses_two_independent_targets() {
         0,
         &cast_spell(
             slot,
-            vec![target_in_group(first, 0), target_in_group(second, 1)],
+            vec![target_in_group(0, first), target_in_group(1, second)],
         ),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -341,9 +295,9 @@ fn q116_pump_canary_hardest_bounty_of_might_stacks_three_instances_on_one_creatu
         &cast_spell(
             slot,
             vec![
-                target_in_group(stacked, 0),
-                target_in_group(stacked, 1),
-                target_in_group(stacked, 2),
+                target_in_group(0, stacked),
+                target_in_group(1, stacked),
+                target_in_group(2, stacked),
             ],
         ),
     );
@@ -386,9 +340,9 @@ fn q116_pump_seeds_of_strength_splits_three_instances() {
         &cast_spell(
             slot,
             vec![
-                target_in_group(first, 0),
-                target_in_group(second, 1),
-                target_in_group(third, 2),
+                target_in_group(0, first),
+                target_in_group(1, second),
+                target_in_group(2, third),
             ],
         ),
     );
@@ -423,9 +377,9 @@ fn q116_pump_bounty_partial_stale_target_still_applies_to_legal_instances() {
         &cast_spell(
             slot,
             vec![
-                target_in_group(first, 0),
-                target_in_group(doomed, 1),
-                target_in_group(third, 2),
+                target_in_group(0, first),
+                target_in_group(1, doomed),
+                target_in_group(2, third),
             ],
         ),
     );
@@ -515,7 +469,7 @@ fn q116_pump_wicked_reward_cannot_cast_without_a_creature() {
 #[test]
 fn q116_artifact_canary_simplest_spare_supplies_enters_tapped_and_draws() {
     let mut e = engine(116_030_001, &[], &[]);
-    let top = put_on_top(&mut e, 0, "grizzly_bears");
+    let top = put_on_library_top(&mut e, 0, "grizzly_bears");
     let hand_before = hand_size(&e, 0);
     inject_card_into_hand(&mut e, 0, "spare_supplies");
     give_mana(
@@ -544,7 +498,7 @@ fn q116_artifact_spare_supplies_sacrifices_to_draw() {
     let mut e = engine(116_030_002, &[], &[]);
     let supplies = inject_permanent_on_battlefield(&mut e, 0, "spare_supplies");
     e.state.objects.get_mut(&supplies).expect("supplies").tapped = false;
-    let top = put_on_top(&mut e, 0, "grizzly_bears");
+    let top = put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(
         &mut e,
         0,
@@ -566,7 +520,7 @@ fn q116_artifact_canary_hardest_arcums_astrolabe_is_paid_with_snow_mana() {
     let mut e = engine(116_030_003, &[], &[]);
     let snow_island = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_island");
     apply_ability(&mut e, 0, snow_island, 0, Vec::new()).expect("tap the snow island for blue");
-    let top = put_on_top(&mut e, 0, "grizzly_bears");
+    let top = put_on_library_top(&mut e, 0, "grizzly_bears");
     let hand_before = hand_size(&e, 0);
     inject_card_into_hand(&mut e, 0, "arcums_astrolabe");
     let slot = hand_index_for_card(&e, 0, "arcums_astrolabe");

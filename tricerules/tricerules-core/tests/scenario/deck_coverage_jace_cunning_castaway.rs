@@ -14,17 +14,10 @@ const JACE_ID: &str = "jace,_cunning_castaway";
 const ILLUSION_ID: &str = "illusion_u_2_2_spell_target_sacrifice";
 
 fn game(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("create Jace scenario game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn enter_declare_attackers(engine: &mut GameEngine) {

@@ -6,6 +6,7 @@
 //! CR 715.1a (Saga creatures), 715.2b/715.2c (chapter abilities and combined chapter symbols),
 //! 715.3a/715.3c (lore entry and precombat-main action), 715.4 (sacrifice after the final chapter),
 //! 120.3 (damage), 121.1 (draw), 701.8 (discard), 106.3/106.4 (mana).
+use super::helpers::resolve_stack_all_pass;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -39,17 +40,6 @@ fn add_lore(e: &mut GameEngine) {
     pass_priority_round(e);
 }
 
-fn resolve_stack(e: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(e);
-    }
-}
-
 #[test]
 fn q155_saga_repeated_canary_simplest_year_of_hell_draws_and_damages_every_player() {
     let mut e = engine(155_020_001, 3);
@@ -57,7 +47,7 @@ fn q155_saga_repeated_canary_simplest_year_of_hell_draws_and_damages_every_playe
     let saga = move_ready_to_battlefield(&mut e, 0, "year_of_hell");
     let hands: Vec<usize> = e.state.players.iter().map(|p| p.hand.len()).collect();
     let libraries: Vec<usize> = e.state.players.iter().map(|p| p.library.len()).collect();
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
 
     for (player, (&hand, &library)) in hands.iter().zip(libraries.iter()).enumerate() {
         assert_eq!(e.state.players[player].hand.len(), hand + 1);
@@ -67,7 +57,7 @@ fn q155_saga_repeated_canary_simplest_year_of_hell_draws_and_damages_every_playe
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 2);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     for (player, &hand) in hands.iter().enumerate() {
         assert_eq!(e.state.players[player].hand.len(), hand + 2);
         assert_eq!(e.state.players[player].life, 16, "chapter II damage");
@@ -75,7 +65,7 @@ fn q155_saga_repeated_canary_simplest_year_of_hell_draws_and_damages_every_playe
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 3);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     for (player, &hand) in hands.iter().enumerate() {
         assert_eq!(e.state.players[player].hand.len(), hand + 3);
         assert_eq!(e.state.players[player].life, 14, "chapter III damage");
@@ -94,7 +84,7 @@ fn q155_saga_repeated_canary_hardest_summon_g_f_ifrit_optional_discard_and_repea
     inject_card_into_hand(&mut e, 0, "summon:_g.f._ifrit");
     let saga = move_ready_to_battlefield(&mut e, 0, "summon:_g.f._ifrit");
     let hand_before = e.state.players[0].hand.len();
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
 
     let choice = e
         .state
@@ -117,7 +107,7 @@ fn q155_saga_repeated_canary_hardest_summon_g_f_ifrit_optional_discard_and_repea
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 2);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let choice = e
         .state
         .pending_resolution
@@ -140,7 +130,7 @@ fn q155_saga_repeated_canary_hardest_summon_g_f_ifrit_optional_discard_and_repea
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 3);
     let red_before = e.state.players[0].mana_pool.unrestricted().red;
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.state.players[0].mana_pool.unrestricted().red,
         red_before + 1,
@@ -150,7 +140,7 @@ fn q155_saga_repeated_canary_hardest_summon_g_f_ifrit_optional_discard_and_repea
     e.state.players[0].mana_pool.ordinary_mut().red = 0;
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 4);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.state.players[0].mana_pool.unrestricted().red,
         1,
@@ -172,7 +162,7 @@ fn q155_saga_repeated_summon_choco_mog_pumps_other_creatures_only() {
         (Some(3), Some(3))
     );
     assert!(saga_characteristics.types.iter().any(|t| t == "Saga"));
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.characteristics(bears).map(|c| (c.power, c.toughness)),
         Some((Some(3), Some(2))),
@@ -185,7 +175,7 @@ fn q155_saga_repeated_summon_choco_mog_pumps_other_creatures_only() {
     );
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.characteristics(bears).map(|c| (c.power, c.toughness)),
         Some((Some(4), Some(2))),
@@ -193,7 +183,7 @@ fn q155_saga_repeated_summon_choco_mog_pumps_other_creatures_only() {
     );
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.characteristics(bears).map(|c| (c.power, c.toughness)),
         Some((Some(5), Some(2))),
@@ -201,7 +191,7 @@ fn q155_saga_repeated_summon_choco_mog_pumps_other_creatures_only() {
     );
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.characteristics(bears).map(|c| (c.power, c.toughness)),
         Some((Some(6), Some(2))),

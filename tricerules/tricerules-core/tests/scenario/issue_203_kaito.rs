@@ -11,20 +11,13 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn setup_unblocked_kaito(seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["kaito,_bane_of_nightmares", "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("island", &["kaito,_bane_of_nightmares", "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "kaito,_bane_of_nightmares");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -76,31 +69,14 @@ fn ninjutsu_command(engine: &GameEngine, kaito: u32, attacker: u32) -> RuledComm
 }
 
 #[test]
-fn issue_203_kaito_is_supported() {
-    assert!(
-        tricerules_cards::registry::global()
-            .get("kaito,_bane_of_nightmares")
-            .is_some(),
-        "Kaito must be present in the ruled registry"
-    );
-}
-
-#[test]
 fn kaito_battlefield_view_preserves_loyalty_indices_and_presentations() {
-    let decks = Some(vec![
-        deck_with("island", &["kaito,_bane_of_nightmares"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         203_012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["kaito,_bane_of_nightmares"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let kaito = move_ready_to_battlefield(&mut engine, 0, "kaito,_bane_of_nightmares");
 
     let batch = engine.initial_response_batch();
@@ -145,20 +121,13 @@ fn kaito_battlefield_view_preserves_loyalty_indices_and_presentations() {
 
 #[test]
 fn animated_planeswalker_can_activate_loyalty_abilities() {
-    let decks = Some(vec![
-        deck_with("island", &["jace_beleren"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         203_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["jace_beleren"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let jace = deploy_to_battlefield(&mut engine, 0, "jace_beleren", false);
     engine
         .state
@@ -403,27 +372,20 @@ fn kaito_ninjutsu_does_nothing_if_its_source_leaves_hand() {
 
 #[test]
 fn kaito_animation_and_static_emblem_are_continuous_and_dynamic() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "kaito,_bane_of_nightmares",
-                "ninja_of_the_hand",
-                "ninja_of_the_hand",
-            ],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         203_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "kaito,_bane_of_nightmares",
+                    "ninja_of_the_hand",
+                    "ninja_of_the_hand",
+                ],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     let kaito = move_ready_to_battlefield(&mut engine, 0, "kaito,_bane_of_nightmares");
     let ninja = move_ready_to_battlefield(&mut engine, 0, "ninja_of_the_hand");
 
@@ -457,20 +419,13 @@ fn kaito_animation_and_static_emblem_are_continuous_and_dynamic() {
 
 #[test]
 fn kaito_zero_surveils_two_then_draws_for_each_opponent_who_lost_life() {
-    let decks = Some(vec![
-        deck_with("island", &["kaito,_bane_of_nightmares"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         203_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["kaito,_bane_of_nightmares"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let kaito = move_ready_to_battlefield(&mut engine, 0, "kaito,_bane_of_nightmares");
     engine.state.turn_history.current.player_mut(1).life_lost = 1;
     let hand_before = engine.state.players[0].hand.len();
@@ -502,20 +457,13 @@ fn kaito_zero_surveils_two_then_draws_for_each_opponent_who_lost_life() {
 
 #[test]
 fn kaito_minus_two_taps_and_places_two_stun_counters_on_one_target() {
-    let decks = Some(vec![
-        deck_with("island", &["kaito,_bane_of_nightmares"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         203_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["kaito,_bane_of_nightmares"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
+    );
     let kaito = move_ready_to_battlefield(&mut engine, 0, "kaito,_bane_of_nightmares");
     let target = move_ready_to_battlefield(&mut engine, 1, "grizzly_bears");
 

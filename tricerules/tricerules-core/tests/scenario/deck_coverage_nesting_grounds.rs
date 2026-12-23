@@ -2,13 +2,11 @@
 //!
 //! CR 115.3, 122.5, 602.5d, 608.2b, and 614.16 govern the target groups, atomic move,
 //! activation timing, target identity, and counter-placement replacement.
+use super::helpers::{select_resolution_branch, target_in_group};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{
-    primitives::{AbilityCost, ActivationTiming, SpellEffectKind, TargetChooser},
-    CounterKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command::Cmd, DevCommand, DevMoveCard, DevZone, ResolutionChoiceDecision,
@@ -34,14 +32,6 @@ fn four_player_engine(seed: u64) -> GameEngine {
     engine
 }
 
-fn target_in_group(object_id: u32, group_index: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
-}
-
 fn move_counter_command(
     engine: &GameEngine,
     grounds: u32,
@@ -52,7 +42,7 @@ fn move_counter_command(
         engine,
         grounds,
         1,
-        vec![target_in_group(source, 0), target_in_group(destination, 1)],
+        vec![target_in_group(0, source), target_in_group(1, destination)],
     )
 }
 
@@ -68,48 +58,6 @@ fn pass_until_choice(engine: &mut GameEngine) -> ResolutionChoiceRequired {
         }
     }
     panic!("ability should pause for a counter-kind choice");
-}
-
-#[test]
-fn nesting_grounds_registers_its_complete_two_ability_land_definition() {
-    let definition = tricerules_cards::registry::global()
-        .get(NESTING_GROUNDS)
-        .expect("the exact Nesting Grounds definition is registered");
-    assert_eq!(definition.name, "Nesting Grounds");
-    assert_eq!(definition.faces.len(), 1);
-    let face = &definition.faces[0];
-    assert_eq!(face.name, "Nesting Grounds");
-    assert_eq!(face.types, vec!["Land"]);
-    assert_eq!(face.activated_abilities.len(), 2);
-
-    let mana_ability = &face.activated_abilities[0];
-    assert!(matches!(mana_ability.costs.as_slice(), [AbilityCost::Tap]));
-    assert!(matches!(
-        mana_ability.effect.as_slice(),
-        [SpellEffectKind::ProduceMana { options, .. }] if options.len() == 1
-    ));
-
-    let counter_move = &face.activated_abilities[1];
-    assert!(matches!(
-        counter_move.costs.as_slice(),
-        [AbilityCost::Mana(_), AbilityCost::Tap]
-    ));
-    assert!(matches!(
-        counter_move.effect.as_slice(),
-        [SpellEffectKind::MoveOneCounterBetweenTargets]
-    ));
-    assert_eq!(counter_move.timing, ActivationTiming::SorcerySpeed);
-    let groups = &counter_move
-        .targeting
-        .as_ref()
-        .expect("two target groups")
-        .groups;
-    assert_eq!(groups.len(), 2);
-    assert!(groups.iter().all(|group| {
-        group.min == 1 && group.max == 1 && group.chooser == TargetChooser::Controller
-    }));
-    assert_eq!(groups[0].distinct_from, vec![1]);
-    assert_eq!(groups[1].distinct_from, vec![0]);
 }
 
 fn resolve_without_counter_choice(engine: &mut GameEngine) {
@@ -173,7 +121,7 @@ fn opposing_vorinclex_half_to_zero_counter_move_debits_source_without_placement(
     );
 
     let batch = engine
-        .apply_scenario_command(1, &select_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("the half-to-zero replacement still removes the moved source counter");
 
     assert_eq!(
@@ -227,17 +175,6 @@ fn move_owned_card(engine: &mut GameEngine, owner: i32, card_id: &str, destinati
             },
         )
         .expect("move the owner's exact card through the engine");
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 #[test]
@@ -315,7 +252,7 @@ fn nesting_grounds_moves_one_selected_counter_between_distinct_player_targets() 
     );
 
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("select Quest counters");
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Quest),
@@ -367,7 +304,7 @@ fn nesting_grounds_stages_laezel_and_doubling_season_before_atomic_move() {
         let counter_kind_choice = pass_until_choice(&mut engine);
         assert_eq!(counter_kind_choice.resolution_branches.len(), 1);
         engine
-            .apply_scenario_command(0, &select_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("choose the Quest counter");
 
         let replacement_prompt = engine
@@ -439,7 +376,7 @@ fn nesting_grounds_stale_replacement_choice_preserves_both_counter_sets() {
         .expect("activate Nesting Grounds");
     pass_until_choice(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the Quest counter");
     let replacement_prompt = engine
         .state
@@ -572,12 +509,12 @@ fn nesting_grounds_rejects_same_or_uncontrolled_source_targets_before_payment() 
 
     for targets in [
         vec![
-            target_in_group(controlled, 0),
-            target_in_group(controlled, 1),
+            target_in_group(0, controlled),
+            target_in_group(1, controlled),
         ],
         vec![
-            target_in_group(opponent_controlled, 0),
-            target_in_group(other_controlled, 1),
+            target_in_group(0, opponent_controlled),
+            target_in_group(1, other_controlled),
         ],
         vec![
             TargetRef {
@@ -586,10 +523,10 @@ fn nesting_grounds_rejects_same_or_uncontrolled_source_targets_before_payment() 
                 kind: TargetRefKind::Player as i32,
                 ..Default::default()
             },
-            target_in_group(other_controlled, 1),
+            target_in_group(1, other_controlled),
         ],
         vec![
-            target_in_group(controlled, 0),
+            target_in_group(0, controlled),
             TargetRef {
                 object_id: engine.state.players[0].id as u32,
                 group_index: 1,
@@ -711,7 +648,7 @@ fn nesting_grounds_source_can_leave_without_affecting_its_activated_ability() {
     let choice = pass_until_choice(&mut engine);
     assert_eq!(choice.deciding_player_id, 0);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("finish the ability after its source left");
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Quest),
@@ -863,7 +800,7 @@ fn nesting_grounds_revalidates_the_selected_counter_before_completing_a_parked_c
         .unwrap()
         .set_counter(CounterKind::Quest, 0);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("a now-unavailable valid option completes as a no-op");
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
@@ -915,7 +852,7 @@ fn nesting_grounds_revalidates_the_selected_counter_before_completing_a_parked_c
         .zone_change_generation
         .insert(destination, generation + 1);
     stale_target_engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("a formerly valid target completes as a no-op");
     assert!(stale_target_engine.state.pending_resolution.is_none());
     assert!(stale_target_engine.state.stack.is_empty());
@@ -962,7 +899,7 @@ fn nesting_grounds_preserves_doubling_saga_and_siege_counter_paths() {
         "Move one quest counter"
     );
     doubling
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("move a quest counter");
     assert_eq!(
         doubling.state.objects[&source].counter_count(CounterKind::Quest),
@@ -1000,7 +937,7 @@ fn nesting_grounds_preserves_doubling_saga_and_siege_counter_paths() {
     let choice = pass_until_choice(&mut saga_engine);
     assert_eq!(choice.resolution_branches[0].label, "Move one lore counter");
     saga_engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("move a lore counter");
     assert_eq!(
         saga_engine.state.objects[&saga].counter_count(CounterKind::Lore),
@@ -1051,7 +988,7 @@ fn nesting_grounds_preserves_doubling_saga_and_siege_counter_paths() {
         "Move one defense counter"
     );
     siege_engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("move the final defense counter");
     assert_eq!(
         siege_engine.state.objects[&siege].counter_count(CounterKind::Defense),
@@ -1158,7 +1095,9 @@ fn nesting_grounds_rejects_wrong_decider_malformed_and_unoffered_choices_without
     assert_eq!(choice.deciding_player_id, 0);
     let pending_before = serde_json::to_value(&engine.state).expect("serializable pending state");
 
-    assert!(engine.apply_scenario_command(1, &select_branch(0)).is_err());
+    assert!(engine
+        .apply_scenario_command(1, &select_resolution_branch(0))
+        .is_err());
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), pending_before);
 
     let malformed = RuledCommand {
@@ -1173,10 +1112,12 @@ fn nesting_grounds_rejects_wrong_decider_malformed_and_unoffered_choices_without
     assert!(engine.apply_scenario_command(0, &malformed).is_err());
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), pending_before);
 
-    assert!(engine.apply_scenario_command(0, &select_branch(2)).is_err());
+    assert!(engine
+        .apply_scenario_command(0, &select_resolution_branch(2))
+        .is_err());
     assert_eq!(serde_json::to_value(&engine.state).unwrap(), pending_before);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("the valid offered index selects Quest");
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Quest),
@@ -1191,7 +1132,9 @@ fn nesting_grounds_rejects_wrong_decider_malformed_and_unoffered_choices_without
         1
     );
     let before_no_pending = serde_json::to_value(&engine.state).unwrap();
-    assert!(engine.apply_scenario_command(0, &select_branch(0)).is_err());
+    assert!(engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .is_err());
     assert_eq!(
         serde_json::to_value(&engine.state).unwrap(),
         before_no_pending
@@ -1239,7 +1182,7 @@ fn nesting_grounds_revalidates_first_target_control_during_parked_choice() {
     assert_eq!(engine.characteristics(source).unwrap().controller, 1);
 
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("a valid offered answer completes as a no-op after control changes");
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Quest),
@@ -1310,7 +1253,7 @@ fn nesting_grounds_ability_and_branch_choice_replay_deterministically() {
     assert_eq!(choice.deciding_player_id, 0);
     assert_eq!(choice.resolution_branches.len(), 2);
 
-    let answer = select_branch(1);
+    let answer = select_resolution_branch(1);
     let batch = original
         .apply_scenario_command(0, &answer)
         .expect("select the offered Quest counter branch");

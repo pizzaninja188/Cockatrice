@@ -4,6 +4,7 @@
 //! (mode announcement), CR 702.194 (Teamwork), CR 701.12 (fight), CR 701.7 (destroy), CR 701.5
 //! (counter), CR 111 (tokens), CR 119/121 (life and draw), and CR 701.25 (surveil) govern the
 //! exercised behavior.
+use super::helpers::{resolve_top_stack, stack_library_top, target_in_group};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,18 +17,10 @@ use tricerules_proto::ruled::v1::{
 fn modal_engine(seed: u64) -> GameEngine {
     // Explicit land-only decks keep the default grizzly_bears/library fixtures out of the
     // opening hand so injected fixture names stay unique.
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn fund(engine: &mut GameEngine, player: i32) {
@@ -49,14 +42,6 @@ fn prepare_spell(engine: &mut GameEngine, card_id: &str) -> usize {
     inject_card_into_hand(engine, 0, card_id);
     fund(engine, 0);
     hand_index_for_card(engine, 0, card_id)
-}
-
-fn target_in_group(object_id: u32, group_index: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
 }
 
 fn object_ref(engine: &GameEngine, object_id: u32) -> tricerules_proto::ruled::v1::CostObjectRef {
@@ -82,20 +67,6 @@ fn object_cost(engine: &GameEngine, option_index: u32, objects: &[u32]) -> CastC
     }
 }
 
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn choose_trigger_mode(mode_index: u32, targets: Vec<TargetRef>) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
@@ -107,21 +78,6 @@ fn choose_trigger_mode(mode_index: u32, targets: Vec<TargetRef>) -> RuledCommand
             targets: Vec::new(),
         })),
     }
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
 }
 
 #[test]
@@ -142,7 +98,7 @@ fn plow_through_fight_mode_damages_both_ways() {
                     slot,
                     vec![(
                         0,
-                        vec![target_object(opposing)[0], target_in_group(fighter, 1)]
+                        vec![target_object(opposing)[0], target_in_group(1, fighter)]
                     )],
                 ),
             )
@@ -157,7 +113,7 @@ fn plow_through_fight_mode_damages_both_ways() {
                 slot,
                 vec![(
                     0,
-                    vec![target_object(fighter)[0], target_in_group(opposing, 1)],
+                    vec![target_object(fighter)[0], target_in_group(1, opposing)],
                 )],
             ),
         )
@@ -200,7 +156,7 @@ fn plow_through_vehicle_mode_destroys_only_vehicles() {
 fn heritage_reclamation_exiles_an_optional_graveyard_card_and_draws() {
     let mut engine = modal_engine(412_003);
     let buried = inject_graveyard_card(&mut engine, 1, "grizzly_bears");
-    seat_on_top(&mut engine, 0, &["forest"]);
+    stack_library_top(&mut engine, 0, &["forest"]);
     let hand_before = engine.state.players[0].hand.len();
     let slot = prepare_spell(&mut engine, "heritage_reclamation");
 
@@ -214,7 +170,7 @@ fn heritage_reclamation_exiles_an_optional_graveyard_card_and_draws() {
 
     // The instruction is optional: choosing no target still draws.
     let mut optional = modal_engine(412_004);
-    seat_on_top(&mut optional, 0, &["forest"]);
+    stack_library_top(&mut optional, 0, &["forest"]);
     let hand_before = optional.state.players[0].hand.len();
     let slot = prepare_spell(&mut optional, "heritage_reclamation");
     optional
@@ -287,7 +243,7 @@ fn go_nuts_teamwork_unlocks_both_modes() {
         },
         SelectedSpellMode {
             mode_index: 1,
-            targets: vec![target_object(fighter)[0], target_in_group(opposing, 1)],
+            targets: vec![target_object(fighter)[0], target_in_group(1, opposing)],
         },
     ];
     let without_teamwork = RuledCommand {
@@ -354,7 +310,7 @@ fn hulk_smash_teamwork_destroys_the_artifact_and_deals_power_damage() {
         },
         SelectedSpellMode {
             mode_index: 1,
-            targets: vec![target_object(source)[0], target_in_group(opposing, 1)],
+            targets: vec![target_object(source)[0], target_in_group(1, opposing)],
         },
     ];
     engine
@@ -418,7 +374,7 @@ fn coliseum_behemoth_etb_chooses_destruction_or_draw() {
     );
 
     let mut draw_engine = modal_engine(412_021);
-    seat_on_top(&mut draw_engine, 0, &["forest"]);
+    stack_library_top(&mut draw_engine, 0, &["forest"]);
     let hand_before = draw_engine.state.players[0].hand.len();
     inject_card_into_hand(&mut draw_engine, 0, "coliseum_behemoth");
     fund(&mut draw_engine, 0);
@@ -437,7 +393,7 @@ fn coliseum_behemoth_etb_chooses_destruction_or_draw() {
 #[test]
 fn fangkeepers_familiar_etb_gains_life_and_surveils() {
     let mut engine = modal_engine(412_030);
-    let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow", "island"]);
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow", "island"]);
     inject_card_into_hand(&mut engine, 0, "fangkeepers_familiar");
     fund(&mut engine, 0);
     let slot = hand_index_for_card(&engine, 0, "fangkeepers_familiar");

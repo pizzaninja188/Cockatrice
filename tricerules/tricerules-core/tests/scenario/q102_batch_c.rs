@@ -11,6 +11,7 @@
 //! player is that much life loss; CR 120.3: damage to a creature is marked on it and lethal damage
 //! destroys it as a state-based action (CR 704.5g). CR 608.2b: a spell whose only target is gone at
 //! resolution does nothing, and its paid costs are not refunded.
+use super::helpers::{first_player_mana, printed_mana_value};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -62,37 +63,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn sacrifice(permanent: u32) -> Vec<CostSelection> {
@@ -107,19 +84,10 @@ fn cast_with_sacrifice(
     targets: Vec<TargetRef>,
 ) -> Result<(), tricerules_core::EngineError> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell_with_costs(hand, targets, sacrifice(fodder)))
         .map(|_| ())
-}
-
-fn printed_mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
 }
 
 #[test]
@@ -153,7 +121,7 @@ fn q102_sac_cost_removal_canary_fiery_conclusion_sacrifices_then_damages() {
         "the additional cost leaves the printed mana value unchanged (CR 202.3)"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the caster's pool is empty after the cast, so no mana was left over"
     );
@@ -287,7 +255,7 @@ fn q102_sac_cost_removal_cards_require_exactly_one_sacrifice() {
         let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let victim = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let hand = hand_index_for_card(&e, 0, case.id);
         let targets = if case.id == "spontaneous_combustion" {
             Vec::new()
@@ -354,7 +322,7 @@ fn q102_sac_cost_removal_cannot_sacrifice_an_opponent_creature() {
     let opponent_creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     let cast = cast_spell_with_costs(
         hand,
@@ -431,7 +399,7 @@ fn q102_sac_cost_removal_launch_party_stale_target_costs_stay_paid_and_no_life_i
 /// Cast Launch Party at `victim` with `fodder`, returning whether the command was accepted.
 fn game_engine_cast(e: &mut GameEngine, case: &Case, fodder: u32, victim: u32) -> bool {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(
         0,

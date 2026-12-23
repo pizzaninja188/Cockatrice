@@ -54,33 +54,14 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, counter: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt", "divination", "grizzly_bears"]),
-        deck_with("island", &[counter]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["lightning_bolt", "divination", "grizzly_bears"]),
+            deck_with("island", &[counter]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_from_hand(e: &mut GameEngine, player: i32, card: &str, mana: ManaGift) -> u32 {
@@ -98,7 +79,7 @@ fn cast_from_hand(e: &mut GameEngine, player: i32, card: &str, mana: ManaGift) -
 
 fn counter_spell(e: &mut GameEngine, case: &Case, target: u32) -> Result<(), String> {
     ensure_in_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, target_object(target)))
         .map(|_| ())
@@ -190,48 +171,6 @@ fn counter_typed_spells_batch_cards_reject_the_other_spell_type() {
         );
         assert_eq!(e.state.stack.len(), 1, "{}", case.id);
         resolve_entire_stack_two_player(&mut e);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn counter_typed_spells_batch_cards_fizzle_when_the_target_spell_leaves_the_stack() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(27_032_000 + index as u64, case.id);
-        let target_mana = if case.counters == "lightning_bolt" {
-            ManaGift {
-                r: 1,
-                ..Default::default()
-            }
-        } else {
-            ManaGift {
-                u: 1,
-                c: 2,
-                ..Default::default()
-            }
-        };
-        let spell = cast_from_hand(&mut e, 0, case.counters, target_mana);
-        e.apply_scenario_command(0, &pass()).expect("pass priority");
-        counter_spell(&mut e, &case, spell).expect("counter the spell");
-        e.state.stack.retain(|entry| entry.id != spell);
-        e.state.objects.get_mut(&spell).expect("spell").zone = Zone::Graveyard;
-        e.state.players[0].graveyard.push(spell);
-        *e.state.zone_change_generation.entry(spell).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&spell].zone,
-            Zone::Graveyard,
-            "{}: stale spell stays where it moved",
-            case.id
-        );
-        assert!(
-            e.state.players[1]
-                .graveyard
-                .iter()
-                .any(|oid| e.state.objects[oid].card_id == case.id),
-            "{}: the counter fizzles to its owner's graveyard",
-            case.id
-        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

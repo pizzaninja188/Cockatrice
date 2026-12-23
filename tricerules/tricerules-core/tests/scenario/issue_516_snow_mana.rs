@@ -8,18 +8,10 @@ use super::helpers::*;
 use tricerules_core::Zone;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn black(e: &GameEngine) -> u32 {
@@ -31,26 +23,6 @@ fn tap_for_black(e: &mut GameEngine, land: u32) {
     let before = black(e);
     apply_ability(e, 0, land, 0, vec![]).expect("tap the swamp for mana");
     assert_eq!(black(e), before + 1, "the swamp adds one black mana");
-}
-
-#[test]
-fn snow_cards_print_the_snow_supertype_and_an_s_cost() {
-    let registry = tricerules_cards::registry::global();
-    for (id, mana_value) in [("rimebound_dead", 1), ("chilling_shade", 3)] {
-        let face = registry.get(id).expect(id).primary_face();
-        assert_eq!(face.supertypes, ["Snow"], "{id}");
-        assert_eq!(face.mana_cost.mana_value(), mana_value, "{id}");
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{id}: one activated ability");
-        };
-        assert_eq!(
-            ability.costs,
-            [tricerules_cards::primitives::AbilityCost::Mana(
-                tricerules_cards::ManaCost::parse("{S}").unwrap()
-            )],
-            "{id}"
-        );
-    }
 }
 
 #[test]

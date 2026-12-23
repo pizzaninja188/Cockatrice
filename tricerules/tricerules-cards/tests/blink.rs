@@ -10,44 +10,6 @@
 use tricerules_cards::primitives::{CardProgram, SpellKeyword, TriggerCondition};
 use tricerules_cards::{CardRegistry, Keyword, Layout, ModalDef};
 
-const FINGERPRINTS: [(&str, &str, &str); 7] = [
-    (
-        "cloudshift",
-        "Cloudshift",
-        "ee5a66500a755dd86039a417fe325ffe44f9e019979bb1647ff170bc40cbe6de",
-    ),
-    (
-        "ephemerate",
-        "Ephemerate",
-        "1c66b525722298357b8a576198db5abc24173215466dd8d3b4867fd763e48d4b",
-    ),
-    (
-        "go_ninja_go",
-        "Go Ninja Go",
-        "e9b2ee67b55a0fda98926781274a73d88f9ae746b80e49b23dc5477f82949722",
-    ),
-    (
-        "momentary_blink",
-        "Momentary Blink",
-        "f222b74d81d4d4d7f19d51f7ce81545159e1ec56faf8aa484917dc641fd740e7",
-    ),
-    (
-        "restoration_angel",
-        "Restoration Angel",
-        "83999be5f52606b96290ae16b5056b3e72948398c43b955a39a8e363d758598a",
-    ),
-    (
-        "settle_beyond_reality",
-        "Settle Beyond Reality",
-        "ce7134e5de9443617f61b3fcdac408030e5e18edbc0222993f7c20555db02c06",
-    ),
-    (
-        "teleportation_circle",
-        "Teleportation Circle",
-        "ef317eab03b64127b9c2f3bc74d128f33d4ee052548f17e5c76375d2f34f7999",
-    ),
-];
-
 fn program(source: &str) -> CardProgram {
     ron::Options::default()
         .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
@@ -275,21 +237,6 @@ fn restoration_angel_may_blink_a_non_angel_creature_under_your_control() {
         )))
     );
     assert_single_required_group(ability.targeting.as_ref(), 1);
-}
-
-#[test]
-fn blink_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, fingerprint) in FINGERPRINTS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!((fields[0], fields[1], fields[2]), (id, name, id));
-        assert_eq!(fields[4], fingerprint, "fingerprint drift for {id}");
-    }
 }
 
 fn instant(body: &str) -> String {

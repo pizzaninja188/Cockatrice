@@ -9,20 +9,13 @@ use tricerules_cards::CounterKind;
 use tricerules_proto::ruled::v1::CastCostGroupSelection;
 
 fn engine_with(cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         280_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", cards),
             deck_with("island", &["grizzly_bears"]),
         ]),
-        true,
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 #[test]

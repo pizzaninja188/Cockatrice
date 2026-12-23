@@ -5,6 +5,7 @@
 //! the four "This spell can't be countered" creatures. Expectations are printed Oracle
 //! values: CR 509.1b (blocking restrictions), CR 508.1d (must-attack), CR 113.6g/701.6
 //! (uncounterable) and CR 702.16 (protection).
+use super::helpers::{attack_all_and_reach_blockers, cast_named};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,32 +13,10 @@ use tricerules_cards::primitives::{Color, Keyword, ProtectionQuality};
 use tricerules_core::Zone;
 
 fn main1_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 // ── 01 unblockable creatures ─────────────────────────────────────────────
@@ -69,27 +48,10 @@ fn unblockable_cases() -> [Unblockable; 3] {
 }
 
 fn unblockable_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
 }
 
 #[test]
@@ -105,7 +67,7 @@ fn q94_unblockable_canary_simplest_storm_fleet_sprinter_cannot_be_blocked() {
     );
 
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[source]);
+    attack_all_and_reach_blockers(&mut e, &[source]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(
         !legal
@@ -140,7 +102,7 @@ fn q94_unblockable_canary_hardest_azorius_knight_arbiter_keeps_vigilance_and_is_
     );
 
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[source]);
+    attack_all_and_reach_blockers(&mut e, &[source]);
     assert!(
         e.apply_scenario_command(
             1,
@@ -179,7 +141,7 @@ fn q94_unblockable_cards_are_unblockable_and_restrict_only_themselves() {
 
         let ordinary = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        attack_and_reach_blockers(&mut e, &[ordinary, restricted]);
+        attack_all_and_reach_blockers(&mut e, &[ordinary, restricted]);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             legal
@@ -205,31 +167,6 @@ fn q94_unblockable_cards_are_unblockable_and_restrict_only_themselves() {
             }]),
         )
         .expect("the ordinary attacker is blocked");
-    }
-}
-
-#[test]
-fn q94_unblockable_cards_keep_their_printed_keyword_lines() {
-    // Invisible Stalker prints Hexproof, Storm Fleet Sprinter prints Haste, and
-    // Azorius Knight-Arbiter prints Vigilance. Those are independent typed lines and
-    // must survive alongside the restriction.
-    let registry = tricerules_cards::registry::global();
-    for (id, keyword) in [
-        ("storm_fleet_sprinter", "Haste"),
-        ("invisible_stalker", "Hexproof"),
-        ("azorius_knight-arbiter", "Vigilance"),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert!(
-            labels.contains(&keyword),
-            "{id}: prints {keyword}, got {labels:?}"
-        );
-        assert_eq!(labels.len(), 1, "{id}: exactly one printed keyword");
     }
 }
 
@@ -272,18 +209,10 @@ fn must_attack_cases() -> [MustAttack; 4] {
 }
 
 fn must_attack_engine(seed: u64, card: &str, land: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(land, &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(land, &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 #[test]
@@ -408,25 +337,6 @@ fn q94_must_attack_cards_apply_the_printed_body_and_allow_skip_when_unable() {
     );
     e.apply_scenario_command(0, &declare_attackers(vec![hasty]))
         .expect("the hasty creature still attacks");
-}
-
-#[test]
-fn q94_must_attack_cards_keep_their_printed_keyword_lines() {
-    let registry = tricerules_cards::registry::global();
-    for (id, keyword) in [
-        ("urborg_drake", "Flying"),
-        ("utvara_scalper", "Flying"),
-        ("reckless_brute", "Haste"),
-        ("riot_piker", "First strike"),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert_eq!(labels, vec![keyword], "{id}: printed keyword");
-    }
 }
 
 // ── 03 uncounterable creatures ───────────────────────────────────────────
@@ -645,28 +555,6 @@ fn q94_uncounterable_cards_all_resolve_through_a_counter_attempt() {
     }
 }
 
-#[test]
-fn q94_uncounterable_cards_keep_their_printed_keywords() {
-    let registry = tricerules_cards::registry::global();
-    for (id, keywords) in [
-        ("skylasher", vec!["Reach", "Flash"]),
-        ("carnage_tyrant", vec!["Trample", "Hexproof"]),
-        ("great_sable_stag", vec![]),
-        (
-            "hit-monkey",
-            vec!["Reach", "Vigilance", "Deathtouch", "Hexproof", "Haste"],
-        ),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert_eq!(labels, keywords, "{id}: printed keyword lines");
-    }
-}
-
 /// CR 702.16d: Great Sable Stag's protection from blue and from black means a blue or black
 /// Equipment can't equip it. This is the stag's second pinned 2009-10-01 ruling, and it is the
 /// only card in this batch whose printed protection names a colour an Equipment can have.
@@ -688,20 +576,13 @@ fn q94_uncounterable_great_sable_stag_rejects_blue_and_black_equipment() {
     .into_iter()
     .enumerate()
     {
-        let decks = Some(vec![
-            deck_with("forest", &["great_sable_stag", equipment, "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             94_030_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([
+                deck_with("forest", &["great_sable_stag", equipment, "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
 
         let stag = relocate_to_battlefield(&mut e, 0, "great_sable_stag", false);
         let bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);

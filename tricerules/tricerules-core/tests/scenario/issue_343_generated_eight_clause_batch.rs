@@ -17,21 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn choose_trigger_targets(ids: &[u32], decline: bool) -> RuledCommand {
@@ -304,20 +293,13 @@ fn issue_343_collectors_vault_loots_privately_then_creates_a_treasure() {
 
 #[test]
 fn issue_343_white_auracite_linked_exiles_until_it_leaves() {
-    let decks = Some(vec![
-        deck_with("plains", &["white_auracite"]),
-        deck_with("forest", &["broken_wings", "broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         343_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["white_auracite"]),
+            deck_with("forest", &["broken_wings", "broken_wings"]),
+        ]),
+    );
     let victim = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let own = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");

@@ -1,4 +1,5 @@
 //! Jace's first two loyalty abilities reuse Scry, Draw, and targeted owner-hand return.
+use super::helpers::stack_target;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -463,14 +464,6 @@ fn pass_to(engine: &mut GameEngine, actor: i32) {
             .expect("pass priority");
     }
     panic!("did not reach player {actor}");
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 fn create_emblem_for_active_player(engine: &mut GameEngine, seat: usize) -> u32 {

@@ -1,6 +1,7 @@
 //! Actual-card scenarios for the reviewed Talisman artifact cycle.
 //!
 //! Expectations are printed Oracle values. CR 605.1a/605.3a-b make the targetless mana abilities resolve immediately; CR 120.3a deals the printed one damage to the ability's controller; CR 118.3 requires the tap cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -64,18 +65,10 @@ fn cases() -> [Case; 9] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_talisman(e: &mut GameEngine, card: &str) -> u32 {
@@ -123,11 +116,6 @@ fn try_activate(e: &mut GameEngine, source: u32, ability: u32, option: u32) -> b
         .is_ok()
 }
 
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn mask(color: char) -> (u32, u32, u32, u32, u32, u32) {
     match color {
         'w' => (1, 0, 0, 0, 0, 0),
@@ -147,7 +135,12 @@ fn talisman_cycle_batch_cards_add_colorless_or_each_color_and_deal_one_damage() 
         colorless
             .apply_scenario_command(0, &command(&colorless, source, 0, 0))
             .expect("activate colorless mana");
-        assert_eq!(pool(&colorless, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(
+            player_mana(&colorless, 0),
+            (0, 0, 0, 0, 0, 1),
+            "{}",
+            case.id
+        );
         assert_eq!(
             colorless.state.players[0].life, 20,
             "{}: no self damage",
@@ -161,7 +154,12 @@ fn talisman_cycle_batch_cards_add_colorless_or_each_color_and_deal_one_damage() 
             let source = cast_talisman(&mut e, case.id);
             e.apply_scenario_command(0, &command(&e, source, 1, option))
                 .expect("activate colored mana");
-            assert_eq!(pool(&e, 0), mask(color), "{} option {option}", case.id);
+            assert_eq!(
+                player_mana(&e, 0),
+                mask(color),
+                "{} option {option}",
+                case.id
+            );
             assert_eq!(
                 e.state.players[0].life, 19,
                 "{} option {option}: one self damage",
@@ -191,7 +189,7 @@ fn talisman_cycle_batch_cards_require_tap_and_untapped_source() {
             .expect("activate colorless mana");
         assert!(!try_activate(&mut e, source, 0, 0), "{}", case.id);
         assert!(!try_activate(&mut e, source, 1, 0), "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
 
         let mut foreign = engine(11_330_000 + index as u64, case.id);
@@ -203,7 +201,7 @@ fn talisman_cycle_batch_cards_require_tap_and_untapped_source() {
             "{}: another player cannot activate it",
             case.id
         );
-        assert_eq!(pool(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(foreign.state.players[1].life, 20, "{}", case.id);
         assert!(
             !foreign.state.objects[&foreign_source].tapped,
@@ -231,6 +229,6 @@ fn talisman_cycle_batch_cards_do_not_damage_when_activation_is_rejected() {
             "{}: rejected activation deals no damage",
             case.id
         );
-        assert_eq!(pool(&e, 0), mask(case.first), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), mask(case.first), "{}", case.id);
     }
 }

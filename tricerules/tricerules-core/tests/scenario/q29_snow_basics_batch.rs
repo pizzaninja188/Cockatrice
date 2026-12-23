@@ -1,6 +1,7 @@
 //! Queue-v29 canaries: basic Snow lands with an intrinsic colored mana ability.
 //!
 //! CR 205.4g, 305.6/305.8, 605.1a/605.3b and 106.1a. Expectations are printed Oracle values.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -48,23 +49,10 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn assert_canary(case: Case, seed: u64) {
@@ -82,7 +70,12 @@ fn assert_canary(case: Case, seed: u64) {
     );
     e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
         .expect("tap for one colored mana");
-    assert_eq!(pool(&e), case.mana, "{}: exact colored mana", case.id);
+    assert_eq!(
+        first_player_mana(&e),
+        case.mana,
+        "{}: exact colored mana",
+        case.id
+    );
     assert!(e.state.objects[&land].tapped, "{}", case.id);
     assert!(
         e.state.stack.is_empty(),
@@ -95,16 +88,6 @@ fn assert_canary(case: Case, seed: u64) {
         "{}: a tapped land cannot produce again",
         case.id
     );
-}
-
-#[test]
-fn q29_snow_basics_canary_simplest() {
-    assert_canary(case("snow-covered_plains"), 29_050_001);
-}
-
-#[test]
-fn q29_snow_basics_canary_hardest() {
-    assert_canary(case("snow-covered_forest"), 29_050_002);
 }
 
 #[test]

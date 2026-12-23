@@ -198,16 +198,7 @@ fn contains_choice_kind(batch: &RuledEventBatch, kind: rv1::ChoiceKind) -> bool 
 
 #[test]
 fn actual_tekuthal_flying_combat_rejects_ground_block_atomically() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        91_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("actual-card flying combat engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(91_001, None);
 
     let tekuthal = inject_actual_tekuthal(&mut engine, 0);
     let ground_blocker = inject_creature_on_battlefield(&mut engine, 1, "coral_merfolk");

@@ -6,16 +6,7 @@ use tricerules_proto::ruled::v1::{ruled_command::Cmd, AbilitySourceZone};
 #[test]
 fn graveyard_activation_carries_source_zone_and_generation() {
     let deck = deck_with("forest", &["fanatic_of_rhonas"]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        702,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(702, Some([deck.clone(), deck]));
     let source = take_oid_from_library_or_hand(&mut e, 0, "fanatic_of_rhonas");
     e.state.players[0].graveyard.push(source);
     e.state.objects.get_mut(&source).unwrap().zone = Zone::Graveyard;

@@ -56,18 +56,10 @@ const CASES: [Case; 3] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn advance_to_postcombat_main(e: &mut GameEngine) {
@@ -100,32 +92,6 @@ fn advance_to_next_upkeep(e: &mut GameEngine) {
             .expect("advance to the next upkeep");
     }
     panic!("turn advancement stalled");
-}
-
-#[test]
-fn q31_battle_cry_canary_simplest() {
-    let case = &CASES[1];
-    let mut e = engine(31_070_001);
-    let source = put_card(&mut e, 0, case.name, case.id);
-    let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.apply_scenario_command(0, &declare_attackers(vec![source, other]))
-        .expect("declare attackers");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.effective_power(source), Some(case.body.0));
-    assert_eq!(e.effective_power(other), Some(3));
-}
-
-#[test]
-fn q31_battle_cry_canary_hardest() {
-    let case = &CASES[2];
-    let mut e = engine(31_070_002);
-    let source = put_card(&mut e, 0, case.name, case.id);
-    let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.apply_scenario_command(0, &declare_attackers(vec![source, other]))
-        .expect("declare attackers");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.effective_power(source), Some(case.body.0));
-    assert_eq!(e.effective_power(other), Some(3));
 }
 
 #[test]

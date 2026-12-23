@@ -12,17 +12,7 @@ use tricerules_core::{TurnStep, Zone};
 const GRUUL_WAR_CHANT: &str = "gruul_war_chant";
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new Gruul War Chant engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([forest_only_deck(), forest_only_deck()]))
 }
 
 fn cast_war_chant(engine: &mut GameEngine) -> u32 {

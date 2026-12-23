@@ -43,37 +43,18 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt", "lightning_bolt"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &["lightning_bolt", "lightning_bolt"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate_shield(e: &mut GameEngine, case: &Case, source: u32, player: i32) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     apply_ability(e, 0, source, 0, target_player(player)).expect("activate prevention");
     resolve_entire_stack_two_player(e);
 }
@@ -160,7 +141,7 @@ fn q37_prevention_activated_cards_require_a_target_and_the_tap_cost() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(37_033_000 + index as u64);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, vec![]).expect_err("prevention requires a target");
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
 

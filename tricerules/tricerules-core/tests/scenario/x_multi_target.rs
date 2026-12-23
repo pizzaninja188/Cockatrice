@@ -8,16 +8,7 @@ use crate::helpers::*;
 
 #[test]
 fn per_target_prismari_charm_damages_both_players_without_allocation() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        232_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(232_001, None);
     inject_card_into_hand(&mut e, 0, "prismari_charm");
     give_mana(
         &mut e,
@@ -41,16 +32,7 @@ fn per_target_prismari_charm_damages_both_players_without_allocation() {
 
 #[test]
 fn per_target_dual_shot_allows_zero_targets() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        232_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(232_002, None);
     inject_card_into_hand(&mut e, 0, "dual_shot");
     give_mana(
         &mut e,
@@ -439,20 +421,13 @@ fn fireball_insufficient_mana_for_surcharge_rejected() {
 /// is gone by resolution, the remaining legal target takes the *recomputed* 4, not 2.
 #[test]
 fn fireball_divides_evenly_among_targets_still_legal_at_resolution() {
-    let decks = Some(vec![
-        deck_with("mountain", &["fireball", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1610,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["fireball", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     ensure_in_hand(&mut e, 0, "fireball");
@@ -560,16 +535,7 @@ fn fireball_with_more_targets_than_damage_deals_nothing() {
 }
 
 fn per_target_engine(card: &str) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        232_010,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(232_010, None);
     inject_card_into_hand(&mut e, 0, card);
     give_mana(
         &mut e,

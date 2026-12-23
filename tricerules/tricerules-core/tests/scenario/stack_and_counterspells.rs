@@ -4,19 +4,13 @@ use tricerules_proto::ruled::v1 as rv1;
 
 #[test]
 fn issue_173_twincast_retains_x_but_not_the_faerie_bonus() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         173004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["faerie_fencing"]),
             deck_with("island", &["twincast"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     inject_creature_on_battlefield(&mut e, 0, "faerie_miscreant");
     // Even a copy controller with a Faerie never cast the copy.
     inject_creature_on_battlefield(&mut e, 1, "faerie_miscreant");
@@ -80,36 +74,29 @@ fn issue_173_twincast_retains_x_but_not_the_faerie_bonus() {
 }
 
 fn setup_convolute_over_bolt() -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        vec![
-            "lightning_bolt".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "convolute".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         8801,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "lightning_bolt".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "convolute".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     give_mana(
         &mut e,
@@ -471,36 +458,29 @@ fn convolute_rejects_stale_or_malformed_payment_atomically() {
 // per-card name special-case. Here P0 owns the bolt and P1 counters it.
 #[test]
 fn countered_spell_moves_to_its_owners_graveyard() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "counterspell".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         144,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "counterspell".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -600,36 +580,29 @@ fn countered_spell_moves_to_its_owners_graveyard() {
 /// Top counterspell counters the bolt; the second counterspell's target is gone — it fizzles.
 #[test]
 fn counterspell_fizzles_when_original_target_already_left_stack() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "island".into(),
-            "counterspell".into(),
-            "island".into(),
-            "island".into(),
-            "counterspell".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         91024,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "island".into(),
+                "counterspell".into(),
+                "island".into(),
+                "island".into(),
+                "counterspell".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let m0 = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(m0))
@@ -739,36 +712,29 @@ fn counterspell_fizzles_when_original_target_already_left_stack() {
 
 #[test]
 fn counterspell_counters_a_spell_on_stack() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "island".into(),
-            "island".into(),
-            "lightning_bolt".into(),
-            "counterspell".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         903,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "island".into(),
+                "island".into(),
+                "lightning_bolt".into(),
+                "counterspell".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -847,36 +813,29 @@ fn counterspell_counters_a_spell_on_stack() {
 /// with a third bolt. Stack resolves LIFO: NAP's bolt, then AP's second, then AP's first.
 #[test]
 fn three_bolts_stack_lifo_active_sequential_then_non_active_response() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4401,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
 
     let m0a = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(m0a))
@@ -978,38 +937,31 @@ fn three_bolts_stack_lifo_active_sequential_then_non_active_response() {
 /// (lowest player id) into the caster's graveyard — engine-only regression for LIFO + zone state.
 #[test]
 fn five_lightning_bolts_combined_stack_resolves_lifo_two_players() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4405,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
 
     let m0a = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(m0a))
@@ -1148,36 +1100,29 @@ fn five_lightning_bolts_combined_stack_resolves_lifo_two_players() {
 /// NAP casts two bolts in a row while holding priority in response to AP's bolt.
 #[test]
 fn non_active_holds_priority_two_bolts_on_stack_above_active_bolt() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4402,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
 
     let m0 = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(m0))
@@ -1245,36 +1190,29 @@ fn non_active_holds_priority_two_bolts_on_stack_above_active_bolt() {
 /// AP stacks two bolts, passes; NAP counters the top (second) bolt so only the first resolves.
 #[test]
 fn counterspell_on_top_bolt_fizzles_second_leaves_bottom_bolt() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "island".into(),
-            "counterspell".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4403,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "island".into(),
+                "counterspell".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let m0a = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(m0a))
@@ -1371,36 +1309,29 @@ fn counterspell_on_top_bolt_fizzles_second_leaves_bottom_bolt() {
 /// and its StackPushed is flagged `is_copy`.
 #[test]
 fn twincast_copies_bolt_both_deal_damage() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "twincast".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         144,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "twincast".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -1585,36 +1516,29 @@ fn twincast_copies_bolt_both_deal_damage() {
 /// (a creature) is rejected at cast, leaving game state untouched.
 #[test]
 fn twincast_rejects_non_spell_target() {
-    let decks = Some(vec![
-        vec![
-            "island".into(),
-            "twincast".into(),
-            "grizzly_bears".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         77,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "island".into(),
+                "twincast".into(),
+                "grizzly_bears".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     // Put a creature on P0's battlefield to (illegally) target.
     let bears_idx = hand_index_for_card(&e, 0, "grizzly_bears");
@@ -1667,36 +1591,29 @@ fn twincast_rejects_non_spell_target() {
 /// counters the copy.
 #[test]
 fn countering_a_spell_copy_removes_it_without_error() {
-    let decks = Some(vec![
-        vec![
-            "lightning_bolt".into(),
-            "counterspell".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "twincast".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         144,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "lightning_bolt".into(),
+                "counterspell".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "twincast".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     // P0 casts Lightning Bolt at P1.
     give_mana(
@@ -1805,36 +1722,29 @@ fn countering_a_spell_copy_removes_it_without_error() {
 /// copy deals 3 to P0 and the original bolt deals 3 to P1 → each player takes 3.
 #[test]
 fn twincast_copy_controller_chooses_new_target() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "twincast".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         144,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "twincast".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -1953,20 +1863,13 @@ fn twincast_copy_controller_chooses_new_target() {
 /// Set up a Lightning Bolt aimed at `bolt_target` with a Twincast copy of it awaiting the
 /// CR 707.10c target choice, and return the engine plus the bolt's original target id.
 fn twincast_awaiting_copy_target(seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt"]),
-        deck_with("island", &["twincast"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["lightning_bolt"]),
+            deck_with("island", &["twincast"]),
+        ]),
+    );
 
     let original_target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let other_creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");

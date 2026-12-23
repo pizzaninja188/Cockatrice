@@ -1,5 +1,6 @@
 //! Actual registered Ajani; explicitly prepared zones/pools/counters. Network transport evidence
 //! is separate. No synthetic tail or synthetic planeswalker definition.
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{CounterKind, Keyword};
@@ -31,14 +32,6 @@ fn ajani(engine: &mut GameEngine, loyalty: u32) -> u32 {
         .set_counter(CounterKind::Loyalty, loyalty);
     source
 }
-fn generation(engine: &GameEngine, oid: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&oid)
-        .copied()
-        .unwrap_or(0)
-}
 fn resolve(engine: &mut GameEngine) -> rv1::RuledEventBatch {
     let count = engine
         .state
@@ -65,7 +58,7 @@ fn allocation(engine: &GameEngine, oid: u32, count: u32) -> rv1::TargetRef {
     rv1::TargetRef {
         object_id: oid,
         kind: rv1::TargetRefKind::Permanent as i32,
-        expected_zone_change_generation: Some(generation(engine, oid)),
+        expected_zone_change_generation: Some(generation_of(engine, oid)),
         counter_amount: count,
         ..Default::default()
     }
@@ -228,7 +221,7 @@ fn actual_ajani_plus_one_reveals_creature_or_planeswalker_into_hand_and_handles_
         if let Some(top) = top {
             assert!(engine.state.players[0].hand.contains(&top));
             assert_eq!(engine.state.objects[&top].zone, Zone::Hand);
-            assert_eq!(generation(&engine, top), 1);
+            assert_eq!(generation_of(&engine, top), 1);
             assert!(batch.events.iter().any(|event| matches!(&event.ev,Some(Ev::CardsRevealed(reveal))
                 if reveal.cards.len()==1 && reveal.cards[0].object_id==top && reveal.cards[0].zone_change_generation==0)));
         } else {
@@ -256,7 +249,7 @@ fn actual_ajani_unmatched_public_reveal_keeps_or_bottoms_exact_card_and_rejects_
         assert_eq!(reveal.cards[0].object_id, top);
         assert_eq!(
             reveal.cards[0].zone_change_generation,
-            generation(&engine, top)
+            generation_of(&engine, top)
         );
         let answer = RuledCommand {
             cmd: Some(Cmd::SubmitResolutionChoice(rv1::SubmitResolutionChoice {
@@ -273,7 +266,7 @@ fn actual_ajani_unmatched_public_reveal_keeps_or_bottoms_exact_card_and_rejects_
         } else {
             assert_eq!(engine.state.players[0].library.back(), Some(&top));
             assert_eq!(engine.state.players[0].library[0], before[1]);
-            assert_eq!(generation(&engine, top), 1);
+            assert_eq!(generation_of(&engine, top), 1);
         }
         assert!(engine.state.pending_resolution.is_none());
         reject(&mut engine, 17, &answer);

@@ -15,7 +15,6 @@ struct ExpectedCard {
     mana_value: u32,
     /// Printed payload, described by the shape the test re-derives from the definition.
     payload: ExpectedPayload,
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -34,7 +33,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{3}{U}",
         mana_value: 4,
         payload: ExpectedPayload::DrawTwo,
-        oracle_text_sha256: "e515ab1665d0b798fee5b0733be1b4d0ffd4a89a3df47eb01cdc577b88cc2c2d",
     },
     ExpectedCard {
         id: "mob",
@@ -42,7 +40,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{4}{B}",
         mana_value: 5,
         payload: ExpectedPayload::DestroyCreature,
-        oracle_text_sha256: "b8849e87ca7375b2a39a1c17a430d92cbeeba733f2c5e93c38320e91a060fad2",
     },
     ExpectedCard {
         id: "meditation_puzzle",
@@ -50,7 +47,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{3}{W}{W}",
         mana_value: 5,
         payload: ExpectedPayload::GainEight,
-        oracle_text_sha256: "2a816adb98b734654c979569228de201785e7392b408a586d9f21397216012f3",
     },
     ExpectedCard {
         id: "pause_for_reflection",
@@ -58,7 +54,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{2}{G}",
         mana_value: 3,
         payload: ExpectedPayload::PreventCombatDamage,
-        oracle_text_sha256: "5c4804e595de705df111e540a29ecfec0443d835df6e18319011da1c5f929142",
     },
     ExpectedCard {
         id: "sundering_vitae",
@@ -66,7 +61,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{2}{G}",
         mana_value: 3,
         payload: ExpectedPayload::DestroyArtifactOrEnchantment,
-        oracle_text_sha256: "89750becea164fa1e6311a8d44bd19bfb5b62b64f8c82b6cefb6f3e465a0985a",
     },
 ];
 
@@ -206,23 +200,4 @@ fn q100_batch_a_maps_definitions() {
         CARDS.len(),
         "every member carries a distinct printed payload"
     );
-}
-
-#[test]
-fn q100_batch_a_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
-        );
-    }
 }

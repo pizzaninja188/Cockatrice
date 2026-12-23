@@ -4,12 +4,12 @@
 //! Expectations are printed Oracle values. CR 700.4 makes dies mean leaving the
 //! battlefield for the graveyard; CR 603.6c triggers from that event; CR 115.1
 //! makes the chosen creature a target; 608.2b removes a trigger whose target left.
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -36,58 +36,32 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[
-                card,
-                "murder",
-                "unsummon",
-                "swords_to_plowshares",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "swamp",
+                &[
+                    card,
+                    "murder",
+                    "unsummon",
+                    "swords_to_plowshares",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn engine_for_player_one(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["murder", "grizzly_bears"]),
-        deck_with("forest", &[card, "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["murder", "grizzly_bears"]),
+            deck_with("forest", &[card, "grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn kill_source(e: &mut GameEngine, source: u32) {
@@ -133,7 +107,7 @@ fn dies_counter_target_batch_canary_cards_place_one_counter_on_a_chosen_creature
             case.id
         );
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("choose a creature you control");
         resolve_entire_stack_two_player(&mut e);
         assert_counter_on(&e, bear, &case);
@@ -153,7 +127,7 @@ fn dies_counter_target_batch_cards_place_exactly_one_counter() {
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
         kill_source(&mut e, source);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("choose the creature");
         resolve_entire_stack_two_player(&mut e);
         assert_counter_on(&e, bear, &case);
@@ -222,39 +196,6 @@ fn dies_counter_target_batch_cards_without_a_legal_target_do_not_prompt() {
 }
 
 #[test]
-fn dies_counter_target_batch_cards_do_not_counter_a_departed_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_940_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-        kill_source(&mut e, source);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
-            .expect("choose the creature");
-        ensure_in_hand(&mut e, 0, "unsummon");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon = hand_index_for_card(&e, 0, "unsummon");
-        e.apply_scenario_command(0, &cast_spell(unsummon, target_object(bear)))
-            .expect("return the chosen creature in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&bear].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(
-            e.state.objects[&bear].counters.len(),
-            0,
-            "{}: the stale trigger places no counter",
-            case.id
-        );
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-    }
-}
-
-#[test]
 fn dies_counter_target_batch_cards_scope_the_target_to_their_controller() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine_for_player_one(10_950_000 + index as u64, case.id);
@@ -271,13 +212,13 @@ fn dies_counter_target_batch_cards_scope_the_target_to_their_controller() {
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
         let command_index = e.state.command_index;
         assert!(
-            e.apply_scenario_command(1, &choose_trigger_target(target_object(other_bear)))
+            e.apply_scenario_command(1, &choose_trigger_targets(target_object(other_bear)))
                 .is_err(),
             "{}: an opponent's creature is not a legal target",
             case.id
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        e.apply_scenario_command(1, &choose_trigger_target(target_object(own_bear)))
+        e.apply_scenario_command(1, &choose_trigger_targets(target_object(own_bear)))
             .expect("choose a creature its controller controls");
         resolve_entire_stack_two_player(&mut e);
         assert_counter_on(&e, own_bear, &case);

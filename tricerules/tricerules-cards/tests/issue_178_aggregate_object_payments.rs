@@ -1,6 +1,4 @@
-use tricerules_cards::{
-    AbilityCost, AdditionalCost, ObjectContributionKind, ObjectPaymentConstraint,
-};
+use tricerules_cards::{AbilityCost, AdditionalCost};
 
 #[test]
 fn aggregate_object_payments_are_typed_card_data() {
@@ -24,35 +22,4 @@ fn aggregate_object_payments_are_typed_card_data() {
         spell.is_ok(),
         "collect-evidence spell cost must parse: {spell:?}"
     );
-}
-
-#[test]
-fn issue_178_cards_use_the_shared_aggregate_constraints() {
-    let registry = tricerules_cards::registry::global();
-    let forensic = registry
-        .get("forensic_researcher")
-        .expect("Forensic Researcher");
-    assert!(matches!(
-        forensic.primary_face().activated_abilities[1].costs[1],
-        AbilityCost::ExileGraveyardCards {
-            constraint: ObjectPaymentConstraint::AggregateMinimum {
-                minimum: 3,
-                contribution: ObjectContributionKind::ManaValue,
-            },
-            ..
-        }
-    ));
-
-    let mossbridge = registry.get("mossbridge_troll").expect("Mossbridge Troll");
-    assert!(matches!(
-        mossbridge.primary_face().activated_abilities[0].costs[0],
-        AbilityCost::TapPermanents {
-            constraint: ObjectPaymentConstraint::AggregateMinimum {
-                minimum: 10,
-                contribution: ObjectContributionKind::CurrentPower,
-            },
-            exclude_source: true,
-            ..
-        }
-    ));
 }

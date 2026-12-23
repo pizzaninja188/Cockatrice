@@ -5,6 +5,7 @@
 //! searching and fail-to-find, CR 701.24 and 701.24b govern shuffling and excluding found cards
 //! from that shuffle, and CR 401 governs the library and top-of-library placement. The scenarios
 //! also exercise the engine's private candidate publication and current-generation validation.
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -232,29 +233,10 @@ fn install_search_observer(engine: &mut GameEngine) -> u32 {
 }
 
 fn issue_284_engine(seed: u64, card_id: &str, basic: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(basic, &[card_id]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(basic, &[card_id]), deck_with("island", &[])]),
     )
-    .expect("issue #284 engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn decline_branch() -> RuledCommand {
@@ -387,11 +369,13 @@ fn issue_284_search_is_private_controller_only_and_basic_land_only() {
     assert!(branch.public_reveal.is_none());
 
     assert!(
-        engine.apply_scenario_command(1, &select_branch(0)).is_err(),
+        engine
+            .apply_scenario_command(1, &select_resolution_branch(0))
+            .is_err(),
         "only the controller may select the ETB branch"
     );
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     let search = find_resolution_choice(&search_batch).expect("private library search");
     assert_eq!(search.deciding_player_id, 0);
@@ -420,7 +404,7 @@ fn issue_284_accepting_search_reveals_shuffles_and_puts_the_basic_land_on_top() 
     let nonbasic = inject_library_card(&mut engine, 0, "taiga");
     let (_source, _) = open_branch(&mut engine, "campus_guide");
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select search branch");
     let search = find_resolution_choice(&search_batch).expect("search choice");
     assert!(search.candidate_object_ids.contains(&basic));
@@ -490,7 +474,7 @@ fn resultless_direct_hand_search_accepts_empty_library_and_runs_tail() {
     let branch_batch = pass_both_players_with_batch(&mut engine);
     assert!(find_resolution_choice(&branch_batch).is_some());
     let completion = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select search despite an empty library");
     assert!(
         find_resolution_choice(&completion).is_none(),
@@ -551,7 +535,7 @@ fn resultless_direct_hand_search_can_fail_to_find_with_nonempty_library() {
     let branch_batch = pass_both_players_with_batch(&mut engine);
     assert!(find_resolution_choice(&branch_batch).is_some());
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     let completion = engine
         .apply_scenario_command(0, &submit_resolution_choice(Vec::new()))
@@ -603,7 +587,7 @@ fn issue_284_rejects_stale_noncandidate_and_unauthorized_library_choices() {
     let unauthorized = inject_library_card(&mut engine, 1, "forest");
     let (_source, _) = open_branch(&mut engine, "spider-bot");
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select search branch");
     let search = engine
         .state
@@ -659,7 +643,7 @@ fn resultless_direct_hand_search_rejects_candidate_missing_from_library_vector_a
     let branch_batch = pass_both_players_with_batch(&mut engine);
     assert!(find_resolution_choice(&branch_batch).is_some());
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     let search = find_resolution_choice(&search_batch).expect("private exact-name search");
     assert!(search.candidate_object_ids.contains(&commander));
@@ -718,7 +702,7 @@ fn resultless_direct_hand_search_offers_commander_owner_replacement_before_tail(
     assert_eq!(branch.choice_kind(), ChoiceKind::ResolutionBranch);
 
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     let search = find_resolution_choice(&search_batch).expect("private exact-name search");
     assert_eq!(search.deciding_player_id, 0);
@@ -761,7 +745,9 @@ fn resultless_direct_hand_search_offers_commander_owner_replacement_before_tail(
     let library_before: Vec<_> = engine.state.players[0].library.iter().copied().collect();
     let hand_before = engine.state.players[0].hand.clone();
     let stack_before: Vec<_> = engine.state.stack.iter().map(|item| item.id).collect();
-    assert!(engine.apply_scenario_command(1, &select_branch(0)).is_err());
+    assert!(engine
+        .apply_scenario_command(1, &select_resolution_branch(0))
+        .is_err());
     assert_eq!(
         engine
             .state
@@ -801,7 +787,7 @@ fn resultless_direct_hand_search_offers_commander_owner_replacement_before_tail(
         stack_before
     );
 
-    let mut stale_owner_answer = select_branch(0);
+    let mut stale_owner_answer = select_resolution_branch(0);
     let Some(Cmd::SubmitResolutionChoice(answer)) = stale_owner_answer.cmd.as_mut() else {
         unreachable!()
     };
@@ -839,7 +825,7 @@ fn resultless_direct_hand_search_offers_commander_owner_replacement_before_tail(
     );
 
     let completion = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("commander owner chooses Command");
     assert_eq!(engine.state.objects[&commander].zone, Zone::Command);
     assert!(engine.state.players[0].command_zone.contains(&commander));
@@ -881,14 +867,14 @@ fn resultless_direct_hand_search_commander_owner_can_choose_hand() {
     let branch_batch = pass_both_players_with_batch(&mut engine);
     assert!(find_resolution_choice(&branch_batch).is_some());
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![commander]))
         .expect("select the declared commander");
     let before_hand = engine.state.players[0].hand.len();
     let completion = engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("commander owner chooses Hand");
 
     assert_eq!(engine.state.objects[&commander].zone, Zone::Hand);
@@ -940,7 +926,7 @@ fn resultless_direct_hand_search_controller_departure_completes_the_accepted_sea
         .choice_kind;
     assert_eq!(branch, ChoiceKind::ResolutionBranch);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![commander]))
@@ -1002,7 +988,7 @@ fn resultless_direct_hand_search_moves_exact_basic_and_resumes_tail_once() {
     let branch_batch = pass_both_players_with_batch(&mut engine);
     assert!(find_resolution_choice(&branch_batch).is_some());
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the search branch");
     let search = find_resolution_choice(&search_batch).expect("private basic-land search");
     assert_eq!(search.choice_kind(), ChoiceKind::LibrarySearch);

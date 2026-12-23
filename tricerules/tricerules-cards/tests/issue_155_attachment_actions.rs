@@ -1,5 +1,5 @@
 use tricerules_cards::primitives::{
-    AbilitySourceZone, CompiledInstructionKind, EffectSubject, LibraryPlacement, SpellEffectKind,
+    CompiledInstructionKind, EffectSubject, LibraryPlacement, SpellEffectKind,
 };
 use tricerules_cards::{AbilityDefinitionId, ProgramOwnerId};
 
@@ -121,21 +121,4 @@ fn issue_155_auras_use_untargeted_attached_object_zone_actions() {
                 }))
     ));
     assert!(watery.targeting.is_none());
-}
-
-#[test]
-fn issue_155_merchant_uses_its_exact_graveyard_source() {
-    let merchant = &tricerules_cards::registry::global()
-        .get("merchant_of_many_hats")
-        .expect("Merchant of Many Hats")
-        .primary_face()
-        .activated_abilities[0];
-    assert_eq!(merchant.source_zone, AbilitySourceZone::Graveyard);
-    assert!(matches!(
-        merchant.effect.as_slice(),
-        [SpellEffectKind::ReturnToOwnersHand {
-            subject: EffectSubject::Source
-        }]
-    ));
-    assert!(merchant.targeting.is_none());
 }

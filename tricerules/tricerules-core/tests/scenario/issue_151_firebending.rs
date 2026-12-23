@@ -1,6 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{ActivationLimit, ContinuousEffectKind, EffectDuration};
+use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
 use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep};
 
 fn red_mana(engine: &GameEngine, player: usize) -> (u32, u32) {
@@ -21,20 +21,13 @@ fn enter_declare_attackers_from_main1(engine: &mut GameEngine) {
 
 #[test]
 fn firebending_uses_the_stack_captures_controller_and_expires_after_end_of_combat() {
-    let decks = Some(vec![
-        deck_with("mountain", &["vindictive_warden"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         15_101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["vindictive_warden"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let warden = relocate_to_battlefield(&mut engine, 0, "vindictive_warden", false);
 
     engine
@@ -119,16 +112,7 @@ fn fire_nation_cadets_has_firebending_only_when_a_lesson_is_in_its_graveyard() {
 
 #[test]
 fn separately_granted_firebending_instances_trigger_and_resolve_independently() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        15_104,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(15_104, None);
     let warden = inject_creature_on_battlefield(&mut engine, 0, "vindictive_warden");
     let firebending = tricerules_cards::registry::global()
         .get("vindictive_warden")
@@ -157,20 +141,13 @@ fn separately_granted_firebending_instances_trigger_and_resolve_independently() 
 
 #[test]
 fn a_creature_put_onto_the_battlefield_attacking_does_not_fire_its_granted_firebending() {
-    let decks = Some(vec![
-        deck_with("plains", &["dragonback_lancer"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         15_105,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("plains", &["dragonback_lancer"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let lancer = relocate_to_battlefield(&mut engine, 0, "dragonback_lancer", false);
     engine
         .apply_scenario_command(0, &declare_attackers(vec![lancer]))
@@ -201,20 +178,13 @@ fn a_creature_put_onto_the_battlefield_attacking_does_not_fire_its_granted_fireb
 #[test]
 fn same_seed_and_commands_replay_the_same_firebending_state() {
     fn replay() -> (u32, u32, usize, u64) {
-        let decks = Some(vec![
-            deck_with("mountain", &["vindictive_warden"]),
-            deck_with("island", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_attack(
             15_106,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_declare_attackers(&mut engine);
+            Some([
+                deck_with("mountain", &["vindictive_warden"]),
+                deck_with("island", &[]),
+            ]),
+        );
         let warden = relocate_to_battlefield(&mut engine, 0, "vindictive_warden", false);
         engine
             .apply_scenario_command(0, &declare_attackers(vec![warden]))
@@ -230,19 +200,4 @@ fn same_seed_and_commands_replay_the_same_firebending_state() {
     }
 
     assert_eq!(replay(), replay());
-}
-
-#[test]
-fn rough_rhino_cavalry_authors_firebending_and_a_per_object_exhaust_limit() {
-    let face = tricerules_cards::registry::global()
-        .get("rough_rhino_cavalry")
-        .expect("Rough Rhino Cavalry definition")
-        .primary_face();
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(
-        face.activated_abilities[0].activation_limit,
-        Some(ActivationLimit::PerObject { max_activations: 1 })
-    );
-    assert_eq!(face.activated_abilities[0].effect.len(), 2);
 }

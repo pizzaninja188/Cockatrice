@@ -8,38 +8,24 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{
+    activate_from_hand, mana_gift, player_mana, stack_library_top, underfunded_generic_first,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Color, CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, ChoiceKind, ChooseTriggerTarget,
-    RuledCommand, SelectedSpellMode, TargetRef, TargetRefKind, TriggerNeedsTarget,
+    ruled_command::Cmd, ChoiceKind, ChooseTriggerTarget, RuledCommand, SelectedSpellMode,
+    TargetRef, TargetRefKind, TriggerNeedsTarget,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn zone_counts(e: &GameEngine, player: usize) -> (usize, usize, usize) {
@@ -88,7 +74,7 @@ fn cast_and_wait_for_etb_trigger(
     let hand_slot = hand_index_for_card(e, 0, card_id);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
     assert_eq!(
-        pool(e, 0),
+        player_mana(e, 0),
         (0, 0, 0, 0, 0, 0),
         "{card_id}: exact printed cost"
     );
@@ -128,20 +114,6 @@ fn cast_and_wait_for_etb_trigger(
     (slot, prompt)
 }
 
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn move_graveyard_card_to_exile(e: &mut GameEngine, player: usize, object_id: u32) {
     e.state.players[player]
         .graveyard
@@ -155,40 +127,6 @@ fn move_graveyard_card_to_exile(e: &mut GameEngine, player: usize, object_id: u3
     *e.state.zone_change_generation.entry(object_id).or_default() += 1;
 }
 
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else {
-        m.g -= 1;
-    }
-    m
-}
-
 fn cast_targeted_to_stack(
     e: &mut GameEngine,
     card: &str,
@@ -199,7 +137,11 @@ fn cast_targeted_to_stack(
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, targets));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     card_oid
 }
 
@@ -213,7 +155,11 @@ fn cast_modal_to_stack(
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_modal_spell(slot, modes));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     card_oid
 }
 
@@ -244,14 +190,18 @@ fn cast_spell_card(e: &mut GameEngine, card: &str, payment: ManaGift) -> u32 {
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     card_oid
 }
 
 fn deal_shock(e: &mut GameEngine, target: u32) {
     inject_card_into_hand(e, 0, "shock");
-    give_mana(e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(e, 0, "shock");
     semantic::accepted(e, 0, &cast_spell(slot, target_object(target)));
     resolve_entire_stack_two_player(e);
@@ -292,7 +242,7 @@ fn q186_canary_etb_modal_simplest_saurian_symbiote() {
     let mut e = engine(186_010_001);
     let opponent_zones = zone_counts(&e, 1);
     let (symbiote, offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "saurian_symbiote", mana(0, 0, 0, 0, 1, 3));
+        cast_and_wait_for_etb_trigger(&mut e, "saurian_symbiote", mana_gift(0, 0, 0, 0, 1, 3));
     assert_eq!(
         (e.effective_power(symbiote), e.effective_toughness(symbiote)),
         (Some(2), Some(3)),
@@ -317,7 +267,7 @@ fn q186_canary_etb_modal_simplest_saurian_symbiote() {
     let mut e = engine(186_010_002);
     let opponent_zones = zone_counts(&e, 1);
     let (symbiote, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "saurian_symbiote", mana(0, 0, 0, 0, 1, 3));
+        cast_and_wait_for_etb_trigger(&mut e, "saurian_symbiote", mana_gift(0, 0, 0, 0, 1, 3));
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -351,7 +301,7 @@ fn q186_canary_etb_modal_hardest_rogue_ai() {
     let (rogue, offer) = cast_and_wait_for_etb_trigger(
         &mut e,
         "rogue_artificial_intelligence",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
     );
     assert_eq!(
         (e.effective_power(rogue), e.effective_toughness(rogue)),
@@ -366,12 +316,12 @@ fn q186_canary_etb_modal_hardest_rogue_ai() {
     assert_eq!(zone_counts(&e, 1), opponent_zones);
 
     let mut e = engine(186_011_002);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
     let library_before = e.state.players[0].library.len();
     let (_rogue, _offer) = cast_and_wait_for_etb_trigger(
         &mut e,
         "rogue_artificial_intelligence",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
     );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     let resolving = pass_both_players_with_batch(&mut e);
@@ -390,11 +340,11 @@ fn q186_canary_etb_modal_hardest_rogue_ai() {
     assert!(e.state.pending_resolution.is_none());
 
     let mut e = engine(186_011_003);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
     let (_rogue, _offer) = cast_and_wait_for_etb_trigger(
         &mut e,
         "rogue_artificial_intelligence",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
     );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     let resolving = pass_both_players_with_batch(&mut e);
@@ -406,11 +356,11 @@ fn q186_canary_etb_modal_hardest_rogue_ai() {
     assert_eq!(e.state.players[0].library.front().copied(), Some(top[2]));
 
     let mut e = engine(186_011_004);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
     let (_rogue, _offer) = cast_and_wait_for_etb_trigger(
         &mut e,
         "rogue_artificial_intelligence",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
     );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     let resolving = pass_both_players_with_batch(&mut e);
@@ -436,24 +386,30 @@ fn q186_canary_etb_modal_hardest_rogue_ai() {
 #[test]
 fn q186_etb_modal_extensions_cast_exact_costs_and_print_bodies() {
     let cases = [
-        ("cleanup_crew", mana(0, 0, 0, 0, 2, 4), (6, 6), &[][..], 4),
+        (
+            "cleanup_crew",
+            mana_gift(0, 0, 0, 0, 2, 4),
+            (6, 6),
+            &[][..],
+            4,
+        ),
         (
             "dominion_assault_force",
-            mana(0, 0, 0, 0, 1, 3),
+            mana_gift(0, 0, 0, 0, 1, 3),
             (4, 4),
             &[Keyword::Vigilance][..],
             2,
         ),
         (
             "rogue_artificial_intelligence",
-            mana(0, 0, 2, 0, 0, 4),
+            mana_gift(0, 0, 2, 0, 0, 4),
             (6, 5),
             &[][..],
             2,
         ),
         (
             "saurian_symbiote",
-            mana(0, 0, 0, 0, 1, 3),
+            mana_gift(0, 0, 0, 0, 1, 3),
             (2, 3),
             &[Keyword::Reach][..],
             2,
@@ -522,7 +478,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let (crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     assert!(e
         .apply_scenario_command(0, &choose_trigger_mode(0, target_object(creature)))
         .is_err());
@@ -543,7 +499,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let enchantment = inject_permanent_on_battlefield(&mut e, 1, "fervor");
     let (crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     assert!(e
         .apply_scenario_command(0, &choose_trigger_mode(1, target_object(artifact)))
         .is_err());
@@ -558,7 +514,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
 
     let mut e = engine(186_021_003);
     let (_crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     semantic::accepted(&mut e, 0, &choose_trigger_mode(3, vec![]));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].life, 24);
@@ -570,7 +526,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     let opp_gy = inject_graveyard_card(&mut e, 1, "short_sword");
     let battlefield_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let (_crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     assert!(e
         .apply_scenario_command(0, &choose_trigger_mode(2, target_object(battlefield_bear)))
         .is_err());
@@ -585,7 +541,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     let own_gy = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let opp_gy = inject_graveyard_card(&mut e, 1, "short_sword");
     let (_crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     semantic::accepted(&mut e, 0, &choose_trigger_mode(2, graveyard_target(own_gy)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&own_gy].zone, Zone::Exile);
@@ -595,7 +551,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     // Empty artifact/enchantment/graveyard makes the target modes unavailable.
     let mut e = engine(186_021_006);
     let (_crew, offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     let selectable: Vec<bool> = offer.modes.iter().map(|mode| mode.selectable).collect();
     assert_eq!(selectable, vec![false, false, false, true]);
     assert!(e
@@ -609,7 +565,7 @@ fn q186_cleanup_crew_four_modes_graveyard_targets_and_life() {
     let mut e = engine(186_021_007);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let (crew, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana(0, 0, 0, 0, 2, 4));
+        cast_and_wait_for_etb_trigger(&mut e, "cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4));
     semantic::accepted(&mut e, 0, &choose_trigger_mode(0, target_object(artifact)));
     move_permanent_to_graveyard(&mut e, 1, artifact);
     resolve_entire_stack_two_player(&mut e);
@@ -624,8 +580,11 @@ fn q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil() {
     let mut e = engine(186_022_001);
     let own_gy = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let opp_gy = inject_graveyard_card(&mut e, 1, "short_sword");
-    let (force, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "dominion_assault_force", mana(0, 0, 0, 0, 1, 3));
+    let (force, _offer) = cast_and_wait_for_etb_trigger(
+        &mut e,
+        "dominion_assault_force",
+        mana_gift(0, 0, 0, 0, 1, 3),
+    );
     assert!(e.effective_has_keyword(force, Keyword::Vigilance));
     assert_eq!(
         (e.effective_power(force), e.effective_toughness(force)),
@@ -640,8 +599,11 @@ fn q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil() {
     let mut e = engine(186_022_002);
     let own_gy = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let opp_gy = inject_graveyard_card(&mut e, 1, "short_sword");
-    let (_force, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "dominion_assault_force", mana(0, 0, 0, 0, 1, 3));
+    let (_force, _offer) = cast_and_wait_for_etb_trigger(
+        &mut e,
+        "dominion_assault_force",
+        mana_gift(0, 0, 0, 0, 1, 3),
+    );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(0, graveyard_target(opp_gy)));
     assert_eq!(
         e.state.stack.last().expect("trigger").chosen_modes[0]
@@ -655,10 +617,13 @@ fn q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil() {
     assert_eq!(e.state.objects[&own_gy].zone, Zone::Graveyard);
 
     let mut e = engine(186_022_003);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
     let library_before = e.state.players[0].library.len();
-    let (_force, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "dominion_assault_force", mana(0, 0, 0, 0, 1, 3));
+    let (_force, _offer) = cast_and_wait_for_etb_trigger(
+        &mut e,
+        "dominion_assault_force",
+        mana_gift(0, 0, 0, 0, 1, 3),
+    );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     let resolving = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&resolving).expect("surveil 1 choice");
@@ -674,9 +639,12 @@ fn q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil() {
     assert!(e.state.pending_resolution.is_none());
 
     let mut e = engine(186_022_004);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
-    let (_force, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "dominion_assault_force", mana(0, 0, 0, 0, 1, 3));
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
+    let (_force, _offer) = cast_and_wait_for_etb_trigger(
+        &mut e,
+        "dominion_assault_force",
+        mana_gift(0, 0, 0, 0, 1, 3),
+    );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(1, vec![]));
     let resolving = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&resolving).expect("surveil 1 choice");
@@ -689,8 +657,11 @@ fn q186_dominion_assault_force_vigilance_graveyard_exile_and_surveil() {
     let mut e = engine(186_022_005);
     let opp_gy = inject_graveyard_card(&mut e, 1, "short_sword");
     let own_gy = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    let (force, _offer) =
-        cast_and_wait_for_etb_trigger(&mut e, "dominion_assault_force", mana(0, 0, 0, 0, 1, 3));
+    let (force, _offer) = cast_and_wait_for_etb_trigger(
+        &mut e,
+        "dominion_assault_force",
+        mana_gift(0, 0, 0, 0, 1, 3),
+    );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(0, graveyard_target(opp_gy)));
     move_graveyard_card_to_exile(&mut e, 1, opp_gy);
     resolve_entire_stack_two_player(&mut e);
@@ -707,10 +678,10 @@ fn q186_rogue_ai_basic_landcycling_hand_ability() {
     let nonbasic = inject_library_card(&mut e, 0, "taiga");
     let artifact = inject_library_card(&mut e, 0, "short_sword");
     let opp_island = inject_library_card(&mut e, 1, "island");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    let command = hand_ability(&e, rogue, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    let command = activate_from_hand(&e, rogue, 0);
     semantic::accepted(&mut e, 0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
     assert_eq!(
         e.state.objects[&rogue].zone,
         Zone::Graveyard,
@@ -747,8 +718,8 @@ fn q186_rogue_ai_basic_landcycling_hand_ability() {
     let rogue = inject_card_into_hand(&mut e, 0, "rogue_artificial_intelligence");
     e.state.players[0].library.clear();
     let artifact = inject_library_card(&mut e, 0, "short_sword");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    let command = hand_ability(&e, rogue, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    let command = activate_from_hand(&e, rogue, 0);
     semantic::accepted(&mut e, 0, &command);
     let batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("empty basic search choice");
@@ -763,11 +734,11 @@ fn q186_rogue_ai_basic_landcycling_hand_ability() {
     // Underfunded activation is rejected atomically; the battlefield copy offers no hand action.
     let mut e = engine(186_023_003);
     let rogue = inject_card_into_hand(&mut e, 0, "rogue_artificial_intelligence");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
-    let before = pool(&e, 0);
-    let command = hand_ability(&e, rogue, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
+    let before = player_mana(&e, 0);
+    let command = activate_from_hand(&e, rogue, 0);
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&rogue].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
 
@@ -775,13 +746,13 @@ fn q186_rogue_ai_basic_landcycling_hand_ability() {
     let (rogue, _offer) = cast_and_wait_for_etb_trigger(
         &mut e,
         "rogue_artificial_intelligence",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
     );
     semantic::accepted(&mut e, 0, &choose_trigger_mode(0, vec![]));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].life, 23);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    let command = hand_ability(&e, rogue, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    let command = activate_from_hand(&e, rogue, 0);
     assert!(e.apply_scenario_command(0, &command).is_err());
     assert_eq!(e.state.objects[&rogue].zone, Zone::Battlefield);
 }
@@ -795,9 +766,9 @@ fn q186_canary_destroy_and_draw_simplest_you_are_already_dead() {
     let mut e = engine(186_030_001);
     let victim = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow"]);
     inject_card_into_hand(&mut e, 0, "hornet_sting");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let sting_slot = hand_index_for_card(&e, 0, "hornet_sting");
     semantic::accepted(&mut e, 0, &cast_spell(sting_slot, target_object(victim)));
     resolve_entire_stack_two_player(&mut e);
@@ -807,7 +778,7 @@ fn q186_canary_destroy_and_draw_simplest_you_are_already_dead() {
     let spell = cast_targeted_card(
         &mut e,
         "you_are_already_dead",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(victim),
     );
     assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
@@ -831,13 +802,13 @@ fn q186_canary_destroy_and_draw_simplest_you_are_already_dead() {
     let mut e = engine(186_030_002);
     let undamaged = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "you_are_already_dead");
-    give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
+    let before = player_mana(&e, 0);
     let slot = hand_index_for_card(&e, 0, "you_are_already_dead");
     assert!(e
         .apply_scenario_command(0, &cast_spell(slot, target_object(undamaged)))
         .is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
     assert_eq!(e.state.objects[&undamaged].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
@@ -854,12 +825,12 @@ fn q186_canary_destroy_and_draw_hardest_annihilate() {
         .get_mut(&green)
         .expect("green")
         .regeneration_shields = 1;
-    let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow"]);
 
     let mut rejected = engine(186_031_002);
     let rejected_black = inject_creature_with_stats(&mut rejected, 1, "gavony_unhallowed", 2, 4);
     let card = inject_card_into_hand(&mut rejected, 0, "annihilate");
-    give_mana(&mut rejected, 0, mana(0, 0, 2, 0, 0, 3));
+    give_mana(&mut rejected, 0, mana_gift(0, 0, 2, 0, 0, 3));
     let slot = hand_index_for_card(&rejected, 0, "annihilate");
     assert!(rejected
         .apply_scenario_command(0, &cast_spell(slot, target_object(rejected_black)))
@@ -872,7 +843,7 @@ fn q186_canary_destroy_and_draw_hardest_annihilate() {
     let spell = cast_targeted_card(
         &mut e,
         "annihilate",
-        mana(0, 0, 2, 0, 0, 3),
+        mana_gift(0, 0, 2, 0, 0, 3),
         target_object(green),
     );
     assert_eq!(e.state.objects[&green].zone, Zone::Graveyard);
@@ -895,13 +866,13 @@ fn q186_canary_destroy_and_draw_hardest_annihilate() {
     // Colorless is nonblack: Annihilate destroys it and draws.
     let mut e = engine(186_031_003);
     let colorless = inject_creature_with_stats(&mut e, 1, "ornithopter", 0, 2);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let _spell = cast_targeted_card(
         &mut e,
         "annihilate",
-        mana(0, 0, 2, 0, 0, 3),
+        mana_gift(0, 0, 2, 0, 0, 3),
         target_object(colorless),
     );
     assert_eq!(e.state.objects[&colorless].zone, Zone::Graveyard);
@@ -913,9 +884,9 @@ fn q186_canary_destroy_and_draw_hardest_annihilate() {
     // and its controller does not draw.
     let mut e = engine(186_031_004);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow"]);
     let spell_oid = inject_card_into_hand(&mut e, 0, "annihilate");
-    give_mana(&mut e, 0, mana(0, 0, 2, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "annihilate");
     semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(target)));
     let hand_after_cast = e.state.players[0].hand.len();
@@ -956,7 +927,7 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
             .get_mut(&victim)
             .expect("victim")
             .regeneration_shields = 1;
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         deal_shock(&mut e, victim);
         assert_eq!(e.state.objects[&victim].zone, Zone::Battlefield, "{card}");
         assert_eq!(e.state.objects[&victim].damage, 0, "{card}");
@@ -970,7 +941,12 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
         );
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let spell = cast_targeted_card(&mut e, card, mana(0, 0, 1, 0, 0, 0), target_object(victim));
+        let spell = cast_targeted_card(
+            &mut e,
+            card,
+            mana_gift(0, 0, 1, 0, 0, 0),
+            target_object(victim),
+        );
         assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard, "{card}");
         assert_eq!(
             e.state.objects[&bystander].zone,
@@ -1000,15 +976,15 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
         let mut e = engine(186_032_003 + offset as u64);
         let undamaged = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(undamaged)))
                 .is_err(),
             "{card}: undamaged target rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}");
+        assert_eq!(player_mana(&e, 0), before, "{card}");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
         assert_eq!(
             e.state.objects[&undamaged].zone,
@@ -1026,11 +1002,16 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
     {
         let mut e = engine(186_032_004 + offset as u64);
         let own = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         deal_shock(&mut e, own);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let spell = cast_targeted_card(&mut e, card, mana(0, 0, 1, 0, 0, 0), target_object(own));
+        let spell = cast_targeted_card(
+            &mut e,
+            card,
+            mana_gift(0, 0, 1, 0, 0, 0),
+            target_object(own),
+        );
         assert_eq!(e.state.objects[&own].zone, Zone::Graveyard, "{card}");
         assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{card}");
         assert_eq!(e.state.objects[&top[0]].zone, Zone::Hand, "{card}");
@@ -1050,15 +1031,15 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
         let mut e = engine(186_032_010 + offset as u64);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
                 .is_err(),
             "{card}: noncreature target rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}");
+        assert_eq!(player_mana(&e, 0), before, "{card}");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
         assert!(e.state.stack.is_empty(), "{card}");
     }
@@ -1070,10 +1051,10 @@ fn q186_destroy_and_draw_mirrors_apply_damage_history_and_reject_undamaged() {
     {
         let mut e = engine(186_032_020 + offset as u64);
         let victim = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         deal_shock(&mut e, victim);
         let spell = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
+        give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
         let slot = hand_index_for_card(&e, 0, card);
         semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(victim)));
         let hand_after_cast = e.state.players[0].hand.len();
@@ -1106,7 +1087,7 @@ fn q186_canary_modal_removal_simplest_repel_the_vile() {
     let spell = cast_modal_card(
         &mut e,
         "repel_the_vile",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![(0, target_object(big))],
     );
     assert_eq!(e.state.objects[&big].zone, Zone::Exile);
@@ -1123,7 +1104,7 @@ fn q186_canary_modal_removal_simplest_repel_the_vile() {
     let _spell = cast_modal_card(
         &mut e,
         "repel_the_vile",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![(1, target_object(enchantment))],
     );
     assert_eq!(e.state.objects[&enchantment].zone, Zone::Exile);
@@ -1135,7 +1116,7 @@ fn q186_canary_modal_removal_simplest_repel_the_vile() {
     let small = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let card = inject_card_into_hand(&mut e, 0, "repel_the_vile");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "repel_the_vile");
     assert!(e
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![]))
@@ -1156,7 +1137,7 @@ fn q186_canary_modal_removal_simplest_repel_the_vile() {
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, vec![])]))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 3));
     assert!(e.state.stack.is_empty());
 }
 
@@ -1167,7 +1148,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let _spell = cast_modal_card(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(0, player_target(1))],
     );
     assert_eq!(e.state.players[0].life, 20);
@@ -1179,7 +1160,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let _spell = cast_modal_card(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(0, target_object(creature))],
     );
     assert_eq!(e.state.objects[&creature].damage, 1);
@@ -1188,7 +1169,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     // Mode 0: damage 1 to any target (planeswalker): loyalty drops from 4 to 3.
     let mut e = engine(186_041_003);
     let ajani = inject_card_into_hand(&mut e, 0, "ajani_steadfast");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
     let ajani_slot = hand_index_for_card(&e, 0, "ajani_steadfast");
     semantic::accepted(&mut e, 0, &cast_spell(ajani_slot, vec![]));
     resolve_entire_stack_two_player(&mut e);
@@ -1200,7 +1181,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let _spell = cast_modal_card(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(0, target_object(ajani))],
     );
     assert_eq!(e.state.objects[&ajani].zone, Zone::Battlefield);
@@ -1217,7 +1198,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let _spell = cast_modal_card(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(1, target_object(artifact))],
     );
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
@@ -1228,7 +1209,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let card = inject_card_into_hand(&mut e, 0, "start_from_scratch");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&e, 0, "start_from_scratch");
     assert!(e
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![]))
@@ -1263,7 +1244,7 @@ fn q186_canary_modal_removal_hardest_start_from_scratch() {
     let spell = cast_modal_to_stack(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(0, target_object(target))],
     );
     move_permanent_to_graveyard(&mut e, 1, target);
@@ -1283,7 +1264,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
     let spell = cast_modal_card(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(0, target_object(artifact))],
     );
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
@@ -1297,7 +1278,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
     let _spell = cast_modal_card(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(1, target_object(enchantment))],
     );
     assert_eq!(e.state.objects[&enchantment].zone, Zone::Graveyard);
@@ -1309,7 +1290,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
     let spell = cast_modal_to_stack(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(2, graveyard_target(own_gy))],
     );
     assert_eq!(
@@ -1330,7 +1311,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
     let _spell = cast_modal_card(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(2, graveyard_target(opp_gy))],
     );
     assert_eq!(e.state.objects[&opp_gy].zone, Zone::Exile);
@@ -1342,7 +1323,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
     let enchantment = inject_permanent_on_battlefield(&mut e, 1, "fervor");
     let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "return_to_nature");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "return_to_nature");
     assert!(e
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![]))
@@ -1372,7 +1353,7 @@ fn q186_return_to_nature_modes_and_graveyard_card() {
         )
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 1));
     assert!(e.state.stack.is_empty());
 }
 
@@ -1385,7 +1366,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let _spell = cast_modal_card(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(0, target_object(legal))],
     );
     assert_eq!(e.state.objects[&legal].zone, Zone::Graveyard);
@@ -1401,7 +1382,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let _spell = cast_modal_card(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(0, target_object(mv3))],
     );
     assert_eq!(
@@ -1413,7 +1394,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let mut e = engine(186_051_002);
     let too_large = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let card = inject_card_into_hand(&mut e, 0, "tyrants_scorn");
-    give_mana(&mut e, 0, mana(0, 1, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "tyrants_scorn");
     assert!(e
         .apply_scenario_command(
@@ -1431,7 +1412,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let _spell = cast_modal_card(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(1, target_object(creature))],
     );
     assert_eq!(e.state.objects[&creature].zone, Zone::Hand);
@@ -1442,7 +1423,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let card = inject_card_into_hand(&mut e, 0, "tyrants_scorn");
-    give_mana(&mut e, 0, mana(0, 1, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "tyrants_scorn");
     assert!(e
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![]))
@@ -1465,7 +1446,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     // Endless One is a legal target for the mana-value-3-or-less mode.
     let mut e = engine(186_051_005);
     let endless = inject_card_into_hand(&mut e, 0, "endless_one");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 4));
     let endless_slot = hand_index_for_card(&e, 0, "endless_one");
     semantic::accepted(&mut e, 0, &cast_spell_x(endless_slot, vec![], 4));
     resolve_entire_stack_two_player(&mut e);
@@ -1480,20 +1461,20 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     let _spell = cast_modal_card(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(0, target_object(endless))],
     );
     assert_eq!(e.state.objects[&endless].zone, Zone::Graveyard);
 
     // Pinned 2024-04-12 ruling: a non-copy token has mana value 0 and can be destroyed.
     let mut e = engine(186_051_006);
-    cast_spell_card(&mut e, "dragon_fodder", mana(0, 0, 0, 1, 0, 1));
+    cast_spell_card(&mut e, "dragon_fodder", mana_gift(0, 0, 0, 1, 0, 1));
     let tokens = battlefield_token_oids(&e, 0, "goblin_r_1_1");
     assert_eq!(tokens.len(), 2);
     let _spell = cast_modal_card(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(0, target_object(tokens[0]))],
     );
     assert!(!e.state.players[0].battlefield.contains(&tokens[0]));
@@ -1507,7 +1488,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
     cast_targeted_card(
         &mut e,
         "cackling_counterpart",
-        mana(0, 2, 0, 0, 0, 1),
+        mana_gift(0, 2, 0, 0, 0, 1),
         target_object(source),
     );
     let copy_token = e.state.players[0]
@@ -1524,7 +1505,7 @@ fn q186_tyrants_scorn_mana_value_bounce_and_token_copy_rulings() {
         "the token copy keeps Hill Giant's printed mana cost"
     );
     let card = inject_card_into_hand(&mut e, 0, "tyrants_scorn");
-    give_mana(&mut e, 0, mana(0, 1, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "tyrants_scorn");
     assert!(e
         .apply_scenario_command(
@@ -1545,7 +1526,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     let spell = cast_modal_card(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(0, vec![])],
     );
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
@@ -1559,7 +1540,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     let _spell = cast_modal_card(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(0, target_object(a))],
     );
     assert_eq!(e.state.objects[&a].damage, 1);
@@ -1572,7 +1553,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     let _spell = cast_modal_card(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(0, targets_with_damage(vec![(a, 0), (b, 0)]))],
     );
     assert_eq!(e.state.objects[&a].damage, 1);
@@ -1587,7 +1568,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let card = inject_card_into_hand(&mut e, 0, "cast_into_the_fire");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "cast_into_the_fire");
     assert!(e
         .apply_scenario_command(
@@ -1617,7 +1598,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, target_object(a))]))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 1));
     assert!(e.state.stack.is_empty());
     semantic::accepted(
         &mut e,
@@ -1637,7 +1618,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     cast_modal_to_stack(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(0, targets_with_damage(vec![(a, 0), (b, 0)]))],
     );
     move_permanent_to_graveyard(&mut e, 1, a);
@@ -1654,7 +1635,7 @@ fn q186_cast_into_the_fire_two_targets_artifact_exile_and_stale() {
     cast_modal_to_stack(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(0, targets_with_damage(vec![(a, 0), (b, 0)]))],
     );
     move_permanent_to_graveyard(&mut e, 1, a);
@@ -1671,7 +1652,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(0, target_object(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -1685,7 +1666,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(1, target_object(creature))],
     );
     move_permanent_to_graveyard(&mut e, 1, creature);
@@ -1700,7 +1681,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "repel_the_vile",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![(0, target_object(creature))],
     );
     move_permanent_to_graveyard(&mut e, 1, creature);
@@ -1715,7 +1696,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "cast_into_the_fire",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![(1, target_object(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -1730,7 +1711,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "start_from_scratch",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![(1, target_object(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -1744,7 +1725,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(1, target_object(enchantment))],
     );
     move_permanent_to_graveyard(&mut e, 1, enchantment);
@@ -1757,7 +1738,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "return_to_nature",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(2, graveyard_target(graveyard_card))],
     );
     move_graveyard_card_to_exile(&mut e, 1, graveyard_card);
@@ -1772,7 +1753,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "tyrants_scorn",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         vec![(0, target_object(creature))],
     );
     move_permanent_to_graveyard(&mut e, 1, creature);
@@ -1786,7 +1767,7 @@ fn q186_modal_removal_stale_targets_fizzle() {
     let spell = cast_modal_to_stack(
         &mut e,
         "repel_the_vile",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![(1, target_object(enchantment))],
     );
     move_permanent_to_graveyard(&mut e, 1, enchantment);
@@ -1803,13 +1784,13 @@ fn q186_modal_removal_stale_targets_fizzle() {
 #[test]
 fn q186_all_cards_reject_underfunded_casts_atomically() {
     let non_modal_cards = [
-        ("cleanup_crew", mana(0, 0, 0, 0, 2, 4)),
-        ("dominion_assault_force", mana(0, 0, 0, 0, 1, 3)),
-        ("rogue_artificial_intelligence", mana(0, 0, 2, 0, 0, 4)),
-        ("saurian_symbiote", mana(0, 0, 0, 0, 1, 3)),
-        ("annihilate", mana(0, 0, 2, 0, 0, 3)),
-        ("mirrodin_avenged", mana(0, 0, 1, 0, 0, 0)),
-        ("you_are_already_dead", mana(0, 0, 1, 0, 0, 0)),
+        ("cleanup_crew", mana_gift(0, 0, 0, 0, 2, 4)),
+        ("dominion_assault_force", mana_gift(0, 0, 0, 0, 1, 3)),
+        ("rogue_artificial_intelligence", mana_gift(0, 0, 2, 0, 0, 4)),
+        ("saurian_symbiote", mana_gift(0, 0, 0, 0, 1, 3)),
+        ("annihilate", mana_gift(0, 0, 2, 0, 0, 3)),
+        ("mirrodin_avenged", mana_gift(0, 0, 1, 0, 0, 0)),
+        ("you_are_already_dead", mana_gift(0, 0, 1, 0, 0, 0)),
     ];
     for (index, (card, payment)) in non_modal_cards.into_iter().enumerate() {
         let mut e = engine(186_060_000 + index as u64);
@@ -1824,15 +1805,15 @@ fn q186_all_cards_reject_underfunded_casts_atomically() {
         } else {
             (vec![], None)
         };
-        give_mana(&mut e, 0, underfunded(payment));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, underfunded_generic_first(payment));
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, targets))
                 .is_err(),
             "{card}: underfunded cast rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: no mana spent");
+        assert_eq!(player_mana(&e, 0), before, "{card}: no mana spent");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
         if let Some(target) = legal_target {
             assert_eq!(
@@ -1848,11 +1829,11 @@ fn q186_all_cards_reject_underfunded_casts_atomically() {
     }
 
     let modal_cards = [
-        ("return_to_nature", mana(0, 0, 0, 0, 1, 1)),
-        ("start_from_scratch", mana(0, 0, 0, 1, 0, 2)),
-        ("tyrants_scorn", mana(0, 1, 1, 0, 0, 0)),
-        ("repel_the_vile", mana(1, 0, 0, 0, 0, 3)),
-        ("cast_into_the_fire", mana(0, 0, 0, 1, 0, 1)),
+        ("return_to_nature", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("start_from_scratch", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("tyrants_scorn", mana_gift(0, 1, 1, 0, 0, 0)),
+        ("repel_the_vile", mana_gift(1, 0, 0, 0, 0, 3)),
+        ("cast_into_the_fire", mana_gift(0, 0, 0, 1, 0, 1)),
     ];
     for (index, (card, payment)) in modal_cards.into_iter().enumerate() {
         let mut e = engine(186_061_000 + index as u64);
@@ -1869,15 +1850,15 @@ fn q186_all_cards_reject_underfunded_casts_atomically() {
             _ => unreachable!(),
         };
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded(payment));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, underfunded_generic_first(payment));
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_modal_spell(slot, modes))
                 .is_err(),
             "{card}: underfunded modal cast rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: no mana spent");
+        assert_eq!(player_mana(&e, 0), before, "{card}: no mana spent");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
         assert!(e.state.stack.is_empty(), "{card}");
         assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield, "{card}");

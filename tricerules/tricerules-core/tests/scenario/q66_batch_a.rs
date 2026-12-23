@@ -6,20 +6,12 @@
 //! values. CR 602.2 and 118.3 govern activation and costs; CR 119.4 stops a life payment below
 //! zero; CR 303.4 and 613.1b cover Aura control; CR 603.6a entry triggers; CR 701.16a and 111.10f
 //! create the Clue artifact token; CR 121.1 draws the card.
+use super::helpers::{cast_from_hand, first_player_mana, hand_size};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::{AttachmentRecipient, Zone};
 use tricerules_proto::ruled::v1::TargetRef;
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
-}
 
 fn activate(
     e: &mut GameEngine,
@@ -46,20 +38,6 @@ fn target_object(object_id: u32) -> Vec<TargetRef> {
     }]
 }
 
-fn cast_from_hand(
-    e: &mut GameEngine,
-    player: usize,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    let id = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, mana);
-    let slot = hand_index_for_card(e, player, card);
-    semantic::accepted(e, player as i32, &cast_spell(slot, targets));
-    id
-}
-
 // ── 01 activated draw ──────────────────────────────────────────────────────
 
 #[test]
@@ -77,7 +55,11 @@ fn q66_draw_canary_simplest_arcane_encyclopedia_draws_for_mana_and_tap() {
     let before = hand_size(&e, 0);
 
     activate(&mut e, 0, tome, 0, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{3}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{3}} cost"
+    );
     assert!(e.state.objects[&tome].tapped, "tap is part of the cost");
     assert_eq!(hand_size(&e, 0), before, "the card is drawn on resolution");
     assert_eq!(e.state.stack.len(), 1);
@@ -127,7 +109,11 @@ fn q66_draw_canary_hardest_greed_pays_life_and_rejects_insufficient_life() {
         e.state.players[0].life, 18,
         "two life is paid as an activation cost"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed {{B}} is paid");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed {{B}} is paid"
+    );
     assert!(!e.state.objects[&greed].tapped, "Greed does not tap");
     assert_eq!(hand_size(&e, 0), before, "the draw waits for resolution");
     resolve_entire_stack_two_player(&mut e);
@@ -173,7 +159,7 @@ fn q66_draw_cards_use_their_printed_costs() {
     );
     activate(&mut e, 0, mage, 0, vec![]);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{3}}{{U}} cost"
     );
@@ -195,7 +181,11 @@ fn q66_draw_cards_use_their_printed_costs() {
         },
     );
     activate(&mut e, 0, book, 0, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}} cost"
+    );
     assert_eq!(e.state.players[0].life, 18, "two life is part of the cost");
     assert!(!e.state.objects[&book].tapped, "Book of Rass does not tap");
     resolve_entire_stack_two_player(&mut e);
@@ -415,7 +405,7 @@ fn q66_investigate_canary_hardest_magnifying_glass_has_a_mana_ability_and_invest
     let glass = inject_permanent_on_battlefield(&mut e, 0, "magnifying_glass");
     let command = activate_ability_for(&e, glass, 0, vec![]);
     semantic::accepted(&mut e, 0, &command);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 1), "exact {{C}}");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 1), "exact {{C}}");
     assert!(e.state.objects[&glass].tapped);
     assert!(
         e.state.stack.is_empty(),
@@ -434,7 +424,7 @@ fn q66_investigate_canary_hardest_magnifying_glass_has_a_mana_ability_and_invest
         },
     );
     activate(&mut e, 0, glass, 1, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{4}}");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "exact {{4}}");
     assert!(e.state.objects[&glass].tapped);
     let batch = pass_both_players_with_batch(&mut e);
     let created = token_created_events(&batch);
@@ -501,7 +491,7 @@ fn q66_investigate_cards_create_one_clue_on_their_printed_path() {
         },
     );
     activate(&mut e, 0, hound, 0, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}}");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "exact {{3}}");
     assert!(e.state.objects[&hound].tapped);
     let batch = pass_both_players_with_batch(&mut e);
     assert_eq!(token_created_events(&batch).len(), 1);

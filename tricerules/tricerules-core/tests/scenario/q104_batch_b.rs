@@ -10,6 +10,7 @@
 //! still pays the printed additional cost. CR 702.34a: the card is exiled instead of going
 //! anywhere else when the flashback spell leaves the stack. CR 115.1 fixes the single creature
 //! target, CR 613.4c applies the printed -5/-5 in layer 7c, and CR 121.1 is the draw.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -70,29 +71,9 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
 }
 
@@ -164,7 +145,7 @@ fn q104_discard_additional_canary_wild_guess_discards_then_draws_two() {
         "the discarded card is a cost paid before the spell resolves"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed two red mana is consumed"
     );
@@ -250,7 +231,7 @@ fn q104_discard_additional_each_card_requires_the_printed_discard() {
         let card_slot = hand_index_for_card(&e, 0, case.id);
         let fodder = inject_card_into_hand(&mut e, 0, "grizzly_bears");
         let waste_slot = hand_index_for_card(&e, 0, "grizzly_bears");
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         let before_hand = e.state.players[0].hand.len();
 
@@ -273,7 +254,12 @@ fn q104_discard_additional_each_card_requires_the_printed_discard() {
             "{}: a rejected cast discards nothing",
             case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(
             e.state.command_index, before_command_index,
             "{}: a rejected cast does not advance the command position",
@@ -347,7 +333,7 @@ fn q104_discard_additional_the_spell_itself_cannot_pay_the_discard() {
         }
         let card_slot = hand_index_for_card(&e, 0, case.id);
         let card_oid = e.state.players[0].hand[card_slot];
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(
                 0,
@@ -358,7 +344,7 @@ fn q104_discard_additional_the_spell_itself_cannot_pay_the_discard() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before_pool,
             "{}: the rejected cast spends no mana",
             case.id
@@ -414,13 +400,13 @@ fn q104_discard_additional_canary_electric_revelation_flashback_pays_the_discard
             ..Default::default()
         })),
     };
-    let before_pool = pool(&e);
+    let before_pool = first_player_mana(&e);
     assert!(
         e.apply_scenario_command(0, &no_cost).is_err(),
         "the flashback cast still needs its printed additional cost"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         before_pool,
         "the rejected flashback spends no mana"
     );
@@ -509,68 +495,6 @@ fn q104_discard_additional_each_card_maps_the_printed_additional_cost() {
             case.id
         );
     }
-}
-
-#[test]
-fn q104_discard_additional_payloads_are_the_printed_ones() {
-    let registry = tricerules_cards::registry::global();
-    let wild = registry
-        .get("wild_guess")
-        .expect("wild_guess")
-        .primary_face();
-    assert_eq!(
-        wild.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: tricerules_cards::primitives::Amount::Fixed(2)
-        }],
-        "Wild Guess prints exactly 'Draw two cards.'"
-    );
-    assert!(wild.targeting.is_none(), "Wild Guess takes no target");
-
-    let waste = registry
-        .get("waste_away")
-        .expect("waste_away")
-        .primary_face();
-    assert_eq!(
-        waste.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::PumpTarget {
-            power: -5,
-            toughness: -5,
-            scale: None,
-            subject: tricerules_cards::primitives::EffectSubject::default(),
-        }],
-        "Waste Away prints the asymmetric -5/-5"
-    );
-    let targeting = waste.targeting.as_ref().expect("the printed target");
-    assert_eq!(targeting.groups.len(), 1);
-    assert_eq!(
-        (targeting.groups[0].min, targeting.groups[0].max),
-        (1, 1),
-        "exactly one mandatory creature target"
-    );
-
-    let electric = registry
-        .get("electric_revelation")
-        .expect("electric_revelation")
-        .primary_face();
-    assert_eq!(
-        electric.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: tricerules_cards::primitives::Amount::Fixed(2)
-        }],
-        "Electric Revelation prints exactly 'Draw two cards.'"
-    );
-    assert_eq!(
-        electric.flashback_cost,
-        Some(tricerules_cards::ManaCost::parse("{3}{R}").expect("printed cost")),
-        "the printed flashback cost is exactly three generic and one red"
-    );
-    assert!(
-        electric.targeting.is_none(),
-        "Electric Revelation takes no target"
-    );
 }
 
 #[test]

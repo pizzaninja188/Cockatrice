@@ -16,6 +16,7 @@
 //! (sacrifice), 702.7 (first strike), 702.9a-b (flying), 702.18 (shroud), 702.73a (changeling)
 //! and 704.5f (zero toughness).
 
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::semantic;
@@ -25,26 +26,10 @@ use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::TargetRef;
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn plus_one_counters(e: &GameEngine, object: u32) -> u32 {
@@ -70,148 +55,6 @@ fn graveyard_target(object_id: u32) -> TargetRef {
 }
 
 #[test]
-fn q130_batch_creatures_cast_with_exact_printed_characteristics() {
-    struct Case {
-        card: &'static str,
-        mana: ManaGift,
-        body: (u32, u32),
-    }
-    let cases = [
-        Case {
-            card: "bloodbriar",
-            mana: ManaGift {
-                g: 1,
-                c: 2,
-                ..Default::default()
-            },
-            body: (2, 3),
-        },
-        Case {
-            card: "gixian_infiltrator",
-            mana: ManaGift {
-                b: 1,
-                c: 1,
-                ..Default::default()
-            },
-            body: (2, 1),
-        },
-        Case {
-            card: "celebrity_fencer",
-            mana: ManaGift {
-                w: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (3, 2),
-        },
-        Case {
-            card: "guardian_kirin",
-            mana: ManaGift {
-                w: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (2, 3),
-        },
-        Case {
-            card: "lat-nam_adept",
-            mana: ManaGift {
-                u: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (3, 3),
-        },
-        Case {
-            card: "thunder_drake",
-            mana: ManaGift {
-                u: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (2, 3),
-        },
-        Case {
-            card: "lorescale_coatl",
-            mana: ManaGift {
-                g: 1,
-                u: 1,
-                c: 1,
-                ..Default::default()
-            },
-            body: (2, 2),
-        },
-        Case {
-            card: "glimmering_angel",
-            mana: ManaGift {
-                w: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (2, 2),
-        },
-        Case {
-            card: "kavu_glider",
-            mana: ManaGift {
-                r: 1,
-                c: 2,
-                ..Default::default()
-            },
-            body: (2, 1),
-        },
-        Case {
-            card: "pseudodragon_familiar",
-            mana: ManaGift {
-                u: 1,
-                c: 2,
-                ..Default::default()
-            },
-            body: (2, 1),
-        },
-        Case {
-            card: "war-spike_changeling",
-            mana: ManaGift {
-                r: 1,
-                c: 3,
-                ..Default::default()
-            },
-            body: (3, 3),
-        },
-    ];
-    for (index, case) in cases.into_iter().enumerate() {
-        let mut e = engine(1_130_000 + index as u64, &[], &[]);
-        give_mana(&mut e, 0, case.mana);
-        let slot = inject_card_into_hand(&mut e, 0, case.card);
-        let hand_slot = hand_index_for_card(&e, 0, case.card);
-        semantic::accepted(&mut e, 0, &cast_spell(hand_slot, vec![]));
-        assert_eq!(
-            pool(&e, 0),
-            (0, 0, 0, 0, 0, 0),
-            "{}: exact printed cost consumed",
-            case.card
-        );
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Battlefield,
-            "{}: resolves onto the battlefield",
-            case.card
-        );
-        assert_eq!(
-            (e.effective_power(slot), e.effective_toughness(slot)),
-            (Some(case.body.0), Some(case.body.1)),
-            "{}: printed body",
-            case.card
-        );
-        assert_eq!(
-            e.state.objects[&slot].controller, e.state.players[0].id,
-            "{}: controller",
-            case.card
-        );
-    }
-}
-
-#[test]
 fn q130_x_spells_canary_simplest_death_wind_uses_the_chosen_x() {
     let mut e = engine(1_230_100, &["death_wind", "grizzly_bears", "murder"], &[]);
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
@@ -228,7 +71,7 @@ fn q130_x_spells_canary_simplest_death_wind_uses_the_chosen_x() {
     let hand_slot = hand_index_for_card(&e, 0, "death_wind");
     semantic::accepted(&mut e, 0, &cast_spell_x(hand_slot, target_object(bears), 3));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{X}}{{B}} with X=3 consumes three generic and one black"
     );
@@ -262,7 +105,7 @@ fn q130_x_spells_canary_simplest_death_wind_uses_the_chosen_x() {
         &cast_spell_x(hand_slot, target_object(bears), 0),
     );
     assert_eq!(
-        pool(&zero, 0),
+        player_mana(&zero, 0),
         (0, 0, 0, 0, 0, 0),
         "X=0 still consumes the printed black pip"
     );
@@ -323,7 +166,7 @@ fn q130_x_spells_canary_simplest_death_wind_uses_the_chosen_x() {
     );
     assert!(land.state.stack.is_empty());
     assert_eq!(
-        pool(&land, 0),
+        player_mana(&land, 0),
         (0, 0, 1, 0, 0, 1),
         "the rejected cast spends no mana"
     );
@@ -424,7 +267,7 @@ fn q130_x_spells_stream_of_life_gains_the_chosen_x_for_either_player() {
     let hand_slot = hand_index_for_card(&e, 0, "stream_of_life");
     semantic::accepted(&mut e, 0, &cast_spell_x(hand_slot, target_player(1), 4));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{X}}{{G}} with X=4 consumes four generic and one green"
     );
@@ -461,7 +304,7 @@ fn q130_x_spells_stream_of_life_gains_the_chosen_x_for_either_player() {
         "X=0 gains no life and still pays the green pip"
     );
     assert_eq!(
-        pool(&zero, 0),
+        player_mana(&zero, 0),
         (0, 0, 0, 0, 0, 0),
         "X=0 consumes the printed green pip"
     );
@@ -488,7 +331,7 @@ fn q130_x_spells_canary_hardest_volcanic_geyser_hits_any_target() {
         &cast_spell_x(hand_slot, target_player(1), 3),
     );
     assert_eq!(
-        pool(&player, 0),
+        player_mana(&player, 0),
         (0, 0, 0, 0, 0, 0),
         "{{X}}{{R}}{{R}} with X=3 consumes three generic and two red"
     );

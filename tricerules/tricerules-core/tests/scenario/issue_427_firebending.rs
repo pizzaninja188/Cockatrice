@@ -15,20 +15,13 @@ fn red_mana(engine: &GameEngine, player: usize) -> (u32, u32) {
 /// then empties at the end-of-combat boundary like the hand-authored Firebending cards.
 #[test]
 fn issue_427_fire_sages_adds_red_mana_on_attack_and_retains_it_until_end_of_combat() {
-    let decks = Some(vec![
-        deck_with("mountain", &["fire_sages"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         15_201,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["fire_sages"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let sages = relocate_to_battlefield(&mut engine, 0, "fire_sages", false);
 
     engine
@@ -68,20 +61,13 @@ fn issue_427_fire_sages_adds_red_mana_on_attack_and_retains_it_until_end_of_comb
 
 #[test]
 fn issue_427_fire_sages_adds_no_mana_when_it_does_not_attack() {
-    let decks = Some(vec![
-        deck_with("mountain", &["fire_sages"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         15_202,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["fire_sages"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let _sages = relocate_to_battlefield(&mut engine, 0, "fire_sages", false);
 
     engine
@@ -96,20 +82,13 @@ fn issue_427_fire_sages_adds_no_mana_when_it_does_not_attack() {
 /// declaration; resolving both loses exactly one life, creates one Clue token, and adds two red.
 #[test]
 fn issue_427_azula_on_the_hunt_triggers_firebending_two_and_the_clue() {
-    let decks = Some(vec![
-        deck_with("swamp", &["azula,_on_the_hunt"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         15_203,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &["azula,_on_the_hunt"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let azula = relocate_to_battlefield(&mut engine, 0, "azula,_on_the_hunt", false);
     let life_before = engine.state.players[0].life;
 
@@ -137,23 +116,16 @@ fn issue_427_azula_on_the_hunt_triggers_firebending_two_and_the_clue() {
 /// through the generated sacrifice-trigger recipe.
 #[test]
 fn issue_427_zhao_pumps_the_team_after_a_sacrifice() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["zhao,_ruthless_admiral", "village_rites", "grizzly_bears"],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         15_204,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "swamp",
+                &["zhao,_ruthless_admiral", "village_rites", "grizzly_bears"],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     let zhao = relocate_to_battlefield(&mut engine, 0, "zhao,_ruthless_admiral", false);
     let sacrificed = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "village_rites");

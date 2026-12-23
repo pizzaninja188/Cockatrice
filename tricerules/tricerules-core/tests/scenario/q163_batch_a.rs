@@ -5,6 +5,7 @@
 //! * `q163-03-discard-sorcery-speed`: Cat Burglar, Vodalian Hypnotist, Wall of Distortion.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{activate_first_from_hand, first_player_mana, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -27,33 +28,9 @@ fn target_objects(objects: &[u32]) -> Vec<TargetRef> {
 }
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", ours), deck_with("forest", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
+        Some([deck_with("swamp", ours), deck_with("forest", theirs)]),
     )
 }
 
@@ -100,23 +77,6 @@ fn seat_library_top(engine: &mut GameEngine, player: usize, cards: &[&str]) -> V
     ids
 }
 
-fn hand_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 fn move_graveyard_card_to_exile(engine: &mut GameEngine, player: usize, object: u32) {
     engine.state.players[player]
         .graveyard
@@ -131,54 +91,6 @@ fn move_graveyard_card_to_exile(engine: &mut GameEngine, player: usize, object: 
 }
 
 #[test]
-fn q163_canary_simplest_lazotep_reaver_amasses_zombies_on_entry() {
-    let mut engine = game(163_010_001, &[], &[]);
-    cast_from_hand(
-        &mut engine,
-        0,
-        "lazotep_reaver",
-        mana(0, 0, 1, 0, 0, 1),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    let reaver = battlefield_object_for_card(&engine, 0, "lazotep_reaver");
-    assert_eq!(
-        (
-            engine.effective_power(reaver),
-            engine.effective_toughness(reaver),
-        ),
-        (Some(1), Some(2)),
-        "printed 1/2 body"
-    );
-    let armies = battlefield_token_oids(&engine, 0, "zombie_army_b_0_0");
-    let [army] = armies.as_slice() else {
-        panic!("Amass Zombies 1 must create exactly one Zombie Army token");
-    };
-    let object = &engine.state.objects[army];
-    assert_eq!(object.owner, 0);
-    assert_eq!(object.controller, 0);
-    assert_eq!(
-        object.counter_count(CounterKind::PlusOnePlusOne),
-        1,
-        "amass Zombies 1 puts one +1/+1 counter on the Army"
-    );
-    let characteristics = engine.characteristics(*army).expect("Army characteristics");
-    assert!(characteristics.is_creature());
-    assert!(characteristics.has_type("Army"));
-    assert!(characteristics.has_type("Zombie"));
-    assert_eq!(characteristics.colors, [Color::Black]);
-    assert_eq!(
-        (characteristics.power, characteristics.toughness),
-        (Some(1), Some(1))
-    );
-    assert!(
-        battlefield_token_oids(&engine, 1, "zombie_army_b_0_0").is_empty(),
-        "only the resolving controller creates an Army"
-    );
-}
-
-#[test]
 fn q163_canary_simplest_decompose_exiles_up_to_three_from_one_graveyard() {
     let mut engine = game(163_011_001, &[], &[]);
     let first = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
@@ -189,11 +101,15 @@ fn q163_canary_simplest_decompose_exiles_up_to_three_from_one_graveyard() {
         &mut engine,
         0,
         "decompose",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_objects(&[first, second, third]),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     for object in [first, second, third] {
         assert_eq!(engine.state.objects[&object].zone, Zone::Exile);
         assert!(engine.state.players[0].exile.contains(&object));
@@ -212,100 +128,6 @@ fn q163_canary_simplest_decompose_exiles_up_to_three_from_one_graveyard() {
 }
 
 #[test]
-fn q163_canary_simplest_vodalian_hypnotist_discards_at_sorcery_speed() {
-    let mut engine = game(163_012_001, &[], &[]);
-    cast_from_hand(
-        &mut engine,
-        0,
-        "vodalian_hypnotist",
-        mana(0, 1, 0, 0, 0, 1),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    let hypnotist = battlefield_object_for_card(&engine, 0, "vodalian_hypnotist");
-    assert_eq!(
-        (
-            engine.effective_power(hypnotist),
-            engine.effective_toughness(hypnotist),
-        ),
-        (Some(1), Some(1)),
-        "printed 1/1 body"
-    );
-    let cleared = std::mem::take(&mut engine.state.players[1].hand);
-    engine.state.players[1].library.extend(cleared);
-    let discarded = inject_card_into_hand(&mut engine, 1, "grizzly_bears");
-    let ours_before = engine.state.players[0].hand.clone();
-    engine
-        .state
-        .objects
-        .get_mut(&hypnotist)
-        .expect("hypnotist")
-        .summoning_sick = false;
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
-    apply_ability(&mut engine, 0, hypnotist, 0, target_player(1)).expect("activate {2}{B}, {T}");
-    assert!(engine.state.objects[&hypnotist].tapped, "Tap is a cost");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact activation cost");
-    let batch = pass_both_players_with_batch(&mut engine);
-    let choice = resolve_to_choice(&mut engine, batch);
-    assert_eq!(
-        choice.deciding_player_id, 1,
-        "the targeted player chooses their own discard"
-    );
-    assert_eq!(choice.choice_kind(), ChoiceKind::HandCards);
-    assert_eq!(choice.candidate_object_ids, vec![discarded]);
-    engine
-        .apply_scenario_command(1, &submit_resolution_choice(vec![discarded]))
-        .expect("opponent discards the chosen card");
-    assert_eq!(engine.state.objects[&discarded].zone, Zone::Graveyard);
-    assert!(engine.state.players[1].hand.is_empty());
-    assert_eq!(engine.state.players[0].hand, ours_before);
-    assert!(engine.state.stack.is_empty());
-}
-
-#[test]
-fn q163_canary_hardest_aven_eternal_flies_and_amasses_zombies() {
-    let mut engine = game(163_010_002, &[], &[]);
-    cast_from_hand(
-        &mut engine,
-        0,
-        "aven_eternal",
-        mana(0, 1, 0, 0, 0, 2),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    let aven = battlefield_object_for_card(&engine, 0, "aven_eternal");
-    assert_eq!(
-        (
-            engine.effective_power(aven),
-            engine.effective_toughness(aven),
-        ),
-        (Some(2), Some(2)),
-        "printed 2/2 body"
-    );
-    assert!(
-        engine.effective_has_keyword(aven, Keyword::Flying),
-        "printed Flying"
-    );
-    let armies = battlefield_token_oids(&engine, 0, "zombie_army_b_0_0");
-    let [army] = armies.as_slice() else {
-        panic!("Amass Zombies 1 must create exactly one Zombie Army token");
-    };
-    assert_eq!(
-        engine.state.objects[army].counter_count(CounterKind::PlusOnePlusOne),
-        1
-    );
-    let characteristics = engine.characteristics(*army).expect("Army characteristics");
-    assert!(characteristics.has_type("Army"));
-    assert!(characteristics.has_type("Zombie"));
-    assert_eq!(
-        (characteristics.power, characteristics.toughness),
-        (Some(1), Some(1))
-    );
-}
-
-#[test]
 fn q163_canary_hardest_rapid_decay_exiles_remaining_targets_and_cycles() {
     let mut engine = game(163_011_002, &[], &[]);
     let stale = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
@@ -315,10 +137,14 @@ fn q163_canary_hardest_rapid_decay_exiles_remaining_targets_and_cycles() {
         &mut engine,
         0,
         "rapid_decay",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_objects(&[stale, remaining]),
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(engine.state.stack.len(), 1);
     move_graveyard_card_to_exile(&mut engine, 0, stale);
     let stale_generation = engine.state.zone_change_generation[&stale];
@@ -341,16 +167,16 @@ fn q163_canary_hardest_rapid_decay_exiles_remaining_targets_and_cycles() {
     let drawn = seat_library_top(&mut cycle_engine, 0, &["grizzly_bears"])[0];
     let hand_before = cycle_engine.state.players[0].hand.len();
     let opponent_hand = cycle_engine.state.players[1].hand.clone();
-    give_mana(&mut cycle_engine, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut cycle_engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
     cycle_engine
-        .apply_scenario_command(0, &hand_ability(&cycle_engine, card))
+        .apply_scenario_command(0, &activate_first_from_hand(&cycle_engine, card))
         .expect("cycle Rapid Decay for {2}");
     assert_eq!(
         cycle_engine.state.objects[&card].zone,
         Zone::Graveyard,
         "cycling discards the card as a cost"
     );
-    assert_eq!(pool(&cycle_engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&cycle_engine), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut cycle_engine);
     assert_eq!(cycle_engine.state.objects[&drawn].zone, Zone::Hand);
     assert_eq!(cycle_engine.state.players[0].hand.len(), hand_before);
@@ -365,11 +191,15 @@ fn q163_canary_hardest_wall_of_distortion_defends_and_discards_at_sorcery_speed(
         &mut engine,
         0,
         "wall_of_distortion",
-        mana(0, 0, 2, 0, 0, 2),
+        mana_gift(0, 0, 2, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let wall = battlefield_object_for_card(&engine, 0, "wall_of_distortion");
     assert_eq!(
         (
@@ -392,10 +222,14 @@ fn q163_canary_hardest_wall_of_distortion_defends_and_discards_at_sorcery_speed(
         .get_mut(&wall)
         .expect("wall")
         .summoning_sick = false;
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
     apply_ability(&mut engine, 0, wall, 0, target_player(1)).expect("activate {2}{B}, {T}");
     assert!(engine.state.objects[&wall].tapped, "Tap is a cost");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact activation cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact activation cost"
+    );
     let batch = pass_both_players_with_batch(&mut engine);
     let choice = resolve_to_choice(&mut engine, batch);
     assert_eq!(choice.deciding_player_id, 1);
@@ -428,16 +262,30 @@ fn q163_canary_hardest_wall_of_distortion_defends_and_discards_at_sorcery_speed(
 #[test]
 fn q163_amass_zombies_cards_cast_and_amass_on_entry() {
     let cases = [
-        ("lazotep_reaver", mana(0, 0, 1, 0, 0, 1), 1, 2, 1, false),
-        ("invading_manticore", mana(0, 0, 0, 1, 0, 5), 4, 5, 2, false),
-        ("aven_eternal", mana(0, 1, 0, 0, 0, 2), 2, 2, 1, true),
+        (
+            "lazotep_reaver",
+            mana_gift(0, 0, 1, 0, 0, 1),
+            1,
+            2,
+            1,
+            false,
+        ),
+        (
+            "invading_manticore",
+            mana_gift(0, 0, 0, 1, 0, 5),
+            4,
+            5,
+            2,
+            false,
+        ),
+        ("aven_eternal", mana_gift(0, 1, 0, 0, 0, 2), 2, 2, 1, true),
     ];
     for (index, (id, gift, power, toughness, amass, flying)) in cases.into_iter().enumerate() {
         let mut engine = game(163_020_000 + index as u64, &[], &[]);
         cast_from_hand(&mut engine, 0, id, gift, vec![]);
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed mana cost"
         );
@@ -499,7 +347,7 @@ fn q163_amass_zombies_existing_and_multiple_army_choices() {
         &mut engine,
         0,
         "invading_manticore",
-        mana(0, 0, 0, 1, 0, 5),
+        mana_gift(0, 0, 0, 1, 0, 5),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -542,7 +390,7 @@ fn q163_amass_zombies_existing_and_multiple_army_choices() {
         &mut choice_engine,
         0,
         "aven_eternal",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![],
     );
     for _ in 0..6 {
@@ -602,7 +450,7 @@ fn q163_amass_zombies_existing_and_multiple_army_choices() {
         &mut scope_engine,
         0,
         "lazotep_reaver",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut scope_engine);
@@ -622,16 +470,16 @@ fn q163_amass_zombies_existing_and_multiple_army_choices() {
 #[test]
 fn q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle() {
     let cases = [
-        ("decompose", mana(0, 0, 1, 0, 0, 1), None),
+        ("decompose", mana_gift(0, 0, 1, 0, 0, 1), None),
         (
             "rapid_decay",
-            mana(0, 0, 1, 0, 0, 1),
-            Some(mana(0, 0, 0, 0, 0, 2)),
+            mana_gift(0, 0, 1, 0, 0, 1),
+            Some(mana_gift(0, 0, 0, 0, 0, 2)),
         ),
         (
             "scarab_feast",
-            mana(0, 0, 1, 0, 0, 0),
-            Some(mana(0, 0, 1, 0, 0, 0)),
+            mana_gift(0, 0, 1, 0, 0, 0),
+            Some(mana_gift(0, 0, 1, 0, 0, 0)),
         ),
     ];
     for (index, (id, gift, cycle_gift)) in cases.into_iter().enumerate() {
@@ -642,7 +490,7 @@ fn q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle() {
         cast_from_hand(&mut engine, 0, id, gift, target_object(target));
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cost"
         );
@@ -679,7 +527,7 @@ fn q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle() {
             let opponent_hand = cycle_engine.state.players[1].hand.clone();
             give_mana(&mut cycle_engine, 0, cycle_cost);
             cycle_engine
-                .apply_scenario_command(0, &hand_ability(&cycle_engine, card))
+                .apply_scenario_command(0, &activate_first_from_hand(&cycle_engine, card))
                 .unwrap_or_else(|error| panic!("{id}: cycle: {error:?}"));
             assert_eq!(
                 cycle_engine.state.objects[&card].zone,
@@ -687,7 +535,7 @@ fn q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle() {
                 "{id}: cycling discards itself"
             );
             assert_eq!(
-                pool(&cycle_engine),
+                first_player_mana(&cycle_engine),
                 (0, 0, 0, 0, 0, 0),
                 "{id}: exact cycling cost"
             );
@@ -714,9 +562,9 @@ fn q163_exile_graveyard_three_cards_exile_up_to_three_and_cycle() {
 #[test]
 fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
     let costs = [
-        ("decompose", mana(0, 0, 1, 0, 0, 1)),
-        ("rapid_decay", mana(0, 0, 1, 0, 0, 1)),
-        ("scarab_feast", mana(0, 0, 1, 0, 0, 0)),
+        ("decompose", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("rapid_decay", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("scarab_feast", mana_gift(0, 0, 1, 0, 0, 0)),
     ];
     for (index, (id, gift)) in costs.iter().copied().enumerate() {
         // Four targets exceeds the printed up-to-three bound and is rejected atomically.
@@ -727,7 +575,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
             .collect();
         let object = inject_card_into_hand(&mut four_engine, 0, id);
         give_mana(&mut four_engine, 0, gift);
-        let before = pool(&four_engine);
+        let before = first_player_mana(&four_engine);
         let hand_before = four_engine.state.players[0].hand.clone();
         let slot = hand_index_for_card(&four_engine, 0, id);
         let error = four_engine
@@ -735,7 +583,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
             .expect_err("four targets must be rejected");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&four_engine),
+            first_player_mana(&four_engine),
             before,
             "{id}: rejected cast spends no mana"
         );
@@ -752,7 +600,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
         let theirs = inject_graveyard_card(&mut mixed_engine, 1, "storm_crow");
         let object = inject_card_into_hand(&mut mixed_engine, 0, id);
         give_mana(&mut mixed_engine, 0, gift);
-        let before = pool(&mixed_engine);
+        let before = first_player_mana(&mixed_engine);
         let hand_before = mixed_engine.state.players[0].hand.clone();
         let slot = hand_index_for_card(&mixed_engine, 0, id);
         let error = mixed_engine
@@ -760,7 +608,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
             .expect_err("mixed graveyards must be rejected");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&mixed_engine),
+            first_player_mana(&mixed_engine),
             before,
             "{id}: rejected mixed cast spends no mana"
         );
@@ -773,7 +621,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
         let bear = inject_creature_on_battlefield(&mut wrong_engine, 0, "grizzly_bears");
         let object = inject_card_into_hand(&mut wrong_engine, 0, id);
         give_mana(&mut wrong_engine, 0, gift);
-        let before = pool(&wrong_engine);
+        let before = first_player_mana(&wrong_engine);
         let hand_before = wrong_engine.state.players[0].hand.clone();
         let slot = hand_index_for_card(&wrong_engine, 0, id);
         let error = wrong_engine
@@ -781,7 +629,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
             .expect_err("battlefield permanent is not a graveyard target");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&wrong_engine),
+            first_player_mana(&wrong_engine),
             before,
             "{id}: rejected target spends no mana"
         );
@@ -839,8 +687,8 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
 
     // Underfunded cycling for both cycling cards is rejected atomically.
     for (index, (id, gift)) in [
-        ("rapid_decay", mana(0, 0, 0, 0, 0, 1)),
-        ("scarab_feast", mana(0, 0, 0, 0, 0, 0)),
+        ("rapid_decay", mana_gift(0, 0, 0, 0, 0, 1)),
+        ("scarab_feast", mana_gift(0, 0, 0, 0, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -849,13 +697,13 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
         let card = inject_card_into_hand(&mut engine, 0, id);
         let hand_before = engine.state.players[0].hand.clone();
         give_mana(&mut engine, 0, gift);
-        let before = pool(&engine);
+        let before = first_player_mana(&engine);
         let error = engine
-            .apply_scenario_command(0, &hand_ability(&engine, card))
+            .apply_scenario_command(0, &activate_first_from_hand(&engine, card))
             .expect_err("underfunded cycling must be rejected");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             before,
             "{id}: rejected cycling spends nothing"
         );
@@ -870,7 +718,7 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
     // Cycling exists only from hand: a card in the graveyard has no activatable cycling ability.
     let mut graveyard_engine = game(163_023_600, &[], &[]);
     let grave_card = inject_graveyard_card(&mut graveyard_engine, 0, "rapid_decay");
-    give_mana(&mut graveyard_engine, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut graveyard_engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let command = RuledCommand {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: grave_card,
@@ -896,16 +744,28 @@ fn q163_exile_graveyard_three_cards_reject_illegal_and_stale_paths() {
 #[test]
 fn q163_discard_sorcery_speed_cards_cast_and_discard() {
     let cases = [
-        ("cat_burglar", mana(0, 0, 1, 0, 0, 3), 2, 2, false),
-        ("vodalian_hypnotist", mana(0, 1, 0, 0, 0, 1), 1, 1, false),
-        ("wall_of_distortion", mana(0, 0, 2, 0, 0, 2), 1, 3, true),
+        ("cat_burglar", mana_gift(0, 0, 1, 0, 0, 3), 2, 2, false),
+        (
+            "vodalian_hypnotist",
+            mana_gift(0, 1, 0, 0, 0, 1),
+            1,
+            1,
+            false,
+        ),
+        (
+            "wall_of_distortion",
+            mana_gift(0, 0, 2, 0, 0, 2),
+            1,
+            3,
+            true,
+        ),
     ];
     for (index, (id, gift, power, toughness, defender)) in cases.into_iter().enumerate() {
         let mut engine = game(163_024_000 + index as u64, &[], &[]);
         cast_from_hand(&mut engine, 0, id, gift, vec![]);
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cast cost"
         );
@@ -933,7 +793,7 @@ fn q163_discard_sorcery_speed_cards_cast_and_discard() {
             .get_mut(&source)
             .expect("creature")
             .summoning_sick = false;
-        give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
+        give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
         apply_ability(&mut engine, 0, source, 0, target_player(1))
             .unwrap_or_else(|error| panic!("{id}: activate: {error:?}"));
         assert!(
@@ -941,7 +801,7 @@ fn q163_discard_sorcery_speed_cards_cast_and_discard() {
             "{id}: tapping is part of the cost"
         );
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact activation cost"
         );
@@ -981,7 +841,7 @@ fn q163_discard_sorcery_speed_cards_self_target_empty_hand_and_restrictions() {
         let hand_cards = std::mem::take(&mut self_engine.state.players[0].hand);
         self_engine.state.players[0].library.extend(hand_cards);
         let discarded = inject_card_into_hand(&mut self_engine, 0, "grizzly_bears");
-        give_mana(&mut self_engine, 0, mana(0, 0, 1, 0, 0, 2));
+        give_mana(&mut self_engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
         apply_ability(&mut self_engine, 0, source, 0, target_player(0))
             .unwrap_or_else(|error| panic!("{id}: self target: {error:?}"));
         let batch = pass_both_players_with_batch(&mut self_engine);
@@ -999,7 +859,7 @@ fn q163_discard_sorcery_speed_cards_self_target_empty_hand_and_restrictions() {
         let source = inject_creature_on_battlefield(&mut empty_engine, 0, id);
         let empty_hand = std::mem::take(&mut empty_engine.state.players[1].hand);
         empty_engine.state.players[1].library.extend(empty_hand);
-        give_mana(&mut empty_engine, 0, mana(0, 0, 1, 0, 0, 2));
+        give_mana(&mut empty_engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
         apply_ability(&mut empty_engine, 0, source, 0, target_player(1))
             .expect("activate at an empty hand");
         resolve_entire_stack_two_player(&mut empty_engine);
@@ -1024,12 +884,16 @@ fn q163_discard_sorcery_speed_cards_self_target_empty_hand_and_restrictions() {
             tricerules_core::TurnStep::DeclareAttackers,
             "{id}"
         );
-        give_mana(&mut timing_engine, 0, mana(0, 0, 1, 0, 0, 2));
-        let before = pool(&timing_engine);
+        give_mana(&mut timing_engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
+        let before = first_player_mana(&timing_engine);
         let error = apply_ability(&mut timing_engine, 0, source, 0, target_player(1))
             .expect_err("sorcery-speed activation must be rejected in combat");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&timing_engine), before, "{id}: pays nothing");
+        assert_eq!(
+            first_player_mana(&timing_engine),
+            before,
+            "{id}: pays nothing"
+        );
         assert!(!timing_engine.state.objects[&source].tapped, "{id}");
         assert!(timing_engine.state.stack.is_empty(), "{id}");
 
@@ -1042,23 +906,27 @@ fn q163_discard_sorcery_speed_cards_self_target_empty_hand_and_restrictions() {
             .get_mut(&source)
             .expect("creature")
             .tapped = true;
-        give_mana(&mut tapped_engine, 0, mana(0, 0, 1, 0, 0, 2));
-        let before = pool(&tapped_engine);
+        give_mana(&mut tapped_engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
+        let before = first_player_mana(&tapped_engine);
         let error = apply_ability(&mut tapped_engine, 0, source, 0, target_player(1))
             .expect_err("a tapped source cannot pay the tap cost");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&tapped_engine), before, "{id}");
+        assert_eq!(first_player_mana(&tapped_engine), before, "{id}");
         assert!(tapped_engine.state.stack.is_empty(), "{id}");
 
         // An underfunded activation is rejected atomically.
         let mut poor_engine = game(163_025_400 + index as u64, &[], &[]);
         let source = inject_creature_on_battlefield(&mut poor_engine, 0, id);
-        give_mana(&mut poor_engine, 0, mana(0, 0, 0, 0, 0, 2));
-        let before = pool(&poor_engine);
+        give_mana(&mut poor_engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        let before = first_player_mana(&poor_engine);
         let error = apply_ability(&mut poor_engine, 0, source, 0, target_player(1))
             .expect_err("activation needs its black mana");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&poor_engine), before, "{id}: pays nothing");
+        assert_eq!(
+            first_player_mana(&poor_engine),
+            before,
+            "{id}: pays nothing"
+        );
         assert!(!poor_engine.state.objects[&source].tapped, "{id}");
         assert!(poor_engine.state.stack.is_empty(), "{id}");
 

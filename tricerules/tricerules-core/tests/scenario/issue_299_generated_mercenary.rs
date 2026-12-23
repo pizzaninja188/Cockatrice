@@ -3,21 +3,14 @@
 //! CR 603.6c/603.10 and 700.4 cover dies/LKI; CR 111.2-111.4 cover token
 //! ownership and characteristics; CR 602.5d and 514.2 cover the token's
 //! sorcery-speed activation and end-of-turn pump cleanup.
+use super::helpers::resolve_entire_stack_three_player;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
 fn three_player_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
+    let mut engine = engine_at_start(seed, None);
     engine
         .state
         .players
@@ -31,36 +24,9 @@ fn three_player_main1(seed: u64) -> GameEngine {
     engine
 }
 
-fn resolve_entire_stack_three_player(engine: &mut GameEngine) {
-    loop {
-        answer_trigger_order_in_engine_order(engine);
-        if engine.state.stack.is_empty() {
-            break;
-        }
-        for _ in 0..engine.state.players.len() {
-            if engine.state.stack.is_empty() {
-                break;
-            }
-            let player = engine.state.priority_player_id();
-            engine
-                .apply_scenario_command(player, &pass())
-                .expect("three-player priority pass");
-        }
-    }
-}
-
 #[test]
 fn issue_299_nezumi_death_creates_one_untapped_controller_owned_mercenary_after_lki() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        299_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(299_001, None);
 
     // P1 owns the permanent while P0 controls it.  The death trigger must use
     // the last-known controller, then resolve after the source is in its graveyard.
@@ -88,20 +54,13 @@ fn issue_299_nezumi_death_creates_one_untapped_controller_owned_mercenary_after_
 
 #[test]
 fn issue_299_sacrifice_death_creates_exactly_one_mercenary() {
-    let decks = Some(vec![
-        deck_with("swamp", &["village_rites", "nezumi_linkbreaker"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         299_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["village_rites", "nezumi_linkbreaker"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "village_rites");
     let source = relocate_to_battlefield(&mut engine, 0, "nezumi_linkbreaker", false);
     let rites = hand_index_for_card(&engine, 0, "village_rites");
@@ -131,28 +90,21 @@ fn issue_299_sacrifice_death_creates_exactly_one_mercenary() {
 
 #[test]
 fn issue_299_bounce_and_exile_are_not_dies() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "nezumi_linkbreaker",
-                "nezumi_linkbreaker",
-                "unsummon",
-                "wander_off",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         299_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "nezumi_linkbreaker",
+                    "nezumi_linkbreaker",
+                    "unsummon",
+                    "wander_off",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 0, "nezumi_linkbreaker", false);
     relocate_to_hand(&mut engine, 0, "unsummon");
     give_mana(
@@ -193,28 +145,21 @@ fn issue_299_bounce_and_exile_are_not_dies() {
 
 #[test]
 fn issue_299_hand_to_graveyard_discard_is_not_dies() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "thrill_of_possibility",
-                "nezumi_linkbreaker",
-                "forest",
-                "forest",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         299_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "thrill_of_possibility",
+                    "nezumi_linkbreaker",
+                    "forest",
+                    "forest",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "thrill_of_possibility");
     ensure_in_hand(&mut engine, 0, "nezumi_linkbreaker");
     let spell_slot = hand_index_for_card(&engine, 0, "thrill_of_possibility");
@@ -240,16 +185,7 @@ fn issue_299_hand_to_graveyard_discard_is_not_dies() {
 
 #[test]
 fn issue_299_simultaneous_deaths_create_one_token_per_trigger_controller() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        299_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(299_003, None);
     let first = inject_creature_under_foreign_control(&mut engine, 0, 0, "nezumi_linkbreaker");
     let second = inject_creature_under_foreign_control(&mut engine, 1, 1, "nezumi_linkbreaker");
     engine.state.objects.get_mut(&first).unwrap().damage = 1;
@@ -293,20 +229,13 @@ fn issue_299_three_player_foreign_owner_token_stays_with_last_controller() {
 
 #[test]
 fn issue_299_mercenary_activation_is_controller_only_sorcery_speed_and_eot_limited() {
-    let decks = Some(vec![
-        deck_with("island", &["nezumi_linkbreaker", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         299_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["nezumi_linkbreaker", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "nezumi_linkbreaker", false);
     let friendly = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let opposing = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -363,17 +292,10 @@ fn issue_299_mercenary_activation_is_controller_only_sorcery_speed_and_eot_limit
 
 #[test]
 fn issue_299_mercenary_cannot_activate_outside_controller_sorcery_window() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         299_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
+    );
     let source = inject_creature_under_foreign_control(&mut engine, 1, 0, "nezumi_linkbreaker");
     engine.state.objects.get_mut(&source).unwrap().damage = 1;
     engine

@@ -12,6 +12,7 @@
 //! (haste), 702.17a-c (reach) and 702.19a-b (trample). CR 303.4a (Aura attach), 603.6a (entry
 //! trigger), 603.6c/700.4 (a battlefield-to-graveyard move), 613.1b (control), 613.1f (layer 6),
 //! 613.4c (layer 7c), 611.2a/514.2 (until-end-of-turn expiry), 701.21a (sacrifice) and 704.5m.
+use super::helpers::{cast_from_hand, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,52 +21,13 @@ use tricerules_cards::Keyword;
 use tricerules_core::{AttachmentRecipient, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, RuledCommand, TargetRef};
+use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, RuledCommand};
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_from_hand(
-    e: &mut GameEngine,
-    player: usize,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    let id = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, mana);
-    let slot = hand_index_for_card(e, player, card);
-    semantic::accepted(e, player as i32, &cast_spell(slot, targets));
-    id
-}
-
-fn set_library_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn resolve_declining_offers(e: &mut GameEngine) {
@@ -170,7 +132,7 @@ fn cascade_cases() -> [CascadeCase; 4] {
 #[test]
 fn q112_cascade_canary_simplest_bloodbraid_elf() {
     let mut e = engine(112_010_001, &["bloodbraid_elf"], &[]);
-    let opt = set_library_top(&mut e, 0, &["opt"])[0];
+    let opt = stack_library_top(&mut e, 0, &["opt"])[0];
     let library_before = e.state.players[0].library.len();
     cast_from_hand(
         &mut e,
@@ -240,7 +202,7 @@ fn q112_cascade_canary_simplest_bloodbraid_elf() {
 #[test]
 fn q112_cascade_hardest_annoyed_altisaur() {
     let mut e = engine(112_010_002, &["annoyed_altisaur"], &[]);
-    let cohort = set_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
+    let cohort = stack_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
     let library_before = e.state.players[0].library.len();
     let altisaur = cast_from_hand(
         &mut e,
@@ -316,7 +278,7 @@ fn q112_cascade_hardest_annoyed_altisaur() {
 fn q112_cascade_each_member_enters_with_printed_body_and_keywords() {
     for (index, case) in cascade_cases().into_iter().enumerate() {
         let mut e = engine(112_011_000 + index as u64, &[case.id], &[]);
-        let opt = set_library_top(&mut e, 0, &["opt"])[0];
+        let opt = stack_library_top(&mut e, 0, &["opt"])[0];
         cast_from_hand(&mut e, 0, case.id, case.mana, vec![]);
         assert_eq!(
             cascade_trigger(&e)
@@ -360,7 +322,7 @@ fn q112_cascade_each_member_enters_with_printed_body_and_keywords() {
 #[test]
 fn q112_cascade_heralds_accepts_the_free_cast() {
     let mut e = engine(112_012_001, &["heralds_of_tzeentch"], &[]);
-    let cohort = set_library_top(&mut e, 0, &["grizzly_bears"]);
+    let cohort = stack_library_top(&mut e, 0, &["grizzly_bears"]);
     cast_from_hand(
         &mut e,
         0,
@@ -584,61 +546,6 @@ fn q112_aura_trample_audacity_pumps_and_draws_when_it_leaves() {
         hand_before + 1,
         "the self-graveyard trigger draws exactly one card"
     );
-}
-
-#[test]
-fn q112_aura_trample_fizzled_auras_do_not_trigger() {
-    for (index, id) in ["audacity", "setessan_training"].into_iter().enumerate() {
-        let mut e = init_aura_engine(112_023_000 + index as u64, id);
-        let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, id);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                g: 2,
-                ..Default::default()
-            },
-        );
-        let before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, id);
-        semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-
-        // Respond while the Aura is on the stack: the only target leaves, so the Aura is put into
-        // its owner's graveyard from the stack and neither the entry draw nor the self-graveyard
-        // draw may trigger.
-        inject_card_into_hand(&mut e, 0, "murder");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                b: 2,
-                c: 1,
-                ..Default::default()
-            },
-        );
-        let murder = hand_index_for_card(&e, 0, "murder");
-        semantic::accepted(&mut e, 0, &cast_spell(murder, target_object(bear)));
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard, "{}", id);
-        let aura = e.state.players[0]
-            .graveyard
-            .iter()
-            .find(|oid| e.state.objects[oid].card_id == id)
-            .copied();
-        assert!(
-            aura.is_some(),
-            "{}: the fizzled Aura is in the graveyard",
-            id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            before - 1,
-            "{}: the Aura and Murder leave the hand with no draw",
-            id
-        );
-    }
 }
 
 #[test]

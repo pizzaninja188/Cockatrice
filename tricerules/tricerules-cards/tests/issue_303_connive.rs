@@ -7,142 +7,7 @@
 //! Vault's "connives X". Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
 use tricerules_cards::primitives::{Amount, EffectSubject, SpellEffectKind};
-use tricerules_cards::{CardRegistry, Keyword, Layout};
-
-type Card = (
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static [&'static str],
-    Option<(i32, i32)>,
-    &'static [Keyword],
-    &'static str,
-);
-
-/// (id, face id, name, mana cost, types, body, keywords, fingerprint)
-const CARDS: &[Card] = &[
-    (
-        "red_room_recruit",
-        "red_room_recruit",
-        "Red Room Recruit",
-        "{1}{B}",
-        &["Creature", "Human", "Spy", "Villain"],
-        Some((1, 2)),
-        &[],
-        "15e1a90af83f0cc78215b8cb778864edc4d64ec2e65850eb5e1950b7cbf9bd45",
-    ),
-    (
-        "raffines_informant",
-        "raffines_informant",
-        "Raffine's Informant",
-        "{1}{W}",
-        &["Creature", "Human", "Wizard"],
-        Some((2, 1)),
-        &[],
-        "15e1a90af83f0cc78215b8cb778864edc4d64ec2e65850eb5e1950b7cbf9bd45",
-    ),
-    (
-        "revel_ruiner",
-        "revel_ruiner",
-        "Revel Ruiner",
-        "{3}{B}",
-        &["Creature", "Octopus", "Rogue"],
-        Some((3, 1)),
-        &[Keyword::Menace],
-        "4c4721cc955f13117bebd3320edbd43e8801bf8e721c7774a5d13e2e06041558",
-    ),
-    (
-        "echo_inspector",
-        "echo_inspector",
-        "Echo Inspector",
-        "{3}{U}",
-        &["Creature", "Bird", "Rogue"],
-        Some((2, 3)),
-        &[Keyword::Flying],
-        "6187ca6dd6ecf188bdfb342f7f9a8426dea127c97c7f7b5eec7ba4ac53e2ef79",
-    ),
-    (
-        "psionic_snoop",
-        "psionic_snoop",
-        "Psionic Snoop",
-        "{2}{U}",
-        &["Creature", "Human", "Rogue"],
-        Some((0, 3)),
-        &[Keyword::Flash],
-        "6ac8beb43b7e67adb9cc3d9599ea1bd4abb8ece0d9bf8597f3e4f08f1a1740aa",
-    ),
-    (
-        "a.i.m._scientists",
-        "a_i_m_scientists",
-        "A.I.M. Scientists",
-        "{3}{U}",
-        &["Creature", "Human", "Scientist", "Villain"],
-        Some((3, 3)),
-        &[],
-        "cb88754e6d921bdbf47cfde5551351814cb812d4a41086697946c3f6a5f67740",
-    ),
-    (
-        "atlantean_skirmisher",
-        "atlantean_skirmisher",
-        "Atlantean Skirmisher",
-        "{1}{U}",
-        &["Creature", "Merfolk", "Rogue"],
-        Some((1, 2)),
-        &[],
-        "4c3f4df4b4a0d91716d405049b5a4466d61519b78c392935f7e7d0b56332a90d",
-    ),
-    (
-        "doc_ocks_henchmen",
-        "doc_ocks_henchmen",
-        "Doc Ock's Henchmen",
-        "{2}{U}",
-        &["Creature", "Human", "Villain"],
-        Some((2, 1)),
-        &[Keyword::Flash],
-        "e5dd2c084f813e5a3dc18dc2688d709cc70d099abd2a700f44428f627eafc8f1",
-    ),
-    (
-        "scurrilous_sentry",
-        "scurrilous_sentry",
-        "Scurrilous Sentry",
-        "{3}{B}",
-        &["Creature", "Human", "Knight", "Rogue"],
-        Some((2, 3)),
-        &[Keyword::Menace],
-        "36ed573dc2a76edb026fd977906edde117d154fb1a3c742eb55fdc31304cbcdd",
-    ),
-    (
-        "hypnotic_grifter",
-        "hypnotic_grifter",
-        "Hypnotic Grifter",
-        "{U}",
-        &["Creature", "Human", "Rogue"],
-        Some((1, 2)),
-        &[],
-        "181fce7ceec6e1ab4ed4131521ec0099ad843b41d116ff1d95b1e7348a832a51",
-    ),
-    (
-        "mob_lookout",
-        "mob_lookout",
-        "Mob Lookout",
-        "{1}{U/B}",
-        &["Creature", "Human", "Rogue", "Villain"],
-        Some((0, 3)),
-        &[],
-        "65c718209f012fc59152721611b2ed7afd86a150342590c5fc52a6747bfcd0ab",
-    ),
-    (
-        "spymasters_vault",
-        "spymasters_vault",
-        "Spymaster's Vault",
-        "",
-        &["Land"],
-        None,
-        &[],
-        "3ca8253b208f7a80f611a058e55aafc30745d8dbb093711e1b34fcf9ed819e21",
-    ),
-];
+use tricerules_cards::CardRegistry;
 
 const SELF_CONNIVE: &str = "Connive(subject:Source)";
 
@@ -172,33 +37,6 @@ fn single_trigger(id: &str) -> (String, bool) {
         ron::to_string(&trigger.trigger).unwrap(),
         is_self_connive_one(&trigger.effect),
     )
-}
-
-#[test]
-fn issue_303_maps_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, face_id, name, mana, types, body, keywords, _) in CARDS {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.layout, Layout::Normal, "{id}");
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let f = definition.primary_face();
-        assert_eq!(f.face_id.as_str(), face_id, "{id} face id");
-        assert_eq!(f.name, name, "{id} name");
-        assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
-        assert_eq!(
-            f.types.iter().map(String::as_str).collect::<Vec<_>>(),
-            types,
-            "{id} types"
-        );
-        assert!(f.supertypes.is_empty(), "{id}");
-        assert_eq!(
-            f.power.zip(f.toughness),
-            body,
-            "{id} printed power/toughness"
-        );
-        assert_eq!(f.keywords, keywords, "{id} keywords");
-        assert!(f.spell_effect.is_empty() && f.targeting.is_none(), "{id}");
-    }
 }
 
 #[test]
@@ -423,23 +261,5 @@ fn issue_303_registry_rejects_connive_zero_and_unsupported_subjects() {
             Err(error) => error.to_string(),
         };
         assert!(error.contains(needle), "{effect}: {error}");
-    }
-}
-
-#[test]
-fn issue_303_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, face_id, name, _, _, _, _, expected) in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[0], id);
-        assert_eq!(fields[1], name);
-        assert_eq!(fields[2], face_id);
-        assert_eq!(fields[3], name);
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
     }
 }

@@ -1,28 +1,11 @@
 use super::helpers::*;
+use super::helpers::{select_resolution_branch, stack_target};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, AbilitySourceZone, ActivateAbility, ChoiceCandidateSourceZone, ChoiceKind,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            flex_payments: vec![],
-            resolution_prompt_id: 0,
-            chosen_object_ids: Vec::new(),
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            cast_spell: None,
-            spell_cast_announcement: None,
-            chosen_combat_defender: None,
-            payment: None,
-            restricted_mana: vec![],
-            chosen_player_ids: vec![],
-        })),
-    }
-}
 
 fn decline_resolution_choice() -> RuledCommand {
     RuledCommand {
@@ -40,14 +23,6 @@ fn decline_resolution_choice() -> RuledCommand {
             chosen_player_ids: vec![],
         })),
     }
-}
-
-fn target_stack_spell(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 fn put_on_top(engine: &mut GameEngine, player: usize, ids: &[&str]) -> Vec<u32> {
@@ -90,20 +65,13 @@ fn zone_ability(
 #[test]
 fn living_phone_uses_printed_power_and_random_bottom_is_replay_deterministic() {
     fn play() -> Vec<u32> {
-        let decks = Some(vec![
-            deck_with("plains", &["living_phone", "lightning_bolt"]),
-            deck_with("island", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             11000,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &["living_phone", "lightning_bolt"]),
+                deck_with("island", &[]),
+            ]),
+        );
         let living = relocate_to_battlefield(&mut engine, 0, "living_phone", false);
         ensure_in_hand(&mut engine, 0, "lightning_bolt");
         let looked_at = put_on_top(
@@ -165,20 +133,13 @@ fn living_phone_uses_printed_power_and_random_bottom_is_replay_deterministic() {
 
 #[test]
 fn say_its_name_mills_before_publishing_the_optional_current_graveyard_choice() {
-    let decks = Some(vec![
-        deck_with("forest", &["say_its_name"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["say_its_name"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "say_its_name");
     let milled = put_on_top(&mut engine, 0, &["grizzly_bears", "forest", "island"]);
     give_mana(
@@ -221,20 +182,13 @@ fn say_its_name_mills_before_publishing_the_optional_current_graveyard_choice() 
 
 #[test]
 fn uncharted_voyage_asks_the_target_owner_then_resumes_with_casters_surveil() {
-    let decks = Some(vec![
-        deck_with("island", &["uncharted_voyage"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["uncharted_voyage"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "uncharted_voyage");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     give_mana(
@@ -264,7 +218,9 @@ fn uncharted_voyage_asks_the_target_owner_then_resumes_with_casters_surveil() {
     assert_eq!(engine.state.objects[&target].zone, Zone::Battlefield);
     assert!(engine.state.players[1].battlefield.contains(&target));
     assert!(
-        engine.apply_scenario_command(0, &select_branch(0)).is_err(),
+        engine
+            .apply_scenario_command(0, &select_resolution_branch(0))
+            .is_err(),
         "caster is not the owner"
     );
     assert!(
@@ -275,7 +231,7 @@ fn uncharted_voyage_asks_the_target_owner_then_resumes_with_casters_surveil() {
     );
 
     let resumed = engine
-        .apply_scenario_command(1, &select_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("owner chooses top");
     assert_eq!(
         engine.state.players[1].library.front().copied(),
@@ -295,20 +251,13 @@ fn uncharted_voyage_asks_the_target_owner_then_resumes_with_casters_surveil() {
 #[test]
 fn embermouth_rechecks_the_dragon_condition_when_the_search_completes() {
     fn resolve(with_dragon: bool, add_dragon_after_search_offer: bool) -> (GameEngine, u32, u64) {
-        let decks = Some(vec![
-            deck_with("mountain", &["embermouth_sentinel"]),
-            deck_with("island", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             11003,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("mountain", &["embermouth_sentinel"]),
+                deck_with("island", &[]),
+            ]),
+        );
         ensure_in_hand(&mut engine, 0, "embermouth_sentinel");
         if with_dragon {
             inject_creature_on_battlefield(&mut engine, 0, "dirgur_island_dragon_skimming_strike");
@@ -346,7 +295,7 @@ fn embermouth_rechecks_the_dragon_condition_when_the_search_completes() {
             ChoiceKind::ResolutionBranch
         );
         let search = engine
-            .apply_scenario_command(0, &select_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("take search branch");
         let choice = find_resolution_choice(&search).expect("basic-land search");
         assert!(choice.candidate_object_ids.contains(&basic));
@@ -429,20 +378,13 @@ fn embermouth_rechecks_the_dragon_condition_when_the_search_completes() {
 
 #[test]
 fn embermouth_declining_the_optional_search_does_not_shuffle_or_reveal() {
-    let decks = Some(vec![
-        deck_with("mountain", &["embermouth_sentinel"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11030,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["embermouth_sentinel"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "embermouth_sentinel");
     give_mana(
         &mut engine,
@@ -489,20 +431,13 @@ fn embermouth_declining_the_optional_search_does_not_shuffle_or_reveal() {
 
 #[test]
 fn altanak_hand_ability_discards_itself_and_returns_the_exact_land_tapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["altanak,_the_thrice-called"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["altanak,_the_thrice-called"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let altanak = inject_card_into_hand(&mut engine, 0, "altanak,_the_thrice-called");
     let land = inject_graveyard_card(&mut engine, 0, "mountain");
     give_mana(
@@ -557,20 +492,13 @@ fn altanak_hand_ability_discards_itself_and_returns_the_exact_land_tapped() {
 
 #[test]
 fn altanak_triggers_only_for_an_opponent_controlled_spell_or_ability_target() {
-    let decks = Some(vec![
-        deck_with("forest", &["altanak,_the_thrice-called"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["altanak,_the_thrice-called"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
     let altanak = relocate_to_battlefield(&mut engine, 0, "altanak,_the_thrice-called", false);
     ensure_in_hand(&mut engine, 1, "lightning_bolt");
     give_mana(
@@ -615,17 +543,10 @@ fn altanak_triggers_only_for_an_opponent_controlled_spell_or_ability_target() {
 
 #[test]
 fn tempest_hawk_combat_damage_trigger_searches_an_exact_copy_into_hand() {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         110_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
+    );
     let hawk = inject_creature_on_battlefield(&mut engine, 0, "tempest_hawk");
     let searched_hawk = inject_library_card(&mut engine, 0, "tempest_hawk");
     let opponent_life = engine.state.players[1].life;
@@ -656,7 +577,7 @@ fn tempest_hawk_combat_damage_trigger_searches_an_exact_copy_into_hand() {
     );
     assert_eq!(branch.deciding_player, 0);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the search branch");
     let search = engine
         .state
@@ -686,19 +607,13 @@ fn tempest_hawk_combat_damage_trigger_searches_an_exact_copy_into_hand() {
 
 #[test]
 fn riverwalk_technique_modes_keep_owner_placement_and_counter_behavior() {
-    let mut place = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut place = engine_at_main1(
         110_901,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["riverwalk_technique"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("Riverwalk placement fixture starts");
-    advance_to_main1_from_game_start(&mut place);
+    );
     let creature = inject_creature_on_battlefield(&mut place, 1, "grizzly_bears");
     ensure_in_hand(&mut place, 0, "riverwalk_technique");
     give_mana(
@@ -724,22 +639,16 @@ fn riverwalk_technique_modes_keep_owner_placement_and_counter_behavior() {
             .deciding_player_id,
         1
     );
-    semantic::accepted(&mut place, 1, &select_branch(0));
+    semantic::accepted(&mut place, 1, &select_resolution_branch(0));
     assert_eq!(place.state.players[1].library.front(), Some(&creature));
 
-    let mut counter = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut counter = engine_at_main1(
         110_902,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["riverwalk_technique", "divination"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("Riverwalk counter fixture starts");
-    advance_to_main1_from_game_start(&mut counter);
+    );
     give_mana(
         &mut counter,
         0,
@@ -763,7 +672,7 @@ fn riverwalk_technique_modes_keep_owner_placement_and_counter_behavior() {
     semantic::accepted(
         &mut counter,
         0,
-        &cast_modal_spell(slot, vec![(1, target_stack_spell(divination_object))]),
+        &cast_modal_spell(slot, vec![(1, stack_target(divination_object))]),
     );
     semantic::accepted(&mut counter, 0, &pass());
     semantic::accepted(&mut counter, 1, &pass());

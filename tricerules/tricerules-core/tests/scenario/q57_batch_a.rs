@@ -5,17 +5,13 @@
 //! make the attached modifier and the "until end of turn" grant last as printed; CR 704.5n
 //! detaches an Equipment whose host left; and CR 608.2b removes a trigger whose only
 //! target is illegal.
+use super::helpers::{choose_trigger_object, select_resolution_branch, shuffle_log_count};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::ruled_event::Ev;
-use tricerules_proto::ruled::v1::{
-    ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, RuledEventBatch,
-    SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 struct EquipmentCase {
     id: &'static str,
@@ -99,50 +95,21 @@ fn equipment_cases() -> Vec<EquipmentCase> {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
 fn equipment_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_and_attach(e: &mut GameEngine, case: &EquipmentCase, creature: u32) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the Equipment");
     pass_both_players(e);
-    e.apply_scenario_command(0, &choose_trigger_target(creature))
+    e.apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the entry attachment target");
     pass_both_players(e);
     battlefield_object_for_card(e, 0, case.id)
@@ -262,7 +229,7 @@ fn q57_flash_equipment_cards_attach_grant_and_move_the_printed_bonus() {
         }
 
         let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         apply_ability(&mut e, 0, equipment, 0, target_object(second))
             .expect("activate equip for the second creature");
         pass_both_players(&mut e);
@@ -308,12 +275,12 @@ fn q57_flash_equipment_cards_untap_the_chosen_creature() {
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(creature))
+        e.apply_scenario_command(0, &choose_trigger_object(creature))
             .expect("choose the entry attachment target");
         e.state.objects.get_mut(&creature).expect("creature").tapped = true;
         e.state
@@ -342,7 +309,7 @@ fn q57_flash_equipment_cards_reject_an_opponents_creature_as_an_equip_target() {
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let equipment = cast_and_attach(&mut e, &case, own);
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         let before = &e.state.players[0].mana_pool.unrestricted();
         let before_pool = (
             before.white,
@@ -387,12 +354,12 @@ fn q57_flash_equipment_cards_fizzle_the_entry_attach_when_the_target_leaves() {
         let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the entry attachment target");
         e.state
             .objects
@@ -428,7 +395,7 @@ fn q57_flash_equipment_cards_remove_the_entry_trigger_with_no_legal_creature() {
     for (index, case) in equipment_cases().into_iter().enumerate() {
         let mut e = equipment_engine(57_150_000 + index as u64, case.id);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
@@ -460,12 +427,12 @@ fn q57_flash_equipment_cards_flash_on_an_opponents_turn() {
         e.apply_scenario_command(1, &pass())
             .expect("opponent passes in upkeep");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the flash Equipment on the opponent's turn");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(own))
+        e.apply_scenario_command(0, &choose_trigger_object(own))
             .expect("choose the entry attachment target");
         pass_both_players(&mut e);
         let equipment = battlefield_object_for_card(&e, 0, case.id);
@@ -552,51 +519,16 @@ fn search_cases() -> Vec<SearchCase> {
     ]
 }
 
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn shuffle_log_count(batch: &RuledEventBatch, player: i32) -> usize {
-    batch
-        .events
-        .iter()
-        .filter(|event| {
-            matches!(
-                &event.ev,
-                Some(Ev::Log(log)) if log.text == format!("P{player} shuffles their library.")
-            )
-        })
-        .count()
-}
-
 fn search_engine(seed: u64, case: &SearchCase) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[case.id]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[case.id]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_search_card(e: &mut GameEngine, case: &SearchCase) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast or deploy the search card");
@@ -635,7 +567,7 @@ fn accept_etb_search(e: &mut GameEngine, case: &SearchCase) {
         "{}: the controller chooses",
         case.id
     );
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to search");
 }
 
@@ -908,18 +840,10 @@ fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
 }
 
 fn cast_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("cast engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_anthem(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {

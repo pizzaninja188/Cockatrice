@@ -6,6 +6,7 @@
 //! less. CR 702.9 governs flying, 702.20 vigilance and 702.8a flash. Every printed line on these
 //! three cards is a keyword line, so each scenario asserts the keyword set and the destroy survival
 //! separately from the body.
+use super::helpers::{battlefield_object_for_card, generation_of, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -36,28 +37,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, p0_specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", p0_specials),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", p0_specials), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast(e: &mut GameEngine, player: i32, card_id: &str) {
@@ -66,22 +52,6 @@ fn cast(e: &mut GameEngine, player: i32, card_id: &str) {
     let slot = hand_index_for_card(e, player as usize, card_id);
     semantic::accepted(e, player, &cast_spell(slot, vec![]));
     resolve_entire_stack_two_player(e);
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 /// Activates an ability on a permanent that entered through a real cast, binding the source's
@@ -98,7 +68,7 @@ fn activate_on(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -123,7 +93,7 @@ fn q108_indestructible_artifacts_enter_with_exactly_their_printed_keywords() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(108_030_000 + index as u64, &[case.id]);
         cast(&mut e, 0, case.id);
-        let object = battlefield_object(&e, 0, case.id);
+        let object = battlefield_object_for_card(&e, 0, case.id);
         assert_eq!(
             e.state.objects[&object].zone,
             Zone::Battlefield,
@@ -171,7 +141,7 @@ fn q108_indestructible_artifacts_survive_destroy_effects() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(108_031_000 + index as u64, &[case.id]);
         cast(&mut e, 0, case.id);
-        let object = battlefield_object(&e, 0, case.id);
+        let object = battlefield_object_for_card(&e, 0, case.id);
         yield_to_opponent(&mut e, 0);
         naturalize(&mut e, 1, object);
         assert_eq!(
@@ -188,11 +158,11 @@ fn q108_darksteel_relic_is_a_free_keyword_only_artifact() {
     let mut e = engine(108_032_001, &["darksteel_relic"]);
     inject_card_into_hand(&mut e, 0, "darksteel_relic");
     let slot = hand_index_for_card(&e, 0, "darksteel_relic");
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), before, "{{0}} consumes no mana");
-    let relic = battlefield_object(&e, 0, "darksteel_relic");
+    assert_eq!(player_mana(&e, 0), before, "{{0}} consumes no mana");
+    let relic = battlefield_object_for_card(&e, 0, "darksteel_relic");
     assert!(
         e.effective_has_keyword(relic, Keyword::Indestructible),
         "Darksteel Relic is indestructible"
@@ -220,7 +190,7 @@ fn q108_darksteel_relic_is_a_free_keyword_only_artifact() {
 fn q108_darksteel_gargoyle_flies_and_survives_lethal_damage() {
     let mut e = engine(108_033_001, &["darksteel_gargoyle"]);
     cast(&mut e, 0, "darksteel_gargoyle");
-    let gargoyle = battlefield_object(&e, 0, "darksteel_gargoyle");
+    let gargoyle = battlefield_object_for_card(&e, 0, "darksteel_gargoyle");
     assert_eq!(e.effective_power(gargoyle), Some(3), "printed power");
     assert_eq!(
         e.effective_toughness(gargoyle),
@@ -264,7 +234,7 @@ fn q108_darksteel_sentinel_can_be_cast_as_an_instant_on_the_opponents_turn() {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("flash cast on the opponent's turn: {error:?}"));
     resolve_entire_stack_two_player(&mut e);
-    let sentinel = battlefield_object(&e, 0, "darksteel_sentinel");
+    let sentinel = battlefield_object_for_card(&e, 0, "darksteel_sentinel");
     assert_eq!(
         e.state.objects[&sentinel].zone,
         Zone::Battlefield,
@@ -280,19 +250,13 @@ fn q108_darksteel_sentinel_can_be_cast_as_an_instant_on_the_opponents_turn() {
 fn q108_darksteel_sentinel_is_untapped_after_attacking() {
     // CR 702.20b: a creature with vigilance does not tap when it attacks. This is a separate
     // scenario from the flash cast because it needs a fresh DeclareAttackers step.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         108_034_002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["darksteel_sentinel"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     // Put the Sentinel on the battlefield itself rather than using `advance_to_declare_attackers`,
     // which conjures its own attacker and would consume the only deck copy.
     let sentinel = move_ready_to_battlefield(&mut e, 0, "darksteel_sentinel");

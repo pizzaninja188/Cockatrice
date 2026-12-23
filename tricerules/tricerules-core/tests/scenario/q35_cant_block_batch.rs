@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 govern the mana
 //! activation, CR 509.1b makes a later block declaration illegal, and
 //! CR 611.2a/514.2 end the restriction at cleanup.
+use super::helpers::{attack_and_reach_blockers, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -45,46 +46,22 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears", "savannah_lions"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears", "savannah_lions"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate(e: &mut GameEngine, case: &Case, source: u32, target: u32) {
-    give_mana(e, 0, gift(&case.cost));
+    give_mana(e, 0, case.cost);
     apply_ability(e, 0, source, 0, target_object(target))
         .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -95,43 +72,6 @@ fn activate(e: &mut GameEngine, case: &Case, source: u32, target: u32) {
         case.id
     );
     resolve_entire_stack_two_player(e);
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attacker: u32) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare attacker");
-    pass_both_players(e);
-}
-
-#[test]
-fn q35_cant_block_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(35_050_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert_eq!(
-        zone_view_rules_annotation_labels(&mut e, 1, target),
-        vec!["Can't block"],
-        "Sower of Chaos restricts the chosen creature"
-    );
-}
-
-#[test]
-fn q35_cant_block_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(35_050_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert_eq!(
-        zone_view_rules_annotation_labels(&mut e, 1, target),
-        vec!["Can't block"],
-        "Chainwhip Cyclops restricts the chosen creature"
-    );
 }
 
 #[test]
@@ -221,7 +161,7 @@ fn q35_cant_block_cards_reject_illegal_targets_and_foreign_controllers() {
         );
 
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 1, gift(&case.cost));
+        give_mana(&mut e, 1, case.cost);
         e.apply_scenario_command(0, &pass())
             .expect("controller passes");
         assert!(

@@ -18,18 +18,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine_with_card(seed: u64, card_id: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card_id]), island_only_deck()]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card_id]), island_only_deck()]),
     )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn published_object(engine: &mut GameEngine, player: usize, oid: u32) -> BattlefieldObject {
@@ -117,17 +109,6 @@ fn move_same_object_through_hand(engine: &mut GameEngine, player: usize, oid: u3
         .apply_scenario_command(player_id, &move_to(DevZone::Battlefield, true))
         .expect("return the same land to the battlefield");
     assert!(engine.state.players[player].battlefield.contains(&oid));
-}
-
-#[test]
-fn land_self_animation_cards_are_registered() {
-    let registry = tricerules_cards::registry::global();
-    for card_id in ["restless_reef", "soulstone_sanctuary"] {
-        assert!(
-            registry.get(card_id).is_some(),
-            "issue #204 card {card_id} must be registered"
-        );
-    }
 }
 
 #[test]

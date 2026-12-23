@@ -6,6 +6,7 @@
 //! CR 608.2b fizzles a spell whose only target left, CR 701.8 destroys, CR 701.19a-c covers
 //! regeneration, CR 702.34a-d covers flashback, CR 611.3/613.4c reevaluates the static condition,
 //! and CR 119.3/119.5 apply life loss and gain.
+use super::helpers::{cast_named, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -18,35 +19,11 @@ use tricerules_proto::ruled::v1::{
     RuledCommand,
 };
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn dev_engine(seed: u64) -> GameEngine {
@@ -96,20 +73,6 @@ fn dev_move_to_hand(e: &mut GameEngine, player: i32, card_name: &str) {
 fn stats(e: &GameEngine, id: u32) -> (u32, u32) {
     let c = e.characteristics(id).expect("characteristics");
     (c.power.expect("power"), c.toughness.expect("toughness"))
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 fn move_to_exile(e: &mut GameEngine, player: usize, object: u32) {
@@ -186,7 +149,11 @@ fn q63_artifact_canary_oxidize_prevents_regeneration() {
         },
         target_object(target),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&target].zone,
@@ -205,7 +172,7 @@ fn q63_artifact_canary_oxidize_prevents_regeneration() {
             ..Default::default()
         },
     );
-    let before = pool(&rejected);
+    let before = first_player_mana(&rejected);
     let slot = hand_index_for_card(&rejected, 0, "oxidize");
     assert!(
         rejected
@@ -213,7 +180,11 @@ fn q63_artifact_canary_oxidize_prevents_regeneration() {
             .is_err(),
         "a creature is not a legal artifact target"
     );
-    assert_eq!(pool(&rejected), before, "a rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&rejected),
+        before,
+        "a rejected cast spends no mana"
+    );
 }
 
 #[test]
@@ -256,7 +227,7 @@ fn q63_artifact_canary_hardest_bash_to_bits_flashes_back_and_exiles() {
     };
     semantic::accepted(&mut e, 0, &command);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed flashback cost is {{4}}{{R}}{{R}}"
     );
@@ -355,8 +326,8 @@ fn q63_artifact_cards_reject_nonartifacts_and_fizzle_stale_targets() {
         let mut rejected = engine(63_013_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut rejected, 1, "grizzly_bears");
         inject_card_into_hand(&mut rejected, 0, id);
-        give_mana(&mut rejected, 0, gift(&mana));
-        let before = pool(&rejected);
+        give_mana(&mut rejected, 0, mana);
+        let before = first_player_mana(&rejected);
         let slot = hand_index_for_card(&rejected, 0, id);
         assert!(
             rejected
@@ -364,13 +335,17 @@ fn q63_artifact_cards_reject_nonartifacts_and_fizzle_stale_targets() {
                 .is_err(),
             "{id}: a creature is not a legal artifact target"
         );
-        assert_eq!(pool(&rejected), before, "{id}: no mana is spent");
+        assert_eq!(
+            first_player_mana(&rejected),
+            before,
+            "{id}: no mana is spent"
+        );
 
         let mut stale = engine(63_014_000 + index as u64);
         let target = inject_permanent_on_battlefield(&mut stale, 1, "bonesplitter");
         let hand = stale.state.players[0].hand.len();
         let theirs = stale.state.players[1].life;
-        cast_named(&mut stale, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut stale, 0, id, mana, target_object(target));
         move_to_exile(&mut stale, 1, target);
         let batch = pass_both_players_with_batch(&mut stale);
         assert!(
@@ -505,7 +480,11 @@ fn q63_pump_cards_activate_their_exact_printed_abilities() {
     );
     muck.apply_scenario_command(0, &activate_ability_for(&muck, muckwader, 0, vec![]))
         .expect("activate {2}{B}: regenerate");
-    assert_eq!(pool(&muck), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&muck),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut muck);
     assert_eq!(
         muck.state.objects[&muckwader].regeneration_shields, 1,
@@ -526,7 +505,11 @@ fn q63_pump_cards_activate_their_exact_printed_abilities() {
     troll
         .apply_scenario_command(0, &activate_ability_for(&troll, sedge, 0, vec![]))
         .expect("activate {B}: regenerate");
-    assert_eq!(pool(&troll), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&troll),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut troll);
     assert_eq!(troll.state.objects[&sedge].regeneration_shields, 1);
 
@@ -548,7 +531,7 @@ fn q63_pump_cards_activate_their_exact_printed_abilities() {
         )
         .expect("activate {G}: trample");
     assert_eq!(
-        pool(&elephant_engine),
+        first_player_mana(&elephant_engine),
         (0, 0, 0, 0, 0, 0),
         "exact printed cost"
     );
@@ -610,7 +593,11 @@ fn q63_drain_canary_sip_of_hemlock_loses_exactly_two() {
         },
         target_object(target),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
     assert_eq!(e.state.players[0].life, mine, "you do not gain life");
@@ -635,14 +622,18 @@ fn q63_drain_canary_hardest_hideous_end_rejects_black_creatures() {
             ..Default::default()
         },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let slot = hand_index_for_card(&e, 0, "hideous_end");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(black)))
             .is_err(),
         "a black creature is not a legal nonblack target"
     );
-    assert_eq!(pool(&e), before, "a rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        before,
+        "a rejected cast spends no mana"
+    );
 
     let mut legal = engine(63_031_002);
     let target = inject_creature_on_battlefield(&mut legal, 1, "grizzly_bears");
@@ -721,8 +712,8 @@ fn q63_drain_cards_reject_illegal_targets_and_fizzle_stale_targets() {
         let mut rejected = engine(63_033_000 + index as u64);
         let artifact = inject_permanent_on_battlefield(&mut rejected, 1, "bonesplitter");
         inject_card_into_hand(&mut rejected, 0, id);
-        give_mana(&mut rejected, 0, gift(&mana));
-        let before = pool(&rejected);
+        give_mana(&mut rejected, 0, mana);
+        let before = first_player_mana(&rejected);
         let slot = hand_index_for_card(&rejected, 0, id);
         assert!(
             rejected
@@ -730,13 +721,17 @@ fn q63_drain_cards_reject_illegal_targets_and_fizzle_stale_targets() {
                 .is_err(),
             "{id}: an artifact is not a legal creature target"
         );
-        assert_eq!(pool(&rejected), before, "{id}: no mana is spent");
+        assert_eq!(
+            first_player_mana(&rejected),
+            before,
+            "{id}: no mana is spent"
+        );
 
         let mut stale = engine(63_034_000 + index as u64);
         let target = inject_creature_on_battlefield(&mut stale, 1, "grizzly_bears");
         let mine = stale.state.players[0].life;
         let theirs = stale.state.players[1].life;
-        cast_named(&mut stale, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut stale, 0, id, mana, target_object(target));
         move_to_exile(&mut stale, 1, target);
         resolve_entire_stack_two_player(&mut stale);
         assert_eq!(stale.state.objects[&target].zone, Zone::Exile, "{id}");

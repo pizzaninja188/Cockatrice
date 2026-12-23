@@ -42,30 +42,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn declare_an_attacker(e: &mut GameEngine) -> u32 {
@@ -87,7 +68,7 @@ fn destroy_attacking_batch_cards_destroy_only_an_attacking_creature() {
         let mut e = engine(9_220_000 + index as u64, case.id);
         let attacker = declare_an_attacker(&mut e);
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
             .unwrap_or_else(|error| panic!("{}: cast at the attacker: {error}", case.id));
@@ -113,7 +94,7 @@ fn destroy_attacking_batch_cards_reject_a_nonattacking_creature() {
         let mut e = engine(9_221_000 + index as u64, case.id);
         let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(bystander)))
@@ -132,33 +113,6 @@ fn destroy_attacking_batch_cards_reject_a_nonattacking_creature() {
             "{}: rejected cast leaves no spell",
             case.id
         );
-    }
-}
-
-#[test]
-fn destroy_attacking_batch_cards_fizzle_a_stale_attacker() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_222_000 + index as u64, case.id);
-        let attacker = declare_an_attacker(&mut e);
-        ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
-            .expect("cast at the attacker");
-        e.state.players[0]
-            .battlefield
-            .retain(|oid| *oid != attacker);
-        e.state.objects.get_mut(&attacker).expect("attacker").zone = Zone::Exile;
-        e.state.players[0].exile.push(attacker);
-        *e.state.zone_change_generation.entry(attacker).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&attacker].zone,
-            Zone::Exile,
-            "{}: the stale attacker stays exiled",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 
@@ -187,7 +141,7 @@ fn destroy_attacking_batch_cards_destroy_an_opponents_attacker() {
         e.apply_scenario_command(1, &pass())
             .expect("the active player passes priority");
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
             .unwrap_or_else(|error| {
@@ -214,7 +168,7 @@ fn destroy_attacking_batch_cards_leave_a_creature_that_stopped_attacking() {
         let mut e = engine(9_224_000 + index as u64, case.id);
         let attacker = declare_an_attacker(&mut e);
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
             .expect("cast at the attacker");

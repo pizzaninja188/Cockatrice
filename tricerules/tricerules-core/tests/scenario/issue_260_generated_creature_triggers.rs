@@ -5,41 +5,13 @@
 //! CR 115.1d and 608.2b govern trigger targets and resolution revalidation, CR 508.1m and
 //! 510.2 establish the attack/combat-damage boundaries, CR 603 governs triggered abilities,
 //! and CR 701.17/701.25 define mill and Surveil.
+use super::helpers::{resolve_top_stack, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{permanent_moved, ChoiceKind};
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
 
 fn choose_trigger_target(target_object_id: u32) -> RuledCommand {
     RuledCommand {
@@ -58,18 +30,9 @@ fn choose_trigger_target(target_object_id: u32) -> RuledCommand {
 
 #[test]
 fn generated_boulderborn_dragon_triggers_only_from_its_attack_declaration_and_surveille() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        260_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(260_001, None);
     let dragon = inject_creature_on_battlefield(&mut engine, 0, "boulderborn_dragon");
-    let top = seat_on_top(&mut engine, 0, &["storm_crow"]);
+    let top = stack_library_top(&mut engine, 0, &["storm_crow"]);
 
     assert!(
         engine.state.stack.is_empty(),
@@ -97,20 +60,13 @@ fn generated_boulderborn_dragon_triggers_only_from_its_attack_declaration_and_su
 
 #[test]
 fn generated_cartographers_companion_creates_a_functional_canonical_map() {
-    let decks = Some(vec![
-        deck_with("plains", &["cartographers_companion"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         260_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["cartographers_companion"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let companion = move_ready_to_battlefield(&mut engine, 0, "cartographers_companion");
     resolve_entire_stack_two_player(&mut engine);
     let maps = battlefield_token_oids(&engine, 0, "map");
@@ -119,7 +75,7 @@ fn generated_cartographers_companion_creates_a_functional_canonical_map() {
     };
     let map = *map;
 
-    let top = seat_on_top(&mut engine, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut engine, 0, &["storm_crow"])[0];
     give_mana(
         &mut engine,
         0,
@@ -147,21 +103,14 @@ fn generated_venomized_cat_mills_up_to_two_cards_in_library_order_with_move_fact
         (260_003, vec!["storm_crow"]),
         (260_004, vec!["storm_crow", "grizzly_bears", "hill_giant"]),
     ] {
-        let decks = Some(vec![
-            deck_with("swamp", &["venomized_cat"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
-        let top = seat_on_top(&mut engine, 0, &cards);
+            Some([
+                deck_with("swamp", &["venomized_cat"]),
+                deck_with("forest", &[]),
+            ]),
+        );
+        let top = stack_library_top(&mut engine, 0, &cards);
         let other_library_cards = engine.state.players[0]
             .library
             .iter()
@@ -210,20 +159,13 @@ fn generated_venomized_cat_mills_up_to_two_cards_in_library_order_with_move_fact
 
 #[test]
 fn generated_bounce_restricts_targets_and_revalidates_the_exact_generation() {
-    let decks = Some(vec![
-        deck_with("island", &["bigfin_bouncer", "exclusion_mage"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         260_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["bigfin_bouncer", "exclusion_mage"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let own_creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opponent_creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let opponent_artifact = inject_permanent_on_battlefield(&mut engine, 1, "icy_manipulator");
@@ -324,20 +266,13 @@ fn generated_eager_trufflesnout_creates_food_only_after_player_combat_damage() {
     assert_eq!(engine.state.players[0].life, 23);
     assert!(!engine.state.objects.contains_key(&food));
 
-    let decks = Some(vec![
-        deck_with("forest", &["eager_trufflesnout"]),
-        deck_with("forest", &["giant_spider"]),
-    ]);
-    let mut blocked = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut blocked = engine_at_main1(
         260_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut blocked);
+        Some([
+            deck_with("forest", &["eager_trufflesnout"]),
+            deck_with("forest", &["giant_spider"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut blocked, 0, "eager_trufflesnout", false);
     let blocker = relocate_to_battlefield(&mut blocked, 1, "giant_spider", false);
     blocked

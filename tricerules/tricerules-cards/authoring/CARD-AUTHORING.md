@@ -204,9 +204,10 @@ For a hand-authored card:
    Do not edit a registry list. Name it `portable_file_stem(id)`: ids keep `"` and `:`
    (`kongming,_"sleeping_dragon"`), file names drop them (`kongming,_sleeping_dragon.ron`), and
    `build.rs` rejects non-portable file names.
-6. Add the card to applicable shared happy/illegal scenarios with independently reviewed inputs
-   and expectations, or write focused scenarios where reuse does not cover its differences. Keep
-   explicit zone, step, priority and state assertions; see [reusable semantic evidence](#reusable-semantic-evidence).
+6. Add a [card row](../../tricerules-core/tests/card_rows/README.md) with independently reviewed
+   inputs and expectations. Write a Rust scenario only for a new ability shape, an engine change, an
+   untested ruling or interaction, or something a row cannot say. Keep explicit zone, step, priority
+   and state assertions; see [reusable semantic evidence](#reusable-semantic-evidence).
 
 Stable IDs use canonical snake_case, remain stable when definitions are reordered, and are not
 renumbered after release. Use the specific ID field for each surface:
@@ -2947,8 +2948,10 @@ prove resolution. New successful generic conformance cases need no baseline entr
 fixture gaps, execution failures and changes to existing reviewed baseline rows still fail.
 
 Reusing mechanics does not require a new bespoke scenario function for every card. For the same
-tested pattern with different parameters, prefer adding the actual card to a shared scenario with
-independent expected values. Reuse existing primitive and unchanged interaction regressions rather
+tested pattern with different parameters, add a
+[card row](../../tricerules-core/tests/card_rows/README.md) with independent expected values; it
+runs without compiling anything. Its README says when a card needs Rust instead, and which checks
+already run for every card and must not be repeated. Reuse existing primitive and unchanged interaction regressions rather
 than duplicating their full test matrix. For new combinations or meaningful differences, add focused
 coverage of the affected behavior; a dedicated scenario is needed only where the shared fixture
 cannot prove it. A new card must still execute with all relevant clauses asserted: copying a RON
@@ -2956,7 +2959,8 @@ definition or passing registry-shape checks alone does not satisfy this requirem
 
 This reduces repeated test authoring, not the required verification gates. Keep focused red/green
 checks, independent semantic review, applicable illegal-path coverage and the final affected-side
-gate. Do not remove existing regression coverage or manufacture a generic test abstraction for
+gate. Do not remove existing regression coverage without naming the test that still covers the
+behavior, and do not manufacture a generic test abstraction for
 hypothetical future cards.
 
 Use [`scenario/helpers/semantic.rs`](../../tricerules-core/tests/scenario/helpers/semantic.rs)
@@ -3055,8 +3059,8 @@ or any production startup path. The harness does not prove client presentation o
 New token definitions and replacements for already-implemented IDs are outside this initial overlay
 path; use normal authoring/testing for those cases.
 
-After review, promote the finished RON, add its independently reviewed rows to the checked-in
-matrix (or dedicated scenarios), and run preparation plus the applicable embedded Rust/CardData
+After review, promote the finished RON, add independently reviewed card rows (or dedicated
+scenarios), and run preparation plus the applicable embedded Rust/CardData
 final gate. A draft-only pass never substitutes for that gate or independent semantic review.
 
 #### Small research queue
@@ -3125,7 +3129,7 @@ in their existing source modules rather than adding another executable per card.
 Load shared helpers once in the suite harness; cases import `crate::common` rather than
 declaring `mod common` repeatedly inside the same executable.
 For example, run one exact registry regression with
-`cargo test -p tricerules-cards --test deck_registry deck_coverage_duplicant::duplicant_has_its_exact_printed_identity -- --exact`.
+`cargo test -p tricerules-cards --test deck_registry deck_coverage_mimic_vat::mimic_vat_typed_copy_batch_checks_consumer_input_and_result_type -- --exact`.
 Review must confirm the cases exercise the named cards and clauses.
 
 Use the current campaign model/effort policy for implementation and independent review. Run formatting and focused lint before freezing the patch.
@@ -3158,8 +3162,8 @@ coverage or permit delivery with outstanding correctness defects.
 
 Extend shared semantic fixtures incrementally for repeated setup and assertions demonstrated by
 the selected batch. Preserve independent expectations, actual-card execution, applicable illegal
-paths and dedicated interaction regressions. Do not introduce a generic test DSL or derive expected
-behavior from production RON. Keep routine authoring separate from new engine primitives.
+paths and dedicated interaction regressions. Extend the card-row steps only when several cards need
+the same new one. Never derive expected behavior from production RON. Keep routine authoring separate from new engine primitives.
 
 ### Completion checklist
 
@@ -3174,7 +3178,7 @@ behavior from production RON. Keep routine authoring separate from new engine pr
 - [ ] New token/state-marker displays have the correct exact identity and external database entry; any hands-on acceptance is recorded separately.
 - [ ] Target prompts contain only short, effect-specific click guidance.
 - [ ] RON contains no copied Oracle display prose or freeform choice labels.
-- [ ] The actual card executes in shared or dedicated scenarios with independent expectations for every relevant clause, applicable illegal paths and prompt/choice behavior; unchanged primitive regressions are reused.
+- [ ] The actual card executes in card rows or scenarios with independent expectations for every relevant clause, applicable illegal paths and prompt/choice behavior; unchanged primitive regressions are reused.
 - [ ] Any optional index entry relied on was checked against current evidence and corrected or qualified if stale. No new entry, hit/miss report or unrelated catalogue upkeep is required for routine authoring.
 - [ ] Genuine deferrals are recorded in `partial-cards.tsv`, not runtime RON.
 - [ ] `CARDS.md`, generator checks, Rust gates, and `git diff --check` pass as applicable.

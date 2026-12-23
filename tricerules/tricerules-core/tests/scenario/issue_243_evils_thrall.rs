@@ -4,19 +4,10 @@ use tricerules_cards::{ContinuousEffectKind, EffectDuration, Keyword};
 use tricerules_core::Zone;
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("mountain", &["evils_thrall"]),
-            forest_only_deck(),
-        ]),
-        true,
-    )
-    .expect("Evil's Thrall is registered");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &["evils_thrall"]), forest_only_deck()]),
+    );
     relocate_to_hand(&mut engine, 0, "evils_thrall");
     give_mana(
         &mut engine,
@@ -162,19 +153,13 @@ fn issue_243_an_inserted_controller_turn_is_the_next_actual_turn() {
 
 #[test]
 fn issue_243_later_control_effect_wins_then_expiring_it_reveals_the_extended_effect() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         243_007,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["evils_thrall"]),
             deck_with("mountain", &["act_of_treason"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     relocate_to_hand(&mut engine, 0, "evils_thrall");
     give_mana(
         &mut engine,

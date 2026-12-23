@@ -206,6 +206,16 @@ function Get-RoutineRonPlan {
             $scenarioModules[$module] = [IO.File]::ReadAllText((Join-Path $Repository $path))
         }
     }
+    # Card rows are data that one test reads when it runs, so new and changed ones are both safe.
+    $rowText = [Text.StringBuilder]::new()
+    $rowsSelected = $false
+    foreach ($path in $after.Keys) {
+        if ($path -cnotmatch '^tricerules/tricerules-core/tests/card_rows/[A-Za-z0-9_-]+\.ron$') { continue }
+        $null = $allowed.Add($path)
+        $null = $rowText.AppendLine([IO.File]::ReadAllText((Join-Path $Repository $path)))
+        if ($changed -ccontains $path) { $rowsSelected = $true }
+    }
+    $rowText = $rowText.ToString()
     $selected = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
     foreach ($path in $changed) {
         if ($path -cmatch '^tricerules/tricerules-core/tests/scenario/([A-Za-z0-9_]+)\.rs$' -and $scenarioModules.ContainsKey($Matches[1])) {
@@ -221,10 +231,27 @@ function Get-RoutineRonPlan {
         if ($definition -cnotmatch '(?m)^\s*\(?\s*id:\s*"((?:[^"\\]|\\.)+)"') { throw "Could not read the card ID of $card." }
         $literal = '"' + $Matches[1] + '"'
         $modules = @($scenarioModules.Keys | Where-Object { $scenarioModules[$_].Contains($literal) })
-        if (-not $modules.Count) { throw "No existing scenario module names $card; run the full gate." }
+        $inRows = $rowText.Contains($literal)
+        if ($inRows) { $rowsSelected = $true }
+        if (-not $modules.Count -and -not $inRows) { throw "No card row or existing scenario module names $card; run the full gate." }
         foreach ($module in $modules) { $null = $selected.Add($module) }
     }
-    $tests = @($selected | ForEach-Object { [pscustomobject]@{ Package = 'tricerules-core'; Target = 'scenario'; Name = "$_`::" } })
+    # The scenario modules are spread over several test crates.
+    $targets = @{}
+    foreach ($path in $after.Keys) {
+        if ($path -cnotmatch '^tricerules/tricerules-core/tests/(scenario\w*)\.rs$') { continue }
+        $target = $Matches[1]
+        foreach ($entry in [regex]::Matches([IO.File]::ReadAllText((Join-Path $Repository $path)), '"scenario/(\w+)\.rs"')) {
+            $targets[$entry.Groups[1].Value] = $target
+        }
+    }
+    $tests = @($selected | ForEach-Object {
+        if (-not $targets.ContainsKey($_)) { throw "No scenario test crate includes the module $_." }
+        [pscustomobject]@{ Package = 'tricerules-core'; Target = $targets[$_]; Name = "$_`::" }
+    })
+    if ($rowsSelected) {
+        $tests += [pscustomobject]@{ Package = 'tricerules-core'; Target = 'card_rows'; Name = 'card_rows' }
+    }
     foreach ($path in $changed) {
         if (-not $allowed.Contains($path)) { throw "Change requires the full gate: $path" }
     }

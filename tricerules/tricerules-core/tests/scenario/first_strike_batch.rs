@@ -46,49 +46,22 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn attack_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     let slot = inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let hand_slot = e.state.players[0]
         .hand
         .iter()
@@ -180,20 +153,13 @@ fn first_strike_batch_cards_deal_damage_in_the_first_strike_step() {
 #[test]
 fn first_strike_batch_cards_kill_a_vanilla_blocker_before_return_damage() {
     for (index, case) in cases().into_iter().enumerate() {
-        let decks = Some(vec![
-            deck_with("forest", &[case.id]),
-            deck_with("forest", &["grizzly_bears"]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_attack(
             9_512_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_declare_attackers(&mut e);
+            Some([
+                deck_with("forest", &[case.id]),
+                deck_with("forest", &["grizzly_bears"]),
+            ]),
+        );
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         e.apply_scenario_command(0, &declare_attackers(vec![attacker]))

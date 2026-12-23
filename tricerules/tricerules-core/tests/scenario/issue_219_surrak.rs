@@ -3,20 +3,13 @@ use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 
 fn setup_surrak_and_counterspell(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["surrak,_elusive_hunter", "grizzly_bears"]),
-        deck_with("island", &["counterspell"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["surrak,_elusive_hunter", "grizzly_bears"]),
+            deck_with("island", &["counterspell"]),
+        ]),
+    );
     give_mana(
         &mut engine,
         1,
@@ -145,20 +138,13 @@ fn counterspell_targets_but_cannot_counter_surrak() {
 
 #[test]
 fn soft_counter_still_offers_payment_before_failing_to_counter_surrak() {
-    let decks = Some(vec![
-        deck_with("forest", &["surrak,_elusive_hunter"]),
-        deck_with("island", &["convolute"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         219_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["surrak,_elusive_hunter"]),
+            deck_with("island", &["convolute"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "surrak,_elusive_hunter");
     ensure_in_hand(&mut engine, 1, "convolute");
     give_mana(
@@ -280,20 +266,13 @@ fn surrak_spell_watcher_rejects_own_targeting_and_noncreature_spells() {
         "own targeting must not trigger Surrak"
     );
 
-    let decks = Some(vec![
-        deck_with("forest", &["surrak,_elusive_hunter", "lightning_bolt"]),
-        deck_with("island", &["counterspell"]),
-    ]);
-    let mut noncreature = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut noncreature = engine_at_main1(
         219_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut noncreature);
+        Some([
+            deck_with("forest", &["surrak,_elusive_hunter", "lightning_bolt"]),
+            deck_with("island", &["counterspell"]),
+        ]),
+    );
     relocate_to_battlefield(&mut noncreature, 0, "surrak,_elusive_hunter", false);
     ensure_in_hand(&mut noncreature, 0, "lightning_bolt");
     ensure_in_hand(&mut noncreature, 1, "counterspell");
@@ -344,20 +323,13 @@ fn surrak_spell_watcher_rejects_own_targeting_and_noncreature_spells() {
 
 #[test]
 fn surrak_spell_watcher_rejects_an_opponents_creature_spell() {
-    let decks = Some(vec![
-        deck_with("forest", &["surrak,_elusive_hunter"]),
-        deck_with("island", &["ambush_viper", "counterspell"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         219_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["surrak,_elusive_hunter"]),
+            deck_with("island", &["ambush_viper", "counterspell"]),
+        ]),
+    );
     relocate_to_battlefield(&mut engine, 0, "surrak,_elusive_hunter", false);
     ensure_in_hand(&mut engine, 1, "ambush_viper");
     ensure_in_hand(&mut engine, 1, "counterspell");

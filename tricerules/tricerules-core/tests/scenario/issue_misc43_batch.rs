@@ -1,5 +1,6 @@
 //! Actual-card semantics for five pinned Standard spells.
 //! Oracle and rulings checked 2026-09-22; CR 115.6, 608.2b-c, 700.2c, 701.6a.
+use super::helpers::stack_target;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -8,17 +9,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
 }
@@ -35,14 +29,6 @@ fn cast_regular(e: &mut GameEngine, card: &str, targets: Vec<TargetRef>) {
     grant_pool(e, 0);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, targets));
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 #[test]

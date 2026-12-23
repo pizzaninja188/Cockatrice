@@ -6,6 +6,7 @@
 //! CR 400.7 governs zone-change identity; CR 508.1m/508.2a govern attack triggers; CR
 //! 603.2/603.3b/603.5 govern staging, APNAP ordering, and optional effects; and CR 701.17
 //! governs mill, including the inability to choose an optional mill larger than the library.
+use super::helpers::{resolve_top_stack, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,35 +16,6 @@ use tricerules_proto::ruled::v1::{
     permanent_moved, ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision,
     SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
 
 fn choose_trigger_targets(targets: Vec<TargetRef>, decline: bool) -> RuledCommand {
     RuledCommand {
@@ -118,20 +90,13 @@ fn ensure_copies_in_hand(engine: &mut GameEngine, player: usize, card_id: &str, 
 
 #[test]
 fn generated_optional_bounce_restricts_targets_and_revalidates_target_generation() {
-    let decks = Some(vec![
-        deck_with("plains", &["exosuit_savior", "mischievous_pup"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         263_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["exosuit_savior", "mischievous_pup"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let own_artifact = inject_permanent_on_battlefield(&mut engine, 0, "icy_manipulator");
     let opponent_artifact = inject_permanent_on_battlefield(&mut engine, 1, "icy_manipulator");
 
@@ -207,7 +172,7 @@ fn generated_may_mill_can_be_declined_or_move_exactly_two_cards_in_library_order
         .expect("decline optional mill");
     assert!(engine.state.stack.is_empty());
 
-    let top = seat_on_top(&mut engine, 0, &["storm_crow", "grizzly_bears"]);
+    let top = stack_library_top(&mut engine, 0, &["storm_crow", "grizzly_bears"]);
     move_ready_to_battlefield(&mut engine, 0, "deathcap_marionette");
     let accept_prompt = resolve_top_stack(&mut engine);
     assert_eq!(
@@ -237,20 +202,13 @@ fn generated_may_mill_can_be_declined_or_move_exactly_two_cards_in_library_order
         .iter()
         .all(|moved| moved.destination() == permanent_moved::Destination::Graveyard));
 
-    let decks = Some(vec![
-        deck_with("forest", &["mineshaft_spider"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut short_library = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut short_library = engine_at_main1(
         263_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("short-library engine");
-    advance_to_main1_from_game_start(&mut short_library);
+        Some([
+            deck_with("forest", &["mineshaft_spider"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut short_library, 0, "mineshaft_spider");
     let only_card = inject_library_card(&mut short_library, 0, "storm_crow");
     short_library.state.players[0].library.clear();
@@ -266,28 +224,21 @@ fn generated_may_mill_can_be_declined_or_move_exactly_two_cards_in_library_order
 
 #[test]
 fn generated_noncreature_cast_triggers_use_ordering_and_exact_source_generations() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "boar-q-pine",
-                "tempest_angler",
-                "grizzly_bears",
-                "bonesplitter",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         263_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "boar-q-pine",
+                    "tempest_angler",
+                    "grizzly_bears",
+                    "bonesplitter",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let boar = relocate_to_battlefield(&mut engine, 0, "boar-q-pine", false);
     let angler = relocate_to_battlefield(&mut engine, 0, "tempest_angler", false);
     ensure_in_hand(&mut engine, 0, "grizzly_bears");
@@ -336,20 +287,13 @@ fn generated_noncreature_cast_triggers_use_ordering_and_exact_source_generations
 
 #[test]
 fn generated_second_draw_trigger_fires_once_each_turn_and_resets_next_turn() {
-    let decks = Some(vec![
-        deck_with("island", &["atlantean_cavalry", "divination", "divination"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         263_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["atlantean_cavalry", "divination", "divination"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let cavalry = relocate_to_battlefield(&mut engine, 0, "atlantean_cavalry", false);
     ensure_copies_in_hand(&mut engine, 0, "divination", 2);
     grant_pool(&mut engine, 0);
@@ -387,20 +331,11 @@ fn generated_second_draw_trigger_fires_once_each_turn_and_resets_next_turn() {
 
 #[test]
 fn generated_attack_triggers_only_stage_for_declared_attackers() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        263_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(263_005, None);
     let herald = inject_creature_on_battlefield(&mut engine, 0, "herald_of_faith");
     let phantasm = inject_creature_on_battlefield(&mut engine, 0, "mysterios_phantasm");
     inject_creature_on_battlefield(&mut engine, 0, "shopkeepers_bane");
-    let top = seat_on_top(&mut engine, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut engine, 0, &["storm_crow"])[0];
 
     assert!(engine.state.stack.is_empty());
     engine

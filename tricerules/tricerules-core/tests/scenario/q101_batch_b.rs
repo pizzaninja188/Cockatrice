@@ -9,6 +9,7 @@
 //! never changes the printed mana value (CR 202.3). CR 702.9/702.17/702.19 are the printed keyword
 //! riders. CR 115.1a/601.2c choose the attacking-or-blocking target as the spell is cast; CR 120.3
 //! deals the damage. CR 121.1 draws the printed count.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -122,37 +123,13 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "arrogant_wurm"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["grizzly_bears", "arrogant_wurm"]),
+            deck_with("mountain", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn generic_cost_reduction_for(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
@@ -208,7 +185,7 @@ fn cast_member(e: &mut GameEngine, case: &Case, mana: ManaGift) -> u32 {
     } else {
         vec![]
     };
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     inject_card_into_hand(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_index_for_card(e, 0, case.id), targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -242,7 +219,7 @@ fn q101_affinity_payloads_canary_thoughtcast_reduces_and_draws_two() {
     )
     .expect("cast Thoughtcast");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the reduced generic cost and the blue pip are paid exactly"
     );
@@ -287,7 +264,11 @@ fn q101_affinity_payloads_canary_hardest_furnace_hellkite_keeps_flying_and_pump(
         &cast_spell(hand_index_for_card(&e, 0, "furnace_hellkite"), vec![]),
     )
     .expect("cast Furnace Hellkite");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the exact reduced cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the exact reduced cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     let permanent = battlefield_object_for_card(&e, 0, "furnace_hellkite");
     assert_eq!(
@@ -326,7 +307,7 @@ fn q101_affinity_payloads_canary_hardest_furnace_hellkite_keeps_flying_and_pump(
         "the printed pump adds no toughness"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed {{R}} pump cost is spent"
     );
@@ -347,7 +328,7 @@ fn q101_affinity_payloads_each_member_casts_at_its_printed_full_cost() {
         );
         cast_member(&mut e, case, case.full_mana);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the exact printed cost is spent",
             case.id
@@ -406,7 +387,7 @@ fn q101_affinity_payloads_reduce_only_for_artifacts_you_control() {
             "{}: only the controller's one artifact reduces the generic cost",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         let probe_targets = combat_target.map(target_object).unwrap_or_default();
         assert!(
             e.apply_scenario_command(
@@ -418,7 +399,7 @@ fn q101_affinity_payloads_reduce_only_for_artifacts_you_control() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 case.colored_only.w,
                 case.colored_only.u,
@@ -441,7 +422,7 @@ fn q101_affinity_payloads_reduce_only_for_artifacts_you_control() {
         let targets = combat_target.map(target_object).unwrap_or_default();
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), targets))
             .unwrap_or_else(|error| panic!("{}: remainder cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -461,32 +442,9 @@ fn q101_affinity_payloads_two_artifacts_pay_the_reduced_printed_total() {
         );
         cast_member(&mut e, case, case.reduced_two_mana);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact reduced cost",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q101_affinity_payloads_keep_their_printed_mana_value() {
-    // CR 202.3: the reduction never changes the printed mana value.
-    for case in cases().iter() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.generic
-                + case.colored_only.w
-                + case.colored_only.u
-                + case.colored_only.b
-                + case.colored_only.r
-                + case.colored_only.g
-                + case.colored_only.c,
-            "{}: printed mana value",
             case.id
         );
     }
@@ -526,7 +484,7 @@ fn q101_affinity_payloads_lens_flare_needs_an_attacking_or_blocking_creature() {
         "the rejected cast spends no card"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (1, 0, 0, 0, 0, 4),
         "the rejected cast spends no mana"
     );

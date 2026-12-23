@@ -3,6 +3,7 @@
 //! Target selection and revalidation follow CR 115.1, 115.6, and 608.2b; beginning-of-combat
 //! timing follows CR 506.1 and 603.2b; graveyards are public zones under CR 404.2, while each
 //! zone change creates a new object under CR 400.7.
+use super::helpers::move_battlefield_to_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,17 +14,7 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn issue_301_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn graveyard_target(object_id: u32) -> RuledCommand {
@@ -103,19 +94,6 @@ fn return_exile_to_graveyard(engine: &mut GameEngine, player: usize, object_id: 
         .retain(|candidate| *candidate != object_id);
     engine.state.players[player].graveyard.push(object_id);
     engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Graveyard;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
-fn move_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
     *engine
         .state
         .zone_change_generation

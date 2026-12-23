@@ -11,14 +11,13 @@
 //! Each member's printed rider is asserted separately from the typecycling action: vigilance, flying,
 //! haste and the {B} regenerate activation. A definition that merged the rider into the cycling
 //! ability, or swapped two subtypes, fails at least one assertion.
+use super::helpers::{activate_from_hand, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::AbilitySourceZone as ModelSourceZone;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
+use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
 struct Case {
     id: &'static str,
@@ -111,40 +110,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 /// Put every land at the bottom of player 0's library and return the object ids.
@@ -183,9 +152,9 @@ fn q110_typecycling_riders_cast_with_exact_printed_characteristics() {
         give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         semantic::accepted(&mut e, 0, &cast_spell(hand_slot, vec![]));
-        let after = pool(&e, 0);
+        let after = player_mana(&e, 0);
         assert_eq!(
             (
                 before.0 - after.0,
@@ -240,7 +209,7 @@ fn q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw() {
         let opponent_hand_before = e.state.players[1].hand.clone();
         let opponent_library_before = e.state.players[1].library.clone();
 
-        e.apply_scenario_command(0, &hand_ability(&e, card, case.hand_ability_index))
+        e.apply_scenario_command(0, &activate_from_hand(&e, card, case.hand_ability_index))
             .unwrap_or_else(|error| panic!("{}: activate typecycling: {error:?}", case.id));
         // The discard is part of the cost, so it has already happened; the search waits.
         assert_eq!(
@@ -256,7 +225,7 @@ fn q110_typecycling_riders_cycle_for_the_exact_subtype_and_never_draw() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed {{2}} is debited exactly",
             case.id
@@ -341,7 +310,7 @@ fn q110_typecycling_riders_reject_underfunded_and_stale_activations() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, card, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, card, 0))
         .expect_err("one mana cannot pay the printed {2}");
     assert_eq!(
         e.state.objects[&card].zone,
@@ -349,12 +318,12 @@ fn q110_typecycling_riders_reject_underfunded_and_stale_activations() {
         "a rejected activation leaves the card in hand"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "a rejected activation spends nothing"
     );
 
-    let stale = hand_ability(&e, card, 0);
+    let stale = activate_from_hand(&e, card, 0);
     let mut stale = stale;
     let Some(Cmd::ActivateAbility(command)) = stale.cmd.as_mut() else {
         unreachable!()
@@ -372,7 +341,7 @@ fn q110_typecycling_riders_reject_underfunded_and_stale_activations() {
         .expect_err("a stale hand generation is rejected");
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 3),
         "the stale activation spends nothing"
     );
@@ -395,7 +364,7 @@ fn q110_typecycling_riders_decline_an_available_land() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, card, 1))
+    e.apply_scenario_command(0, &activate_from_hand(&e, card, 1))
         .expect("activate Swampcycling");
     assert_eq!(
         e.state.objects[&card].zone,
@@ -556,11 +525,11 @@ fn q110_typecycling_riders_battlefield_regenerate_pays_black_once() {
             ..Default::default()
         },
     );
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     apply_ability(&mut e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("activate the printed regenerate: {error:?}"));
     resolve_entire_stack_two_player(&mut e);
-    let after = pool(&e, 0);
+    let after = player_mana(&e, 0);
     assert_eq!(
         (before.2 - after.2, before.5 - after.5),
         (1, 0),

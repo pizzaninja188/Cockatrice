@@ -4,8 +4,9 @@
 //! CR 602.1a/602.2 activate the printed pump ability; CR 611.2a/514.2 end the pump
 //! during cleanup.
 use super::helpers::*;
+use super::helpers::{advance_to_next_upkeep, first_player_mana};
 use tricerules_cards::Keyword;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -103,43 +104,24 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.cast));
+    give_mana(e, 0, case.cast);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact full cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact full cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -155,24 +137,10 @@ fn pump(e: &mut GameEngine, creature: u32, mana: ManaGift, id: &str) {
     apply_ability(e, 0, creature, 0, vec![]).expect("activate pump");
     pass_both_players(e);
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{id}: exact pump cost consumed"
     );
-}
-
-fn advance_to_next_upkeep(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..240 {
-        if e.state.turn_instance > starting_turn && e.state.turn_step == TurnStep::Upkeep {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next upkeep");
-    }
-    panic!("turn advancement stalled before the next upkeep");
 }
 
 #[test]
@@ -205,7 +173,7 @@ fn wall_pump_batch_cards_pump_with_the_exact_cost_and_printed_delta() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_971_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        pump(&mut e, creature, gift(&case.pump), case.id);
+        pump(&mut e, creature, case.pump, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + case.delta_power),
@@ -236,7 +204,7 @@ fn wall_pump_batch_cards_pump_expires_at_end_of_turn() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_972_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        pump(&mut e, creature, gift(&case.pump), case.id);
+        pump(&mut e, creature, case.pump, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + case.delta_power),
@@ -264,13 +232,18 @@ fn wall_pump_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_973_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: the pump needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(creature), e.effective_toughness(creature)),
             (Some(case.power), Some(case.toughness)),

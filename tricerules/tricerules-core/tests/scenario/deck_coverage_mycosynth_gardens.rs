@@ -1,4 +1,5 @@
 //! The Mycosynth Gardens: engine-published X/target pairs and exact permanent copy behavior.
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{
@@ -35,17 +36,7 @@ fn game_with_specials(seed: u64, specials: &[&str]) -> GameEngine {
 fn game_with_cursed_mirror(seed: u64) -> GameEngine {
     let mirror_deck = deck_with("mountain", &["cursed_mirror", "clone"]);
     let base_deck = deck_with("mountain", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![mirror_deck, base_deck]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([mirror_deck, base_deck]))
 }
 
 fn dev_move_card(
@@ -143,15 +134,6 @@ fn advance_to_next_turn_instance(engine: &mut GameEngine) {
             .expect("pass through the end of the turn");
     }
     panic!("game did not advance to the next turn instance");
-}
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 #[test]
@@ -263,7 +245,7 @@ fn gardens_publishes_exact_x_target_pairs_with_current_generations() {
     );
     assert_eq!(
         one_choice.candidates[0].zone_change_generation,
-        generation(&engine, one)
+        generation_of(&engine, one)
     );
     let two_choice = published
         .choices
@@ -289,12 +271,12 @@ fn gardens_rejects_a_target_that_left_and_returned_before_submission() {
     let gardens = move_ready_to_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = move_ready_to_battlefield(&mut engine, 0, "sol_ring");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
-    let selected_generation = generation(&engine, ring);
+    let selected_generation = generation_of(&engine, ring);
     let stale = copy_command(&engine, gardens, ring, 1);
 
     dev_move_card(&mut engine, 0, "Sol Ring", DevZone::Graveyard, false);
     dev_move_card(&mut engine, 0, "Sol Ring", DevZone::Battlefield, true);
-    assert_eq!(generation(&engine, ring), selected_generation + 2);
+    assert_eq!(generation_of(&engine, ring), selected_generation + 2);
     assert_eq!(engine.state.objects[&ring].zone, Zone::Battlefield);
 
     let before = format!("{:?}", engine.state);
@@ -319,8 +301,8 @@ fn gardens_copies_target_characteristics_but_keeps_its_physical_state() {
         .unwrap()
         .counters
         .insert(CounterKind::PlusOnePlusOne, 2);
-    let gardens_generation = generation(&engine, gardens);
-    let ring_generation = generation(&engine, ring);
+    let gardens_generation = generation_of(&engine, gardens);
+    let ring_generation = generation_of(&engine, ring);
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 
     engine
@@ -332,7 +314,7 @@ fn gardens_copies_target_characteristics_but_keeps_its_physical_state() {
     );
     assert!(engine.state.objects[&gardens].tapped);
     assert_eq!(engine.state.objects[&gardens].zone, Zone::Battlefield);
-    assert_eq!(generation(&engine, gardens), gardens_generation);
+    assert_eq!(generation_of(&engine, gardens), gardens_generation);
 
     resolve_one(&mut engine);
 
@@ -352,8 +334,8 @@ fn gardens_copies_target_characteristics_but_keeps_its_physical_state() {
         engine.state.objects[&gardens].counter_count(CounterKind::PlusOnePlusOne),
         2
     );
-    assert_eq!(generation(&engine, gardens), gardens_generation);
-    assert_eq!(generation(&engine, ring), ring_generation);
+    assert_eq!(generation_of(&engine, gardens), gardens_generation);
+    assert_eq!(generation_of(&engine, ring), ring_generation);
 }
 
 #[test]
@@ -420,7 +402,7 @@ fn gardens_does_not_copy_a_new_source_incarnation_after_it_leaves_and_returns() 
     let gardens = move_ready_to_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = move_ready_to_battlefield(&mut engine, 0, "sol_ring");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
-    let source_generation = generation(&engine, gardens);
+    let source_generation = generation_of(&engine, gardens);
 
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, ring, 1))
@@ -439,7 +421,7 @@ fn gardens_does_not_copy_a_new_source_incarnation_after_it_leaves_and_returns() 
         DevZone::Battlefield,
         true,
     );
-    assert_eq!(generation(&engine, gardens), source_generation + 2);
+    assert_eq!(generation_of(&engine, gardens), source_generation + 2);
 
     resolve_one(&mut engine);
 
@@ -618,7 +600,7 @@ fn gardens_rejects_mismatched_or_stale_x_target_choices_without_paying() {
     let Some(Cmd::ActivateAbility(ability)) = stale.cmd.as_mut() else {
         unreachable!()
     };
-    ability.targets[0].expected_zone_change_generation = Some(generation(&engine, ring) + 1);
+    ability.targets[0].expected_zone_change_generation = Some(generation_of(&engine, ring) + 1);
     assert!(engine.apply_scenario_command(0, &stale).is_err());
     assert_eq!(format!("{:?}", engine.state), before);
 
@@ -637,7 +619,7 @@ fn gardens_does_not_copy_when_target_mana_value_changes_before_resolution() {
     let gardens = inject_permanent_on_battlefield(&mut engine, 0, "the_mycosynth_gardens");
     let ring = inject_permanent_on_battlefield(&mut engine, 0, "sol_ring");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
-    let source_generation = generation(&engine, gardens);
+    let source_generation = generation_of(&engine, gardens);
     engine
         .apply_scenario_command(0, &copy_command(&engine, gardens, ring, 1))
         .expect("the target is legal when activated");
@@ -646,7 +628,7 @@ fn gardens_does_not_copy_when_target_mana_value_changes_before_resolution() {
     resolve_one(&mut engine);
 
     assert!(engine.state.objects[&gardens].copiable_values.is_none());
-    assert_eq!(generation(&engine, gardens), source_generation);
+    assert_eq!(generation_of(&engine, gardens), source_generation);
     assert!(engine.characteristics(gardens).unwrap().has_type("Land"));
     assert!(engine.state.objects[&gardens].tapped);
 }

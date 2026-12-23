@@ -8,6 +8,7 @@
 //! cannot be chosen without a creature; Laughing Mad still pays additional costs on a flashback
 //! cast). Governing CR concepts: CR 601.2b (announced additional costs), 601.2f (total cost),
 //! 701.4 (behold), 701.30 (blight), 701.16 (discard), and 602.5 (announced cost receipts).
+use super::helpers::spree_option;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -36,14 +37,6 @@ fn object_cost(engine: &GameEngine, option_index: u32, objects: &[u32]) -> CastC
         battlefield_objects: Some(CostObjectRefs {
             objects: objects.iter().map(|oid| object_ref(engine, *oid)).collect(),
         }),
-        ..Default::default()
-    }
-}
-
-fn option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
         ..Default::default()
     }
 }
@@ -82,20 +75,13 @@ fn permanent_option(
 
 #[test]
 fn corrupted_conviction_requires_a_creature_sacrifice_and_draws_two() {
-    let decks = Some(vec![
-        deck_with("swamp", &["corrupted_conviction", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["corrupted_conviction", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "corrupted_conviction");
     give_mana(
@@ -176,7 +162,7 @@ fn pumpkin_bombardment_supports_the_mana_and_discard_options() {
     engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![option(1)]),
+            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![spree_option(1)]),
         )
         .expect("paying {2} pays the additional cost");
     let receipt = &engine
@@ -193,20 +179,13 @@ fn pumpkin_bombardment_supports_the_mana_and_discard_options() {
     assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
 
     // Discard option: the same spell instead discards a card from hand.
-    let decks = Some(vec![
-        deck_with("mountain", &["pumpkin_bombardment", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["pumpkin_bombardment", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "pumpkin_bombardment");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
@@ -238,20 +217,13 @@ fn pumpkin_bombardment_supports_the_mana_and_discard_options() {
 
 #[test]
 fn guardian_of_the_great_door_taps_exactly_four_permanents() {
-    let decks = Some(vec![
-        deck_with("plains", &["guardian_of_the_great_door", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["guardian_of_the_great_door", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creatures: Vec<u32> = (0..3)
         .map(|_| inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"))
         .collect();
@@ -301,20 +273,13 @@ fn guardian_of_the_great_door_taps_exactly_four_permanents() {
 
 #[test]
 fn bogslithers_embrace_blights_a_creature_instead_of_paying_mana() {
-    let decks = Some(vec![
-        deck_with("swamp", &["bogslithers_embrace", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["bogslithers_embrace", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let blighted = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "bogslithers_embrace");
@@ -389,7 +354,7 @@ fn deadly_precision_pays_four_mana_or_sacrifices() {
     engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![option(0)]),
+            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![spree_option(0)]),
         )
         .expect("paying {4} pays the additional cost");
     let receipt = &engine
@@ -406,20 +371,13 @@ fn deadly_precision_pays_four_mana_or_sacrifices() {
     assert_eq!(engine.state.objects[&target].zone, Zone::Graveyard);
 
     // The alternative sacrifice option is published for the same group.
-    let decks = Some(vec![
-        deck_with("swamp", &["deadly_precision", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["deadly_precision", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let fodder = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "deadly_precision");
@@ -449,20 +407,13 @@ fn deadly_precision_pays_four_mana_or_sacrifices() {
 
 #[test]
 fn kinsbaile_aspirant_beholds_a_kithkin_permanent() {
-    let decks = Some(vec![
-        deck_with("plains", &["kinsbaile_aspirant", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["kinsbaile_aspirant", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let kithkin = inject_creature_on_battlefield(&mut engine, 0, "kinsbaile_aspirant");
     let non_kithkin = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "kinsbaile_aspirant");
@@ -571,20 +522,13 @@ fn demand_answers_sacrifices_an_artifact_or_discards_a_card() {
     assert_eq!(engine.state.players[0].hand.len(), hand_before - 1 + 2);
 
     // Discard branch.
-    let decks = Some(vec![
-        deck_with("mountain", &["demand_answers", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["demand_answers", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "demand_answers");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     give_mana(
@@ -610,20 +554,13 @@ fn demand_answers_sacrifices_an_artifact_or_discards_a_card() {
 
 #[test]
 fn fear_of_exposure_taps_exactly_two_creatures_or_lands() {
-    let decks = Some(vec![
-        deck_with("forest", &["fear_of_exposure", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["fear_of_exposure", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
     ensure_card_in_hand(&mut engine, 0, "fear_of_exposure");
@@ -667,20 +604,13 @@ fn fear_of_exposure_taps_exactly_two_creatures_or_lands() {
 
 #[test]
 fn final_vengeance_sacrifices_a_creature_and_exiles_the_target() {
-    let decks = Some(vec![
-        deck_with("swamp", &["final_vengeance", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["final_vengeance", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "final_vengeance");
@@ -710,20 +640,13 @@ fn final_vengeance_sacrifices_a_creature_and_exiles_the_target() {
 
 #[test]
 fn laughing_mad_discards_a_card_and_draws_two() {
-    let decks = Some(vec![
-        deck_with("mountain", &["laughing_mad", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_013,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["laughing_mad", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "laughing_mad");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     give_mana(

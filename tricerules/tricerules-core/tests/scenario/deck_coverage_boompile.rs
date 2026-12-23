@@ -3,8 +3,7 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use rand::{Rng, SeedableRng};
-use tricerules_cards::primitives::{AbilityCost, CounterKind, SpellEffectKind};
-use tricerules_cards::ManaCost;
+use tricerules_cards::primitives::CounterKind;
 use tricerules_core::Zone;
 
 const BOOMPILE: &str = "boompile";
@@ -12,35 +11,7 @@ const BOOMPILE_RANDOM_DOMAIN: u64 = 0x424F_4F4D_5049_4C45;
 
 fn engine(seed: u64) -> GameEngine {
     let deck = deck_with("forest", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-#[test]
-fn boompile_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(BOOMPILE)
-        .expect("Boompile needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost, ManaCost::parse("{4}").unwrap());
-    assert_eq!(face.types, ["Artifact"]);
-    assert_eq!(face.activated_abilities.len(), 1);
-    let ability = &face.activated_abilities[0];
-    assert_eq!(ability.costs, [AbilityCost::Tap]);
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::BoompileFlipCoinAndDestroyNonlands]
-    );
+    engine_at_main1(seed, Some([deck.clone(), deck]))
 }
 
 fn expected_coin_win(seed: u64, command_index: u64, controller: i32, source: u32) -> bool {

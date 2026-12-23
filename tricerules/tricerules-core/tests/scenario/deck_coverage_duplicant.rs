@@ -13,16 +13,7 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine() -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        508_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(508_001, None);
     assert_eq!(engine.state.turn_step, TurnStep::Main1);
     grant_pool(&mut engine, 0);
     engine

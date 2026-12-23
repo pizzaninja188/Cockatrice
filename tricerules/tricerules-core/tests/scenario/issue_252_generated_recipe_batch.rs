@@ -3,58 +3,23 @@
 //! Oracle and rulings checked 2026-09-11. CR 603.6c and 603.10 preserve death-trigger LKI;
 //! CR 608.2c preserves printed instruction order; CR 701.25 defines surveil; and CR 605.1a
 //! makes the targetless tap abilities mana abilities.
+use super::helpers::{resolve_top_stack, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind};
 
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
-}
-
 #[test]
 fn generated_synthoids_surveils_two_with_private_ordered_library_choice() {
-    let decks = Some(vec![
-        deck_with("island", &["a.i.m._synthoids"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         252_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    let top = seat_on_top(&mut engine, 0, &["storm_crow", "grizzly_bears"]);
+        Some([
+            deck_with("island", &["a.i.m._synthoids"]),
+            deck_with("forest", &[]),
+        ]),
+    );
+    let top = stack_library_top(&mut engine, 0, &["storm_crow", "grizzly_bears"]);
 
     move_ready_to_battlefield(&mut engine, 0, "a.i.m._synthoids");
     let resolution = resolve_top_stack(&mut engine);
@@ -86,16 +51,7 @@ fn generated_synthoids_surveils_two_with_private_ordered_library_choice() {
 
 #[test]
 fn generated_buzz_bots_death_lki_draws_for_its_last_controller() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        252_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(252_002, None);
     let bots = inject_creature_under_foreign_control(&mut engine, 0, 1, "buzz_bots");
     let p0_hand = engine.state.players[0].hand.len();
     let p1_hand = engine.state.players[1].hand.len();
@@ -123,20 +79,13 @@ fn generated_buzz_bots_death_lki_draws_for_its_last_controller() {
 
 #[test]
 fn generated_vampire_spawn_uses_each_opponent_then_controller_life_effects() {
-    let decks = Some(vec![
-        deck_with("swamp", &["vampire_spawn"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         252_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["vampire_spawn"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "vampire_spawn");
     resolve_entire_stack_two_player(&mut engine);
@@ -147,23 +96,16 @@ fn generated_vampire_spawn_uses_each_opponent_then_controller_life_effects() {
 
 #[test]
 fn generated_sanctifier_excludes_itself_opponents_and_noncreatures() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["hinterland_sanctifier", "grizzly_bears", "short_sword"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         252_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["hinterland_sanctifier", "grizzly_bears", "short_sword"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "hinterland_sanctifier");
     assert!(
@@ -193,16 +135,7 @@ fn generated_druid_publishes_and_produces_each_colored_mana_option() {
         (3, [0, 0, 0, 1, 0]),
         (4, [0, 0, 0, 0, 1]),
     ] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            252_100 + option as u64,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(252_100 + option as u64, None);
         let druid = inject_creature_on_battlefield(&mut engine, 0, "great_forest_druid");
         let mut command = activate_ability_for(&engine, druid, 0, vec![]);
         let Some(Cmd::ActivateAbility(ability)) = command.cmd.as_mut() else {
@@ -226,16 +159,7 @@ fn generated_druid_publishes_and_produces_each_colored_mana_option() {
         );
     }
 
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        252_200,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(252_200, None);
     let druid = inject_creature_on_battlefield(&mut engine, 0, "great_forest_druid");
     let mut invalid = activate_ability_for(&engine, druid, 0, vec![]);
     let Some(Cmd::ActivateAbility(ability)) = invalid.cmd.as_mut() else {

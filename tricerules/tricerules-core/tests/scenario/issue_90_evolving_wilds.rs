@@ -6,20 +6,13 @@ use tricerules_proto::ruled::v1::ruled_event::Ev;
 
 #[test]
 fn evolving_wilds_finds_only_a_basic_land_and_puts_it_onto_the_battlefield_tapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["evolving_wilds"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["evolving_wilds"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let wilds = relocate_to_battlefield(&mut engine, 0, "evolving_wilds", false);
     let forest = inject_library_card(&mut engine, 0, "forest");
@@ -84,20 +77,13 @@ fn evolving_wilds_finds_only_a_basic_land_and_puts_it_onto_the_battlefield_tappe
 
 #[test]
 fn evolving_wilds_rejects_a_forged_nonbasic_choice_but_allows_fail_to_find() {
-    let decks = Some(vec![
-        deck_with("forest", &["evolving_wilds"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["evolving_wilds"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let wilds = relocate_to_battlefield(&mut engine, 0, "evolving_wilds", false);
     let forest = inject_library_card(&mut engine, 0, "forest");
@@ -143,23 +129,16 @@ fn evolving_wilds_rejects_a_forged_nonbasic_choice_but_allows_fail_to_find() {
 
 #[test]
 fn evolving_wilds_waits_for_entry_replacements_before_shuffling_and_resuming() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["evolving_wilds", "orb_of_dreams", "orb_of_dreams"],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &["evolving_wilds", "orb_of_dreams", "orb_of_dreams"],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut engine, 0, "orb_of_dreams", false);
     relocate_to_battlefield(&mut engine, 0, "orb_of_dreams", false);

@@ -71,20 +71,13 @@ fn setup_unblocked_sneak_card(
 }
 
 fn setup_shredder_with_target(seed: u64, target_card: &str) -> (GameEngine, u32, usize, u32) {
-    let decks = Some(vec![
-        deck_with("swamp", &["shredders_technique", "grizzly_bears"]),
-        deck_with("plains", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &["shredders_technique", "grizzly_bears"]),
+            deck_with("plains", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "shredders_technique");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -240,20 +233,13 @@ fn issue_179_sneak_creature_enters_tapped_and_attacking_the_same_player() {
 
 #[test]
 fn issue_179_shredders_technique_loses_life_only_after_destroying_an_enchantment() {
-    let decks = Some(vec![
-        deck_with("swamp", &["shredders_technique", "grizzly_bears"]),
-        deck_with("plains", &["glorious_anthem"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         179_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &["shredders_technique", "grizzly_bears"]),
+            deck_with("plains", &["glorious_anthem"]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "shredders_technique");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -502,20 +488,13 @@ fn issue_179_shredder_keeps_its_result_while_destroy_waits_for_an_aura_return_ch
 
 #[test]
 fn issue_179_sneak_is_not_available_before_blockers_or_for_a_blocked_attacker() {
-    let decks = Some(vec![
-        deck_with("plains", &["foot_ninjas", "grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         179_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("plains", &["foot_ninjas", "grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "foot_ninjas");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 1, "grizzly_bears");
@@ -619,20 +598,13 @@ fn issue_179_sneak_inherits_planeswalker_and_battle_defenders() {
             true,
         ),
     ] {
-        let decks = Some(vec![
-            deck_with("plains", &["foot_ninjas"]),
-            deck_with("island", &[defender_card]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_attack(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .unwrap();
-        advance_to_declare_attackers(&mut engine);
+            Some([
+                deck_with("plains", &["foot_ninjas"]),
+                deck_with("island", &[defender_card]),
+            ]),
+        );
         ensure_card_in_hand(&mut engine, 0, "foot_ninjas");
         let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         let defender = deploy_to_battlefield(&mut engine, 1, defender_card, false);
@@ -686,20 +658,13 @@ fn issue_179_sneak_inherits_planeswalker_and_battle_defenders() {
 
 #[test]
 fn issue_179_sneak_enters_tapped_but_not_attacking_when_the_defender_is_stale() {
-    let decks = Some(vec![
-        deck_with("plains", &["foot_ninjas"]),
-        deck_with("island", &["jace_beleren"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         179_011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("plains", &["foot_ninjas"]),
+            deck_with("island", &["jace_beleren"]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "foot_ninjas");
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let defender = deploy_to_battlefield(&mut engine, 1, "jace_beleren", false);
@@ -769,20 +734,13 @@ fn issue_179_sneak_enters_tapped_but_not_attacking_when_the_defender_is_stale() 
 
 #[test]
 fn issue_179_spell_copy_keeps_the_sneak_choice_without_repaying_it() {
-    let decks = Some(vec![
-        deck_with("island", &["donatellos_technique", "grizzly_bears"]),
-        deck_with("island", &["twincast"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         179_012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("island", &["donatellos_technique", "grizzly_bears"]),
+            deck_with("island", &["twincast"]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "donatellos_technique");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 1, "twincast");

@@ -3,11 +3,12 @@
 //! 400.7, 509.1b, 514.1, 603, 604, 611.3, 613, 614.1d, and 701.18 govern land-play limits,
 //! new-object identity, blocking legality, cleanup, trigger staging, static effects, continuous
 //! effects, effect layers, entry replacements, and library searches.
+use super::helpers::three_player_main1;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{self as rv1, ChoiceKind};
 
 fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
@@ -23,31 +24,6 @@ fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
         batch.events.extend(order_batch.events);
     }
     batch
-}
-
-fn three_player_main1(seed: u64) -> GameEngine {
-    // The constructor remains two-player for the production harness.  This fixture extends the
-    // state only to exercise EachOpponent's seat-generic recipient expansion.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    engine
-        .state
-        .players
-        .push(tricerules_core::state::PlayerState::new(2, 20));
-    while engine.state.turn_step != TurnStep::Main1 {
-        let player = engine.state.priority_player_id();
-        engine
-            .apply_scenario_command(player, &pass())
-            .expect("advance three-player turn");
-    }
-    engine
 }
 
 fn resolve_three_player_stack(engine: &mut GameEngine) {
@@ -84,27 +60,20 @@ fn play_graveyard_land(object_id: u32, generation: u64) -> RuledCommand {
 
 #[test]
 fn issue_267_static_conditions_re_evaluate_and_entry_replacement_is_immediate() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "bearer_of_glory",
-                "anthem_of_champions",
-                "daring_thunder-thief",
-            ],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         267_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "bearer_of_glory",
+                    "anthem_of_champions",
+                    "daring_thunder-thief",
+                ],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let bearer = move_ready_to_battlefield(&mut engine, 0, "bearer_of_glory");
     assert!(engine.effective_has_keyword(bearer, Keyword::FirstStrike));
@@ -129,20 +98,13 @@ fn issue_267_static_conditions_re_evaluate_and_entry_replacement_is_immediate() 
 
 #[test]
 fn issue_267_self_restriction_is_published_and_rejects_a_block() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("swamp", &["vampire_interloper"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         267_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("swamp", &["vampire_interloper"]),
+        ]),
+    );
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let interloper = move_ready_to_battlefield(&mut engine, 1, "vampire_interloper");
     assert_eq!(
@@ -176,20 +138,13 @@ fn issue_267_self_restriction_is_published_and_rejects_a_block() {
 
 #[test]
 fn issue_267_icetill_grants_two_land_plays_and_mills_after_landfall() {
-    let decks = Some(vec![
-        deck_with("forest", &["icetill_explorer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         267_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["icetill_explorer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "icetill_explorer");
     ensure_in_hand(&mut engine, 0, "forest");
     ensure_in_hand(&mut engine, 0, "forest");
@@ -218,20 +173,13 @@ fn issue_267_icetill_grants_two_land_plays_and_mills_after_landfall() {
 
 #[test]
 fn issue_267_icetill_reuses_generation_bound_graveyard_land_permission() {
-    let decks = Some(vec![
-        deck_with("forest", &["icetill_explorer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         267_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["icetill_explorer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "icetill_explorer");
     let forest = inject_graveyard_card(&mut engine, 0, "forest");
     let generation = engine
@@ -257,20 +205,13 @@ fn issue_267_icetill_reuses_generation_bound_graveyard_land_permission() {
 
 #[test]
 fn issue_267_adventure_search_is_filtered_and_rat_tokens_keep_their_restriction() {
-    let decks = Some(vec![
-        deck_with("plains", &["the_arkenstone_seek_the_heart"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         267_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["the_arkenstone_seek_the_heart"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let legendary = inject_library_card(&mut engine, 0, "jasmine_boreal");
     let ordinary = inject_library_card(&mut engine, 0, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "the_arkenstone_seek_the_heart");
@@ -296,16 +237,10 @@ fn issue_267_adventure_search_is_filtered_and_rat_tokens_keep_their_restriction(
         matches!(&event.ev, Some(Ev::Log(log)) if log.text.contains("shuffles their library"))
     }));
 
-    let mut tokens = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut tokens = engine_at_main1(
         267_006,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("token engine");
-    advance_to_main1_from_game_start(&mut tokens);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     inject_card_into_hand(&mut tokens, 0, "ratcatcher_trainee_pest_problem");
     grant_pool(&mut tokens, 0);
     let slot = hand_index_for_card(&tokens, 0, "ratcatcher_trainee_pest_problem");

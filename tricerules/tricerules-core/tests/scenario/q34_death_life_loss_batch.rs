@@ -39,21 +39,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "murder", "unsummon"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "murder", "unsummon"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn kill_source(e: &mut GameEngine, source: u32) {
@@ -73,34 +65,6 @@ fn kill_source(e: &mut GameEngine, source: u32) {
     e.apply_scenario_command(0, &pass()).expect("p0 pass");
     e.apply_scenario_command(1, &pass())
         .expect("Murder resolves");
-}
-
-#[test]
-fn q34_death_life_loss_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(34_050_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    kill_source(&mut e, source);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (17, 17),
-        "Soulcage Fiend makes each player lose 3 life"
-    );
-}
-
-#[test]
-fn q34_death_life_loss_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(34_050_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    kill_source(&mut e, source);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (16, 16),
-        "Caustic Hound makes each player lose 4 life"
-    );
 }
 
 #[test]

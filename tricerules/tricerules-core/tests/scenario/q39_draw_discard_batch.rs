@@ -51,21 +51,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn seat_on_top(e: &mut GameEngine, card: &str) -> u32 {
@@ -95,29 +87,6 @@ fn cast_named(e: &mut GameEngine, card: &Case) {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", card.id));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q39_draw_discard_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(39_040_001, case.id);
-    ensure_in_hand(&mut e, 0, case.id);
-    let hand_before = e.state.players[0].hand.len();
-    let first = seat_on_top(&mut e, "forest");
-    let second = seat_on_top(&mut e, "island");
-    cast_named(&mut e, case);
-    assert_eq!(e.state.players[0].hand.len(), hand_before + 1);
-    let pending = e
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("discard is pending");
-    assert!(pending.presentation.candidates.contains(&first));
-    assert!(pending.presentation.candidates.contains(&second));
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![first]))
-        .expect("discard a drawn card");
-    assert_eq!(e.state.objects[&first].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&second].zone, Zone::Hand);
 }
 
 #[test]

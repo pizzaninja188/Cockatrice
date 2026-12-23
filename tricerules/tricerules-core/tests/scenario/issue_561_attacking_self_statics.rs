@@ -5,45 +5,29 @@
 //! P/T modifier (layer 7c, CR 613.4c) from attacker declaration (CR 508.1k) until combat ends
 //! (CR 511.3). Expectations are printed Oracle values: blocking never satisfies the condition, a
 //! second attacker never gains the source's bonus, and the bonus is gone after combat.
+use super::helpers::{first_player_mana, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision};
 
 fn engine_at_declare_attackers(seed: u64, mine: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", mine), deck_with("forest", theirs)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_start(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
+        Some([deck_with("forest", mine), deck_with("forest", theirs)]),
+    );
     // Also injects an eligible Grizzly Bears attacker for player 0.
     advance_to_declare_attackers(&mut e);
     e
 }
 
-fn engine_at_main1(seed: u64, mine: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", mine), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+fn main1_engine_with(seed: u64, mine: &[&str]) -> GameEngine {
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", mine), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn injected_bears(e: &GameEngine) -> u32 {
@@ -58,21 +42,6 @@ fn pass_until(e: &mut GameEngine, step: TurnStep) {
         pass_both_players(e);
     }
     panic!("did not reach {step:?}; at {:?}", e.state.turn_step);
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_from_hand(
@@ -290,7 +259,7 @@ fn issue_561_attacking_power_bonuses_apply_only_during_the_attack() {
 
 #[test]
 fn issue_561_unchained_berserker_keeps_printed_protection_from_white() {
-    let mut e = engine_at_main1(56_135, &["unchained_berserker", "swords_to_plowshares"]);
+    let mut e = main1_engine_with(56_135, &["unchained_berserker", "swords_to_plowshares"]);
     let berserker = move_ready_to_battlefield(&mut e, 0, "unchained_berserker");
     inject_card_into_hand(&mut e, 0, "swords_to_plowshares");
     give_mana(
@@ -397,7 +366,11 @@ fn issue_561_voldaren_stinger_pumps_itself_and_strikes_first_when_attacking() {
     );
     e.apply_scenario_command(0, &activate_ability_for(&e, stinger, 0, vec![]))
         .expect("activate {2}{R} after attacking");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact activation cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact activation cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(stinger), e.effective_toughness(stinger)),
@@ -429,7 +402,7 @@ fn issue_561_voldaren_stinger_pumps_itself_and_strikes_first_when_attacking() {
 
 #[test]
 fn issue_561_thorned_moloch_prowess_pumps_only_itself() {
-    let mut e = engine_at_main1(56_160, &["thorned_moloch"]);
+    let mut e = main1_engine_with(56_160, &["thorned_moloch"]);
     let moloch = move_ready_to_battlefield(&mut e, 0, "thorned_moloch");
     cast_from_hand(
         &mut e,
@@ -453,7 +426,7 @@ fn issue_561_thorned_moloch_prowess_pumps_only_itself() {
 #[test]
 fn issue_561_purraj_of_urborg_pays_black_for_a_counter_or_declines() {
     for pay in [true, false] {
-        let mut e = engine_at_main1(56_170 + u64::from(pay), &["purraj_of_urborg"]);
+        let mut e = main1_engine_with(56_170 + u64::from(pay), &["purraj_of_urborg"]);
         let purraj = move_ready_to_battlefield(&mut e, 0, "purraj_of_urborg");
         cast_from_hand(
             &mut e,
@@ -477,7 +450,7 @@ fn issue_561_purraj_of_urborg_pays_black_for_a_counter_or_declines() {
         assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
         assert_eq!(choice.deciding_player_id, 0);
         if pay {
-            e.apply_scenario_command(0, &select_branch(0))
+            e.apply_scenario_command(0, &select_resolution_branch(0))
                 .expect("select the pay branch");
             submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
                 .expect("pay {B}");
@@ -498,7 +471,7 @@ fn issue_561_purraj_of_urborg_pays_black_for_a_counter_or_declines() {
             "pay={pay}: one +1/+1 counter only when {{B}} is paid"
         );
         assert_eq!(
-            pool(&e).2,
+            first_player_mana(&e).2,
             if pay { 0 } else { 1 },
             "pay={pay}: exact payment"
         );

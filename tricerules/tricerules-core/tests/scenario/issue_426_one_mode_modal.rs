@@ -5,6 +5,7 @@
 //! CR 122 (counters), CR 702.12b (indestructible), CR 701.44 (explore), CR 613.1d (type
 //! addition), CR 701.9/701.20 (discard and public reveal), and CR 608.2c-f (printed instruction
 //! order) govern the exercised behavior.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,38 +16,16 @@ use tricerules_proto::ruled::v1::ChoiceKind;
 fn modal_engine(seed: u64) -> GameEngine {
     // Explicit land-only decks keep the default grizzly_bears/library fixtures out of the
     // opening hand so injected fixture names stay unique.
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn prepare_spell(engine: &mut GameEngine, card_id: &str) -> usize {
     inject_card_into_hand(engine, 0, card_id);
     grant_pool(engine, 0);
     hand_index_for_card(engine, 0, card_id)
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn cast_murder(engine: &mut GameEngine, target: u32) {
@@ -300,7 +279,7 @@ fn moment_of_valor_untaps_pumps_and_grants_indestructible() {
 fn over_the_edge_explores_twice_and_keeps_its_destroy_mode() {
     let mut engine = modal_engine(426_060);
     let explorer = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
-    seat_on_top(&mut engine, 0, &["forest", "island"]);
+    stack_library_top(&mut engine, 0, &["forest", "island"]);
     let hand_before = engine.state.players[0].hand.len();
     let slot = prepare_spell(&mut engine, "over_the_edge");
 

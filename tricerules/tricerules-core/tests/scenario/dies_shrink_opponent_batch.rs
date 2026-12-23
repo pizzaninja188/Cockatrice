@@ -4,11 +4,11 @@
 //! Expectations are printed Oracle values. CR 700.4 makes "dies" mean leaving
 //! the battlefield for the graveyard; CR 603.6c triggers from that event. The
 //! -1/-1 lasts until end of turn and may only target an opponent's creature.
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -37,31 +37,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
-        deck_with("forest", &["grizzly_bears", "savannah_lions"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
+            deck_with("forest", &["grizzly_bears", "savannah_lions"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn kill_source(e: &mut GameEngine, source: u32) {
@@ -106,7 +88,7 @@ fn dies_shrink_opponent_batch_cards_shrink_an_opponent_creature_when_they_die() 
             "{}: the dies trigger is staged",
             case.id
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("target the opponent's creature");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -133,12 +115,12 @@ fn dies_shrink_opponent_batch_cards_cannot_target_their_controllers_creature() {
         kill_source(&mut e, source);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(own_creature)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_creature)))
                 .is_err(),
             "{}: the trigger may not target its controller's creature",
             case.id
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("the opponent's creature is legal");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(

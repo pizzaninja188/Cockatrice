@@ -37,18 +37,10 @@ const CASES: [Case; 5] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
@@ -80,28 +72,6 @@ fn play_sphere(e: &mut GameEngine, case: &Case) -> u32 {
     e.apply_scenario_command(0, &play_land(slot))
         .unwrap_or_else(|error| panic!("{}: play: {error:?}", case.id));
     battlefield_object_for_card(e, 0, case.id)
-}
-
-#[test]
-fn q31_sphere_lands_canary_simplest() {
-    let mut e = engine(31_040_001);
-    let land = play_sphere(&mut e, &CASES[0]);
-    assert!(e.state.objects[&land].tapped);
-    let probe = inject_permanent_on_battlefield(&mut e, 0, CASES[0].id);
-    e.apply_scenario_command(0, &activate_ability_for(&e, probe, 0, vec![]))
-        .expect("tap for black");
-    assert_eq!(mana_pool(&e), expected(&CASES[0]));
-}
-
-#[test]
-fn q31_sphere_lands_canary_hardest() {
-    let mut e = engine(31_040_002);
-    let land = play_sphere(&mut e, &CASES[4]);
-    assert!(e.state.objects[&land].tapped);
-    let probe = inject_permanent_on_battlefield(&mut e, 0, CASES[4].id);
-    e.apply_scenario_command(0, &activate_ability_for(&e, probe, 0, vec![]))
-        .expect("tap for red");
-    assert_eq!(mana_pool(&e), expected(&CASES[4]));
 }
 
 #[test]

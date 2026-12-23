@@ -5,14 +5,12 @@
 //! effects; CR 121.1 draws, CR 701.13 mills, CR 701.26 untaps and CR 701.16a creates Clues.
 //! The pinned Confirm Suspicions ruling confirms a spell with no legal target does not resolve
 //! and does not investigate. Basic landcycling is the CR 702.29a-b hand activated ability.
+use super::helpers::activate_from_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ruled_event::Ev, AbilitySourceZone, ActivateAbility, RuledCommand,
-    TargetRef,
-};
+use tricerules_proto::ruled::v1::{ruled_event::Ev, TargetRef};
 
 fn seat_on_top(e: &mut GameEngine, player: usize, ids: &[u32]) {
     for id in ids.iter().rev() {
@@ -23,35 +21,10 @@ fn seat_on_top(e: &mut GameEngine, player: usize, ids: &[u32]) {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn two_targets(first: u32, second: u32) -> Vec<TargetRef> {
@@ -206,44 +179,6 @@ fn q79_counter_riders_confirm_suspicions_creates_three_clues() {
 }
 
 #[test]
-fn q79_counter_riders_confirm_suspicions_stale_target_creates_no_clues() {
-    let mut e = engine(79_302_001);
-    let bolt = cast_bolt(&mut e);
-    e.apply_scenario_command(0, &pass()).expect("active passes");
-    cast_counter(
-        &mut e,
-        "confirm_suspicions",
-        ManaGift {
-            u: 2,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(bolt),
-    );
-    e.apply_scenario_command(1, &pass())
-        .expect("counter caster passes priority");
-    // The Bolt's controller counters its own spell; Confirm Suspicions then has no legal target.
-    inject_card_into_hand(&mut e, 0, "counterspell");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "counterspell");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(bolt)))
-        .expect("counter the Bolt");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bolt].zone, Zone::Graveyard);
-    assert!(
-        battlefield_token_oids(&e, 1, "clue").is_empty(),
-        "a spell with no legal target does not investigate"
-    );
-}
-
-#[test]
 fn q79_counter_riders_sokkas_haiku_still_resolves_when_the_spell_target_is_gone() {
     let mut e = engine(79_303_001);
     let bolt = cast_bolt(&mut e);
@@ -315,7 +250,7 @@ fn q79_counter_riders_dismissive_denial_basic_landcycling_searches_from_hand() {
     let mountain = inject_library_card(&mut e, 0, "mountain");
     let forest = inject_library_card(&mut e, 0, "forest");
     let nonbasic = inject_library_card(&mut e, 0, "taiga");
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect_err("the full {2} cost is checked before discarding");
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
     give_mana(
@@ -326,7 +261,7 @@ fn q79_counter_riders_dismissive_denial_basic_landcycling_searches_from_hand() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("activate basic landcycling");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     e.apply_scenario_command(0, &pass())

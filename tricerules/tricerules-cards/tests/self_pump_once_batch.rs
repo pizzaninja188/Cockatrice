@@ -3,9 +3,6 @@
 //! Every card is a normal-layout creature with one activated self-pump ability limited to one activation each turn.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
-use tricerules_cards::primitives::{AbilityCost, ActivationLimit, EffectSubject, SpellEffectKind};
-use tricerules_cards::{AbilityPresentation, Layout};
-
 type Card = (
     &'static str,
     &'static str,
@@ -105,69 +102,6 @@ const CARDS: &[Card] = &[
         "8da6fd77d3afd42a75186e971d94d9447cab61b874f81e0e1bf4f79586a30707",
     ),
 ];
-
-#[test]
-fn self_pump_once_batch_maps_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, mana, types, power, toughness, printed_cost, dp, dt, _) in CARDS {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.layout, Layout::Normal, "{id}");
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let f = face(registry, id);
-        assert_eq!(f.name, name, "{id} name");
-        assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
-        assert_eq!(f.types, types, "{id} types");
-        assert_eq!(
-            (f.power, f.toughness),
-            (Some(power), Some(toughness)),
-            "{id} body"
-        );
-        assert!(f.keywords.is_empty(), "{id}");
-        assert!(f.triggered_abilities.is_empty(), "{id}");
-        assert!(f.static_abilities.is_empty(), "{id}");
-        assert!(f.spell_effect.is_empty(), "{id}");
-        assert!(f.targeting.is_none(), "{id}");
-
-        let [activated] = f.activated_abilities.as_slice() else {
-            panic!("{id}: exactly one activated ability");
-        };
-        assert_eq!(
-            activated.presentation,
-            AbilityPresentation::OracleLines(vec![1]),
-            "{id}"
-        );
-        assert!(
-            matches!(
-                activated.costs.as_slice(),
-                [AbilityCost::Mana(cost)] if cost.to_string() == printed_cost
-            ),
-            "{id}: printed activation cost"
-        );
-        assert_eq!(
-            activated.activation_limit,
-            Some(ActivationLimit::PerTurn { max_activations: 1 }),
-            "{id}: once each turn"
-        );
-        assert!(
-            matches!(
-                activated.effect.as_slice(),
-                [SpellEffectKind::PumpTarget { power: p, toughness: t, subject: EffectSubject::Source, .. }]
-                    if *p == dp && *t == dt
-            ),
-            "{id}: source-only pump"
-        );
-    }
-}
-
-fn face<'a>(
-    registry: &'a tricerules_cards::CardRegistry,
-    id: &str,
-) -> &'a tricerules_cards::CardFace {
-    registry
-        .get(id)
-        .unwrap_or_else(|| panic!("missing {id}"))
-        .primary_face()
-}
 
 #[test]
 fn self_pump_once_batch_fingerprints_match_the_pinned_oracle_text() {

@@ -8,21 +8,9 @@
 //! Every expected value is printed data from the pinned bulk or the printed Oracle text, never a
 //! value read back from the definition under test.
 use tricerules_cards::primitives::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CountExpression, CounterKind,
-    CounterPlacementAffected, CounterSnapshotSource, CreatureScopeFilter, EffectSubject, Evasion,
-    MaximumHandSizeRule, ObjectFilter, RelativePlayerSet, SpellEffectKind, StaticAbilityDef,
-    TargetKind, TriggerCondition,
+    CounterPlacementAffected, Evasion, MaximumHandSizeRule, RelativePlayerSet, StaticAbilityDef,
 };
 use tricerules_cards::{registry, CardDefinition, CardFace, Color, Keyword, Layout, ManaCost};
-
-fn fingerprint_rows(id: &str) -> Vec<Vec<&'static str>> {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    fingerprints
-        .lines()
-        .filter(|line| !line.starts_with('#') && line.split('\t').next() == Some(id))
-        .map(|line| line.split('\t').collect())
-        .collect()
-}
 
 fn definition(id: &str) -> &'static CardDefinition {
     registry::global()
@@ -46,7 +34,6 @@ struct NormalIdentity {
     types: &'static [&'static str],
     power: Option<i32>,
     toughness: Option<i32>,
-    fingerprint: &'static str,
 }
 
 const NORMALS: &[NormalIdentity] = &[
@@ -62,7 +49,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "1456637001852a3b2aa44db8b74a2c73b3c9c48ff1cbe43abb4abe223d340acf",
     },
     NormalIdentity {
         id: "ichor_slick",
@@ -76,7 +62,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Sorcery"],
         power: None,
         toughness: None,
-        fingerprint: "e27866c7450a22b893411318d67d6fb49e3b1c1e2a82dd36b064932147250012",
     },
     NormalIdentity {
         id: "blight_grenade",
@@ -90,7 +75,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Sorcery"],
         power: None,
         toughness: None,
-        fingerprint: "16244583bbcfe4cd75709dab3234ad10931ea919eeeb1e1ae3d21202f03304c6",
     },
     NormalIdentity {
         id: "krakilin",
@@ -104,7 +88,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Beast"],
         power: Some(0),
         toughness: Some(0),
-        fingerprint: "3f2ee7d388993e61c8be314acff20f9cf76129b56f67b360706e37a16834d575",
     },
     NormalIdentity {
         id: "spiteful_squad",
@@ -118,7 +101,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Warlock"],
         power: Some(0),
         toughness: Some(0),
-        fingerprint: "fe32f27a389e7877925d036ee74a2bca9c657a0388dcbb8d2719f06726b0284d",
     },
     NormalIdentity {
         id: "suntouched_myr",
@@ -132,7 +114,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Myr"],
         power: Some(0),
         toughness: Some(0),
-        fingerprint: "281b1907b9edf556b4c1f4a4d94386f1b215ad24cecfa3f1978a49992124fddd",
     },
     NormalIdentity {
         id: "icehide_golem",
@@ -146,7 +127,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Golem"],
         power: Some(2),
         toughness: Some(2),
-        fingerprint: "f21a349d0debe6477bcebb1969f3eb465ad4fb3e52e32f483b2dd24c1bb1d92c",
     },
     NormalIdentity {
         id: "yargle,_goliath_of_otaria",
@@ -160,7 +140,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Frog", "Spirit"],
         power: Some(3),
         toughness: Some(9),
-        fingerprint: "",
     },
     NormalIdentity {
         id: "inkwell_leviathan",
@@ -174,7 +153,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Leviathan"],
         power: Some(7),
         toughness: Some(11),
-        fingerprint: "2c232b09d1d35ad3b558e90a58a4c2f972f0f5b9882ad76b35cd3820c5612b2c",
     },
     NormalIdentity {
         id: "meliras_keepers",
@@ -188,7 +166,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Warrior"],
         power: Some(4),
         toughness: Some(4),
-        fingerprint: "9375e25068b11df3b2a8c78970fd25bc6bb3b2d2d86c874799d9f2a8dea2655f",
     },
     NormalIdentity {
         id: "graceful_adept",
@@ -202,7 +179,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Wizard"],
         power: Some(1),
         toughness: Some(3),
-        fingerprint: "3e8ec77233a81ecc949cbebfbc1157c952a3e4fa0a8de0a1a6c4ef6fe22b7858",
     },
 ];
 
@@ -252,213 +228,6 @@ fn assert_identity(case: &NormalIdentity) {
         Some(case.id),
         "{}: registry resolves printed name to canonical id",
         case.id
-    );
-}
-
-#[test]
-fn q165_batch_identities_match_the_pinned_bulk() {
-    for case in NORMALS {
-        assert_identity(case);
-    }
-}
-
-#[test]
-fn q165_shrink_compositions_match_printed_shape() {
-    for case in &NORMALS[0..3] {
-        assert_identity(case);
-    }
-
-    let warp = face("agony_warp");
-    assert!(warp.keywords.is_empty());
-    assert!(warp.activated_abilities.is_empty());
-    assert!(warp.triggered_abilities.is_empty());
-    assert!(warp.static_abilities.is_empty());
-    assert_eq!(warp.spell_effect.len(), 2, "Agony Warp: two shrink halves");
-    assert!(matches!(
-        &warp.spell_effect[0],
-        SpellEffectKind::PumpTarget {
-            power: -3,
-            toughness: 0,
-            subject: EffectSubject::Chosen(filter),
-            ..
-        } if **filter == ObjectFilter::default_creature()
-    ));
-    assert!(matches!(
-        &warp.spell_effect[1],
-        SpellEffectKind::PumpTarget {
-            power: 0,
-            toughness: -3,
-            subject: EffectSubject::Chosen(filter),
-            ..
-        } if **filter == ObjectFilter::default_creature()
-    ));
-    let groups = &warp
-        .targeting
-        .as_ref()
-        .expect("Agony Warp: explicit targeting")
-        .groups;
-    assert_eq!(groups.len(), 2);
-    assert_eq!((groups[0].min, groups[0].max), (1, 1));
-    assert_eq!(groups[0].effect_indices, [0]);
-    assert_eq!((groups[1].min, groups[1].max), (1, 1));
-    assert_eq!(groups[1].effect_indices, [1]);
-    assert!(
-        groups.iter().all(|group| group.distinct_from.is_empty()),
-        "the two instances may name the same creature"
-    );
-
-    let slick = face("ichor_slick");
-    assert_eq!(
-        slick.spell_effect,
-        [SpellEffectKind::PumpTarget {
-            power: -3,
-            toughness: -3,
-            scale: None,
-            subject: EffectSubject::Chosen(Box::new(ObjectFilter::default_creature())),
-        }]
-    );
-    let groups = &slick
-        .targeting
-        .as_ref()
-        .expect("Ichor Slick: explicit targeting")
-        .groups;
-    assert_eq!(groups.len(), 1);
-    assert_eq!((groups[0].min, groups[0].max), (1, 1));
-    assert_eq!(groups[0].effect_indices, [0]);
-    let [cycling] = slick.activated_abilities.as_slice() else {
-        panic!("Ichor Slick: one cycling ability");
-    };
-    assert_eq!(cycling.ability_id.as_str(), "activated_01");
-    assert_eq!(cycling.source_zone, AbilitySourceZone::Hand);
-    assert_eq!(
-        cycling.costs,
-        [
-            AbilityCost::Mana(ManaCost::parse("{2}").expect("cycling cost")),
-            AbilityCost::DiscardSelf,
-        ]
-    );
-    assert_eq!(
-        cycling.effect,
-        [SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: Amount::Fixed(1),
-        }]
-    );
-    assert_eq!(cycling.timing, ActivationTiming::Normal);
-    assert!(cycling.targeting.is_none());
-    let [madness] = slick.static_abilities.as_slice() else {
-        panic!("Ichor Slick: one madness static");
-    };
-    assert_eq!(
-        madness.definition,
-        StaticAbilityDef::Madness {
-            cost: ManaCost::parse("{3}{B}").expect("madness cost")
-        }
-    );
-
-    let grenade = face("blight_grenade");
-    assert_eq!(grenade.spell_effect.len(), 2);
-    assert!(matches!(
-        &grenade.spell_effect[0],
-        SpellEffectKind::Destroy { subject: EffectSubject::Chosen(filter) }
-            if **filter == ObjectFilter::default_creature()
-    ));
-    assert_eq!(
-        grenade.spell_effect[1],
-        SpellEffectKind::PumpAll {
-            filter: CreatureScopeFilter::default(),
-            power: -3,
-            toughness: -3,
-            scale: None,
-        }
-    );
-    let groups = &grenade
-        .targeting
-        .as_ref()
-        .expect("Blight Grenade: explicit targeting")
-        .groups;
-    assert_eq!(groups.len(), 1);
-    assert_eq!((groups[0].min, groups[0].max), (1, 1));
-    assert_eq!(groups[0].effect_indices, [0]);
-}
-
-#[test]
-fn q165_counter_entry_creatures_match_printed_shape() {
-    for case in &NORMALS[3..6] {
-        assert_identity(case);
-    }
-
-    let krakilin = face("krakilin");
-    let [entry] = krakilin.static_abilities.as_slice() else {
-        panic!("Krakilin: one entry counter static");
-    };
-    assert_eq!(
-        entry.definition,
-        StaticAbilityDef::EntersWithCounters {
-            affected: tricerules_cards::primitives::EntersWithCountersAffected::Self_,
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::X,
-            cast_cost_condition: None,
-        }
-    );
-    let [regen] = krakilin.activated_abilities.as_slice() else {
-        panic!("Krakilin: one regenerate ability");
-    };
-    assert_eq!(
-        regen.costs,
-        [AbilityCost::Mana(
-            ManaCost::parse("{1}{G}").expect("regenerate cost")
-        )]
-    );
-    assert_eq!(
-        regen.effect,
-        [SpellEffectKind::Regenerate {
-            subject: EffectSubject::Source,
-        }]
-    );
-
-    let squad = face("spiteful_squad");
-    assert_eq!(squad.keywords, [Keyword::Deathtouch]);
-    let [entry] = squad.static_abilities.as_slice() else {
-        panic!("Spiteful Squad: one entry counter static");
-    };
-    assert_eq!(
-        entry.definition,
-        StaticAbilityDef::EntersWithCounters {
-            affected: tricerules_cards::primitives::EntersWithCountersAffected::Self_,
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::Fixed(2),
-            cast_cost_condition: None,
-        }
-    );
-    let [dies] = squad.triggered_abilities.as_slice() else {
-        panic!("Spiteful Squad: one dies trigger");
-    };
-    assert_eq!(dies.trigger, TriggerCondition::WhenSelfDies);
-    assert_eq!(
-        dies.effect,
-        [SpellEffectKind::PutCounterSnapshot {
-            from: CounterSnapshotSource::Source,
-            subject: EffectSubject::Chosen(Box::new(ObjectFilter {
-                kind: TargetKind::Creature,
-                controller: tricerules_cards::primitives::TargetController::You,
-                ..ObjectFilter::default()
-            })),
-        }]
-    );
-
-    let myr = face("suntouched_myr");
-    let [entry] = myr.static_abilities.as_slice() else {
-        panic!("Suntouched Myr: one sunburst static");
-    };
-    assert_eq!(
-        entry.definition,
-        StaticAbilityDef::EntersWithCounters {
-            affected: tricerules_cards::primitives::EntersWithCountersAffected::Self_,
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::Count(CountExpression::ManaColorsSpentToCast),
-            cast_cost_condition: None,
-        }
     );
 }
 
@@ -529,29 +298,4 @@ fn q165_static_only_creatures_match_printed_shape() {
             maximum: MaximumHandSizeRule::Unlimited,
         }
     );
-}
-
-#[test]
-fn q165_cards_fingerprint_match_pinned_oracle_text() {
-    for case in NORMALS {
-        let rows = fingerprint_rows(case.id);
-        if case.id == "yargle,_goliath_of_otaria" {
-            assert!(
-                rows.is_empty(),
-                "Yargle has no Oracle text, so the fingerprint table has no row"
-            );
-            continue;
-        }
-        assert_eq!(rows.len(), 1, "{}: one fingerprint row", case.id);
-        let row = &rows[0];
-        assert_eq!(row.len(), 5, "{}: fingerprint row shape", case.id);
-        assert_eq!(row[1], case.name, "{}: fingerprint name", case.id);
-        assert_eq!(row[2], case.face_id, "{}: fingerprint face id", case.id);
-        assert_eq!(row[3], case.name, "{}: fingerprint face name", case.id);
-        assert_eq!(
-            row[4], case.fingerprint,
-            "{}: pinned normalized Oracle text fingerprint",
-            case.id
-        );
-    }
 }

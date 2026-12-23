@@ -4,6 +4,7 @@
 //! both-target legality; CR 608.2b covers target rechecks; CR 712.11b-c and 712.12 cover choosing
 //! the modal double-faced card's spell or land face; CR 614.1c and 605.1a/605.3b cover the back
 //! face entering tapped and its immediate mana ability.
+use super::helpers::move_battlefield_to_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,17 +14,7 @@ use tricerules_core::Zone;
 const KHALNI: &str = "khalni_ambush_khalni_territory";
 
 fn khalni_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn creature_targets(you_control: u32, not_you_control: u32) -> Vec<TargetRef> {
@@ -41,19 +32,6 @@ fn creature_targets(you_control: u32, not_you_control: u32) -> Vec<TargetRef> {
             ..Default::default()
         },
     ]
-}
-
-fn leave_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
 }
 
 #[test]
@@ -136,9 +114,9 @@ fn khalni_ambush_deals_no_damage_if_either_target_leaves_before_resolution() {
         );
 
         if illegal_group == 0 {
-            leave_battlefield_to_hand(&mut engine, 0, friendly);
+            move_battlefield_to_hand(&mut engine, 0, friendly);
         } else {
-            leave_battlefield_to_hand(&mut engine, 1, opposing);
+            move_battlefield_to_hand(&mut engine, 1, opposing);
         }
         resolve_entire_stack_two_player(&mut engine);
 

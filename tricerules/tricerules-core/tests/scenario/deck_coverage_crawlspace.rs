@@ -1,3 +1,4 @@
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{AttackLimitAffected, CounterKind, StaticAbilityDef};
@@ -54,12 +55,6 @@ fn declare_to(engine: &mut GameEngine, destinations: &[(u32, TargetRefKind, u32)
                 .collect(),
         })),
     }
-}
-
-fn reject_unchanged(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
 }
 
 fn limit_fixture(
@@ -328,33 +323,6 @@ fn crawlspace_inactive_face_down_or_removed_source_has_no_limit() {
         begin(&mut engine);
         semantic::accepted(&mut engine, 0, &declare_attackers(attackers[..3].to_vec()));
     }
-}
-
-#[test]
-fn crawlspace_exact_identity_and_presentation_cover_the_complete_card() {
-    let definition = tricerules_cards::registry::global()
-        .get("crawlspace")
-        .unwrap();
-    assert_eq!(definition.name, "Crawlspace");
-    assert_eq!(definition.layout, tricerules_cards::Layout::Normal);
-    assert_eq!(definition.faces_iter().count(), 1);
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}");
-    assert_eq!(face.types, ["Artifact"]);
-    assert!(face.colors().is_empty());
-    assert_eq!((face.power, face.toughness), (None, None));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].definition,
-        StaticAbilityDef::LimitAttackers {
-            maximum: 2,
-            affected: AttackLimitAffected::AttackingController,
-        }
-    );
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        tricerules_cards::AbilityPresentation::OracleLines(vec![1])
-    );
 }
 
 #[test]

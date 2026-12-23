@@ -17,16 +17,7 @@ use tricerules_core::Zone;
 /// no say — the creature is not even on their battlefield list.
 #[test]
 fn foreign_controlled_creature_attacks_for_its_controller_not_its_owner() {
-    let decks = Some(vec![forest_only_deck(), island_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(4000, Some([forest_only_deck(), island_only_deck()]));
 
     // P1 owns the bear; P0 controls it — what Reanimate produces.
     let bear = inject_creature_under_foreign_control(&mut e, 1, 0, "grizzly_bears");
@@ -63,16 +54,7 @@ fn foreign_controlled_creature_attacks_for_its_controller_not_its_owner() {
 /// CR 509.1a: likewise for blocking — a creature blocks for its controller.
 #[test]
 fn foreign_controlled_creature_blocks_for_its_controller() {
-    let decks = Some(vec![forest_only_deck(), island_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(4001, Some([forest_only_deck(), island_only_deck()]));
 
     // P0 attacks with a creature of their own; P1 blocks with a creature P0 owns but P1 controls.
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -101,17 +83,7 @@ fn foreign_controlled_creature_blocks_for_its_controller() {
 /// player who **controls** it, not the one who owns it.
 #[test]
 fn foreign_controlled_permanent_untaps_on_its_controllers_turn() {
-    let decks = Some(vec![forest_only_deck(), island_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4002, Some([forest_only_deck(), island_only_deck()]));
 
     // P1 owns it, P0 controls it; tapped and summoning sick, as if just reanimated.
     let bear = inject_creature_under_foreign_control(&mut e, 1, 0, "grizzly_bears");
@@ -157,20 +129,13 @@ fn foreign_controlled_permanent_untaps_on_its_controllers_turn() {
 /// battlefield list forever, where it would keep blocking and keep being SBA-checked.
 #[test]
 fn foreign_controlled_creature_dies_to_its_owners_graveyard() {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt"]),
-        island_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["lightning_bolt"]),
+            island_only_deck(),
+        ]),
+    );
 
     // P1 owns the bear; P0 controls it. P0 then bolts their own borrowed creature.
     let bear = inject_creature_under_foreign_control(&mut e, 1, 0, "grizzly_bears");
@@ -519,20 +484,13 @@ fn reanimate_cannot_target_a_noncreature_card() {
 
 #[test]
 fn mind_control_tracks_its_auras_controller_and_restores_control_when_bounced() {
-    let decks = Some(vec![
-        deck_with("island", &["mind_control"]),
-        deck_with("island", &["boomerang"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4200,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["mind_control"]),
+            deck_with("island", &["boomerang"]),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     relocate_to_hand(&mut e, 0, "mind_control");
     give_mana(
@@ -607,20 +565,13 @@ fn mind_control_tracks_its_auras_controller_and_restores_control_when_bounced() 
 
 #[test]
 fn act_of_treason_untaps_grants_haste_and_returns_control_at_cleanup() {
-    let decks = Some(vec![
-        deck_with("mountain", &["act_of_treason"]),
-        island_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4201,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["act_of_treason"]),
+            island_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.state.objects.get_mut(&bear).expect("bear").tapped = true;
     relocate_to_hand(&mut e, 0, "act_of_treason");
@@ -665,20 +616,13 @@ fn act_of_treason_untaps_grants_haste_and_returns_control_at_cleanup() {
 
 #[test]
 fn stolen_static_ability_serves_the_current_controller() {
-    let decks = Some(vec![
-        deck_with("plains", &["captain_of_the_watch"]),
-        deck_with("mountain", &["act_of_treason"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4205,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["captain_of_the_watch"]),
+            deck_with("mountain", &["act_of_treason"]),
+        ]),
+    );
     let p0_soldier = inject_creature_on_battlefield(&mut e, 0, "fencing_ace");
     let p1_soldier = inject_creature_on_battlefield(&mut e, 1, "fencing_ace");
     for oid in [p0_soldier, p1_soldier] {
@@ -743,20 +687,13 @@ fn stolen_static_ability_serves_the_current_controller() {
 
 #[test]
 fn controller_restricted_aura_goes_to_graveyard_when_creature_is_stolen() {
-    let decks = Some(vec![
-        deck_with("island", &["cartouche_of_knowledge"]),
-        deck_with("mountain", &["act_of_treason"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4202,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["cartouche_of_knowledge"]),
+            deck_with("mountain", &["act_of_treason"]),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     relocate_to_hand(&mut e, 0, "cartouche_of_knowledge");
     give_mana(
@@ -828,20 +765,13 @@ fn controller_restricted_aura_goes_to_graveyard_when_creature_is_stolen() {
 
 #[test]
 fn unrestricted_aura_stays_attached_when_creature_is_stolen() {
-    let decks = Some(vec![
-        deck_with("island", &["flight"]),
-        deck_with("mountain", &["act_of_treason"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4203,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["flight"]),
+            deck_with("mountain", &["act_of_treason"]),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     relocate_to_hand(&mut e, 0, "flight");
     give_mana(
@@ -911,20 +841,13 @@ fn unrestricted_aura_stays_attached_when_creature_is_stolen() {
 
 #[test]
 fn equipment_stays_attached_when_equipped_creature_is_stolen() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonesplitter"]),
-        deck_with("mountain", &["act_of_treason"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4204,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["bonesplitter"]),
+            deck_with("mountain", &["act_of_treason"]),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     relocate_to_hand(&mut e, 0, "bonesplitter");
     give_mana(

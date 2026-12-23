@@ -12,6 +12,9 @@
 //! CR 107.3 (X and mana value), 121.1-2 (draw), 122.1/122.8 (counters), 508.1/508.2 (attack
 //! triggers), 509.1 (blocking), 603.2/603.4/603.6a/603.6c (triggers), 700.4 (dies), 701.22
 //! (scry), 702.9a-b (flying), 704.5f (zero toughness) and 611.2a (until-end-of-turn effects).
+use super::helpers::{
+    choose_trigger_permanent, enter_combat, select_resolution_branch, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,49 +23,14 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
     ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, RuledEventBatch,
-    SubmitResolutionChoice, TargetRef, TargetRefKind,
+    TargetRef,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
 }
 
 fn choose_trigger_player(player_id: i32) -> RuledCommand {
@@ -80,17 +48,6 @@ fn choose_trigger_player(player_id: i32) -> RuledCommand {
     }
 }
 
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
 fn reach_defender_priority(e: &mut GameEngine, defender: usize) {
     for _ in 0..6 {
         if e.state.turn_step == TurnStep::DeclareBlockers
@@ -103,20 +60,6 @@ fn reach_defender_priority(e: &mut GameEngine, defender: usize) {
             .expect("pass toward the defender's block declaration");
     }
     panic!("defender never received priority to declare blockers");
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn plus_one_counters(e: &GameEngine, object: u32) -> u32 {
@@ -620,7 +563,7 @@ fn q131_dies_triggers_auspicious_ancestor_gains_three_and_may_pay_for_white_spel
         find_resolution_choice(&batch).is_some() || paid.state.pending_resolution.is_some(),
         "the white-spell trigger offers the optional payment"
     );
-    semantic::accepted(&mut paid, 0, &select_branch(0));
+    semantic::accepted(&mut paid, 0, &select_resolution_branch(0));
     submit_mana_resolution_decision(&mut paid, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay the branch cost");
     assert_eq!(
@@ -745,11 +688,11 @@ fn q131_dies_triggers_star_pupil_moves_every_counter_kind_on_death() {
         "the dies trigger awaits a target creature you control"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "an opponent's creature is not a legal target"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(recipient));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(recipient));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         plus_one_counters(&e, recipient),
@@ -797,7 +740,7 @@ fn q131_dies_triggers_simulacrum_shaper_searches_tapped_and_draws_on_death() {
         e.state.pending_resolution.is_some(),
         "the optional entry search is offered"
     );
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to search");
     let choice = e
         .state
@@ -978,7 +921,7 @@ fn q131_attack_triggers_scry_one_on_attack_and_never_otherwise() {
     {
         let mut e = engine(1_311_000 + index as u64, &[id], &[]);
         let attacker = move_ready_to_battlefield(&mut e, 0, id);
-        let top = seat_on_top(
+        let top = stack_library_top(
             &mut e,
             0,
             &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
@@ -1043,21 +986,21 @@ fn q131_attack_triggers_phase_dolphin_makes_another_attacker_unblockable() {
         .expect("declare two attackers");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(dolphin))
+        e.apply_scenario_command(0, &choose_trigger_permanent(dolphin))
             .is_err(),
         "the source is not 'another' creature"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(bench))
+        e.apply_scenario_command(0, &choose_trigger_permanent(bench))
             .is_err(),
         "a nonattacking creature is not a legal target"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "a nonattacking opponent creature is not a legal target"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(fellow));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(fellow));
     resolve_entire_stack_two_player(&mut e);
     assert!(
         zone_view_rules_annotation_labels(&mut e, 0, fellow)

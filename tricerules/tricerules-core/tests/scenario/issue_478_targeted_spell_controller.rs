@@ -42,20 +42,13 @@ const SKIPPED_COUNTER_RECEIPT_FIXTURE: &str = r#"(
 )"#;
 
 fn setup(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["eject", "opt", "grizzly_bears"]),
-        deck_with("island", &["an_offer_you_cant_refuse"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["eject", "opt", "grizzly_bears"]),
+            deck_with("island", &["an_offer_you_cant_refuse"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "eject");
     ensure_in_hand(&mut engine, 1, "an_offer_you_cant_refuse");
     engine

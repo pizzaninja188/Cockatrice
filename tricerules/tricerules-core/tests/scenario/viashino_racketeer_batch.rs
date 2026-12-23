@@ -42,22 +42,14 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn enter(e: &mut GameEngine, case: &Case) -> (RuledEventBatch, usize, usize) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -138,16 +130,5 @@ fn viashino_racketeer_batch_cards_offer_only_one_discard() {
         let choice = find_resolution_choice(&batch).expect("optional discard choice");
         assert_eq!((choice.min, choice.max), (0, 1), "{}", case.id);
         assert!(!choice.candidate_object_ids.is_empty(), "{}", case.id);
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

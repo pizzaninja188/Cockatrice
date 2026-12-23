@@ -10,6 +10,7 @@
 //! triggers only if the creature was saddled when declared as an attacker; a saddled Mount may be
 //! saddled again; a copy of a saddled Mount is not saddled. Brazen Blademaster ruling 2023-11-10:
 //! the artifact count does not matter as the ability resolves.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -25,26 +26,10 @@ use tricerules_proto::ruled::v1::{
 const SADDLED: PermanentDesignation = PermanentDesignation::Saddled;
 
 fn new_engine(seed: u64, cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", cards), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("plains", cards), deck_with("forest", &[])]),
     )
-    .expect("the Saddle cohort is registered");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn saddled(engine: &GameEngine, object_id: u32) -> bool {
@@ -59,7 +44,7 @@ fn tap_selection(engine: &GameEngine, objects: &[u32]) -> CostSelection {
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(engine, *object_id),
+                    zone_change_generation: generation_of(engine, *object_id),
                 })
                 .collect(),
         })),
@@ -84,7 +69,7 @@ fn activate_saddle(engine: &GameEngine, mount: u32, saddlers: &[u32]) -> RuledCo
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, mount);
+    activation.expected_zone_change_generation = generation_of(engine, mount);
     command
 }
 
@@ -94,7 +79,7 @@ fn activate_matrix(engine: &GameEngine, matrix: u32, index: u32, target: u32) ->
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, matrix);
+    activation.expected_zone_change_generation = generation_of(engine, matrix);
     command
 }
 

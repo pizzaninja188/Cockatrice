@@ -2,6 +2,7 @@
 //!
 //! Expectations are printed Oracle values. CR 602.1/602.2 and 118.3 define the mana and
 //! tap costs; CR 115.1 requires a target creature; CR 611.2a/514.2 end the grant.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 
@@ -41,42 +42,23 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(e: &mut GameEngine, case: &Case, source: u32, target: u32) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     apply_ability(e, 0, source, 0, target_object(target))
         .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     assert!(
         e.state.objects[&source].tapped,
         "{}: the tap cost is paid",
@@ -145,7 +127,7 @@ fn q37_tap_keyword_activated_cards_require_a_target_mana_and_an_untapped_source(
         let mut e = engine(37_092_000 + index as u64);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let _target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, vec![]).expect_err("a target is required");
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
 
@@ -165,7 +147,7 @@ fn q37_tap_keyword_activated_cards_require_a_target_mana_and_an_untapped_source(
             .get_mut(&source)
             .expect("source")
             .tapped = true;
-        give_mana(&mut tapped, 0, gift(&case.mana));
+        give_mana(&mut tapped, 0, case.mana);
         apply_ability(&mut tapped, 0, source, 0, target_object(target))
             .expect_err("a tapped source cannot pay {T}");
         assert!(

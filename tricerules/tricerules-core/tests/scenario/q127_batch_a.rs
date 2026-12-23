@@ -11,6 +11,7 @@
 //! CR 113.7a/113.10a, 115.1, 118.3, 118.12, 120.4b, 121.1, 122.1, 302.6, 303.4a, 400.7, 502.3,
 //! 503.1, 510.1-510.2, 514.2, 602.1/602.2, 603.2, 608.2b, 608.2c, 611.2a, 611.3, 613.4c,
 //! 701.19a-b, 701.25, 702.19a-b, 704.5f and 704.5m.
+use super::helpers::{mana_gift, player_mana, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -18,7 +19,7 @@ use tricerules_cards::Keyword;
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand,
 };
 
 // ============================================================================
@@ -26,30 +27,10 @@ use tricerules_proto::ruled::v1::{
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate_with_costs_for(
@@ -89,17 +70,6 @@ fn cast_instant_no_resolve(e: &mut GameEngine, card: &str, mana: ManaGift, targe
     let slot = hand_index_for_card(e, 0, card);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {card}: {error:?}"));
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn advance_to_player_upkeep(e: &mut GameEngine, player: i32) {
@@ -163,7 +133,7 @@ fn no_public_reveal(batch: &rv1::RuledEventBatch) -> bool {
 fn q127_aura_canary_mire_blight_destroys_a_damaged_host() {
     let mut e = engine(127_010_001, &["mire_blight", "shock"], &[]);
     let host = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-    let aura = cast_aura(&mut e, "mire_blight", gift(0, 0, 1, 0, 0, 0), host);
+    let aura = cast_aura(&mut e, "mire_blight", mana_gift(0, 0, 1, 0, 0, 0), host);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(host)),
@@ -175,7 +145,7 @@ fn q127_aura_canary_mire_blight_destroys_a_damaged_host() {
         "Mire Blight does not modify the body"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{B}} cost was paid exactly"
     );
@@ -184,7 +154,7 @@ fn q127_aura_canary_mire_blight_destroys_a_damaged_host() {
         &mut e,
         0,
         "shock",
-        gift(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(host),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -204,16 +174,16 @@ fn q127_aura_canary_mire_blight_destroys_a_damaged_host() {
 fn q127_aura_mire_blight_trigger_survives_the_aura_leaving() {
     let mut e = engine(127_010_002, &["mire_blight", "shock", "naturalize"], &[]);
     let host = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-    let aura = cast_aura(&mut e, "mire_blight", gift(0, 0, 1, 0, 0, 0), host);
+    let aura = cast_aura(&mut e, "mire_blight", mana_gift(0, 0, 1, 0, 0, 0), host);
 
-    cast_instant_no_resolve(&mut e, "shock", gift(0, 0, 0, 1, 0, 0), host);
+    cast_instant_no_resolve(&mut e, "shock", mana_gift(0, 0, 0, 1, 0, 0), host);
     pass_both_players(&mut e);
     assert_eq!(
         e.state.objects[&host].damage, 2,
         "Shock resolved and the damage trigger is on the stack"
     );
 
-    cast_instant_no_resolve(&mut e, "naturalize", gift(0, 0, 0, 0, 1, 1), aura);
+    cast_instant_no_resolve(&mut e, "naturalize", mana_gift(0, 0, 0, 0, 1, 1), aura);
     pass_both_players(&mut e);
     assert_eq!(
         e.state.objects[&aura].zone,
@@ -233,13 +203,13 @@ fn q127_aura_mire_blight_trigger_survives_the_aura_leaving() {
 fn q127_aura_mortal_wound_pays_green_and_triggers_on_noncombat_damage() {
     let mut e = engine(127_011_001, &["mortal_wound", "shock"], &[]);
     let host = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-    let aura = cast_aura(&mut e, "mortal_wound", gift(0, 0, 0, 0, 1, 0), host);
+    let aura = cast_aura(&mut e, "mortal_wound", mana_gift(0, 0, 0, 0, 1, 0), host);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(host))
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{G}} cost was paid exactly"
     );
@@ -248,7 +218,7 @@ fn q127_aura_mortal_wound_pays_green_and_triggers_on_noncombat_damage() {
         &mut e,
         0,
         "shock",
-        gift(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(host),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -269,13 +239,13 @@ fn q127_aura_hypervolt_grasp_grants_ping_and_returns_to_hand() {
     );
     let host = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let aura = cast_aura(&mut e, "hypervolt_grasp", gift(0, 0, 0, 2, 0, 1), host);
+    let aura = cast_aura(&mut e, "hypervolt_grasp", mana_gift(0, 0, 0, 2, 0, 1), host);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(host))
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{2}}{{R}} cost was paid exactly"
     );
@@ -286,7 +256,7 @@ fn q127_aura_hypervolt_grasp_grants_ping_and_returns_to_hand() {
     )
     .expect("the enchanted creature activates the granted ping");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the granted ability has only the tap cost"
     );
@@ -297,7 +267,7 @@ fn q127_aura_hypervolt_grasp_grants_ping_and_returns_to_hand() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&opposing].damage, 1, "one printed damage");
 
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 1));
     e.apply_scenario_command(0, &pass())
         .expect("pass priority to the noncontroller");
     let before = format!("{:?}", e.state);
@@ -312,17 +282,17 @@ fn q127_aura_hypervolt_grasp_grants_ping_and_returns_to_hand() {
         "the noncontroller activation is rejected atomically"
     );
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 1, 0, 0, 0, 1),
         "the noncontroller's {{1}}{{U}} is unspent"
     );
     e.apply_scenario_command(1, &pass())
         .expect("return priority to the Aura's controller");
 
-    give_mana(&mut e, 0, gift(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 1));
     apply_ability(&mut e, 0, aura, 0, Vec::new()).expect("activate the return ability");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{U}} return cost was paid exactly"
     );
@@ -352,7 +322,7 @@ fn q127_aura_encrust_locks_artifacts_and_creatures() {
     );
     let myr = move_ready_to_battlefield(&mut e, 0, "palladium_myr");
     let prism = move_ready_to_battlefield(&mut e, 0, "mana_prism");
-    let creature_aura = cast_aura(&mut e, "encrust", gift(0, 2, 0, 0, 0, 1), myr);
+    let creature_aura = cast_aura(&mut e, "encrust", mana_gift(0, 2, 0, 0, 0, 1), myr);
     assert_eq!(
         e.state.objects[&creature_aura].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(myr)),
@@ -364,14 +334,14 @@ fn q127_aura_encrust_locks_artifacts_and_creatures() {
         "the static characteristics are unchanged"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the first printed {{1}}{{U}}{{U}} cost was paid exactly"
     );
 
-    cast_aura(&mut e, "encrust", gift(0, 2, 0, 0, 0, 1), prism);
+    cast_aura(&mut e, "encrust", mana_gift(0, 2, 0, 0, 0, 1), prism);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the second printed {{1}}{{U}}{{U}} cost was paid exactly"
     );
@@ -417,13 +387,18 @@ fn q127_aura_encrust_locks_artifacts_and_creatures() {
 
     let mut triggered = engine(127_013_003, &["encrust", "anodet_lurker", "murder"], &[]);
     let lurker = move_ready_to_battlefield(&mut triggered, 0, "anodet_lurker");
-    cast_aura(&mut triggered, "encrust", gift(0, 2, 0, 0, 0, 1), lurker);
+    cast_aura(
+        &mut triggered,
+        "encrust",
+        mana_gift(0, 2, 0, 0, 0, 1),
+        lurker,
+    );
     let life = triggered.state.players[0].life;
     cast_targeted_instant_and_resolve(
         &mut triggered,
         0,
         "murder",
-        gift(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(lurker),
     );
     resolve_entire_stack_two_player(&mut triggered);
@@ -436,7 +411,7 @@ fn q127_aura_encrust_locks_artifacts_and_creatures() {
 
     let mut rejected = engine(127_013_002, &["encrust"], &[]);
     let land = move_ready_to_battlefield(&mut rejected, 0, "forest");
-    give_mana(&mut rejected, 0, gift(0, 2, 0, 0, 0, 1));
+    give_mana(&mut rejected, 0, mana_gift(0, 2, 0, 0, 0, 1));
     inject_card_into_hand(&mut rejected, 0, "encrust");
     let slot = hand_index_for_card(&rejected, 0, "encrust");
     let before = format!("{:?}", rejected.state);
@@ -575,20 +550,20 @@ fn q127_regen_darkling_stalker_pumps_and_expires() {
         "printed 1/1 body"
     );
 
-    give_mana(&mut e, 0, gift(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
     apply_ability(&mut e, 0, stalker, 0, Vec::new()).expect("activate regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{B}} regeneration cost was paid"
     );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&stalker].regeneration_shields, 1);
 
-    give_mana(&mut e, 0, gift(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
     apply_ability(&mut e, 0, stalker, 1, Vec::new()).expect("activate the pump");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{B}} pump cost was paid"
     );
@@ -611,20 +586,20 @@ fn q127_regen_darkling_stalker_pumps_and_expires() {
 fn q127_regen_jungle_troll_uses_both_colored_costs() {
     let mut e = engine(127_022_001, &["jungle_troll"], &[]);
     let troll = move_ready_to_battlefield(&mut e, 0, "jungle_troll");
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, troll, 0, Vec::new()).expect("activate the {R} regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{R}} cost was paid"
     );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&troll].regeneration_shields, 1);
 
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     apply_ability(&mut e, 0, troll, 1, Vec::new()).expect("activate the {G} regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{G}} cost was paid"
     );
@@ -636,7 +611,7 @@ fn q127_regen_jungle_troll_uses_both_colored_costs() {
 
     let mut wrong = engine(127_022_002, &["jungle_troll"], &[]);
     let troll = move_ready_to_battlefield(&mut wrong, 0, "jungle_troll");
-    give_mana(&mut wrong, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut wrong, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let before = format!("{:?}", wrong.state);
     assert!(
         apply_ability(&mut wrong, 0, troll, 1, Vec::new()).is_err(),
@@ -658,13 +633,13 @@ fn q127_regen_child_of_gaea_pays_upkeep_or_is_sacrificed() {
         "printed trample"
     );
     advance_to_player_upkeep(&mut e, 0);
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 2, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 2, 0));
     let batch = pass_both_players_with_batch(&mut e);
     assert!(
         find_resolution_choice(&batch).is_some(),
         "the upkeep pay-or-sacrifice prompt"
     );
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to pay {G}{G}");
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay the printed upkeep cost");
@@ -674,15 +649,15 @@ fn q127_regen_child_of_gaea_pays_upkeep_or_is_sacrificed() {
         "paying the upkeep keeps Child of Gaea"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the exact {{G}}{{G}} cost was paid"
     );
 
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     apply_ability(&mut e, 0, child, 0, Vec::new()).expect("activate {1}{G} regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{G}} regeneration cost was paid"
     );
@@ -739,10 +714,10 @@ fn q127_regen_slith_bloodletter_connects_and_regenerates() {
         "the counter pumps the body"
     );
 
-    give_mana(&mut e, 0, gift(0, 0, 1, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 1));
     apply_ability(&mut e, 0, slith, 0, Vec::new()).expect("activate the {1}{B} regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{B}} regeneration cost was paid"
     );

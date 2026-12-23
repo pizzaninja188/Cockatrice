@@ -67,7 +67,11 @@ $record = @{ Tool = $tool; Arguments = $arguments; Cwd = (Get-Location).Path; Re
     BuildJobs = $env:CARGO_BUILD_JOBS; TestThreads = $env:RUST_TEST_THREADS; Qpa = $env:QT_QPA_PLATFORM;
     Incremental = $env:CARGO_INCREMENTAL; CargoTarget = $env:CARGO_TARGET_DIR; CargoBuildDir = $env:CARGO_BUILD_BUILD_DIR;
     ConformanceWorkers = $env:TRICERULES_CONFORMANCE_WORKERS }
-($record | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $root 'trace.jsonl')
+# Commands may run in parallel; serialize their trace writes.
+$traceLock = [Threading.Mutex]::new($false, 'cockatrice-workflow-trace')
+$null = $traceLock.WaitOne()
+try { ($record | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $root 'trace.jsonl') }
+finally { $traceLock.ReleaseMutex() }
 $failure = Join-Path $root 'fail-pattern'
 if ((Test-Path -LiteralPath $failure) -and "$tool $joined" -match ([IO.File]::ReadAllText($failure))) {
     Write-Output 'fixture complete failure log'

@@ -89,21 +89,13 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Cast `case` in mode `mode_index` at `target`.
@@ -349,48 +341,6 @@ fn q99_modal_damage_indestructible_survives_every_members_mode_two() {
             "{}: the indestructible artifact never left the battlefield",
             case.id
         );
-    }
-}
-
-#[test]
-fn q99_modal_damage_cards_fizzle_a_stale_target_without_damaging_anything_else() {
-    // CR 608.2b: a modal spell whose only chosen-mode target is illegal at resolution does nothing.
-    // Every member is checked, because each mode 1 has a different target filter and a fizzle that
-    // fell through to a sibling effect would be card-specific.
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(99_030_800 + index as u64, case.id);
-        let victim = if case.mode_one_requires_flying {
-            inject_creature_with_stats(&mut e, 1, "academy_drake", 7, 7)
-        } else {
-            inject_creature_with_stats(&mut e, 1, "grizzly_bears", 7, 7)
-        };
-        let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 7, 7);
-        // A second flyer, so a "retarget to any creature with flying" mutant has a candidate to hit
-        // on the Tangletrap leg.
-        let flyer_bystander = inject_creature_with_stats(&mut e, 1, "academy_drake", 7, 7);
-        let opponent_life = e.state.players[1].life;
-        cast_mode(&mut e, case, 0, victim)
-            .unwrap_or_else(|error| panic!("{}: cast mode 1: {error}", case.id));
-        move_permanent_to_graveyard(&mut e, 1, victim);
-        pass_both_players(&mut e);
-        assert_eq!(
-            e.state.objects.get(&bystander).expect("bystander").damage,
-            0,
-            "{}: a fizzled mode 1 damages nothing else",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects.get(&flyer_bystander).expect("flyer").damage,
-            0,
-            "{}: a fizzled mode 1 does not retarget onto another flyer",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].life, opponent_life,
-            "{}: a fizzled creature target deals no damage to the player",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}: the stack emptied", case.id);
     }
 }
 

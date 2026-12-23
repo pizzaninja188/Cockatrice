@@ -123,20 +123,13 @@ fn folio_draws_full_x_then_an_opponent_with_too_few_library_cards_loses() {
 #[test]
 fn folio_and_toad_apply_the_later_hand_limit_only_during_cleanup() {
     for folio_enters_last in [false, true] {
-        let decks = Some(vec![
-            deck_with("island", &["folio_of_fancies", "twenty-toed_toad"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             20_260_936 + folio_enters_last as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("island", &["folio_of_fancies", "twenty-toed_toad"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let (first, second) = if folio_enters_last {
             ("twenty-toed_toad", "folio_of_fancies")
         } else {
@@ -171,20 +164,13 @@ fn folio_and_toad_apply_the_later_hand_limit_only_during_cleanup() {
 
 #[test]
 fn turning_toad_face_up_gives_its_hand_limit_a_new_timestamp() {
-    let decks = Some(vec![
-        deck_with("island", &["twenty-toed_toad", "folio_of_fancies"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_957,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["twenty-toed_toad", "folio_of_fancies"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let toad = move_ready_to_battlefield(&mut engine, 0, "twenty-toed_toad");
     manifest_face_down(&mut engine, toad);
     move_ready_to_battlefield(&mut engine, 0, "folio_of_fancies");
@@ -264,17 +250,10 @@ fn triskaidekaphile_checks_thirteen_at_upkeep_start_and_again_on_resolution() {
         }
     }
 
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_952,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let triska = inject_permanent_on_battlefield(&mut engine, 0, "triskaidekaphile");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 3;
     engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
@@ -286,17 +265,10 @@ fn triskaidekaphile_checks_thirteen_at_upkeep_start_and_again_on_resolution() {
 
 #[test]
 fn toad_two_attacker_trigger_adds_counter_and_draws_without_winning() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         20_260_953,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let bear = *engine.state.players[0]
         .battlefield
         .iter()
@@ -321,17 +293,10 @@ fn toad_two_attacker_trigger_adds_counter_and_draws_without_winning() {
 #[test]
 fn toad_self_attack_win_uses_all_counter_kinds_or_resolution_time_hand_count() {
     for win_by_hand in [false, true] {
-        let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_attack(
             20_260_954 + win_by_hand as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_declare_attackers(&mut engine);
+            Some([deck_with("island", &[]), deck_with("forest", &[])]),
+        );
         let toad = inject_permanent_on_battlefield(&mut engine, 0, "twenty-toed_toad");
         if win_by_hand {
             while engine.state.players[0].hand.len() < 19 {
@@ -355,23 +320,5 @@ fn toad_self_attack_win_uses_all_counter_kinds_or_resolution_time_hand_count() {
         }
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(engine.state.winner(), Some(0));
-    }
-}
-
-#[test]
-fn maximum_hand_cohort_registry_preserves_exact_faces_and_clauses() {
-    for (card_id, face_id, static_count, trigger_count, activated_count) in [
-        ("folio_of_fancies", "folio_of_fancies", 1, 0, 2),
-        ("triskaidekaphile", "triskaidekaphile", 1, 1, 1),
-        ("twenty-toed_toad", "twenty_toed_toad", 1, 2, 0),
-    ] {
-        let card = tricerules_cards::registry::global()
-            .get(card_id)
-            .expect("exact card registered");
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), face_id);
-        assert_eq!(face.static_abilities.len(), static_count);
-        assert_eq!(face.triggered_abilities.len(), trigger_count);
-        assert_eq!(face.activated_abilities.len(), activated_count);
     }
 }

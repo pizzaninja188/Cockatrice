@@ -6,6 +6,7 @@
 //! targets), CR 120.3 (the damage the source deals to its controller), CR 400.7/608.2b (a returned
 //! card is a new object), CR 701.8 (the graveyard return), CR 701.44 (Explore), and CR 702.73
 //! (Changeling). Rulings confirm the Clue token is not an investigate and the explore counter.
+use super::helpers::kill_with_murder;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,17 +15,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -55,15 +49,6 @@ fn choose_trigger_target_kind(object_id: u32, kind: TargetRefKind) -> RuledComma
             ),
         ),
     }
-}
-
-fn kill_with_murder(e: &mut GameEngine, source: u32) {
-    inject_card_into_hand(e, 0, "murder");
-    let slot = hand_index_for_card(e, 0, "murder");
-    semantic::accepted(e, 0, &cast_spell(slot, target_object(source)));
-    e.apply_scenario_command(0, &pass()).expect("p0 pass");
-    e.apply_scenario_command(1, &pass())
-        .expect("murder resolves");
 }
 
 fn inject_library_top(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {

@@ -68,18 +68,10 @@ fn mana_command(
 }
 
 fn land_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// The controller-scope tests must hand priority to the foreign player first, otherwise the
@@ -104,50 +96,6 @@ fn deploy_lands(e: &mut GameEngine, player: usize, basic: &str, count: usize) {
     for _ in 0..count {
         deploy_to_battlefield(e, player, basic, false);
     }
-}
-
-/// Canary: the simplest card — with fewer than eight opponent lands it enters tapped, and it
-/// enters untapped once the opponent controls eight.
-#[test]
-fn q89_turbulent_land_canary_simplest_checks_the_live_opponent_land_count() {
-    let case = LANDS
-        .iter()
-        .find(|case| case.id == "turbulent_shore")
-        .expect("Turbulent Shore case");
-
-    let mut tapped = land_engine(89_010_001, case.id);
-    deploy_lands(&mut tapped, 1, "island", 7);
-    let card = inject_card_into_hand(&mut tapped, 0, case.id);
-    let slot = tapped.state.players[0]
-        .hand
-        .iter()
-        .position(|oid| *oid == card)
-        .expect("the injected card is in hand");
-    tapped
-        .apply_scenario_command(0, &play_land(slot))
-        .expect("play the land");
-    let land = battlefield_object_for_card(&tapped, 0, case.id);
-    assert!(
-        tapped.state.objects[&land].tapped,
-        "seven opponent lands is fewer than eight, so it enters tapped"
-    );
-
-    let mut untapped = land_engine(89_010_002, case.id);
-    deploy_lands(&mut untapped, 1, "island", 8);
-    let card = inject_card_into_hand(&mut untapped, 0, case.id);
-    let slot = untapped.state.players[0]
-        .hand
-        .iter()
-        .position(|oid| *oid == card)
-        .expect("the injected card is in hand");
-    untapped
-        .apply_scenario_command(0, &play_land(slot))
-        .expect("play the land");
-    let land = battlefield_object_for_card(&untapped, 0, case.id);
-    assert!(
-        !untapped.state.objects[&land].tapped,
-        "eight opponent lands satisfies the condition, so it enters untapped"
-    );
 }
 
 /// Second canary: the {U}{B} pair. Turbulent Moor is a different pair, so a copied mana option
@@ -317,18 +265,10 @@ const PUMPS: &[PumpCase] = &[
 ];
 
 fn pump_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn give_activation(e: &mut GameEngine, player: i32, activation: &str) {
@@ -723,21 +663,13 @@ const COUNTERS: &[CounterCase] = &[
 ];
 
 fn counter_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn give_cost(e: &mut GameEngine, player: i32, case: &CounterCase) {

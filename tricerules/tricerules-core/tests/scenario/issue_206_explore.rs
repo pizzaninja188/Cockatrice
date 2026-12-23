@@ -1,4 +1,5 @@
 //! Issue #206 — CR 701.44 Explore resolution and public library reveal choices.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -9,15 +10,6 @@ use tricerules_cards::primitives::{
 use tricerules_cards::CounterKind;
 use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{permanent_moved, ruled_event, ChoiceKind};
-
-fn put_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
-}
 
 fn grant_source_explore(engine: &mut GameEngine, source: u32) {
     let mut ability = tricerules_cards::registry::global()
@@ -50,18 +42,9 @@ fn grant_source_explore(engine: &mut GameEngine, source: u32) {
 }
 
 fn begin_source_explore(seed: u64, top_card: Option<&str>) -> (GameEngine, u32, Option<u32>) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
-    let top = top_card.map(|card_id| put_on_top(&mut engine, 0, card_id));
+    let top = top_card.map(|card_id| put_on_library_top(&mut engine, 0, card_id));
 
     grant_source_explore(&mut engine, source);
 
@@ -197,23 +180,16 @@ fn issue_206_empty_library_still_completes_explore_and_places_the_counter() {
 
 #[test]
 fn issue_206_departed_source_uses_last_known_controller_and_cannot_receive_a_counter() {
-    let decks = Some(vec![
-        deck_with("forest", &["storm_crow"]),
-        deck_with("swamp", &["murder"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         206_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["storm_crow"]),
+            deck_with("swamp", &["murder"]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     grant_source_explore(&mut engine, source);
-    let top = put_on_top(&mut engine, 0, "storm_crow");
+    let top = put_on_library_top(&mut engine, 0, "storm_crow");
     ensure_in_hand(&mut engine, 1, "murder");
     engine
         .apply_scenario_command(0, &primitive_yield())
@@ -319,7 +295,7 @@ fn issue_206_spyglass_siren_creates_a_map_whose_atomic_activation_explores() {
         panic!("Spyglass Siren should create one Map");
     };
 
-    let top = put_on_top(&mut engine, 0, "storm_crow");
+    let top = put_on_library_top(&mut engine, 0, "storm_crow");
     give_mana(
         &mut engine,
         0,

@@ -14,21 +14,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{AbilitySourceZone, RuledCommand};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
@@ -134,20 +123,13 @@ fn issue_358_frilled_sparkshooter_counts_only_an_opponents_life_loss() {
     assert_eq!(opponent_loss.effective_power(sparks), Some(4));
 
     // Only the controller lost life: the opponent scope leaves the counter off.
-    let decks = Some(vec![
-        deck_with("swamp", &["frilled_sparkshooter", "decode_transmissions"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut controller_loss = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut controller_loss = engine_at_main1(
         358_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut controller_loss);
+        Some([
+            deck_with("swamp", &["frilled_sparkshooter", "decode_transmissions"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut controller_loss, 0, "decode_transmissions");
     give_mana(
         &mut controller_loss,

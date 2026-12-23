@@ -6,6 +6,7 @@
 //! * `q166-03-single-target-removal`: Despark, Eliminate, Multiply by Zero, Scar.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{first_player_mana, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,35 +17,11 @@ use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::RuledCommand;
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
-    )
-}
-
 fn game(seed: u64, p0_land: &str, p1_land: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(p0_land, &[]), deck_with(p1_land, &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(p0_land, &[]), deck_with(p1_land, &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_from_hand(
@@ -127,7 +104,7 @@ fn q166_canary_simplest_savage_lands_enters_tapped_and_taps_for_each_printed_col
                 .is_err(),
             "a tapped land cannot pay its tap cost"
         );
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
         assert!(
             engine.state.objects[&land].tapped,
             "a rejected mana activation leaves it tapped"
@@ -141,7 +118,11 @@ fn q166_canary_simplest_savage_lands_enters_tapped_and_taps_for_each_printed_col
         engine
             .apply_scenario_command(0, &mana_command(&engine, land, 0, option))
             .expect("tap for printed color");
-        assert_eq!(pool(&engine), expected, "exact printed mana option");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected,
+            "exact printed mana option"
+        );
         assert!(engine.state.objects[&land].tapped);
         assert!(
             engine.state.stack.is_empty(),
@@ -181,7 +162,11 @@ fn q166_canary_simplest_cathartic_adept_mills_one_card_from_target_player() {
         own_library,
         "only the targeted player's library is milled"
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "the cost is only {{T}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "the cost is only {{T}}"
+    );
 }
 
 #[test]
@@ -192,11 +177,15 @@ fn q166_canary_simplest_scar_puts_minus_one_minus_one_counter_with_hybrid_mana()
         &mut engine,
         0,
         "scar",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bear),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "paid the black half");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "paid the black half"
+    );
     assert_eq!(engine.state.objects[&card].zone, Zone::Graveyard);
     assert_eq!(
         engine.state.objects[&bear].counter_count(CounterKind::MinusOneMinusOne),
@@ -308,7 +297,11 @@ fn q166_canary_hardest_guildless_commons_bounces_a_land_then_taps_for_two_colorl
     engine
         .apply_scenario_command(0, &mana_command(&engine, commons, 0, 0))
         .expect("tap Guildless Commons for {C}{C}");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 2), "exact {{C}}{{C}} output");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 2),
+        "exact {{C}}{{C}} output"
+    );
     assert!(engine.state.objects[&commons].tapped);
     assert!(engine.state.stack.is_empty());
 
@@ -326,20 +319,13 @@ fn q166_canary_hardest_guildless_commons_bounces_a_land_then_taps_for_two_colorl
 // ── Magus of the Arena staged activation helpers ──────────────────────────
 
 fn arena_fixture(seed: u64, own_card: &str) -> (GameEngine, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with("mountain", &["magus_of_the_arena", own_card]),
-        deck_with("mountain", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["magus_of_the_arena", own_card]),
+            deck_with("mountain", &["hill_giant"]),
+        ]),
+    );
     let source = move_ready_to_battlefield(&mut engine, 0, "magus_of_the_arena");
     let own = move_ready_to_battlefield(&mut engine, 0, own_card);
     let opponent = move_ready_to_battlefield(&mut engine, 1, "hill_giant");
@@ -477,7 +463,7 @@ fn q166_canary_hardest_eliminate_destroys_low_mana_creature_and_planeswalker() {
     cast_targeted_resolve(
         &mut engine,
         "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -497,7 +483,7 @@ fn q166_canary_hardest_eliminate_destroys_low_mana_creature_and_planeswalker() {
     cast_targeted_resolve(
         &mut engine,
         "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(jace).remove(0),
     );
     assert_eq!(
@@ -509,7 +495,7 @@ fn q166_canary_hardest_eliminate_destroys_low_mana_creature_and_planeswalker() {
     let mut engine = game(166_006_002, "swamp", "island");
     let hill = inject_creature_with_stats(&mut engine, 1, "hill_giant", 3, 3);
     let card = inject_card_into_hand(&mut engine, 0, "eliminate");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "eliminate");
     assert!(
         engine
@@ -518,7 +504,7 @@ fn q166_canary_hardest_eliminate_destroys_low_mana_creature_and_planeswalker() {
         "a mana value 4 creature is not a legal target"
     );
     assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&engine), (0, 0, 1, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 1, 0, 0, 1));
 }
 
 fn cast_in_response(
@@ -587,11 +573,15 @@ fn q166_joiner_adept_grants_each_controlled_land_all_five_mana_options() {
         &mut engine,
         0,
         "joiner_adept",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{1}}{{G}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{G}}"
+    );
     assert_eq!(engine.state.objects[&joiner].zone, Zone::Battlefield);
     assert_eq!(
         (
@@ -632,20 +622,24 @@ fn q166_joiner_adept_grants_each_controlled_land_all_five_mana_options() {
         engine
             .apply_scenario_command(0, &mana_command(&engine, forest, forest_slot, option))
             .expect("activate granted option");
-        assert_eq!(pool(&engine), expected, "option {option} exact color");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected,
+            "option {option} exact color"
+        );
         assert!(engine.state.objects[&forest].tapped);
         assert!(engine.state.stack.is_empty());
         engine
             .apply_scenario_command(0, &undo_mana_ability())
             .expect("undo granted mana ability");
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
         assert!(!engine.state.objects[&forest].tapped);
     }
 
     engine
         .apply_scenario_command(0, &mana_command(&engine, forest, 0, 0))
         .expect("the land keeps its native forest mana ability");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 1, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 1, 0));
     engine
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
@@ -653,7 +647,7 @@ fn q166_joiner_adept_grants_each_controlled_land_all_five_mana_options() {
     engine
         .apply_scenario_command(0, &mana_command(&engine, own_island, island_slot, 1))
         .expect("nonbasic/other land recipient works for the controller");
-    assert_eq!(pool(&engine), (0, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 1, 0, 0, 0, 0));
     engine
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
@@ -695,10 +689,14 @@ fn q166_samite_archer_cast_cost_prevention_and_cleanup_expiry() {
         &mut engine,
         0,
         "samite_archer",
-        mana(1, 1, 0, 0, 0, 1),
+        mana_gift(1, 1, 0, 0, 0, 1),
         vec![],
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{1}}{{W}}{{U}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{W}}{{U}}"
+    );
     resolve_entire_stack_two_player(&mut engine);
     let archer = battlefield_object_for_card(&engine, 0, "samite_archer");
     assert_eq!(archer, card);
@@ -733,7 +731,7 @@ fn q166_samite_archer_cast_cost_prevention_and_cleanup_expiry() {
     cast_targeted_resolve(
         &mut engine,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1).remove(0),
     );
     assert_eq!(
@@ -809,7 +807,7 @@ fn q166_samite_archer_deals_one_damage_and_rejects_illegal_or_stale_targets() {
         &mut engine,
         1,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(bear).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -829,7 +827,7 @@ fn q166_samite_archer_deals_one_damage_and_rejects_illegal_or_stale_targets() {
         &mut engine,
         1,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(bear).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -850,13 +848,17 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
         &mut engine,
         0,
         "sigardian_priest",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
     let priest = battlefield_object_for_card(&engine, 0, "sigardian_priest");
     assert_eq!(priest, card);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{1}}{{W}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{W}}"
+    );
     assert_eq!(
         (
             engine.effective_power(priest),
@@ -866,17 +868,21 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
         "printed 1/2 body"
     );
     let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         apply_ability(&mut engine, 0, priest, 0, target_object(bear)).is_err(),
         "summoning sickness prevents paying {{T}}"
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 1));
 
     advance_to_controller_next_main1(&mut engine);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut engine, 0, priest, 0, target_object(bear)).expect("tap the non-Human");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{1}} and tap");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}} and tap"
+    );
     assert!(engine.state.objects[&priest].tapped);
     assert_eq!(engine.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut engine);
@@ -890,7 +896,7 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
     let human_cleric = inject_creature_with_stats(&mut engine, 1, "avacynian_priest", 1, 2);
     let human_soldier = inject_creature_with_stats(&mut engine, 1, "benalish_veteran", 2, 2);
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     for illegal in [human_cleric, human_soldier, land] {
         assert!(
             apply_ability(&mut engine, 0, priest, 0, target_object(illegal)).is_err(),
@@ -898,14 +904,14 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
         );
         assert!(!engine.state.objects[&priest].tapped);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 1),
             "rejected activation pays nothing"
         );
         assert!(engine.state.stack.is_empty());
     }
     let opponent_bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut engine, 1, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 1, mana_gift(0, 0, 0, 0, 0, 1));
     engine
         .apply_scenario_command(0, &pass())
         .expect("player 0 passes priority");
@@ -925,7 +931,7 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
         "the rejection reaches the controller/zone check, not the priority gate: {error:?}"
     );
     assert!(!engine.state.objects[&priest].tapped);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 1));
     assert_eq!(
         engine.state.players[1].mana_pool.unrestricted().colorless,
         1
@@ -940,13 +946,13 @@ fn q166_sigardian_priest_taps_only_non_human_creatures_for_one_mana_and_tap() {
         "the {{1}} activation cost is required"
     );
     assert!(!engine.state.objects[&priest].tapped);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut engine, 0, priest, 0, target_object(bear)).expect("activate");
     cast_in_response(
         &mut engine,
         1,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(bear).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1013,7 +1019,7 @@ fn q166_magus_of_the_arena_fight_uses_current_power_after_announcement() {
         &mut engine,
         0,
         "battlegrowth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(own).remove(0),
     );
     pass_both_players(&mut engine);
@@ -1065,10 +1071,14 @@ fn q166_magus_of_the_disk_enters_tapped_and_sweeps_the_printed_permanent_types()
         &mut engine,
         0,
         "magus_of_the_disk",
-        mana(2, 0, 0, 0, 0, 2),
+        mana_gift(2, 0, 0, 0, 0, 2),
         vec![],
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{2}}{{W}}{{W}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{W}}{{W}}"
+    );
     resolve_entire_stack_two_player(&mut engine);
     let magus = battlefield_object_for_card(&engine, 0, "magus_of_the_disk");
     assert_eq!(magus, card);
@@ -1081,12 +1091,12 @@ fn q166_magus_of_the_disk_enters_tapped_and_sweeps_the_printed_permanent_types()
         (Some(2), Some(4)),
         "printed 2/4 body"
     );
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         apply_ability(&mut engine, 0, magus, 0, vec![]).is_err(),
         "a tapped Magus cannot pay its tap cost"
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 1));
     assert!(engine.state.stack.is_empty());
 
     advance_to_controller_next_main1(&mut engine);
@@ -1105,11 +1115,11 @@ fn q166_magus_of_the_disk_enters_tapped_and_sweeps_the_printed_permanent_types()
         .expect("Jace")
         .set_counter(CounterKind::Loyalty, 3);
 
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, magus, 0, vec![]))
         .expect("activate the sweep");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert!(engine.state.objects[&magus].tapped);
     assert_eq!(engine.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut engine);
@@ -1145,13 +1155,13 @@ fn q166_magus_of_the_disk_survives_its_own_sweep_when_indestructible_or_regenera
         &mut engine,
         0,
         "indestructibility",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         target_object(magus),
     );
     resolve_entire_stack_two_player(&mut engine);
     assert!(engine.effective_has_keyword(magus, Keyword::Indestructible));
     let other = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, magus, 0, vec![]))
         .expect("activate");
@@ -1169,7 +1179,7 @@ fn q166_magus_of_the_disk_survives_its_own_sweep_when_indestructible_or_regenera
         &mut engine,
         0,
         "regenerate",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(magus),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1178,7 +1188,7 @@ fn q166_magus_of_the_disk_survives_its_own_sweep_when_indestructible_or_regenera
         "Regenerate installs one shield"
     );
     let other = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 1));
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, magus, 0, vec![]))
         .expect("activate");
@@ -1209,11 +1219,15 @@ fn q166_despark_exiles_permanents_with_mana_value_four_or_greater() {
             &mut engine,
             0,
             "despark",
-            mana(1, 0, 1, 0, 0, 0),
+            mana_gift(1, 0, 1, 0, 0, 0),
             target_object(target),
         );
         resolve_entire_stack_two_player(&mut engine);
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{W}}{{B}}");
+        assert_eq!(
+            first_player_mana(&engine),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{W}}{{B}}"
+        );
         assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
         assert_eq!(
             engine.state.objects[&target].zone,
@@ -1227,7 +1241,7 @@ fn q166_despark_exiles_permanents_with_mana_value_four_or_greater() {
     let ring = inject_permanent_on_battlefield(&mut engine, 1, "sol_ring");
     let forest = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "despark");
-    give_mana(&mut engine, 0, mana(1, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 1, 0, 0, 0));
     for illegal in [bear, ring, forest] {
         let slot = hand_index_for_card(&engine, 0, "despark");
         assert!(
@@ -1237,7 +1251,7 @@ fn q166_despark_exiles_permanents_with_mana_value_four_or_greater() {
             "a permanent with mana value below 4 is not a legal target"
         );
         assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-        assert_eq!(pool(&engine), (1, 0, 1, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (1, 0, 1, 0, 0, 0));
         assert!(engine.state.stack.is_empty());
     }
 }
@@ -1246,7 +1260,7 @@ fn q166_despark_exiles_permanents_with_mana_value_four_or_greater() {
 fn q166_despark_rejects_an_x_cost_permanent_and_fizzles_a_stale_target() {
     let mut engine = game(166_016_010, "plains", "swamp");
     let endless = inject_card_into_hand(&mut engine, 0, "endless_one");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 4));
     let slot = hand_index_for_card(&engine, 0, "endless_one");
     engine
         .apply_scenario_command(0, &cast_spell_x(slot, vec![], 4))
@@ -1268,7 +1282,7 @@ fn q166_despark_rejects_an_x_cost_permanent_and_fizzles_a_stale_target() {
         (Some(4), Some(4))
     );
     let card = inject_card_into_hand(&mut engine, 0, "despark");
-    give_mana(&mut engine, 0, mana(1, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "despark");
     assert!(
         engine
@@ -1277,7 +1291,7 @@ fn q166_despark_rejects_an_x_cost_permanent_and_fizzles_a_stale_target() {
         "X in a mana cost is considered 0 (2019-05-03 ruling)"
     );
     assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&engine), (1, 0, 1, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (1, 0, 1, 0, 0, 0));
 
     let mut engine = game(166_016_011, "plains", "swamp");
     let archive = inject_permanent_on_battlefield(&mut engine, 1, "hedron_archive");
@@ -1285,14 +1299,14 @@ fn q166_despark_rejects_an_x_cost_permanent_and_fizzles_a_stale_target() {
         &mut engine,
         0,
         "despark",
-        mana(1, 0, 1, 0, 0, 0),
+        mana_gift(1, 0, 1, 0, 0, 0),
         target_object(archive),
     );
     cast_in_response(
         &mut engine,
         1,
         "shatter",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         target_object(archive).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1314,7 +1328,7 @@ fn q166_multiply_by_zero_sets_base_zero_zero_with_counters_and_expires() {
     cast_targeted_resolve(
         &mut engine,
         "battlegrowth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1332,10 +1346,14 @@ fn q166_multiply_by_zero_sets_base_zero_zero_with_counters_and_expires() {
         &mut engine,
         0,
         "multiply_by_zero",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(bear),
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{1}}{{B}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{B}}"
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
     assert_eq!(
@@ -1370,7 +1388,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
     cast_targeted_resolve(
         &mut engine,
         "multiply_by_zero",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1384,7 +1402,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
     cast_targeted_resolve(
         &mut engine,
         "diminish",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1397,7 +1415,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
     cast_targeted_resolve(
         &mut engine,
         "multiply_by_zero",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1422,7 +1440,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
     cast_targeted_resolve(
         &mut engine,
         "multiply_by_zero",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(crawler).remove(0),
     );
     assert_eq!(
@@ -1434,7 +1452,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
     let mut engine = game(166_017_013, "swamp", "forest");
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "multiply_by_zero");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "multiply_by_zero");
     assert!(
         engine
@@ -1443,7 +1461,7 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
         "a land is not a legal creature target"
     );
     assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&engine), (0, 0, 1, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 1, 0, 0, 1));
 
     let mut engine = game(166_017_014, "swamp", "forest");
     let target = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
@@ -1452,14 +1470,14 @@ fn q166_multiply_by_zero_kills_at_zero_overrides_cda_and_fizzles_stale_target() 
         &mut engine,
         0,
         "multiply_by_zero",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(target),
     );
     cast_in_response(
         &mut engine,
         1,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(target).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1485,7 +1503,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     cast_targeted_resolve(
         &mut engine,
         "battlegrowth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1502,7 +1520,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     cast_targeted_resolve(
         &mut engine,
         "scar",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1526,7 +1544,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     cast_targeted_resolve(
         &mut engine,
         "scar",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1544,7 +1562,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     cast_targeted_resolve(
         &mut engine,
         "scar",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1562,7 +1580,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     cast_targeted_resolve(
         &mut engine,
         "scar",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bear).remove(0),
     );
     assert_eq!(
@@ -1574,7 +1592,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
     let mut engine = game(166_018_001, "swamp", "mountain");
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "scar");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "scar");
     assert!(
         engine
@@ -1583,7 +1601,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
         "Scar requires a creature target"
     );
     assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&engine), (0, 0, 1, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 1, 0, 0, 0));
     let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut engine, 1, "hill_giant", 3, 3);
     let slot = hand_index_for_card(&engine, 0, "scar");
@@ -1594,7 +1612,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
         &mut engine,
         1,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(bear).remove(0),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1613,7 +1631,7 @@ fn q166_scar_uses_either_hybrid_color_and_annihilates_counters() {
 fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     let mut engine = game(166_019_000, "swamp", "forest");
     let endless = inject_card_into_hand(&mut engine, 0, "endless_one");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 4));
     let slot = hand_index_for_card(&engine, 0, "endless_one");
     engine
         .apply_scenario_command(0, &cast_spell_x(slot, vec![], 4))
@@ -1630,7 +1648,7 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     cast_targeted_resolve(
         &mut engine,
         "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(endless).remove(0),
     );
     assert_eq!(
@@ -1644,7 +1662,7 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
         &mut engine,
         0,
         "dragon_fodder",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1655,7 +1673,7 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     cast_targeted_resolve(
         &mut engine,
         "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(token).remove(0),
     );
     assert!(
@@ -1670,7 +1688,7 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     cast_targeted_resolve(
         &mut engine,
         "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(myr).remove(0),
     );
     assert_eq!(
@@ -1685,7 +1703,7 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let high = inject_creature_with_stats(&mut engine, 1, "hill_giant", 3, 3);
     let card = inject_card_into_hand(&mut engine, 0, "eliminate");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 1));
     for illegal in [ring, land, high] {
         let slot = hand_index_for_card(&engine, 0, "eliminate");
         assert!(
@@ -1695,33 +1713,9 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
             "noncreature/nonplaneswalker or mana value above three is rejected"
         );
         assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
-        assert_eq!(pool(&engine), (0, 0, 1, 0, 0, 1));
+        assert_eq!(first_player_mana(&engine), (0, 0, 1, 0, 0, 1));
         assert!(engine.state.stack.is_empty());
     }
-}
-
-#[test]
-fn q166_eliminate_fizzles_a_stale_target() {
-    let mut engine = game(166_019_010, "swamp", "forest");
-    let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    let spell = cast_from_hand(
-        &mut engine,
-        0,
-        "eliminate",
-        mana(0, 0, 1, 0, 0, 1),
-        target_object(bear),
-    );
-    cast_in_response(
-        &mut engine,
-        1,
-        "shock",
-        mana(0, 0, 0, 1, 0, 0),
-        target_object(bear).remove(0),
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.objects[&bear].zone, Zone::Graveyard);
-    assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
-    assert!(engine.state.stack.is_empty());
 }
 
 // ── q166-02 Cathartic Adept extra paths ───────────────────────────────────
@@ -1733,10 +1727,14 @@ fn q166_cathartic_adept_mills_self_or_opponent_and_requires_tap_target_and_contr
         &mut engine,
         0,
         "cathartic_adept",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         vec![],
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{U}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{U}}"
+    );
     resolve_entire_stack_two_player(&mut engine);
     let adept = battlefield_object_for_card(&engine, 0, "cathartic_adept");
     assert_eq!(adept, card);

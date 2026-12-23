@@ -24,7 +24,6 @@ struct ExpectedCard {
     rider: ExpectedRider,
     /// The printed threshold bonus.
     delta: (i64, i64),
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -46,7 +45,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Creature", "Mongoose"],
         rider: ExpectedRider::Shroud,
         delta: (2, 2),
-        oracle_text_sha256: "e7c424321954fb191c0eff74fcca76d9398b9c92b792c8b8c43cfee37fa5ef49",
     },
     ExpectedCard {
         id: "setons_scout",
@@ -58,7 +56,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Creature", "Centaur", "Druid", "Scout", "Archer"],
         rider: ExpectedRider::Reach,
         delta: (2, 2),
-        oracle_text_sha256: "7be20b8e21a8b7ca78b63c5360e5298bd28b317b971375df6c6b8fbbe8bc5097",
     },
     ExpectedCard {
         id: "werebear",
@@ -70,7 +67,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Creature", "Human", "Bear", "Druid"],
         rider: ExpectedRider::ManaAbility { green: 1 },
         delta: (3, 3),
-        oracle_text_sha256: "6ab4e4b0fcff7d7ea1c172edc42704174954a6e9ce13270bf10ba497c93b389d",
     },
     ExpectedCard {
         id: "nantuko_calmer",
@@ -82,7 +78,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Creature", "Insect", "Druid"],
         rider: ExpectedRider::SacrificeDestroyEnchantment,
         delta: (1, 1),
-        oracle_text_sha256: "a322dde4491d9fcc5a70a4adfe4fa6576e5fb6e0bc183a3ae15b910b762a301a",
     },
 ];
 
@@ -253,23 +248,4 @@ fn q99_threshold_maps_definitions_and_their_shared_static() {
         vec![(1, 1), (2, 2), (3, 3)],
         "the printed threshold bonus is a per-card parameter"
     );
-}
-
-#[test]
-fn q99_threshold_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
-        );
-    }
 }

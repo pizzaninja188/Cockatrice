@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the mana activation;
 //! CR 611.2a/514.2 end the keyword grant at cleanup; CR 613.1f applies it in layer 6.
 //! CR 107.4f/119.4 allow the {G/P} activation to be paid with green mana or 2 life.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -103,42 +104,23 @@ fn cases() -> [Case; 10] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(e: &mut GameEngine, case: &Case, source: u32) {
-    give_mana(e, 0, gift(&case.cost));
+    give_mana(e, 0, case.cost);
     apply_ability(e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("{}: activate the keyword grant: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
 }
 
@@ -150,19 +132,6 @@ fn check_keywords(e: &GameEngine, object: u32, keywords: &[Keyword], expect: boo
             "{id}: {keyword:?}"
         );
     }
-}
-
-#[test]
-fn q37_self_keyword_activated_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(37_040_001);
-    let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    activate(&mut e, case, source);
-    check_keywords(&e, source, case.keywords, true, case.id);
-    check_keywords(&e, other, case.keywords, false, "grizzly_bears");
-    end_active_turn(&mut e, 0);
-    check_keywords(&e, source, case.keywords, false, case.id);
 }
 
 #[test]
@@ -213,7 +182,7 @@ fn q37_self_keyword_activated_cards_reject_missing_mana_and_foreign_activation()
         let source = inject_creature_on_battlefield(&mut e, 0, case.id);
         apply_ability(&mut e, 0, source, 0, vec![]).expect_err("the activation needs mana");
         check_keywords(&e, source, case.keywords, false, case.id);
-        give_mana(&mut e, 1, gift(&case.cost));
+        give_mana(&mut e, 1, case.cost);
         apply_ability(&mut e, 1, source, 0, vec![]).expect_err("only the controller activates");
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
     }

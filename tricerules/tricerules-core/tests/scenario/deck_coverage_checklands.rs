@@ -3,6 +3,7 @@
 //! Oracle text and rulings are pinned to Scryfall. The Rootbound Crag ruling confirms that lands
 //! with the named land type count even when nonbasic, and that simultaneous entrants are not
 //! counted. Conditions use the current battlefield snapshot (CR 305.5–305.6 and 614.12).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -30,18 +31,10 @@ const LANDS: [CheckLand; 2] = [
 ];
 
 fn land_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn enter_land(engine: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -58,18 +51,6 @@ fn mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
     };
     ability.mana_option_index = option;
     command
-}
-
-fn mana_pool(engine: &GameEngine) -> ManaOption {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
 }
 
 #[test]
@@ -135,7 +116,12 @@ fn deck_coverage_checklands_produce_each_color_and_tapped_lands_cannot_activate(
 
             let command = mana_option(&engine, source, option_index as u32);
             semantic::accepted(&mut engine, 0, &command);
-            assert_eq!(mana_pool(&engine), *expected, "{} mana option", land.card);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} mana option",
+                land.card
+            );
             assert!(
                 engine.state.stack.is_empty(),
                 "mana ability resolves at once"

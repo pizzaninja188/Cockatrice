@@ -12,31 +12,20 @@
 //! 602.2 (activated abilities choose targets before costs), 603.7a-b/d (delayed triggers),
 //! 608.2b (stale targets), 701.21a (sacrifice as a cost), 701.26 (tap and untap), 702.14a-d
 //! (landwalk), 702.29a-b (cycling) and 702.34a-b (flashback).
+use super::helpers::{activate_from_hand, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, CastMethod, CastSpell,
-    ResolutionChoiceDecision, RuledCommand, TargetRef,
+    ruled_command::Cmd, CastMethod, CastSpell, ResolutionChoiceDecision, RuledCommand, TargetRef,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("island", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("island", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn target(object_id: u32) -> TargetRef {
@@ -45,22 +34,6 @@ fn target(object_id: u32) -> TargetRef {
         group_index: 0,
         ..Default::default()
     }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn card_in_graveyard(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
@@ -130,23 +103,6 @@ fn cast_flashback(
     )
     .unwrap_or_else(|error| panic!("flashback cast: {error}"));
     resolve_entire_stack_two_player(e);
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn advance_to_upkeep_of(e: &mut GameEngine, _caster: i32) {
@@ -234,7 +190,7 @@ fn q139_graveyard_exile_cards_exile_the_printed_targets_and_apply_no_immediate_d
         let mut e = engine(139_011_000 + index as u64, &[], &[]);
         let victim = card_in_graveyard(&mut e, 1, "grizzly_bears");
         let library_before = e.state.players[0].library.len();
-        cast_from_hand(&mut e, 0, id, gift(&mana), vec![target(victim)]);
+        cast_from_hand(&mut e, 0, id, mana, vec![target(victim)]);
         assert_eq!(e.state.objects[&victim].zone, Zone::Exile, "{id}: exiled");
         assert_eq!(
             e.state.players[0].library.len(),
@@ -304,7 +260,7 @@ fn q139_graveyard_exile_flashback_cards_exile_themselves_after_resolving() {
         let mut e = engine(139_013_000 + index as u64, &[], &[]);
         let spell = card_in_graveyard(&mut e, 0, id);
         let victim = card_in_graveyard(&mut e, 1, "grizzly_bears");
-        cast_flashback(&mut e, 0, spell, gift(&mana), vec![target(victim)]);
+        cast_flashback(&mut e, 0, spell, mana, vec![target(victim)]);
         assert_eq!(e.state.objects[&victim].zone, Zone::Exile, "{id}: target");
         assert_eq!(
             e.state.objects[&spell].zone,
@@ -332,7 +288,7 @@ fn q139_graveyard_exile_fade_from_memory_cycles_from_hand() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("activate the printed cycling ability");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -402,7 +358,11 @@ fn q139_graveyard_exile_rejects_a_non_graveyard_target() {
     );
     assert_eq!(e.state.objects[&slot].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
-    assert_eq!(pool(&e).2, 1, "the rejected cast spends no black mana");
+    assert_eq!(
+        first_player_mana(&e).2,
+        1,
+        "the rejected cast spends no black mana"
+    );
 }
 
 // ── 02 creatures that sacrifice themselves to exile a graveyard card ─────
@@ -449,12 +409,17 @@ fn sacrifice_cases() -> [SacrificeCase; 3] {
 }
 
 fn cast_creature_exact(e: &mut GameEngine, case: &SacrificeCase) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -852,40 +817,4 @@ fn q139_tap_untap_twitch_may_decline_the_state_change_and_still_draws() {
         "Twitch still draws after the may choice is declined"
     );
     assert!(e.state.players[0].graveyard.contains(&slot));
-}
-
-#[test]
-fn q139_tap_untap_twitch_fizzles_when_the_legal_target_leaves_before_resolution() {
-    let mut e = engine(139_036_001, &[], &["grizzly_bears"]);
-    let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = inject_card_into_hand(&mut e, 0, "twitch");
-    let hand_slot = hand_index_for_card(&e, 0, "twitch");
-    e.apply_scenario_command(0, &cast_spell(hand_slot, vec![target(creature)]))
-        .expect("cast Twitch");
-    e.state.players[1]
-        .battlefield
-        .retain(|oid| *oid != creature);
-    e.state.players[1].graveyard.push(creature);
-    e.state.objects.get_mut(&creature).expect("creature").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(creature).or_default() += 1;
-    let library_before = e.state.players[0].library.len();
-    pass_both_players(&mut e);
-    assert!(
-        e.state.players[0].graveyard.contains(&slot),
-        "the stale Twitch fizzles"
-    );
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before,
-        "no branch and no draw after the legal target left"
-    );
 }

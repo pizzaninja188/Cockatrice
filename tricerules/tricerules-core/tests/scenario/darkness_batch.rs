@@ -57,17 +57,6 @@ fn engine(seed: u64) -> GameEngine {
     e
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cast_before_damage(e: &mut GameEngine, case: &Case) {
     let attacker = *e.state.players[0]
         .battlefield
@@ -78,7 +67,7 @@ fn cast_before_damage(e: &mut GameEngine, case: &Case) {
     e.apply_scenario_command(0, &pass())
         .expect("p0 passes in declare attackers");
     inject_card_into_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -151,18 +140,11 @@ fn darkness_batch_cards_do_not_prevent_noncombat_damage() {
 #[test]
 fn darkness_batch_cards_prevention_expires_at_end_of_turn() {
     for (index, case) in cases().into_iter().enumerate() {
-        let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             842_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
-        give_mana(&mut e, 0, gift(&case.mana));
+            Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+        );
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))

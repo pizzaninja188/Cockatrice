@@ -11,20 +11,13 @@ use tricerules_proto::ruled::v1::permanent_moved::Destination;
 
 #[test]
 fn natures_lore_finds_a_nonbasic_forest_and_puts_it_onto_the_battlefield_untapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["natures_lore"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_251,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["natures_lore"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let taiga = inject_library_card(&mut engine, 0, "taiga");
     let forest = inject_library_card(&mut engine, 0, "forest");
@@ -92,20 +85,13 @@ fn natures_lore_finds_a_nonbasic_forest_and_puts_it_onto_the_battlefield_untappe
 
 #[test]
 fn three_visits_finds_a_nonbasic_forest_and_puts_it_onto_the_battlefield_untapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["three_visits"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_254,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["three_visits"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let taiga = inject_library_card(&mut engine, 0, "taiga");
     let forest = inject_library_card(&mut engine, 0, "forest");
@@ -163,20 +149,13 @@ fn three_visits_finds_a_nonbasic_forest_and_puts_it_onto_the_battlefield_untappe
 
 #[test]
 fn rampant_growth_rejects_a_nonbasic_land_and_puts_a_basic_onto_the_battlefield_tapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["rampant_growth"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_252,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rampant_growth"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let forest = inject_library_card(&mut engine, 0, "forest");
     let taiga = inject_library_card(&mut engine, 0, "taiga");
@@ -236,20 +215,13 @@ fn rampant_growth_rejects_a_nonbasic_land_and_puts_a_basic_onto_the_battlefield_
 
 #[test]
 fn rampant_growth_can_fail_to_find_and_leave_normal_land_play_available() {
-    let decks = Some(vec![
-        deck_with("forest", &["rampant_growth"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_255,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rampant_growth"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let forest = inject_library_card(&mut engine, 0, "forest");
     let land_to_play = inject_card_into_hand(&mut engine, 0, "mountain");
@@ -303,20 +275,10 @@ fn rampant_growth_can_fail_to_find_and_leave_normal_land_play_available() {
 
 #[test]
 fn farseek_accepts_each_listed_subtype_including_a_nonbasic_land_and_enters_tapped() {
-    let decks = Some(vec![
-        deck_with("forest", &["farseek"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_253,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &["farseek"]), deck_with("island", &[])]),
+    );
 
     let plains = inject_library_card(&mut engine, 0, "plains");
     let island = inject_library_card(&mut engine, 0, "island");

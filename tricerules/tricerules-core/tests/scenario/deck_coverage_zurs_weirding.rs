@@ -17,20 +17,13 @@ fn select_branch(index: u32) -> RuledCommand {
 }
 
 fn engine_with_zur(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["zurs_weirding"]),
-        deck_with("island", &["divination"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["zurs_weirding"]),
+            deck_with("island", &["divination"]),
+        ]),
+    );
     relocate_to_battlefield(&mut engine, 0, "zurs_weirding", false);
     engine
 }
@@ -322,20 +315,13 @@ fn zurs_weirding_collects_four_player_apnap_choices_before_debiting_life() {
 
 #[test]
 fn song_of_the_dryads_removes_zurs_weirding_public_hand_and_draw_replacement() {
-    let decks = Some(vec![
-        deck_with("island", &["zurs_weirding", "song_of_the_dryads"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_261_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["zurs_weirding", "song_of_the_dryads"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let zur = relocate_to_battlefield(&mut engine, 0, "zurs_weirding", false);
     let before = engine.initial_response_batch();
     let player_view = before

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 614.1d/614.12 applies the entry
 //! replacement; each targetless mana ability (CR 605.3a-b) taps for one of its
 //! printed colors (CR 107.4).
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -34,11 +35,6 @@ const CASES: [Case; 4] = [
     },
 ];
 
-fn pool(e: &GameEngine, player: usize) -> Pool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn expected(color: char) -> Pool {
     match color {
         'w' => (1, 0, 0, 0, 0, 0),
@@ -51,18 +47,10 @@ fn expected(color: char) -> Pool {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate_option(
@@ -76,37 +64,6 @@ fn activate_option(
     };
     activation.mana_option_index = option;
     e.apply_scenario_command(0, &command).map(|_| ())
-}
-
-#[test]
-fn q33_tapland_remnants_canary_simplest() {
-    let case = &CASES[3];
-    let mut e = engine(33_080_001, case.id);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &play_land(slot))
-        .expect("play land");
-    let source = battlefield_object_for_card(&e, 0, case.id);
-    assert!(e.state.objects[&source].tapped, "the land enters tapped");
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    activate_option(&mut e, source, 0).expect("tap for red");
-    assert!(e.state.objects[&source].tapped);
-    assert_eq!(pool(&e, 0), expected('r'));
-}
-
-#[test]
-fn q33_tapland_remnants_canary_hardest() {
-    let case = &CASES[0];
-    let mut e = engine(33_080_002, case.id);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &play_land(slot))
-        .expect("play land");
-    let source = battlefield_object_for_card(&e, 0, case.id);
-    assert!(e.state.objects[&source].tapped);
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    activate_option(&mut e, source, 2).expect("tap for red");
-    assert_eq!(pool(&e, 0), expected('r'));
 }
 
 #[test]
@@ -127,7 +84,12 @@ fn q33_tapland_remnants_cards_offer_each_printed_mana_option_and_enter_tapped() 
             e.state.objects.get_mut(&source).unwrap().tapped = false;
             activate_option(&mut e, source, option as u32)
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
-            assert_eq!(pool(&e, 0), expected(*color), "{} option {option}", case.id);
+            assert_eq!(
+                player_mana(&e, 0),
+                expected(*color),
+                "{} option {option}",
+                case.id
+            );
             assert!(e.state.objects[&source].tapped, "{}: tap cost", case.id);
         }
     }

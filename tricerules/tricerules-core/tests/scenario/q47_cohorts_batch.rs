@@ -6,31 +6,19 @@
 //! CR 113.7a/303.4/602.2a govern granted Aura abilities; CR 120.3a and 702.9a govern sweeper
 //! damage; CR 701.8, 115.1/601.2c, 508/509 and 608.2b govern filtered destruction and its
 //! stale-target recheck; CR 120.2b/608.2b govern power-based bite damage.
+use super::helpers::{activate_from_hand, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::TargetRefKind;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(
@@ -49,37 +37,6 @@ fn cast_named(
 
 fn plus_one(e: &GameEngine, object: u32) -> u32 {
     e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 // ── 01 landfall counter ─────────────────────────────────────────────────────
@@ -451,11 +408,6 @@ fn assert_trample_anthem(id: &str, seed: u64) {
 }
 
 #[test]
-fn q47_team_trample_canary_simplest_grants_other_creatures_trample() {
-    assert_trample_anthem("khenra_charioteer", 47_040_001);
-}
-
-#[test]
 fn q47_team_trample_canary_hardest_supports_an_ability_word() {
     assert_trample_anthem("bloodcrusher_of_khorne", 47_040_002);
 }
@@ -471,24 +423,6 @@ fn q47_team_trample_cards_share_the_printed_shape() {
 }
 
 // ── 05 basic landcycling spells ────────────────────────────────────────────
-
-#[test]
-fn q47_basic_landcycling_canary_simplest_gains_eight_life() {
-    let mut e = main1_engine(47_050_001, &["sylvan_bounty"], &[]);
-    cast_named(
-        &mut e,
-        0,
-        "sylvan_bounty",
-        ManaGift {
-            g: 1,
-            c: 5,
-            ..Default::default()
-        },
-        target_player(0),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 28);
-}
 
 #[test]
 fn q47_basic_landcycling_canary_hardest_rechecks_a_stale_damage_target() {
@@ -642,11 +576,11 @@ fn q47_basic_landcycling_cards_search_a_basic_land_from_hand() {
         let source = inject_card_into_hand(&mut e, 0, id);
         let mountain = inject_library_card(&mut e, 0, "mountain");
         let forest = inject_library_card(&mut e, 0, "forest");
-        e.apply_scenario_command(0, &hand_ability(&e, source, ability_index))
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, ability_index))
             .expect_err("the full cost is checked before any discard");
         assert_eq!(e.state.objects[&source].zone, Zone::Hand);
         give_mana(&mut e, 0, mana);
-        e.apply_scenario_command(0, &hand_ability(&e, source, ability_index))
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, ability_index))
             .expect("activate basic landcycling");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard, "{id}");
         e.apply_scenario_command(0, &pass())
@@ -689,15 +623,6 @@ fn aura_ping(id: &str, seed: u64) -> (GameEngine, u32, u32) {
     cast_named(&mut e, 0, id, mana, target_object(creature));
     resolve_entire_stack_two_player(&mut e);
     (e, creature, 0)
-}
-
-#[test]
-fn q47_pinger_aura_canary_simplest_grants_a_tap_ping() {
-    let (mut e, creature, _) = aura_ping("power_of_fire", 47_060_001);
-    e.apply_scenario_command(0, &activate_ability(creature, 1, target_player(1)))
-        .expect("activate granted ability");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[1].life, 19);
 }
 
 #[test]
@@ -752,32 +677,6 @@ fn q47_pinger_aura_cards_share_the_printed_shape() {
 }
 
 // ── 07 sweeper damage ──────────────────────────────────────────────────────
-
-#[test]
-fn q47_sweeper_canary_simplest_damages_every_creature() {
-    let mut e = main1_engine(
-        47_070_001,
-        &["desert_sandstorm", "grizzly_bears"],
-        &["grizzly_bears"],
-    );
-    let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 1, 1);
-    let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_named(
-        &mut e,
-        0,
-        "desert_sandstorm",
-        ManaGift {
-            r: 1,
-            c: 2,
-            ..Default::default()
-        },
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&own].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&opposing].zone, Zone::Battlefield);
-    assert_eq!(e.state.objects[&opposing].damage, 1);
-}
 
 #[test]
 fn q47_sweeper_canary_hardest_excludes_flyers() {
@@ -875,8 +774,8 @@ fn q47_sweeper_cards_apply_the_printed_amount_and_filter() {
 fn q47_sweeper_canary_hardest_cycles_sweltering_suns() {
     let mut e = main1_engine(47_070_003, &["sweltering_suns"], &[]);
     let source = inject_card_into_hand(&mut e, 0, "sweltering_suns");
-    let drawn = seat_on_top(&mut e, 0, &["grizzly_bears"])[0];
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    let drawn = stack_library_top(&mut e, 0, &["grizzly_bears"])[0];
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect_err("cycling needs mana");
     give_mana(
         &mut e,
@@ -886,7 +785,7 @@ fn q47_sweeper_canary_hardest_cycles_sweltering_suns() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("cycle Sweltering Suns");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     resolve_entire_stack_two_player(&mut e);

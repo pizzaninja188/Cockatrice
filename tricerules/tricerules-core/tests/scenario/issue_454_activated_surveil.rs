@@ -5,6 +5,7 @@
 //! snapshot `27bf3214-1271-490b-bdfe-c0be6c23d02e`; none returned a ruling. Governing CR
 //! concepts: CR 701.25 (surveil), CR 602.2b (activated-ability costs), CR 605 (mana abilities),
 //! CR 614.1c (enters tapped), and CR 601.2h (paying a cost before the ability resolves).
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -48,18 +49,10 @@ fn surveil_cases() -> [SurveilCase; 3] {
 }
 
 fn land_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn place_source(engine: &mut GameEngine, case: &SurveilCase) -> u32 {
@@ -92,21 +85,6 @@ fn activate_mana_option(
     }
 }
 
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect();
-    engine.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        engine.state.players[player].library.push_front(oid);
-    }
-    oids
-}
-
 #[test]
 fn issue_454_activations_tap_the_source_and_partition_the_controller_library() {
     for (index, case) in surveil_cases().into_iter().enumerate() {
@@ -118,7 +96,7 @@ fn issue_454_activations_tap_the_source_and_partition_the_controller_library() {
             let opposing_library: Vec<u32> =
                 engine.state.players[1].library.iter().copied().collect();
 
-            let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+            let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
             let hand_before: Vec<u32> = engine.state.players[0].hand.to_vec();
             let library_before: Vec<u32> =
                 engine.state.players[0].library.iter().copied().collect();
@@ -196,7 +174,7 @@ fn issue_454_activation_is_rejected_without_mana_and_when_already_tapped() {
         // CR 601.2h: the exact mana cost is checked before the ability is activated.
         let mut no_mana = land_engine(454_200 + index as u64);
         let source = place_source(&mut no_mana, &case);
-        let top = seat_on_top(&mut no_mana, 0, &["grizzly_bears"]);
+        let top = stack_library_top(&mut no_mana, 0, &["grizzly_bears"]);
         let before = no_mana.state.command_index;
         let activation = activate_ability_for(&no_mana, source, case.ability_index, vec![]);
         no_mana
@@ -210,7 +188,7 @@ fn issue_454_activation_is_rejected_without_mana_and_when_already_tapped() {
         // CR 602.2b: an already-tapped source cannot pay the tap cost.
         let mut tapped = land_engine(454_300 + index as u64);
         let source = place_source(&mut tapped, &case);
-        seat_on_top(&mut tapped, 0, &["grizzly_bears"]);
+        stack_library_top(&mut tapped, 0, &["grizzly_bears"]);
         give_mana(&mut tapped, 0, gift(case.mana));
         tapped
             .state

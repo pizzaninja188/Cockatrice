@@ -33,20 +33,13 @@ fn published_reduction(engine: &mut GameEngine, player: usize, card_id: &str) ->
 
 #[test]
 fn issue_370_chitin_gravestalker_counts_own_artifact_or_creature_cards_only() {
-    let decks = Some(vec![
-        deck_with("swamp", &["chitin_gravestalker"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         370_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["chitin_gravestalker"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "chitin_gravestalker");
 
     inject_graveyard_card(&mut engine, 0, "gold_pan");
@@ -76,20 +69,13 @@ fn issue_370_chitin_gravestalker_counts_own_artifact_or_creature_cards_only() {
 
 #[test]
 fn issue_370_gargantuan_leech_sums_caves_you_control_and_cave_cards_in_graveyard() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gargantuan_leech"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         370_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["gargantuan_leech"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "gargantuan_leech");
 
     inject_permanent_on_battlefield(&mut engine, 0, "promising_vein");
@@ -120,20 +106,13 @@ fn issue_370_gargantuan_leech_sums_caves_you_control_and_cave_cards_in_graveyard
 
 #[test]
 fn issue_370_tolarian_terror_counts_instant_and_sorcery_cards_and_not_itself() {
-    let decks = Some(vec![
-        deck_with("island", &["tolarian_terror"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         370_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["tolarian_terror"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "tolarian_terror");
 
     inject_graveyard_card(&mut engine, 0, "abrade");

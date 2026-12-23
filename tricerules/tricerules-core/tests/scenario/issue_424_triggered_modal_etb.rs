@@ -7,11 +7,14 @@
 //! CR 701.26 (tap/untap), CR 701.22a (scry), CR 121.1 (draw), CR 608.2c (resolution order),
 //! CR 611.2c/613.1f (until-end-of-turn layer-6 effects), and CR 702.111 (menace) govern the
 //! exercised behavior.
+use super::helpers::{
+    choose_graveyard_target, plus_one_counters, select_resolution_branch, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{
-    ContinuousEffectKind, CounterKind, EffectDuration, PermanentTypeFilter, TypeLineAddition,
+    ContinuousEffectKind, EffectDuration, PermanentTypeFilter, TypeLineAddition,
     TypeLineReplacement,
 };
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
@@ -23,18 +26,10 @@ use tricerules_proto::ruled::v1::{
 fn modal_engine(seed: u64) -> GameEngine {
     // Explicit land-only decks keep the default grizzly_bears/library fixtures out of the
     // opening hand so injected fixture names stay unique.
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn fund(engine: &mut GameEngine, player: i32) {
@@ -99,17 +94,6 @@ fn graveyard_target(object_id: u32) -> TargetRef {
         object_id,
         kind: TargetRefKind::Graveyard as i32,
         ..Default::default()
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
     }
 }
 
@@ -205,24 +189,6 @@ fn blink_for_fixture(engine: &mut GameEngine, owner: usize, object_id: u32) {
         .or_default() += 1;
 }
 
-fn choose_myr_retriever_graveyard_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Graveyard as i32,
-                ..Default::default()
-            }],
-            ..Default::default()
-        })),
-    }
-}
-
-fn counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
-}
-
 #[test]
 fn issue_424_daily_bugle_reporters_counts_two_creatures_or_returns_a_small_creature() {
     let mut counters_engine = modal_engine(424_001);
@@ -235,8 +201,8 @@ fn issue_424_daily_bugle_reporters_counts_two_creatures_or_returns_a_small_creat
         .apply_scenario_command(0, &choose_trigger_mode(0, targets))
         .expect("target both creatures");
     pass_both_players(&mut counters_engine);
-    assert_eq!(counters(&counters_engine, ours), 1);
-    assert_eq!(counters(&counters_engine, theirs), 1);
+    assert_eq!(plus_one_counters(&counters_engine, ours), 1);
+    assert_eq!(plus_one_counters(&counters_engine, theirs), 1);
 
     let mut return_engine = modal_engine(424_002);
     let small = inject_graveyard_card(&mut return_engine, 0, "grizzly_bears");
@@ -325,7 +291,7 @@ fn issue_424_gearbane_orangutan_destroys_an_artifact_or_mandatorily_sacrifices_o
     let branch = find_resolution_choice(&branch_batch).expect("mandatory branch selection");
     assert_eq!(branch.choice_kind(), ChoiceKind::ResolutionBranch);
     assert_eq!((branch.min, branch.max), (1, 1));
-    let mut decline_branch = select_branch(0);
+    let mut decline_branch = select_resolution_branch(0);
     if let Some(Cmd::SubmitResolutionChoice(answer)) = decline_branch.cmd.as_mut() {
         answer.decision = ResolutionChoiceDecision::Decline as i32;
     }
@@ -336,7 +302,7 @@ fn issue_424_gearbane_orangutan_destroys_an_artifact_or_mandatorily_sacrifices_o
         "the payable mandatory branch cannot be declined"
     );
     let payment_batch = sacrifice_engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the mandatory sacrifice branch");
     let payment = find_resolution_choice(&payment_batch).expect("mandatory sacrifice payment");
     assert_eq!((payment.min, payment.max), (1, 1));
@@ -403,7 +369,7 @@ fn issue_424_gearbane_orangutan_destroys_an_artifact_or_mandatorily_sacrifices_o
         Zone::Graveyard
     );
     assert_eq!(
-        counters(&sacrifice_engine, source),
+        plus_one_counters(&sacrifice_engine, source),
         2,
         "if you do, two counters land on the source"
     );
@@ -413,7 +379,7 @@ fn issue_424_gearbane_orangutan_destroys_an_artifact_or_mandatorily_sacrifices_o
             .is_err(),
         "the completed payment cannot be replayed"
     );
-    assert_eq!(counters(&sacrifice_engine, source), 2);
+    assert_eq!(plus_one_counters(&sacrifice_engine, source), 2);
 
     // With no artifact available the mandatory branch is skipped and no counters are placed.
     let mut empty_engine = modal_engine(424_022);
@@ -423,7 +389,7 @@ fn issue_424_gearbane_orangutan_destroys_an_artifact_or_mandatorily_sacrifices_o
         .apply_scenario_command(0, &choose_trigger_mode(1, Vec::new()))
         .expect("announce the sacrifice mode with nothing to sacrifice");
     pass_both_players(&mut empty_engine);
-    assert_eq!(counters(&empty_engine, source), 0);
+    assert_eq!(plus_one_counters(&empty_engine, source), 0);
 }
 
 #[test]
@@ -504,7 +470,7 @@ fn issue_424_gearbane_destroy_program_keeps_indestructible_and_observer_continua
             .contains(&recoverable)
     );
     observer_engine
-        .apply_scenario_command(1, &choose_myr_retriever_graveyard_target(recoverable))
+        .apply_scenario_command(1, &choose_graveyard_target(recoverable))
         .expect("the dies observer selects the other artifact card");
     resolve_entire_stack_two_player(&mut observer_engine);
     assert_eq!(observer_engine.state.objects[&recoverable].zone, Zone::Hand);
@@ -529,7 +495,7 @@ fn issue_424_gearbane_program_source_generation_controls_counter_tail() {
     let branch_batch = resolve_top_stack(&mut blinked_source);
     find_resolution_choice(&branch_batch).expect("the mandatory branch choice");
     let payment_batch = blinked_source
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the branch after the source changed incarnation");
     let payment = find_resolution_choice(&payment_batch).expect("the own artifact payment");
     assert!(payment.candidate_object_ids.contains(&artifact));
@@ -549,7 +515,7 @@ fn issue_424_gearbane_program_source_generation_controls_counter_tail() {
             .unwrap_or(0)
             >= old_generation + 2
     );
-    assert_eq!(counters(&blinked_source, source), 0);
+    assert_eq!(plus_one_counters(&blinked_source, source), 0);
 
     let mut self_sacrifice = modal_engine(424_029);
     cast_and_announce(&mut self_sacrifice, "gearbane_orangutan");
@@ -565,7 +531,7 @@ fn issue_424_gearbane_program_source_generation_controls_counter_tail() {
     let branch_batch = resolve_top_stack(&mut self_sacrifice);
     find_resolution_choice(&branch_batch).expect("the mandatory branch choice");
     let payment_batch = self_sacrifice
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the legal source-sacrifice branch");
     let payment = find_resolution_choice(&payment_batch).expect("the artifact payment");
     assert_eq!(payment.candidate_object_ids, vec![source]);
@@ -573,7 +539,7 @@ fn issue_424_gearbane_program_source_generation_controls_counter_tail() {
         .apply_scenario_command(0, &submit_resolution_choice(vec![source]))
         .expect("sacrifice the Artifact source");
     assert_eq!(self_sacrifice.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(counters(&self_sacrifice, source), 0);
+    assert_eq!(plus_one_counters(&self_sacrifice, source), 0);
     assert!(self_sacrifice.state.pending_resolution.is_none());
 }
 
@@ -635,7 +601,7 @@ fn issue_424_glamermite_untaps_a_creature_and_oltec_scries_three() {
     assert!(!mite_engine.state.objects[&own].tapped);
 
     let mut oltec_engine = modal_engine(424_041);
-    let top = seat_top_cards(
+    let top = stack_library_top(
         &mut oltec_engine,
         0,
         &["grizzly_bears", "storm_crow", "island"],
@@ -672,20 +638,6 @@ fn issue_424_glamermite_untaps_a_creature_and_oltec_scries_three() {
         Some(top[0]),
         "the bottom pile keeps the submitted order"
     );
-}
-
-fn seat_top_cards(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 #[test]
@@ -766,7 +718,7 @@ fn issue_424_butcher_offers_only_another_creature_and_receipts_scry_and_draw() {
     let mut engine = modal_engine(424_080);
     let other = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opponent = inject_creature_on_battlefield(&mut engine, 1, "storm_crow");
-    let [scry_bottom, scry_top] = seat_top_cards(&mut engine, 0, &["forest", "island"])
+    let [scry_bottom, scry_top] = stack_library_top(&mut engine, 0, &["forest", "island"])
         .try_into()
         .expect("two known cards are placed on top");
     cast_and_announce(&mut engine, "lord_skitters_butcher");
@@ -779,7 +731,7 @@ fn issue_424_butcher_offers_only_another_creature_and_receipts_scry_and_draw() {
     assert_eq!(branch.choice_kind(), ChoiceKind::ResolutionBranch);
     assert_eq!((branch.min, branch.max), (0, 1));
     let payment_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the optional sacrifice branch");
     let payment = find_resolution_choice(&payment_batch).expect("optional sacrifice payment");
     assert!(payment.candidate_object_ids.contains(&other));
@@ -862,7 +814,7 @@ fn issue_424_butcher_offers_only_another_creature_and_receipts_scry_and_draw() {
     let branch_batch = resolve_top_stack(&mut empty_payment_engine);
     find_resolution_choice(&branch_batch).expect("optional branch selection");
     let payment_batch = empty_payment_engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the optional sacrifice branch");
     let payment = find_resolution_choice(&payment_batch).expect("optional sacrifice payment");
     assert!(payment

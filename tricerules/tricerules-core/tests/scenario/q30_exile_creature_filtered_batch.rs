@@ -87,30 +87,11 @@ fn cases() -> [Case; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -123,32 +104,11 @@ fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map(|_| e.state.stack.last().expect("spell").id)
         .map_err(|error| format!("{error:?}"))
-}
-
-#[test]
-fn q30_exile_creature_filtered_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_090_001);
-    let target = inject_case_creature(&mut e, 1, case.legal);
-    cast_at(&mut e, case, target).expect("cast Reaver Ambush");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Exile);
-}
-
-#[test]
-fn q30_exile_creature_filtered_canary_hardest() {
-    let case = &cases()[5];
-    let mut e = engine(30_090_002);
-    let target = inject_case_creature(&mut e, 1, case.legal);
-    e.state.objects.get_mut(&target).expect("creature").tapped = true;
-    cast_at(&mut e, case, target).expect("cast Excoriate");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Exile);
 }
 
 #[test]
@@ -208,7 +168,7 @@ fn q30_exile_creature_filtered_cards_reject_illegal_targets_without_spending_man
         let mut e = engine(30_093_000 + index as u64);
         let illegal = inject_case_creature(&mut e, 1, case.illegal);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let before = {
             let pool = &e.state.players[0].mana_pool.unrestricted();
             (
@@ -287,31 +247,5 @@ fn q30_exile_creature_filtered_cards_recheck_filters_on_resolution() {
             id
         );
         assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", id);
-    }
-}
-
-#[test]
-fn q30_exile_creature_filtered_cards_fizzle_on_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(30_094_000 + index as u64);
-        let target = inject_case_creature(&mut e, 1, case.legal);
-        if case.legal_tapped {
-            e.state.objects.get_mut(&target).expect("creature").tapped = true;
-        }
-        let spell = cast_at(&mut e, &case, target).expect("cast at the creature");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("creature").zone = Zone::Graveyard;
-        e.state.players[1].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
-        assert!(e.state.players[0].graveyard.contains(&spell), "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

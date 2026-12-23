@@ -75,17 +75,6 @@ fn engine(seed: u64) -> GameEngine {
     e
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cast_before_damage(e: &mut GameEngine, case: &Case) {
     let attacker = *e.state.players[0]
         .battlefield
@@ -96,7 +85,7 @@ fn cast_before_damage(e: &mut GameEngine, case: &Case) {
     e.apply_scenario_command(0, &pass())
         .expect("p0 passes in declare attackers");
     inject_card_into_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -185,21 +174,14 @@ fn fog_cycling_batch_cards_do_not_prevent_noncombat_loss() {
 #[test]
 fn fog_cycling_batch_cards_cycling_discards_self_and_draws_one() {
     for (index, case) in cases().into_iter().enumerate() {
-        let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             10_022_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+        );
         let source = inject_card_into_hand(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        give_mana(&mut e, 0, gift(&case.cycling));
+        give_mana(&mut e, 0, case.cycling);
         e.apply_scenario_command(0, &hand_cycling(&e, source))
             .unwrap_or_else(|error| panic!("{}: cycling: {error:?}", case.id));
         pass_both_players(&mut e);
@@ -227,17 +209,10 @@ fn fog_cycling_batch_cards_cycling_discards_self_and_draws_one() {
 #[test]
 fn fog_cycling_batch_cards_cycling_rejects_when_cost_unavailable() {
     for (index, case) in cases().into_iter().enumerate() {
-        let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             10_023_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+        );
         let source = inject_card_into_hand(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
@@ -266,18 +241,11 @@ fn fog_cycling_batch_cards_cycling_rejects_when_cost_unavailable() {
 #[test]
 fn fog_cycling_batch_cards_prevention_expires_at_end_of_turn() {
     for (index, case) in cases().into_iter().enumerate() {
-        let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             10_024_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
-        give_mana(&mut e, 0, gift(&case.mana));
+            Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+        );
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))

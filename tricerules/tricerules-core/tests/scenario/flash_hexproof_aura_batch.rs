@@ -7,6 +7,7 @@
 //! grant while the static pump remains. The saved Cradle of Safety and Starlit Mantle
 //! rulings require the last-enchanted creature to keep hexproof when the Aura leaves
 //! before its enters trigger resolves.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -54,29 +55,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_and_resolve_aura(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u32 {
@@ -107,15 +89,6 @@ fn cast_until_trigger(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift)
     aura
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn dev_move_card(e: &mut GameEngine, player_id: i32, card_name: &str, zone: DevZone) {
     e.enable_dev_commands();
     e.apply_scenario_command(
@@ -134,18 +107,13 @@ fn dev_move_card(e: &mut GameEngine, player_id: i32, card_name: &str, zone: DevZ
     .expect("dev move card");
 }
 
-fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 #[test]
 fn flash_hexproof_aura_batch_cards_attach_grant_hexproof_and_keep_the_static_pump() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_630_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let bystander = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-        let aura = cast_and_resolve_aura(&mut e, case.id, creature, gift(&case.mana));
+        let aura = cast_and_resolve_aura(&mut e, case.id, creature, case.mana);
         assert_eq!(
             e.state.objects[&aura].attached_to,
             Some(tricerules_core::AttachmentRecipient::Object(creature)),
@@ -184,7 +152,7 @@ fn flash_hexproof_aura_batch_cards_attach_grant_hexproof_and_keep_the_static_pum
             case.id
         );
         assert_eq!(
-            mana_pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed mana cost",
             case.id
@@ -208,7 +176,7 @@ fn flash_hexproof_aura_batch_cards_use_flash_timing_on_an_opponent_turn() {
         );
         e.apply_scenario_command(e.state.players[1].id, &pass())
             .expect("opponent passes priority");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
@@ -230,8 +198,8 @@ fn flash_hexproof_aura_batch_cards_require_a_creature_you_control_as_the_target(
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let pool_before = mana_pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let pool_before = first_player_mana(&e);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         let legal = &e.initial_response_batch().legal_by_player[&0].valid_targets_by_hand_slot
@@ -248,7 +216,12 @@ fn flash_hexproof_aura_batch_cards_require_a_creature_you_control_as_the_target(
             );
         }
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
-        assert_eq!(mana_pool(&e), pool_before, "{}: no mana spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            pool_before,
+            "{}: no mana spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -258,7 +231,7 @@ fn flash_hexproof_aura_batch_cards_stop_opponents_from_targeting_the_enchanted_c
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_633_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        cast_and_resolve_aura(&mut e, case.id, creature, gift(&case.mana));
+        cast_and_resolve_aura(&mut e, case.id, creature, case.mana);
         inject_card_into_hand(&mut e, 1, "moment_of_triumph");
         let removal_slot = hand_index_for_card(&e, 1, "moment_of_triumph");
         e.apply_scenario_command(0, &pass())
@@ -280,7 +253,7 @@ fn flash_hexproof_aura_batch_cards_keep_hexproof_on_the_last_enchanted_creature_
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_634_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let _aura = cast_until_trigger(&mut e, case.id, creature, gift(&case.mana));
+        let _aura = cast_until_trigger(&mut e, case.id, creature, case.mana);
         let card_name = tricerules_cards::registry::global()
             .get(case.id)
             .expect("known card")
@@ -307,7 +280,7 @@ fn flash_hexproof_aura_batch_cards_expire_hexproof_at_cleanup_but_keep_the_pump(
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_635_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        cast_and_resolve_aura(&mut e, case.id, creature, gift(&case.mana));
+        cast_and_resolve_aura(&mut e, case.id, creature, case.mana);
         end_active_turn(&mut e, 0);
         assert!(
             !e.effective_has_keyword(creature, Keyword::Hexproof),
@@ -334,12 +307,12 @@ fn flash_hexproof_aura_batch_cards_fizzle_when_the_creature_left_before_the_aura
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_636_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
             .expect("cast");
-        move_to_graveyard(&mut e, 0, creature);
+        move_permanent_to_graveyard(&mut e, 0, creature);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&slot].zone,

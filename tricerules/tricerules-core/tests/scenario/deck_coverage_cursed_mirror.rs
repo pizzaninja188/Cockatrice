@@ -24,17 +24,7 @@ fn cursed_mirror_engine() -> GameEngine {
 
 fn cursed_mirror_reanimation_engine() -> GameEngine {
     let deck = vec!["island".to_string(); 20];
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        303_702,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("engine for the physical graveyard Cursed Mirror");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(303_702, Some([deck.clone(), deck]))
 }
 
 fn animate_native_cursed_mirror_with_tough_cookie(engine: &mut GameEngine, mirror: u32) {

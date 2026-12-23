@@ -3,38 +3,18 @@
 //! Oracle and rulings checked against the physical Tempest printing on 2026-09-26; Scryfall
 //! returned no rulings. CR 105.4/106.1a define the color choice, CR 107.5 and 701.21a govern its
 //! tap and sacrifice costs, and CR 605.1a and 605.3a-b govern its immediate mana-ability resolution.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
-type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn lotus_petal_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let petal = inject_permanent_on_battlefield(&mut engine, 0, "lotus_petal");
     (engine, petal)
 }
@@ -65,7 +45,11 @@ fn lotus_petal_sacrifices_and_adds_the_chosen_color_without_the_stack() {
             .apply_scenario_command(0, &command)
             .expect("pay the tap and self-sacrifice costs and choose one color");
 
-        assert_eq!(mana_pool(&engine), expected_pool, "mana option {option}");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected_pool,
+            "mana option {option}"
+        );
         assert_eq!(engine.state.objects[&petal].zone, Zone::Graveyard);
         assert!(
             engine.state.stack.is_empty(),
@@ -90,7 +74,7 @@ fn lotus_petal_rejects_an_out_of_range_color_without_paying_its_costs() {
     ));
 
     assert_eq!(engine.state.command_index, command_index_before);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert_eq!(engine.state.objects[&petal].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&petal].tapped);
     assert!(engine.state.stack.is_empty());

@@ -42,18 +42,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, case: &Case) {
@@ -71,31 +63,6 @@ fn cast(e: &mut GameEngine, case: &Case) {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q30_no_flying_block_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_060_001);
-    cast(&mut e, case);
-    let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let flier = inject_creature_on_battlefield(&mut e, 1, "windreaper_falcon");
-    let nonflier = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("to combat");
-    pass_both_players(&mut e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("attack");
-    pass_both_players(&mut e);
-    let legal = &e.initial_response_batch().legal_by_player[&1];
-    assert!(legal
-        .legal_block_pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == flier));
-    assert!(!legal
-        .legal_block_pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == nonflier));
 }
 
 #[test]

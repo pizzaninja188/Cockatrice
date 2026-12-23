@@ -3,12 +3,12 @@
 //! Expectations are printed Oracle values. CR 603.6a puts the entry trigger on the stack; CR 611.2a/
 //! 514.2 ends the targeted pump or grant at cleanup; CR 613.4c applies P/T; CR 613.1f grants a
 //! keyword; CR 701.26 pays the tap cost; and CR 106.1 makes the mana ability immediate.
+use super::helpers::{choose_trigger_permanent, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind};
 
 struct Case {
     id: &'static str,
@@ -58,43 +58,11 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn play_targeted_land(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
@@ -110,7 +78,7 @@ fn play_targeted_land(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         "{}: entry trigger waits",
         case.id
     );
-    semantic::accepted(e, 0, &choose_trigger_target(target));
+    semantic::accepted(e, 0, &choose_trigger_permanent(target));
     resolve_entire_stack_two_player(e);
     land
 }
@@ -119,26 +87,18 @@ fn activate_mana(e: &mut GameEngine, land: u32, case: &Case) {
     e.state.objects.get_mut(&land).expect("land").tapped = false;
     e.apply_scenario_command(0, &activate_ability_for(e, land, 0, vec![]))
         .unwrap_or_else(|error| panic!("{}: mana ability: {error:?}", case.id));
-    assert_eq!(pool(e), case.color, "{}: exact printed mana", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        case.color,
+        "{}: exact printed mana",
+        case.id
+    );
     assert!(e.state.objects[&land].tapped, "{}: tap cost paid", case.id);
     assert!(
         e.state.stack.is_empty(),
         "{}: mana ability resolves immediately",
         case.id
     );
-}
-
-#[test]
-fn q39_land_etb_target_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(39_030_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let land = play_targeted_land(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(3), Some(3))
-    );
-    activate_mana(&mut e, land, case);
 }
 
 #[test]
@@ -230,7 +190,7 @@ fn q39_land_etb_target_cards_fizzle_when_the_chosen_creature_leaves() {
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &play_land(slot))
             .expect("play land");
-        semantic::accepted(&mut e, 0, &choose_trigger_target(target));
+        semantic::accepted(&mut e, 0, &choose_trigger_permanent(target));
         e.state.players[0]
             .battlefield
             .retain(|object| *object != target);

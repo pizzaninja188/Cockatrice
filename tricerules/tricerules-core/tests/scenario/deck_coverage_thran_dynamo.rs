@@ -6,23 +6,13 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::GameEngine;
 
 #[test]
 fn thran_dynamo_casts_then_adds_three_colorless_mana_without_using_the_stack() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_943,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("island", &["thran_dynamo"]),
-            forest_only_deck(),
-        ]),
-        true,
-    )
-    .expect("Thran Dynamo is registered");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["thran_dynamo"]), forest_only_deck()]),
+    );
     ensure_card_in_hand(&mut engine, 0, "thran_dynamo");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
 

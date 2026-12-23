@@ -51,20 +51,13 @@ fn cast_and_resolve_player_aura(
 
 #[test]
 fn wingspan_stride_returns_itself_and_removes_its_modifier() {
-    let decks = Some(vec![
-        deck_with("island", &["wingspan_stride", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4220,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["wingspan_stride", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let aura = cast_and_resolve_aura(
         &mut e,
@@ -110,20 +103,13 @@ fn wingspan_stride_returns_itself_and_removes_its_modifier() {
 
 #[test]
 fn wingspan_stride_does_not_return_a_new_source_generation() {
-    let decks = Some(vec![
-        deck_with("island", &["wingspan_stride", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4221,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["wingspan_stride", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let aura = cast_and_resolve_aura(
         &mut e,
@@ -157,20 +143,13 @@ fn wingspan_stride_does_not_return_a_new_source_generation() {
 
 #[test]
 fn wingspan_stride_in_graveyard_is_not_returned_by_its_old_ability() {
-    let decks = Some(vec![
-        deck_with("island", &["wingspan_stride", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4222,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["wingspan_stride", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let aura = cast_and_resolve_aura(
         &mut e,
@@ -296,20 +275,13 @@ fn curse_of_disturbance_can_target_a_player() {
 
 #[test]
 fn curse_of_opulence_can_enchant_its_controller() {
-    let decks = Some(vec![
-        aura_deck("curse_of_opulence"),
-        aura_deck("curse_of_opulence"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4220,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            aura_deck("curse_of_opulence"),
+            aura_deck("curse_of_opulence"),
+        ]),
+    );
     let (curse, _) = cast_and_resolve_player_aura(
         &mut e,
         "curse_of_opulence",
@@ -327,20 +299,13 @@ fn curse_of_opulence_can_enchant_its_controller() {
 
 #[test]
 fn player_aura_rejects_a_forged_permanent_target() {
-    let decks = Some(vec![
-        aura_deck("curse_of_opulence"),
-        aura_deck("curse_of_opulence"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4221,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            aura_deck("curse_of_opulence"),
+            aura_deck("curse_of_opulence"),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     ensure_card_in_hand(&mut e, 0, "curse_of_opulence");
     give_mana(
@@ -374,20 +339,13 @@ fn player_aura_rejects_a_forged_permanent_target() {
 
 #[test]
 fn player_aura_sba_cleans_up_a_lost_recipient() {
-    let decks = Some(vec![
-        aura_deck("curse_of_opulence"),
-        aura_deck("curse_of_opulence"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4223,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            aura_deck("curse_of_opulence"),
+            aura_deck("curse_of_opulence"),
+        ]),
+    );
     let (curse, _) = cast_and_resolve_player_aura(
         &mut e,
         "curse_of_opulence",
@@ -849,17 +807,7 @@ fn aura_spell_fizzles_when_target_leaves_before_resolution() {
 
 #[test]
 fn flight_grants_flying_only_while_attached() {
-    let decks = Some(vec![aura_deck("flight"), aura_deck("flight")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4210,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4210, Some([aura_deck("flight"), aura_deck("flight")]));
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let flight = cast_and_resolve_aura(
         &mut e,
@@ -890,17 +838,7 @@ fn flight_grants_flying_only_while_attached() {
 
 #[test]
 fn pacifism_restriction_overrides_must_attack() {
-    let decks = Some(vec![aura_deck("pacifism"), aura_deck("pacifism")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4211,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4211, Some([aura_deck("pacifism"), aura_deck("pacifism")]));
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
     let pacifism = cast_and_resolve_aura(
@@ -953,17 +891,7 @@ fn pacifism_restriction_overrides_must_attack() {
 
 #[test]
 fn pacifism_prevents_blocking() {
-    let decks = Some(vec![aura_deck("pacifism"), aura_deck("pacifism")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4214,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4214, Some([aura_deck("pacifism"), aura_deck("pacifism")]));
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let legal_blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1021,17 +949,7 @@ fn pacifism_prevents_blocking() {
 
 #[test]
 fn aura_dies_when_host_stops_matching_enchant_filter() {
-    let decks = Some(vec![aura_deck("flight"), aura_deck("flight")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4212,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4212, Some([aura_deck("flight"), aura_deck("flight")]));
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let flight = cast_and_resolve_aura(
         &mut e,
@@ -1055,17 +973,7 @@ fn aura_dies_when_host_stops_matching_enchant_filter() {
 
 #[test]
 fn existing_aura_ignores_shroud_gained_after_resolution() {
-    let decks = Some(vec![aura_deck("flight"), aura_deck("flight")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4218,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4218, Some([aura_deck("flight"), aura_deck("flight")]));
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let flight = cast_and_resolve_aura(
         &mut e,
@@ -1123,17 +1031,7 @@ fn indestructibility_can_enchant_a_land() {
 
 #[test]
 fn oakenform_grants_its_printed_pt_bonus() {
-    let decks = Some(vec![aura_deck("oakenform"), aura_deck("oakenform")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4215,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4215, Some([aura_deck("oakenform"), aura_deck("oakenform")]));
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast_and_resolve_aura(
         &mut e,
@@ -1151,17 +1049,10 @@ fn oakenform_grants_its_printed_pt_bonus() {
 
 #[test]
 fn guard_duty_grants_defender() {
-    let decks = Some(vec![aura_deck("guard_duty"), aura_deck("guard_duty")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4216,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([aura_deck("guard_duty"), aura_deck("guard_duty")]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast_and_resolve_aura(
         &mut e,
@@ -1177,17 +1068,10 @@ fn guard_duty_grants_defender() {
 
 #[test]
 fn indestructibility_prevents_destroy_effects() {
-    let decks = Some(vec![aura_deck("indestructibility"), aura_deck("murder")]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4217,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([aura_deck("indestructibility"), aura_deck("murder")]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast_and_resolve_aura(
         &mut e,

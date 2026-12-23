@@ -264,20 +264,13 @@ fn chosen_target_becoming_illegal_fizzles_omen_to_graveyard_without_drawing() {
 
 #[test]
 fn countered_omen_uses_the_ordinary_graveyard_path() {
-    let decks = Some(vec![
-        deck_with("island", &["dirgur_island_dragon_skimming_strike"]),
-        deck_with("island", &["counterspell"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         100_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["dirgur_island_dragon_skimming_strike"]),
+            deck_with("island", &["counterspell"]),
+        ]),
+    );
     let omen = relocate_to_hand(&mut e, 0, "dirgur_island_dragon_skimming_strike");
     relocate_to_hand(&mut e, 1, "counterspell");
     give_mana(

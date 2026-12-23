@@ -2,6 +2,7 @@
 //!
 //! Oracle verified 2026-09-11. Governing rules: CR 702.122, 702.21, 702.73,
 //! 604.3, 113.6g, 613, and 701.6.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,15 +13,6 @@ use tricerules_proto::ruled::v1::{
     ResolutionChoiceDecision,
 };
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn crew_command(engine: &GameEngine, vehicle: u32, creatures: &[u32]) -> RuledCommand {
     let selection = CostSelection {
         cost_index: 0,
@@ -29,7 +21,7 @@ fn crew_command(engine: &GameEngine, vehicle: u32, creatures: &[u32]) -> RuledCo
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(engine, *object_id),
+                    zone_change_generation: generation_of(engine, *object_id),
                 })
                 .collect(),
         })),
@@ -38,25 +30,18 @@ fn crew_command(engine: &GameEngine, vehicle: u32, creatures: &[u32]) -> RuledCo
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, vehicle);
+    activation.expected_zone_change_generation = generation_of(engine, vehicle);
     command
 }
 
 fn engine_with_caravan(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["cultivators_caravan"]),
             deck_with("island", &[]),
         ]),
-        true,
     )
-    .expect("generated Cultivator's Caravan must be registered");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 #[test]
@@ -130,19 +115,13 @@ fn issue_257_generated_crew_uses_current_power_and_generation_bound_atomic_payme
 }
 
 fn ward_engine(seed: u64) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["unsummon", "prodigal_sorcerer"]),
             deck_with("forest", &["spider-rex,_daring_dino"]),
         ]),
-        true,
-    )
-    .expect("generated Spider-Rex must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let spider = relocate_to_battlefield(&mut engine, 1, "spider-rex,_daring_dino", false);
     (engine, spider)
 }
@@ -207,19 +186,13 @@ fn issue_257_generated_ward_handles_opponent_spells_and_abilities_but_not_own_sp
         Some(Ev::PermanentMoved(moved)) if moved.object_id == ability
     )));
 
-    let mut own = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut own = engine_at_main1(
         257_004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["unsummon", "spider-rex,_daring_dino"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut own);
+    );
     let spider = relocate_to_battlefield(&mut own, 0, "spider-rex,_daring_dino", false);
     ensure_in_hand(&mut own, 0, "unsummon");
     give_mana(
@@ -243,16 +216,10 @@ fn issue_257_generated_ward_handles_opponent_spells_and_abilities_but_not_own_sp
 
 #[test]
 fn issue_257_generated_changeling_supplies_all_creature_types_in_every_zone() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         257_005,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", &[]), deck_with("island", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
+    );
     let objects = [
         inject_library_card(&mut engine, 0, "prideful_feastling"),
         inject_card_into_hand(&mut engine, 0, "prideful_feastling"),
@@ -282,19 +249,13 @@ fn counter_creature_spell(
     green: u32,
     colorless: u32,
 ) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &[card_id]),
             deck_with("island", &["counterspell"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, card_id);
     ensure_in_hand(&mut engine, 1, "counterspell");
     give_mana(

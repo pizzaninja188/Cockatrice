@@ -4,10 +4,10 @@
 //! Expectations are printed Oracle values. CR 603.6a makes the entry trigger;
 //! CR 509.1b rejects a declaration of blockers that disobeys the restriction;
 //! CR 611.2a/514.2 expire it at cleanup.
+use super::helpers::{attack_and_reach_blockers, choose_trigger_targets};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -36,31 +36,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears", "unsummon"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears", "unsummon"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn cast_and_target(e: &mut GameEngine, case: &Case, target: u32) {
@@ -79,35 +61,9 @@ fn cast_and_target(e: &mut GameEngine, case: &Case, target: u32) {
         .expect("cast the entry creature");
     pass_both_players(e);
     assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the target creature");
     resolve_entire_stack_two_player(e);
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attacker: u32) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare attacker");
-    pass_both_players(e);
-}
-
-#[test]
-fn etb_cant_block_batch_canary_cards_publish_the_restriction() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "goblin_shortcutter" | "crossway_vampire"))
-    {
-        let mut e = engine(11_300_000, case.id);
-        let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_and_target(&mut e, &case, bear);
-        assert!(
-            zone_view_rules_annotation_labels(&mut e, 1, bear).contains(&"Can't block".to_string()),
-            "{}: the until-end-of-turn restriction is published",
-            case.id
-        );
-    }
 }
 
 #[test]
@@ -179,63 +135,5 @@ fn etb_cant_block_batch_cards_expire_at_cleanup() {
             "{}: the restriction expired at cleanup",
             case.id
         );
-    }
-}
-
-#[test]
-fn etb_cant_block_batch_cards_fizzle_when_the_target_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(11_340_000 + index as u64, case.id);
-        let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                r: case.red,
-                c: case.generic,
-                ..Default::default()
-            },
-        );
-        ensure_in_hand(&mut e, 0, case.id);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect("cast the entry creature");
-        pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
-            .expect("choose the target");
-        ensure_in_hand(&mut e, 0, "unsummon");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon = hand_index_for_card(&e, 0, "unsummon");
-        e.apply_scenario_command(0, &cast_spell(unsummon, target_object(bear)))
-            .expect("return the chosen creature in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&bear].zone,
-            tricerules_core::Zone::Hand,
-            "{}",
-            case.id
-        );
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: the trigger left the stack",
-            case.id
-        );
-        for seat in 0..2 {
-            for oid in e.state.players[seat].battlefield.clone() {
-                assert!(
-                    !zone_view_rules_annotation_labels(&mut e, seat, oid)
-                        .contains(&"Can't block".to_string()),
-                    "{}: the fizzled trigger creates no restriction",
-                    case.id
-                );
-            }
-        }
     }
 }

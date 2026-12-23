@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.20a-b make vigilance remove the
 //! tap-on-attack requirement, CR 602.2 activates the printed `{W}` ability, and
 //! CR 611.2a/514.2 apply and end the until-end-of-turn grant.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -60,18 +61,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn advance_main1_to_declare(e: &mut GameEngine) {
@@ -88,29 +81,6 @@ fn advance_main1_to_declare(e: &mut GameEngine) {
     );
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
     give_mana(e, 0, mana);
     let slot = inject_card_into_hand(e, 0, id);
@@ -120,7 +90,11 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         .position(|oid| *oid == slot)
         .expect("the injected card is in hand");
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -141,14 +115,18 @@ fn activate_vigilance(e: &mut GameEngine, creature: u32, id: &str) {
     );
     apply_ability(e, 0, creature, 0, vec![]).expect("activate vigilance");
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 #[test]
 fn white_gain_vigilance_batch_cards_cast_with_exact_printed_characteristics() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_380_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         assert_eq!(e.effective_power(creature), Some(case.power), "{}", case.id);
         assert_eq!(
             e.effective_toughness(creature),
@@ -169,7 +147,7 @@ fn white_gain_vigilance_batch_cards_cast_with_exact_printed_characteristics() {
 fn white_gain_vigilance_batch_cards_gain_vigilance_only_after_activation() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_381_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         assert!(
             !e.effective_has_keyword(creature, Keyword::Vigilance),
             "{}: no vigilance before activation",
@@ -264,14 +242,19 @@ fn white_gain_vigilance_batch_cards_stay_tapped_when_vigilance_is_granted_after_
 fn white_gain_vigilance_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_384_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        let before = pool(&e);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: vigilance needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             !e.effective_has_keyword(creature, Keyword::Vigilance),
             "{}: the rejected activation grants nothing",

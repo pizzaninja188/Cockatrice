@@ -1,20 +1,8 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, BlockPair, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
+use tricerules_proto::ruled::v1::BlockPair;
 
 fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
     engine
@@ -31,28 +19,21 @@ fn pass_to_declare_blockers(engine: &mut GameEngine) {
 
 #[test]
 fn protection_from_red_prevents_pyroclasm_damage() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "feat_of_resistance",
-                "pyroclasm",
-                "pyroclasm",
-                "white_knight",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "feat_of_resistance",
+                    "pyroclasm",
+                    "pyroclasm",
+                    "white_knight",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let knight = relocate_to_battlefield(&mut engine, 0, "white_knight", false);
 
     ensure_in_hand(&mut engine, 0, "feat_of_resistance");
@@ -94,7 +75,7 @@ fn protection_from_red_prevents_pyroclasm_damage() {
     assert_eq!(branches.len(), 5);
     assert_eq!(branches[3].fallback_label(), "Red");
     engine
-        .apply_scenario_command(0, &select_branch(3))
+        .apply_scenario_command(0, &select_resolution_branch(3))
         .expect("choose protection from red");
     assert!(zone_view_rules_annotation_labels(&mut engine, 0, knight)
         .contains(&"Protection from red".to_string()));
@@ -147,20 +128,13 @@ fn protection_from_red_prevents_pyroclasm_damage() {
 
 #[test]
 fn protection_from_black_rejects_black_spell_targeting() {
-    let decks = Some(vec![
-        deck_with("swamp", &["murder"]),
-        deck_with("plains", &["white_knight"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["murder"]),
+            deck_with("plains", &["white_knight"]),
+        ]),
+    );
     let knight = relocate_to_battlefield(&mut engine, 1, "white_knight", false);
     ensure_in_hand(&mut engine, 0, "murder");
     give_mana(
@@ -182,16 +156,7 @@ fn protection_from_black_rejects_black_spell_targeting() {
 
 #[test]
 fn protection_from_creatures_rejects_creature_blockers() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        8003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(8003, None);
     let chaplain = inject_creature_on_battlefield(&mut engine, 0, "beloved_chaplain");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     advance_main1_to_declare_attackers(&mut engine);
@@ -213,20 +178,13 @@ fn protection_from_creatures_rejects_creature_blockers() {
 
 #[test]
 fn protection_granted_after_blockers_keeps_the_block_and_prevents_damage() {
-    let decks = Some(vec![
-        deck_with("plains", &["feat_of_resistance", "white_knight"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["feat_of_resistance", "white_knight"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let knight = relocate_to_battlefield(&mut engine, 0, "white_knight", false);
     let blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     advance_main1_to_declare_attackers(&mut engine);
@@ -260,7 +218,7 @@ fn protection_granted_after_blockers_keeps_the_block_and_prevents_damage() {
         .expect("cast Feat after blockers");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(4))
+        .apply_scenario_command(0, &select_resolution_branch(4))
         .expect("choose protection from green");
 
     assert_eq!(
@@ -277,23 +235,16 @@ fn protection_granted_after_blockers_keeps_the_block_and_prevents_damage() {
 
 #[test]
 fn protection_from_artifacts_detaches_equipment() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["apostles_blessing", "bonesplitter", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["apostles_blessing", "bonesplitter", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
 
     ensure_in_hand(&mut engine, 0, "bonesplitter");
@@ -362,7 +313,7 @@ fn protection_from_artifacts_detaches_equipment() {
     assert_eq!(branches.len(), 6);
     assert_eq!(branches[0].fallback_label(), "artifacts");
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose protection from artifacts");
 
     assert_eq!(engine.state.objects[&blessing_oid].zone, Zone::Graveyard);

@@ -7,13 +7,14 @@
 //! receipt attachment owns the Doubling Season choice (CR 301.5c), the source-gone case and
 //! the generation checks. Expected values below are printed Oracle values, not engine output.
 
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{AttachmentRecipient, GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AttackAssignment, ChoiceKind, ChooseTriggerTarget, DeclareAttackers,
-    ResolutionChoiceDecision, RuledCommand, TargetRef, TargetRefKind,
+    ruled_command::Cmd, AttackAssignment, ChoiceKind, DeclareAttackers, ResolutionChoiceDecision,
+    RuledCommand, TargetRef, TargetRefKind,
 };
 
 const HERO: &str = "hero_c_1_1";
@@ -143,21 +144,6 @@ fn finish_unblocked_combat(e: &mut GameEngine) {
         pass_round(e);
     }
     resolve_stack(e);
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
 }
 
 fn cast_and_resolve_noncreature(e: &mut GameEngine, card: &str, targets: Vec<u32>) {
@@ -619,11 +605,11 @@ fn issue_325_sages_nouliths_untaps_target_attacking_creature() {
     );
     let untargetable = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(untargetable))
+        e.apply_scenario_command(0, &choose_trigger_permanent(untargetable))
             .is_err(),
         "a creature that isn't attacking is not a legal target"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(bears))
+    e.apply_scenario_command(0, &choose_trigger_permanent(bears))
         .expect("target the attacking Bears");
     resolve_stack(&mut e);
     assert!(!e.state.objects[&bears].tapped);

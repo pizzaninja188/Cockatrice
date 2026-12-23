@@ -4,12 +4,11 @@
 //! CR 603.6a puts the entry trigger on the stack; CR 701.3 attaches; CR 704.5n detaches
 //! an Equipment whose host left; and CR 608.2b removes a trigger whose only target is
 //! illegal. The saved ruling sets are empty for all three cards.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -64,53 +63,21 @@ fn cases() -> Vec<Case> {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_and_attach(e: &mut GameEngine, case: &Case, creature: u32) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the Equipment");
     pass_both_players(e);
-    e.apply_scenario_command(0, &choose_trigger_target(creature))
+    e.apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the entry attachment target");
     pass_both_players(e);
     battlefield_object_for_card(e, 0, case.id)
@@ -151,7 +118,7 @@ fn dueling_rapier_batch_cards_attach_grant_and_move_the_printed_bonus() {
         );
 
         let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         apply_ability(&mut e, 0, equipment, 0, target_object(second))
             .expect("activate equip for the second creature");
         pass_both_players(&mut e);
@@ -185,7 +152,7 @@ fn dueling_rapier_batch_cards_reject_an_opponents_creature_as_an_equip_target() 
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let equipment = cast_and_attach(&mut e, &case, own);
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         let before = &e.state.players[0].mana_pool.unrestricted();
         let before_pool = (
             before.white,
@@ -229,12 +196,12 @@ fn dueling_rapier_batch_cards_fizzle_the_entry_attach_when_the_target_leaves() {
         let mut e = engine(842_000 + index as u64, case.id);
         let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the entry attachment target");
         move_battlefield_object_to_graveyard(&mut e, 0, target);
         pass_both_players(&mut e);
@@ -258,7 +225,7 @@ fn dueling_rapier_batch_cards_remove_the_entry_trigger_with_no_legal_creature() 
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(843_000 + index as u64, case.id);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
@@ -290,12 +257,12 @@ fn dueling_rapier_batch_cards_flash_on_an_opponents_turn() {
         e.apply_scenario_command(1, &pass())
             .expect("opponent passes in upkeep");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the flash Equipment on the opponent's turn");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(own))
+        e.apply_scenario_command(0, &choose_trigger_object(own))
             .expect("choose the entry attachment target");
         pass_both_players(&mut e);
         let equipment = battlefield_object_for_card(&e, 0, case.id);

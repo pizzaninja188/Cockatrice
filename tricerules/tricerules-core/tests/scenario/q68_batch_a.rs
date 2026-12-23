@@ -8,6 +8,7 @@
 //! finite prevention shield; CR 605.1a/605.3b the mana ability; CR 401.2/121.5/608.2c the private
 //! look and partition; CR 702.34a-d flashback; CR 303.4 the Aura attachment; CR 400.7 the stale
 //! source generation.
+use super::helpers::{enter_combat, hand_size, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,38 +18,10 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{CastMethod, CastSpell, RuledCommand};
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn activate(
@@ -129,7 +102,11 @@ fn q68_disciple_canary_simplest_dega_pumps_both_directions_and_expires() {
     );
 
     activate(&mut e, 0, dega, 0, target_object(bear));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{B}}"
+    );
     assert!(e.state.objects[&dega].tapped, "the {{T}} cost is paid");
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -163,7 +140,11 @@ fn q68_disciple_canary_simplest_dega_pumps_both_directions_and_expires() {
         },
     );
     activate(&mut e, 0, dega, 1, target_object(bear));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{R}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{R}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -192,7 +173,7 @@ fn q68_disciple_canary_hardest_necra_makes_mana_and_shields_any_target() {
     );
     mana_activate(&mut e, 0, necra, 0, 3);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 1, 0, 0),
         "the chosen red option is produced"
     );
@@ -211,7 +192,11 @@ fn q68_disciple_canary_hardest_necra_makes_mana_and_shields_any_target() {
         },
     );
     activate(&mut e, 0, necra, 1, target_player(1));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{W}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}}"
+    );
     assert!(e.state.objects[&necra].tapped);
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -259,13 +244,13 @@ fn q68_disciple_canary_hardest_necra_makes_mana_and_shields_any_target() {
             ..Default::default()
         },
     );
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(0, &activate_ability_for(&e, necra, 1, target_object(land)))
             .is_err(),
         "a land is not a legal any-target prevention target"
     );
-    assert_eq!(pool(&e, 0), before, "no mana was spent");
+    assert_eq!(player_mana(&e, 0), before, "no mana was spent");
     assert!(!e.state.objects[&necra].tapped);
     assert!(e.state.stack.is_empty());
 }
@@ -376,7 +361,7 @@ fn q68_disciple_mana_abilities_offer_exactly_the_five_colors() {
             let mut expected = [0u32; 6];
             expected[option as usize] = 1;
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 (
                     expected[0],
                     expected[1],
@@ -497,8 +482,8 @@ fn q68_disciples_reject_the_other_color_without_spending_or_tapping() {
         let mut e = engine(68_014_000, card);
         let source = move_ready_to_battlefield(&mut e, 0, card);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&wrong));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, wrong);
+        let before = player_mana(&e, 0);
         let rejected = match kind {
             AbilityTarget::Mana => {
                 let mut command = activate_ability_for(&e, source, ability, vec![]);
@@ -520,7 +505,7 @@ fn q68_disciples_reject_the_other_color_without_spending_or_tapping() {
             rejected.is_err(),
             "{card} ability {ability}: the other color cannot pay the printed cost"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: no mana was spent");
+        assert_eq!(player_mana(&e, 0), before, "{card}: no mana was spent");
         assert!(!e.state.objects[&source].tapped, "{card}: no tap was paid");
         assert_eq!(
             (e.effective_power(bear), e.effective_toughness(bear)),
@@ -529,49 +514,6 @@ fn q68_disciples_reject_the_other_color_without_spending_or_tapping() {
         );
         assert!(e.state.stack.is_empty(), "{card}");
     }
-}
-
-#[test]
-fn q68_disciples_stale_target_does_not_pump_another_creature() {
-    let mut e = engine(68_015_001, "dega_disciple");
-    let dega = move_ready_to_battlefield(&mut e, 0, "dega_disciple");
-    let chosen = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            ..Default::default()
-        },
-    );
-    activate(&mut e, 0, dega, 0, target_object(chosen));
-    semantic::accepted(&mut e, 0, &pass());
-    cast_from_hand(
-        &mut e,
-        1,
-        "unsummon",
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-        target_object(chosen),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&chosen].zone,
-        Zone::Hand,
-        "the chosen target left before the pump resolved"
-    );
-    assert_eq!(
-        (
-            e.effective_power(bystander),
-            e.effective_toughness(bystander)
-        ),
-        (Some(2), Some(2)),
-        "CR 608.2b: a stale target does not retarget the penalty"
-    );
-    assert!(e.state.stack.is_empty());
 }
 
 #[test]
@@ -587,7 +529,11 @@ fn q68_disciple_raka_shield_absorbs_one_and_expires() {
         },
     );
     activate(&mut e, 0, raka, 0, target_player(1));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{W}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}}"
+    );
     assert!(e.state.objects[&raka].tapped);
     resolve_entire_stack_two_player(&mut e);
 
@@ -648,66 +594,6 @@ fn q68_disciple_raka_shield_absorbs_one_and_expires() {
     assert_eq!(
         e.state.players[1].life, 17,
         "the expired shield prevents nothing"
-    );
-}
-
-#[test]
-fn q68_disciple_prevention_stale_target_creates_no_shield() {
-    let mut e = engine(68_016_002, "raka_disciple");
-    let raka = move_ready_to_battlefield(&mut e, 0, "raka_disciple");
-    let shielded = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            ..Default::default()
-        },
-    );
-    activate(&mut e, 0, raka, 0, target_object(shielded));
-    semantic::accepted(&mut e, 0, &pass());
-    cast_from_hand(
-        &mut e,
-        1,
-        "unsummon",
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-        target_object(shielded),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&shielded].zone,
-        Zone::Hand,
-        "the shield's target left before the ability resolved"
-    );
-
-    assert_eq!(
-        e.state.remaining_damage_prevention(shielded),
-        0,
-        "no shield was created on the departed object"
-    );
-    assert!(
-        e.state.damage_prevention_effects.is_empty(),
-        "no shield was created on any object"
-    );
-
-    // Two damage to the player therefore arrives in full.
-    cast_from_hand(
-        &mut e,
-        0,
-        "shock",
-        ManaGift {
-            r: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life, 18,
-        "CR 608.2b: the fizzled ability creates no shield anywhere"
     );
 }
 
@@ -775,7 +661,11 @@ fn q68_top_selection_canary_simplest_commune_with_evil_bins_three_and_gains_thre
     let hand_before_cast = hand_size(&e, 0);
     let slot = hand_index_for_card(&e, 0, "commune_with_evil");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{B}}"
+    );
     assert_eq!(
         hand_size(&e, 0),
         hand_before_cast - 1,
@@ -838,7 +728,7 @@ fn q68_top_selection_canary_hardest_sultai_soothsayer_partitions_on_entry() {
     let slot = hand_index_for_card(&e, 0, "sultai_soothsayer");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{2}}{{B}}{{G}}{{U}}"
     );
@@ -888,7 +778,11 @@ fn q68_top_selection_forbidden_alchemy_flashes_back_and_exiles() {
         },
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     let first_look = top_of_library(&e, 4);
     resolve_entire_stack_two_player(&mut e);
     let pending = e.state.pending_resolution.as_ref().expect("look prompt");
@@ -911,7 +805,7 @@ fn q68_top_selection_forbidden_alchemy_flashes_back_and_exiles() {
     e.apply_scenario_command(0, &command)
         .expect("flashback {6}{B}");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed flashback {{6}}{{B}}"
     );
@@ -951,7 +845,11 @@ fn q68_top_selection_resentful_revelation_looks_at_three_and_keeps_sorcery_timin
         },
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{B}}"
+    );
     let looked = top_of_library(&e, 3);
     resolve_entire_stack_two_player(&mut e);
     let pending = e.state.pending_resolution.as_ref().expect("look prompt");
@@ -1143,21 +1041,13 @@ fn q68_aura_self_return_fizzles_when_the_enchant_target_leaves() {
 // ── 03 Aura self-return ────────────────────────────────────────────────────
 
 fn aura_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "savannah_lions"]),
-        deck_with("forest", &["grizzly_bears", "naturalize"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "savannah_lions"]),
+            deck_with("forest", &["grizzly_bears", "naturalize"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) -> u32 {
@@ -1167,15 +1057,6 @@ fn cast_aura(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) -> u32
     semantic::accepted(e, 0, &cast_spell(slot, target_object(target)));
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, card)
-}
-
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 #[test]
@@ -1212,7 +1093,11 @@ fn q68_aura_self_return_canary_simplest_viscerid_armor_pumps_and_returns() {
         },
     );
     activate(&mut e, 0, aura, 0, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{U}}"
+    );
     assert_eq!(e.state.stack.len(), 1, "the ability waits for resolution");
     assert_eq!(e.state.objects[&aura].zone, Zone::Battlefield);
 
@@ -1303,7 +1188,11 @@ fn q68_aura_self_return_canary_hardest_cage_of_hands_locks_attack_and_block() {
         },
     );
     activate(&mut e, 0, aura, 0, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{W}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{W}}"
+    );
     e.apply_scenario_command(0, &pass())
         .expect("controller pass");
     e.apply_scenario_command(1, &pass()).expect("opponent pass");
@@ -1343,7 +1232,11 @@ fn q68_aura_self_return_agoraphobia_shrinks_by_five_and_returns() {
         },
     );
     activate(&mut e, 0, aura, 0, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     e.apply_scenario_command(0, &pass())
         .expect("controller pass");
     e.apply_scenario_command(1, &pass()).expect("opponent pass");

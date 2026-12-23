@@ -10,16 +10,7 @@ fn lattice_discard_real_leng_replacement_distinguishes_hidden_and_revealed_cards
     use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 
     for revealed in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            261_027_710 + u64::from(revealed),
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(261_027_710 + u64::from(revealed), None);
         inject_card_into_hand(&mut engine, 0, "mycosynth_lattice");
         move_ready_to_battlefield(&mut engine, 0, "mycosynth_lattice");
         let waste_not = inject_permanent_on_battlefield(&mut engine, 0, "waste_not");
@@ -126,19 +117,13 @@ fn lattice_discard_real_leng_replacement_distinguishes_hidden_and_revealed_cards
 
 #[test]
 fn issue_197_megrim_observes_each_discard_after_mind_rot_finishes() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         197,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["mind_rot", "megrim"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_battlefield(&mut e, 0, "megrim", false);
     relocate_to_hand(&mut e, 0, "mind_rot");
     give_mana(
@@ -168,19 +153,13 @@ fn issue_197_megrim_observes_each_discard_after_mind_rot_finishes() {
 
 #[test]
 fn issue_197_library_discard_is_private_but_still_triggers_megrim() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19702,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["mind_rot", "megrim", "waste_not"]),
             deck_with("forest", &["library_of_leng", "grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_battlefield(&mut e, 0, "megrim", false);
     relocate_to_battlefield(&mut e, 0, "waste_not", false);
     relocate_to_battlefield(&mut e, 1, "library_of_leng", false);
@@ -223,19 +202,13 @@ fn issue_197_library_discard_is_private_but_still_triggers_megrim() {
 
 #[test]
 fn issue_197_madness_casts_from_exile_during_trigger_resolution() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19703,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["mind_rot"]),
             deck_with("mountain", &["fiery_temper"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_hand(&mut e, 0, "mind_rot");
     let fiery = relocate_to_hand(&mut e, 1, "fiery_temper");
     let land = relocate_to_hand(&mut e, 1, "mountain");
@@ -291,19 +264,13 @@ fn issue_197_madness_casts_from_exile_during_trigger_resolution() {
 }
 
 fn madness_offer(card: &str) -> (GameEngine, u32, rv1::RuledEventBatch) {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19704,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["mind_rot"]),
             deck_with("mountain", &[card]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_hand(&mut e, 0, "mind_rot");
     let oid = relocate_to_hand(&mut e, 1, card);
     let land = relocate_to_hand(&mut e, 1, "mountain");
@@ -562,22 +529,16 @@ fn issue_197_madness_creature_cast_ignores_normal_timing_and_decline_is_final() 
 
 #[test]
 fn issue_197_madness_cost_discard_places_trigger_above_the_paid_spell() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19705,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "mountain",
                 &["tormenting_voice", "fiery_temper", "library_of_leng"],
             ),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_battlefield(&mut e, 0, "library_of_leng", false);
     let fiery = relocate_to_hand(&mut e, 0, "fiery_temper");
     relocate_to_hand(&mut e, 0, "tormenting_voice");
@@ -623,19 +584,13 @@ fn issue_197_madness_cost_discard_places_trigger_above_the_paid_spell() {
 
 #[test]
 fn issue_197_madness_cleanup_opens_priority_then_requires_another_cleanup() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19706,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["fiery_temper"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     let fiery = relocate_to_hand(&mut e, 0, "fiery_temper");
     while e.state.players[0].hand.len() < 8 {
         relocate_to_hand(&mut e, 0, "mountain");
@@ -662,19 +617,13 @@ fn issue_197_madness_cleanup_opens_priority_then_requires_another_cleanup() {
 #[test]
 fn issue_197_library_and_madness_compete_before_any_discard_commits() {
     for destination in [1, 2] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             19707,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("swamp", &["mind_rot", "megrim"]),
                 deck_with("mountain", &["fiery_temper", "library_of_leng"]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut e);
+        );
         relocate_to_battlefield(&mut e, 0, "megrim", false);
         relocate_to_battlefield(&mut e, 1, "library_of_leng", false);
         relocate_to_hand(&mut e, 0, "mind_rot");
@@ -769,19 +718,13 @@ fn issue_197_waste_not_uses_public_discard_types_and_land_mana_uses_the_stack() 
         } else {
             "mind_rot"
         };
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             19708,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("swamp", &["mind_rot", "waste_not"]),
                 deck_with("forest", &[card]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut e);
+        );
         relocate_to_battlefield(&mut e, 0, "waste_not", false);
         relocate_to_hand(&mut e, 0, "mind_rot");
         let selected = relocate_to_hand(&mut e, 1, card);
@@ -826,19 +769,13 @@ fn issue_197_waste_not_uses_public_discard_types_and_land_mana_uses_the_stack() 
 #[test]
 fn issue_197_library_removal_restores_cleanup_hand_limit() {
     for keep in [true, false] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             19709,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("forest", &["library_of_leng"]),
                 deck_with("forest", &[]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut e);
+        );
         let library = relocate_to_battlefield(&mut e, 0, "library_of_leng", false);
         while e.state.players[0].hand.len() < 9 {
             relocate_to_hand(&mut e, 0, "forest");
@@ -873,19 +810,13 @@ fn issue_197_library_removal_restores_cleanup_hand_limit() {
 
 #[test]
 fn issue_197_library_discard_then_draw_returns_the_ordered_top_card() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19713,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["library_of_leng", "keldon_raider"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     relocate_to_battlefield(&mut e, 0, "library_of_leng", false);
     let forest = relocate_to_hand(&mut e, 0, "forest");
     let generation = e
@@ -909,19 +840,13 @@ fn issue_197_library_discard_then_draw_returns_the_ordered_top_card() {
 #[test]
 fn issue_197_random_library_replacements_replay_with_private_inspection_and_order() {
     fn setup() -> GameEngine {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             19714,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("swamp", &["hymn_to_tourach"]),
                 deck_with("forest", &["library_of_leng"]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut e);
+        );
         relocate_to_battlefield(&mut e, 1, "library_of_leng", false);
         relocate_to_hand(&mut e, 0, "hymn_to_tourach");
         give_mana(

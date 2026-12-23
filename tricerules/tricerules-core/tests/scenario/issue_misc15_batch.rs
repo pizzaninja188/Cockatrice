@@ -6,26 +6,18 @@
 //! CR 508.3 (attack trigger), CR 509.1b/509.3b (block trigger and evasion), CR 603.6a (entry
 //! trigger), CR 611.2c/613.4c (until-end-of-turn P/T), CR 701.22 (scry), CR 702.9 (flying),
 //! CR 702.17 (reach), and CR 702.20 (vigilance).
+use super::helpers::{battlefield_object_for_card, choose_trigger_permanent, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::{
-    BlockPair, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::{BlockPair, RuledCommand, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -57,41 +49,6 @@ fn cast(
     panic!("cast never settled");
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn activate_on(e: &GameEngine, object_id: u32, ability_index: u32) -> RuledCommand {
     activate_on_with_targets(e, object_id, ability_index, vec![])
 }
@@ -108,7 +65,7 @@ fn activate_on_with_targets(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -132,16 +89,7 @@ fn pass_to_declare_blockers(e: &mut GameEngine) {
 
 #[test]
 fn issue_misc15_dauntless_veteran_pumps_the_team_when_attacking() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        815_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(815_001, None);
     let veteran = inject_creature_with_stats(&mut e, 0, "dauntless_veteran", 2, 2);
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     advance_main1_to_declare_attackers(&mut e);
@@ -172,16 +120,7 @@ fn issue_misc15_remnant_elemental_pumps_on_landfall() {
 
 #[test]
 fn issue_misc15_skystinger_pumps_when_blocking_a_flyer() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        815_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(815_003, None);
     let flyer = inject_creature_with_stats(&mut e, 0, "air_elemental", 4, 4);
     let skystinger = inject_creature_with_stats(&mut e, 1, "skystinger", 3, 3);
     advance_main1_to_declare_attackers(&mut e);
@@ -210,7 +149,7 @@ fn issue_misc15_friendly_ghost_pumps_a_target_on_entry() {
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast(&mut e, 0, "friendly_ghost", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(bear));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(bear));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(bear), Some(4), "+2/+4");
     assert_eq!(e.effective_toughness(bear), Some(6));
@@ -222,7 +161,7 @@ fn issue_misc15_nebula_dragon_deals_three_to_any_target() {
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast(&mut e, 0, "nebula_dragon", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(target));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(target));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&target].zone,
@@ -279,11 +218,11 @@ fn issue_misc15_lion_heart_deals_damage_and_equips() {
     let target = inject_creature_with_stats(&mut e, 1, "air_elemental", 3, 3);
     cast(&mut e, 0, "lion_heart", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(target));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(target));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].damage, 2, "2 damage to the target");
 
-    let lion = battlefield_object(&e, 0, "lion_heart");
+    let lion = battlefield_object_for_card(&e, 0, "lion_heart");
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let lion_cmd = activate_on_with_targets(&e, lion, 0, target_object(bear));
     semantic::accepted(&mut e, 0, &lion_cmd);

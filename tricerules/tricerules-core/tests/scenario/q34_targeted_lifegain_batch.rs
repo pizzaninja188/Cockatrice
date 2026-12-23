@@ -49,63 +49,20 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_life(e: &mut GameEngine, case: &Case, player: i32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(player)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q34_targeted_lifegain_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(34_030_001);
-    cast_life(&mut e, case, 1);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (20, 25),
-        "Soothing Balm gives the chosen opponent 5 life"
-    );
-}
-
-#[test]
-fn q34_targeted_lifegain_canary_hardest() {
-    let case = &cases()[1];
-    let mut e = engine(34_030_002);
-    cast_life(&mut e, case, 0);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (28, 20),
-        "Natural Spring gives its controller 8 life"
-    );
 }
 
 #[test]
@@ -136,7 +93,7 @@ fn q34_targeted_lifegain_cards_reject_nonplayer_targets() {
         let mut e = engine(34_032_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))

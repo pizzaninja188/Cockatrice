@@ -15,12 +15,9 @@ fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
 }
 
 fn setup(card: &str) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         145002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "island",
                 &[
@@ -33,10 +30,7 @@ fn setup(card: &str) -> GameEngine {
             ),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, card);
     engine
 }
@@ -666,19 +660,13 @@ fn convoke_tapping_an_attacker_or_blocker_does_not_remove_it_from_combat() {
 
 #[test]
 fn convoke_mixed_payment_taps_a_summoning_sick_creature_without_making_mana() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         145001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["unexpected_assistance", "grizzly_bears"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "unexpected_assistance");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine.state.objects.get_mut(&bear).unwrap().summoning_sick = true;

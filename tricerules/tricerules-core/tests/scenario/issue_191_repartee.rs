@@ -21,24 +21,16 @@ fn choose_trigger_target(object_id: u32, kind: TargetRefKind) -> RuledCommand {
 }
 
 fn repartee_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[card, "giant_growth", "grizzly_bears", "storm_crow"],
-        ),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &[card, "giant_growth", "grizzly_bears", "storm_crow"],
+            ),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_giant_growth_at(engine: &mut GameEngine, target: u32) -> RuledEventBatch {
@@ -133,20 +125,13 @@ fn forum_necroscribe_returns_only_a_current_own_graveyard_creature() {
 
 #[test]
 fn forum_necroscribe_ward_uses_the_existing_private_discard_payment() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon", "grizzly_bears"]),
-        deck_with("swamp", &["forum_necroscribe"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         191_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unsummon", "grizzly_bears"]),
+            deck_with("swamp", &["forum_necroscribe"]),
+        ]),
+    );
     let forum = relocate_to_battlefield(&mut engine, 1, "forum_necroscribe", false);
     let discard = relocate_to_hand(&mut engine, 0, "grizzly_bears");
     ensure_in_hand(&mut engine, 0, "unsummon");

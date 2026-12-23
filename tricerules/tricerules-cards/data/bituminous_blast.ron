@@ -12,8 +12,8 @@
 //   1. "If you cast a card 'without paying its mana cost,' you can't choose to cast it for any
 //      alternative costs. You can, however, pay additional costs." -> N/A: no cohort scenario casts
 //      a cascaded card.
-//   2. "A spell's mana value is determined only by its mana cost." -> EXERCISED: the registry test
-//      asserts the printed mana value is 5, which is the number cascade compares against.
+//   2. "A spell's mana value is determined only by its mana cost." -> EXERCISED: `card-author
+//      identity` checks the printed mana cost, whose mana value 5 is the number cascade compares against.
 //   3. "The mana value of a split card is determined by the combined mana cost of its two halves."
 //      -> N/A: no split card is in any scenario's library window.
 //   4. "When the cascade ability resolves, you must exile cards. The only optional part of the

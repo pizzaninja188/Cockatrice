@@ -1,5 +1,5 @@
-use tricerules_cards::primitives::{Amount, EffectContext, SpellEffectKind, TargetKind};
-use tricerules_cards::{CardRegistry, Layout};
+use tricerules_cards::primitives::{Amount, EffectContext, SpellEffectKind};
+use tricerules_cards::CardRegistry;
 
 fn probe(fields: &str) -> Result<CardRegistry, String> {
     let data = format!(
@@ -10,46 +10,6 @@ fn probe(fields: &str) -> Result<CardRegistry, String> {
 
 fn draw(amount: &str) -> String {
     format!("TargetPlayerDraws(count:{amount},target:(kind:AnyPlayer))")
-}
-
-#[test]
-fn blue_complete_definition_and_presentation() {
-    let registry = tricerules_cards::registry::global();
-    let card = registry.get("blue_suns_zenith").unwrap();
-    assert_eq!(card.name, "Blue Sun's Zenith");
-    assert_eq!(
-        registry.id_for_name("Blue Sun's Zenith"),
-        Some("blue_suns_zenith")
-    );
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "blue_suns_zenith");
-    assert_eq!(face.mana_cost.to_string(), "{X}{U}{U}{U}");
-    assert_eq!(face.types, ["Instant"]);
-    assert_eq!((face.power, face.toughness), (None, None));
-    assert!(face.supertypes.is_empty() && face.keywords.is_empty());
-    assert!(
-        face.activated_abilities.is_empty()
-            && face.static_abilities.is_empty()
-            && face.triggered_abilities.is_empty()
-    );
-    assert!(face.modal_spell.is_none() && face.custom_effect.is_none());
-    assert!(
-        matches!(face.spell_effect.as_slice(), [SpellEffectKind::TargetPlayerDraws {count: Amount::X, target}, SpellEffectKind::ShuffleResolvingSpellIntoOwnersLibrary] if target.kind == TargetKind::AnyPlayer)
-    );
-    let groups = &face.targeting.as_ref().unwrap().groups;
-    assert_eq!(groups.len(), 1);
-    assert_eq!((groups[0].min, groups[0].max), (1, 1));
-    assert_eq!(groups[0].effect_indices, [0]);
-    assert_eq!(
-        crate::common::compiled_legacy_target_prompt(
-            &face.spell_effect,
-            face.targeting.as_ref(),
-            0
-        ),
-        "Choose target player"
-    );
 }
 
 #[test]

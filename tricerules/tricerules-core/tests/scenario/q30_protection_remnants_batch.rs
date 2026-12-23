@@ -4,14 +4,12 @@
 //! quality: a matching-color source cannot target the permanent, and the printed
 //! flying/defender keywords are independent. CR 702.29a makes cycling a hand-only
 //! {2} discard-and-draw ability.
+use super::helpers::activate_first_from_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{Color, ProtectionQuality};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
 
 struct Case {
     id: &'static str,
@@ -133,35 +131,16 @@ fn cases() -> [Case; 8] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
@@ -197,23 +176,6 @@ fn matching_removal(color: Color) -> (&'static str, ManaGift) {
     }
 }
 
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 #[test]
 fn q30_protection_remnants_canary_simplest() {
     let case = &cases()[2];
@@ -225,31 +187,6 @@ fn q30_protection_remnants_canary_simplest() {
             .protections,
         [ProtectionQuality::Color(Color::Green)]
     );
-}
-
-#[test]
-fn q30_protection_remnants_canary_hardest() {
-    let case = &cases()[6];
-    let mut e = engine(30_050_002);
-    let source = cast(&mut e, case);
-    let drawn = inject_library_card(&mut e, 0, "forest");
-    e.state.players[0].library.retain(|oid| *oid != drawn);
-    e.state.players[0].library.push_front(drawn);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 2,
-            ..Default::default()
-        },
-    );
-    e.apply_scenario_command(0, &hand_ability(&e, card))
-        .expect("cycle Darkwatch Elves");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
-    assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
 }
 
 #[test]
@@ -343,7 +280,7 @@ fn q30_protection_remnants_cards_cycle_from_hand_where_printed() {
         );
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .expect("cycle");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard, "{}", case.id);

@@ -8,6 +8,7 @@
 //! immediately and does not use the stack. CR 106.1a: the choice is one of the five colors, made as
 //! the ability resolves (the printed wording has no "activate only ..." rider). CR 118.3: the
 //! printed `{2}` is the whole cost, so the source is not tapped and can be activated again.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,53 +17,27 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
-    /// Printed body, or `None` for a noncreature artifact.
-    body: Option<(i32, i32)>,
 }
 
 fn cases() -> [Case; 3] {
     [
         Case {
             id: "signpost_scarecrow",
-            // {4}
-            mana_value: 4,
-            body: Some((2, 4)),
         },
         Case {
             id: "energy_refractor",
-            // {2}
-            mana_value: 2,
-            body: None,
         },
         Case {
             id: "crossroads_candleguide",
-            // {4}
-            mana_value: 4,
-            body: Some((3, 4)),
         },
     ]
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn choose_trigger_target(object_id: u32) -> RuledCommand {
@@ -104,7 +79,7 @@ fn q103_any_color_rocks_canary_energy_refractor_offers_all_five_colors() {
         let mut expected = [0u32; 6];
         expected[option as usize] = 1;
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 expected[0],
                 expected[1],
@@ -118,29 +93,6 @@ fn q103_any_color_rocks_canary_energy_refractor_offers_all_five_colors() {
         assert!(
             !e.state.objects[&source].tapped,
             "the printed cost is only {{2}}, so the source stays untapped"
-        );
-    }
-}
-
-#[test]
-fn q103_any_color_rocks_members_print_their_body_and_mana_value() {
-    let registry = tricerules_cards::registry::global();
-    for case in cases() {
-        let face = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id))
-            .primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            case.body.map_or((None, None), |(p, t)| (Some(p), Some(t))),
-            "{}: printed body",
-            case.id
         );
     }
 }
@@ -161,13 +113,13 @@ fn q103_any_color_rocks_each_member_produces_one_mana_of_the_printed_cost() {
         e.apply_scenario_command(0, &mana_command(&e, source, 0, 4))
             .expect("activate for green");
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 1, 0),
             "{}: {{2}} becomes one green mana",
             case.id
         );
         assert_eq!(
-            pool(&e, 1),
+            player_mana(&e, 1),
             (0, 0, 0, 0, 0, 0),
             "{}: the activator, not the opponent, gets the mana",
             case.id
@@ -200,7 +152,7 @@ fn q103_any_color_rocks_the_ability_is_repeatable_within_one_turn() {
     e.apply_scenario_command(0, &mana_command(&e, source, 0, 1))
         .expect("second activation for blue");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (1, 1, 0, 0, 0, 0),
         "two activations produce two separate mana"
     );
@@ -233,7 +185,7 @@ fn q103_any_color_rocks_reject_activation_without_the_printed_cost() {
         case.id
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "{}: the unpayable cost is not spent",
         case.id
@@ -288,7 +240,7 @@ fn q103_any_color_rocks_canary_hardest_crossroads_candleguide_exiles_a_graveyard
     );
     e.apply_scenario_command(0, &mana_command(&e, source, 0, 2))
         .expect("activate for black");
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 0));
 }
 
 #[test]

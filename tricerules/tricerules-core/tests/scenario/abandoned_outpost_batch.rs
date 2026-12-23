@@ -4,6 +4,7 @@
 //! enters-tapped clause a replacement effect; CR 605.1a and 605.3b make both
 //! targetless mana abilities resolve immediately; CR 118.3 and 701.21a require
 //! the tap and sacrifice costs; CR 106.1a names the five any-color options.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -47,31 +48,11 @@ const ANY_COLOR: [ManaPool; 5] = [
     (0, 0, 0, 0, 1, 0),
 ];
 
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn activate_mana_option(engine: &GameEngine, land: u32, ability: u32, option: u32) -> RuledCommand {
@@ -109,7 +90,7 @@ fn abandoned_outpost_batch_cards_enter_tapped_and_produce_their_color() {
         engine
             .apply_scenario_command(0, &activate_mana_option(&engine, land, 0, 0))
             .unwrap_or_else(|error| panic!("{} mana: {error:?}", case.id));
-        assert_eq!(mana_pool(&engine), case.color, "{}", case.id);
+        assert_eq!(first_player_mana(&engine), case.color, "{}", case.id);
         assert!(engine.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -126,7 +107,12 @@ fn abandoned_outpost_batch_cards_sacrifice_for_any_printed_color() {
                 .apply_scenario_command(0, &activate_mana_option(&engine, land, 1, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
 
-            assert_eq!(mana_pool(&engine), *expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} option {option}",
+                case.id
+            );
             assert_eq!(
                 engine.state.objects[&land].zone,
                 Zone::Graveyard,
@@ -170,6 +156,6 @@ fn abandoned_outpost_batch_cards_reject_the_sacrifice_while_tapped() {
             case.id
         );
         assert!(engine.state.objects[&land].tapped, "{}", case.id);
-        assert_eq!(mana_pool(&engine), case.color, "{}", case.id);
+        assert_eq!(first_player_mana(&engine), case.color, "{}", case.id);
     }
 }

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3a-b make each targetless
 //! activated mana ability resolve immediately; CR 118.3 taps the source as its cost;
 //! CR 106.1a-b define the produced colors and types.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 
 struct Case {
@@ -36,26 +37,13 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -66,7 +54,7 @@ fn multi_mana_producers_batch_cards_produce_the_printed_mana_and_tap() {
         assert!(!e.state.objects[&source].tapped);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
-        assert_eq!(pool(&e), case.pool, "{}", case.id);
+        assert_eq!(first_player_mana(&e), case.pool, "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         assert!(
             e.state.stack.is_empty(),
@@ -87,7 +75,7 @@ fn multi_mana_producers_batch_cards_require_an_untapped_source() {
             "{}: the {{T}} cost cannot be paid",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -106,7 +94,7 @@ fn multi_mana_producers_batch_creatures_respect_summoning_sickness() {
             "{}: a summoning-sick creature cannot activate {{T}}",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
 
         e.state
@@ -116,7 +104,7 @@ fn multi_mana_producers_batch_creatures_respect_summoning_sickness() {
             .summoning_sick = false;
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
-        assert_eq!(pool(&e), case.pool, "{}", case.id);
+        assert_eq!(first_player_mana(&e), case.pool, "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
     }
 }

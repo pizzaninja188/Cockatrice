@@ -6,6 +6,7 @@
 //! hand-zone activated ability with discard as a cost; CR 118.3 requires the
 //! printed colored cycling cost. The pinned ruling confirms Desert is a
 //! subtype with no intrinsic mana ability.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -50,31 +51,11 @@ const CASES: [Case; 5] = [
     },
 ];
 
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn hand_ability(engine: &GameEngine, source: u32) -> RuledCommand {
@@ -135,7 +116,7 @@ fn desert_cycling_batch_cards_enter_tapped_and_produce_their_color() {
         engine
             .apply_scenario_command(0, &activate_mana_option(&engine, land, 0))
             .unwrap_or_else(|error| panic!("{} mana: {error:?}", case.id));
-        assert_eq!(mana_pool(&engine), case.mana, "{}", case.id);
+        assert_eq!(first_player_mana(&engine), case.mana, "{}", case.id);
         assert!(engine.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -164,7 +145,12 @@ fn desert_cycling_batch_cards_reject_cycling_without_the_exact_colored_cost() {
 
         assert_eq!(engine.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert_eq!(engine.state.players[0].hand.len(), hand_size, "{}", case.id);
-        assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 2), "{}", case.id);
+        assert_eq!(
+            first_player_mana(&engine),
+            (0, 0, 0, 0, 0, 2),
+            "{}",
+            case.id
+        );
         assert!(engine.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -221,7 +207,12 @@ fn desert_cycling_batch_cards_discard_then_draw_one() {
             case.id
         );
         assert_eq!(engine.state.stack.len(), 1, "{}", case.id);
-        assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(
+            first_player_mana(&engine),
+            (0, 0, 0, 0, 0, 0),
+            "{}",
+            case.id
+        );
 
         resolve_entire_stack_two_player(&mut engine);
 

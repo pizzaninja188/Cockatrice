@@ -30,15 +30,7 @@ fn published_graveyard_targets(
 
 #[test]
 fn issue_139_refresh_publishes_targets_for_granted_trigger_beyond_printed_abilities() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        139_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
+    let mut engine = engine_at_start(139_001, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let graveyard_creature = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
     let ability = targeted_graveyard_trigger(TriggerCondition::WheneverSelfAttacks {
@@ -113,16 +105,7 @@ fn issue_139_refresh_publishes_targets_for_granted_trigger_beyond_printed_abilit
 
 #[test]
 fn issue_139_refresh_publishes_targets_from_stored_non_primary_face_ability() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        139_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(139_002, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "village_ironsmith_ironfang");
     engine
         .state

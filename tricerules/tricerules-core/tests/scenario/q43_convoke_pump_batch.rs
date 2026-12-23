@@ -54,18 +54,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
@@ -77,17 +69,6 @@ fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
             .get(&oid)
             .copied()
             .unwrap_or(0),
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }
 
@@ -136,7 +117,7 @@ fn cast_pump(e: &mut GameEngine, case: &Case, target: u32) {
             rv1::ObjectPaymentKind::Generic,
         ));
     }
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let cast = draft(e, case.id, &convoked, &case.mana, target);
     e.apply_scenario_command(
         0,
@@ -171,19 +152,6 @@ fn cast_pump(e: &mut GameEngine, case: &Case, target: u32) {
         e.state.objects[&target].zone == Zone::Battlefield,
         "{}: the target stays",
         case.id
-    );
-}
-
-#[test]
-fn q43_convoke_pump_canary_uses_convoke_and_pumps() {
-    let case = &cases()[0];
-    let mut e = engine(43_040_001, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_pump(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(5), Some(5)),
-        "Pack's Favor applies its printed +3/+3"
     );
 }
 

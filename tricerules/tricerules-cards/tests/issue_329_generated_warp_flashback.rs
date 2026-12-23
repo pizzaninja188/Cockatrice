@@ -33,25 +33,6 @@ fn issue_329_registers_the_five_reviewed_identities() {
 }
 
 #[test]
-fn issue_329_bygone_colossus_has_a_generic_warp_cost() {
-    let definition = tricerules_cards::registry::global()
-        .get("bygone_colossus")
-        .expect("Bygone Colossus");
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{9}");
-    assert_eq!(
-        face.warp_cost.as_ref().map(ToString::to_string),
-        Some("{3}".to_string())
-    );
-    assert!(face.flashback_cost.is_none());
-    assert_eq!(face.types, ["Artifact", "Creature", "Robot", "Giant"]);
-    assert_eq!((face.power, face.toughness), (Some(9), Some(9)));
-    assert!(face.colors().is_empty());
-    assert!(face.spell_effect.is_empty());
-    assert!(face.triggered_abilities.is_empty());
-}
-
-#[test]
 fn issue_329_germinating_wurm_keeps_its_etb_gain_life() {
     let definition = tricerules_cards::registry::global()
         .get("germinating_wurm")

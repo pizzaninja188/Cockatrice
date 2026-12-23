@@ -1,8 +1,5 @@
-use tricerules_cards::primitives::{
-    Amount, CastOrdinalScope, CastTriggerPlayer, EffectContext, PlayerRecipient, SpellCastFilter,
-    SpellEffectKind, TriggerCondition,
-};
-use tricerules_cards::{AbilityPresentation, CardRegistry, Layout};
+use tricerules_cards::primitives::{EffectContext, SpellCastFilter, SpellEffectKind};
+use tricerules_cards::CardRegistry;
 
 fn probe(body: &str) -> Result<CardRegistry, String> {
     let data = format!(
@@ -10,61 +7,6 @@ fn probe(body: &str) -> Result<CardRegistry, String> {
         types:["Creature"],power:3,toughness:1,{body})"#
     );
     CardRegistry::from_chunks_and_tokens(&[&data], &[]).map_err(|error| error.to_string())
-}
-
-#[test]
-fn zenith_complete_definition_and_presentation() {
-    let registry = tricerules_cards::registry::global();
-    let card = registry.get("zenith_chronicler").unwrap();
-    assert_eq!(card.name, "Zenith Chronicler");
-    assert_eq!(
-        registry.id_for_name("Zenith Chronicler"),
-        Some("zenith_chronicler")
-    );
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "zenith_chronicler");
-    assert_eq!(face.mana_cost.to_string(), "{2}");
-    assert_eq!(
-        face.types,
-        ["Artifact", "Creature", "Phyrexian", "Construct"]
-    );
-    assert_eq!((face.power, face.toughness), (Some(3), Some(1)));
-    assert!(face.supertypes.is_empty() && face.colors().is_empty() && face.keywords.is_empty());
-    assert!(face.activated_abilities.is_empty() && face.static_abilities.is_empty());
-    assert!(face.spell_effect.is_empty() && face.targeting.is_none() && face.modal_spell.is_none());
-    assert!(face.custom_effect.is_none());
-    assert_eq!(face.triggered_abilities.len(), 1);
-    let ability = &face.triggered_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "triggered_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        ability.trigger,
-        TriggerCondition::WheneverPlayerCastsSpell {
-            caster: CastTriggerPlayer::AnyPlayer,
-            filter: SpellCastFilter {
-                is_multicolored: true,
-                ..Default::default()
-            },
-            ordinal: Some(1),
-            ordinal_scope: CastOrdinalScope::MatchingFilter,
-        }
-    );
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::Draw {
-            count: Amount::Fixed(1),
-            who: PlayerRecipient::EachOtherPlayerThanAffectedPlayer,
-        }]
-    );
-    assert!(
-        ability.targeting.is_none() && ability.modal.is_none() && ability.intervening_if.is_none()
-    );
-    assert!(ability.max_triggers_per_turn.is_none());
 }
 
 #[test]

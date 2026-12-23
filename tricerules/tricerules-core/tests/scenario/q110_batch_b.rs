@@ -11,6 +11,7 @@
 //! member's payload is asserted separately: the two combat-restriction sorceries against a real block
 //! offer list, the scry-then-draw against the library order, and the hand exchange against the exact
 //! discard/draw counts.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -93,23 +94,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn gift(m: &ManaGift) -> ManaGift {
@@ -189,7 +177,7 @@ fn q110_flashback_sorceries_cast_from_hand_at_the_exact_printed_cost() {
         e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed mana cost is debited exactly",
             case.id
@@ -242,7 +230,7 @@ fn q110_flashback_sorceries_flash_back_pay_the_alternative_cost_and_exile() {
         e.apply_scenario_command(0, &command)
             .unwrap_or_else(|error| panic!("{}: flashback: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed flashback cost replaces the mana cost exactly",
             case.id

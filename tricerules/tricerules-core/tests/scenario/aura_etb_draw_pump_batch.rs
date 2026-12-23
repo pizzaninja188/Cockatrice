@@ -4,6 +4,7 @@
 //! triggers the enters ability; CR 121.1 draws one card; CR 613.4c applies the static
 //! pump; CR 704.5m cleans up an unattached Aura. Saved Aura rulings require no draw
 //! when the target is illegal on resolution.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -59,34 +60,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -96,7 +73,11 @@ fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> 
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{card_id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{card_id}: exact printed cost"
+    );
     battlefield_object_for_card(e, 0, card_id)
 }
 
@@ -116,15 +97,6 @@ fn cast_until_trigger(e: &mut GameEngine, card_id: &str, mana: ManaGift, target:
         .unwrap_or_else(|| panic!("{card_id} entered"));
     assert_eq!(e.state.stack.len(), 1, "{card_id}: entry trigger waits");
     aura
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn dev_move_card(e: &mut GameEngine, player_id: i32, card_name: &str, zone: DevZone) {
@@ -155,7 +127,7 @@ fn aura_etb_draw_pump_batch_cards_attach_draw_one_and_apply_the_printed_pump() {
         let top = e.state.players[0].library[0];
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         assert_eq!(
             e.state.players[0].hand.len(),
             hand_before + 1,
@@ -204,49 +176,13 @@ fn aura_etb_draw_pump_batch_cards_attach_draw_one_and_apply_the_printed_pump() {
 }
 
 #[test]
-fn aura_etb_draw_pump_batch_cards_do_not_draw_when_the_aura_fizzles() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_831_000 + index as u64);
-        let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let hand_before = e.state.players[0].hand.len();
-        let library_before = e.state.players[0].library.len();
-        give_mana(&mut e, 0, gift(&case.mana));
-        let _slot = inject_card_into_hand(&mut e, 0, case.id);
-        let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let aura_slot = e.state.players[0].hand[hand_slot];
-        e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
-            .expect("cast at the creature");
-        move_to_graveyard(&mut e, 1, creature);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&aura_slot].zone,
-            Zone::Graveyard,
-            "{}: the Aura spell fizzles",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: no draw without an entering Aura",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library.len(),
-            library_before,
-            "{}: the library is unchanged",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn aura_etb_draw_pump_batch_cards_still_draw_when_the_aura_leaves_before_the_trigger_resolves() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_832_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let _aura = cast_until_trigger(&mut e, case.id, gift(&case.mana), creature);
+        let _aura = cast_until_trigger(&mut e, case.id, case.mana, creature);
         let card_name = tricerules_cards::registry::global()
             .get(case.id)
             .expect("known card")
@@ -280,7 +216,7 @@ fn aura_etb_draw_pump_batch_cards_keep_the_static_pump_after_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_833_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         end_active_turn(&mut e, 0);
         assert_eq!(
             e.state.objects[&aura].zone,

@@ -1,10 +1,7 @@
 //! Actual cast-color, entry-copy and mana-ability coverage for Pentad Prism.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CountExpression, CounterKind,
-    ManaAmount, SpellEffectKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, ruled_command::Cmd, CounterRemovalSelection, PaymentMana,
@@ -12,17 +9,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn paid_cast(engine: &mut GameEngine, card: &str, mana: PaymentMana) -> u32 {
@@ -100,83 +90,6 @@ fn activation(engine: &mut GameEngine, source: u32, option: u32) -> RuledCommand
         })),
     }];
     command
-}
-
-#[test]
-fn pentad_prism_complete_registry_identity_exists() {
-    let card = tricerules_cards::registry::global()
-        .get("pentad_prism")
-        .expect("complete Prism definition");
-    assert_eq!(card.name, "Pentad Prism");
-    assert_eq!(card.face_count(), 1);
-    assert_eq!(card.primary_face().mana_cost.to_string(), "{2}");
-    assert_eq!(card.primary_face().types, ["Artifact"]);
-    assert_eq!(card.primary_face().static_abilities.len(), 1);
-    assert_eq!(card.primary_face().activated_abilities.len(), 1);
-    let face = card.primary_face();
-    assert!(face.supertypes.is_empty());
-    assert!(face.colors().is_empty());
-    assert!(face.power.is_none() && face.toughness.is_none());
-    let entry = &face.static_abilities[0];
-    assert_eq!(entry.ability_id.as_str(), "static_01");
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        &entry.definition,
-        tricerules_cards::primitives::StaticAbilityDef::EntersWithCounters {
-            affected: tricerules_cards::primitives::EntersWithCountersAffected::Self_,
-            counter: CounterKind::Charge,
-            amount: Amount::Count(CountExpression::ManaColorsSpentToCast),
-            cast_cost_condition: None,
-        }
-    ));
-    let ability = &face.activated_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "activated_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(ability.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(
-        ability.costs,
-        vec![AbilityCost::RemoveCounters {
-            counter: Some(CounterKind::Charge),
-            count: 1,
-            payment_source: Default::default()
-        }]
-    );
-    assert_eq!(
-        ability.effect,
-        vec![SpellEffectKind::ProduceMana {
-            commander_color_identity: false,
-            restriction: None,
-            conditional: None,
-            options: vec![
-                ManaAmount {
-                    w: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    u: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    b: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    r: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    g: 1,
-                    ..Default::default()
-                },
-            ]
-        }]
-    );
 }
 
 #[test]

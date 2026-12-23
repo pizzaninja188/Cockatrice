@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3b make these targetless mana
 //! abilities resolve immediately without the stack; CR 118.3 requires every printed
 //! cost; CR 119.4 makes the 1 life payment part of the cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -32,23 +33,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -74,7 +62,7 @@ fn produce_each_color(case: &Case, seed: u64) {
         let mut expected = [0u32; 6];
         expected[option as usize] = 1;
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 expected[0],
                 expected[1],
@@ -117,7 +105,7 @@ fn pay_life_any_color_batch_cards_pay_exactly_one_life_and_the_tap() {
         e.apply_scenario_command(0, &command)
             .expect("activate for green");
         assert_eq!(e.state.players[0].life, 19, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         let command_index = e.state.command_index;
         assert!(
@@ -144,7 +132,7 @@ fn pay_life_any_color_batch_cards_reject_activation_at_zero_life() {
         let mut e = engine(10_022_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         e.state.players[0].life = 0;
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &mana_command(&e, source, 0))
@@ -153,7 +141,7 @@ fn pay_life_any_color_batch_cards_reject_activation_at_zero_life() {
             case.id
         );
         assert_eq!(e.state.players[0].life, 0, "{}", case.id);
-        assert_eq!(pool(&e, 0), before, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}", case.id);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
@@ -171,8 +159,8 @@ fn pay_life_any_color_batch_cards_credit_the_activating_player_only() {
         e.apply_scenario_command(1, &mana_command(&e, source, 2))
             .expect("player one activates for black");
         assert_eq!(e.state.players[1].life, 19, "{}", case.id);
-        assert_eq!(pool(&e, 1), (0, 0, 1, 0, 0, 0), "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 1), (0, 0, 1, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
     }
 }

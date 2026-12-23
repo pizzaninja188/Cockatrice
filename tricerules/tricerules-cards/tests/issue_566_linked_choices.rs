@@ -1,74 +1,6 @@
 //! Issue #566: one linked as-enters choice of any quality, read through the shared filters. These
 //! are the registry's checks on the link and the reviewed mappings of the two proof cards.
-use tricerules_cards::primitives::{
-    CastTriggerPlayer, LinkedChoiceQuality, SpellEffectKind, StaticAbilityDef, TriggerCondition,
-};
-use tricerules_cards::{AbilityCost, CardFace, CardRegistry};
-
-fn face(id: &str) -> &'static CardFace {
-    tricerules_cards::registry::global()
-        .get(id)
-        .unwrap_or_else(|| panic!("{id} is implemented"))
-        .primary_face()
-}
-
-#[test]
-fn issue_566_patchwork_banner_is_an_ordinary_anthem_of_the_chosen_type() {
-    let face = face("patchwork_banner");
-    assert_eq!(face.name, "Patchwork Banner");
-    assert_eq!(face.mana_cost.to_string(), "{3}");
-    assert_eq!(face.types, ["Artifact"]);
-    let [choice, anthem] = face.static_abilities.as_slice() else {
-        panic!("two static abilities");
-    };
-    let StaticAbilityDef::AsEntersChoose {
-        quality: LinkedChoiceQuality::CreatureType,
-        link_id,
-    } = &choice.definition
-    else {
-        panic!("a creature type choice");
-    };
-    assert!(matches!(&anthem.definition, StaticAbilityDef::AnthemPt {
-        filter, condition: None, delta_power: 1, delta_toughness: 1 }
-            if filter.matching.source_chosen_quality.as_ref() == Some(link_id)));
-    let [mana] = face.activated_abilities.as_slice() else {
-        panic!("one mana ability");
-    };
-    assert!(mana.is_mana_ability());
-    assert_eq!(mana.costs, [AbilityCost::Tap]);
-    assert_eq!(mana.mana_options().unwrap().len(), 5);
-}
-
-#[test]
-fn issue_566_diamond_mare_is_an_ordinary_cast_trigger_of_the_chosen_color() {
-    let face = face("diamond_mare");
-    assert_eq!(face.name, "Diamond Mare");
-    assert_eq!(face.mana_cost.to_string(), "{2}");
-    assert_eq!(face.types, ["Artifact", "Creature", "Horse"]);
-    assert_eq!((face.power, face.toughness), (Some(1), Some(3)));
-    let [choice] = face.static_abilities.as_slice() else {
-        panic!("one static ability");
-    };
-    let StaticAbilityDef::AsEntersChoose {
-        quality: LinkedChoiceQuality::Color,
-        link_id,
-    } = &choice.definition
-    else {
-        panic!("a color choice");
-    };
-    let [trigger] = face.triggered_abilities.as_slice() else {
-        panic!("one triggered ability");
-    };
-    assert!(matches!(&trigger.trigger,
-        TriggerCondition::WheneverPlayerCastsSpell {
-            caster: CastTriggerPlayer::Controller, filter, ordinal: None, ..
-        } if filter.source_chosen_quality.as_ref() == Some(link_id)));
-    assert!(matches!(
-        trigger.effect.as_slice(),
-        [SpellEffectKind::GainLife { .. }]
-    ));
-    assert!(!trigger.may);
-}
+use tricerules_cards::CardRegistry;
 
 fn choice(id: &str, quality: &str) -> String {
     format!(
@@ -236,21 +168,4 @@ fn issue_566_unbound_readers_are_rejected() {
     );
     let error = load(&[choice("a", "CreatureType"), reader], &[leaves]).unwrap_err();
     assert!(error.contains("printed enters trigger"), "{error}");
-}
-
-#[test]
-fn issue_566_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name) in [
-        ("patchwork_banner", "Patchwork Banner"),
-        ("diamond_mare", "Diamond Mare"),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!((fields.len(), fields[1], fields[2]), (5, name, id));
-        assert_eq!(fields[4].len(), 64, "{id}");
-    }
 }

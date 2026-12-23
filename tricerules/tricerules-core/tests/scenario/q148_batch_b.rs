@@ -12,29 +12,21 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_event::Ev, RuledEventBatch};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "heat_ray",
-                "death_grasp",
-                "swallowing_plague",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "heat_ray",
+                    "death_grasp",
+                    "swallowing_plague",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_x(
@@ -229,46 +221,6 @@ fn q148_x_damage_heat_ray_with_x_zero_deals_no_damage_but_resolves() {
         "zero damage leaves the 2/2 alive"
     );
     assert_eq!(graveyard_dump(&e, ray), Zone::Graveyard);
-}
-
-#[test]
-fn q148_x_damage_heat_ray_fizzles_when_its_only_target_leaves() {
-    let mut e = engine(148_022_002);
-    let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    ensure_in_hand(&mut e, 0, "heat_ray");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            r: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "heat_ray");
-    e.apply_scenario_command(0, &cast_spell_x(slot, target_object(bears), 2))
-        .expect("cast Heat Ray");
-    let ray = e.state.stack.last().expect("Heat Ray on stack").id;
-    assert_eq!(e.state.stack.len(), 1);
-
-    // The target leaves before resolution; the spell's only target is illegal, so it fizzles.
-    e.state.players[1].battlefield.retain(|oid| *oid != bears);
-    e.state.players[1].graveyard.push(bears);
-    e.state.objects.get_mut(&bears).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(bears).or_default() += 1;
-    resolve_entire_stack_two_player(&mut e);
-
-    assert_eq!(
-        e.state.objects[&bears].damage, 0,
-        "the stale target object takes no damage"
-    );
-    assert_eq!(e.state.objects[&bears].zone, Zone::Graveyard);
-    assert_eq!(
-        graveyard_dump(&e, ray),
-        Zone::Graveyard,
-        "the fizzled spell still goes to the graveyard"
-    );
-    assert!(e.state.stack.is_empty());
 }
 
 #[test]

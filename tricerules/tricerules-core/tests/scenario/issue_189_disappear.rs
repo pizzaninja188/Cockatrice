@@ -1,36 +1,18 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command::Dev, ruled_command::Cmd, ChoiceKind, DevCommand, DevMoveCard, DevZone,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ResolutionChoiceDecision, RuledCommand,
 };
 
 fn disappear_engine(seed: u64, cards: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", cards), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", cards), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn advance_to_end_step(engine: &mut GameEngine) {
@@ -155,7 +137,7 @@ fn west_wind_entry_sacrifices_a_token_and_enables_its_disappear_draw() {
         ChoiceKind::ResolutionBranch
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the sacrifice branch");
     let candidates = &engine
         .state
@@ -218,7 +200,9 @@ fn west_wind_attack_accepts_a_land_rejects_a_creature_and_can_be_declined() {
             ChoiceKind::ResolutionBranch
         );
         if pay {
-            engine.apply_scenario_command(0, &select_branch(0)).unwrap();
+            engine
+                .apply_scenario_command(0, &select_resolution_branch(0))
+                .unwrap();
             let candidates = &engine
                 .state
                 .pending_resolution
@@ -280,7 +264,7 @@ fn west_wind_finality_replacement_keeps_sacrifice_paid_and_exiles_land() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the sacrifice branch");
 
     let paid = engine
@@ -367,7 +351,7 @@ fn west_wind_entry_trigger_can_pay_with_land_after_source_leaves() {
         ChoiceKind::ResolutionBranch
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the land sacrifice branch after the source leaves");
     assert_eq!(
         engine

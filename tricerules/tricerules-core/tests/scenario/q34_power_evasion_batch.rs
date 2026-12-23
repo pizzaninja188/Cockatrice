@@ -35,18 +35,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn setup_attack(seed: u64, case: &Case, blocker_powers: &[u32]) -> (GameEngine, u32, Vec<u32>) {

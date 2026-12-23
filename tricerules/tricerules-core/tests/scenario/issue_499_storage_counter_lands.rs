@@ -6,13 +6,12 @@
 //! `021e4165-2f02-4bd4-86ca-cb7bf4c9e23d`. CR 107.1b and 107.3a govern the bounded X choice;
 //! CR 605.1a, 605.2, and 605.3a-b govern the mana ability and payment timing; CR 614.16 and
 //! 106.6a cover the independently tested counter-placement and mana-output replacement hooks.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::StaticAbilityDef;
-use tricerules_cards::{
-    AbilityCost, AbilitySourceZone, Color, CounterKind, Layout, ManaCost, SpellEffectKind,
-};
+use tricerules_cards::{Color, CounterKind};
 use tricerules_core::state::CopiableValues;
 use tricerules_core::GameEngine;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
@@ -27,7 +26,6 @@ type ManaPool = (u32, u32, u32, u32, u32, u32);
 struct StorageLand {
     id: &'static str,
     name: &'static str,
-    oracle_id: &'static str,
     first_color: Color,
     second_color: Color,
 }
@@ -36,37 +34,22 @@ const STORAGE_LANDS: [StorageLand; 3] = [
     StorageLand {
         id: "dreadship_reef",
         name: "Dreadship Reef",
-        oracle_id: "130a8cf5-1354-4d17-91c8-c073642eb3db",
         first_color: Color::Blue,
         second_color: Color::Black,
     },
     StorageLand {
         id: "calciform_pools",
         name: "Calciform Pools",
-        oracle_id: "2031bc31-81cc-407a-8615-29832f586bbc",
         first_color: Color::White,
         second_color: Color::Blue,
     },
     StorageLand {
         id: "saltcrusted_steppe",
         name: "Saltcrusted Steppe",
-        oracle_id: "021e4165-2f02-4bd4-86ca-cb7bf4c9e23d",
         first_color: Color::Green,
         second_color: Color::White,
     },
 ];
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
 
 fn storage_engine(seed: u64, card_id: &str, storage: u32) -> (GameEngine, u32) {
     let mut engine = semantic::main_phase(seed);
@@ -163,78 +146,6 @@ fn install_static_fixture(engine: &mut GameEngine, source: u32, definition: Stat
 }
 
 #[test]
-fn issue_499_registers_complete_typed_storage_counter_lands() {
-    let registry = tricerules_cards::registry::global();
-    for card_data in STORAGE_LANDS {
-        assert_eq!(
-            card_data.oracle_id.len(),
-            36,
-            "exact Oracle identity constant"
-        );
-        let card = registry
-            .get(card_data.id)
-            .unwrap_or_else(|| panic!("missing complete definition for {}", card_data.name));
-        assert_eq!(card.id, card_data.id);
-        assert_eq!(card.name, card_data.name);
-        assert_eq!(card.layout, Layout::Normal);
-        assert_eq!(card.face_count(), 1);
-
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), card_data.id);
-        assert_eq!(face.name, card_data.name);
-        assert!(face.mana_cost.is_empty());
-        assert_eq!(face.types, vec!["Land".to_string()]);
-        assert!(face.colors().is_empty());
-        assert_eq!(face.activated_abilities.len(), 3);
-
-        let colorless = &face.activated_abilities[0];
-        assert_eq!(colorless.source_zone, AbilitySourceZone::Battlefield);
-        assert_eq!(colorless.costs, vec![AbilityCost::Tap]);
-        assert!(colorless.is_mana_ability());
-        assert_eq!(
-            colorless.mana_options().unwrap(),
-            &[tricerules_cards::ManaAmount {
-                c: 1,
-                ..Default::default()
-            }]
-        );
-
-        let add_storage = &face.activated_abilities[1];
-        assert_eq!(
-            add_storage.costs,
-            vec![
-                AbilityCost::Mana(ManaCost::parse("{1}").unwrap()),
-                AbilityCost::Tap,
-            ]
-        );
-        assert!(matches!(
-            add_storage.effect.as_slice(),
-            [SpellEffectKind::PutCounters {
-                subject: tricerules_cards::primitives::EffectSubject::Source,
-                counter: CounterKind::Storage,
-                count: tricerules_cards::Amount::Fixed(1),
-            }]
-        ));
-        assert!(!add_storage.is_mana_ability());
-
-        let x_mana = &face.activated_abilities[2];
-        assert_eq!(
-            x_mana.costs,
-            vec![
-                AbilityCost::Mana(ManaCost::parse("{1}").unwrap()),
-                AbilityCost::RemoveXStorageCountersFromSource,
-            ]
-        );
-        assert_eq!(
-            x_mana.storage_counter_split_mana(),
-            Some((card_data.first_color, card_data.second_color))
-        );
-        assert!(x_mana.mana_options().is_none());
-        assert!(x_mana.is_mana_ability());
-    }
-}
-
-#[test]
 fn issue_499_publishes_engine_authoritative_bounded_x_choice() {
     let (mut engine, source) = storage_engine(499_001, "dreadship_reef", 4);
     let info = ability_info(&mut engine, source, 2);
@@ -265,7 +176,7 @@ fn issue_499_all_storage_land_pairs_support_zero_midpoint_and_endpoint_splits() 
             let command = activate_storage_mana(&engine, source, x_value, first_count);
             semantic::accepted(&mut engine, 0, &command);
             assert_eq!(
-                mana_pool(&engine),
+                first_player_mana(&engine),
                 expected_split(
                     card_data.first_color,
                     card_data.second_color,
@@ -296,14 +207,14 @@ fn issue_499_rejects_invalid_x_split_and_stale_generation_atomically() {
         let (mut engine, source) =
             storage_engine(499_050 + u64::from(x_value), "dreadship_reef", 4);
         engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
-        let before_pool = mana_pool(&engine);
+        let before_pool = first_player_mana(&engine);
         let before_counters = engine.state.objects[&source].counter_count(CounterKind::Storage);
         let before_revision = engine.state.command_index;
         let command = activate_storage_mana(&engine, source, x_value, first_count);
         engine
             .apply_scenario_command(0, &command)
             .expect_err("X above the live maximum or a split above X is forged input");
-        assert_eq!(mana_pool(&engine), before_pool);
+        assert_eq!(first_player_mana(&engine), before_pool);
         assert_eq!(
             engine.state.objects[&source].counter_count(CounterKind::Storage),
             before_counters
@@ -325,13 +236,13 @@ fn issue_499_rejects_invalid_x_split_and_stale_generation_atomically() {
         .state
         .zone_change_generation
         .insert(source, generation + 1);
-    let before_pool = mana_pool(&engine);
+    let before_pool = first_player_mana(&engine);
     let before_counters = engine.state.objects[&source].counter_count(CounterKind::Storage);
     let before_revision = engine.state.command_index;
     engine
         .apply_scenario_command(0, &stale)
         .expect_err("activation choice is bound to the observed source generation");
-    assert_eq!(mana_pool(&engine), before_pool);
+    assert_eq!(first_player_mana(&engine), before_pool);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Storage),
         before_counters
@@ -347,7 +258,7 @@ fn issue_499_generic_one_is_paid_atomically_with_x_storage_counters() {
     engine
         .apply_scenario_command(0, &command)
         .expect_err("the printed {1} cost is still required at X=4");
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Storage),
         before_counters
@@ -362,7 +273,7 @@ fn issue_499_each_land_taps_for_colorless_and_line_two_pays_and_places_storage()
         let command = activate_ability_for(&engine, source, 0, vec![]);
         semantic::accepted(&mut engine, 0, &command);
         assert_eq!(
-            mana_pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 1),
             "{} line 1",
             card_data.name
@@ -391,7 +302,7 @@ fn issue_499_each_land_taps_for_colorless_and_line_two_pays_and_places_storage()
             engine.state.objects[&source].counter_count(CounterKind::Storage),
             0
         );
-        assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
         assert_eq!(
             engine.state.stack.len(),
             1,
@@ -443,7 +354,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
     );
     let command = activate_ability_for(&engine, source, 0, vec![]);
     semantic::accepted(&mut engine, 0, &command);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 2));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 2));
     assert!(engine.state.objects[&source].tapped);
 
     let (mut engine, source) = storage_engine(499_064, "dreadship_reef", 2);
@@ -456,7 +367,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
     let command = activate_ability_for(&engine, source, 0, vec![]);
     semantic::accepted(&mut engine, 0, &command);
     assert_eq!(
-        mana_pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 1),
         "an opponent's multiplier does not modify the activating player's output"
     );
@@ -477,7 +388,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
     let command = activate_ability_for(&engine, source, 0, vec![]);
     semantic::accepted(&mut engine, 0, &command);
     assert_eq!(
-        mana_pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 2),
         "only the activating player's static multiplier applies in mixed control"
     );
@@ -492,7 +403,7 @@ fn issue_499_tap_for_mana_replacement_applies_to_line_one_not_line_three() {
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let command = activate_storage_mana(&engine, source, 2, 2);
     semantic::accepted(&mut engine, 0, &command);
-    assert_eq!(mana_pool(&engine), (0, 2, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 2, 0, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Storage),
         0
@@ -541,7 +452,7 @@ fn issue_499_storage_mana_preview_and_commit_share_x_split_validation() {
     engine
         .apply_scenario_command(0, &command)
         .expect("commit accepts the same choice accepted by preview");
-    assert_eq!(mana_pool(&engine), (0, 1, 1, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 1, 1, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Storage),
         1
@@ -551,7 +462,7 @@ fn issue_499_storage_mana_preview_and_commit_share_x_split_validation() {
         let (mut engine, source) =
             storage_engine(499_068 + u64::from(x_value), "dreadship_reef", 3);
         engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
-        let before_pool = mana_pool(&engine);
+        let before_pool = first_player_mana(&engine);
         let before_counters = engine.state.objects[&source].counter_count(CounterKind::Storage);
         let before_revision = engine.state.command_index;
         let command = activate_storage_mana(&engine, source, x_value, first_count);
@@ -585,7 +496,7 @@ fn issue_499_storage_mana_preview_and_commit_share_x_split_validation() {
                 .contains("invalid storage mana X or color split"),
             "commit should report the same choice-validation error: {error}"
         );
-        assert_eq!(mana_pool(&engine), before_pool);
+        assert_eq!(first_player_mana(&engine), before_pool);
         assert_eq!(
             engine.state.objects[&source].counter_count(CounterKind::Storage),
             before_counters
@@ -647,7 +558,7 @@ fn issue_499_mana_ability_is_usable_during_cast_payment_without_using_stack() {
     let command = activate_storage_mana(&engine, source, 1, 1);
     semantic::accepted(&mut engine, 0, &command);
     assert!(engine.state.pending_spell_cast.is_some());
-    assert_eq!(mana_pool(&engine), (0, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 1, 0, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Storage),
         0
@@ -688,7 +599,7 @@ fn issue_499_mana_ability_is_usable_during_cast_payment_without_using_stack() {
         )
         .expect("use the storage-land mana to finish casting Opt");
     assert!(engine.state.pending_spell_cast.is_none());
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.stack[0].card_id, "opt");
 }

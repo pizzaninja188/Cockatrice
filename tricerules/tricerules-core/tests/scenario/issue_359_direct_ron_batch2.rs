@@ -11,6 +11,7 @@
 //! (targeting and revalidation), 701.7 (destroy), 701.30/118.8 (blight), 121.1 (draw),
 //! 122.1 (counters), 509.1b/611.3 (combat restrictions), 611.2c (granted triggered abilities),
 //! 400.7 (new-object identity for token copies), and 701.18/608.2h (search and owner placement).
+use super::helpers::spree_option;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,14 +21,6 @@ use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, CastCostGroupSelection, CastMethod, CastSpell, ResolutionChoiceDecision,
     SelectedSpellMode,
 };
-
-fn spree_option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
-        ..Default::default()
-    }
-}
 
 fn blight_option(engine: &GameEngine, object_id: u32) -> CastCostGroupSelection {
     CastCostGroupSelection {
@@ -116,20 +109,10 @@ fn submit_branch(index: u32) -> RuledCommand {
 }
 
 fn engine(seed: u64, p0_extra: &[&str], p1_extra: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", p0_extra),
-        deck_with("forest", p1_extra),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", p0_extra), deck_with("forest", p1_extra)]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e

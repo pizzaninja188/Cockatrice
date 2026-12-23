@@ -16,18 +16,10 @@ const OMINOUS_SEAS: &str = "ominous_seas";
 const KRAKEN_TOKEN: &str = "kraken_token_8_8";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_ominous_seas(engine: &mut GameEngine) -> u32 {

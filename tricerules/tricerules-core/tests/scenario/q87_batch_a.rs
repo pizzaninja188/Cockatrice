@@ -6,8 +6,9 @@
 //! activation and tap costs, CR 701.23/701.24 for the filtered search and shuffle,
 //! CR 510.1-510.2/603.2/122.1 for the combat-damage counter, and CR 613.4c/611.3a for the
 //! layer-7c counted self pump.
+use super::helpers::enter_combat;
 use super::helpers::*;
-use tricerules_cards::primitives::{CounterKind, Keyword, TriggerCondition};
+use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ChoiceKind;
 
@@ -55,18 +56,10 @@ fn rebel_cases() -> [RebelCase; 3] {
 }
 
 fn rebel_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn reach_rebel_search(e: &mut GameEngine, source: u32, case: &RebelCase) -> Vec<u32> {
@@ -122,40 +115,6 @@ fn q87_rebel_canary_simplest_finds_a_legal_rebel() {
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(e.state.objects[&source].tapped, "the tap cost was paid");
     assert_eq!(e.state.players[0].life, 20);
-}
-
-#[test]
-fn q87_rebel_canary_hardest_respects_the_printed_cap_and_cost() {
-    let case = rebel_cases()
-        .into_iter()
-        .find(|case| case.id == "ramosian_sky_marshal")
-        .expect("Ramosian Sky Marshal case");
-    let mut e = rebel_engine(87_010_002, case.id);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let at_cap = inject_library_card(&mut e, 0, case.legal);
-    let candidates = reach_rebel_search(&mut e, source, &case);
-    // No registered Rebel exceeds mana value 6, so the top of the corpus (`jhovall_queen` at
-    // exactly 6) is the inclusive boundary this engine can demonstrate. The printed cap itself
-    // is asserted against the typed filter below, so a looser bound cannot pass.
-    assert!(
-        candidates.contains(&at_cap),
-        "mana value 6 is at the inclusive top of the corpus and must be offered"
-    );
-    let definition = tricerules_cards::registry::global()
-        .get(case.id)
-        .expect("registered canary");
-    let effect = &definition.primary_face().activated_abilities[0].effect[0];
-    let tricerules_cards::primitives::SpellEffectKind::SearchLibrary { filter, .. } = effect else {
-        panic!("Ramosian Sky Marshal must print a library search");
-    };
-    assert_eq!(
-        filter.as_ref().and_then(|f| f.max_mana_value),
-        Some(case.max_mana_value),
-        "the printed cap 6 must be the typed bound, not a looser one"
-    );
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![at_cap]))
-        .expect("find the capped Rebel");
-    assert_eq!(e.state.objects[&at_cap].zone, Zone::Battlefield);
 }
 
 #[test]
@@ -261,17 +220,10 @@ fn q87_rebel_cards_can_fail_to_find_and_still_shuffle() {
     for (index, case) in rebel_cases().into_iter().enumerate() {
         // A library with no Rebel at all: the printed search must still allow finding nothing and
         // must still shuffle (CR 701.23b/701.24, pinned 2004-10-04).
-        let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             87_016_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("plains", &[]), deck_with("forest", &[])]),
+        );
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let non_rebel = inject_library_card(&mut e, 0, "grizzly_bears");
         let library_before = e.state.players[0].library.clone();
@@ -319,28 +271,6 @@ fn q87_rebel_cards_can_fail_to_find_and_still_shuffle() {
     }
 }
 
-#[test]
-fn q87_rebel_cards_reject_activation_without_the_printed_mana() {
-    for (index, case) in rebel_cases().into_iter().enumerate() {
-        let mut e = rebel_engine(87_017_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                c: case.activation_cost - 1,
-                ..Default::default()
-            },
-        );
-        assert!(
-            apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
-            "{}: the printed cost is required",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
-    }
-}
-
 // ── 02 combat-damage +1/+1 counter ────────────────────────────────────────
 
 struct CounterCase {
@@ -348,7 +278,6 @@ struct CounterCase {
     body: (u32, u32),
     keyword: Option<Keyword>,
     must_attack: bool,
-    line: u16,
 }
 
 fn counter_cases() -> [CounterCase; 4] {
@@ -358,57 +287,36 @@ fn counter_cases() -> [CounterCase; 4] {
             body: (2, 1),
             keyword: None,
             must_attack: true,
-            line: 2,
         },
         CounterCase {
             id: "bloodmad_vampire",
             body: (4, 1),
             keyword: None,
             must_attack: false,
-            line: 1,
         },
         CounterCase {
             id: "heirs_of_stromkirk",
             body: (2, 2),
             keyword: Some(Keyword::Intimidate),
             must_attack: false,
-            line: 2,
         },
         CounterCase {
             id: "markov_blademaster",
             body: (1, 1),
             keyword: Some(Keyword::DoubleStrike),
             must_attack: false,
-            line: 2,
         },
     ]
 }
 
 fn counter_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn counter_enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 #[test]
@@ -419,7 +327,7 @@ fn q87_combat_counter_canary_simplest_adds_one_counter() {
         .expect("Bloodcrazed Neonate case");
     let mut e = counter_engine(87_020_001, case.id);
     let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
-    counter_enter_combat(&mut e);
+    enter_combat(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare the attacker");
     pass_both_players(&mut e);
@@ -443,7 +351,7 @@ fn q87_combat_counter_canary_hardest_double_strike_triggers_twice() {
         .expect("Markov Blademaster case");
     let mut e = counter_engine(87_020_002, case.id);
     let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
-    counter_enter_combat(&mut e);
+    enter_combat(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare the attacker");
     pass_both_players(&mut e);
@@ -505,7 +413,7 @@ fn q87_combat_counter_cards_add_one_counter_and_publish_their_rider() {
                 case.id
             );
         }
-        counter_enter_combat(&mut e);
+        enter_combat(&mut e);
         e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
             .expect("declare the attacker");
         pass_both_players(&mut e);
@@ -518,29 +426,6 @@ fn q87_combat_counter_cards_add_one_counter_and_publish_their_rider() {
             e.state.objects[&attacker].counter_count(CounterKind::PlusOnePlusOne),
             1,
             "{}: the first combat-damage step's counter",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q87_combat_counter_cards_use_the_combat_damage_trigger() {
-    for case in counter_cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.triggered_abilities.len(), 1, "{}", case.id);
-        assert_eq!(
-            face.triggered_abilities[0].trigger,
-            TriggerCondition::WheneverSelfDealsCombatDamageToPlayer,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            tricerules_cards::AbilityPresentation::OracleLines(vec![case.line]),
-            "{}",
             case.id
         );
     }
@@ -579,18 +464,10 @@ fn nim_cases() -> [NimCase; 3] {
 }
 
 fn nim_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", own), deck_with("forest", opposing)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]

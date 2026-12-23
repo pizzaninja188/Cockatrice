@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 106.1a-b/106.5/106.7 govern color
 //! filtering and current output; CR 605.1a/605.3b make the targetless ability a mana ability
 //! that does not use the stack; CR 302.6 prevents a summoning-sick creature from paying a tap cost.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -32,18 +33,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn ability_info(e: &mut GameEngine, source: u32) -> tricerules_proto::ruled::v1::AbilityInfo {
@@ -76,11 +69,6 @@ fn activate_option(
     command
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 #[test]
 fn quirion_explorer_batch_cards_follow_the_opponents_land_union() {
     for (index, case) in cases().into_iter().enumerate() {
@@ -94,7 +82,7 @@ fn quirion_explorer_batch_cards_follow_the_opponents_land_union() {
         assert_eq!(info.mana_produced, "U/G", "{}", case.id);
         e.apply_scenario_command(0, &activate_option(&e, source, 0))
             .expect("activate the blue option");
-        assert_eq!(pool(&e), (0, 1, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 0), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
@@ -123,7 +111,7 @@ fn quirion_explorer_batch_cards_allow_zero_output_and_reject_an_invalid_option()
         );
         e.apply_scenario_command(0, &activate_option(&e, source, 0))
             .expect("zero-output mana ability is still legal");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
 
         let mut e = engine(862_000 + index as u64 + 100, case.id);
@@ -134,7 +122,7 @@ fn quirion_explorer_batch_cards_allow_zero_output_and_reject_an_invalid_option()
         assert!(info.mana_produced.is_empty(), "{}", case.id);
         e.apply_scenario_command(0, &activate_option(&e, source, 0))
             .expect("zero-output mana ability is still legal");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
 
         let mut invalid = engine(863_000 + index as u64, case.id);
@@ -148,7 +136,12 @@ fn quirion_explorer_batch_cards_allow_zero_output_and_reject_an_invalid_option()
             case.id
         );
         assert!(!invalid.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&invalid), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(
+            first_player_mana(&invalid),
+            (0, 0, 0, 0, 0, 0),
+            "{}",
+            case.id
+        );
         assert!(invalid.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -171,7 +164,7 @@ fn quirion_explorer_batch_cards_ignore_tapped_lands_costs_and_restrictions() {
         );
         e.apply_scenario_command(0, &activate_option(&e, source, 3))
             .expect("activate the red option");
-        assert_eq!(pool(&e), (0, 0, 0, 1, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 1, 0, 0), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -204,7 +197,7 @@ fn quirion_explorer_batch_creatures_respect_summoning_sickness() {
             .summoning_sick = false;
         e.apply_scenario_command(0, &activate_option(&e, source, 0))
             .expect("next turn the creature taps normally");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 1, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 1, 0), "{}", case.id);
         assert_eq!(
             e.state.objects[&source].zone,
             Zone::Battlefield,

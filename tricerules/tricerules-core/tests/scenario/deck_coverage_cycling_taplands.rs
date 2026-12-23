@@ -3,6 +3,7 @@
 //! Expectations come from the pinned Oracle text and the current Comprehensive Rules: CR 614.1c
 //! (enters-tapped replacement), CR 605.1a/605.3b (mana abilities resolve immediately), and
 //! CR 702.29a (hand-only cycling, with discard as a cost and a draw on resolution).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -131,18 +132,10 @@ const LANDS: [CyclingTapland; 22] = [
 ];
 
 fn land_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn hand_cycling(engine: &GameEngine, source: u32) -> RuledCommand {
@@ -164,18 +157,6 @@ fn mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
     };
     ability.mana_option_index = option;
     command
-}
-
-fn mana_pool(engine: &GameEngine) -> ManaOption {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
 }
 
 fn advance_to_controller_next_main1(engine: &mut GameEngine) {
@@ -216,7 +197,12 @@ fn deck_coverage_cycling_taplands_enter_tapped_and_produce_each_printed_color() 
             );
             let command = mana_option(&engine, source, option_index as u32);
             semantic::accepted(&mut engine, 0, &command);
-            assert_eq!(mana_pool(&engine), *expected, "{} mana option", land.card);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} mana option",
+                land.card
+            );
             assert!(engine.state.objects[&source].tapped);
             assert!(
                 engine.state.stack.is_empty(),
@@ -274,7 +260,7 @@ fn deck_coverage_cycling_taplands_pay_the_printed_cost_discard_and_draw() {
         semantic::accepted(&mut engine, 0, &command);
         assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
         assert_eq!(engine.state.objects[&drawn].zone, Zone::Library);
-        assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
 
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(engine.state.objects[&drawn].zone, Zone::Hand);

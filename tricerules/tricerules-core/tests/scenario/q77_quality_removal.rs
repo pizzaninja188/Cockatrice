@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 601.2c makes the printed characteristic filter part
 //! of target legality, CR 701.8 destroys the chosen creature, and CR 608.2b rechecks the target on
 //! resolution. Every card is mono-black, so the exact printed mana cost is the only cost paid.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -149,35 +150,11 @@ fn cases() -> [Case; 10] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("swamp", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str, tapped: bool) -> u32 {
@@ -190,7 +167,7 @@ fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str, tapped: b
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map(|_| e.state.stack.last().expect("spell").id)
@@ -208,7 +185,11 @@ fn q77_quality_removal_canary_simplest_dark_betrayal_destroys_a_black_creature()
         "the canary uses a genuinely black creature"
     );
     cast_at(&mut e, case, target).expect("cast Dark Betrayal");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{B}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{B}} cost"
+    );
     assert_eq!(
         e.state.objects[&target].zone,
         Zone::Battlefield,
@@ -226,15 +207,19 @@ fn q77_quality_removal_canary_hardest_power_word_kill_rejects_each_excluded_type
         let mut e = engine(77_100_010);
         let target = inject_case_creature(&mut e, 1, excluded, false);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
                 .is_err(),
             "{excluded}: an excluded creature type is not a legal target"
         );
-        assert_eq!(pool(&e), before, "{excluded}: rejected cast spends no mana");
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{excluded}: rejected cast spends no mana"
+        );
         assert!(e.state.stack.is_empty(), "{excluded}");
         assert_eq!(
             e.state.objects[&target].zone,
@@ -257,7 +242,7 @@ fn q77_quality_removal_cards_cast_with_exact_costs_and_destroy_matching_creature
         let target = inject_case_creature(&mut e, 1, case.legal, false);
         cast_at(&mut e, &case, target).unwrap_or_else(|error| panic!("{}: {error}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -302,8 +287,8 @@ fn q77_quality_removal_cards_reject_illegal_targets_without_spending_mana() {
         let mut e = engine(77_103_000 + index as u64);
         let illegal = inject_case_creature(&mut e, 1, case.illegal, case.illegal_tapped);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(illegal)))
@@ -312,7 +297,7 @@ fn q77_quality_removal_cards_reject_illegal_targets_without_spending_mana() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected cast spends no mana",
             case.id
@@ -350,24 +335,6 @@ fn q77_quality_removal_cards_recheck_filters_on_resolution() {
             "{}: the spell fizzled",
             case.id
         );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn q77_quality_removal_cards_fizzle_on_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(77_105_000 + index as u64);
-        let target = inject_case_creature(&mut e, 1, case.legal, false);
-        let spell = cast_at(&mut e, &case, target).expect("cast at the creature");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("creature").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
-        assert!(e.state.players[0].graveyard.contains(&spell), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

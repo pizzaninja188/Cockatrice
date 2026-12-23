@@ -34,32 +34,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-#[test]
-fn q38_tap_power_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(38_070_001);
-    let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
-    let legal = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let too_big = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    assert!(apply_ability(&mut e, 0, source, 0, target_object(too_big)).is_err());
-    apply_ability(&mut e, 0, source, 0, target_object(legal)).expect("tap the 2/2");
-    resolve_entire_stack_two_player(&mut e);
-    assert!(e.state.objects[&legal].tapped);
-    assert!(e.state.objects[&source].tapped, "the tap cost is paid");
 }
 
 #[test]

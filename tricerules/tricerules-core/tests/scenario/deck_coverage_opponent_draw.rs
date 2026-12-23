@@ -3,32 +3,13 @@
 //! The Oracle text and Scryfall rulings for these printings were checked in the batch preflight.
 //! Separate draws create separate triggers; Consecrated Sphinx offers its full two-card draw on
 //! each resolution, while Mind's Eye independently offers one generic mana for each draw.
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{Color, CounterKind, Keyword, Layout};
+use tricerules_cards::CounterKind;
 use tricerules_core::TurnStep;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
-
-fn select_branch_with_index(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            flex_payments: vec![],
-            resolution_prompt_id: 0,
-            chosen_object_ids: Vec::new(),
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            cast_spell: None,
-            spell_cast_announcement: None,
-            chosen_combat_defender: None,
-            payment: None,
-            restricted_mana: vec![],
-            chosen_player_ids: vec![],
-        })),
-    }
-}
+use tricerules_proto::ruled::v1::{ResolutionChoiceDecision, RuledCommand};
 
 fn assert_rejected_choice_preserves_state(
     engine: &mut GameEngine,
@@ -96,20 +77,13 @@ fn advance_to_player_main1(engine: &mut GameEngine, player: i32) {
 }
 
 fn opponent_divination_engine(seed: u64, permanent: &str) -> (GameEngine, usize, usize) {
-    let decks = Some(vec![
-        deck_with("island", &[permanent]),
-        deck_with("island", &["divination"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &[permanent]),
+            deck_with("island", &["divination"]),
+        ]),
+    );
 
     end_active_turn(&mut engine, 0);
     advance_to_player_main1(&mut engine, 1);
@@ -145,20 +119,13 @@ fn opponent_divination_engine(seed: u64, permanent: &str) -> (GameEngine, usize,
 
 #[test]
 fn scrawling_crawler_upkeep_draws_for_each_player_and_each_opponent_loses_one_life() {
-    let decks = Some(vec![
-        deck_with("island", &["scrawling_crawler"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_609_271,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["scrawling_crawler"]),
+            deck_with("island", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut engine, 0, "scrawling_crawler", false);
 
     end_active_turn(&mut engine, 0);
@@ -219,27 +186,20 @@ fn narset_limits_each_opponents_draws_during_her_controllers_turn() {
             maximum: 1,
         }
     )));
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "narset,_parter_of_veils",
-                "scrawling_crawler",
-                "scrawling_crawler",
-            ],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_111,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "narset,_parter_of_veils",
+                    "scrawling_crawler",
+                    "scrawling_crawler",
+                ],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     relocate_to_battlefield(&mut engine, 0, "scrawling_crawler", false);
     relocate_to_battlefield(&mut engine, 0, "scrawling_crawler", false);
@@ -318,20 +278,13 @@ fn narset_limits_each_opponents_draws_during_her_controllers_turn() {
 
 #[test]
 fn narset_rechecks_capacity_for_each_thought_reflection_child_draw() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils", "scrawling_crawler"]),
-        deck_with("island", &["thought_reflection"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_115,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils", "scrawling_crawler"]),
+            deck_with("island", &["thought_reflection"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     move_ready_to_battlefield(&mut engine, 0, "scrawling_crawler");
     move_ready_to_battlefield(&mut engine, 1, "thought_reflection");
@@ -370,20 +323,13 @@ fn narset_rechecks_capacity_for_each_thought_reflection_child_draw() {
 
 #[test]
 fn narset_makes_consecrated_sphinx_optional_draw_unavailable_after_the_limit() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("island", &["consecrated_sphinx", "scrawling_crawler"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_112,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("island", &["consecrated_sphinx", "scrawling_crawler"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     move_ready_to_battlefield(&mut engine, 1, "consecrated_sphinx");
     move_ready_to_battlefield(&mut engine, 1, "scrawling_crawler");
@@ -426,20 +372,13 @@ fn narset_makes_consecrated_sphinx_optional_draw_unavailable_after_the_limit() {
 
 #[test]
 fn narset_auto_declines_garruks_packleaders_optional_draw_after_the_cap() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("island", &["garruks_packleader", "air_elemental"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_113,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("island", &["garruks_packleader", "air_elemental"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     let packleader = move_ready_to_battlefield(&mut engine, 1, "garruks_packleader");
 
@@ -480,20 +419,13 @@ fn narset_auto_declines_garruks_packleaders_optional_draw_after_the_cap() {
 
 #[test]
 fn narset_allows_one_brainstorm_draw_then_skips_prohibited_draws_before_empty_library_loss() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("island", &["brainstorm"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_114,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("island", &["brainstorm"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     end_active_turn(&mut engine, 0);
     assert_eq!(engine.state.turn_step, TurnStep::Upkeep);
@@ -556,20 +488,13 @@ fn narset_allows_one_brainstorm_draw_then_skips_prohibited_draws_before_empty_li
 
 #[test]
 fn narset_does_not_hide_keldon_raiders_optional_discard_choice() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("mountain", &["keldon_raider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_116,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("mountain", &["keldon_raider"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     engine.state.turn_history.current.player_mut(1).cards_drawn = 1;
     move_ready_to_battlefield(&mut engine, 1, "keldon_raider");
@@ -610,20 +535,13 @@ fn narset_does_not_hide_keldon_raiders_optional_discard_choice() {
 
 #[test]
 fn narset_does_not_skip_decode_transmissions_first_applicable_tail() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("swamp", &["decode_transmissions"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_117,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("swamp", &["decode_transmissions"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     end_active_turn(&mut engine, 0);
     advance_to_player_main1(&mut engine, 1);
@@ -658,20 +576,13 @@ fn narset_does_not_skip_decode_transmissions_first_applicable_tail() {
 
 #[test]
 fn narset_minus_two_finds_only_noncreature_nonland_cards_among_the_top_four() {
-    let decks = Some(vec![
-        deck_with("island", &["narset,_parter_of_veils"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_118,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["narset,_parter_of_veils"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let narset = move_ready_to_battlefield(&mut engine, 0, "narset,_parter_of_veils");
     let looked = ["opt", "grizzly_bears", "island", "brainstorm"]
         .iter()
@@ -735,7 +646,7 @@ fn consecrated_sphinx_gets_two_triggers_and_each_choice_is_draw_two_or_decline()
         1,
         &submit_resolution_decision(ResolutionChoiceDecision::SelectBranch),
     );
-    assert_rejected_choice_preserves_state(&mut engine, 0, &select_branch_with_index(99));
+    assert_rejected_choice_preserves_state(&mut engine, 0, &select_resolution_branch(99));
     engine
         .apply_scenario_command(
             0,
@@ -784,7 +695,7 @@ fn minds_eye_pays_once_for_two_opponent_draw_triggers() {
         1,
         &submit_resolution_decision(ResolutionChoiceDecision::SelectBranch),
     );
-    assert_rejected_choice_preserves_state(&mut engine, 0, &select_branch_with_index(99));
+    assert_rejected_choice_preserves_state(&mut engine, 0, &select_resolution_branch(99));
     engine
         .apply_scenario_command(
             0,
@@ -882,72 +793,4 @@ fn minds_eye_keeps_its_payment_choice_when_narset_would_prevent_the_draw() {
     assert_eq!(engine.state.turn_history.current.player(0).cards_drawn, 1);
     assert_eq!(engine.state.stack.len(), 1);
     assert!(engine.state.pending_resolution.is_none());
-}
-
-#[test]
-fn opponent_draw_cards_have_reviewed_registry_identity_and_printed_characteristics() {
-    let registry = tricerules_cards::registry::global();
-
-    let crawler = registry
-        .get("scrawling_crawler")
-        .expect("Scrawling Crawler is registered");
-    assert_eq!(crawler.id, "scrawling_crawler");
-    assert_eq!(crawler.name, "Scrawling Crawler");
-    assert_eq!(crawler.layout, Layout::Normal);
-    assert_eq!(crawler.face_count(), 1);
-    let face = crawler.primary_face();
-    assert_eq!(face.face_id.as_str(), "scrawling_crawler");
-    assert_eq!(face.name, "Scrawling Crawler");
-    assert_eq!(face.mana_cost.to_string(), "{3}");
-    assert_eq!(
-        face.types,
-        vec![
-            "Artifact".to_string(),
-            "Creature".to_string(),
-            "Phyrexian".to_string(),
-            "Construct".to_string(),
-        ]
-    );
-    assert!(face.colors().is_empty());
-    assert_eq!(face.power, Some(3));
-    assert_eq!(face.toughness, Some(2));
-    assert!(face.keywords.is_empty());
-    assert_eq!(face.triggered_abilities.len(), 2);
-
-    let sphinx = registry
-        .get("consecrated_sphinx")
-        .expect("Consecrated Sphinx is registered");
-    assert_eq!(sphinx.id, "consecrated_sphinx");
-    assert_eq!(sphinx.name, "Consecrated Sphinx");
-    assert_eq!(sphinx.layout, Layout::Normal);
-    assert_eq!(sphinx.face_count(), 1);
-    let face = sphinx.primary_face();
-    assert_eq!(face.face_id.as_str(), "consecrated_sphinx");
-    assert_eq!(face.name, "Consecrated Sphinx");
-    assert_eq!(face.mana_cost.to_string(), "{4}{U}{U}");
-    assert_eq!(
-        face.types,
-        vec!["Creature".to_string(), "Sphinx".to_string()]
-    );
-    assert_eq!(face.colors(), vec![Color::Blue]);
-    assert_eq!(face.power, Some(4));
-    assert_eq!(face.toughness, Some(6));
-    assert_eq!(face.keywords, vec![Keyword::Flying]);
-    assert_eq!(face.triggered_abilities.len(), 1);
-
-    let minds_eye = registry.get("minds_eye").expect("Mind's Eye is registered");
-    assert_eq!(minds_eye.id, "minds_eye");
-    assert_eq!(minds_eye.name, "Mind's Eye");
-    assert_eq!(minds_eye.layout, Layout::Normal);
-    assert_eq!(minds_eye.face_count(), 1);
-    let face = minds_eye.primary_face();
-    assert_eq!(face.face_id.as_str(), "minds_eye");
-    assert_eq!(face.name, "Mind's Eye");
-    assert_eq!(face.mana_cost.to_string(), "{5}");
-    assert_eq!(face.types, vec!["Artifact".to_string()]);
-    assert!(face.colors().is_empty());
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert!(face.keywords.is_empty());
-    assert_eq!(face.triggered_abilities.len(), 1);
 }

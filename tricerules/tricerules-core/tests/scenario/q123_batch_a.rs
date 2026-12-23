@@ -14,14 +14,14 @@
 //! 6), 614.5/616 (replacement effects), 700.2 (modal choice), 701.6 (counter), 701.8 (destroy),
 //! 701.9 (discard), 701.26 (tap), 702.4 (double strike), 702.7 (first strike), 702.9 (flying),
 //! 702.29 (cycling) and 702.51 (convoke).
+use super::helpers::{activate_first_from_hand, mana_gift, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, BlockPair, ChoiceKind,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
+    ruled_command::Cmd, BlockPair, ChoiceKind, RuledCommand, TargetRef,
 };
 
 // ============================================================================
@@ -29,25 +29,10 @@ use tricerules_proto::ruled::v1::{
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
 }
 
 fn cast_named(e: &mut GameEngine, card: &str, mana: ManaGift, targets: Vec<TargetRef>) {
@@ -103,34 +88,6 @@ fn cast_named_with_replacements(
     resolve_with_replacements(e);
 }
 
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 fn advance_to_next_upkeep(engine: &mut GameEngine) {
     let starting_turn = engine.state.turn_instance;
     for _ in 0..240 {
@@ -159,7 +116,7 @@ fn q123_pump_keyword_canary_simplest_uncaged_fury_grants_exact_pump_and_double_s
     cast_named(
         &mut e,
         "uncaged_fury",
-        gift(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         target_object(bear),
     );
     assert_eq!(
@@ -188,7 +145,7 @@ fn q123_pump_keyword_canary_hardest_sudden_breakthrough_adds_first_strike_and_a_
     cast_named(
         &mut e,
         "sudden_breakthrough",
-        gift(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         target_object(bear),
     );
     assert_eq!(
@@ -228,28 +185,28 @@ fn pump_cases() -> [PumpCase; 4] {
     [
         PumpCase {
             id: "daring_leap",
-            mana: gift(1, 1, 0, 0, 0, 1),
+            mana: mana_gift(1, 1, 0, 0, 0, 1),
             power: 3,
             toughness: 3,
             keywords: &[Keyword::Flying, Keyword::FirstStrike],
         },
         PumpCase {
             id: "sangrite_surge",
-            mana: gift(0, 0, 0, 1, 1, 4),
+            mana: mana_gift(0, 0, 0, 1, 1, 4),
             power: 5,
             toughness: 5,
             keywords: &[Keyword::DoubleStrike],
         },
         PumpCase {
             id: "uncaged_fury",
-            mana: gift(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             power: 3,
             toughness: 3,
             keywords: &[Keyword::DoubleStrike],
         },
         PumpCase {
             id: "sudden_breakthrough",
-            mana: gift(0, 0, 0, 1, 0, 1),
+            mana: mana_gift(0, 0, 0, 1, 0, 1),
             power: 4,
             toughness: 2,
             keywords: &[Keyword::FirstStrike],
@@ -281,47 +238,6 @@ fn q123_pump_keyword_each_member_applies_its_printed_values() {
             treasure_count,
             usize::from(case.id == "sudden_breakthrough"),
             "{}: only the printed Treasure rider creates a token",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q123_pump_keyword_cards_fizzle_when_the_target_left() {
-    for (index, case) in pump_cases().into_iter().enumerate() {
-        let mut e = engine(123_010_200 + index as u64, &[], &[]);
-        let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect("cast at the doomed target");
-        move_permanent_to_graveyard(&mut e, 0, bear);
-        resolve_entire_stack_two_player(&mut e);
-        assert!(
-            e.state.players[0].graveyard.contains(&bear),
-            "{}: the stale target stays in the graveyard",
-            case.id
-        );
-        assert_eq!(
-            (
-                e.effective_power(bystander),
-                e.effective_toughness(bystander)
-            ),
-            (Some(2), Some(2)),
-            "{}: the fizzled spell did not pump another creature",
-            case.id
-        );
-        assert_eq!(
-            battlefield_token_oids(&e, 0, "treasure").len(),
-            0,
-            "{}: a fizzled spell creates no Treasure",
-            case.id
-        );
-        assert!(
-            count_card_id_in_graveyard(&e, 0, case.id) == 1,
-            "{}: the fizzled spell is in its owner's graveyard",
             case.id
         );
     }
@@ -381,20 +297,13 @@ fn q123_pump_keyword_cards_expire_during_cleanup() {
 #[test]
 fn q123_pump_keyword_daring_leap_after_blockers_stays_blocked() {
     // Pinned 2004-10-04: granting flying after a blocker is assigned does not remove the block.
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         123_010_500,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -411,7 +320,7 @@ fn q123_pump_keyword_daring_leap_after_blockers_stays_blocked() {
 
     // The active player still has priority in the declare-blockers step.
     inject_card_into_hand(&mut e, 0, "daring_leap");
-    give_mana(&mut e, 0, gift(1, 1, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(1, 1, 0, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "daring_leap");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
         .expect("cast Daring Leap after the block");
@@ -459,7 +368,7 @@ fn q123_modal_canary_simplest_shredded_sails_chooses_exactly_one_mode() {
     let mut e = engine(123_020_001, &[], &[]);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bone_saw");
     inject_card_into_hand(&mut e, 0, "shredded_sails");
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "shredded_sails");
     e.apply_scenario_command(
         0,
@@ -482,7 +391,7 @@ fn q123_modal_canary_simplest_shredded_sails_chooses_exactly_one_mode() {
     let mut e = engine(123_020_002, &[], &["serra_angel"]);
     let flier = inject_creature_with_stats(&mut e, 1, "serra_angel", 5, 5);
     inject_card_into_hand(&mut e, 0, "shredded_sails");
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "shredded_sails");
     e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, target_object(flier))]))
         .expect("cast the damage mode");
@@ -509,13 +418,13 @@ fn q123_modal_canary_hardest_run_ashore_keeps_a_bounced_aura_out_of_the_graveyar
     cast_named(
         &mut e,
         "flight",
-        gift(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         target_object(creature),
     );
     let aura = battlefield_object_for_card(&e, 0, "flight");
 
     inject_card_into_hand(&mut e, 0, "run_ashore");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "run_ashore");
     e.apply_scenario_command(
         0,
@@ -538,10 +447,11 @@ fn q123_modal_canary_hardest_run_ashore_keeps_a_bounced_aura_out_of_the_graveyar
     assert_eq!(choice.resolution_branches[0].label, "Top");
     assert_eq!(choice.resolution_branches[1].label, "Bottom");
     assert!(
-        e.apply_scenario_command(0, &select_branch(1)).is_err(),
+        e.apply_scenario_command(0, &select_resolution_branch(1))
+            .is_err(),
         "the caster is not the owner and may not choose the placement"
     );
-    e.apply_scenario_command(1, &select_branch(1))
+    e.apply_scenario_command(1, &select_resolution_branch(1))
         .expect("the owner chooses bottom");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -577,7 +487,7 @@ fn q123_modal_run_ashore_same_target_resolves_placement_before_bounce() {
     let mut e = engine(123_020_102, &[], &[]);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "run_ashore");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "run_ashore");
     e.apply_scenario_command(
         0,
@@ -593,7 +503,7 @@ fn q123_modal_run_ashore_same_target_resolves_placement_before_bounce() {
         .apply_scenario_command(1, &pass())
         .expect("owner placement choice");
     let _ = find_resolution_choice(&parked).expect("placement choice");
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("owner chooses top");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -615,7 +525,7 @@ fn q123_modal_run_ashore_same_target_resolves_placement_before_bounce() {
 #[test]
 fn q123_modal_artistic_refusal_counters_a_spell() {
     let mut e = engine(123_020_201, &[], &[]);
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     inject_card_into_hand(&mut e, 0, "grizzly_bears");
     let bear_slot = hand_index_for_card(&e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &cast_spell(bear_slot, Vec::new()))
@@ -623,7 +533,7 @@ fn q123_modal_artistic_refusal_counters_a_spell() {
     let bear_spell = e.state.stack.last().expect("bear on the stack").id;
 
     inject_card_into_hand(&mut e, 0, "artistic_refusal");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "artistic_refusal");
     e.apply_scenario_command(
         0,
@@ -658,7 +568,7 @@ fn q123_modal_artistic_refusal_draws_then_discards() {
     e.state.players[0].library.push_front(second);
     let hand_before = e.state.players[0].hand.len();
     inject_card_into_hand(&mut e, 0, "artistic_refusal");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "artistic_refusal");
     e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, Vec::new())]))
         .expect("cast the draw-and-discard mode");
@@ -759,8 +669,8 @@ fn q123_modal_artistic_refusal_convokes_a_creature_toward_the_generic_cost() {
     e.state.players[0].library.push_front(first);
     e.state.players[0].library.push_front(second);
     inject_card_into_hand(&mut e, 0, "artistic_refusal");
-    let mana = gift(0, 2, 0, 0, 0, 3); // {4}{U}{U} minus one generic from convoke
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 3));
+    let mana = mana_gift(0, 2, 0, 0, 0, 3); // {4}{U}{U} minus one generic from convoke
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 3));
     let mut cast = draft_convoke(&e, "artistic_refusal", &[helper], &mana, Vec::new());
     cast.selected_modes = vec![tricerules_proto::ruled::v1::SelectedSpellMode {
         mode_index: 1,
@@ -798,7 +708,7 @@ fn q123_modal_artistic_refusal_illegal_counter_target_fizzles_the_whole_spell() 
     // Pinned 2023-04-14: if both modes are chosen and the first mode's spell target is illegal at
     // resolution, the whole spell does not resolve, so the draw/discard mode does nothing either.
     let mut e = engine(123_020_203, &[], &[]);
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     inject_card_into_hand(&mut e, 0, "grizzly_bears");
     let bear_slot = hand_index_for_card(&e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &cast_spell(bear_slot, Vec::new()))
@@ -806,7 +716,7 @@ fn q123_modal_artistic_refusal_illegal_counter_target_fizzles_the_whole_spell() 
     let bear_spell = e.state.stack.last().expect("bear on the stack").id;
 
     inject_card_into_hand(&mut e, 0, "artistic_refusal");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "artistic_refusal");
     e.apply_scenario_command(
         0,
@@ -815,7 +725,7 @@ fn q123_modal_artistic_refusal_illegal_counter_target_fizzles_the_whole_spell() 
     .expect("cast both modes");
 
     inject_card_into_hand(&mut e, 0, "counterspell");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 0));
     let counter_slot = hand_index_for_card(&e, 0, "counterspell");
     e.apply_scenario_command(0, &cast_spell(counter_slot, target_object(bear_spell)))
         .expect("counter the bear in response");
@@ -854,7 +764,7 @@ fn q123_modal_run_ashore_modes_work_alone() {
     let mut e = engine(123_020_301, &[], &[]);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "run_ashore");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "run_ashore");
     e.apply_scenario_command(
         0,
@@ -866,7 +776,7 @@ fn q123_modal_run_ashore_modes_work_alone() {
         .apply_scenario_command(1, &pass())
         .expect("owner placement choice");
     let _ = find_resolution_choice(&parked).expect("placement choice");
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("owner chooses top");
     assert_eq!(
         e.state.players[0].library.front(),
@@ -878,7 +788,7 @@ fn q123_modal_run_ashore_modes_work_alone() {
     let mut e = engine(123_020_302, &[], &[]);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "run_ashore");
-    give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "run_ashore");
     e.apply_scenario_command(
         0,
@@ -904,7 +814,7 @@ fn q123_modal_run_ashore_rejects_lands_in_both_modes() {
         let mut e = engine(123_020_310 + mode as u64, &[], &[]);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
         inject_card_into_hand(&mut e, 0, "run_ashore");
-        give_mana(&mut e, 0, gift(0, 2, 0, 0, 0, 4));
+        give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 4));
         let slot = hand_index_for_card(&e, 0, "run_ashore");
         assert!(
             e.apply_scenario_command(
@@ -933,7 +843,7 @@ fn q123_modal_shredded_sails_rejects_wrong_target_types() {
     let mut artifact_mode = engine(123_020_401, &[], &[]);
     let bear = inject_creature_with_stats(&mut artifact_mode, 0, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut artifact_mode, 0, "shredded_sails");
-    give_mana(&mut artifact_mode, 0, gift(0, 0, 0, 1, 0, 1));
+    give_mana(&mut artifact_mode, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&artifact_mode, 0, "shredded_sails");
     assert!(
         artifact_mode
@@ -949,7 +859,7 @@ fn q123_modal_shredded_sails_rejects_wrong_target_types() {
     let mut damage_mode = engine(123_020_402, &[], &[]);
     let artifact = inject_permanent_on_battlefield(&mut damage_mode, 1, "bone_saw");
     let card = inject_card_into_hand(&mut damage_mode, 0, "shredded_sails");
-    give_mana(&mut damage_mode, 0, gift(0, 0, 0, 1, 0, 1));
+    give_mana(&mut damage_mode, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&damage_mode, 0, "shredded_sails");
     assert!(
         damage_mode
@@ -974,8 +884,8 @@ fn q123_modal_shredded_sails_cycles_for_two_and_draws_one() {
     e.state.players[0].library.retain(|oid| *oid != drawn);
     e.state.players[0].library.push_front(drawn);
     let hand_before = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 2));
-    e.apply_scenario_command(0, &hand_ability(&e, card))
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
         .expect("activate Cycling {2}");
     assert_eq!(
         e.state.objects[&card].zone,
@@ -994,50 +904,6 @@ fn q123_modal_shredded_sails_cycles_for_two_and_draws_one() {
     );
 }
 
-#[test]
-fn q123_modal_members_offer_their_printed_mode_bounds() {
-    let registry = tricerules_cards::registry::global();
-    for (id, max_modes) in [
-        ("artistic_refusal", 2),
-        ("run_ashore", 2),
-        ("shredded_sails", 1),
-    ] {
-        let face = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("{id}: missing definition"))
-            .primary_face();
-        let modal = face
-            .modal_spell
-            .as_ref()
-            .unwrap_or_else(|| panic!("{id}: one printed modal ability"));
-        assert_eq!(
-            (modal.min_modes, modal.max_modes),
-            (1, max_modes),
-            "{id}: printed mode bound"
-        );
-        assert_eq!(
-            modal.modes.len(),
-            2,
-            "{id}: exactly two printed bullet modes"
-        );
-        for (index, mode) in modal.modes.iter().enumerate() {
-            assert!(
-                !mode.effects.is_empty() || mode.program.is_some(),
-                "{id}: mode {index} has a resolution body"
-            );
-        }
-    }
-    let sails = registry
-        .get("shredded_sails")
-        .expect("Shredded Sails")
-        .primary_face();
-    assert_eq!(
-        sails.activated_abilities.len(),
-        1,
-        "Shredded Sails prints one cycling ability"
-    );
-}
-
 // ============================================================================
 // Family 03: resource doubling
 // ============================================================================
@@ -1051,7 +917,7 @@ fn q123_doubling_canary_simplest_boon_reflection_doubles_life_gain() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(
@@ -1069,7 +935,7 @@ fn q123_doubling_canary_hardest_anointed_procession_stacks_token_creation() {
     cast_named(
         &mut e,
         "call_the_cavalry",
-        gift(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         Vec::new(),
     );
     let knights = battlefield_token_oids(&e, 0, "knight_w_2_2_vigilance");
@@ -1108,7 +974,7 @@ fn q123_doubling_each_member_doubles_its_resource() {
     cast_named(
         &mut e,
         "call_the_cavalry",
-        gift(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         Vec::new(),
     );
     assert_eq!(
@@ -1123,7 +989,7 @@ fn q123_doubling_each_member_doubles_its_resource() {
     cast_named(
         &mut e,
         "call_the_cavalry",
-        gift(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         Vec::new(),
     );
     assert_eq!(
@@ -1139,7 +1005,7 @@ fn q123_doubling_each_member_doubles_its_resource() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(
@@ -1153,7 +1019,12 @@ fn q123_doubling_each_member_doubles_its_resource() {
     inject_permanent_on_battlefield(&mut e, 0, "mr._spock,_science_officer");
     let library_before = e.state.players[0].library.len();
     let hand_before = e.state.players[0].hand.len();
-    cast_named(&mut e, "divination", gift(0, 1, 0, 0, 0, 2), Vec::new());
+    cast_named(
+        &mut e,
+        "divination",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        Vec::new(),
+    );
     assert_eq!(
         e.state.players[0].library.len(),
         library_before - 4,
@@ -1175,7 +1046,7 @@ fn q123_doubling_parallel_lives_two_copies_stack() {
     cast_named(
         &mut e,
         "call_the_cavalry",
-        gift(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         Vec::new(),
     );
     assert_eq!(
@@ -1190,7 +1061,7 @@ fn q123_doubling_parallel_lives_preserves_the_tapped_property() {
     let mut e = engine(123_030_300, &[], &[]);
     inject_permanent_on_battlefield(&mut e, 0, "parallel_lives");
     let moxite = inject_permanent_on_battlefield(&mut e, 0, "melded_moxite");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
     e.apply_scenario_command(0, &activate_ability_for(&e, moxite, 0, Vec::new()))
         .expect("activate Melded Moxite");
     resolve_entire_stack_two_player(&mut e);
@@ -1214,7 +1085,7 @@ fn q123_doubling_token_replacement_uses_the_recipient_controller() {
     cast_named(
         &mut e,
         "beast_within",
-        gift(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         target_object(victim),
     );
     assert_eq!(
@@ -1235,7 +1106,7 @@ fn q123_doubling_token_replacement_uses_the_recipient_controller() {
     cast_named(
         &mut e,
         "beast_within",
-        gift(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         target_object(victim),
     );
     assert_eq!(
@@ -1259,7 +1130,7 @@ fn q123_doubling_multiple_identical_replacements_compound() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(
@@ -1273,7 +1144,12 @@ fn q123_doubling_multiple_identical_replacements_compound() {
     inject_permanent_on_battlefield(&mut e, 0, "mr._spock,_science_officer");
     inject_permanent_on_battlefield(&mut e, 0, "thought_reflection");
     let library_before = e.state.players[0].library.len();
-    cast_named_with_replacements(&mut e, "divination", gift(0, 1, 0, 0, 0, 2), Vec::new());
+    cast_named_with_replacements(
+        &mut e,
+        "divination",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        Vec::new(),
+    );
     assert_eq!(
         e.state.players[0].library.len(),
         library_before - 8,
@@ -1290,7 +1166,7 @@ fn q123_doubling_does_not_double_an_opponents_resources() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(
@@ -1303,7 +1179,12 @@ fn q123_doubling_does_not_double_an_opponents_resources() {
     let mut e = engine(123_030_501, &[], &[]);
     inject_permanent_on_battlefield(&mut e, 1, "mr._spock,_science_officer");
     let library_before = e.state.players[0].library.len();
-    cast_named(&mut e, "divination", gift(0, 1, 0, 0, 0, 2), Vec::new());
+    cast_named(
+        &mut e,
+        "divination",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        Vec::new(),
+    );
     assert_eq!(
         e.state.players[0].library.len(),
         library_before - 2,

@@ -1,5 +1,5 @@
 # Cargo fmt puts every package target into one Windows command line. Keep the same
-# target/edition coverage while invoking check-only rustfmt in bounded chunks.
+# target/edition coverage while invoking check-only rustfmt in bounded, parallel chunks.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string] $Package)
 $ErrorActionPreference = 'Stop'
@@ -25,30 +25,56 @@ try {
             throw "Invalid Rust formatting target for $Package"
         }
     }
+    # Checks are independent and single-threaded, so spread the targets over the available CPUs.
+    $workers = [Environment]::ProcessorCount
+    if ($env:CARGO_BUILD_JOBS -match '^[1-9]\d*$') { $workers = [Math]::Min($workers, [int] $env:CARGO_BUILD_JOBS) }
+    $perChunk = [Math]::Ceiling($targets.Count / $workers)
+    $chunks = [Collections.Generic.Queue[string]]::new()
     foreach ($group in @($targets | Group-Object edition)) {
         $paths = @($group.Group.src_path)
         $index = 0
         while ($index -lt $paths.Count) {
-            $chunk = @('--check', '--edition', $group.Name)
-            $length = 128
-            while ($index -lt $paths.Count) {
+            $chunk = "--check --edition $($group.Name)"
+            $count = 0
+            while ($index -lt $paths.Count -and $count -lt $perChunk) {
                 # Paths cannot contain double quotes on Windows. Include quoting and spaces.
-                $nextLength = $paths[$index].Length + 3
-                if ($length + $nextLength -gt 6000) {
-                    if ($chunk.Count -eq 3) { throw 'Rust formatting target exceeds argument budget.' }
+                $quoted = ' "' + $paths[$index] + '"'
+                if ($chunk.Length + $quoted.Length -gt 6000) {
+                    if ($count -eq 0) { throw 'Rust formatting target exceeds argument budget.' }
                     break
                 }
-                $chunk += $paths[$index]
-                $length += $nextLength
+                $chunk += $quoted
+                $count++
                 $index++
             }
-            $ErrorActionPreference = 'Continue'
-            & $formatter.Source @chunk
-            $formatCode = $LASTEXITCODE
-            $ErrorActionPreference = 'Stop'
-            if ($formatCode -ne 0) { exit $formatCode }
+            $chunks.Enqueue($chunk)
         }
     }
+    $logs = Join-Path ([IO.Path]::GetTempPath()) ('rust-format-' + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $logs | Out-Null
+    $failure = 0
+    try {
+        $running = [Collections.Generic.List[object]]::new()
+        $started = 0
+        while ($running.Count -or ($chunks.Count -and -not $failure)) {
+            while ($chunks.Count -and $running.Count -lt $workers -and -not $failure) {
+                $started++
+                $log = Join-Path $logs $started
+                $process = Start-Process -FilePath $formatter.Source -ArgumentList $chunks.Dequeue() -NoNewWindow -PassThru `
+                    -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err"
+                # Windows PowerShell reports the exit code only while the handle is held.
+                $null = $process.Handle
+                $running.Add([pscustomobject]@{ Process = $process; Log = $log })
+            }
+            $done = $running[0]
+            $done.Process.WaitForExit()
+            $running.RemoveAt(0)
+            Get-Content -LiteralPath "$($done.Log).out", "$($done.Log).err"
+            if ($done.Process.ExitCode -ne 0 -and -not $failure) { $failure = $done.Process.ExitCode }
+        }
+    }
+    finally { Remove-Item -LiteralPath $logs -Recurse -Force }
+    if ($failure) { exit $failure }
     Write-Output "Checked $($targets.Count) Cargo formatting targets for $Package."
     exit 0
 }

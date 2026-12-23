@@ -9,62 +9,6 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 const TEFERI: &str = "teferi,_temporal_pilgrim";
 const TEFERI_PREFIX_FIXTURE: &str = "teferi_lki_prefix_fixture";
 
-#[test]
-fn exact_card_identity_is_registered() {
-    let registry = tricerules_cards::registry::global();
-    let card = registry
-        .get(TEFERI)
-        .expect("Teferi, Temporal Pilgrim needs a complete definition");
-
-    assert_eq!(card.id, TEFERI);
-    assert_eq!(card.name, "Teferi, Temporal Pilgrim");
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "teferi_temporal_pilgrim");
-    let [_, _, ultimate] = face.activated_abilities.as_slice() else {
-        panic!("the printed Teferi face has three activated abilities");
-    };
-    assert_eq!(ultimate.ability_id.as_str(), "activated_03");
-    assert!(ultimate.effect.is_empty(), "the ultimate is Program-owned");
-    let program = ultimate
-        .program
-        .as_ref()
-        .expect("the registered ultimate has its authored Program");
-    assert_eq!(
-        program
-            .body
-            .steps
-            .iter()
-            .map(|step| step.id.as_str())
-            .collect::<Vec<_>>(),
-        ["choose_permanent", "return_chosen", "shuffle_target"]
-    );
-    assert_eq!(program.target_bindings.len(), 2);
-    assert!(program.target_bindings.iter().all(|binding| {
-        binding.target_group_index == 0
-            && matches!(
-                binding.instruction_id.as_str(),
-                "choose_permanent" | "shuffle_target"
-            )
-    }));
-    let targeting = ultimate
-        .targeting
-        .as_ref()
-        .expect("the ultimate declares its target opponent group");
-    assert_eq!(targeting.groups.len(), 1);
-    assert_eq!((targeting.groups[0].min, targeting.groups[0].max), (1, 1));
-    assert!(targeting.groups[0].effect_indices.is_empty());
-    let owner = tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-        card_id: card.id.clone(),
-        face_id: face.face_id.clone(),
-        ability_path: vec![ultimate.ability_id.clone()],
-    });
-    let compiled = registry
-        .compiled_program_for_owner(&owner)
-        .expect("the exact registered ability owns the compiled Program");
-    assert_eq!(compiled.body.steps.len(), 3);
-    assert_eq!(compiled.target_bindings.len(), 2);
-}
-
 fn multiplayer_engine(seed: u64) -> GameEngine {
     let deck = deck_with("forest", &[]);
     let mut engine = GameEngine::new(

@@ -19,8 +19,6 @@ use tricerules_core::Zone;
 /// One cohort member: printed id, mana value and cost gift, and the mode-1 filter shape.
 struct Case {
     id: &'static str,
-    /// Printed mana value, which the mode choice never changes.
-    mana_value: u32,
     /// Printed mana cost as a pool gift.
     mana: ManaGift,
     /// Printed mode 1 filter.
@@ -45,8 +43,6 @@ fn cases() -> [Case; 3] {
     [
         Case {
             id: "crushing_canopy",
-            // {2}{G}
-            mana_value: 3,
             mana: ManaGift {
                 g: 1,
                 c: 2,
@@ -57,8 +53,6 @@ fn cases() -> [Case; 3] {
         },
         Case {
             id: "crushing_vines",
-            // {2}{G}
-            mana_value: 3,
             mana: ManaGift {
                 g: 1,
                 c: 2,
@@ -69,8 +63,6 @@ fn cases() -> [Case; 3] {
         },
         Case {
             id: "destroy_evil",
-            // {1}{W}
-            mana_value: 2,
             mana: ManaGift {
                 w: 1,
                 c: 1,
@@ -92,21 +84,13 @@ fn case(id: &str) -> Case {
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
     // Disfigure is the deck's real shrink path, used by the Destroy Evil canary to move a chosen
     // target below the printed toughness bound while the modal spell is on the stack.
-    let decks = Some(vec![
-        deck_with("forest", &[deck_card, "disfigure"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[deck_card, "disfigure"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// A legal mode-1 target for the printed filter.
@@ -138,15 +122,6 @@ fn cast_mode(
     let card_slot = hand_index_for_card(e, 0, case.id);
     let command = cast_modal_spell(card_slot, vec![(mode_index, target_object(target))]);
     e.apply_scenario_command(0, &command).map(|_| ())
-}
-
-fn mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
 }
 
 #[test]
@@ -417,19 +392,6 @@ fn q105_modal_restricted_regeneration_shield_replaces_the_destroy() {
         assert_eq!(
             e.state.objects[&victim].regeneration_shields, 0,
             "{}: the shield was consumed",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q105_modal_restricted_each_member_has_its_printed_mana_value() {
-    // The mode choice never changes the printed mana value, and the RON id equals slugify(name).
-    for case in cases() {
-        assert_eq!(
-            mana_value(case.id),
-            case.mana_value,
-            "{}: printed mana value",
             case.id
         );
     }

@@ -6,53 +6,21 @@
 //! grant and its cleanup expiry; CR 111.10a governs the predefined Treasure and its mana ability;
 //! CR 701.23/614.1d govern the basic-land search onto the battlefield tapped; CR 611.3 governs the
 //! live trample anthem; and CR 509.1b governs the unblockable grant and the single-blocker limit.
+use super::helpers::{advance_main1_to_declare_attackers, pass_to_declare_blockers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, BlockPair, ChoiceKind, ResolutionChoiceDecision,
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 fn has_log(batch: &RuledEventBatch, text: &str) -> bool {
@@ -64,28 +32,21 @@ fn has_log(batch: &RuledEventBatch, text: &str) -> bool {
 
 #[test]
 fn issue_323_day_of_judgment_destroys_all_with_indestructible_and_regeneration_boundaries() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "day_of_judgment",
-                "grizzly_bears",
-                "darksteel_myr",
-                "drudge_skeletons",
-            ],
-        ),
-        deck_with("plains", &["savannah_lions"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "day_of_judgment",
+                    "grizzly_bears",
+                    "darksteel_myr",
+                    "drudge_skeletons",
+                ],
+            ),
+            deck_with("plains", &["savannah_lions"]),
+        ]),
+    );
 
     let bears = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let myr = relocate_to_battlefield(&mut engine, 0, "darksteel_myr", false);
@@ -149,20 +110,13 @@ fn issue_323_day_of_judgment_destroys_all_with_indestructible_and_regeneration_b
 
 #[test]
 fn issue_323_itll_quench_ya_charges_two_and_counters_on_decline() {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt"]),
-        deck_with("island", &["itll_quench_ya!"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["lightning_bolt"]),
+            deck_with("island", &["itll_quench_ya!"]),
+        ]),
+    );
 
     give_mana(
         &mut engine,
@@ -231,20 +185,13 @@ fn issue_323_itll_quench_ya_charges_two_and_counters_on_decline() {
 
 #[test]
 fn issue_323_itll_quench_ya_payment_preserves_the_targeted_spell() {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt"]),
-        deck_with("island", &["itll_quench_ya!"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["lightning_bolt"]),
+            deck_with("island", &["itll_quench_ya!"]),
+        ]),
+    );
 
     give_mana(
         &mut engine,
@@ -381,20 +328,13 @@ fn issue_323_ancestors_aid_pumps_and_creates_a_usable_treasure() {
 
 #[test]
 fn issue_323_shared_roots_searches_a_tapped_basic_land_and_shuffles() {
-    let decks = Some(vec![
-        deck_with("forest", &["shared_roots"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_040,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["shared_roots"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let forest = inject_library_card(&mut engine, 0, "forest");
     let taiga = inject_library_card(&mut engine, 0, "taiga");
@@ -443,20 +383,13 @@ fn issue_323_shared_roots_searches_a_tapped_basic_land_and_shuffles() {
 
 #[test]
 fn issue_323_aggressive_mammoth_anthem_is_live_and_excludes_itself() {
-    let decks = Some(vec![
-        deck_with("forest", &["aggressive_mammoth", "go_for_the_throat"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_050,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["aggressive_mammoth", "go_for_the_throat"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let mammoth = move_ready_to_battlefield(&mut engine, 0, "aggressive_mammoth");
     let first = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -496,20 +429,13 @@ fn issue_323_aggressive_mammoth_anthem_is_live_and_excludes_itself() {
 
 #[test]
 fn issue_323_enter_the_enigma_makes_the_target_unblockable_this_turn() {
-    let decks = Some(vec![
-        deck_with("island", &["enter_the_enigma"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_060,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["enter_the_enigma"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -591,20 +517,13 @@ fn issue_323_enter_the_enigma_makes_the_target_unblockable_this_turn() {
 
 #[test]
 fn issue_323_professional_wrestler_treasure_and_single_blocker_limit() {
-    let decks = Some(vec![
-        deck_with("forest", &["professional_wrestler"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         323_070,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["professional_wrestler"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
 
     let wrestler = move_ready_to_battlefield(&mut engine, 0, "professional_wrestler");
     engine

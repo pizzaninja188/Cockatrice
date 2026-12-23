@@ -7,45 +7,19 @@
 //! CR 121.1 draws; CR 702.34a-d governs flashback and its exile; CR 509.1b makes a declaration
 //! of blockers illegal when a restriction is disobeyed; CR 701.13 exiles; CR 701.25 surveils;
 //! CR 119.3 gains life; and CR 608.2b fizzles a spell whose only target left.
+use super::helpers::{cast_named, flashback_cast, pass_to_declare_blockers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, BlockPair, CastMethod, CastSpell, ChoiceKind, RuledCommand,
-};
+use tricerules_proto::ruled::v1::{BlockPair, ChoiceKind};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 fn mana_for(id: &str) -> ManaGift {
@@ -121,17 +95,6 @@ fn resolve_with_library_choice(e: &mut GameEngine) {
     assert!(e.state.pending_resolution.is_none());
 }
 
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
-    }
-}
-
 fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(0, &primitive_yield())
@@ -142,15 +105,6 @@ fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(1, &pass())
         .expect("defender passes in beginning of combat");
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
@@ -210,37 +164,6 @@ fn q60_artifact_enchantment_canary_artisans_sorrow() {
             .is_err(),
         "Artisan's Sorrow cannot target a creature"
     );
-}
-
-#[test]
-fn q60_artifact_enchantment_canary_ray_of_distortion() {
-    let mut e = main1_engine(60_010_003, &[], &[]);
-    let first = inject_permanent_on_battlefield(&mut e, 1, "gaeas_anthem");
-    let ray = cast_named(
-        &mut e,
-        0,
-        "ray_of_distortion",
-        mana_for("ray_of_distortion"),
-        target_object(first),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&first].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&ray].zone, Zone::Graveyard);
-    let second = inject_permanent_on_battlefield(&mut e, 1, "bone_saw");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 2,
-            c: 4,
-            ..Default::default()
-        },
-    );
-    let generation = e.state.zone_change_generation[&ray];
-    semantic::accepted(&mut e, 0, &flashback_cast(ray, second, generation));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&second].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&ray].zone, Zone::Exile);
 }
 
 #[test]
@@ -376,41 +299,6 @@ fn q60_artifact_enchantment_riders_scry_treasure_draw_and_flashback() {
     resolve_entire_stack_two_player(&mut flashback);
     assert_eq!(flashback.state.objects[&second].zone, Zone::Graveyard);
     assert_eq!(flashback.state.objects[&ray].zone, Zone::Exile);
-}
-
-#[test]
-fn q60_artifact_enchantment_stale_target_fizzles_without_the_rider() {
-    for (index, id) in [
-        "artisans_sorrow",
-        "crack_open",
-        "slice_in_twain",
-        "expose_to_daylight",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = main1_engine(60_014_000 + index as u64, &[], &[]);
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "bone_saw");
-        let hand_before = e.state.players[0].hand.len();
-        cast_named(&mut e, 0, id, mana_for(id), target_object(artifact));
-        move_to_graveyard(&mut e, 1, artifact);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{id}: no scry after the only target became illegal"
-        );
-        assert!(e.state.pending_resolution.is_none(), "{id}");
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{id}: no draw after the only target became illegal"
-        );
-        assert!(
-            battlefield_token_oids(&e, 0, "treasure").is_empty(),
-            "{id}: no Treasure after the only target became illegal"
-        );
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
 }
 
 #[test]
@@ -761,28 +649,4 @@ fn q60_exile_riders_surveil_and_gain_life() {
     resolve_entire_stack_two_player(&mut life);
     assert_eq!(life.state.objects[&walker].zone, Zone::Exile);
     assert_eq!(life.state.players[0].life, life_before + 2);
-}
-
-#[test]
-fn q60_exile_stale_target_fizzles_without_the_rider() {
-    for (index, id) in ["eat_to_extinction", "vraskas_contempt"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = main1_engine(60_033_000 + index as u64, &[], &[]);
-        let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let life_before = e.state.players[0].life;
-        cast_named(&mut e, 0, id, mana_for(id), target_object(creature));
-        move_to_graveyard(&mut e, 1, creature);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{id}: no surveil after the only target became illegal"
-        );
-        assert_eq!(
-            e.state.players[0].life, life_before,
-            "{id}: no life gain after the only target became illegal"
-        );
-        assert!(e.state.pending_resolution.is_none(), "{id}");
-    }
 }

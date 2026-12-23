@@ -12,17 +12,7 @@ const SKITTERBEAM: &str = "skitterbeam_battalion";
 
 fn game(seed: u64) -> GameEngine {
     let deck = deck_with("mountain", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([deck.clone(), deck]))
 }
 
 fn cast_and_resolve(prototyped: bool, seed: u64) -> (GameEngine, u32) {

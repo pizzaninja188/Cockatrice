@@ -1,27 +1,18 @@
 //! Actual-card semantics for five pinned Standard token cards.
 //! Scryfall Oracle and rulings checked 2026-09-22. CR 111.10, 308, 603.6a, 608.2b/c, 700.14.
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Color, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand, RuledEventBatch,
-    SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, RuledEventBatch};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
 }
@@ -37,17 +28,6 @@ fn cast_permanent(e: &mut GameEngine, card_id: &str) -> u32 {
         .iter()
         .find(|&&id| e.state.objects[&id].card_id == card_id)
         .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn resolve_top_stack(e: &mut GameEngine) -> RuledEventBatch {
@@ -141,9 +121,13 @@ fn issue_misc30_ant_mans_choice_is_exactly_one_token() {
             assert_eq!(presentation.path.last().unwrap().id, id);
             assert_ne!(presentation.fallback_text, "Choice");
         }
-        assert!(e.apply_scenario_command(0, &select_branch(2)).is_err());
-        assert!(e.apply_scenario_command(1, &select_branch(choice)).is_err());
-        semantic::accepted(&mut e, 0, &select_branch(choice));
+        assert!(e
+            .apply_scenario_command(0, &select_resolution_branch(2))
+            .is_err());
+        assert!(e
+            .apply_scenario_command(1, &select_resolution_branch(choice))
+            .is_err());
+        semantic::accepted(&mut e, 0, &select_resolution_branch(choice));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(battlefield_token_oids(&e, 0, expected_token).len(), 1);
         assert!(battlefield_token_oids(&e, 0, other_token).is_empty());

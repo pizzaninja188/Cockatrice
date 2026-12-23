@@ -13,15 +13,7 @@ const BELLO: &str = "bello,_bard_of_the_brambles";
 
 fn setup(seed: u64) -> GameEngine {
     let deck = deck_with("forest", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("Bello scenario game");
+    let mut engine = engine_at_start(seed, Some([deck.clone(), deck]));
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     engine

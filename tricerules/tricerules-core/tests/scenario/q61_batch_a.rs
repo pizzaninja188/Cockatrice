@@ -6,59 +6,19 @@
 //! shuffle; CR 121.1 draws; CR 702.29a-b governs cycling; CR 702.34a-d governs flashback and its
 //! exile; CR 119.3 applies life loss and gain; CR 611.2a/514.2 bound the pump; CR 613.4c and
 //! 613.1f apply the pump and keyword layers; and CR 608.2b fizzles a spell whose only target left.
+use super::helpers::{activate_from_hand, cast_named, first_player_mana, flashback_cast};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSpell, ChoiceKind, RuledCommand,
-};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 fn resolve_with_library_choice(e: &mut GameEngine) {
@@ -91,34 +51,6 @@ fn move_to_exile(e: &mut GameEngine, player: usize, object: u32) {
     e.state.players[player].exile.push(object);
     e.state.objects.get_mut(&object).expect("object").zone = Zone::Exile;
     *e.state.zone_change_generation.entry(object).or_insert(0) += 1;
-}
-
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
-    }
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn land_mana(id: &str) -> ManaGift {
@@ -390,7 +322,7 @@ fn q61_land_destruction_riders_draw_scry_search_and_cycle() {
         },
     );
     cycling
-        .apply_scenario_command(0, &hand_ability(&cycling, card, 0))
+        .apply_scenario_command(0, &activate_from_hand(&cycling, card, 0))
         .expect("activate Cycling {2}");
     assert_eq!(cycling.state.objects[&card].zone, Zone::Graveyard);
     resolve_entire_stack_two_player(&mut cycling);
@@ -521,7 +453,7 @@ fn q61_drain_life_requires_a_player_target() {
         inject_card_into_hand(&mut e, 0, id);
         give_mana(&mut e, 0, mana);
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -530,7 +462,7 @@ fn q61_drain_life_requires_a_player_target() {
         );
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{id}");
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{id}: the rejected cast spends no mana"
         );
@@ -590,7 +522,7 @@ fn q61_pump_keyword_draw_cards_apply_exact_stats_keywords_and_draw() {
             let mut e = engine(61_031_000 + (index * 2 + target_player) as u64);
             let target = inject_creature_on_battlefield(&mut e, target_player, "grizzly_bears");
             let hand_before_cast = e.state.players[0].hand.len();
-            cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+            cast_named(&mut e, 0, id, mana, target_object(target));
             resolve_entire_stack_two_player(&mut e);
             assert_eq!(
                 e.effective_power(target),
@@ -619,46 +551,6 @@ fn q61_pump_keyword_draw_cards_apply_exact_stats_keywords_and_draw() {
 }
 
 #[test]
-fn q61_pump_keyword_draw_fizzles_without_drawing_when_the_target_leaves() {
-    for (index, id) in ["guided_strike", "moment_of_defiance", "wildsize"]
-        .into_iter()
-        .enumerate()
-    {
-        let (mana, _, _, _) = pump_mana(id);
-        let mut e = engine(61_032_000 + index as u64);
-        let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let hand_before_cast = e.state.players[0].hand.len();
-        cast_named(&mut e, 0, id, mana, target_object(creature));
-        e.apply_scenario_command(0, &pass())
-            .expect("pump controller passes");
-        inject_card_into_hand(&mut e, 1, "unsummon");
-        give_mana(
-            &mut e,
-            1,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon_slot = hand_index_for_card(&e, 1, "unsummon");
-        e.apply_scenario_command(1, &cast_spell(unsummon_slot, target_object(creature)))
-            .expect("opponent casts Unsummon in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&creature].zone, Zone::Hand, "{id}");
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before_cast + 1,
-            "{id}: the returned creature offsets the cast and no draw happens"
-        );
-        assert_eq!(
-            count_card_id_in_graveyard(&e, 0, id),
-            1,
-            "{id}: the fizzled pump is in its owner's graveyard"
-        );
-    }
-}
-
-#[test]
 fn q61_pump_keyword_draw_requires_a_creature_target() {
     for (index, id) in ["guided_strike", "moment_of_defiance", "wildsize"]
         .into_iter()
@@ -669,7 +561,7 @@ fn q61_pump_keyword_draw_requires_a_creature_target() {
         inject_card_into_hand(&mut e, 0, id);
         give_mana(&mut e, 0, mana);
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, id);
         for (illegal, label) in [
             (vec![], "no target"),
@@ -685,7 +577,11 @@ fn q61_pump_keyword_draw_requires_a_creature_target() {
                 "{id}: a {label} is not a legal creature target"
             );
             assert_eq!(e.state.players[0].hand.len(), hand_before, "{id}: {label}");
-            assert_eq!(pool(&e), pool_before, "{id}: {label} spends no mana");
+            assert_eq!(
+                first_player_mana(&e),
+                pool_before,
+                "{id}: {label} spends no mana"
+            );
             assert!(e.state.stack.is_empty(), "{id}: {label}");
         }
     }

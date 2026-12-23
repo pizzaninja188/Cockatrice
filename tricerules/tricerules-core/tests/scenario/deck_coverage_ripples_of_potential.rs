@@ -1,6 +1,7 @@
 //! Actual-card scenarios for Ripples of Potential.
 //! CR 701.34, 702.26g–i, and 608.2m govern these receipt-scoped choices and phasing.
 
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -49,15 +50,6 @@ fn proliferate_choice(objects: Vec<u32>, players: Vec<i32>) -> RuledCommand {
             },
         )),
     }
-}
-
-fn zone_change_generation(engine: &GameEngine, object: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn set_player_counter(engine: &mut GameEngine, player: i32, kind: CounterKind, count: u32) {
@@ -169,7 +161,7 @@ fn assert_ripples_choice_rejected_atomically(
 
 fn assert_ripples_generations_unchanged(engine: &GameEngine, expected: &[(u32, u64)]) {
     for (object, generation) in expected {
-        assert_eq!(zone_change_generation(engine, *object), *generation);
+        assert_eq!(generation_of(engine, *object), *generation);
     }
 }
 
@@ -237,10 +229,10 @@ fn ripples_proliferates_then_phases_only_selected_receipted_permanents() {
             .expect("fixture permanent")
             .set_counter(counter, 1);
     }
-    let own_creature_generation = zone_change_generation(&engine, own_creature);
-    let own_artifact_generation = zone_change_generation(&engine, own_artifact);
-    let opponent_creature_generation = zone_change_generation(&engine, opponent_creature);
-    let unreceipted_generation = zone_change_generation(&engine, unreceipted_creature);
+    let own_creature_generation = generation_of(&engine, own_creature);
+    let own_artifact_generation = generation_of(&engine, own_artifact);
+    let opponent_creature_generation = generation_of(&engine, opponent_creature);
+    let unreceipted_generation = generation_of(&engine, unreceipted_creature);
 
     let spell = start_ripples(&mut engine);
 
@@ -342,19 +334,19 @@ fn ripples_proliferates_then_phases_only_selected_receipted_permanents() {
     );
     assert_eq!(engine.state.objects[&own_creature].zone, Zone::Battlefield);
     assert_eq!(
-        zone_change_generation(&engine, own_creature),
+        generation_of(&engine, own_creature),
         own_creature_generation
     );
     assert_eq!(
-        zone_change_generation(&engine, own_artifact),
+        generation_of(&engine, own_artifact),
         own_artifact_generation
     );
     assert_eq!(
-        zone_change_generation(&engine, opponent_creature),
+        generation_of(&engine, opponent_creature),
         opponent_creature_generation
     );
     assert_eq!(
-        zone_change_generation(&engine, unreceipted_creature),
+        generation_of(&engine, unreceipted_creature),
         unreceipted_generation
     );
 }
@@ -377,8 +369,8 @@ fn selected_attachment_phases_directly_and_returns_to_its_exact_recipient() {
         .expect("Aura with a receipt counter")
         .set_counter(CounterKind::Charge, 1);
     engine.initial_response_batch();
-    let aura_generation = zone_change_generation(&engine, aura);
-    let host_generation = zone_change_generation(&engine, host);
+    let aura_generation = generation_of(&engine, aura);
+    let host_generation = generation_of(&engine, host);
     let original_recipient = engine.state.objects[&aura].attached_to;
 
     start_ripples(&mut engine);
@@ -402,8 +394,8 @@ fn selected_attachment_phases_directly_and_returns_to_its_exact_recipient() {
     assert!(engine.state.objects[&host].phase_status.is_none());
     assert_eq!(engine.state.objects[&aura].attached_to, original_recipient);
     assert_eq!(engine.state.objects[&aura].zone, Zone::Battlefield);
-    assert_eq!(zone_change_generation(&engine, aura), aura_generation);
-    assert_eq!(zone_change_generation(&engine, host), host_generation);
+    assert_eq!(generation_of(&engine, aura), aura_generation);
+    assert_eq!(generation_of(&engine, host), host_generation);
     assert_eq!(
         engine.state.objects[&aura].counter_count(CounterKind::Charge),
         2
@@ -415,8 +407,8 @@ fn selected_attachment_phases_directly_and_returns_to_its_exact_recipient() {
     advance_to_main1_from_game_start(&mut engine);
     assert!(engine.state.objects[&aura].phase_status.is_none());
     assert_eq!(engine.state.objects[&aura].attached_to, original_recipient);
-    assert_eq!(zone_change_generation(&engine, aura), aura_generation);
-    assert_eq!(zone_change_generation(&engine, host), host_generation);
+    assert_eq!(generation_of(&engine, aura), aura_generation);
+    assert_eq!(generation_of(&engine, host), host_generation);
     assert_eq!(
         engine.state.objects[&aura].counter_count(CounterKind::Charge),
         2
@@ -451,9 +443,9 @@ fn selected_parent_and_attachment_phase_as_one_indirect_cohort_in_either_order()
             .expect("receipt-bearing selected Aura")
             .set_counter(CounterKind::Charge, 1);
         engine.initial_response_batch();
-        let parent_generation = zone_change_generation(&engine, parent);
-        let selected_aura_generation = zone_change_generation(&engine, selected_aura);
-        let other_aura_generation = zone_change_generation(&engine, other_controller_aura);
+        let parent_generation = generation_of(&engine, parent);
+        let selected_aura_generation = generation_of(&engine, selected_aura);
+        let other_aura_generation = generation_of(&engine, other_controller_aura);
 
         start_ripples(&mut engine);
         resolve_ripples_proliferate(&mut engine, vec![parent, selected_aura], Vec::new());
@@ -514,13 +506,13 @@ fn selected_parent_and_attachment_phase_as_one_indirect_cohort_in_either_order()
             engine.state.objects[&selected_aura].counter_count(CounterKind::Charge),
             2
         );
-        assert_eq!(zone_change_generation(&engine, parent), parent_generation);
+        assert_eq!(generation_of(&engine, parent), parent_generation);
         assert_eq!(
-            zone_change_generation(&engine, selected_aura),
+            generation_of(&engine, selected_aura),
             selected_aura_generation
         );
         assert_eq!(
-            zone_change_generation(&engine, other_controller_aura),
+            generation_of(&engine, other_controller_aura),
             other_aura_generation
         );
 
@@ -531,7 +523,7 @@ fn selected_parent_and_attachment_phase_as_one_indirect_cohort_in_either_order()
         for member in [parent, selected_aura, other_controller_aura] {
             assert!(engine.state.objects[&member].phase_status.is_none());
             assert_eq!(
-                zone_change_generation(&engine, member),
+                generation_of(&engine, member),
                 match member {
                     id if id == parent => parent_generation,
                     id if id == selected_aura => selected_aura_generation,
@@ -681,9 +673,9 @@ fn all_receipted_artifact_land_and_planeswalker_are_selectable() {
             .set_counter(kind, 1);
     }
     let generations = [
-        (artifact, zone_change_generation(&engine, artifact)),
-        (land, zone_change_generation(&engine, land)),
-        (planeswalker, zone_change_generation(&engine, planeswalker)),
+        (artifact, generation_of(&engine, artifact)),
+        (land, generation_of(&engine, land)),
+        (planeswalker, generation_of(&engine, planeswalker)),
     ];
     let spell = start_ripples(&mut engine);
 
@@ -731,7 +723,7 @@ fn all_receipted_artifact_land_and_planeswalker_are_selectable() {
         assert_eq!(engine.state.objects[&object].counter_count(kind), 2);
     }
     for (object, generation) in generations {
-        assert_eq!(zone_change_generation(&engine, object), generation);
+        assert_eq!(generation_of(&engine, object), generation);
     }
 }
 
@@ -858,9 +850,9 @@ fn proliferated_permanent_answers_reject_duplicate_foreign_nonreceipt_and_stale_
     let prompt_id = offered.resolution_prompt_id.get();
     assert_ne!(prompt_id, 0);
     let captured_generations = [
-        (own, zone_change_generation(&engine, own)),
-        (second_own, zone_change_generation(&engine, second_own)),
-        (foreign, zone_change_generation(&engine, foreign)),
+        (own, generation_of(&engine, own)),
+        (second_own, generation_of(&engine, second_own)),
+        (foreign, generation_of(&engine, foreign)),
     ];
 
     assert_ripples_choice_rejected_atomically(
@@ -900,10 +892,7 @@ fn proliferated_permanent_answers_reject_duplicate_foreign_nonreceipt_and_stale_
     changed.base_controller = new_controller;
     changed.controller = new_controller;
 
-    assert_eq!(
-        zone_change_generation(&engine, own),
-        captured_generations[0].1
-    );
+    assert_eq!(generation_of(&engine, own), captured_generations[0].1);
     let still_offered = engine
         .state
         .pending_resolution

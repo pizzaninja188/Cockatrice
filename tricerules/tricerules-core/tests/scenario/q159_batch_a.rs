@@ -7,11 +7,12 @@
 //! CR 111.1/111.4 (tokens), 400.3 (owner's library), 601.2b/702.34 (flashback), 702.40 (storm),
 //! 603.6a (entry triggers), 601.2f (target-matching cost reduction), 608.2b (stale targets) and
 //! 611.2a/514.2 (until-end-of-turn pump).
+use super::helpers::advance_main1_to_declare_attackers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{primitives::Keyword, Color};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{CastMethod, CastSpell, RuledCommand, TargetRef};
 
@@ -20,18 +21,10 @@ fn target(object_id: u32) -> Vec<TargetRef> {
 }
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", ours), deck_with("island", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", ours), deck_with("island", theirs)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn flashback_command(engine: &GameEngine, object_id: u32) -> RuledCommand {
@@ -168,48 +161,6 @@ fn q159_canary_simplest_shadowbeast_sighting_creates_beast_and_flashbacks() {
 }
 
 #[test]
-fn q159_canary_simplest_isolation_at_orthanc_places_target_second_from_top() {
-    let mut engine = game(159_020_001, &[], &[]);
-    let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    let library_before: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-    assert!(
-        library_before.len() >= 2,
-        "the fixture needs at least two cards below the top"
-    );
-    let spell = inject_card_into_hand(&mut engine, 0, "isolation_at_orthanc");
-    give_mana(
-        &mut engine,
-        0,
-        ManaGift {
-            u: 1,
-            c: 3,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&engine, 0, "isolation_at_orthanc");
-    engine
-        .apply_scenario_command(0, &cast_spell(slot, target(bear)))
-        .expect("cast Isolation at Orthanc for {3}{U}");
-    resolve_entire_stack_two_player(&mut engine);
-
-    let mut expected = library_before;
-    expected.insert(1, bear);
-    let library_after: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-    assert_eq!(
-        library_after, expected,
-        "the target is inserted second from the top without disturbing the rest"
-    );
-    let object = engine.state.objects.get(&bear).expect("target object");
-    assert_eq!(object.zone, Zone::Library);
-    assert_eq!(object.owner, 1, "the owner's library receives the card");
-    assert_eq!(object.controller, 1, "a library object resets to its owner");
-    assert!(!object.tapped);
-    assert_eq!(object.damage, 0);
-    assert!(!engine.state.players[1].battlefield.contains(&bear));
-    assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
-}
-
-#[test]
 fn q159_canary_simplest_towashi_songshaper_pumps_only_for_another_artifact() {
     let mut engine = game(
         159_030_001,
@@ -333,19 +284,6 @@ fn q159_canary_hardest_hunting_pack_storm_copies_the_token_effect() {
         engine.state.turn_history.current.spells_cast, 2,
         "only Divination and the original Hunting Pack were cast"
     );
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 #[test]
@@ -750,41 +688,6 @@ fn q159_second_from_top_cards_reject_noncreature_targets() {
             engine.state.objects[&card].zone,
             Zone::Graveyard,
             "{}",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q159_second_from_top_cards_fizzle_when_target_leaves() {
-    for (index, case) in place_cases().into_iter().enumerate() {
-        let mut engine = game(159_020_040 + index as u64, &[], &[]);
-        let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-        let library_before: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-        let spell = inject_card_into_hand(&mut engine, 0, case.id);
-        give_mana(&mut engine, 0, case.mana);
-        let slot = hand_index_for_card(&engine, 0, case.id);
-        engine
-            .apply_scenario_command(0, &cast_spell(slot, target(bear)))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        move_permanent_to_graveyard(&mut engine, 1, bear);
-        resolve_entire_stack_two_player(&mut engine);
-        assert_eq!(
-            engine.state.objects[&bear].zone,
-            Zone::Graveyard,
-            "{}: a stale target stays in its new zone",
-            case.id
-        );
-        let library_after: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-        assert_eq!(
-            library_after, library_before,
-            "{}: a fizzled spell moves nothing",
-            case.id
-        );
-        assert_eq!(
-            engine.state.objects[&spell].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell goes to the graveyard",
             case.id
         );
     }

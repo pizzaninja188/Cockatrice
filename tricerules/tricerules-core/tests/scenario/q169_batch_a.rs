@@ -7,19 +7,14 @@
 //! * `q169-03-sacrifice-land-spells`: Raze, Magma Rift, Shard Volley.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{mana_gift, stack_target};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1 as rv1;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, CastMethod, RuledCommand, TargetRef, TargetRefKind,
-};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastMethod, RuledCommand, TargetRef};
 
 fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
     let plain = engine.state.players[0].mana_pool.unrestricted();
@@ -34,29 +29,10 @@ fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_card(
@@ -73,14 +49,6 @@ fn cast_card(
         .apply_scenario_command(player, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     card
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 fn sacrifice(permanent: u32) -> Vec<rv1::CostSelection> {
@@ -166,7 +134,7 @@ fn q169_canary_simplest_hero_of_the_pride_pumps_team_when_targeted() {
         &mut e,
         0,
         "hero_of_the_pride",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}}{{W}}");
@@ -183,7 +151,7 @@ fn q169_canary_simplest_hero_of_the_pride_pumps_team_when_targeted() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(hero),
     );
     assert_eq!(
@@ -231,7 +199,13 @@ fn q169_canary_simplest_hero_of_the_pride_pumps_team_when_targeted() {
 #[test]
 fn q169_canary_simplest_strongarm_monk_pumps_team_on_noncreature_cast() {
     let mut e = game(169_002_001);
-    cast_card(&mut e, 0, "strongarm_monk", mana(1, 0, 0, 0, 0, 4), vec![]);
+    cast_card(
+        &mut e,
+        0,
+        "strongarm_monk",
+        mana_gift(1, 0, 0, 0, 0, 4),
+        vec![],
+    );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{4}}{{W}}");
     resolve_entire_stack_two_player(&mut e);
     let monk = battlefield_object_for_card(&e, 0, "strongarm_monk");
@@ -246,7 +220,7 @@ fn q169_canary_simplest_strongarm_monk_pumps_team_on_noncreature_cast() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1),
     );
     assert_eq!(
@@ -298,7 +272,7 @@ fn q169_canary_simplest_raze_sacrifices_land_and_destroys_land() {
     let own_land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let target_land = inject_permanent_on_battlefield(&mut e, 1, "island");
     inject_card_into_hand(&mut e, 0, "raze");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "raze");
     e.apply_scenario_command(
         0,
@@ -346,7 +320,7 @@ fn q169_canary_hardest_hero_of_the_nyxborn_creates_token_and_pumps_team() {
         &mut e,
         0,
         "hero_of_the_nyxborn",
-        mana(1, 0, 0, 1, 0, 1),
+        mana_gift(1, 0, 0, 1, 0, 1),
         vec![],
     );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}}{{R}}{{W}}");
@@ -375,7 +349,7 @@ fn q169_canary_hardest_hero_of_the_nyxborn_creates_token_and_pumps_team() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(hero),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -425,12 +399,12 @@ fn q169_canary_hardest_winter_team_player_convokes_and_pumps_team() {
     for _ in 0..4 {
         convoked.push(inject_creature_on_battlefield(&mut e, 0, "grizzly_bears"));
     }
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     convoke_cast(
         &mut e,
         "winter,_team_player",
         &convoked,
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
     );
     assert_eq!(
         pool(&e),
@@ -455,7 +429,7 @@ fn q169_canary_hardest_winter_team_player_convokes_and_pumps_team() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -500,7 +474,7 @@ fn q169_canary_hardest_shard_volley_sacrifices_land_and_damages_any_target() {
     let own_land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let victim = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "shard_volley");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "shard_volley");
     e.apply_scenario_command(
         0,
@@ -527,7 +501,7 @@ fn q169_canary_hardest_shard_volley_sacrifices_land_and_damages_any_target() {
     let mut player_engine = game(169_031_002);
     let own_land = inject_permanent_on_battlefield(&mut player_engine, 0, "forest");
     inject_card_into_hand(&mut player_engine, 0, "shard_volley");
-    give_mana(&mut player_engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut player_engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&player_engine, 0, "shard_volley");
     player_engine
         .apply_scenario_command(
@@ -552,7 +526,7 @@ fn q169_canary_hardest_shard_volley_sacrifices_land_and_damages_any_target() {
         .expect("planeswalker")
         .set_counter(CounterKind::Loyalty, 3);
     inject_card_into_hand(&mut walker_engine, 0, "shard_volley");
-    give_mana(&mut walker_engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut walker_engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&walker_engine, 0, "shard_volley");
     walker_engine
         .apply_scenario_command(
@@ -583,28 +557,28 @@ fn q169_heroic_cards_keep_printed_bodies_keywords_and_team_pump() {
     let cases = [
         Case {
             id: "hero_of_the_nyxborn",
-            mana: mana(1, 0, 0, 1, 0, 1),
+            mana: mana_gift(1, 0, 0, 1, 0, 1),
             body: (2, 2),
             flying: false,
             token: true,
         },
         Case {
             id: "hero_of_the_winds",
-            mana: mana(1, 0, 0, 0, 0, 3),
+            mana: mana_gift(1, 0, 0, 0, 0, 3),
             body: (1, 4),
             flying: true,
             token: false,
         },
         Case {
             id: "hero_of_the_pride",
-            mana: mana(1, 0, 0, 0, 0, 1),
+            mana: mana_gift(1, 0, 0, 0, 0, 1),
             body: (2, 2),
             flying: false,
             token: false,
         },
         Case {
             id: "hero_of_the_games",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             body: (3, 2),
             flying: false,
             token: false,
@@ -612,7 +586,7 @@ fn q169_heroic_cards_keep_printed_bodies_keywords_and_team_pump() {
     ];
     for (index, case) in cases.iter().enumerate() {
         let mut e = game(169_040_000 + index as u64);
-        cast_card(&mut e, 0, case.id, gift(&case.mana), vec![]);
+        cast_card(&mut e, 0, case.id, case.mana, vec![]);
         assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
         resolve_entire_stack_two_player(&mut e);
         let hero = battlefield_object_for_card(&e, 0, case.id);
@@ -640,7 +614,7 @@ fn q169_heroic_cards_keep_printed_bodies_keywords_and_team_pump() {
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(hero),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -680,7 +654,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "hero_of_the_pride",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -692,7 +666,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         1,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(hero),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -713,7 +687,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "hero_of_the_games",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -722,7 +696,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -738,7 +712,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "hero_of_the_pride",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -748,7 +722,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(hero),
     );
     let growth = e
@@ -762,7 +736,7 @@ fn q169_heroic_trigger_ignores_opponent_nontarget_spells_and_copies() {
         &mut e,
         0,
         "twincast",
-        mana(0, 2, 0, 0, 0, 0),
+        mana_gift(0, 2, 0, 0, 0, 0),
         stack_target(growth),
     );
     let batch = pass_both_players_with_batch(&mut e);
@@ -793,7 +767,7 @@ fn q169_heroic_trigger_resolves_even_if_targeting_spell_is_countered() {
         &mut e,
         0,
         "hero_of_the_winds",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -803,7 +777,7 @@ fn q169_heroic_trigger_resolves_even_if_targeting_spell_is_countered() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(hero),
     );
     e.apply_scenario_command(0, &pass())
@@ -819,7 +793,7 @@ fn q169_heroic_trigger_resolves_even_if_targeting_spell_is_countered() {
         &mut e,
         1,
         "counterspell",
-        mana(0, 2, 0, 0, 0, 0),
+        mana_gift(0, 2, 0, 0, 0, 0),
         stack_target(growth),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -847,14 +821,14 @@ fn q169_heroic_trigger_fires_once_for_multiple_target_references() {
         &mut e,
         0,
         "hero_of_the_pride",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
     let hero = battlefield_object_for_card(&e, 0, "hero_of_the_pride");
     // Seeds of Strength has three separate target-creature instances; all three may name the Hero.
     let seeds = inject_card_into_hand(&mut e, 0, "seeds_of_strength");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&e, 0, "seeds_of_strength");
     let targets = (0..3)
         .map(|group_index| TargetRef {
@@ -881,10 +855,16 @@ fn q169_heroic_trigger_fires_once_for_multiple_target_references() {
 #[test]
 fn q169_soulblade_djinn_ignores_artifact_creature_spell_but_pumps_for_artifact() {
     let mut e = game(169_052_001);
-    cast_card(&mut e, 0, "soulblade_djinn", mana(0, 2, 0, 0, 0, 3), vec![]);
+    cast_card(
+        &mut e,
+        0,
+        "soulblade_djinn",
+        mana_gift(0, 2, 0, 0, 0, 3),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     let djinn = battlefield_object_for_card(&e, 0, "soulblade_djinn");
-    let myr = cast_card(&mut e, 0, "alloy_myr", mana(0, 0, 0, 0, 0, 3), vec![]);
+    let myr = cast_card(&mut e, 0, "alloy_myr", mana_gift(0, 0, 0, 0, 0, 3), vec![]);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(djinn), e.effective_toughness(djinn)),
@@ -895,7 +875,7 @@ fn q169_soulblade_djinn_ignores_artifact_creature_spell_but_pumps_for_artifact()
         (e.effective_power(myr), e.effective_toughness(myr)),
         (Some(2), Some(2))
     );
-    cast_card(&mut e, 0, "bone_saw", mana(0, 0, 0, 0, 0, 0), vec![]);
+    cast_card(&mut e, 0, "bone_saw", mana_gift(0, 0, 0, 0, 0, 0), vec![]);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(djinn), e.effective_toughness(djinn)),
@@ -922,7 +902,7 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
     let cases = [
         Case {
             id: "strongarm_monk",
-            mana: mana(1, 0, 0, 0, 0, 4),
+            mana: mana_gift(1, 0, 0, 0, 0, 4),
             body: (3, 3),
             flying: false,
             delta_power: 1,
@@ -930,7 +910,7 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
         },
         Case {
             id: "soulblade_djinn",
-            mana: mana(0, 2, 0, 0, 0, 3),
+            mana: mana_gift(0, 2, 0, 0, 0, 3),
             body: (4, 3),
             flying: true,
             delta_power: 1,
@@ -938,7 +918,7 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
         },
         Case {
             id: "winter,_team_player",
-            mana: mana(0, 0, 0, 1, 0, 4),
+            mana: mana_gift(0, 0, 0, 1, 0, 4),
             body: (3, 3),
             flying: false,
             delta_power: 1,
@@ -947,7 +927,7 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
     ];
     for (index, case) in cases.iter().enumerate() {
         let mut e = game(169_050_000 + index as u64);
-        cast_card(&mut e, 0, case.id, gift(&case.mana), vec![]);
+        cast_card(&mut e, 0, case.id, case.mana, vec![]);
         assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
         resolve_entire_stack_two_player(&mut e);
         let creature = battlefield_object_for_card(&e, 0, case.id);
@@ -969,7 +949,7 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
             &mut e,
             0,
             "lightning_bolt",
-            mana(0, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 1, 0, 0),
             target_player(1),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -997,7 +977,13 @@ fn q169_noncreature_cast_cards_pump_only_for_noncreature_spells() {
         );
         // Creature spells and land plays do not trigger the ability. The first Lightning Bolt's
         // +pump is still active, so a second trigger would stack on top of it.
-        let new_bear = cast_card(&mut e, 0, "grizzly_bears", mana(0, 0, 0, 0, 1, 1), vec![]);
+        let new_bear = cast_card(
+            &mut e,
+            0,
+            "grizzly_bears",
+            mana_gift(0, 0, 0, 0, 1, 1),
+            vec![],
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             (e.effective_power(creature), e.effective_toughness(creature)),
@@ -1044,7 +1030,7 @@ fn q169_noncreature_cast_trigger_resolves_even_if_spell_is_countered() {
         &mut e,
         0,
         "winter,_team_player",
-        mana(0, 0, 0, 1, 0, 4),
+        mana_gift(0, 0, 0, 1, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1054,7 +1040,7 @@ fn q169_noncreature_cast_trigger_resolves_even_if_spell_is_countered() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1),
     );
     e.apply_scenario_command(0, &pass())
@@ -1070,7 +1056,7 @@ fn q169_noncreature_cast_trigger_resolves_even_if_spell_is_countered() {
         &mut e,
         1,
         "counterspell",
-        mana(0, 2, 0, 0, 0, 0),
+        mana_gift(0, 2, 0, 0, 0, 0),
         stack_target(bolt),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1099,15 +1085,15 @@ fn q169_sacrifice_land_spells_require_one_land_and_reject_other_payments() {
     let cases = [
         Case {
             id: "raze",
-            mana: mana(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "magma_rift",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
         },
         Case {
             id: "shard_volley",
-            mana: mana(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
     ];
     for (index, case) in cases.iter().enumerate() {
@@ -1124,7 +1110,7 @@ fn q169_sacrifice_land_spells_require_one_land_and_reject_other_payments() {
             _ => target_player(1),
         };
         let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         let expected_pool = (
             case.mana.w,
@@ -1199,7 +1185,7 @@ fn q169_magma_rift_deals_five_to_target_creature_only() {
     let own_land = inject_permanent_on_battlefield(&mut lethal, 0, "forest");
     let dies = inject_creature_with_stats(&mut lethal, 1, "grizzly_bears", 2, 5);
     inject_card_into_hand(&mut lethal, 0, "magma_rift");
-    give_mana(&mut lethal, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut lethal, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&lethal, 0, "magma_rift");
     lethal
         .apply_scenario_command(
@@ -1221,7 +1207,7 @@ fn q169_magma_rift_deals_five_to_target_creature_only() {
     let own_land = inject_permanent_on_battlefield(&mut survives, 0, "forest");
     let durable = inject_creature_with_stats(&mut survives, 1, "grizzly_bears", 2, 6);
     inject_card_into_hand(&mut survives, 0, "magma_rift");
-    give_mana(&mut survives, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut survives, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&survives, 0, "magma_rift");
     survives
         .apply_scenario_command(
@@ -1242,7 +1228,7 @@ fn q169_magma_rift_deals_five_to_target_creature_only() {
     let mut illegal = game(169_061_003);
     let own_land = inject_permanent_on_battlefield(&mut illegal, 0, "forest");
     let rift = inject_card_into_hand(&mut illegal, 0, "magma_rift");
-    give_mana(&mut illegal, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut illegal, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&illegal, 0, "magma_rift");
     assert!(
         illegal
@@ -1264,7 +1250,7 @@ fn q169_raze_and_magma_rift_reject_illegal_targets_without_paying_costs() {
     let own_land = inject_permanent_on_battlefield(&mut raze_engine, 0, "forest");
     let creature = inject_creature_on_battlefield(&mut raze_engine, 1, "grizzly_bears");
     let raze = inject_card_into_hand(&mut raze_engine, 0, "raze");
-    give_mana(&mut raze_engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut raze_engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&raze_engine, 0, "raze");
     assert!(
         raze_engine
@@ -1283,7 +1269,7 @@ fn q169_raze_and_magma_rift_reject_illegal_targets_without_paying_costs() {
     let mut rift_engine = game(169_062_002);
     let own_land = inject_permanent_on_battlefield(&mut rift_engine, 0, "forest");
     let rift = inject_card_into_hand(&mut rift_engine, 0, "magma_rift");
-    give_mana(&mut rift_engine, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut rift_engine, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&rift_engine, 0, "magma_rift");
     assert!(
         rift_engine
@@ -1311,21 +1297,21 @@ fn q169_sacrifice_land_spells_fizzle_stale_target_but_keep_paid_land() {
     let cases = [
         Case {
             id: "raze",
-            mana: mana(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
             target_card: "island",
             target_is_land: true,
             target_power_toughness: None,
         },
         Case {
             id: "magma_rift",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             target_card: "grizzly_bears",
             target_is_land: false,
             target_power_toughness: Some((2, 6)),
         },
         Case {
             id: "shard_volley",
-            mana: mana(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
             target_card: "grizzly_bears",
             target_is_land: false,
             target_power_toughness: Some((2, 2)),
@@ -1342,7 +1328,7 @@ fn q169_sacrifice_land_spells_fizzle_stale_target_but_keep_paid_land() {
         };
         let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 6);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(
             0,

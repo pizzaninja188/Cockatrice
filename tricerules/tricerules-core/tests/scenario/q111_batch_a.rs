@@ -42,21 +42,10 @@ fn choose_trigger_targets(ids: &[u32], decline: bool) -> RuledCommand {
 }
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn advance_main1_to_declare_attackers(e: &mut GameEngine) {
@@ -96,54 +85,6 @@ fn attack_unblocked(e: &mut GameEngine, attacker: u32) {
 // ============================================================================
 // Family 01: lifelink riders
 // ============================================================================
-
-struct LifelinkCase {
-    id: &'static str,
-    power: u32,
-    toughness: u32,
-}
-
-fn lifelink_cases() -> [LifelinkCase; 3] {
-    [
-        LifelinkCase {
-            id: "baleful_ammit",
-            power: 4,
-            toughness: 3,
-        },
-        LifelinkCase {
-            id: "beloved_princess",
-            power: 1,
-            toughness: 1,
-        },
-        LifelinkCase {
-            id: "rhox_faithmender",
-            power: 1,
-            toughness: 5,
-        },
-    ]
-}
-
-#[test]
-fn q111_lifelink_riders_print_lifelink_and_their_bodies() {
-    for case in lifelink_cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("{}: registered", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.keywords,
-            [Keyword::Lifelink],
-            "{}: the printed Lifelink keyword, exactly",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            (Some(case.power as i32), Some(case.toughness as i32)),
-            "{}: printed body",
-            case.id
-        );
-    }
-}
 
 #[test]
 fn q111_lifelink_baleful_ammit_places_its_printed_counter_on_a_creature_you_control() {
@@ -367,54 +308,6 @@ fn q111_lifelink_rhox_faithmender_two_copies_multiply_gain_by_four() {
 // Family 02: deathtouch riders
 // ============================================================================
 
-struct DeathtouchCase {
-    id: &'static str,
-    power: u32,
-    toughness: u32,
-}
-
-fn deathtouch_cases() -> [DeathtouchCase; 3] {
-    [
-        DeathtouchCase {
-            id: "moopsy",
-            power: 1,
-            toughness: 1,
-        },
-        DeathtouchCase {
-            id: "toxic_scorpion",
-            power: 1,
-            toughness: 1,
-        },
-        DeathtouchCase {
-            id: "venomous_hierophant",
-            power: 3,
-            toughness: 3,
-        },
-    ]
-}
-
-#[test]
-fn q111_deathtouch_riders_print_deathtouch_and_their_bodies() {
-    for case in deathtouch_cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("{}: registered", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.keywords,
-            [Keyword::Deathtouch],
-            "{}: the printed Deathtouch keyword, exactly",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            (Some(case.power as i32), Some(case.toughness as i32)),
-            "{}: printed body",
-            case.id
-        );
-    }
-}
-
 #[test]
 fn q111_deathtouch_moopsy_activation_grants_reach_until_cleanup() {
     // Simplest canary for family 02: the printed keyword plus the {2} self grant.
@@ -451,20 +344,6 @@ fn q111_deathtouch_moopsy_activation_grants_reach_until_cleanup() {
     assert!(
         !e.effective_has_keyword(moopsy, Keyword::Reach),
         "CR 514.2: the grant expires at cleanup"
-    );
-}
-
-#[test]
-fn q111_deathtouch_moopsy_rejects_the_activation_without_mana() {
-    let mut e = main1_engine(111_021_000, &["moopsy"], &[]);
-    let moopsy = inject_creature_on_battlefield(&mut e, 0, "moopsy");
-    assert!(
-        apply_ability(&mut e, 0, moopsy, 0, vec![]).is_err(),
-        "CR 118.3: the printed {{2}} cannot be paid from an empty pool"
-    );
-    assert!(
-        !e.effective_has_keyword(moopsy, Keyword::Reach),
-        "the rejected activation grants nothing"
     );
 }
 
@@ -555,54 +434,6 @@ fn q111_deathtouch_venomous_hierophant_mills_the_printed_three() {
 // ============================================================================
 // Family 03: reach riders
 // ============================================================================
-
-struct ReachCase {
-    id: &'static str,
-    power: u32,
-    toughness: u32,
-}
-
-fn reach_cases() -> [ReachCase; 3] {
-    [
-        ReachCase {
-            id: "gloomwidow",
-            power: 3,
-            toughness: 3,
-        },
-        ReachCase {
-            id: "haradrim_spearmaster",
-            power: 2,
-            toughness: 3,
-        },
-        ReachCase {
-            id: "silicate_surveyor",
-            power: 4,
-            toughness: 4,
-        },
-    ]
-}
-
-#[test]
-fn q111_reach_riders_print_reach_and_their_bodies() {
-    for case in reach_cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("{}: registered", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.keywords,
-            [Keyword::Reach],
-            "{}: the printed Reach keyword, exactly",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            (Some(case.power as i32), Some(case.toughness as i32)),
-            "{}: printed body",
-            case.id
-        );
-    }
-}
 
 #[test]
 fn q111_reach_gloomwidow_blocks_only_flying_attackers() {

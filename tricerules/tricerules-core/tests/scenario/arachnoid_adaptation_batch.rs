@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1 and 608.2b govern the required creature
 //! target and stale-target fizzle; CR 611.2a gives the pump/reach duration, CR 701.26 untaps the
 //! chosen creature, and CR 514.2 ends the pump and reach during cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -57,23 +58,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn begin_cast_at(e: &mut GameEngine, id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -82,7 +70,11 @@ fn begin_cast_at(e: &mut GameEngine, id: &str, mana: ManaGift, target: u32) -> u
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .expect("cast the pump spell");
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
     slot
 }
 
@@ -111,7 +103,7 @@ fn arachnoid_adaptation_batch_cards_cast_with_exact_printed_effects() {
         e.state.objects.get_mut(&target).expect("target").tapped = true;
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        let slot = cast_at(&mut e, case.id, gift(&case.mana), target);
+        let slot = cast_at(&mut e, case.id, case.mana, target);
         assert_eq!(
             e.effective_power(target),
             Some(2 + case.power),
@@ -147,7 +139,7 @@ fn arachnoid_adaptation_batch_cards_expire_at_cleanup() {
         let mut e = engine(751_000 + case_index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         e.state.objects.get_mut(&target).expect("target").tapped = true;
-        cast_at(&mut e, case.id, gift(&case.mana), target);
+        cast_at(&mut e, case.id, case.mana, target);
         assert_eq!(e.effective_power(target), Some(2 + case.power));
         assert!(e.effective_has_keyword(target, Keyword::Reach));
         end_active_turn(&mut e, 0);
@@ -186,7 +178,7 @@ fn arachnoid_adaptation_batch_cards_buff_an_untapped_target() {
             "{}: starts untapped",
             case.id
         );
-        cast_at(&mut e, case.id, gift(&case.mana), target);
+        cast_at(&mut e, case.id, case.mana, target);
         assert_eq!(
             e.effective_power(target),
             Some(2 + case.power),
@@ -217,10 +209,10 @@ fn arachnoid_adaptation_batch_cards_reject_a_noncreature_target() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(752_000 + case_index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(land)))
@@ -234,57 +226,13 @@ fn arachnoid_adaptation_batch_cards_reject_a_noncreature_target() {
             "{case_id}",
             case_id = case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert_eq!(e.state.command_index, before_command_index, "{}", case.id);
-    }
-}
-
-#[test]
-fn arachnoid_adaptation_batch_cards_fizzle_when_the_target_left() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(753_000 + case_index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        e.state
-            .objects
-            .get_mut(&bystander)
-            .expect("bystander")
-            .tapped = true;
-        let slot = begin_cast_at(&mut e, case.id, gift(&case.mana), target);
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the spell fizzles into its owner's graveyard",
-            case.id
-        );
-        assert!(e.state.players[0].graveyard.contains(&slot));
-        assert!(!e.state.players[1].graveyard.contains(&slot));
-        assert_eq!(e.effective_power(bystander), Some(2));
-        assert_eq!(e.effective_toughness(bystander), Some(2));
-        assert!(!e.effective_has_keyword(bystander, Keyword::Reach));
-        assert!(
-            e.state.objects[&bystander].tapped,
-            "{}: bystander stays tapped",
-            case.id
-        );
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.2/118.3 govern activation and costs,
 //! CR 115.1 governs the one creature target, CR 701.21a governs sacrifice, CR 701.9 governs
 //! discard, CR 611.2c/613.4c govern until-end-of-turn penalties, and CR 120.3 governs damage.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -167,38 +168,14 @@ fn damage_cases() -> [DamageCase; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears", "sol_ring"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears", "sol_ring"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn player_target_in_group(pid: i32, group: u32) -> Vec<tricerules_proto::ruled::v1::TargetRef> {
@@ -231,32 +208,13 @@ fn activation_with_costs(
 }
 
 #[test]
-fn q53_b_canary_simplest_aquus_steed_leaves_toughness_alone() {
-    let case = &shrink_cases()[0];
-    let mut e = engine(53_060_001, case.id);
-    let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.mana));
-    let command = activation_with_costs(&e, source, target, vec![]);
-    e.apply_scenario_command(0, &command)
-        .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(0), Some(2)),
-        "Aquus Steed reduces power only"
-    );
-    assert!(e.state.objects[&source].tapped, "the tap cost was paid");
-}
-
-#[test]
 fn q53_b_canary_hardest_bog_naughty_sacrifices_food_and_kills() {
     let case = &shrink_cases()[5];
     let mut e = engine(53_060_002, case.id);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let food = inject_permanent_on_battlefield(&mut e, 0, "food");
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let command =
         activation_with_costs(&e, source, target, vec![permanent_cost_selection(1, food)]);
     e.apply_scenario_command(0, &command)
@@ -270,7 +228,7 @@ fn q53_b_canary_hardest_bog_naughty_sacrifices_food_and_kills() {
         e.state.objects[&target].zone,
         tricerules_core::Zone::Graveyard
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -298,12 +256,17 @@ fn q53_b_shrink_cards_apply_their_printed_values_and_costs() {
             selections.push(hand_cost_selection(2, hand as u32));
         }
         let hand_before = e.state.players[0].hand.len();
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let command = activation_with_costs(&e, source, target, selections);
         e.apply_scenario_command(0, &command)
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact mana", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact mana",
+            case.id
+        );
         if case.discard {
             assert_eq!(
                 e.state.players[0].hand.len(),
@@ -371,13 +334,18 @@ fn q53_b_two_target_damage_cards_hit_both_printed_targets() {
         let mut e = engine(53_062_000 + index as u64, case.id);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         let mut targets = target_object(creature);
         targets.extend(player_target_in_group(1, 1));
         e.apply_scenario_command(0, &cast_spell(slot, targets))
             .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         if case.creature_damage >= 2 {
             assert_eq!(
@@ -409,7 +377,7 @@ fn q53_b_two_target_damage_still_resolves_against_a_legal_player() {
         let mut e = engine(53_063_000 + index as u64, case.id);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         let mut targets = target_object(creature);
         targets.extend(player_target_in_group(1, 1));
@@ -457,10 +425,10 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
             ..Default::default()
         },
     );
-    let mana_before = pool(&e);
+    let mana_before = first_player_mana(&e);
     let command = activation_with_costs(&e, source, artifact, vec![]);
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), mana_before);
+    assert_eq!(first_player_mana(&e), mana_before);
     assert_eq!(
         e.state.objects[&artifact].zone,
         tricerules_core::Zone::Battlefield
@@ -483,10 +451,10 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
             ..Default::default()
         },
     );
-    let mana_before = pool(&e);
+    let mana_before = first_player_mana(&e);
     let command = activation_with_targets(&e, source, vec![], vec![]);
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), mana_before);
+    assert_eq!(first_player_mana(&e), mana_before);
     assert_eq!(
         e.state.objects[&source].zone,
         tricerules_core::Zone::Battlefield
@@ -506,10 +474,10 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
             ..Default::default()
         },
     );
-    let mana_before = pool(&e);
+    let mana_before = first_player_mana(&e);
     let command = activation_with_costs(&e, source, target, vec![]);
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), mana_before);
+    assert_eq!(first_player_mana(&e), mana_before);
     assert_eq!(
         e.state.objects[&source].zone,
         tricerules_core::Zone::Battlefield
@@ -533,7 +501,7 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
             ..Default::default()
         },
     );
-    let mana_before = pool(&e);
+    let mana_before = first_player_mana(&e);
     let command = activation_with_costs(
         &e,
         source,
@@ -541,7 +509,7 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
         vec![permanent_cost_selection(1, artifact)],
     );
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), mana_before);
+    assert_eq!(first_player_mana(&e), mana_before);
     assert_eq!(
         e.state.objects[&source].zone,
         tricerules_core::Zone::Battlefield
@@ -563,7 +531,7 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
             ..Default::default()
         },
     );
-    let mana_before = pool(&e);
+    let mana_before = first_player_mana(&e);
     let command = activation_with_costs(
         &e,
         source,
@@ -571,7 +539,7 @@ fn q53_b_activated_shrink_rejects_invalid_targets_and_cost_sources() {
         vec![permanent_cost_selection(1, target)],
     );
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), mana_before);
+    assert_eq!(first_player_mana(&e), mana_before);
     assert_eq!(
         e.state.objects[&source].zone,
         tricerules_core::Zone::Battlefield
@@ -632,8 +600,8 @@ fn q53_b_two_target_damage_rejects_a_single_target() {
                 target
             };
             let card = inject_card_into_hand(&mut e, 0, case.id);
-            give_mana(&mut e, 0, gift(&case.mana));
-            let mana_before = pool(&e);
+            give_mana(&mut e, 0, case.mana);
+            let mana_before = first_player_mana(&e);
             let hand_before = e.state.players[0].hand.len();
             let slot = hand_index_for_card(&e, 0, case.id);
             assert!(
@@ -642,7 +610,12 @@ fn q53_b_two_target_damage_rejects_a_single_target() {
                 "{}: {label} is insufficient",
                 case.id
             );
-            assert_eq!(pool(&e), mana_before, "{}: mana unchanged", case.id);
+            assert_eq!(
+                first_player_mana(&e),
+                mana_before,
+                "{}: mana unchanged",
+                case.id
+            );
             assert_eq!(
                 e.state.players[0].hand.len(),
                 hand_before,

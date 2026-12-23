@@ -4,6 +4,7 @@
 //! is cast; CR 120.3 deals the printed damage to that player or permanent; CR 701.22a-b
 //! govern the printed scry; CR 608.2b fizzles the spell with no scry when the only target
 //! is illegal at resolution.
+use super::helpers::{first_player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -71,49 +72,11 @@ fn cases() -> Vec<Case> {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn resolve_top_stack(e: &mut GameEngine) -> RuledEventBatch {
@@ -131,29 +94,25 @@ fn resolve_top_stack(e: &mut GameEngine) -> RuledEventBatch {
 
 fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     let card = e.state.players[0].hand[slot];
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     card
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
 fn q36_damage_scry_canary_simplest() {
     let case = &cases()[4];
     let mut e = engine(36_030_001);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     let spell = cast_at(&mut e, case, target_player(1));
     let parked = resolve_top_stack(&mut e);
     assert_eq!(e.state.players[1].life, 19, "Spark Jolt deals 1 damage");
@@ -174,7 +133,7 @@ fn q36_damage_scry_canary_hardest() {
     let case = &cases()[3];
     let mut e = engine(36_030_002);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     let spell = cast_at(&mut e, case, target_object(bear));
     let parked = resolve_top_stack(&mut e);
     assert_eq!(
@@ -203,7 +162,7 @@ fn q36_damage_scry_cards_deal_the_printed_damage_and_scry() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_031_000 + index as u64);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
         cast_at(&mut e, case, target_object(bear));
         let parked = resolve_top_stack(&mut e);
         assert_eq!(
@@ -239,7 +198,7 @@ fn q36_damage_scry_cards_deal_the_printed_damage_and_scry() {
 fn q36_damage_scry_cards_can_target_players_and_creatures() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_032_000 + index as u64);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
         cast_at(&mut e, case, target_player(1));
         let parked = resolve_top_stack(&mut e);
         assert_eq!(
@@ -265,7 +224,7 @@ fn q36_damage_scry_cards_require_an_any_target() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_033_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -274,7 +233,7 @@ fn q36_damage_scry_cards_require_an_any_target() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 case.mana.w,
                 case.mana.u,
@@ -284,31 +243,6 @@ fn q36_damage_scry_cards_require_an_any_target() {
                 case.mana.c
             ),
             "{}: rejected casts do not pay mana",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q36_damage_scry_cards_fizzle_without_scrying_when_the_target_is_gone() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(36_034_000 + index as u64);
-        let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
-        let spell = cast_at(&mut e, case, target_object(bear));
-        move_to_graveyard(&mut e, 1, bear);
-        let parked = resolve_top_stack(&mut e);
-        assert!(
-            find_resolution_choice(&parked).is_none(),
-            "{}: an illegal only target fizzles with no scry",
-            case.id
-        );
-        assert_eq!(e.state.players[1].life, 20, "{}: no damage", case.id);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-        assert_eq!(
-            e.state.players[0].library.front().copied(),
-            Some(top[0]),
-            "{}: the library is unchanged",
             case.id
         );
     }

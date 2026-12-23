@@ -1,49 +1,5 @@
-use tricerules_cards::primitives::{CardTypeFilter, ResolutionCost};
-use tricerules_cards::{
-    AbilityPresentation, CastTriggerPlayer, PermanentTypeFilter, SpellCastFilter, SpellEffectKind,
-    TriggerCondition,
-};
-
-fn repartee_filter(card_id: &str) -> &SpellCastFilter {
-    let face = tricerules_cards::registry::global()
-        .get(card_id)
-        .unwrap_or_else(|| panic!("missing Issue #191 card {card_id}"))
-        .primary_face();
-    let ability = face
-        .triggered_abilities
-        .iter()
-        .find(|ability| {
-            matches!(
-                ability.trigger,
-                TriggerCondition::WheneverPlayerCastsSpell { .. }
-            )
-        })
-        .expect("Repartee cast trigger");
-    let TriggerCondition::WheneverPlayerCastsSpell {
-        caster,
-        filter,
-        ordinal,
-        ..
-    } = &ability.trigger
-    else {
-        unreachable!()
-    };
-    assert_eq!(*caster, CastTriggerPlayer::Controller);
-    assert_eq!(*ordinal, None);
-    filter
-}
-
-#[test]
-fn issue_191_cards_author_the_shared_repartee_filter() {
-    for card_id in ["forum_necroscribe", "graduation_day"] {
-        let filter = repartee_filter(card_id);
-        assert_eq!(filter.card_type, Some(CardTypeFilter::InstantOrSorcery));
-        assert_eq!(
-            filter.targeted_permanent_type,
-            Some(PermanentTypeFilter::Creature)
-        );
-    }
-}
+use tricerules_cards::primitives::ResolutionCost;
+use tricerules_cards::{AbilityPresentation, SpellEffectKind};
 
 #[test]
 fn forum_necroscribe_keeps_ward_and_oracle_line_identity() {

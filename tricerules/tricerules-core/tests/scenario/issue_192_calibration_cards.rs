@@ -1,38 +1,9 @@
 use super::helpers::*;
+use super::helpers::{activate_first_from_hand, choose_trigger_object};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, ChooseTriggerTarget,
-    ResolutionChoiceDecision, RuledCommand,
-};
-
-fn zone_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand};
 
 fn select_branch(index: u32) -> RuledCommand {
     RuledCommand {
@@ -64,20 +35,13 @@ fn bite_targets(source: u32, recipient: u32) -> Vec<TargetRef> {
 
 #[test]
 fn issue_192_zog_mountaincycling_is_private_and_generation_bound() {
-    let decks = Some(vec![
-        deck_with("mountain", &["zog,_triceraton_castaway"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["zog,_triceraton_castaway"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "zog,_triceraton_castaway");
     let zog =
         engine.state.players[0].hand[hand_index_for_card(&engine, 0, "zog,_triceraton_castaway")];
@@ -89,7 +53,7 @@ fn issue_192_zog_mountaincycling_is_private_and_generation_bound() {
             ..Default::default()
         },
     );
-    let command = zone_ability(&engine, zog);
+    let command = activate_first_from_hand(&engine, zog);
     engine
         .apply_scenario_command(0, &command)
         .expect("activate Mountaincycling");
@@ -118,20 +82,13 @@ fn issue_192_zog_mountaincycling_is_private_and_generation_bound() {
 
 #[test]
 fn issue_192_return_to_sewers_uses_owner_choice_then_creates_working_mutagen() {
-    let decks = Some(vec![
-        deck_with("island", &["return_to_the_sewers", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["return_to_the_sewers", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "return_to_the_sewers");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let counter_target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
@@ -191,23 +148,16 @@ fn issue_192_return_to_sewers_uses_owner_choice_then_creates_working_mutagen() {
 
 #[test]
 fn issue_192_alliance_triggers_only_for_another_controlled_creature() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["mutant_town_musicians", "epf_point_squad", "grizzly_bears"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["mutant_town_musicians", "epf_point_squad", "grizzly_bears"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let musicians = relocate_to_battlefield(&mut engine, 0, "mutant_town_musicians", false);
     let squad = relocate_to_battlefield(&mut engine, 0, "epf_point_squad", false);
     relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -240,20 +190,13 @@ fn issue_192_alliance_triggers_only_for_another_controlled_creature() {
 
 #[test]
 fn issue_192_punk_frogs_ward_counters_the_exact_targeting_spell() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon"]),
-        deck_with("forest", &["punk_frogs"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unsummon"]),
+            deck_with("forest", &["punk_frogs"]),
+        ]),
+    );
     let frogs = relocate_to_battlefield(&mut engine, 1, "punk_frogs", false);
     ensure_in_hand(&mut engine, 0, "unsummon");
     give_mana(
@@ -292,20 +235,13 @@ fn issue_192_punk_frogs_ward_counters_the_exact_targeting_spell() {
 
 #[test]
 fn issue_192_april_rejects_blockers_with_power_three_or_greater() {
-    let decks = Some(vec![
-        deck_with("plains", &["april_oneil,_kunoichi_trainee"]),
-        deck_with("forest", &["grizzly_bears", "hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["april_oneil,_kunoichi_trainee"]),
+            deck_with("forest", &["grizzly_bears", "hill_giant"]),
+        ]),
+    );
     let april = move_ready_to_battlefield(&mut engine, 0, "april_oneil,_kunoichi_trainee");
     pass_both_players(&mut engine);
     let scry_cards = engine
@@ -355,20 +291,13 @@ fn issue_192_april_rejects_blockers_with_power_three_or_greater() {
 
 #[test]
 fn issue_192_featherbrained_filcher_leaves_and_creates_working_food() {
-    let decks = Some(vec![
-        deck_with("island", &["featherbrained_filcher", "unsummon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["featherbrained_filcher", "unsummon"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let filcher = relocate_to_battlefield(&mut engine, 0, "featherbrained_filcher", false);
     ensure_in_hand(&mut engine, 0, "unsummon");
     give_mana(
@@ -406,23 +335,16 @@ fn issue_192_featherbrained_filcher_leaves_and_creates_working_food() {
 
 #[test]
 fn issue_192_tenderize_and_bot_bashing_use_shared_damage_and_exile_pipelines() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["tenderize", "bot_bashing_time", "grizzly_bears"],
-        ),
-        deck_with("forest", &["colossal_dreadmaw", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &["tenderize", "bot_bashing_time", "grizzly_bears"],
+            ),
+            deck_with("forest", &["colossal_dreadmaw", "grizzly_bears"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     ensure_in_hand(&mut engine, 0, "tenderize");
@@ -469,20 +391,13 @@ fn issue_192_tenderize_and_bot_bashing_use_shared_damage_and_exile_pipelines() {
 
 #[test]
 fn issue_192_skateboard_taps_then_attaches_power_and_haste() {
-    let decks = Some(vec![
-        deck_with("mountain", &["skateboard", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         192_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["skateboard", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine
         .state
@@ -506,7 +421,7 @@ fn issue_192_skateboard_taps_then_attaches_power_and_haste() {
         .expect("cast Skateboard");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(permanent))
+        .apply_scenario_command(0, &choose_trigger_object(permanent))
         .expect("choose permanent to tap");
     resolve_entire_stack_two_player(&mut engine);
     assert!(engine.state.objects[&permanent].tapped);

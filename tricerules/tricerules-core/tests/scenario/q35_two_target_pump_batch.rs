@@ -45,85 +45,20 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q35_two_target_pump_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(35_080_001);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(
-        &mut e,
-        case,
-        [target_object(first), target_object(second)].concat(),
-    );
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(7), Some(7)),
-        "Dauntless Onslaught pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(7), Some(7)),
-        "Dauntless Onslaught pumps the second target"
-    );
-}
-
-#[test]
-fn q35_two_target_pump_canary_hardest() {
-    let case = &cases()[1];
-    let mut e = engine(35_080_002);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(
-        &mut e,
-        case,
-        [target_object(first), target_object(second)].concat(),
-    );
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(9), Some(9)),
-        "Mischief and Mayhem pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(9), Some(9)),
-        "Mischief and Mayhem pumps the second target"
-    );
 }
 
 #[test]
@@ -204,7 +139,7 @@ fn q35_two_target_pump_cards_accept_zero_one_or_two_targets() {
         let mut e = engine(35_082_200 + index as u64);
         let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(

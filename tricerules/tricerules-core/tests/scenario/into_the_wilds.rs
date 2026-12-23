@@ -342,19 +342,13 @@ fn actual_into_the_wilds_logged_choice_replays_identically() {
 
 #[test]
 fn actual_into_the_wilds_real_cast_pays_exact_green_cost() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_078,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["into_the_wilds"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "into_the_wilds");
     let index = hand_index_for_card(&engine, 0, "into_the_wilds");
     give_mana(

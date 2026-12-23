@@ -2427,20 +2427,13 @@ fn authored_copy_tokens_resume_after_entry_counter_replacement_and_order_choices
 
 #[test]
 fn source_lowered_recruit_finishes_after_its_token_entry_replacement_choice() {
-    let decks = Some(vec![
-        deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9_430,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Recruit source-lowering fixture engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "grizzly_bears");
     let discarded = engine.state.players[0]
         .hand
@@ -3342,16 +3335,10 @@ fn brainstorm_face_is_an_ordinary_authored_program() {
 
 #[test]
 fn twincast_copy_and_original_brainstorm_own_independent_private_programs() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9_382,
-        &[0, 1],
-        20,
-        Some(vec![vec!["island".into(); 30], vec!["forest".into(); 30]]),
-        true,
-    )
-    .expect("copy fixture game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([vec!["island".into(); 30], vec!["forest".into(); 30]]),
+    );
     let original = inject_card_into_hand(&mut engine, 0, "brainstorm");
     let twincast = inject_card_into_hand(&mut engine, 1, "twincast");
     give_mana(
@@ -5801,19 +5788,13 @@ fn gifts_split_rejects_stale_unselected_complement_without_mutating_the_prompt()
 
 #[test]
 fn gifts_ungiven_cast_requires_one_opponent_target_without_consuming_rejected_casts() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         701_023,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["gifts_ungiven"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("new Gifts cast admission scenario");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "gifts_ungiven");
     give_mana(
         &mut engine,

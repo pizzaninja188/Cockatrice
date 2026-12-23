@@ -64,17 +64,6 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn spell_target(object_id: u32) -> TargetRef {
     TargetRef {
         counter_amount: 0,
@@ -87,18 +76,10 @@ fn spell_target(object_id: u32) -> TargetRef {
 }
 
 fn engine(seed: u64, _card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_counter_over_bolt(e: &mut GameEngine, case: &Case) -> (u32, u32) {
@@ -119,7 +100,7 @@ fn cast_counter_over_bolt(e: &mut GameEngine, case: &Case) -> (u32, u32) {
         .expect("active player passes");
 
     inject_card_into_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let counter_slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(counter_slot, vec![spell_target(bolt)]))
         .expect("cast the soft counter");
@@ -222,7 +203,7 @@ fn soft_counter_cycling_batch_cards_cycling_discards_self_and_draws_one() {
         let source = inject_card_into_hand(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        give_mana(&mut e, 0, gift(&case.cycling));
+        give_mana(&mut e, 0, case.cycling);
         e.apply_scenario_command(0, &hand_cycling(&e, source))
             .unwrap_or_else(|error| panic!("{}: cycling: {error:?}", case.id));
         pass_both_players(&mut e);
@@ -274,41 +255,5 @@ fn soft_counter_cycling_batch_cards_cycling_rejects_when_cost_unavailable() {
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn soft_counter_cycling_batch_cards_stale_target_fizzles() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_014_000 + index as u64, case.id);
-        let (bolt, counter) = cast_counter_over_bolt(&mut e, &case);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                c: case.payment,
-                ..Default::default()
-            },
-        );
-        // The targeted Bolt leaves the stack before the counter resolves.
-        e.state.stack.retain(|item| item.id != bolt);
-        e.state.players[0].graveyard.push(bolt);
-        e.state.objects.get_mut(&bolt).expect("bolt").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bolt).or_insert(0) += 1;
-        e.apply_scenario_command(1, &pass())
-            .expect("counter controller passes");
-        e.apply_scenario_command(0, &pass())
-            .expect("target controller passes");
-        assert!(
-            !e.state.stack.iter().any(|item| item.id == counter),
-            "{}: the counter fizzles",
-            case.id
-        );
-        assert!(
-            e.state.players[1].graveyard.contains(&counter),
-            "{}: the counter is put into its owner's graveyard",
-            case.id
-        );
-        assert_eq!(e.state.players[1].life, 20, "{}: no damage", case.id);
     }
 }

@@ -5,6 +5,7 @@
 //! whose power is above two on resolution; CR 611.2a keeps the restriction for
 //! the turn. The pinned Pathmaker Initiate and Goblin Tunneler rulings restate
 //! the resolution and post-resolution cases.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -67,73 +68,34 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn canaries() -> Vec<Case> {
-    cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "crafty_pathmage" | "goblin_tunneler"))
-        .collect()
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "giant_growth"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "giant_growth"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "giant_growth"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "giant_growth"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -155,34 +117,6 @@ fn activate_unblockable(e: &mut GameEngine, source: u32, target: u32, id: &str) 
     assert!(e.state.objects[&source].tapped, "{id}: tap cost paid");
     resolve_entire_stack_two_player(e);
     assert!(e.state.stack.is_empty(), "{id}: the ability resolved");
-}
-
-#[test]
-fn unblockable_power_two_batch_canary_cards_make_a_power_two_creature_unblockable() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = combat_engine(930_000 + index as u64, case.id);
-        let helper = move_ready_to_battlefield(&mut e, 0, case.id);
-        let attacker = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-            .expect("declare the attacker");
-        activate_unblockable(&mut e, helper, attacker, case.id);
-        pass_both_players(&mut e);
-        let blocker = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        assert!(
-            matches!(
-                e.apply_scenario_command(
-                    1,
-                    &declare_blockers(vec![BlockPair {
-                        attacker_id: attacker,
-                        blocker_id: blocker
-                    }]),
-                ),
-                Err(EngineError::Illegal(_))
-            ),
-            "{}: the power-two attacker cannot be blocked",
-            case.id
-        );
-    }
 }
 
 #[test]

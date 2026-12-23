@@ -17,8 +17,6 @@ use tricerules_proto::ruled::v1::TargetRef;
 
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
     /// Printed mana cost as a pool gift.
     mana: ManaGift,
 }
@@ -27,8 +25,6 @@ fn cases() -> [Case; 4] {
     [
         Case {
             id: "subtle_strike",
-            // {1}{B}
-            mana_value: 2,
             mana: ManaGift {
                 b: 1,
                 c: 1,
@@ -37,8 +33,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "winterflame",
-            // {1}{U}{R}
-            mana_value: 3,
             mana: ManaGift {
                 u: 1,
                 r: 1,
@@ -48,8 +42,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "artful_takedown",
-            // {2}{U}{B}
-            mana_value: 4,
             mana: ManaGift {
                 u: 1,
                 b: 1,
@@ -59,8 +51,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "crush_contraband",
-            // {3}{W}
-            mana_value: 4,
             mana: ManaGift {
                 w: 1,
                 c: 3,
@@ -71,38 +61,19 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 /// Cast a chosen subset of the printed modes in printed order.
 fn cast_modes(e: &mut GameEngine, case: &Case, modes: Vec<(u32, Vec<TargetRef>)>) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_modal_spell(slot, modes))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -171,68 +142,6 @@ fn q103_modal_one_or_both_canary_subtle_strike_can_shrink_and_grow_the_same_crea
 }
 
 #[test]
-fn q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes() {
-    // CR 700.2: the modal spell chooses one or both, never more and never none.
-    let registry = tricerules_cards::registry::global();
-    for case in cases() {
-        let face = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id))
-            .primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        let modal = face
-            .modal_spell
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}: one printed modal ability", case.id));
-        assert_eq!(
-            (modal.min_modes, modal.max_modes),
-            (1, 2),
-            "{}: the printed wording is 'choose one or both'",
-            case.id
-        );
-        assert_eq!(
-            modal.modes.len(),
-            2,
-            "{}: exactly two printed bullet modes",
-            case.id
-        );
-        for (index, mode) in modal.modes.iter().enumerate() {
-            assert!(
-                !mode.effects.is_empty() || mode.program.is_some(),
-                "{}: mode {index} has a resolution body",
-                case.id
-            );
-            let targeting = mode
-                .targeting
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}: mode {index} prints a target", case.id));
-            assert_eq!(
-                targeting.groups.len(),
-                1,
-                "{}: mode {index} owns exactly one target group",
-                case.id
-            );
-            assert_eq!(
-                (targeting.groups[0].min, targeting.groups[0].max),
-                (1, 1),
-                "{}: mode {index} takes exactly one target",
-                case.id
-            );
-        }
-        assert!(
-            face.activated_abilities.is_empty(),
-            "{}: an instant has no activated ability",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q103_modal_one_or_both_single_mode_is_legal_and_only_that_mode_resolves() {
     // CR 700.2: choosing one mode is always legal. Choose only the damage mode of Winterflame and
     // require the un-targeted creature to stay untapped.
@@ -271,7 +180,7 @@ fn q103_modal_one_or_both_stale_target_in_one_mode_leaves_the_other_mode_resolvi
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "letter_of_acceptance");
     let doomed_enchantment = inject_permanent_on_battlefield(&mut e, 1, "fervor");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -349,7 +258,7 @@ fn q103_modal_one_or_both_artifact_mode_rejects_a_creature() {
     let mut e = engine(103_010_006, case.id);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(0, target_object(bear))]),)
@@ -402,7 +311,7 @@ fn q103_modal_one_or_both_winterflame_keeps_the_damage_mode_when_the_tap_target_
     let leaves = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let survives = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -440,7 +349,7 @@ fn q103_modal_one_or_both_subtle_strike_keeps_the_counter_when_the_pump_target_l
     let leaves = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let grows = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,

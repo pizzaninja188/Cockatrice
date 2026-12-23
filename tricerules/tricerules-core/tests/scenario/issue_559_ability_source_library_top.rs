@@ -6,24 +6,17 @@
 //! APNAP order, then the chosen lands are sacrificed at once. Expectations come from the printed
 //! Oracle text and the pinned rulings (Sensei's Divining Top 2016-06-08, Shivan Wumpus and
 //! Argothian Wurm 2007-02-01), never from emitted effects.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn permanent(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
@@ -38,14 +31,6 @@ fn library_top(e: &GameEngine, player: usize, count: usize) -> Vec<u32> {
         .take(count)
         .copied()
         .collect()
-}
-
-fn generation(e: &GameEngine, object: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn blue(e: &mut GameEngine, amount: u32) {
@@ -70,7 +55,7 @@ fn issue_559_activated_self_top_puts_the_creature_on_top_of_its_owners_library()
     ] {
         let mut e = engine(seed);
         let creature = permanent(&mut e, 0, card);
-        let before = generation(&e, creature);
+        let before = generation_of(&e, creature);
         let library_len = e.state.players[0].library.len();
         blue(&mut e, 1);
         apply_ability(&mut e, 0, creature, 0, vec![]).expect("activate for {U}");
@@ -88,7 +73,7 @@ fn issue_559_activated_self_top_puts_the_creature_on_top_of_its_owners_library()
             !e.state.players[0].battlefield.contains(&creature),
             "{card}"
         );
-        assert!(generation(&e, creature) > before, "{card}: a new object");
+        assert!(generation_of(&e, creature) > before, "{card}: a new object");
     }
 }
 

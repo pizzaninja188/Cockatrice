@@ -7,6 +7,7 @@
 //! CR 603.6c/700.4 ("dies"), CR 605/106.1b (any-color mana), CR 611.2c/613.4c (P/T and keyword
 //! changes), CR 701.9 (discard), CR 702.8 (flash), CR 702.19 (reach), CR 702.29 (cycling), and
 //! CR 702.122 (crew).
+use super::helpers::{battlefield_object_for_card, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -18,17 +19,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -70,27 +64,11 @@ fn cycle_from_hand(e: &GameEngine, object_id: u32, ability_index: u32) -> RuledC
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: object_id,
             source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: generation(e, object_id),
+            expected_zone_change_generation: generation_of(e, object_id),
             ability_index,
             ..Default::default()
         })),
     }
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn cost_selection(cost_index: u32, e: &GameEngine, objects: &[u32]) -> CostSelection {
@@ -101,7 +79,7 @@ fn cost_selection(cost_index: u32, e: &GameEngine, objects: &[u32]) -> CostSelec
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(e, *object_id),
+                    zone_change_generation: generation_of(e, *object_id),
                 })
                 .collect(),
         })),
@@ -122,7 +100,7 @@ fn activate_on(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -136,7 +114,7 @@ fn issue_misc12_glimmerlight_makes_a_glimmer_and_equips() {
         "the entry trigger creates a Glimmer"
     );
 
-    let glimmerlight = battlefield_object(&e, 0, "glimmerlight");
+    let glimmerlight = battlefield_object_for_card(&e, 0, "glimmerlight");
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let base_power = e.effective_power(bear).expect("power");
     let base_toughness = e.effective_toughness(bear).expect("toughness");
@@ -154,7 +132,7 @@ fn issue_misc12_veloheart_bike_gains_life_makes_mana_and_crews() {
     cast(&mut e, 0, "veloheart_bike", vec![]);
     assert_eq!(e.state.players[0].life, life_before + 2, "ETB gain 2 life");
 
-    let bike = battlefield_object(&e, 0, "veloheart_bike");
+    let bike = battlefield_object_for_card(&e, 0, "veloheart_bike");
     let before = e.state.players[0].mana_pool.unrestricted();
     let mana = activate_on(&e, bike, 0, vec![], vec![]);
     semantic::accepted(&mut e, 0, &mana);

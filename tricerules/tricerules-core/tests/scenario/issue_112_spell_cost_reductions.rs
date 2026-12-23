@@ -4,19 +4,13 @@ use tricerules_core::GameEngine;
 
 #[test]
 fn issue_165_witchstalker_reduction_is_published_and_cannot_pay_colored_mana() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         165_201,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["witchstalker_frenzy"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "witchstalker_frenzy");
     let attackers: Vec<_> = (0..4)
         .map(|_| inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"))
@@ -77,20 +71,13 @@ fn hand_action_reduction(
 
 #[test]
 fn tapped_target_reduction_is_authoritative_and_untapped_target_is_not_reduced() {
-    let decks = Some(vec![
-        deck_with("plains", &["luminous_rebuke", "seized_from_slumber"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         112_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["luminous_rebuke", "seized_from_slumber"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "luminous_rebuke");
     ensure_in_hand(&mut engine, 0, "seized_from_slumber");
     let tapped_bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -147,30 +134,23 @@ fn tapped_target_reduction_is_authoritative_and_untapped_target_is_not_reduced()
 
 #[test]
 fn battlefield_sources_filter_and_stack_their_reductions() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "mocking_sprite",
-                "mocking_sprite",
-                "highspire_bell-ringer",
-                "unending_whisper",
-                "divination",
-                "divination",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         112_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "mocking_sprite",
+                    "mocking_sprite",
+                    "highspire_bell-ringer",
+                    "unending_whisper",
+                    "divination",
+                    "divination",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "unending_whisper");
     ensure_in_hand(&mut engine, 0, "divination");
     relocate_to_battlefield(&mut engine, 0, "mocking_sprite", false);
@@ -217,23 +197,16 @@ fn battlefield_sources_filter_and_stack_their_reductions() {
 
 #[test]
 fn affinity_counts_controlled_creatures_and_packbeast_draws_on_entry() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["salt_road_packbeast", "grizzly_bears", "grizzly_bears"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         112_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["salt_road_packbeast", "grizzly_bears", "grizzly_bears"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "salt_road_packbeast");
     relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);

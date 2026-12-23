@@ -6,7 +6,7 @@
 //! printed data; the shared scenarios execute every card. Each fingerprint is SHA-256 of
 //! the exact pinned normalized Oracle text.
 
-use tricerules_cards::primitives::{Color, Keyword, ProtectionQuality, StaticAbilityDef};
+use tricerules_cards::primitives::{Keyword, StaticAbilityDef};
 use tricerules_cards::{registry, AbilityPresentation, CardFace, Layout};
 
 fn face(id: &str) -> &'static CardFace {
@@ -114,18 +114,6 @@ fn q94_unblockable_creatures_map_definitions() {
         assert!(f.evasions.is_empty(), "{id}: no evasion line");
         assert!(f.spell_effect.is_empty(), "{id}: no spell effect");
         assert!(f.targeting.is_none(), "{id}: no targeting");
-    }
-}
-
-#[test]
-fn q94_unblockable_creatures_keep_their_printed_keywords() {
-    for (id, keyword) in [
-        ("storm_fleet_sprinter", Keyword::Haste),
-        ("invisible_stalker", Keyword::Hexproof),
-        ("azorius_knight-arbiter", Keyword::Vigilance),
-    ] {
-        let f = face(id);
-        assert_eq!(f.keywords, [keyword], "{id}: printed keyword");
     }
 }
 
@@ -248,80 +236,6 @@ fn q94_uncounterable_creatures_map_definitions() {
             ),
             "{id}: presented"
         );
-    }
-}
-
-#[test]
-fn q94_uncounterable_creatures_keep_their_printed_keywords_and_protections() {
-    // Skylasher: Reach plus protection from blue; Flash is a printed keyword line too.
-    let skylasher = face("skylasher");
-    assert_eq!(
-        skylasher.keywords,
-        [Keyword::Reach, Keyword::Flash],
-        "skylasher printed keywords"
-    );
-    assert_eq!(
-        skylasher.protections,
-        [ProtectionQuality::Color(Color::Blue)],
-        "skylasher protection"
-    );
-
-    // Carnage Tyrant: Trample plus Hexproof.
-    let tyrant = face("carnage_tyrant");
-    assert_eq!(
-        tyrant.keywords,
-        [Keyword::Trample, Keyword::Hexproof],
-        "carnage tyrant printed keywords"
-    );
-    assert!(
-        tyrant.protections.is_empty(),
-        "carnage tyrant has no protection"
-    );
-
-    // Great Sable Stag: protection from blue and from black, no printed keyword line.
-    let stag = face("great_sable_stag");
-    assert!(stag.keywords.is_empty(), "great sable stag has no keyword");
-    assert_eq!(
-        stag.protections,
-        [
-            ProtectionQuality::Color(Color::Blue),
-            ProtectionQuality::Color(Color::Black),
-        ],
-        "great sable stag protection"
-    );
-
-    // Hit-Monkey: five printed keywords, no protection.
-    let monkey = face("hit-monkey");
-    assert_eq!(
-        monkey.keywords,
-        [
-            Keyword::Reach,
-            Keyword::Vigilance,
-            Keyword::Deathtouch,
-            Keyword::Hexproof,
-            Keyword::Haste,
-        ],
-        "hit-monkey printed keywords"
-    );
-    assert!(
-        monkey.protections.is_empty(),
-        "hit-monkey has no protection"
-    );
-    assert!(monkey.evasions.is_empty(), "hit-monkey has no evasion");
-}
-
-#[test]
-fn q94_uncounterable_creatures_have_no_activated_or_triggered_abilities() {
-    for id in [
-        "skylasher",
-        "carnage_tyrant",
-        "great_sable_stag",
-        "hit-monkey",
-    ] {
-        let f = face(id);
-        assert!(f.activated_abilities.is_empty(), "{id}");
-        assert!(f.triggered_abilities.is_empty(), "{id}");
-        assert!(f.evasions.is_empty(), "{id}");
     }
 }
 

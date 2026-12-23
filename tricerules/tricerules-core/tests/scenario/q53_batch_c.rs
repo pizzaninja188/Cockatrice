@@ -1,4 +1,5 @@
 //! Draft scenarios for queue-v53 batch C (pending review/freeze).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -125,38 +126,14 @@ fn pump_cases() -> [PumpCase; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears", "sol_ring"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears", "sol_ring"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -164,7 +141,7 @@ fn q53_c_canary_simplest_drudge_reavers_regenerates() {
     let case = &regen_cases()[0];
     let mut e = engine(53_080_001, case.id);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     apply_ability(&mut e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
     resolve_entire_stack_two_player(&mut e);
@@ -196,7 +173,7 @@ fn q53_c_canary_hardest_troll_ascetic_regenerates() {
     let case = &regen_cases()[4];
     let mut e = engine(53_080_002, case.id);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     apply_ability(&mut e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
     resolve_entire_stack_two_player(&mut e);
@@ -226,11 +203,16 @@ fn q53_c_regenerate_cards_apply_their_printed_cost_and_shield() {
     for (index, case) in regen_cases().iter().enumerate() {
         let mut e = engine(53_081_000 + index as u64, case.id);
         let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&source].regeneration_shields, 1,
             "{}: shield",
@@ -248,11 +230,16 @@ fn q53_c_self_pump_cards_apply_their_printed_values() {
             e.effective_power(source).unwrap_or(0),
             e.effective_toughness(source).unwrap_or(0),
         );
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (
                 e.effective_power(source).unwrap_or(0),
@@ -299,7 +286,7 @@ fn q53_c_any_color_mana_cards_produce_each_color() {
                 4 => expected.4 = 1,
                 _ => unreachable!(),
             }
-            assert_eq!(pool(&e), expected, "{id} option {option}");
+            assert_eq!(first_player_mana(&e), expected, "{id} option {option}");
         }
     }
 }
@@ -319,9 +306,9 @@ fn q53_c_insufficient_or_wrong_color_mana_rejects_activation() {
             ..Default::default()
         },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     assert!(apply_ability(&mut e, 0, source, 0, vec![]).is_err());
-    assert_eq!(pool(&e), before);
+    assert_eq!(first_player_mana(&e), before);
     assert!(!e.state.objects[&source].tapped);
     assert_eq!(e.state.objects[&source].regeneration_shields, 0);
 
@@ -345,9 +332,9 @@ fn q53_c_insufficient_or_wrong_color_mana_rejects_activation() {
             ..Default::default()
         },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     assert!(apply_ability(&mut e, 0, source, 0, target_object(artifact)).is_err());
-    assert_eq!(pool(&e), before);
+    assert_eq!(first_player_mana(&e), before);
     assert!(!e.state.objects[&source].tapped);
 }
 
@@ -363,26 +350,26 @@ fn q53_c_mana_ability_taps_and_rejects_second_or_sick_activation() {
     e.apply_scenario_command(0, &command)
         .expect("activate the mana ability");
     assert!(e.state.objects[&source].tapped);
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 0));
     assert!(
         e.state.stack.is_empty(),
         "mana abilities do not use the stack"
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let mut command = activate_ability_for(&e, source, 0, vec![]);
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
     activation.mana_option_index = 2;
     assert!(e.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&e), before);
+    assert_eq!(first_player_mana(&e), before);
 
     let mut e = engine(53_085_002, "sylvan_caryatid");
     let source = inject_creature_on_battlefield(&mut e, 0, "sylvan_caryatid");
     e.state.objects.get_mut(&source).unwrap().summoning_sick = true;
     assert!(apply_ability(&mut e, 0, source, 0, vec![]).is_err());
     assert!(!e.state.objects[&source].tapped);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -394,7 +381,7 @@ fn q53_c_self_pump_cards_expire_at_cleanup() {
             e.effective_power(source).unwrap_or(0),
             e.effective_toughness(source).unwrap_or(0),
         );
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);

@@ -65,49 +65,30 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn expected(case: &Case) -> (i32, i32) {
     (20 + case.amount as i32, 20)
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "fountain_of_youth",
-                "stone_haven_medic",
-                "tanglebloom",
-                "tower_of_eons",
-            ],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "fountain_of_youth",
+                    "stone_haven_medic",
+                    "tanglebloom",
+                    "tower_of_eons",
+                ],
+            ),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_card(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana_cost));
+    give_mana(e, 0, case.mana_cost);
     inject_card_into_hand(e, 0, case.id);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -123,7 +104,7 @@ fn q32_activated_lifegain_canary_simplest() {
     let case = &cases()[0];
     let mut e = engine(32_070_001);
     let source = cast_card(&mut e, case);
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the life ability");
     assert!(e.state.objects[&source].tapped);
     resolve_entire_stack_two_player(&mut e);
@@ -139,7 +120,7 @@ fn q32_activated_lifegain_canary_hardest() {
     let case = &cases()[3];
     let mut e = engine(32_070_002);
     let source = cast_card(&mut e, case);
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate for ten");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -153,7 +134,7 @@ fn q32_activated_lifegain_cards_gain_only_the_controllers_printed_life() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(32_071_000 + index as u64);
         let source = cast_card(&mut e, case);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, source, 0, vec![]).expect("activate");
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
@@ -184,7 +165,7 @@ fn q32_activated_lifegain_cards_require_the_exact_costs_and_reject_a_foreign_con
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
         let mut funded = engine(32_073_000 + index as u64);
         let funded_source = move_ready_to_battlefield(&mut funded, 0, case.id);
-        give_mana(&mut funded, 0, gift(&case.activation));
+        give_mana(&mut funded, 0, case.activation);
         funded
             .apply_scenario_command(0, &pass())
             .expect("controller passes");

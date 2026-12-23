@@ -11,20 +11,13 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
 #[test]
 fn generated_land_draw_activation_is_generation_safe_atomic_and_resolves_from_the_stack() {
-    let decks = Some(vec![
-        deck_with("forest", &["airship_engine_room"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         255_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["airship_engine_room"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "airship_engine_room", false);
     inject_library_card(&mut engine, 0, "forest");
     let hand_before = engine.state.players[0].hand.len();

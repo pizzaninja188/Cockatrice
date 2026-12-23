@@ -54,20 +54,13 @@ fn harmonize_cast(
 
 #[test]
 fn issue_350_roamers_routine_harmonize_reduces_and_searches_then_exiles() {
-    let decks = Some(vec![
-        deck_with("forest", &["roamers_routine", "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         350_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["roamers_routine", "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let routine = take_oid_from_library_or_hand(&mut engine, 0, "roamers_routine");
     engine.state.players[0].graveyard.push(routine);
@@ -145,23 +138,16 @@ fn issue_350_roamers_routine_harmonize_reduces_and_searches_then_exiles() {
 
 #[test]
 fn issue_350_urenis_rebuff_harmonize_returns_a_creature_then_exiles() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &["urenis_rebuff", "grizzly_bears", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         350_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &["urenis_rebuff", "grizzly_bears", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let rebuff = take_oid_from_library_or_hand(&mut engine, 0, "urenis_rebuff");
     engine.state.players[0].graveyard.push(rebuff);
@@ -207,20 +193,13 @@ fn issue_350_urenis_rebuff_harmonize_returns_a_creature_then_exiles() {
 
 #[test]
 fn issue_350_urenis_rebuff_normal_cast_uses_the_printed_cost_and_buries_the_spell() {
-    let decks = Some(vec![
-        deck_with("island", &["urenis_rebuff", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         350_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["urenis_rebuff", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_card_in_hand(&mut engine, 0, "urenis_rebuff");
     let rebuff = engine.state.players[0].hand[hand_index_for_card(&engine, 0, "urenis_rebuff")];

@@ -7,14 +7,14 @@
 //! define the Food, card, tapped Fish and Treasure gifts, 702.174j puts a spell's gift before its
 //! other effects, 702.174k defines "the gift was promised" and 702.174m adds targets only when it
 //! was. The 2024-07-26 rulings: a spell that doesn't resolve gives no gift.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{EngineError, Zone};
 use tricerules_proto::ruled::v1::{
-    cast_cost_group_selection::SelectedObject, ruled_command::Cmd, ruled_event::Ev,
-    CastCostOptionKind, ChooseTriggerTarget, RuledCommand,
+    cast_cost_group_selection::SelectedObject, ruled_event::Ev, CastCostOptionKind,
 };
 
 fn new_game(seed: u64, players: &[i32]) -> GameEngine {
@@ -59,16 +59,6 @@ fn cast(
 
 fn life(engine: &GameEngine, player: usize) -> i32 {
     engine.state.players[player].life
-}
-
-fn choose_trigger_target(target: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(target),
-        })),
-    }
 }
 
 #[test]
@@ -371,7 +361,7 @@ fn scrapshooter_gives_a_card_and_destroys_an_opposing_artifact_when_promised() {
     answer_trigger_order_in_engine_order(&mut engine);
     while !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &choose_trigger_target(ring))
+            .apply_scenario_command(0, &choose_trigger_object(ring))
             .expect("target the opposing artifact");
     }
     resolve_entire_stack_two_player(&mut engine);

@@ -4,6 +4,7 @@
 //! enters-tapped clause a replacement effect; CR 605.1a and 605.3b cover the
 //! mana ability; CR 118.3 and 701.21a require the tap and sacrifice costs and
 //! CR 121.1 the draw.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -45,31 +46,11 @@ const CASES: [Case; 5] = [
     },
 ];
 
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn activate_mana_option(engine: &GameEngine, land: u32, option: u32) -> RuledCommand {
@@ -109,7 +90,12 @@ fn botanical_plaza_batch_cards_enter_tapped_and_produce_each_printed_color() {
                 .apply_scenario_command(0, &activate_mana_option(&engine, land, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
 
-            assert_eq!(mana_pool(&engine), *expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(engine.state.objects[&land].tapped, "{}", case.id);
             assert!(engine.state.stack.is_empty(), "{}", case.id);
         }
@@ -199,7 +185,12 @@ fn botanical_plaza_batch_cards_sacrifice_then_draw_one() {
         );
         assert_eq!(engine.state.players[0].hand.len(), hand_size, "{}", case.id);
         assert_eq!(engine.state.stack.len(), 1, "{}", case.id);
-        assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(
+            first_player_mana(&engine),
+            (0, 0, 0, 0, 0, 0),
+            "{}",
+            case.id
+        );
 
         resolve_entire_stack_two_player(&mut engine);
 

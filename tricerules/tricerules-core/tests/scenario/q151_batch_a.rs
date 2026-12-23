@@ -11,13 +11,13 @@
 //! (2023-04-14) and Silver Shroud Costume (2024-03-08) have pinned rulings; the tests exercise the
 //! printed grant, unattach and blocking behavior, while the after-blocks rulings rely on the shared
 //! attach and combat path.
+use super::helpers::{choose_trigger_object, mana_gift, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{BlockPair, ChooseTriggerTarget, RuledCommand};
+use tricerules_proto::ruled::v1::BlockPair;
 
 struct EquipmentCase {
     id: &'static str,
@@ -29,16 +29,12 @@ struct EquipmentCase {
     grant_keywords: &'static [Keyword],
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn equipment_cases() -> [EquipmentCase; 5] {
     [
         EquipmentCase {
             id: "twin_blades",
-            mana: gift(0, 0, 0, 1, 0, 2),
-            equip: gift(0, 0, 0, 0, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
+            equip: mana_gift(0, 0, 0, 0, 0, 2),
             power: 1,
             toughness: 1,
             static_keywords: &[],
@@ -46,8 +42,8 @@ fn equipment_cases() -> [EquipmentCase; 5] {
         },
         EquipmentCase {
             id: "bladed_battle-fan",
-            mana: gift(0, 0, 1, 0, 0, 1),
-            equip: gift(0, 0, 0, 0, 0, 1),
+            mana: mana_gift(0, 0, 1, 0, 0, 1),
+            equip: mana_gift(0, 0, 0, 0, 0, 1),
             power: 1,
             toughness: 0,
             static_keywords: &[],
@@ -55,8 +51,8 @@ fn equipment_cases() -> [EquipmentCase; 5] {
         },
         EquipmentCase {
             id: "stolen_stark_tech",
-            mana: gift(0, 0, 1, 0, 0, 1),
-            equip: gift(0, 0, 0, 0, 0, 1),
+            mana: mana_gift(0, 0, 1, 0, 0, 1),
+            equip: mana_gift(0, 0, 0, 0, 0, 1),
             power: 1,
             toughness: 0,
             static_keywords: &[],
@@ -64,8 +60,8 @@ fn equipment_cases() -> [EquipmentCase; 5] {
         },
         EquipmentCase {
             id: "celestial_armor",
-            mana: gift(1, 0, 0, 0, 0, 2),
-            equip: gift(1, 0, 0, 0, 0, 3),
+            mana: mana_gift(1, 0, 0, 0, 0, 2),
+            equip: mana_gift(1, 0, 0, 0, 0, 3),
             power: 2,
             toughness: 0,
             static_keywords: &[Keyword::Flying],
@@ -73,8 +69,8 @@ fn equipment_cases() -> [EquipmentCase; 5] {
         },
         EquipmentCase {
             id: "silver_shroud_costume",
-            mana: gift(0, 0, 0, 0, 0, 2),
-            equip: gift(0, 0, 0, 0, 0, 3),
+            mana: mana_gift(0, 0, 0, 0, 0, 2),
+            equip: mana_gift(0, 0, 0, 0, 0, 3),
             power: 0,
             toughness: 0,
             static_keywords: &[],
@@ -90,29 +86,11 @@ fn case(id: &str) -> EquipmentCase {
         .unwrap_or_else(|| panic!("{id}: case"))
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
 fn equipment_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_and_attach(e: &mut GameEngine, case: &EquipmentCase, creature: u32) -> u32 {
@@ -122,19 +100,10 @@ fn cast_and_attach(e: &mut GameEngine, case: &EquipmentCase, creature: u32) -> u
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the Equipment");
     pass_both_players(e);
-    e.apply_scenario_command(0, &choose_trigger_target(creature))
+    e.apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the entry attachment target");
     pass_both_players(e);
     battlefield_object_for_card(e, 0, case.id)
-}
-
-fn move_battlefield_object_to_graveyard(e: &mut GameEngine, player: usize, object_id: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    e.state.players[player].graveyard.push(object_id);
-    e.state.objects.get_mut(&object_id).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object_id).or_default() += 1;
 }
 
 fn assert_granted_keywords(e: &GameEngine, object: u32, case: &EquipmentCase) {
@@ -198,7 +167,7 @@ fn q151_flash_equipment_canary_hardest_celestial_armor_grants_two_keywords_and_f
     );
 
     inject_card_into_hand(&mut e, 1, "lightning_bolt");
-    give_mana(&mut e, 1, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 1, "lightning_bolt");
     e.apply_scenario_command(0, &pass())
         .expect("pass priority to the opponent");
@@ -310,14 +279,14 @@ fn q151_flash_equipment_cards_fizzle_entry_attach_when_the_target_leaves() {
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the Equipment");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the entry attachment target");
         e.state
             .objects
             .get_mut(&bystander)
             .expect("bystander")
             .tapped = true;
-        move_battlefield_object_to_graveyard(&mut e, 0, target);
+        move_permanent_to_graveyard(&mut e, 0, target);
         pass_both_players(&mut e);
         let equipment = battlefield_object_for_card(&e, 0, case.id);
         assert_eq!(
@@ -349,7 +318,7 @@ fn q151_flash_equipment_cards_flash_on_an_opponents_turn() {
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast the flash Equipment on the opponent's turn");
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(own))
+        e.apply_scenario_command(0, &choose_trigger_object(own))
             .expect("choose the entry attachment target");
         pass_both_players(&mut e);
         let equipment = battlefield_object_for_card(&e, 0, case.id);

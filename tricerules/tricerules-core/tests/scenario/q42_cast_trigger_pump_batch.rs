@@ -14,7 +14,6 @@ struct Case {
     pump_power: i32,
     pump_toughness: i32,
     keyword: Option<Keyword>,
-    line: u16,
 }
 
 fn cases() -> [Case; 5] {
@@ -25,7 +24,6 @@ fn cases() -> [Case; 5] {
             pump_power: 3,
             pump_toughness: 0,
             keyword: Some(Keyword::Flying),
-            line: 2,
         },
         Case {
             id: "fire_urchin",
@@ -33,7 +31,6 @@ fn cases() -> [Case; 5] {
             pump_power: 1,
             pump_toughness: 0,
             keyword: Some(Keyword::Trample),
-            line: 2,
         },
         Case {
             id: "festival_crasher",
@@ -41,7 +38,6 @@ fn cases() -> [Case; 5] {
             pump_power: 2,
             pump_toughness: 0,
             keyword: None,
-            line: 1,
         },
         Case {
             id: "wee_dragonauts",
@@ -49,7 +45,6 @@ fn cases() -> [Case; 5] {
             pump_power: 2,
             pump_toughness: 0,
             keyword: Some(Keyword::Flying),
-            line: 2,
         },
         Case {
             id: "kiln_fiend",
@@ -57,30 +52,21 @@ fn cases() -> [Case; 5] {
             pump_power: 3,
             pump_toughness: 0,
             keyword: None,
-            line: 1,
         },
     ]
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[card, "lightning_bolt", "divination", "grizzly_bears"],
-        ),
-        deck_with("island", &["lightning_bolt"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "mountain",
+                &[card, "lightning_bolt", "divination", "grizzly_bears"],
+            ),
+            deck_with("island", &["lightning_bolt"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(
@@ -95,26 +81,6 @@ fn cast_named(
     e.apply_scenario_command(player as i32, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card}: {error}"));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q42_cast_trigger_pump_canary_simplest_pumps_on_an_instant() {
-    let case = cases()
-        .into_iter()
-        .find(|case| case.id == "festival_crasher")
-        .expect("Festival Crasher case");
-    let mut e = engine(42_040_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    cast_named(&mut e, 0, "lightning_bolt", target_player(1));
-    assert_eq!(
-        e.effective_power(source),
-        Some(case.body.0 + case.pump_power as u32),
-        "the printed pump applies on an instant"
-    );
-    assert_eq!(
-        e.effective_toughness(source),
-        Some(case.body.1 + case.pump_toughness as u32)
-    );
 }
 
 #[test]
@@ -196,23 +162,6 @@ fn q42_cast_trigger_pump_cards_ignore_creature_casts_and_opponents() {
             e.effective_power(source),
             Some(case.body.0),
             "{}: an opponent's instant does not trigger",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q42_cast_trigger_pump_cards_have_the_printed_presentation_line() {
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.triggered_abilities.len(), 1, "{}", case.id);
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            tricerules_cards::AbilityPresentation::OracleLines(vec![case.line]),
-            "{}",
             case.id
         );
     }

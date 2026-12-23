@@ -6,27 +6,12 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{first_player_mana, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{EngineError, Zone};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
-    )
-}
 
 fn clear_hands(engine: &mut GameEngine) {
     for player in [0usize, 1] {
@@ -39,17 +24,10 @@ fn clear_hands(engine: &mut GameEngine) {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     clear_hands(&mut engine);
     engine
 }
@@ -114,7 +92,7 @@ fn cast_murder(engine: &mut GameEngine, target: u32) {
         engine,
         0,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(target),
     );
 }
@@ -122,51 +100,6 @@ fn cast_murder(engine: &mut GameEngine, target: u32) {
 // ---------------------------------------------------------------------------
 // q171-01-delirium-self-modifiers
 // ---------------------------------------------------------------------------
-
-#[test]
-fn q171_canary_simplest_moldgraf_scavenger_counts_distinct_card_types() {
-    let mut engine = game(171_010_001);
-    let scavenger = cast_from_hand(
-        &mut engine,
-        0,
-        "moldgraf_scavenger",
-        mana(0, 0, 0, 0, 1, 1),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    assert_eq!(engine.state.objects[&scavenger].zone, Zone::Battlefield);
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(0), Some(4)),
-        "Moldgraf Scavenger starts as printed 0/4 with no graveyard types"
-    );
-
-    inject_graveyard_card(&mut engine, 0, "forest");
-    inject_graveyard_card(&mut engine, 0, "lightning_bolt");
-    inject_graveyard_card(&mut engine, 0, "divination");
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(0), Some(4)),
-        "three card types do not turn on delirium"
-    );
-
-    inject_graveyard_card(&mut engine, 0, "bonesplitter");
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(3), Some(4)),
-        "artifact, creature, instant, land and sorcery types enable +3/+0"
-    );
-}
 
 #[test]
 fn q171_canary_hardest_foul_watcher_surveil_turns_on_delirium() {
@@ -179,7 +112,7 @@ fn q171_canary_hardest_foul_watcher_surveil_turns_on_delirium() {
         &mut engine,
         0,
         "foul_watcher",
-        mana(0, 1, 0, 0, 0, 1),
+        mana_gift(0, 1, 0, 0, 0, 1),
         vec![],
     );
     let batch = pass_both_players_with_batch(&mut engine);
@@ -210,7 +143,11 @@ fn q171_canary_hardest_foul_watcher_surveil_turns_on_delirium() {
         .apply_scenario_command(0, &submit_resolution_choice(vec![top[0]]))
         .expect("put the looked-at top card into the graveyard");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(engine.state.objects[&top[0]].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&top[1]].zone, Zone::Library);
     assert_eq!(engine.state.players[0].library.front(), Some(&top[1]));
@@ -230,21 +167,21 @@ fn q171_delirium_cards_match_printed_bodies_conditions_and_keywords() {
     let cases = [
         (
             "moldgraf_scavenger",
-            mana(0, 0, 0, 0, 1, 1),
+            mana_gift(0, 0, 0, 0, 1, 1),
             (0u32, 4u32),
             (3u32, 4u32),
             None,
         ),
         (
             "gnarlwood_dryad",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             (1, 1),
             (3, 3),
             Some(Keyword::Deathtouch),
         ),
         (
             "foul_watcher",
-            mana(0, 1, 0, 0, 0, 1),
+            mana_gift(0, 1, 0, 0, 0, 1),
             (1, 2),
             (2, 2),
             Some(Keyword::Flying),
@@ -266,7 +203,7 @@ fn q171_delirium_cards_match_printed_bodies_conditions_and_keywords() {
         }
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cast cost"
         );
@@ -313,7 +250,7 @@ fn q171_delirium_counts_only_controllers_distinct_card_types() {
         &mut engine,
         0,
         "moldgraf_scavenger",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -371,7 +308,7 @@ fn q171_foul_watcher_surveil_keeps_top_card_without_delirium() {
         &mut engine,
         0,
         "foul_watcher",
-        mana(0, 1, 0, 0, 0, 1),
+        mana_gift(0, 1, 0, 0, 0, 1),
         vec![],
     );
     let batch = pass_both_players_with_batch(&mut engine);
@@ -385,7 +322,11 @@ fn q171_foul_watcher_surveil_keeps_top_card_without_delirium() {
         .apply_scenario_command(0, &submit_resolution_choice(Vec::new()))
         .expect("keep the looked card on top");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(engine.state.objects[&top[0]].zone, Zone::Library);
     assert_eq!(engine.state.players[0].library.front(), Some(&top[0]));
     assert_eq!(
@@ -488,7 +429,7 @@ fn exercise_powerstone_mana(engine: &mut GameEngine, token: u32) {
 
     // A nonartifact spell cannot use the Powerstone mana, even for its generic component.
     let bears = inject_card_into_hand(engine, 0, "grizzly_bears");
-    give_mana(engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(engine, 0, "grizzly_bears");
     let mut command = cast_spell(slot, vec![]);
     let Some(Cmd::CastSpell(cast)) = command.cmd.as_mut() else {
@@ -499,13 +440,17 @@ fn exercise_powerstone_mana(engine: &mut GameEngine, token: u32) {
         c: 1,
         ..Default::default()
     });
-    let pool_before = pool(engine);
+    let pool_before = first_player_mana(engine);
     let restricted_before = engine.state.players[0].mana_pool.restricted_contributions();
     let error = engine
         .apply_scenario_command(0, &command)
         .expect_err("Powerstone mana cannot cast a nonartifact spell");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(engine), pool_before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(engine),
+        pool_before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(
         engine.state.players[0].mana_pool.restricted_contributions(),
         restricted_before
@@ -570,7 +515,7 @@ fn exercise_powerstone_mana(engine: &mut GameEngine, token: u32) {
         .restricted_contributions()
         .is_empty());
     assert_eq!(
-        pool(engine),
+        first_player_mana(engine),
         (0, 0, 0, 0, 0, 0),
         "both the restricted colorless and printed green costs were paid"
     );
@@ -586,37 +531,21 @@ fn exercise_powerstone_mana(engine: &mut GameEngine, token: u32) {
 }
 
 #[test]
-fn q171_canary_simplest_stone_retrieval_unit_creates_tapped_powerstone() {
-    let mut engine = game(171_020_001);
+fn q171_canary_hardest_koilos_roc_powerstone_and_restricted_mana() {
+    let mut engine = game(171_021_001);
     let card = cast_from_hand(
         &mut engine,
         0,
-        "stone_retrieval_unit",
-        mana(0, 0, 0, 0, 0, 4),
+        "koilos_roc",
+        mana_gift(0, 1, 0, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    assert_eq!(engine.state.objects[&card].zone, Zone::Battlefield);
-    let characteristics = engine
-        .characteristics(card)
-        .expect("Stone Retrieval Unit characteristics");
-    assert!(characteristics.is_creature());
-    assert!(characteristics.has_type("Artifact"));
-    assert!(characteristics.has_type("Construct"));
     assert_eq!(
-        (characteristics.power, characteristics.toughness),
-        (Some(2), Some(3))
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
     );
-    assert_created_powerstone(&engine, 0, 1);
-}
-
-#[test]
-fn q171_canary_hardest_koilos_roc_powerstone_and_restricted_mana() {
-    let mut engine = game(171_021_001);
-    let card = cast_from_hand(&mut engine, 0, "koilos_roc", mana(0, 1, 0, 0, 0, 4), vec![]);
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
     assert_eq!(engine.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
         (
@@ -644,19 +573,19 @@ fn q171_powerstone_cards_match_costs_bodies_keywords_and_tokens() {
     let cases = [
         PowerstoneCase {
             id: "koilos_roc",
-            gift: mana(0, 1, 0, 0, 0, 4),
+            gift: mana_gift(0, 1, 0, 0, 0, 4),
             pt: (3, 3),
             keywords: &[Keyword::Flash, Keyword::Flying],
         },
         PowerstoneCase {
             id: "stone_retrieval_unit",
-            gift: mana(0, 0, 0, 0, 0, 4),
+            gift: mana_gift(0, 0, 0, 0, 0, 4),
             pt: (2, 3),
             keywords: &[],
         },
         PowerstoneCase {
             id: "argothian_opportunist",
-            gift: mana(0, 0, 0, 0, 1, 2),
+            gift: mana_gift(0, 0, 0, 0, 1, 2),
             pt: (3, 2),
             keywords: &[],
         },
@@ -667,7 +596,7 @@ fn q171_powerstone_cards_match_costs_bodies_keywords_and_tokens() {
         let card = cast_from_hand(&mut engine, 0, id, case.gift, vec![]);
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cast cost"
         );
@@ -694,33 +623,6 @@ fn q171_powerstone_cards_match_costs_bodies_keywords_and_tokens() {
     }
 }
 
-#[test]
-fn q171_powerstone_cards_reject_unpaid_casts_without_tokens() {
-    let cases = [
-        ("koilos_roc", mana(0, 1, 0, 0, 0, 3)),
-        ("stone_retrieval_unit", mana(0, 0, 0, 0, 0, 3)),
-        ("argothian_opportunist", mana(0, 0, 0, 0, 1, 1)),
-    ];
-    for (index, (id, gift)) in cases.into_iter().enumerate() {
-        let mut engine = game(171_023_000 + index as u64);
-        let card = inject_card_into_hand(&mut engine, 0, id);
-        give_mana(&mut engine, 0, gift);
-        let before = pool(&engine);
-        let slot = hand_index_for_card(&engine, 0, id);
-        let error = engine
-            .apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect_err("underfunded cast must be rejected");
-        assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&engine), before, "{id}: rejected cast spends no mana");
-        assert_eq!(engine.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert!(engine.state.stack.is_empty(), "{id}");
-        assert!(
-            battlefield_token_oids(&engine, 0, "powerstone").is_empty(),
-            "{id}: no Powerstone token is created"
-        );
-    }
-}
-
 // ---------------------------------------------------------------------------
 // q171-03-aura-regenerate-grants
 // ---------------------------------------------------------------------------
@@ -733,11 +635,15 @@ fn q171_canary_simplest_regeneration_aura_shields_and_stays_attached() {
         &mut engine,
         0,
         "regeneration",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(bears),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let aura = battlefield_object_for_card(&engine, 0, "regeneration");
     assert_eq!(
         engine.state.objects[&aura].attached_to,
@@ -757,12 +663,12 @@ fn q171_canary_simplest_regeneration_aura_shields_and_stays_attached() {
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
     assert!(engine.state.stack.is_empty());
     assert_eq!(engine.state.objects[&bears].regeneration_shields, 0);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
 
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     apply_ability(&mut engine, 0, aura, 0, vec![])
         .expect("activate {G}: Regenerate enchanted creature");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(
         engine.state.objects[&aura].zone,
@@ -825,14 +731,14 @@ fn q171_canary_hardest_serpent_skin_flashes_and_regenerates() {
     engine
         .apply_scenario_command(engine.state.players[1].id, &pass())
         .expect("opponent passes priority");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 2, 3));
-    let before = pool(&engine);
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 2, 3));
+    let before = first_player_mana(&engine);
     let control_slot = hand_index_for_card(&engine, 0, "regeneration");
     let error = engine
         .apply_scenario_command(0, &cast_spell(control_slot, target_object(bears)))
         .expect_err("a non-Flash Aura cannot be cast during the opponent's turn");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&engine), before);
+    assert_eq!(first_player_mana(&engine), before);
     assert_eq!(engine.state.objects[&control].zone, Zone::Hand);
     assert!(engine.state.stack.is_empty());
 
@@ -842,7 +748,7 @@ fn q171_canary_hardest_serpent_skin_flashes_and_regenerates() {
         .expect("Flash allows Serpent Skin during the opponent's turn");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 1, 1),
         "Serpent Skin paid two generic and one green, leaving the rejected Regeneration mana"
     );
@@ -863,10 +769,10 @@ fn q171_canary_hardest_serpent_skin_flashes_and_regenerates() {
     );
 
     give_p0_priority(&mut engine);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     apply_ability(&mut engine, 0, aura, 0, vec![])
         .expect("activate Serpent Skin on the opponent's turn");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 1, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 1, 1));
     assert_eq!(engine.state.stack.len(), 1);
     assert_eq!(engine.state.objects[&aura].zone, Zone::Battlefield);
     resolve_entire_stack_two_player(&mut engine);
@@ -876,9 +782,9 @@ fn q171_canary_hardest_serpent_skin_flashes_and_regenerates() {
 #[test]
 fn q171_aura_regenerate_cards_match_costs_modifiers_and_shield_expiry() {
     let cases = [
-        ("regeneration", mana(0, 0, 0, 0, 1, 1), (2, 2), false),
-        ("gaeas_embrace", mana(0, 0, 0, 0, 2, 2), (5, 5), true),
-        ("serpent_skin", mana(0, 0, 0, 0, 1, 2), (3, 3), false),
+        ("regeneration", mana_gift(0, 0, 0, 0, 1, 1), (2, 2), false),
+        ("gaeas_embrace", mana_gift(0, 0, 0, 0, 2, 2), (5, 5), true),
+        ("serpent_skin", mana_gift(0, 0, 0, 0, 1, 2), (3, 3), false),
     ];
     for (index, (id, gift, expected_pt, trample)) in cases.into_iter().enumerate() {
         let mut engine = game(171_032_000 + index as u64);
@@ -886,7 +792,7 @@ fn q171_aura_regenerate_cards_match_costs_modifiers_and_shield_expiry() {
         cast_from_hand(&mut engine, 0, id, gift, target_object(bears));
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cast cost"
         );
@@ -916,10 +822,10 @@ fn q171_aura_regenerate_cards_match_costs_modifiers_and_shield_expiry() {
         assert!(engine.state.stack.is_empty(), "{id}");
         assert_eq!(engine.state.objects[&bears].regeneration_shields, 0, "{id}");
 
-        give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+        give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
         apply_ability(&mut engine, 0, aura, 0, vec![])
             .unwrap_or_else(|error| panic!("{id}: activate regeneration: {error:?}"));
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "{id}");
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0), "{id}");
         assert_eq!(engine.state.stack.len(), 1, "{id}");
         assert_eq!(engine.state.objects[&aura].zone, Zone::Battlefield, "{id}");
         resolve_entire_stack_two_player(&mut engine);
@@ -942,23 +848,23 @@ fn q171_aura_regenerate_cards_match_costs_modifiers_and_shield_expiry() {
 #[test]
 fn q171_aura_regenerate_cards_reject_land_and_stale_targets() {
     let cases = [
-        ("regeneration", mana(0, 0, 0, 0, 1, 1)),
-        ("gaeas_embrace", mana(0, 0, 0, 0, 2, 2)),
-        ("serpent_skin", mana(0, 0, 0, 0, 1, 2)),
+        ("regeneration", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("gaeas_embrace", mana_gift(0, 0, 0, 0, 2, 2)),
+        ("serpent_skin", mana_gift(0, 0, 0, 0, 1, 2)),
     ];
     for (index, (id, gift)) in cases.into_iter().enumerate() {
         let mut land_engine = game(171_033_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut land_engine, 0, "forest");
         let card = inject_card_into_hand(&mut land_engine, 0, id);
         give_mana(&mut land_engine, 0, gift);
-        let before = pool(&land_engine);
+        let before = first_player_mana(&land_engine);
         let slot = hand_index_for_card(&land_engine, 0, id);
         let error = land_engine
             .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
             .expect_err("Enchant creature cannot target a land");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&land_engine),
+            first_player_mana(&land_engine),
             before,
             "{id}: rejected cast spends no mana"
         );

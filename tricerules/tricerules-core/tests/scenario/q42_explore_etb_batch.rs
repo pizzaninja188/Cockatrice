@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 603.6a puts the entry trigger on the stack;
 //! CR 701.44a-c make the source explore during resolution, including the land-to-hand and
 //! counter-plus-graveyard-or-top branches; CR 701.20a makes the reveal public.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -52,27 +53,10 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn cast(e: &mut GameEngine, card: &str) {
@@ -102,7 +86,7 @@ fn q42_explore_etb_canary_simplest_takes_a_revealed_land() {
         .find(|case| case.id == "siren_lookout")
         .expect("Siren Lookout case");
     let mut e = engine(42_050_001, case.id);
-    let land = put_on_top(&mut e, 0, "forest");
+    let land = put_on_library_top(&mut e, 0, "forest");
     cast(&mut e, case.id);
     resolve_entire_stack_two_player(&mut e);
     let source = battlefield_object_for_card(&e, 0, case.id);
@@ -126,7 +110,7 @@ fn q42_explore_etb_canary_hardest_puts_a_counter_on_a_nonland() {
         .find(|case| case.id == "emissary_of_sunrise")
         .expect("Emissary of Sunrise case");
     let mut e = engine(42_050_002, case.id);
-    let nonland = put_on_top(&mut e, 0, "storm_crow");
+    let nonland = put_on_library_top(&mut e, 0, "storm_crow");
     cast(&mut e, case.id);
     let first = e.state.priority_player_id();
     e.apply_scenario_command(first, &pass())
@@ -155,7 +139,7 @@ fn q42_explore_etb_canary_hardest_puts_a_counter_on_a_nonland() {
 fn q42_explore_etb_cards_take_a_land_and_publish_their_keyword() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(42_051_000 + index as u64, case.id);
-        let land = put_on_top(&mut e, 0, "forest");
+        let land = put_on_library_top(&mut e, 0, "forest");
         cast(&mut e, case.id);
         resolve_entire_stack_two_player(&mut e);
         let source = battlefield_object_for_card(&e, 0, case.id);
@@ -178,7 +162,7 @@ fn q42_explore_etb_cards_take_a_land_and_publish_their_keyword() {
 fn q42_explore_etb_cards_add_one_counter_and_offer_graveyard_or_top() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(42_052_000 + index as u64, case.id);
-        let nonland = put_on_top(&mut e, 0, "storm_crow");
+        let nonland = put_on_library_top(&mut e, 0, "storm_crow");
         cast(&mut e, case.id);
         let first = e.state.priority_player_id();
         e.apply_scenario_command(first, &pass())
@@ -205,7 +189,7 @@ fn q42_explore_etb_cards_add_one_counter_and_offer_graveyard_or_top() {
         );
 
         let mut kept = engine(42_053_000 + index as u64, case.id);
-        let nonland = put_on_top(&mut kept, 0, "storm_crow");
+        let nonland = put_on_library_top(&mut kept, 0, "storm_crow");
         cast(&mut kept, case.id);
         let first = kept.state.priority_player_id();
         kept.apply_scenario_command(first, &pass())

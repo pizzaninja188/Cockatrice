@@ -9,6 +9,7 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,10 +20,6 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
     AbilitySourceZone, ActivateAbility, BlockPair, CastCostGroupSelection, ChoiceKind, RuledCommand,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
 
 fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
     let plain = engine.state.players[0].mana_pool.unrestricted();
@@ -47,17 +44,10 @@ fn clear_hands(engine: &mut GameEngine) {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     clear_hands(&mut engine);
     engine
 }
@@ -171,9 +161,9 @@ fn q170_canary_simplest_ardent_soldier_counters_only_when_kicked() {
     for (index, kicked) in [false, true].into_iter().enumerate() {
         let mut e = game(170_001_001 + index as u64);
         let payment = if kicked {
-            mana(1, 0, 0, 0, 0, 3)
+            mana_gift(1, 0, 0, 0, 0, 3)
         } else {
-            mana(1, 0, 0, 0, 0, 1)
+            mana_gift(1, 0, 0, 0, 0, 1)
         };
         let card = cast_creature_with_kicker(&mut e, "ardent_soldier", payment, kicked);
         assert_eq!(
@@ -221,7 +211,8 @@ fn q170_canary_simplest_ardent_soldier_counters_only_when_kicked() {
 #[test]
 fn q170_canary_hardest_urborg_skeleton_kicked_counter_and_regeneration() {
     let mut e = game(170_001_101);
-    let card = cast_creature_with_kicker(&mut e, "urborg_skeleton", mana(0, 0, 1, 0, 0, 3), true);
+    let card =
+        cast_creature_with_kicker(&mut e, "urborg_skeleton", mana_gift(0, 0, 1, 0, 0, 3), true);
     assert_eq!(
         pool(&e),
         (0, 0, 0, 0, 0, 0),
@@ -247,7 +238,7 @@ fn q170_canary_hardest_urborg_skeleton_kicked_counter_and_regeneration() {
         "kicked 0/1 becomes 1/2"
     );
 
-    give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
     e.apply_scenario_command(0, &activate_ability_for(&e, skeleton, 0, vec![]))
         .expect("activate {B}: Regenerate this creature");
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{B}} activation cost");
@@ -258,7 +249,7 @@ fn q170_canary_hardest_urborg_skeleton_kicked_counter_and_regeneration() {
     );
 
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(skeleton)))
         .expect("cast lethal Lightning Bolt at the shielded Skeleton");
@@ -292,32 +283,32 @@ fn kicker_cases() -> [KickerCase; 4] {
     [
         KickerCase {
             id: "urborg_skeleton",
-            base: mana(0, 0, 1, 0, 0, 0),
-            kicked: mana(0, 0, 1, 0, 0, 3),
+            base: mana_gift(0, 0, 1, 0, 0, 0),
+            kicked: mana_gift(0, 0, 1, 0, 0, 3),
             base_body: (0, 1),
             kicked_body: (1, 2),
             keywords: &[],
         },
         KickerCase {
             id: "kavu_aggressor",
-            base: mana(0, 0, 0, 1, 0, 2),
-            kicked: mana(0, 0, 0, 1, 0, 6),
+            base: mana_gift(0, 0, 0, 1, 0, 2),
+            kicked: mana_gift(0, 0, 0, 1, 0, 6),
             base_body: (3, 2),
             kicked_body: (4, 3),
             keywords: &[],
         },
         KickerCase {
             id: "ardent_soldier",
-            base: mana(1, 0, 0, 0, 0, 1),
-            kicked: mana(1, 0, 0, 0, 0, 3),
+            base: mana_gift(1, 0, 0, 0, 0, 1),
+            kicked: mana_gift(1, 0, 0, 0, 0, 3),
             base_body: (1, 2),
             kicked_body: (2, 3),
             keywords: &[Keyword::Vigilance],
         },
         KickerCase {
             id: "pincer_spider",
-            base: mana(0, 0, 0, 0, 1, 2),
-            kicked: mana(0, 0, 0, 0, 1, 5),
+            base: mana_gift(0, 0, 0, 0, 1, 2),
+            kicked: mana_gift(0, 0, 0, 0, 1, 5),
             base_body: (2, 3),
             kicked_body: (3, 4),
             keywords: &[Keyword::Reach],
@@ -490,7 +481,7 @@ fn q170_kicked_creatures_preserve_printed_extras() {
     let soldier = cast_creature_with_kicker(
         &mut soldier_engine,
         "ardent_soldier",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         false,
     );
     resolve_entire_stack_two_player(&mut soldier_engine);
@@ -545,41 +536,10 @@ fn q170_kicked_creature_not_cast_has_no_counter() {
 // q170-02 converge entry counters.
 
 #[test]
-fn q170_canary_simplest_tajuru_stalwart_counts_colors_spent() {
-    for (index, (payment, expected, body)) in [
-        (mana(0, 0, 0, 0, 3, 0), 1u32, (1u32, 2u32)),
-        (mana(1, 1, 0, 0, 1, 0), 3, (3, 4)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = game(170_011_001 + index as u64);
-        let card = cast_card(&mut e, 0, "tajuru_stalwart", payment, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{G}}");
-        resolve_entire_stack_two_player(&mut e);
-        let permanent = battlefield_object_for_card(&e, 0, "tajuru_stalwart");
-        assert_eq!(permanent, card);
-        assert_eq!(
-            plus_one(&e, permanent),
-            expected,
-            "one counter per color of mana spent"
-        );
-        assert_eq!(
-            (
-                e.effective_power(permanent),
-                e.effective_toughness(permanent)
-            ),
-            (Some(body.0), Some(body.1)),
-            "printed 0/1 body plus counters"
-        );
-    }
-}
-
-#[test]
 fn q170_canary_hardest_skyrider_elf_x_and_five_colors() {
     for (index, (x, payment, expected)) in [
-        (0u32, mana(0, 1, 0, 0, 1, 0), 2u32),
-        (3, mana(1, 1, 1, 1, 1, 0), 5),
+        (0u32, mana_gift(0, 1, 0, 0, 1, 0), 2u32),
+        (3, mana_gift(1, 1, 1, 1, 1, 0), 5),
     ]
     .into_iter()
     .enumerate()
@@ -629,7 +589,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "rancorous_archaic",
             x: 0,
-            payment: mana(0, 0, 0, 0, 0, 5),
+            payment: mana_gift(0, 0, 0, 0, 0, 5),
             counters: 0,
             power: 2,
             toughness: 2,
@@ -638,7 +598,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "rancorous_archaic",
             x: 0,
-            payment: mana(0, 0, 0, 0, 5, 0),
+            payment: mana_gift(0, 0, 0, 0, 5, 0),
             counters: 1,
             power: 3,
             toughness: 3,
@@ -647,7 +607,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "rancorous_archaic",
             x: 0,
-            payment: mana(1, 1, 1, 1, 1, 0),
+            payment: mana_gift(1, 1, 1, 1, 1, 0),
             counters: 5,
             power: 7,
             toughness: 7,
@@ -656,7 +616,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "tajuru_stalwart",
             x: 0,
-            payment: mana(0, 0, 0, 0, 1, 2),
+            payment: mana_gift(0, 0, 0, 0, 1, 2),
             counters: 1,
             power: 1,
             toughness: 2,
@@ -665,7 +625,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "tajuru_stalwart",
             x: 0,
-            payment: mana(0, 1, 0, 0, 1, 1),
+            payment: mana_gift(0, 1, 0, 0, 1, 1),
             counters: 2,
             power: 2,
             toughness: 3,
@@ -674,7 +634,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "skyrider_elf",
             x: 1,
-            payment: mana(1, 1, 0, 0, 1, 0),
+            payment: mana_gift(1, 1, 0, 0, 1, 0),
             counters: 3,
             power: 3,
             toughness: 3,
@@ -683,7 +643,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "skyrider_elf",
             x: 0,
-            payment: mana(0, 1, 0, 0, 1, 0),
+            payment: mana_gift(0, 1, 0, 0, 1, 0),
             counters: 2,
             power: 2,
             toughness: 2,
@@ -692,7 +652,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "woodland_wanderer",
             x: 0,
-            payment: mana(0, 0, 0, 0, 4, 0),
+            payment: mana_gift(0, 0, 0, 0, 4, 0),
             counters: 1,
             power: 3,
             toughness: 3,
@@ -701,7 +661,7 @@ fn converge_cases() -> [ConvergeCase; 9] {
         ConvergeCase {
             id: "woodland_wanderer",
             x: 0,
-            payment: mana(1, 1, 1, 0, 1, 0),
+            payment: mana_gift(1, 1, 1, 0, 1, 0),
             counters: 4,
             power: 6,
             toughness: 6,
@@ -827,9 +787,9 @@ fn q170_converge_noncast_entry_has_zero_counters() {
 #[test]
 fn q170_converge_rejects_illegal_payment_preserving_state() {
     for (index, (id, payment)) in [
-        ("rancorous_archaic", mana(0, 0, 0, 0, 0, 4)),
-        ("tajuru_stalwart", mana(0, 0, 0, 0, 0, 3)),
-        ("woodland_wanderer", mana(0, 0, 0, 0, 0, 4)),
+        ("rancorous_archaic", mana_gift(0, 0, 0, 0, 0, 4)),
+        ("tajuru_stalwart", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("woodland_wanderer", mana_gift(0, 0, 0, 0, 0, 4)),
     ]
     .into_iter()
     .enumerate()
@@ -867,7 +827,7 @@ fn q170_converge_cast_without_paying_mana_spends_zero_colors() {
         &mut e,
         0,
         "maelstrom_colossus",
-        mana(0, 0, 0, 0, 0, 8),
+        mana_gift(0, 0, 0, 0, 0, 8),
         vec![],
     );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "Maelstrom Colossus {{8}}");
@@ -928,7 +888,13 @@ fn q170_converge_cast_without_paying_mana_spends_zero_colors() {
 #[test]
 fn q170_canary_simplest_hekma_sentinels_pumps_on_cycle_before_draw() {
     let mut e = game(170_021_001);
-    let permanent = cast_card(&mut e, 0, "hekma_sentinels", mana(0, 1, 0, 0, 0, 2), vec![]);
+    let permanent = cast_card(
+        &mut e,
+        0,
+        "hekma_sentinels",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        vec![],
+    );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -946,7 +912,7 @@ fn q170_canary_simplest_hekma_sentinels_pumps_on_cycle_before_draw() {
 
     let drawn = put_on_top(&mut e, 0, "grizzly_bears");
     let angelsong = inject_card_into_hand(&mut e, 0, "angelsong");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(0, &hand_ability(&e, angelsong, 0))
         .expect("cycle Angelsong for {2}");
     assert_eq!(
@@ -1006,7 +972,7 @@ fn q170_canary_hardest_flameblade_adept_menace_cycle_and_discard() {
         &mut e,
         0,
         "flameblade_adept",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         vec![],
     );
     assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{R}}");
@@ -1030,7 +996,7 @@ fn q170_canary_hardest_flameblade_adept_menace_cycle_and_discard() {
 
     let angelsong = inject_card_into_hand(&mut e, 0, "angelsong");
     put_on_top(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(0, &hand_ability(&e, angelsong, 0))
         .expect("cycle Angelsong");
     assert_eq!(
@@ -1058,14 +1024,14 @@ fn q170_canary_hardest_flameblade_adept_menace_cycle_and_discard() {
         &mut discard_engine,
         0,
         "flameblade_adept",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         vec![],
     );
     resolve_entire_stack_two_player(&mut discard_engine);
     let drawn_a = put_on_top(&mut discard_engine, 0, "grizzly_bears");
     let drawn_b = put_on_top(&mut discard_engine, 0, "storm_crow");
     let study = inject_card_into_hand(&mut discard_engine, 0, "careful_study");
-    give_mana(&mut discard_engine, 0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut discard_engine, 0, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&discard_engine, 0, "careful_study");
     discard_engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1103,28 +1069,28 @@ fn pump_cases() -> [PumpCase; 4] {
     [
         PumpCase {
             id: "flameblade_adept",
-            payment: mana(0, 0, 0, 1, 0, 0),
+            payment: mana_gift(0, 0, 0, 1, 0, 0),
             base_body: (1, 2),
             delta: (1, 0),
             keywords: &[Keyword::Menace],
         },
         PumpCase {
             id: "grisly_survivor",
-            payment: mana(0, 0, 1, 0, 0, 2),
+            payment: mana_gift(0, 0, 1, 0, 0, 2),
             base_body: (2, 3),
             delta: (2, 0),
             keywords: &[],
         },
         PumpCase {
             id: "hekma_sentinels",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             base_body: (2, 3),
             delta: (1, 1),
             keywords: &[],
         },
         PumpCase {
             id: "shadowstorm_vizier",
-            payment: mana(0, 1, 1, 0, 0, 0),
+            payment: mana_gift(0, 1, 1, 0, 0, 0),
             base_body: (1, 3),
             delta: (1, 1),
             keywords: &[Keyword::Flying],
@@ -1163,7 +1129,7 @@ fn q170_cycle_discard_cards_match_printed_pumps_and_keywords() {
         }
         let drawn = put_on_top(&mut e, 0, "grizzly_bears");
         let angelsong = inject_card_into_hand(&mut e, 0, "angelsong");
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
         e.apply_scenario_command(0, &hand_ability(&e, angelsong, 0))
             .unwrap_or_else(|error| panic!("{}: cycle Angelsong: {error:?}", case.id));
         assert_eq!(
@@ -1224,7 +1190,7 @@ fn q170_cycle_or_discard_triggers_once_per_card_and_ignores_opponents() {
         let drawn_a = put_on_top(&mut e, 0, "grizzly_bears");
         let drawn_b = put_on_top(&mut e, 0, "storm_crow");
         let study = inject_card_into_hand(&mut e, 0, "careful_study");
-        give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 0));
+        give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, 0, "careful_study");
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast Careful Study");
@@ -1251,13 +1217,19 @@ fn q170_cycle_or_discard_triggers_once_per_card_and_ignores_opponents() {
 
     // The opponent discarding a card does not pump this controller's creature.
     let mut e = game(170_023_901);
-    let sentinels = cast_card(&mut e, 0, "hekma_sentinels", mana(0, 1, 0, 0, 0, 2), vec![]);
+    let sentinels = cast_card(
+        &mut e,
+        0,
+        "hekma_sentinels",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     e.apply_scenario_command(0, &pass())
         .expect("pass priority to the opponent in main 1");
     let fodder = inject_card_into_hand(&mut e, 1, "grizzly_bears");
     let thrills = inject_card_into_hand(&mut e, 1, "thrill_of_possibility");
-    give_mana(&mut e, 1, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 1, mana_gift(0, 0, 0, 1, 0, 1));
     let fodder_slot = hand_index_for_card(&e, 1, "grizzly_bears");
     let slot = hand_index_for_card(&e, 1, "thrill_of_possibility");
     e.apply_scenario_command(
@@ -1289,7 +1261,13 @@ fn q170_cycle_or_discard_triggers_once_per_card_and_ignores_opponents() {
 #[test]
 fn q170_cleanup_step_discard_still_triggers_the_pump() {
     let mut e = game(170_023_950);
-    let sentinels = cast_card(&mut e, 0, "hekma_sentinels", mana(0, 1, 0, 0, 0, 2), vec![]);
+    let sentinels = cast_card(
+        &mut e,
+        0,
+        "hekma_sentinels",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     for _ in 0..8 {
         inject_card_into_hand(&mut e, 0, "forest");

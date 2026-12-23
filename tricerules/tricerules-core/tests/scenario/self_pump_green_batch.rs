@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activated
 //! ability and exact cost; CR 611.2a/613.4c apply the pump until end of turn and
 //! CR 514.2 ends it during cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -124,44 +125,13 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
@@ -174,7 +144,11 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         .expect("the injected card is in hand");
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("cast the creature");
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -189,14 +163,18 @@ fn activate_pump(e: &mut GameEngine, creature: u32, mana: ManaGift, id: &str) {
     apply_ability(e, 0, creature, 0, vec![]).expect("activate the self-pump");
     assert_eq!(e.state.stack.len(), 1, "{id}: one ability is on the stack");
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact activation cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact activation cost"
+    );
 }
 
 #[test]
 fn self_pump_green_batch_cards_cast_with_exact_printed_characteristics() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_520_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power),
@@ -222,9 +200,9 @@ fn self_pump_green_batch_cards_cast_with_exact_printed_characteristics() {
 fn self_pump_green_batch_cards_apply_the_printed_pump_only_to_themselves() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_521_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
+        activate_pump(&mut e, creature, case.activation, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + case.pump_power),
@@ -261,9 +239,9 @@ fn self_pump_green_batch_cards_apply_the_printed_pump_only_to_themselves() {
 fn self_pump_green_batch_cards_allow_repeated_activations_in_one_turn() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_522_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        activate_pump(&mut e, creature, case.activation, case.id);
+        activate_pump(&mut e, creature, case.activation, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + 2 * case.pump_power),
@@ -283,8 +261,8 @@ fn self_pump_green_batch_cards_allow_repeated_activations_in_one_turn() {
 fn self_pump_green_batch_cards_pump_expires_at_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_523_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        activate_pump(&mut e, creature, case.activation, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + case.pump_power),
@@ -311,14 +289,19 @@ fn self_pump_green_batch_cards_pump_expires_at_cleanup() {
 fn self_pump_green_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_524_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        let before = pool(&e);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: the pump needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(
             e.effective_power(creature),
             Some(case.power),

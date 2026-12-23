@@ -4,94 +4,14 @@
 //! CR 601.2b-c, 608.2b, and 700.2 govern mode/target announcement, target rechecks, and modal
 //! resolution order. WotC's Austere Command ruling specifies sequential modes; its Decimate ruling
 //! confirms that a permanent with multiple card types can fill multiple target instances.
+use super::helpers::target_in_group;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::TargetRef;
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn target_in_group(group_index: u32, object_id: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
-}
-
-#[test]
-fn both_card_definitions_have_exact_identity_and_choice_shapes() {
-    let registry = tricerules_cards::registry::global();
-
-    assert_eq!(
-        registry.id_for_name("Austere Command"),
-        Some("austere_command")
-    );
-    let austere = registry
-        .get("austere_command")
-        .expect("Austere Command definition");
-    let austere_face = &austere.faces[0];
-    assert_eq!(austere_face.mana_cost.to_string(), "{4}{W}{W}");
-    assert_eq!(
-        austere_face
-            .types
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["Sorcery"]
-    );
-    let modal = austere_face.modal_spell.as_ref().expect("choose two modes");
-    assert_eq!((modal.min_modes, modal.max_modes), (2, 2));
-    assert_eq!(modal.modes.len(), 4);
-    assert_eq!(
-        modal
-            .modes
-            .iter()
-            .map(|mode| mode.mode_id.as_str())
-            .collect::<Vec<_>>(),
-        [
-            "artifacts",
-            "enchantments",
-            "creatures_mv_3_or_less",
-            "creatures_mv_4_or_greater"
-        ]
-    );
-
-    assert_eq!(registry.id_for_name("Decimate"), Some("decimate"));
-    let decimate = registry.get("decimate").expect("Decimate definition");
-    let decimate_face = &decimate.faces[0];
-    assert_eq!(decimate_face.mana_cost.to_string(), "{2}{R}{G}");
-    assert_eq!(
-        decimate_face
-            .types
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["Sorcery"]
-    );
-    assert_eq!(decimate_face.spell_effect.len(), 4);
-    assert_eq!(
-        decimate_face
-            .targeting
-            .as_ref()
-            .expect("four required target groups")
-            .groups
-            .len(),
-        4
-    );
+    engine_at_main1(seed, None)
 }
 
 #[test]

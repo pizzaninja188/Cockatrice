@@ -4,6 +4,7 @@
 //! payable with either half; CR 605.1a and 605.3b classify and immediately
 //! resolve the targetless mana abilities; CR 106.4 puts the chosen mana in the
 //! controller's pool; CR 118.3 requires both printed costs.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -68,23 +69,10 @@ fn cases() -> [Case; 9] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> Pool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mask(color: char) -> Pool {
@@ -166,7 +154,7 @@ fn filter_lands_batch_cards_add_colorless_and_each_filtered_pair() {
         let source = inject_permanent_on_battlefield(&mut colorless, 0, case.id);
         activate(&mut colorless, source, 0, 0);
         assert_eq!(
-            pool(&colorless, 0),
+            player_mana(&colorless, 0),
             (0, 0, 0, 0, 0, 1),
             "{}: one colorless mana",
             case.id
@@ -189,13 +177,13 @@ fn filter_lands_batch_cards_add_colorless_and_each_filtered_pair() {
             give_mana(&mut e, 0, gift(paid));
             activate(&mut e, source, 1, option);
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 expected,
                 "{} option {option}: exact printed output",
                 case.id
             );
             assert_eq!(
-                pool(&e, 1),
+                player_mana(&e, 1),
                 (0, 0, 0, 0, 0, 0),
                 "{} option {option}: opponent pool unchanged",
                 case.id
@@ -222,7 +210,7 @@ fn filter_lands_batch_cards_require_the_printed_hybrid_and_tap_costs() {
             case.id
         );
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
 
         give_mana(
             &mut e,
@@ -238,7 +226,7 @@ fn filter_lands_batch_cards_require_the_printed_hybrid_and_tap_costs() {
             case.id
         );
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
 
         give_mana(&mut e, 0, gift(case.first));
         assert!(
@@ -249,7 +237,7 @@ fn filter_lands_batch_cards_require_the_printed_hybrid_and_tap_costs() {
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         let output = twice(case.first);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (output.0, output.1, output.2, output.3, output.4, 1),
             "{}: hybrid payment and exact output",
             case.id
@@ -264,7 +252,7 @@ fn filter_lands_batch_cards_require_the_printed_hybrid_and_tap_costs() {
             "{}: a tapped source cannot pay {{T}} again",
             case.id
         );
-        assert_eq!(pool(&tapped, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&tapped, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
     }
 }
 
@@ -280,9 +268,9 @@ fn filter_lands_batch_cards_reject_a_tapped_or_foreign_source() {
             case.id
         );
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(e.state.objects[&source].controller, 0, "{}", case.id);
         activate(&mut e, source, 0, 0);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
     }
 }

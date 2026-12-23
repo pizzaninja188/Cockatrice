@@ -1,7 +1,6 @@
 //! Exact-card cost reductions and opponent draw ordinals.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{AbilityPresentation, Keyword, Layout};
 use tricerules_core::TurnStep;
 
 fn pass_round(engine: &mut GameEngine) {
@@ -11,47 +10,6 @@ fn pass_round(engine: &mut GameEngine) {
             .apply_scenario_command(engine.state.priority_player_id(), &pass())
             .unwrap();
     }
-}
-
-#[test]
-fn exact_characteristics_and_presentation() {
-    let registry = tricerules_cards::registry::global();
-    let goblin = registry
-        .get("goblin_anarchomancer")
-        .expect("registered Goblin");
-    assert_eq!(goblin.name, "Goblin Anarchomancer");
-    assert_eq!(goblin.layout, Layout::Normal);
-    assert_eq!(goblin.face_count(), 1);
-    let face = goblin.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{R}{G}");
-    assert_eq!(face.types, ["Creature", "Goblin", "Shaman"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    let faerie = registry
-        .get("faerie_mastermind")
-        .expect("registered Faerie");
-    assert_eq!(faerie.name, "Faerie Mastermind");
-    assert_eq!(faerie.layout, Layout::Normal);
-    assert_eq!(faerie.face_count(), 1);
-    let face = faerie.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{1}{U}");
-    assert_eq!(face.types, ["Creature", "Faerie", "Rogue"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(1)));
-    assert_eq!(face.keywords, [Keyword::Flash, Keyword::Flying]);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(
-        face.triggered_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    assert_eq!(
-        face.activated_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![4])
-    );
 }
 
 fn reduction(engine: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -66,16 +24,7 @@ fn reduction(engine: &mut GameEngine, player: usize, card: &str) -> u32 {
 
 #[test]
 fn anarchomancer_matches_each_color_once_only_for_its_controller_and_preserves_pips() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        202609321,
-        &[0, 1],
-        20,
-        Some(vec![island_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(202609321, Some([island_only_deck(), island_only_deck()]));
     inject_creature_on_battlefield(&mut engine, 0, "goblin_anarchomancer");
     for card in [
         "hill_giant",
@@ -243,16 +192,7 @@ fn mastermind_enters_after_first_draw_and_tracks_each_opponents_second_not_third
 
 #[test]
 fn mastermind_flash_casts_on_opponent_turn_and_draw_history_resets() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        202609323,
-        &[0, 1],
-        20,
-        Some(vec![island_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(202609323, Some([island_only_deck(), island_only_deck()]));
     end_active_turn(&mut engine, 0);
     pass_both_players(&mut engine); // normal turn draw is opponent's first draw
     pass_both_players(&mut engine); // opponent main1

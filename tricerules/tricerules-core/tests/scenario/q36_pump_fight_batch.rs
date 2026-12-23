@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1/115.3 require two separate target
 //! instances; CR 611.2a/514.2 end the pump; CR 701.12a-b make the creatures deal damage
 //! equal to their power to each other.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -56,35 +57,11 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn group_one(oid: u32) -> TargetRef {
@@ -99,12 +76,17 @@ fn pair(first: u32, second: u32) -> Vec<TargetRef> {
 
 fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     let card = e.state.players[0].hand[slot];
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     card
 }
 
@@ -124,15 +106,6 @@ fn resolve_entire(e: &mut GameEngine) {
         e.apply_scenario_command(second, &pass())
             .expect("second pass");
     }
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -219,7 +192,7 @@ fn q36_pump_fight_cards_require_one_creature_on_each_side() {
         let their = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         let their_other = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 2);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, pair(their, their_other)))
@@ -249,7 +222,7 @@ fn q36_pump_fight_cards_keep_the_pump_when_the_opposing_target_leaves() {
         let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let their = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         let spell = cast_at(&mut e, case, pair(own, their));
-        move_to_graveyard(&mut e, 1, their);
+        move_permanent_to_graveyard(&mut e, 1, their);
         resolve_entire(&mut e);
         assert_eq!(
             e.effective_power(own),

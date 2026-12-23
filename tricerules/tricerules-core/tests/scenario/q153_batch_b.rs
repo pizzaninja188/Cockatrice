@@ -10,18 +10,10 @@ use tricerules_cards::primitives::Keyword;
 use tricerules_core::{TurnStep, Zone};
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", ours), deck_with("forest", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", ours), deck_with("forest", theirs)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn hand_slot(engine: &GameEngine, card: &str) -> usize {

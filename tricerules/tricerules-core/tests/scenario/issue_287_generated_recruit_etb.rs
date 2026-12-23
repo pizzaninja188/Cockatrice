@@ -14,20 +14,13 @@ const RECRUIT_SOLDIER: &str = "human_soldier_w_1_1";
 /// Park one ETB Recruit at its private discard choice. Returns the engine and the id of the known
 /// nonland card that was moved into the recruiting player's hand.
 fn park_recruit_choice(card_id: &str, seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("plains", &[card_id, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("recruit engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &[card_id, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "grizzly_bears");
     let discard = hand_object_for_card(&engine, 0, "grizzly_bears");
     move_ready_to_battlefield(&mut engine, 0, card_id);
@@ -82,20 +75,13 @@ fn issue_287_land_discard_creates_no_recruit_soldier() {
         ("long_lake_nuisance", 287_003),
         ("patient_instructor", 287_004),
     ] {
-        let decks = Some(vec![
-            deck_with("plains", &[card_id, "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("recruit engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &[card_id, "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         ensure_in_hand(&mut engine, 0, "plains");
         let land = hand_object_for_card(&engine, 0, "plains");
         move_ready_to_battlefield(&mut engine, 0, card_id);
@@ -170,20 +156,13 @@ fn issue_287_choice_is_private_and_scoped_to_the_recruiting_player() {
 
 #[test]
 fn issue_287_empty_library_and_hand_discards_nothing_and_creates_no_soldier() {
-    let decks = Some(vec![
-        deck_with("plains", &["long_lake_nuisance"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         287_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("recruit engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["long_lake_nuisance"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "long_lake_nuisance");
     while let Some(oid) = engine.state.players[0].hand.pop() {
         engine
@@ -218,20 +197,13 @@ fn issue_287_library_of_leng_replacement_observes_the_committed_discard_destinat
     // chosen through the resumable private-replacement continuation, and the result the Recruit
     // branch reads must be the committed destination, not the proposed discard.
     fn park_replaced_recruit(seed: u64) -> (GameEngine, u32) {
-        let decks = Some(vec![
-            deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("recruit engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         inject_permanent_on_battlefield(&mut engine, 0, "library_of_leng");
         ensure_in_hand(&mut engine, 0, "grizzly_bears");
         let nonland = hand_object_for_card(&engine, 0, "grizzly_bears");
@@ -317,21 +289,13 @@ fn issue_287_library_of_leng_replacement_observes_the_committed_discard_destinat
 #[test]
 fn issue_287_choice_and_conditional_token_replay_deterministically() {
     fn setup() -> GameEngine {
-        let decks = Some(vec![
-            deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        engine_at_main1(
             287_007,
-            &[0, 1],
-            20,
-            decks,
-            true,
+            Some([
+                deck_with("plains", &["long_lake_nuisance", "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
         )
-        .expect("recruit engine");
-        advance_to_main1_from_game_start(&mut engine);
-        engine
     }
 
     fn drive(mut engine: GameEngine, mut replay: Option<&mut GameEngine>) -> GameEngine {

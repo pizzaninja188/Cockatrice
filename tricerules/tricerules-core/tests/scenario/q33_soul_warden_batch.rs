@@ -27,24 +27,16 @@ const CASES: [Case; 3] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[card, "grizzly_bears", "grizzly_bears", "short_sword"],
-        ),
-        deck_with("forest", &["grizzly_bears", "short_sword"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &[card, "grizzly_bears", "grizzly_bears", "short_sword"],
+            ),
+            deck_with("forest", &["grizzly_bears", "short_sword"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -61,16 +53,6 @@ fn q33_soul_warden_canary_simplest() {
         e.state.objects[&source].zone,
         tricerules_core::Zone::Battlefield
     );
-}
-
-#[test]
-fn q33_soul_warden_canary_hardest() {
-    let case = &CASES[0];
-    let mut e = engine(33_030_002, case.id);
-    move_ready_to_battlefield(&mut e, 0, case.id);
-    move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 22);
 }
 
 #[test]

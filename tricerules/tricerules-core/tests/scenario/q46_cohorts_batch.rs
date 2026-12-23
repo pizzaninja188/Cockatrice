@@ -5,51 +5,42 @@
 //! sacrifice; CR 107.3 governs X; CR 601.2d governs divided damage; CR 121 governs drawing;
 //! CR 401.4 governs private looks; CR 611.2c/613.4c/514.2 govern pumps; CR 611.3/502.3 govern
 //! skipped untap steps; CR 701.57 governs discover.
+use super::helpers::{choose_trigger_targets, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::GameEngine;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    cost_selection, ChoiceKind, ChooseTriggerTarget, CostObjectRef, CostSelection,
-    CounterRemovalSelection, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-    TargetRef,
+    cost_selection, ChoiceKind, CostObjectRef, CostSelection, CounterRemovalSelection,
+    ResolutionChoiceDecision, TargetRef,
 };
 
 fn base_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "grizzly_bears",
-                "white_knight",
-                "air_elemental",
-                "gray_ogre",
-                "scathe_zombies",
-            ],
-        ),
-        deck_with(
-            "island",
-            &[
-                "grizzly_bears",
-                "white_knight",
-                "air_elemental",
-                "gray_ogre",
-                "scathe_zombies",
-            ],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "grizzly_bears",
+                    "white_knight",
+                    "air_elemental",
+                    "gray_ogre",
+                    "scathe_zombies",
+                ],
+            ),
+            deck_with(
+                "island",
+                &[
+                    "grizzly_bears",
+                    "white_knight",
+                    "air_elemental",
+                    "gray_ogre",
+                    "scathe_zombies",
+                ],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
@@ -112,26 +103,6 @@ fn advance_to_active_player_upkeep(e: &mut GameEngine, player: i32) {
         }
     }
     panic!("game did not reach player {player}'s upkeep");
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn submit_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 // ── 09 flying twice pump ────────────────────────────────────────────────────
@@ -327,31 +298,6 @@ fn q46_damage_divided_stale_target_still_damages_the_legal_one() {
 
 // ── 05 target player draws ──────────────────────────────────────────────────
 
-fn library_len(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].library.len()
-}
-
-#[test]
-fn q46_target_player_draw_canary_simplest_fixed_two() {
-    let mut e = base_engine(46_050_001);
-    let before_hand = e.state.players[0].hand.len();
-    let before_library = library_len(&e, 0);
-    cast_named(
-        &mut e,
-        0,
-        "inspiration",
-        ManaGift {
-            u: 1,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(0),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].hand.len(), before_hand + 2);
-    assert_eq!(library_len(&e, 0), before_library - 2);
-}
-
 #[test]
 fn q46_target_player_draw_canary_hardest_x_draws_the_announced_amount() {
     let mut e = base_engine(46_050_002);
@@ -518,7 +464,7 @@ fn q46_archway_canary_simplest_pays_and_keeps_the_land() {
     let batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("pay-or-sacrifice");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &submit_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the {1} payment");
     give_mana(
         &mut e,
@@ -672,7 +618,7 @@ fn q46_etb_tap_lock_canary_simplest_locks_the_target() {
     let mut e = base_engine(46_070_001);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let mangler = place_from_hand(&mut e, 0, "stitched_mangler");
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the target");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&target].tapped);
@@ -693,7 +639,7 @@ fn q46_etb_tap_lock_canary_hardest_flying_body_and_lock() {
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let dragon = place_from_hand(&mut e, 0, "white_dragon");
     assert!(e.effective_has_keyword(dragon, tricerules_cards::primitives::Keyword::Flying));
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the target");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&target].tapped);
@@ -710,7 +656,7 @@ fn q46_etb_tap_lock_cards_share_the_lock_shape() {
         let mut e = base_engine(46_071_000 + index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         place_from_hand(&mut e, 0, id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .expect("choose the target");
         resolve_entire_stack_two_player(&mut e);
         assert!(e.state.objects[&target].tapped, "{id}");

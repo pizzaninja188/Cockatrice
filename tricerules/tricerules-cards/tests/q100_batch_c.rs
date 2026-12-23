@@ -20,7 +20,6 @@ struct ExpectedCard {
     mana_value: u32,
     /// The announced options in printed order, as the test re-derives them from the definition.
     options: &'static [ExpectedOption],
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -40,7 +39,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{1}{B}",
         mana_value: 2,
         options: &[ExpectedOption::SacrificeArtifactOrCreature],
-        oracle_text_sha256: "c1b08bbe2ddce7630884f87fca3ed63f6bf034e4211bb2a558ce40a58f0ccb90",
     },
     ExpectedCard {
         id: "annihilating_glare",
@@ -51,7 +49,6 @@ const CARDS: &[ExpectedCard] = &[
             ExpectedOption::Mana("{4}"),
             ExpectedOption::SacrificeArtifactOrCreature,
         ],
-        oracle_text_sha256: "fdbf6937ea1fdd28e735422556fc9b80a55c30bcd3bf5c6b9b0431b127304fe7",
     },
     ExpectedCard {
         id: "spark_harvest",
@@ -62,7 +59,6 @@ const CARDS: &[ExpectedCard] = &[
             ExpectedOption::SacrificeCreature,
             ExpectedOption::Mana("{3}{B}"),
         ],
-        oracle_text_sha256: "d403fdd056125fb3e78c5f99b4453385875776ada4a06c6dba2e0b8e6a4b65ad",
     },
 ];
 
@@ -262,23 +258,4 @@ fn q100_batch_c_maps_definitions() {
         )),
         "one member's sacrifice alternative is printed first"
     );
-}
-
-#[test]
-fn q100_batch_c_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
-        );
-    }
 }

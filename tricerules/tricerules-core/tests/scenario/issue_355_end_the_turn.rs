@@ -24,21 +24,10 @@ const AVEN_FISHER: &str = "aven_fisher";
 const REACH_FOR_THE_SKY: &str = "reach_for_the_sky";
 
 fn engine(seed: u64, first: &[&str], second: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", first),
-        deck_with("island", second),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", first), deck_with("island", second)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn all_mana(engine: &mut GameEngine, player: i32) {

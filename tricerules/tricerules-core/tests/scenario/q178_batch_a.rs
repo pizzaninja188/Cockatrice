@@ -13,33 +13,19 @@
 //! 122.1 (counters), 202.3 (mana value), 603.6a (entry triggers), 603.10a (dies triggers look
 //! back in time), 608.2b (stale target), 701.8 (destroy), 701.19c (destruction that cannot be
 //! regenerated), 704.5f (zero toughness) and 702.15a-b (lifelink).
+use super::helpers::{choose_trigger_object, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Color, CounterKind, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, FlexPipPayment, RuledCommand, TargetRef, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::{FlexPipPayment, TargetRef, TargetRefKind};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn clear_pool(e: &mut GameEngine) {
@@ -76,16 +62,6 @@ fn player_target(player_id: u32) -> Vec<TargetRef> {
         kind: TargetRefKind::Player as i32,
         ..Default::default()
     }]
-}
-
-fn choose_trigger_object(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
 }
 
 fn cast_bolt(e: &mut GameEngine, player: usize, target: u32) {
@@ -289,7 +265,7 @@ fn rejected_without_spending(
 ) {
     let card = inject_card_into_hand(e, 0, case.id);
     give_mana(e, 0, case.mana);
-    let before = pool(e);
+    let before = first_player_mana(e);
     let slot = hand_index_for_card(e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, targets))
@@ -297,7 +273,12 @@ fn rejected_without_spending(
         "{}: {why}",
         case.id
     );
-    assert_eq!(pool(e), before, "{}: {why} spends no mana", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        before,
+        "{}: {why} spends no mana",
+        case.id
+    );
     assert_eq!(
         e.state.objects[&card].zone,
         Zone::Hand,
@@ -327,7 +308,7 @@ fn assert_destroy_legal(case: &DestroyCase, fixture: &str, seed: u64) {
     let (card, spell) = cast_at(&mut e, case, target_object(target))
         .unwrap_or_else(|error| panic!("{}: legal target {fixture}: {error}", case.id));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -407,7 +388,7 @@ fn assert_destroy_rejections(case: &DestroyCase, seed: u64) {
     let legal = inject_legal_target(&mut e, case, case.legal[0]);
     let card = inject_card_into_hand(&mut e, 0, case.id);
     give_mana(&mut e, 0, underfunded(case.mana));
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let slot = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(legal)))
@@ -416,7 +397,7 @@ fn assert_destroy_rejections(case: &DestroyCase, seed: u64) {
         case.id
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         before,
         "{}: rejected cast spends no mana",
         case.id
@@ -529,7 +510,7 @@ fn q178_canary_destroy_simplest_dark_banishing_destroys_nonblack_creature() {
     );
     clear_pool(&mut e);
     let (_, spell) = cast_at(&mut e, case, target_object(bear)).expect("cast Dark Banishing");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&black].zone, Zone::Battlefield);
@@ -554,7 +535,7 @@ fn q178_canary_destroy_hardest_purge_destroys_artifact_or_black_creature() {
     clear_pool(&mut e);
     let (_, spell) =
         cast_at(&mut e, case, target_object(artifact_creature)).expect("artifact creature");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&artifact_creature].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
@@ -565,7 +546,7 @@ fn q178_canary_destroy_hardest_purge_destroys_artifact_or_black_creature() {
     let black = inject_fixture(&mut e, 1, "gavony_unhallowed");
     let green = inject_fixture(&mut e, 1, "grizzly_bears");
     let (_, spell) = cast_at(&mut e, case, target_object(black)).expect("black creature");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&black].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
@@ -787,7 +768,7 @@ fn cast_dies_creature(e: &mut GameEngine, case: &DiesCase) -> u32 {
         case.id
     );
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -894,16 +875,6 @@ fn kill_and_assert_token(case: &DiesCase, seed: u64) {
 }
 
 #[test]
-fn q178_canary_dies_simplest_tukatongue_thallid_makes_a_saproling() {
-    kill_and_assert_token(&dies_cases()[0], 178_060_001);
-}
-
-#[test]
-fn q178_canary_dies_hardest_hunted_witness_makes_a_lifelink_soldier() {
-    kill_and_assert_token(&dies_cases()[6], 178_060_002);
-}
-
-#[test]
 fn q178_dies_token_cards_cast_and_create_exact_tokens() {
     for (index, case) in dies_cases().iter().enumerate() {
         kill_and_assert_token(case, 178_061_000 + index as u64);
@@ -916,7 +887,7 @@ fn q178_dies_token_cards_reject_underfunded_and_do_not_trigger_on_exile() {
         let mut e = engine(178_062_000 + index as u64 * 2);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -924,7 +895,7 @@ fn q178_dies_token_cards_reject_underfunded_and_do_not_trigger_on_exile() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
@@ -1078,7 +1049,11 @@ fn cast_to_pending_trigger_with(
         1,
         "{id}: one mandatory entry trigger"
     );
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     source
 }
 
@@ -1108,21 +1083,6 @@ fn assert_counter_payload(e: &GameEngine, target: u32, case: &EtbCase, expected_
         "{}: no other counter kind",
         case.id
     );
-}
-
-#[test]
-fn q178_canary_etb_minus_simplest_skinrender_places_three_counters() {
-    let case = &etb_cases()[2];
-    let mut e = engine(178_070_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    let source = resolve_etb_target(&mut e, case, target);
-    assert_counter_payload(&e, target, case, 3);
-    assert_eq!(e.effective_power(target), Some(2));
-    assert_eq!(e.effective_toughness(target), Some(2));
-    assert_eq!(e.state.objects[&target].zone, Zone::Battlefield);
-    assert_eq!(e.effective_power(source), Some(3));
-    assert_eq!(e.effective_toughness(source), Some(3));
-    assert!(e.state.objects[&source].counters.is_empty());
 }
 
 #[test]
@@ -1226,33 +1186,6 @@ fn q178_etb_minus_counter_cards_require_a_creature_target_and_reject_noncreature
 }
 
 #[test]
-fn q178_etb_minus_counter_cards_handle_stale_targets() {
-    for (index, case) in etb_cases().iter().enumerate() {
-        let mut e = engine(178_082_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-        let source = cast_to_pending_trigger(&mut e, case);
-        semantic::accepted(&mut e, 0, &choose_trigger_object(target));
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        semantic::complete(&mut e, 24, |_| None).require_exercised();
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            e.state.objects[&target].counters.is_empty(),
-            "{}: stale target receives no counter",
-            case.id
-        );
-        assert!(
-            e.state.objects[&source].counters.is_empty(),
-            "{}: counter did not move to the source",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn q178_etb_minus_counter_cards_must_target_themselves_when_alone() {
     for (index, case) in etb_cases().iter().enumerate() {
         let mut e = engine(178_083_000 + index as u64);
@@ -1350,7 +1283,7 @@ fn q178_pith_driller_rejects_life_payment_at_one_life_and_keeps_black_branch() {
     );
     assert_eq!(e.state.players[0].life, 1);
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 4));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 4));
     assert!(e.state.stack.is_empty());
 
     give_mana(

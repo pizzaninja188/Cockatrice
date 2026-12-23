@@ -3,23 +3,8 @@
 //! 4/4 green Beast token spells, second-from-top library placement, and artifact-entry self-pump
 //! triggers. Identity, printed values and typed shapes come from the pinned bulk and printed Oracle
 //! text, not from the definitions under test.
-use tricerules_cards::primitives::{
-    CastTriggerPlayer, CombatRole, CompiledInstructionKind, EffectSubject, LibraryPlacement,
-    ObjectFilter, PermanentEventFilter, PermanentTypeFilter, SpellCostModifier, SpellEffectKind,
-    SpellKeyword, TargetKind, TargetMatchFilter, TriggerCondition,
-};
-use tricerules_cards::{
-    registry, Amount, CardDefinition, CardFace, Color, Keyword, Layout, ManaCost, ProgramOwnerId,
-};
-
-fn fingerprint_rows(id: &str) -> Vec<Vec<&'static str>> {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    fingerprints
-        .lines()
-        .filter(|line| !line.starts_with('#') && line.split('\t').next() == Some(id))
-        .map(|line| line.split('\t').collect())
-        .collect()
-}
+use tricerules_cards::primitives::{SpellEffectKind, SpellKeyword};
+use tricerules_cards::{registry, Amount, CardDefinition, CardFace, Color, Layout, ManaCost};
 
 fn definition(id: &str) -> &'static CardDefinition {
     registry::global()
@@ -42,7 +27,6 @@ struct NormalIdentity {
     types: &'static [&'static str],
     power: Option<i32>,
     toughness: Option<i32>,
-    fingerprint: &'static str,
 }
 
 const NORMALS: &[NormalIdentity] = &[
@@ -57,7 +41,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "0bf238bcd885e901605330a24bbf157fc93d1c8f22c7b9e1b386542b2a583606",
     },
     NormalIdentity {
         id: "hunting_pack",
@@ -70,7 +53,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "942177ebb1d23b3db81f7159fd6d1f6acec10eb895b93a886b1ed0bdcd10a5fb",
     },
     NormalIdentity {
         id: "shadowbeast_sighting",
@@ -83,7 +65,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Sorcery"],
         power: None,
         toughness: None,
-        fingerprint: "40a41bcb77e1bd32585903c45b6353577efc090375eb70dfa5c2021dcc934a30",
     },
     NormalIdentity {
         id: "isolation_at_orthanc",
@@ -96,7 +77,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "55ff503fa1529b3f710ad1dbc6a9b2119ca1b963a6d35d34eb8d84713bce675b",
     },
     NormalIdentity {
         id: "chronostutter",
@@ -109,7 +89,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "55ff503fa1529b3f710ad1dbc6a9b2119ca1b963a6d35d34eb8d84713bce675b",
     },
     NormalIdentity {
         id: "bury_in_books",
@@ -122,7 +101,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "862eb5293ef886f58b6006a79575ab6b53d51831f7d475b346a5a4a8a21e14b6",
     },
     NormalIdentity {
         id: "glaze_fiend",
@@ -135,7 +113,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Illusion"],
         power: Some(0),
         toughness: Some(1),
-        fingerprint: "2489fc6f5746dea09f9b547b873e44dbe4795d400e6d5c82e61739a67a61cf46",
     },
     NormalIdentity {
         id: "towashi_songshaper",
@@ -148,7 +125,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Human", "Artificer"],
         power: Some(2),
         toughness: Some(2),
-        fingerprint: "ce42522d80635726329a9c31a8def15428aa9d3c6c01f1368b1aeea224cb0f2d",
     },
     NormalIdentity {
         id: "mandible_justiciar",
@@ -161,7 +137,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Artifact", "Creature", "Phyrexian", "Cleric"],
         power: Some(2),
         toughness: Some(1),
-        fingerprint: "b4472db5eb720ba1ed445a9f8be4f8bad3a0b2d5d62eb41a4568917db84d9ff9",
     },
 ];
 
@@ -264,112 +239,4 @@ fn q159_beast_cards_match_token_and_flashback_or_storm() {
     assert!(token_face.keywords.is_empty());
     assert!(token_face.activated_abilities.is_empty());
     assert!(token_face.triggered_abilities.is_empty());
-}
-
-#[test]
-fn q159_second_from_top_cards_match_placement_and_reduction() {
-    let registry = registry::global();
-    for case in &NORMALS[3..6] {
-        assert_identity(case);
-        let f = face(case.id, 0);
-        assert!(f.spell_effect.is_empty(), "{}: Program spell", case.id);
-        let program = registry
-            .compiled_program_for_owner(&ProgramOwnerId::face(case.id, f.face_id.clone()))
-            .expect("typed placement Program");
-        assert_eq!(program.target_bindings.len(), 1, "{}", case.id);
-        assert!(matches!(
-            program.body.steps.as_slice(),
-            [step] if matches!(&step.kind,
-                CompiledInstructionKind::Perform(effect)
-                    if matches!(effect.as_ref(), SpellEffectKind::PutInOwnersLibrary {
-                        subject: EffectSubject::Chosen(filter),
-                        placement: LibraryPlacement::SecondFromTop,
-                    } if **filter == ObjectFilter {
-                        kind: TargetKind::Creature,
-                        ..ObjectFilter::default()
-                    }))
-        ));
-        let targeting = f.targeting.as_ref().expect("targeting");
-        let [group] = targeting.groups.as_slice() else {
-            panic!("{}: one target group", case.id);
-        };
-        assert_eq!((group.min, group.max), (1, 1), "{}", case.id);
-        assert!(group.effect_indices.is_empty(), "{}", case.id);
-    }
-    assert!(face("isolation_at_orthanc", 0).cost_modifiers.is_empty());
-    assert!(face("chronostutter", 0).cost_modifiers.is_empty());
-    assert_eq!(
-        face("bury_in_books", 0).cost_modifiers,
-        [SpellCostModifier::TargetMatchGenericReduction {
-            amount: 2,
-            filter: TargetMatchFilter::Battlefield(ObjectFilter {
-                kind: TargetKind::Creature,
-                combat_role: Some(CombatRole::Attacking),
-                ..ObjectFilter::default()
-            }),
-        }]
-    );
-}
-
-fn assert_artifact_trigger(id: &str, power: i32, toughness: i32) {
-    let f = face(id, 0);
-    let [triggered] = f.triggered_abilities.as_slice() else {
-        panic!("{id}: one triggered ability");
-    };
-    let TriggerCondition::WheneverPermanentEntersBattlefield {
-        controller,
-        filter,
-        creature_filter,
-    } = &triggered.trigger
-    else {
-        panic!("{id}: permanent-entry trigger");
-    };
-    assert_eq!(*controller, CastTriggerPlayer::Controller, "{id}: you");
-    assert_eq!(
-        *filter,
-        PermanentEventFilter {
-            permanent_type: Some(PermanentTypeFilter::Artifact),
-            exclude_source: true,
-            ..PermanentEventFilter::default()
-        },
-        "{id}: another artifact you control"
-    );
-    assert!(creature_filter.is_none(), "{id}: any artifact");
-    assert!(!triggered.may, "{id}: mandatory trigger");
-    assert!(matches!(
-        triggered.effect.as_slice(),
-        [SpellEffectKind::PumpTarget {
-            power: pump_power,
-            toughness: pump_toughness,
-            subject: EffectSubject::Source,
-            ..
-        }] if *pump_power == power && *pump_toughness == toughness
-    ));
-}
-
-#[test]
-fn q159_artifact_pump_cards_match_trigger_and_keywords() {
-    for case in &NORMALS[6..] {
-        assert_identity(case);
-    }
-    assert_artifact_trigger("glaze_fiend", 2, 2);
-    assert_artifact_trigger("towashi_songshaper", 1, 0);
-    assert_artifact_trigger("mandible_justiciar", 1, 1);
-    assert_eq!(face("glaze_fiend", 0).keywords, [Keyword::Flying]);
-    assert!(face("towashi_songshaper", 0).keywords.is_empty());
-    assert_eq!(face("mandible_justiciar", 0).keywords, [Keyword::Lifelink]);
-}
-
-#[test]
-fn q159_cards_fingerprint_match_pinned_oracle_text() {
-    for case in NORMALS {
-        let rows = fingerprint_rows(case.id);
-        assert_eq!(rows.len(), 1, "{}: one fingerprint row", case.id);
-        let row = &rows[0];
-        assert_eq!(row.len(), 5, "{}: fingerprint row shape", case.id);
-        assert_eq!(row[1], case.name, "{}: fingerprint name", case.id);
-        assert_eq!(row[2], case.face_id, "{}: fingerprint face id", case.id);
-        assert_eq!(row[3], case.name, "{}: fingerprint face name", case.id);
-        assert_eq!(row[4], case.fingerprint, "{}: pinned fingerprint", case.id);
-    }
 }

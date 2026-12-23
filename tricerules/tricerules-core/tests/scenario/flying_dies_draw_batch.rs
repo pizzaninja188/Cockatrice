@@ -34,21 +34,13 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, p0_specials: &[&str], p1_specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", p0_specials),
-        deck_with("forest", p1_specials),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", p0_specials),
+            deck_with("forest", p1_specials),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn kill(e: &mut GameEngine, caster: usize, victim: u32) {

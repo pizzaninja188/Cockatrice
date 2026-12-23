@@ -21,21 +21,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn generation(engine: &GameEngine, object_id: u32) -> u64 {
@@ -252,21 +241,13 @@ fn q146_artifact_count_cards_share_the_printed_cda() {
 // ── 03 Aura permanent lock ────────────────────────────────────────────────
 
 fn aura_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -476,30 +457,5 @@ fn q146_aura_lock_other_untap_effects_still_untap() {
         e.state.objects[&aura].attached_to,
         Some(AttachmentRecipient::Object(target)),
         "the Aura remains attached through the other untap effect"
-    );
-}
-
-#[test]
-fn q146_aura_lock_stale_artifact_target_does_not_enter() {
-    let mut e = aura_engine(146_030_202, "ice_over");
-    let target = inject_permanent_on_battlefield(&mut e, 1, "darksteel_relic");
-    ensure_in_hand(&mut e, 0, "ice_over");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "ice_over");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(target)));
-    move_permanent_to_graveyard(&mut e, 1, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        count_card_id_in_graveyard(&e, 0, "ice_over"),
-        1,
-        "an illegal target at resolution leaves the Aura in its owner's graveyard"
     );
 }

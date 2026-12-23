@@ -3,6 +3,7 @@ mod operation_results;
 pub(crate) use operation_results::{OperationInput, OperationResults, ResolutionFacts};
 mod last_known_information;
 pub use last_known_information::LastKnownInformation;
+pub(crate) use last_known_information::LastKnownObject;
 mod mana_pool;
 pub use mana_pool::{ManaBucket, ManaCounts, ManaPool, ManaProvenance, RestrictedManaContribution};
 mod mana_restrictions;

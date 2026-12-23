@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 701.16a: each investigate creates one Clue token
 //! (CR 111.10f); "investigate twice" is two investigate actions. Pinned rulings: a spell whose
 //! only target is illegal on resolution doesn't resolve and creates no Clue (CR 608.2b).
+use super::helpers::{enter_combat, hand_size};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,17 +13,10 @@ use tricerules_proto::ruled::v1::ruled_event::Ev;
 use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
 }
@@ -352,15 +346,6 @@ fn choose_trigger_player(player: i32) -> RuledCommand {
     }
 }
 
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
-}
-
 /// Resolve the stack, answering each pending resolution choice with its first `min` candidates.
 fn resolve_answering(e: &mut GameEngine) {
     for _ in 0..64 {
@@ -383,10 +368,6 @@ fn resolve_answering(e: &mut GameEngine) {
         pass_both_players(e);
     }
     panic!("resolution did not settle");
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 #[test]

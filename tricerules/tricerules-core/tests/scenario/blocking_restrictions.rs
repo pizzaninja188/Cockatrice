@@ -1,7 +1,8 @@
 use super::helpers::*;
+use super::helpers::{advance_main1_to_declare_attackers, pass_to_declare_blockers};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{ContinuousEffectKind, CounterKind, EffectDuration, Keyword};
-use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep, Zone};
+use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 
 fn issue_174_effect(engine: &mut GameEngine, oid: u32, kind: ContinuousEffectKind) {
     engine.state.continuous_effects.push(ContinuousEffect {
@@ -17,20 +18,13 @@ fn issue_174_effect(engine: &mut GameEngine, oid: u32, kind: ContinuousEffectKin
 
 #[test]
 fn issue_174_sprite_uses_animated_types_and_counters_and_loses_static_restrictions() {
-    let decks = Some(vec![
-        deck_with("forest", &["argothian_sprite"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["argothian_sprite"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let sprite = move_ready_to_battlefield(&mut engine, 0, "argothian_sprite");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let animated = inject_permanent_on_battlefield(&mut engine, 1, "explosive_apparatus");
@@ -168,15 +162,10 @@ fn issue_174_accepted_commands_replay_after_an_illegal_declaration() {
         dev_command::Dev, DevAddMana, DevCommand, DevPutCardInZone, DevZone,
     };
     fn fresh() -> GameEngine {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_start(
             174_011,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]),
-            true,
-        )
-        .unwrap();
+            Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+        );
         engine.enable_dev_commands();
         engine
     }
@@ -293,20 +282,13 @@ fn issue_174_accepted_commands_replay_after_an_illegal_declaration() {
 
 #[test]
 fn issue_174_outrider_checks_live_power_but_does_not_undo_blocks() {
-    let decks = Some(vec![
-        deck_with("forest", &["verdant_outrider"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["verdant_outrider"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let outrider = move_ready_to_battlefield(&mut engine, 0, "verdant_outrider");
     let ordinary = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -360,20 +342,13 @@ fn issue_174_outrider_checks_live_power_but_does_not_undo_blocks() {
 
 #[test]
 fn issue_174_outrider_generation_expiry_and_ability_removal() {
-    let decks = Some(vec![
-        deck_with("forest", &["verdant_outrider", "unsummon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["verdant_outrider", "unsummon"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let outrider = move_ready_to_battlefield(&mut engine, 0, "verdant_outrider");
     let command_index = engine.state.command_index;
     assert!(apply_ability(&mut engine, 0, outrider, 0, vec![]).is_err());
@@ -420,20 +395,13 @@ fn issue_174_outrider_generation_expiry_and_ability_removal() {
 
 #[test]
 fn issue_174_hermit_threshold_is_live_and_does_not_change_established_blocks() {
-    let decks = Some(vec![
-        deck_with("island", &["nightwhorl_hermit"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["nightwhorl_hermit"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let hermit = move_ready_to_battlefield(&mut engine, 0, "nightwhorl_hermit");
     let ordinary = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -525,20 +493,13 @@ fn issue_174_hermit_threshold_uses_controller_not_owner() {
 
 #[test]
 fn issue_174_outrider_publishes_its_resolved_restriction() {
-    let decks = Some(vec![
-        deck_with("forest", &["verdant_outrider"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["verdant_outrider"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let outrider = move_ready_to_battlefield(&mut engine, 0, "verdant_outrider");
     grant_pool(&mut engine, 0);
     apply_ability(&mut engine, 0, outrider, 0, vec![]).unwrap();
@@ -620,20 +581,13 @@ fn issue_174_ceratops_requires_three_and_sprite_excludes_artifacts() {
 
 #[test]
 fn issue_174_competing_must_block_creatures_allow_a_maximal_declaration() {
-    let decks = Some(vec![
-        deck_with("forest", &["safewright_cavalry"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["safewright_cavalry"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut engine, 0, "safewright_cavalry");
     let first = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -667,40 +621,9 @@ fn issue_174_competing_must_block_creatures_allow_a_maximal_declaration() {
         .expect("satisfy the maximum one requirement");
 }
 
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
-}
-
 #[test]
 fn frilled_sea_serpent_rejects_blocks_and_drives_automatic_empty_blocks() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_001, None);
     let serpent = inject_creature_on_battlefield(&mut engine, 0, "frilled_sea_serpent");
     let ordinary_attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -748,16 +671,7 @@ fn frilled_sea_serpent_rejects_blocks_and_drives_automatic_empty_blocks() {
         )
         .expect("the same creature can block the ordinary attacker");
 
-    let mut auto = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut auto);
+    let mut auto = engine_at_main1(77_002, None);
     let serpent = inject_creature_on_battlefield(&mut auto, 0, "frilled_sea_serpent");
     inject_creature_on_battlefield(&mut auto, 1, "grizzly_bears");
     give_mana(
@@ -787,16 +701,7 @@ fn frilled_sea_serpent_rejects_blocks_and_drives_automatic_empty_blocks() {
 
 #[test]
 fn frilled_sea_serpent_does_not_undo_a_block_declared_before_activation() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_003, None);
     let serpent = inject_creature_on_battlefield(&mut engine, 0, "frilled_sea_serpent");
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     advance_main1_to_declare_attackers(&mut engine);
@@ -835,16 +740,7 @@ fn frilled_sea_serpent_does_not_undo_a_block_declared_before_activation() {
 
 #[test]
 fn goblin_smuggler_uses_derived_power_and_revalidates_its_target() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_004, None);
     let smuggler = inject_creature_on_battlefield(&mut engine, 0, "goblin_smuggler");
     let small = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let large = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 3, 3);
@@ -892,16 +788,7 @@ fn goblin_smuggler_uses_derived_power_and_revalidates_its_target() {
 
 #[test]
 fn goblin_smuggler_effect_persists_if_power_increases_after_resolution() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_005, None);
     let smuggler = inject_creature_on_battlefield(&mut engine, 0, "goblin_smuggler");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let ordinary_attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -942,20 +829,13 @@ fn goblin_smuggler_effect_persists_if_power_increases_after_resolution() {
 
 #[test]
 fn destructive_tampering_tracks_current_flying_status_and_later_creatures() {
-    let decks = Some(vec![
-        deck_with("mountain", &["destructive_tampering"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         77_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["destructive_tampering"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "destructive_tampering");
     give_mana(
         &mut engine,
@@ -1045,16 +925,7 @@ fn destructive_tampering_tracks_current_flying_status_and_later_creatures() {
 
 #[test]
 fn cant_be_blocked_coexists_with_menace_and_must_block_requirements() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_007, None);
     let smuggler = inject_creature_on_battlefield(&mut engine, 0, "goblin_smuggler");
     let menace = inject_creature_on_battlefield(&mut engine, 0, "goblin_trailblazer");
     let ordinary = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -1102,16 +973,7 @@ fn cant_be_blocked_coexists_with_menace_and_must_block_requirements() {
 
 #[test]
 fn legal_block_pairs_exclude_pair_specific_flying_restrictions() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_009,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_009, None);
     let ground_attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let flying_attacker = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     let ground_blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -1136,16 +998,7 @@ fn legal_block_pairs_exclude_pair_specific_flying_restrictions() {
 
 #[test]
 fn chosen_combat_restriction_expires_at_cleanup() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77_008,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(77_008, None);
     let smuggler = inject_creature_on_battlefield(&mut engine, 0, "goblin_smuggler");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     engine
@@ -1177,20 +1030,10 @@ fn chosen_combat_restriction_expires_at_cleanup() {
 
 #[test]
 fn chosen_combat_restriction_does_not_follow_a_zone_change() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         77_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["unsummon"]), deck_with("island", &[])]),
+    );
     let smuggler = inject_creature_on_battlefield(&mut engine, 0, "goblin_smuggler");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     engine

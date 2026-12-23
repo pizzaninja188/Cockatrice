@@ -9,6 +9,7 @@
 //! controller controls and ends at cleanup (CR 514.2). CR 702.41a: affinity reduces only generic
 //! mana. CR 702.34a-b: flashback is an alternative cost and exiles the card. CR 702.85a: cascade
 //! resolves before the spell. CR 702.51a: convoke taps creatures to pay.
+use super::helpers::{first_player_mana, put_on_library_top, resolve_declining_offers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -102,37 +103,13 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[deck_card, "grizzly_bears"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[deck_card, "grizzly_bears"]),
+            deck_with("mountain", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
@@ -150,7 +127,7 @@ fn object_ref(engine: &GameEngine, oid: u32) -> rv1::CostObjectRef {
 /// Cast `case.id` from hand for its printed (rider-reduced) cost, tapping `convoked` creatures for
 /// a convoke payment when the card prints convoke.
 fn cast_case(e: &mut GameEngine, case: &Case, convoked: &[u32]) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let hand = hand_index_for_card(e, 0, case.id);
     let payment = rv1::PaymentSelection {
         waterbend: vec![],
@@ -187,36 +164,6 @@ fn cast_case(e: &mut GameEngine, case: &Case, convoked: &[u32]) {
 }
 
 #[test]
-fn q97_team_pump_canary_simplest_plated_onslaught_pumps_only_its_controllers_creatures() {
-    // Plated Onslaught is the simplest member: one affinity class, no other rider. The sharpest
-    // observable is scope: a widened "all creatures" pump would also pump the opponent's Bear.
-    let case = cases()
-        .into_iter()
-        .find(|case| case.id == "plated_onslaught")
-        .expect("family member");
-    let mut e = engine(97_020_000, case.id);
-    // Two artifacts pay for two generic.
-    inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let theirs = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, case.id);
-    cast_case(&mut e, &case, &[]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(mine), e.effective_toughness(mine)),
-        (Some(4), Some(3)),
-        "printed +2/+1 on the caster's creature"
-    );
-    assert_eq!(
-        (e.effective_power(theirs), e.effective_toughness(theirs)),
-        (Some(2), Some(2)),
-        "the opponent's creature is untouched"
-    );
-}
-
-#[test]
 fn q97_team_pump_canary_hardest_overwhelm_convokes_and_pumps_for_three() {
     // Overwhelm is the hardest member: convoke, the largest pump and the largest cost. Three
     // creatures pay {3} of the {5}, so {2}{G}{G} must still come from the pool.
@@ -234,7 +181,7 @@ fn q97_team_pump_canary_hardest_overwhelm_convokes_and_pumps_for_three() {
     inject_card_into_hand(&mut e, 0, case.id);
     cast_case(&mut e, &case, &convoked);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the remaining {{2}}{{G}}{{G}} was paid exactly"
     );
@@ -278,7 +225,12 @@ fn q97_team_pump_every_member_pumps_by_its_printed_values() {
         }
         inject_card_into_hand(&mut e, 0, case.id);
         cast_case(&mut e, &case, &convoked);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_declining_offers(&mut e);
         assert_eq!(
             (e.effective_power(mine), e.effective_toughness(mine)),
@@ -313,7 +265,7 @@ fn q97_team_pump_affinity_members_reduce_only_generic_mana_and_keep_their_mana_v
         inject_card_into_hand(&mut e, 0, case.id);
         cast_case(&mut e, &case, &[]);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exactly the reduced total was required",
             case.id
@@ -372,7 +324,7 @@ fn q97_team_pump_affinity_members_count_only_their_printed_class() {
         inject_card_into_hand(&mut e, 0, spec.id);
         cast_case(&mut e, &case, &[]);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: only the two {} reduced the cost, not the two {}",
             spec.id,
@@ -407,7 +359,7 @@ fn q97_team_pump_affinity_members_ignore_opponents_permanents() {
         inject_card_into_hand(&mut e, 0, case.id);
         cast_case(&mut e, &case, &[]);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: only the caster's two permanents reduced the cost",
             case.id
@@ -440,7 +392,7 @@ fn q97_team_pump_rally_the_peasants_flashbacks_and_keeps_its_printed_mana_value(
     e.apply_scenario_command(0, &flashback_cast(graveyard, generation))
         .expect("flashback cast");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed {{2}}{{R}} flashback cost"
     );
@@ -520,8 +472,8 @@ fn q97_team_pump_violent_outburst_cascades_into_a_cheaper_spell() {
     // observable for that. The library is stacked so the offer is deterministic, and the offer is
     // declined by the shared resolver (a declined cascade goes to the bottom in random order, so the
     // final library state is not a cascade observable and is not asserted).
-    put_on_top_of_library(&mut e, 0, "accelerate");
-    put_on_top_of_library(&mut e, 0, "opt");
+    put_on_library_top(&mut e, 0, "accelerate");
+    put_on_library_top(&mut e, 0, "opt");
     inject_card_into_hand(&mut e, 0, case.id);
     cast_case(&mut e, &case, &[]);
     // CR 702.85a: cascade is a cast trigger that sits above the spell. Assert the trigger's
@@ -570,38 +522,6 @@ fn q97_team_pump_violent_outburst_cascades_into_a_cheaper_spell() {
         Some(3),
         "the pump resolved for the printed +1/+0"
     );
-}
-
-/// Resolve the stack, declining every optional offer (cascade's SpecialCast included).
-fn resolve_declining_offers(e: &mut GameEngine) {
-    for _ in 0..32 {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.pending_resolution.is_some() {
-            e.apply_scenario_command(
-                0,
-                &submit_resolution_decision(
-                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::Decline,
-                ),
-            )
-            .expect("decline the optional offer");
-            continue;
-        }
-        if e.state.stack.is_empty() {
-            return;
-        }
-        pass_both_players(e);
-    }
-    panic!("the stack did not resolve");
-}
-
-fn put_on_top_of_library(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) -> u32 {

@@ -142,19 +142,13 @@ fn advance_non_koya_exile_child_to_payment(engine: &mut GameEngine) {
 }
 
 fn setup(seed: u64) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("plains", &["koya,_death_from_above"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Koya is registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");
     ensure_card_in_hand(&mut engine, 0, "koya,_death_from_above");
     give_mana(

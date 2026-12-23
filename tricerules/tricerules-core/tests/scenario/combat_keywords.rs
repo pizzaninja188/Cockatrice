@@ -7,16 +7,7 @@ use tricerules_core::state::{AffectedScope, ContinuousEffect};
 fn issue_157_wither_first_strike_changes_later_damage_without_marking_damage() {
     use tricerules_cards::CounterKind;
     for first_strike in [false, true] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
-            15708,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .unwrap();
-        advance_to_declare_attackers(&mut e);
+        let mut e = engine_at_attack(15708, None);
         let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let blocker = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
         e.state.objects.get_mut(&blocker).unwrap().power = None;
@@ -77,16 +68,7 @@ fn summoning_sick_creature_can_block() {
     // CR 302.6: summoning sickness does NOT prevent blocking.
     // Defender has a summoning-sick but untapped creature → engine must enter DeclareBlockers
     // with the defender holding priority.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4006,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4006, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -135,16 +117,7 @@ fn summoning_sick_creature_can_block() {
 /// We then try to block with the ground-only merfolk — that must fail.
 #[test]
 fn flying_creature_blocked_by_ground_creature_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9001, None);
     let crow_atk = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
     // P1 has a ground creature and a flying creature; engine won't auto-skip.
     let merfolk = inject_creature_on_battlefield(&mut e, 1, "coral_merfolk");
@@ -174,16 +147,7 @@ fn flying_creature_blocked_by_ground_creature_is_illegal() {
 /// A creature with flying can block another creature with flying (CR 702.9b).
 #[test]
 fn flying_creature_can_be_blocked_by_flying_creature() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9002, None);
     let crow_atk = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
     let crow_blk = inject_creature_on_battlefield(&mut e, 1, "storm_crow");
     e.apply_scenario_command(0, &declare_attackers(vec![crow_atk]))
@@ -205,16 +169,7 @@ fn flying_creature_can_be_blocked_by_flying_creature() {
 /// A creature with reach can block a creature with flying (CR 702.17b).
 #[test]
 fn flying_creature_can_be_blocked_by_reach_creature() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9003, None);
     let crow = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
     let spider = inject_creature_on_battlefield(&mut e, 1, "giant_spider");
     e.apply_scenario_command(0, &declare_attackers(vec![crow]))
@@ -238,16 +193,7 @@ fn flying_creature_can_be_blocked_by_reach_creature() {
 /// BlockersDeclared (empty) automatically — no manual declaration needed.
 #[test]
 fn flying_auto_skips_blockers_when_no_reach_or_flyers() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9004, None);
     let crow = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
     // P1 has only a ground creature — cannot legally block the flying crow.
     let _bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -304,15 +250,7 @@ fn advance_landwalk_attack_to_manual_blocks(e: &mut GameEngine, landwalker_id: &
 
 #[test]
 fn islandwalk_cannot_be_blocked_when_defender_controls_island() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9050,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9050, None);
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "island");
     let (boa, _) = advance_landwalk_attack_to_manual_blocks(&mut e, "river_boa");
@@ -334,15 +272,7 @@ fn islandwalk_cannot_be_blocked_when_defender_controls_island() {
 
 #[test]
 fn islandwalk_can_be_blocked_when_defender_controls_no_land() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9051,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9051, None);
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let (boa, _) = advance_landwalk_attack_to_manual_blocks(&mut e, "river_boa");
 
@@ -358,15 +288,7 @@ fn islandwalk_can_be_blocked_when_defender_controls_no_land() {
 
 #[test]
 fn nonmatching_land_subtype_does_not_enable_islandwalk() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9052,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9052, None);
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "forest");
     let (boa, _) = advance_landwalk_attack_to_manual_blocks(&mut e, "river_boa");
@@ -383,15 +305,7 @@ fn nonmatching_land_subtype_does_not_enable_islandwalk() {
 
 #[test]
 fn inactive_landwalk_still_obeys_flying_restriction() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9056,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9056, None);
     let ground_blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_creature_on_battlefield(&mut e, 1, "storm_crow");
     inject_permanent_on_battlefield(&mut e, 1, "forest");
@@ -418,15 +332,7 @@ fn inactive_landwalk_still_obeys_flying_restriction() {
 
 #[test]
 fn forestwalk_uses_the_same_land_subtype_evasion() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9053,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9053, None);
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "forest");
     let (dryads, _) = advance_landwalk_attack_to_manual_blocks(&mut e, "shanodin_dryads");
@@ -448,15 +354,7 @@ fn forestwalk_uses_the_same_land_subtype_evasion() {
 
 #[test]
 fn landwalk_uses_defending_land_controller_not_owner() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9054,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(9054, None);
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let island = inject_permanent_on_battlefield(&mut e, 1, "island");
     e.state.objects.get_mut(&island).unwrap().owner = e.state.players[0].id;
@@ -474,16 +372,7 @@ fn landwalk_uses_defending_land_controller_not_owner() {
 
 #[test]
 fn landwalk_auto_skips_when_every_available_blocker_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9055,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9055, None);
     let boa = inject_creature_on_battlefield(&mut e, 0, "river_boa");
     inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "island");
@@ -510,16 +399,7 @@ fn landwalk_auto_skips_when_every_available_blocker_is_illegal() {
 /// Accursed Spirit (Black) vs Grizzly Bears (Green) — no shared color, not artifact.
 #[test]
 fn intimidate_blocked_by_different_color_non_artifact_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9010,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9010, None);
     let spirit = inject_creature_on_battlefield(&mut e, 0, "accursed_spirit");
     // P1 has Grizzly Bears (Green) AND a black creature so engine won't auto-skip.
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -550,16 +430,7 @@ fn intimidate_blocked_by_different_color_non_artifact_is_illegal() {
 /// Accursed Spirit (Black) vs Walking Corpse (Black) — same color.
 #[test]
 fn intimidate_blocked_by_same_color_creature_is_legal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9011,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9011, None);
     let spirit = inject_creature_on_battlefield(&mut e, 0, "accursed_spirit");
     // Walking Corpse costs 1B — it is a Black creature, shares color with the Spirit.
     let corpse = inject_creature_on_battlefield(&mut e, 1, "walking_corpse");
@@ -583,16 +454,7 @@ fn intimidate_blocked_by_same_color_creature_is_legal() {
 /// Accursed Spirit (Black) vs Ornithopter (Colorless artifact) — no shared color, but artifact.
 #[test]
 fn intimidate_blocked_by_artifact_creature_is_legal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9012,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9012, None);
     let spirit = inject_creature_on_battlefield(&mut e, 0, "accursed_spirit");
     // Ornithopter is a colorless artifact creature — qualifies despite no shared color.
     let thopter = inject_creature_on_battlefield(&mut e, 1, "ornithopter");
@@ -620,16 +482,7 @@ fn intimidate_blocked_by_artifact_creature_is_legal() {
 /// Alpine Watchdog attacks — it should still be untapped after declaration.
 #[test]
 fn vigilance_attacker_does_not_tap() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9020,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9020, None);
     let watchdog = inject_creature_on_battlefield(&mut e, 0, "alpine_watchdog");
     e.apply_scenario_command(0, &declare_attackers(vec![watchdog]))
         .expect("declare vigilance attacker");
@@ -644,16 +497,7 @@ fn vigilance_attacker_does_not_tap() {
 /// Grizzly Bears attacks — it should be tapped after declaration.
 #[test]
 fn non_vigilance_attacker_still_taps() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9021,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9021, None);
     let bears = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // Need a blocker on P1's side so the engine doesn't auto-skip to end combat.
     let _blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -673,16 +517,7 @@ fn non_vigilance_attacker_still_taps() {
 
 #[test]
 fn issue_175_lethally_damaged_cindermaw_still_prohibits_simultaneous_lifelink() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        175_201,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(175_201, None);
     let attacker = inject_creature_with_stats(&mut e, 0, "giant_cindermaw", 4, 3);
     let blocker = inject_creature_with_stats(&mut e, 1, "vampire_nighthawk", 2, 3);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -719,16 +554,7 @@ fn issue_175_lethally_damaged_cindermaw_still_prohibits_simultaneous_lifelink() 
 /// Child of Night (2/1 Lifelink) attacks unblocked — P1 loses 2 life, P0 gains 2.
 #[test]
 fn lifelink_unblocked_attacker_gains_life() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9030,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9030, None);
     let con = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
     // No blockers for P1 → auto-skip.
     e.apply_scenario_command(0, &declare_attackers(vec![con]))
@@ -767,16 +593,7 @@ fn lifelink_unblocked_attacker_gains_life() {
 /// the blocker (not the player), but lifelink still triggers (CR 702.15b).
 #[test]
 fn lifelink_blocked_attacker_still_gains_life() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9031,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9031, None);
     let con = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
     // P1 has a blocker to intercept.
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -821,16 +638,7 @@ fn lifelink_blocked_attacker_still_gains_life() {
 /// attacker (CR 702.15b).
 #[test]
 fn lifelink_blocker_gains_life() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9032,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9032, None);
     // P0 attacks with a plain Grizzly Bears (no lifelink).
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // P1 blocks with Child of Night (Lifelink, 2 power in injected state).
@@ -877,16 +685,7 @@ fn lifelink_blocker_gains_life() {
 /// Accursed Spirit (Black) vs Grizzly Bears only (Green, non-artifact) → auto-skip.
 #[test]
 fn intimidate_auto_skips_blockers_when_no_eligible_creatures() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9013,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9013, None);
     let spirit = inject_creature_on_battlefield(&mut e, 0, "accursed_spirit");
     // P1 has only Grizzly Bears — Green, non-artifact, cannot block Black intimidate.
     let _bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -925,16 +724,7 @@ fn intimidate_auto_skips_blockers_when_no_eligible_creatures() {
 /// but is allowed to be declared as an attacker.
 #[test]
 fn haste_creature_can_attack_same_turn_it_enters() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9020,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9020, None);
 
     // Inject Raging Goblin directly onto the battlefield *with* summoning sickness still set,
     // simulating the turn it just entered.
@@ -987,16 +777,7 @@ fn haste_creature_can_attack_same_turn_it_enters() {
 /// attacker. Illegal path: Grizzly Bears with summoning_sick=true are rejected.
 #[test]
 fn non_haste_summoning_sick_creature_cannot_attack() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9021,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9021, None);
 
     // Inject Bears directly with summoning sickness and no haste.
     let bears = e.state.next_object_id;
@@ -1049,16 +830,7 @@ fn non_haste_summoning_sick_creature_cannot_attack() {
 /// lethal via deathtouch. Walking Corpse dies; Chosen dies to the 2 damage back.
 #[test]
 fn deathtouch_attacker_kills_blocker_with_higher_toughness() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9040,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9040, None);
 
     // Pharika's Chosen: 1/1 deathtouch — inject at actual power/toughness.
     let chosen = inject_creature_with_stats(&mut e, 0, "pharikas_chosen", 1, 1);
@@ -1109,16 +881,7 @@ fn deathtouch_attacker_kills_blocker_with_higher_toughness() {
 /// damage to Chosen (also lethal at 1 toughness). Both die.
 #[test]
 fn deathtouch_blocker_kills_attacker_with_higher_toughness() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9041,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9041, None);
 
     let corpse = inject_creature_with_stats(&mut e, 0, "walking_corpse", 2, 2);
     let chosen = inject_creature_with_stats(&mut e, 1, "pharikas_chosen", 1, 1);
@@ -1164,16 +927,7 @@ fn deathtouch_blocker_kills_attacker_with_higher_toughness() {
 /// Without deathtouch, 1 damage is not enough to kill a 2/2.
 #[test]
 fn non_deathtouch_one_power_does_not_kill_two_toughness_blocker() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9042,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9042, None);
 
     // Raging Goblin: 1/1, Haste — no deathtouch.
     let goblin = inject_creature_with_stats(&mut e, 0, "raging_goblin", 1, 1);
@@ -1234,16 +988,7 @@ fn non_deathtouch_one_power_does_not_kill_two_toughness_blocker() {
 /// DeclareBlockers so the defender can correct their blocks.
 #[test]
 fn menace_single_blocker_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9050,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9050, None);
 
     let trailblazer = inject_creature_on_battlefield(&mut e, 0, "goblin_trailblazer");
     // Give P1 two blockers so the engine won't auto-skip — the defender will
@@ -1289,16 +1034,7 @@ fn menace_single_blocker_is_illegal() {
 /// Goblin Trailblazer blocked by two Grizzly Bears — must succeed.
 #[test]
 fn menace_two_blockers_is_legal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9051,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9051, None);
 
     let trailblazer = inject_creature_on_battlefield(&mut e, 0, "goblin_trailblazer");
     let bears1 = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1340,16 +1076,7 @@ fn menace_two_blockers_is_legal() {
 /// in the manual declare-blockers step where we can submit an empty declaration.
 #[test]
 fn menace_unblocked_is_legal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9052,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9052, None);
 
     let trailblazer = inject_creature_on_battlefield(&mut e, 0, "goblin_trailblazer");
     // Two defender creatures: together they could legally co-block the menace attacker, so the
@@ -1379,16 +1106,7 @@ fn menace_unblocked_is_legal() {
 /// and skip the manual declare-blockers step, exactly as it does for flying evasion.
 #[test]
 fn menace_single_creature_auto_skips_blockers() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9053,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9053, None);
 
     let trailblazer = inject_creature_on_battlefield(&mut e, 0, "goblin_trailblazer");
     // Only one defender creature — cannot satisfy menace's 2-blocker requirement alone.
@@ -1584,20 +1302,13 @@ fn trample_multi_blocked_excess_to_player() {
     // Colossal Dreadmaw (6/6 Trample) vs two Grizzly Bears (2/2 each).
     // Legal: assign 2 to first blocker (lethal), 2 to second (lethal), 2 to player.
     // Both blockers die; player takes 2.
-    let decks = Some(vec![
-        std::iter::repeat_n("colossal_dreadmaw".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         5020,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("colossal_dreadmaw".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "colossal_dreadmaw");
     ensure_in_hand(&mut e, 1, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut e, 0, "colossal_dreadmaw");
@@ -1676,20 +1387,13 @@ fn trample_multi_blocked_excess_to_player() {
 fn trample_multi_blocked_rejects_less_than_lethal_to_first_blocker() {
     // Colossal Dreadmaw (6/6 Trample) vs two Grizzly Bears (2/2 each).
     // Assign 1 to first blocker (< lethal 2): must be rejected.
-    let decks = Some(vec![
-        std::iter::repeat_n("colossal_dreadmaw".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         5021,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("colossal_dreadmaw".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "colossal_dreadmaw");
     ensure_in_hand(&mut e, 1, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut e, 0, "colossal_dreadmaw");
@@ -1745,16 +1449,7 @@ fn trample_multi_blocked_rejects_less_than_lethal_to_first_blocker() {
 /// return damage from goblin a second time).
 #[test]
 fn first_strike_attacker_against_vanilla_blocker_survives_or_dies_per_pt() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_001, None);
 
     let goblin = inject_creature_with_stats(&mut e, 0, "goblin_striker", 1, 1);
     let corpse = inject_creature_with_stats(&mut e, 1, "walking_corpse", 2, 2);
@@ -1832,16 +1527,7 @@ fn first_strike_attacker_against_vanilla_blocker_survives_or_dies_per_pt() {
 /// Ace deals another 1 (Bears now at 2 → dies), Bears deal 2 (Ace dies). Both die.
 #[test]
 fn double_strike_attacker_against_vanilla_blocker_both_die() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_002, None);
 
     let ace = inject_creature_with_stats(&mut e, 0, "fencing_ace", 1, 1);
     let bears = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
@@ -1903,16 +1589,7 @@ fn double_strike_attacker_against_vanilla_blocker_both_die() {
 /// vanilla combat before this change.
 #[test]
 fn vanilla_combat_skips_first_strike_step() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_003, None);
     let bears = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let corpse = inject_creature_with_stats(&mut e, 1, "walking_corpse", 2, 2);
     e.apply_scenario_command(0, &declare_attackers(vec![bears]))
@@ -1955,16 +1632,7 @@ fn vanilla_combat_skips_first_strike_step() {
 /// the first-strike step. Verified via the LifeChanged event and player life total.
 #[test]
 fn first_strike_unblocked_deals_damage_in_first_strike_step() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_004, None);
     let goblin = inject_creature_with_stats(&mut e, 0, "goblin_striker", 1, 1);
     e.apply_scenario_command(0, &declare_attackers(vec![goblin]))
         .expect("declare attacker");
@@ -2001,16 +1669,7 @@ fn first_strike_unblocked_deals_damage_in_first_strike_step() {
 /// the defender for 1 in first-strike step, then 1 more in the regular step → 2 total.
 #[test]
 fn double_strike_unblocked_deals_damage_in_both_steps() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_005, None);
     let ace = inject_creature_with_stats(&mut e, 0, "fencing_ace", 1, 1);
     e.apply_scenario_command(0, &declare_attackers(vec![ace]))
         .expect("declare attacker");
@@ -2042,36 +1701,29 @@ fn double_strike_unblocked_deals_damage_in_both_steps() {
 /// that will need future enforcement; Go for the Throat can't target artifacts).
 #[test]
 fn indestructible_survives_destroy_spell() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "murder".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "darksteel_myr".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "murder".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "darksteel_myr".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
 
     let myr = put_creature_on_battlefield(&mut e, 1, "darksteel_myr");
 
@@ -2130,16 +1782,7 @@ fn indestructible_survives_destroy_spell() {
 /// Darksteel Myr (0/1 indestructible) blocks a 5/5; it takes lethal damage but stays.
 #[test]
 fn indestructible_survives_lethal_combat_damage() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        7002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(7002, None);
 
     let attacker = inject_creature_with_stats(&mut e, 0, "colossal_dreadmaw", 6, 6);
     let myr = inject_creature_with_stats(&mut e, 1, "darksteel_myr", 0, 1);
@@ -2174,16 +1817,7 @@ fn indestructible_survives_lethal_combat_damage() {
 /// A -0/-1 pump on a 0/1 Darksteel Myr brings toughness to 0; SBA kills it.
 #[test]
 fn indestructible_dies_when_toughness_reaches_zero() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        7003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(7003, None);
 
     // Inject Darksteel Myr (0/1) directly onto P1's battlefield.
     let myr = inject_creature_with_stats(&mut e, 1, "darksteel_myr", 0, 1);
@@ -2336,20 +1970,13 @@ fn flash_creature_castable_at_instant_speed_unlike_flashless() {
 /// able to attack once the Chieftain is on the battlefield.
 #[test]
 fn goblin_chieftain_grants_haste_to_other_goblins() {
-    let decks = Some(vec![
-        deck_with("mountain", &["goblin_chieftain"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6100,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["goblin_chieftain"]),
+            deck_with("island", &[]),
+        ]),
+    );
     // Guarantee the card is in hand regardless of shuffle order.
     take_card_from_library_to_hand(&mut e, 0, "goblin_chieftain");
 
@@ -2395,20 +2022,13 @@ fn goblin_chieftain_grants_haste_to_other_goblins() {
 /// Goblin Chieftain's Haste grant lets a summoning-sick Goblin attack legally.
 #[test]
 fn goblin_chieftain_haste_grant_allows_sick_goblin_to_attack() {
-    let decks = Some(vec![
-        deck_with("mountain", &["goblin_chieftain"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["goblin_chieftain"]),
+            deck_with("island", &[]),
+        ]),
+    );
     take_card_from_library_to_hand(&mut e, 0, "goblin_chieftain");
 
     // Cast Goblin Chieftain first.
@@ -2451,20 +2071,13 @@ fn goblin_chieftain_haste_grant_allows_sick_goblin_to_attack() {
 /// Goblin Chieftain does NOT grant Haste to non-Goblin creatures.
 #[test]
 fn goblin_chieftain_does_not_grant_haste_to_non_goblins() {
-    let decks = Some(vec![
-        deck_with("mountain", &["goblin_chieftain"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["goblin_chieftain"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "goblin_chieftain");
 
     // Inject a non-goblin creature (Grizzly Bears).
@@ -2496,20 +2109,10 @@ fn goblin_chieftain_does_not_grant_haste_to_non_goblins() {
 /// Overrun grants Trample to all your creatures until end of turn (GrantKeywordsAll).
 #[test]
 fn overrun_grants_trample_until_end_of_turn() {
-    let decks = Some(vec![
-        deck_with("forest", &["overrun"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &["overrun"]), deck_with("island", &[])]),
+    );
     take_card_from_library_to_hand(&mut e, 0, "overrun");
 
     let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -2549,20 +2152,13 @@ fn overrun_grants_trample_until_end_of_turn() {
 /// Soldiers it creates should not tap when attacking.
 #[test]
 fn captain_of_the_watch_grants_vigilance_to_soldiers() {
-    let decks = Some(vec![
-        deck_with("plains", &["captain_of_the_watch"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6105,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["captain_of_the_watch"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     // Inject a Soldier token placeholder: use the generated 1/1 soldier type.
     // We'll use a savannah_lions (not a Soldier) vs soldier_w_1_1 injection.

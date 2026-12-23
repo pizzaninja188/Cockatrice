@@ -61,9 +61,9 @@ $buildScript = if ($isWindowsHost) { 'build-ninja.ps1' } else { 'build-linux.ps1
 $buildDirectory = if ($isWindowsHost) { 'build/windows-ninja-all' } else { 'build/linux-ninja-all' }
 $environmentArguments = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'check-verification-environment.ps1'))
 if ($PSBoundParameters.ContainsKey('MinimumFreeGiB')) { $environmentArguments += @('-MinimumFreeGiB', [string] $MinimumFreeGiB) }
-# Bound internal conformance workers to half the logical CPUs unless the caller already chose a value.
+# Cargo runs one test binary at a time, so conformance may use every logical CPU unless the caller chose a value.
 $conformanceWorkers = if ($env:TRICERULES_CONFORMANCE_WORKERS) { $env:TRICERULES_CONFORMANCE_WORKERS }
-    else { [string] [Math]::Max(1, [int] [Math]::Floor([Environment]::ProcessorCount / 2)) }
+    else { [string] [Environment]::ProcessorCount }
 
 function Assert-DisposableBuildPath {
     param([string] $Path)

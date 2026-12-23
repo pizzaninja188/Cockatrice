@@ -4,6 +4,7 @@
 //! CR 115.1 and 601.2c govern the target; CR 610.3 links the exiled object to the source;
 //! CR 608.2b removes a trigger whose only target is illegal; CR 400.7 gives the returned
 //! object a new object identity when it changes zones.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -11,31 +12,11 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone, RuledCommand};
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn move_card_with_dev(e: &mut GameEngine, owner: i32, card: &str, zone: DevZone) {
@@ -116,7 +97,7 @@ fn hieromancers_cage_batch_cards_exile_and_return_the_chosen_permanent() {
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let bystander = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
         let source = {
-            give_mana(&mut e, 0, gift(&mana));
+            give_mana(&mut e, 0, mana);
             let slot = inject_card_into_hand(&mut e, 0, id);
             let hand_slot = hand_index_for_card(&e, 0, id);
             e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -132,7 +113,7 @@ fn hieromancers_cage_batch_cards_exile_and_return_the_chosen_permanent() {
             let _ = slot;
             source
         };
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the opponent's creature");
         pass_priority_round(&mut e);
         assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{id}: exiled");
@@ -198,7 +179,7 @@ fn hieromancers_cage_batch_cards_reject_land_and_own_permanent_targets() {
                 },
             );
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(target))
+                e.apply_scenario_command(0, &choose_trigger_object(target))
                     .is_err(),
                 "{id}: {kind} is not a legal trigger target"
             );
@@ -229,7 +210,7 @@ fn hieromancers_cage_batch_cards_do_not_exile_when_the_source_left_before_the_tr
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the target");
         let generation = e
             .state
@@ -255,52 +236,5 @@ fn hieromancers_cage_batch_cards_do_not_exile_when_the_source_left_before_the_tr
             "{id}: the ruling says it is never exiled, so it never changes zones"
         );
         assert!(e.state.pending_triggers.is_empty(), "{id}: trigger removed");
-    }
-}
-
-#[test]
-fn hieromancers_cage_batch_cards_fizzle_when_the_target_left_before_the_trigger() {
-    for (index, id) in ["borrowed_time", "hieromancers_cage", "memory_trap"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = engine(762_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let source = cast_cage(
-            &mut e,
-            id,
-            ManaGift {
-                w: 1,
-                c: if id == "hieromancers_cage" { 3 } else { 2 },
-                ..Default::default()
-            },
-        );
-        e.apply_scenario_command(0, &choose_trigger_target(target))
-            .expect("choose the target");
-        move_card_with_dev(&mut e, 1, "grizzly_bears", DevZone::Graveyard);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{id}");
-        pass_priority_round(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{id}: fizzled"
-        );
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Battlefield,
-            "{id}: source stays"
-        );
-        assert!(e.state.pending_triggers.is_empty(), "{id}: trigger removed");
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

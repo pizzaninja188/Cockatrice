@@ -23,20 +23,13 @@ fn resolve_stack(e: &mut GameEngine) {
 
 #[test]
 fn issue_67_scholar_does_not_draw_when_the_last_artifact_leaves_before_resolution() {
-    let decks = Some(vec![
-        deck_with("island", &["scholar_of_stars", "explosive_apparatus"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6701,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["scholar_of_stars", "explosive_apparatus"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let artifact = relocate_to_battlefield(&mut e, 0, "explosive_apparatus", false);
     ensure_in_hand(&mut e, 0, "scholar_of_stars");
     grant_pool(&mut e, 0);
@@ -63,20 +56,13 @@ fn issue_67_scholar_does_not_draw_when_the_last_artifact_leaves_before_resolutio
 
 #[test]
 fn issue_67_scholar_never_triggers_without_an_artifact() {
-    let decks = Some(vec![
-        deck_with("island", &["scholar_of_stars"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6706,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["scholar_of_stars"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "scholar_of_stars");
     grant_pool(&mut e, 0);
     let scholar_index = hand_index_for_card(&e, 0, "scholar_of_stars");
@@ -92,23 +78,16 @@ fn issue_67_scholar_never_triggers_without_an_artifact() {
 
 #[test]
 fn issue_67_scholar_may_use_a_different_artifact_at_resolution() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &["scholar_of_stars", "explosive_apparatus", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6702,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "island",
+                &["scholar_of_stars", "explosive_apparatus", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let original = relocate_to_battlefield(&mut e, 0, "explosive_apparatus", false);
     ensure_in_hand(&mut e, 0, "scholar_of_stars");
     grant_pool(&mut e, 0);
@@ -131,20 +110,13 @@ fn issue_67_scholar_may_use_a_different_artifact_at_resolution() {
 
 #[test]
 fn issue_67_ornery_dilophosaur_rechecks_derived_power_on_resolution() {
-    let decks = Some(vec![
-        deck_with("forest", &["ornery_dilophosaur"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6703,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["ornery_dilophosaur"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let dinosaur = relocate_to_battlefield(&mut e, 0, "ornery_dilophosaur", false);
     e.state.objects.get_mut(&dinosaur).expect("dinosaur").power = Some(4);
     e.apply_scenario_command(0, &primitive_yield())
@@ -167,20 +139,13 @@ fn issue_67_ornery_dilophosaur_rechecks_derived_power_on_resolution() {
 
 #[test]
 fn issue_67_ornery_dilophosaur_locks_its_bonus_after_resolution() {
-    let decks = Some(vec![
-        deck_with("forest", &["ornery_dilophosaur", "rumbling_baloth"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6707,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["ornery_dilophosaur", "rumbling_baloth"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let dinosaur = relocate_to_battlefield(&mut e, 0, "ornery_dilophosaur", false);
     let qualifier = relocate_to_battlefield(&mut e, 0, "rumbling_baloth", false);
     e.apply_scenario_command(0, &primitive_yield())
@@ -206,17 +171,7 @@ fn issue_67_faerie_miscreant_requires_another_named_creature_at_resolution() {
     while p0.len() < 20 {
         p0.push("island".to_string());
     }
-    let decks = Some(vec![p0, deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        6704,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(6704, Some([p0, deck_with("forest", &[])]));
     let first = relocate_to_battlefield(&mut e, 0, "faerie_miscreant", false);
     ensure_in_hand(&mut e, 0, "faerie_miscreant");
     grant_pool(&mut e, 0);
@@ -234,20 +189,13 @@ fn issue_67_faerie_miscreant_requires_another_named_creature_at_resolution() {
 
 #[test]
 fn issue_67_faerie_miscreant_counts_a_permanent_with_copied_name() {
-    let decks = Some(vec![
-        deck_with("island", &["clone", "faerie_miscreant"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6708,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["clone", "faerie_miscreant"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let faerie = relocate_to_battlefield(&mut e, 0, "faerie_miscreant", false);
     ensure_in_hand(&mut e, 0, "clone");
     grant_pool(&mut e, 0);
@@ -270,20 +218,13 @@ fn issue_67_faerie_miscreant_counts_a_permanent_with_copied_name() {
 
 #[test]
 fn issue_67_turret_ogre_damages_the_opponent_once() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turret_ogre", "rumbling_baloth"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6705,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["turret_ogre", "rumbling_baloth"]),
+            deck_with("island", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut e, 0, "rumbling_baloth", false);
     ensure_in_hand(&mut e, 0, "turret_ogre");
     grant_pool(&mut e, 0);
@@ -299,20 +240,13 @@ fn issue_67_turret_ogre_damages_the_opponent_once() {
 
 #[test]
 fn issue_67_turret_ogre_does_not_count_itself() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turret_ogre"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         6709,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["turret_ogre"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "turret_ogre");
     grant_pool(&mut e, 0);
     let ogre_index = hand_index_for_card(&e, 0, "turret_ogre");

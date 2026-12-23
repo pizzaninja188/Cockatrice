@@ -22,7 +22,6 @@ struct ExpectedCard {
     amount: u32,
     /// Printed mode-1 target filter.
     filter: ExpectedFilter,
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -41,7 +40,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 2,
         filter: ExpectedFilter::CreatureOrPlaneswalker,
-        oracle_text_sha256: "ec180665f121f3cf09e7ff474b9825d95eb9d0967d0a5f3f0cd8392e6c2c437f",
     },
     ExpectedCard {
         id: "fiery_intervention",
@@ -51,7 +49,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Sorcery"],
         amount: 5,
         filter: ExpectedFilter::Creature,
-        oracle_text_sha256: "f45277808c0d9a1f4c74a754a3552445270f496dccf5b885938a5d9b677ae612",
     },
     ExpectedCard {
         id: "ready_to_rumble",
@@ -61,7 +58,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Sorcery"],
         amount: 5,
         filter: ExpectedFilter::CreatureOrPlaneswalker,
-        oracle_text_sha256: "ee70c91aa59769c7eb373daf12684311be9854a659228b52cdbdf1fde11c891f",
     },
     ExpectedCard {
         id: "tangletrap",
@@ -71,7 +67,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 5,
         filter: ExpectedFilter::CreatureWithFlying,
-        oracle_text_sha256: "bd6c2c3861c8254318165bdd3f9dd6aed803fe584337239b60165ff3b5d22cf7",
     },
 ];
 
@@ -233,25 +228,6 @@ fn q99_modal_damage_maps_definitions_and_their_two_modes() {
         assert!(
             CARDS.iter().any(|expected| expected.filter == filter),
             "the family covers the {filter:?} mode-1 filter leg"
-        );
-    }
-}
-
-#[test]
-fn q99_modal_damage_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
         );
     }
 }

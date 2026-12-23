@@ -5,6 +5,7 @@
 //! grant the intrinsic mana ability; CR 614.1d/614.12 apply the enter-tapped
 //! replacement; CR 605.1a/605.3b make the targetless mana ability resolve
 //! immediately. Their mana carries snow provenance for {S} costs (CR 107.4h, #516).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -73,23 +74,10 @@ fn cases() -> [Case; 10] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -118,7 +106,12 @@ fn snow_tapped_dual_basic_batch_canary_cards_enter_and_tap_for_their_pair() {
         let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &mana_command(&e, land, 1))
             .expect("activate the second printed option");
-        assert_eq!(pool(&e), case.second, "{}: second option", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            case.second,
+            "{}: second option",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -139,7 +132,7 @@ fn snow_tapped_dual_basic_batch_cards_enter_tapped_and_reject_immediate_tap() {
             case.id
         );
         assert!(e.state.objects[&land].tapped, "{}: enters tapped", case.id);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &mana_command(&e, land, 0))
@@ -149,7 +142,7 @@ fn snow_tapped_dual_basic_batch_cards_enter_tapped_and_reject_immediate_tap() {
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected activation adds no mana",
             case.id
@@ -166,7 +159,12 @@ fn snow_tapped_dual_basic_batch_cards_tap_for_each_printed_option_in_order() {
             let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
             e.apply_scenario_command(0, &mana_command(&e, land, option))
                 .expect("activate the selected mana option");
-            assert_eq!(pool(&e), expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&e),
+                expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(e.state.objects[&land].tapped, "{} option {option}", case.id);
             assert!(
                 e.state.stack.is_empty(),
@@ -184,7 +182,7 @@ fn snow_tapped_dual_basic_batch_cards_produce_ordinary_colored_mana() {
         let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &mana_command(&e, land, 0))
             .expect("activate the snow land for its first color");
-        let pool = pool(&e);
+        let pool = first_player_mana(&e);
         assert_eq!(
             pool.0 + pool.1 + pool.2 + pool.3 + pool.4,
             1,

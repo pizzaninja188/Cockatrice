@@ -44,19 +44,13 @@ fn choice_count(batch: &RuledEventBatch, choice_kind: ChoiceKind) -> usize {
 }
 
 fn setup(seed: u64, with_graveyard_card: bool) -> (GameEngine, u32, Option<u32>) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["heated_argument"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Heated Argument is registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "heated_argument");
     give_mana(
         &mut engine,

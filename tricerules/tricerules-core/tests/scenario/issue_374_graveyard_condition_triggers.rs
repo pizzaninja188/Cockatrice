@@ -6,6 +6,7 @@
 //! path and pin the `0↔1` Elf/Lesson boundaries, the four-distinct-card-type Delirium boundary,
 //! the four-permanent-card Descend boundary, the controller-owner scope, and the printed order of
 //! Dawnhand Eulogist's mill-then-If instruction.
+use super::helpers::{advance_to_end_step, move_graveyard_object_to_exile, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,18 +14,10 @@ use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn stats(engine: &GameEngine, oid: u32) -> (u32, u32) {
@@ -65,54 +58,6 @@ fn resolve_entire_stack_two_player_with_events(engine: &mut GameEngine) -> Ruled
             .extend(pass_both_players_with_batch(engine).events);
     }
     batch
-}
-
-fn advance_to_end_step(engine: &mut GameEngine, active: i32) {
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 1 to beginning of combat");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("beginning of combat advance");
-    if engine.state.turn_step == TurnStep::DeclareAttackers {
-        engine
-            .apply_scenario_command(active, &primitive_yield())
-            .expect("declare no attackers");
-    }
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("end combat to main 2");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 2 to end step");
-    assert_eq!(engine.state.turn_step, TurnStep::EndStep);
-}
-
-fn move_graveyard_object_to_exile(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .graveyard
-        .retain(|id| *id != object_id);
-    engine.state.players[player].exile.push(object_id);
-    engine
-        .state
-        .objects
-        .get_mut(&object_id)
-        .expect("graveyard object")
-        .zone = Zone::Exile;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
 }
 
 /// Declare exactly `attacker` while the engine is already in the declare-attackers step.
@@ -230,9 +175,9 @@ fn issue_374_creakwood_intervening_if_rechecks_the_graveyard_on_resolution() {
 fn issue_374_dawnhand_mills_first_then_drains_when_the_mill_leaves_an_elf_card() {
     // The milled Elf card satisfies the branch even though the graveyard was empty before entry.
     let mut engine = engine_with(374_020, &["dawnhand_eulogist"]);
-    seat_on_top(&mut engine, 0, "forest");
-    seat_on_top(&mut engine, 0, "llanowar_visionary");
-    seat_on_top(&mut engine, 0, "forest");
+    put_on_library_top(&mut engine, 0, "forest");
+    put_on_library_top(&mut engine, 0, "llanowar_visionary");
+    put_on_library_top(&mut engine, 0, "forest");
     let before = engine.state.players[0].life;
     let opponent_before = engine.state.players[1].life;
     move_ready_to_battlefield(&mut engine, 0, "dawnhand_eulogist");
@@ -253,7 +198,7 @@ fn issue_374_dawnhand_mills_first_then_drains_when_the_mill_leaves_an_elf_card()
     // A mill of non-Elf cards leaves the branch unsatisfied and no life changes.
     let mut empty = engine_with(374_021, &["dawnhand_eulogist"]);
     for _ in 0..3 {
-        seat_on_top(&mut empty, 0, "forest");
+        put_on_library_top(&mut empty, 0, "forest");
     }
     let before = empty.state.players[0].life;
     let opponent_before = empty.state.players[1].life;
@@ -271,7 +216,7 @@ fn issue_374_dawnhand_mills_first_then_drains_when_the_mill_leaves_an_elf_card()
     let mut foreign = engine_with(374_022, &["dawnhand_eulogist"]);
     inject_graveyard_card(&mut foreign, 1, "llanowar_visionary");
     for _ in 0..3 {
-        seat_on_top(&mut foreign, 0, "forest");
+        put_on_library_top(&mut foreign, 0, "forest");
     }
     let before = foreign.state.players[0].life;
     let opponent_before = foreign.state.players[1].life;
@@ -287,7 +232,7 @@ fn issue_374_dawnhand_checks_all_current_elf_cards_and_each_live_opponent() {
     let mut existing = engine_with(374_023, &["dawnhand_eulogist"]);
     inject_graveyard_card(&mut existing, 0, "llanowar_visionary");
     for _ in 0..3 {
-        seat_on_top(&mut existing, 0, "forest");
+        put_on_library_top(&mut existing, 0, "forest");
     }
     let before = existing.state.players[0].life;
     let opponent_before = existing.state.players[1].life;
@@ -300,7 +245,7 @@ fn issue_374_dawnhand_checks_all_current_elf_cards_and_each_live_opponent() {
     let mut kindred = engine_with(374_024, &["dawnhand_eulogist"]);
     inject_graveyard_card(&mut kindred, 0, "eyeblights_ending");
     for _ in 0..3 {
-        seat_on_top(&mut kindred, 0, "forest");
+        put_on_library_top(&mut kindred, 0, "forest");
     }
     let before = kindred.state.players[0].life;
     let opponent_before = kindred.state.players[1].life;
@@ -328,7 +273,7 @@ fn issue_374_dawnhand_checks_all_current_elf_cards_and_each_live_opponent() {
     advance_to_main1_from_game_start(&mut four_player);
     inject_graveyard_card(&mut four_player, 0, "eyeblights_ending");
     for _ in 0..3 {
-        seat_on_top(&mut four_player, 0, "forest");
+        put_on_library_top(&mut four_player, 0, "forest");
     }
     let before = four_player
         .state
@@ -400,20 +345,13 @@ fn issue_374_hand_that_feeds_attack_pump_needs_four_distinct_card_types() {
     assert!(at.effective_has_keyword(hand, Keyword::Menace));
 
     // Instant and sorcery cards alone are only two card types.
-    let decks = Some(vec![
-        deck_with("forest", &["hand_that_feeds"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut spells = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut spells = engine_at_attack(
         374_032,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut spells);
+        Some([
+            deck_with("forest", &["hand_that_feeds"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let hand = relocate_to_battlefield(&mut spells, 0, "hand_that_feeds", false);
     inject_graveyard_card(&mut spells, 0, "lightning_bolt");
     inject_graveyard_card(&mut spells, 0, "pyroclasm");
@@ -478,20 +416,13 @@ fn issue_374_stinging_cave_crawler_attack_needs_four_permanent_cards() {
     assert_eq!(at.state.players[0].life, life_before - 1);
 
     // Four instant and sorcery cards are not permanent cards.
-    let decks = Some(vec![
-        deck_with("forest", &["stinging_cave_crawler"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut spells = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut spells = engine_at_attack(
         374_042,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut spells);
+        Some([
+            deck_with("forest", &["stinging_cave_crawler"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let crawler = relocate_to_battlefield(&mut spells, 0, "stinging_cave_crawler", false);
     for _ in 0..2 {
         inject_graveyard_card(&mut spells, 0, "lightning_bolt");

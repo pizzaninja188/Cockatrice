@@ -1,46 +1,19 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, RuledCommand};
 
 const SPIRIT: &str = tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        std::iter::repeat_n("forest".to_string(), 20).collect(),
-        std::iter::repeat_n("mountain".to_string(), 20).collect(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            std::iter::repeat_n("forest".to_string(), 20).collect(),
+            std::iter::repeat_n("mountain".to_string(), 20).collect(),
+        ]),
     )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            flex_payments: vec![],
-            resolution_prompt_id: 0,
-            chosen_object_ids: Vec::new(),
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            cast_spell: None,
-            spell_cast_announcement: None,
-            chosen_combat_defender: None,
-            payment: None,
-            restricted_mana: vec![],
-            chosen_player_ids: vec![],
-        })),
-    }
 }
 
 fn cast_endure_creature(engine: &mut GameEngine, card_id: &str) -> u32 {
@@ -188,22 +161,6 @@ fn zombie_endure_reanimation_engine(seed: u64) -> GameEngine {
 }
 
 #[test]
-fn issue_142_endure_cards_are_registered() {
-    let registry = tricerules_cards::registry::global();
-
-    for card_id in [
-        "kin-tree_nurturer",
-        "dusyut_earthcarver",
-        "sandskitter_outrider",
-    ] {
-        assert!(
-            registry.get(card_id).is_some(),
-            "issue #142 requires {card_id} to be implemented"
-        );
-    }
-}
-
-#[test]
 fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
     for (seed, card_id, amount) in [
         (142_001, "kin-tree_nurturer", 1),
@@ -221,7 +178,7 @@ fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
             .expect("Endure branch choice");
         assert_eq!(pending.deciding_player, 0);
         counters_engine
-            .apply_scenario_command(0, &select_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("choose counters");
         assert_eq!(
             counters_engine
@@ -238,7 +195,7 @@ fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
         cast_endure_creature(&mut token_engine, card_id);
         pass_both_players(&mut token_engine);
         token_engine
-            .apply_scenario_command(0, &select_branch(1))
+            .apply_scenario_command(0, &select_resolution_branch(1))
             .expect("choose Spirit");
         let [spirit] = battlefield_token_oids(&token_engine, 0, token_id)[..] else {
             panic!("endure {amount} creates exactly one Spirit");
@@ -294,7 +251,7 @@ fn source_controller_chooses_and_receives_the_spirit() {
         1
     );
     engine
-        .apply_scenario_command(1, &select_branch(1))
+        .apply_scenario_command(1, &select_resolution_branch(1))
         .expect("source controller chooses Spirit");
     assert_eq!(battlefield_token_oids(&engine, 1, SPIRIT).len(), 1);
     assert!(battlefield_token_oids(&engine, 0, SPIRIT).is_empty());
@@ -352,7 +309,7 @@ fn endure_program_counter_path_applies_to_a_noncreature_source() {
         0
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the counter branch on a noncreature source");
 
     assert_eq!(
@@ -380,7 +337,7 @@ fn effects_applicable_source_counter_branch_applies_a_charge_counter() {
         0
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the fixed Charge counter branch");
 
     assert_eq!(
@@ -493,7 +450,7 @@ fn old_endure_lki_uses_p1_after_the_same_card_returns_under_p0() {
         "the new incarnation can Endure"
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("the new incarnation takes its own counter branch");
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::PlusOnePlusOne),
@@ -529,7 +486,7 @@ fn endure_counter_child_replacement_parks_and_resumes_once() {
     );
 
     let counter_offer = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the direct PutCounters Endure child");
     let replacement = find_resolution_choice(&counter_offer)
         .expect("two counter replacements park the Endure child for ordering");
@@ -614,10 +571,12 @@ fn leave_and_return_generation_forces_fallback_and_stale_counter_choice_is_resto
     engine.state.stack = original_stack;
     engine.state.pending_resolution = Some(parked);
 
-    assert!(engine.apply_scenario_command(0, &select_branch(0)).is_err());
+    assert!(engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .is_err());
     assert!(engine.state.pending_resolution.is_some());
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("fallback remains legal");
     assert_eq!(battlefield_token_oids(&engine, 0, SPIRIT).len(), 1);
     assert_eq!(
@@ -638,7 +597,7 @@ fn endure_replay_is_deterministic_for_the_same_seed_and_commands() {
         let source = cast_endure_creature(&mut engine, "dusyut_earthcarver");
         pass_both_players(&mut engine);
         engine
-            .apply_scenario_command(0, &select_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("choose counters");
         (
             battlefield_token_oids(&engine, 0, SPIRIT).len(),

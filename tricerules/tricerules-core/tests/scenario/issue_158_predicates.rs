@@ -27,20 +27,13 @@ fn published_ability_mana_cost(
 }
 
 fn flaring_cinder_etb_fixture(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &["flaring_cinder", "shock", "opt"]),
-        deck_with("island", &["island"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Flaring Cinder ETB fixture");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["flaring_cinder", "shock", "opt"]),
+            deck_with("island", &["island"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "flaring_cinder");
     ensure_in_hand(&mut engine, 0, "shock");
     ensure_in_hand(&mut engine, 1, "island");
@@ -135,20 +128,13 @@ fn empty_flaring_cinder_controller_hand(engine: &mut GameEngine) {
 
 #[test]
 fn starport_security_reduces_only_for_a_plus_one_plus_one_counter() {
-    let decks = Some(vec![
-        deck_with("plains", &["starport_security", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["starport_security", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let security = relocate_to_battlefield(&mut engine, 0, "starport_security", false);
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
 
@@ -208,23 +194,16 @@ fn starport_security_reduces_only_for_a_plus_one_plus_one_counter() {
 
 #[test]
 fn boneclub_berserker_counts_other_controlled_goblins_in_layer_seven() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["boneclub_berserker", "raging_goblin", "goblin_arsonist"],
-        ),
-        deck_with("mountain", &["crazed_goblin"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["boneclub_berserker", "raging_goblin", "goblin_arsonist"],
+            ),
+            deck_with("mountain", &["crazed_goblin"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "boneclub_berserker");
     give_mana(
         &mut engine,
@@ -257,20 +236,13 @@ fn boneclub_berserker_counts_other_controlled_goblins_in_layer_seven() {
 
 #[test]
 fn sold_out_uses_the_chosen_targets_pre_exile_damage_identity() {
-    let decks = Some(vec![
-        deck_with("swamp", &["sold_out", "shock"]),
-        deck_with("forest", &["giant_spider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["sold_out", "shock"]),
+            deck_with("forest", &["giant_spider"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
     ensure_in_hand(&mut engine, 0, "shock");
     ensure_in_hand(&mut engine, 0, "sold_out");
@@ -311,20 +283,13 @@ fn sold_out_uses_the_chosen_targets_pre_exile_damage_identity() {
 
 #[test]
 fn sold_out_exiles_an_undamaged_target_without_creating_a_clue() {
-    let decks = Some(vec![
-        deck_with("swamp", &["sold_out"]),
-        deck_with("forest", &["giant_spider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["sold_out"]),
+            deck_with("forest", &["giant_spider"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
     ensure_in_hand(&mut engine, 0, "sold_out");
     give_mana(
@@ -350,20 +315,13 @@ fn sold_out_exiles_an_undamaged_target_without_creating_a_clue() {
 fn sold_out_does_not_use_damage_from_a_prior_incarnation_of_the_same_object_id() {
     use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone};
 
-    let decks = Some(vec![
-        deck_with("swamp", &["sold_out", "shock"]),
-        deck_with("forest", &["giant_spider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["sold_out", "shock"]),
+            deck_with("forest", &["giant_spider"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
     ensure_in_hand(&mut engine, 0, "shock");
     ensure_in_hand(&mut engine, 0, "sold_out");
@@ -442,20 +400,13 @@ fn sold_out_does_not_use_damage_from_a_prior_incarnation_of_the_same_object_id()
 
 #[test]
 fn sold_out_fizzles_without_a_clue_when_its_only_target_becomes_illegal() {
-    let decks = Some(vec![
-        deck_with("swamp", &["sold_out", "shock"]),
-        deck_with("swamp", &["murder", "giant_spider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["sold_out", "shock"]),
+            deck_with("swamp", &["murder", "giant_spider"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
     ensure_in_hand(&mut engine, 0, "shock");
     ensure_in_hand(&mut engine, 0, "sold_out");
@@ -598,20 +549,13 @@ fn sold_out_serialized_cast_and_priority_commands_replay_the_same_batches_and_st
     use prost::Message;
 
     fn fresh() -> (GameEngine, u32) {
-        let decks = Some(vec![
-            deck_with("swamp", &["sold_out", "shock"]),
-            deck_with("forest", &["giant_spider"]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             158_008,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("swamp", &["sold_out", "shock"]),
+                deck_with("forest", &["giant_spider"]),
+            ]),
+        );
         let target = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
         ensure_in_hand(&mut engine, 0, "shock");
         ensure_in_hand(&mut engine, 0, "sold_out");
@@ -694,20 +638,13 @@ fn sold_out_serialized_cast_and_priority_commands_replay_the_same_batches_and_st
 
 #[test]
 fn flaring_cinder_cast_trigger_includes_announced_x_in_mana_value() {
-    let decks = Some(vec![
-        deck_with("mountain", &["flaring_cinder", "blaze", "blaze", "shock"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["flaring_cinder", "blaze", "blaze", "shock"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let cinder = relocate_to_battlefield(&mut engine, 0, "flaring_cinder", false);
     ensure_in_hand(&mut engine, 0, "blaze");
     ensure_in_hand(&mut engine, 0, "shock");
@@ -855,23 +792,16 @@ fn flaring_cinder_enters_and_optional_discard_draws_once_after_authorized_paymen
 
 #[test]
 fn flaring_cinder_draws_the_same_card_after_library_of_leng_replacement() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["flaring_cinder", "shock", "opt", "library_of_leng"],
-        ),
-        deck_with("island", &["island"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         158_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Flaring Cinder Library of Leng fixture");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["flaring_cinder", "shock", "opt", "library_of_leng"],
+            ),
+            deck_with("island", &["island"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "flaring_cinder");
     relocate_to_battlefield(&mut engine, 0, "library_of_leng", false);
     ensure_in_hand(&mut engine, 0, "shock");

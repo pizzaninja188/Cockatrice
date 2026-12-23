@@ -49,33 +49,14 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> RuledEventBatch {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -151,39 +132,6 @@ fn izzet_chronarch_batch_cards_return_an_instant_or_sorcery() {
         assert!(
             !e.state.players[0].graveyard.contains(&instant),
             "{}",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn izzet_chronarch_batch_cards_fizzle_when_the_target_leaves_the_graveyard() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(851_000 + index as u64);
-        let immediate = inject_graveyard_card(&mut e, 0, "lightning_bolt");
-        let sorcery = inject_graveyard_card(&mut e, 0, "divination");
-        let batch = cast_creature(&mut e, &case);
-        assert_eq!(candidates(&e, &batch).len(), 2, "{}", case.id);
-        choose_target(&mut e, immediate);
-
-        e.state.players[0]
-            .graveyard
-            .retain(|candidate| *candidate != immediate);
-        e.state.players[0].exile.push(immediate);
-        e.state.objects.get_mut(&immediate).expect("target").zone = Zone::Exile;
-        *e.state.zone_change_generation.entry(immediate).or_default() += 1;
-
-        resolve_entire_stack_two_player(&mut e);
-        assert!(!e.state.players[0].hand.contains(&immediate), "{}", case.id);
-        assert!(
-            !e.state.players[0].graveyard.contains(&immediate),
-            "{}",
-            case.id
-        );
-        assert_eq!(e.state.objects[&immediate].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            e.state.players[0].graveyard.contains(&sorcery),
-            "{}: the other card is unaffected",
             case.id
         );
     }

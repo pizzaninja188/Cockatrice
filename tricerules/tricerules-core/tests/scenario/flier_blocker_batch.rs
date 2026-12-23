@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.9a-b define Flying. CR 509.1b
 //! makes a declaration of blockers illegal when a blocking restriction is
 //! disobeyed; reach alone does not satisfy "creatures with flying".
+use super::helpers::attack_and_reach_blockers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -50,18 +51,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[card])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[card])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
@@ -91,15 +84,6 @@ fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     );
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, case.id)
-}
-
-fn attack(e: &mut GameEngine, attacker: u32) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare attacker");
-    pass_both_players(e);
 }
 
 #[test]
@@ -135,7 +119,7 @@ fn flier_blocker_batch_cards_block_flying_attackers() {
         let mut e = engine(9_621_000 + index as u64, case.id);
         let attacker = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
         let blocker = move_ready_to_battlefield(&mut e, 1, case.id);
-        attack(&mut e, attacker);
+        attack_and_reach_blockers(&mut e, attacker);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             legal
@@ -166,7 +150,7 @@ fn flier_blocker_batch_cards_reject_ground_and_reach_only_attackers() {
             );
             let attacker = inject_creature_on_battlefield(&mut e, 0, attacker_id);
             let blocker = move_ready_to_battlefield(&mut e, 1, case.id);
-            attack(&mut e, attacker);
+            attack_and_reach_blockers(&mut e, attacker);
             let legal = &e.initial_response_batch().legal_by_player[&1];
             assert!(
                 !legal

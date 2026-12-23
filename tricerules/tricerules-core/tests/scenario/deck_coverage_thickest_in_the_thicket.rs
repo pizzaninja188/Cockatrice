@@ -6,11 +6,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{
-    Amount, CountExpression, EffectSubject, GameCondition, PlayerRecipient, SpellEffectKind,
-    TargetKind, TriggerCondition,
-};
-use tricerules_cards::{AbilityPresentation, CounterKind, Layout, ManaCost};
+use tricerules_cards::CounterKind;
 use tricerules_core::state::CopiableValues;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
@@ -159,75 +155,6 @@ fn set_test_creature_power_undefined(engine: &mut GameEngine, object: u32) {
         Some(0),
         "CR 208.5 makes a creature without a power value power 0"
     );
-}
-
-#[test]
-fn thickest_has_its_complete_single_face_and_exact_trigger_definitions() {
-    let card = tricerules_cards::registry::global()
-        .get(THICKEST)
-        .expect("Thickest in the Thicket is registered");
-    assert_eq!(card.name, "Thickest in the Thicket");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost, ManaCost::parse("{3}{G}{G}").unwrap());
-    assert_eq!(face.types, ["Enchantment"]);
-    assert_eq!(face.triggered_abilities.len(), 2);
-
-    let entry = &face.triggered_abilities[0];
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        entry.trigger,
-        TriggerCondition::WhenSelfEntersBattlefield
-    ));
-    assert!(entry.intervening_if.is_none());
-    let group = &entry
-        .targeting
-        .as_ref()
-        .expect("mandatory creature target")
-        .groups[0];
-    assert_eq!((group.min, group.max), (1, 1));
-    assert_eq!(group.effect_indices, [0]);
-    assert!(matches!(
-        entry.effect.as_slice(),
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Count(CountExpression::ObjectCharacteristic { characteristic: tricerules_card_model::primitives::ObjectCharacteristic::Power, object: tricerules_card_model::primitives::ConditionObjectRef::ChosenTarget {
-                group_index: 0,
-                target_index: 0,
-            } }),
-            subject: EffectSubject::Chosen(filter),
-        }] if filter.kind == TargetKind::Creature
-    ));
-
-    let end_step = &face.triggered_abilities[1];
-    assert_eq!(
-        end_step.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert!(matches!(
-        end_step.trigger,
-        TriggerCondition::AtBeginningOfEndStep {
-            player: tricerules_cards::primitives::CastTriggerPlayer::Controller
-        }
-    ));
-    assert!(end_step.intervening_if.is_none());
-    assert!(matches!(
-        end_step.effect.as_slice(),
-        [SpellEffectKind::Conditional {
-            condition: GameCondition::ControlsCreatureTiedForGreatestPower,
-            effect,
-        }] if matches!(
-            effect.as_ref(),
-            SpellEffectKind::Draw {
-                who: PlayerRecipient::Controller,
-                count: Amount::Fixed(2),
-            }
-        )
-    ));
 }
 
 #[test]

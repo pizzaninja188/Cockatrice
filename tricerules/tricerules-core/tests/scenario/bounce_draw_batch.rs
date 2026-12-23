@@ -44,21 +44,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears", "unsummon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears", "unsummon"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) {
@@ -191,62 +183,5 @@ fn bounce_draw_batch_cards_require_a_creature_target() {
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn bounce_draw_batch_cards_fizzle_stale_targets_without_drawing() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_313_000 + index as u64, case.id);
-        let target = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-        ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-            .expect("cast the bounce spell");
-        e.apply_scenario_command(0, &pass())
-            .expect("the caster passes priority");
-
-        ensure_in_hand(&mut e, 1, "unsummon");
-        give_mana(
-            &mut e,
-            1,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon = hand_index_for_card(&e, 1, "unsummon");
-        e.apply_scenario_command(1, &cast_spell(unsummon, target_object(target)))
-            .expect("return the target in response");
-        let caster_hand = e.state.players[0].hand.len();
-        let caster_library = e.state.players[0].library.len();
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Hand,
-            "{}: the response returned the target",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library.len(),
-            caster_library,
-            "{}: the fizzled spell draws nothing",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            caster_hand,
-            "{}: the fizzled spell adds no card",
-            case.id
-        );
-        let spell = e.state.players[0]
-            .graveyard
-            .iter()
-            .copied()
-            .find(|oid| e.state.objects[oid].card_id == case.id)
-            .expect("the fizzled spell is in the graveyard");
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
     }
 }

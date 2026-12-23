@@ -4,25 +4,17 @@
 //! path. CR 602.1/602.2 and 118.1-118.3 govern activation and atomic mana payment; CR 302.6
 //! governs the creature tap cost and summoning sickness; CR 113.7a makes each ability independent
 //! after activation; CR 608.2b revalidates its target on resolution.
+use super::helpers::three_player_main1;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use prost::Message;
 use tricerules_cards::{CardFaceId, ManaCost};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::CanonicalGameplayCommand;
 
 fn creature_engine(seed: u64, source_card: &str, target_card: &str) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, source_card);
     let target = inject_creature_on_battlefield(&mut engine, 1, target_card);
     (engine, source, target)
@@ -64,29 +56,6 @@ fn install_brightfield_mustang_face(engine: &mut GameEngine, object_id: u32) {
 
 fn resolve_two_player(engine: &mut GameEngine) {
     resolve_entire_stack_two_player(engine);
-}
-
-fn three_player_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    engine
-        .state
-        .players
-        .push(tricerules_core::state::PlayerState::new(2, 20));
-    while engine.state.turn_step != TurnStep::Main1 {
-        let player = engine.state.priority_player_id();
-        engine
-            .apply_scenario_command(player, &pass())
-            .expect("advance three-player turn");
-    }
-    engine
 }
 
 fn resolve_three_player(engine: &mut GameEngine) {
@@ -478,16 +447,7 @@ fn issue_315_target_filters_cover_real_mount_artifact_creature_and_noncreature()
 
 #[test]
 fn issue_315_unrestricted_target_remains_legal_after_real_control_change() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        3_150_116,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(3_150_116, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "frostbridge_guard");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     inject_card_into_hand(&mut engine, 1, "ray_of_command");

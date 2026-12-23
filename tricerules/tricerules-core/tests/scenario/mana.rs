@@ -556,16 +556,7 @@ fn mana_ability_taps_land_and_fills_pool() {
 /// activation in the same turn is illegal and produces no extra mana.
 #[test]
 fn cannot_activate_mana_ability_when_already_tapped() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        8,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(8, None);
     let land = inject_permanent_on_battlefield(&mut e, 0, "mountain");
     e.apply_scenario_command(0, &activate_ability(land, 0, vec![]))
         .expect("first tap produces mana");
@@ -590,16 +581,7 @@ fn cannot_activate_mana_ability_when_already_tapped() {
 /// Illegal result, so paying the {4} first and then failing the tap would burn the player's pool.
 #[test]
 fn tap_and_mana_ability_rejected_when_tapped_leaves_pool_intact() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(11, None);
     let tome = inject_permanent_on_battlefield(&mut e, 0, "jayemdae_tome");
     // Source already tapped (e.g. used earlier this turn); the player has the {4} ready in pool.
     e.state.objects.get_mut(&tome).unwrap().tapped = true;
@@ -624,16 +606,7 @@ fn tap_and_mana_ability_rejected_when_tapped_leaves_pool_intact() {
 /// put on the stack; a failed tap precondition must leave both the mana and permanent untouched.
 #[test]
 fn composite_mana_tap_sacrifice_cost_is_atomic() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        52,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(52, None);
     let apparatus = inject_permanent_on_battlefield(&mut e, 0, "explosive_apparatus");
     e.state.objects.get_mut(&apparatus).unwrap().tapped = true;
     e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
@@ -653,16 +626,7 @@ fn composite_mana_tap_sacrifice_cost_is_atomic() {
 /// the controller's `LegalActions` advertises the undoable count.
 #[test]
 fn undo_mana_ability_untaps_source_and_removes_float() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        31,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(31, None);
     let land = inject_permanent_on_battlefield(&mut e, 0, "mountain");
 
     let batch = e
@@ -754,16 +718,7 @@ fn undo_mana_ability_cleared_once_float_is_spent() {
 /// is dropped: the floated mana stays in the pool but can no longer be rewound.
 #[test]
 fn undo_mana_ability_cleared_by_passing_priority() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        14,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(14, None);
     let land = inject_permanent_on_battlefield(&mut e, 0, "mountain");
     e.apply_scenario_command(0, &activate_ability(land, 0, vec![]))
         .expect("tap mountain for {R}");
@@ -789,16 +744,7 @@ fn undo_mana_ability_cleared_by_passing_priority() {
 /// additional creatures cross the four-creature threshold and replace {G} with {G}{G}.
 #[test]
 fn leafkin_druid_uses_live_creature_count_for_mana_output() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5501,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(5501, None);
     let leafkin = inject_permanent_on_battlefield(&mut e, 0, "leafkin_druid");
 
     e.apply_scenario_command(0, &activate_ability(leafkin, 0, vec![]))
@@ -820,16 +766,7 @@ fn leafkin_druid_uses_live_creature_count_for_mana_output() {
 /// spell. An illegal mixed payment is atomic.
 #[test]
 fn embercat_restricted_mana_requires_matching_explicit_payment() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5502,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(5502, None);
     let embercat = inject_permanent_on_battlefield(&mut e, 0, "chandras_embercat");
 
     let produced = e
@@ -921,16 +858,7 @@ fn embercat_restricted_mana_requires_matching_explicit_payment() {
 /// the same printed mana value.
 #[test]
 fn vodalian_arcanist_colorless_mana_only_pays_for_instant_or_sorcery_spells() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5503,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(5503, None);
     let arcanist = inject_permanent_on_battlefield(&mut e, 0, "vodalian_arcanist");
     let produced = e
         .apply_scenario_command(0, &activate_ability(arcanist, 0, vec![]))
@@ -1004,16 +932,7 @@ fn vodalian_arcanist_colorless_mana_only_pays_for_instant_or_sorcery_spells() {
 /// option the player chose via `mana_option_index`; an out-of-range index is rejected.
 #[test]
 fn dual_land_produces_chosen_color_option() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9, None);
 
     // Option index 1 is {U}.
     let land = inject_permanent_on_battlefield(&mut e, 0, "tropical_island");
@@ -1132,36 +1051,29 @@ fn cast_1u_creature_pays_from_mana_pool_without_tapping_extra_island() {
 
 #[test]
 fn cast_grizzly_bears_resolves_to_battlefield_and_taps_two_forests() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         22,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
 
     // Simulate one untapped Forest that was played on a previous turn.
     let seeded_forest_idx = hand_index_for_card(&e, 0, "forest");

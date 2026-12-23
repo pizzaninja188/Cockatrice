@@ -4,6 +4,7 @@
 //! activation cost; CR 605.1a/605.3b resolve a targetless mana ability immediately;
 //! CR 602.2 puts other abilities on the stack. The source is in the graveyard before
 //! the ability resolves.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,7 +13,6 @@ use tricerules_core::Zone;
 struct Case {
     id: &'static str,
     mana: ManaGift,
-    body: (u32, u32),
 }
 
 fn cases() -> [Case; 8] {
@@ -23,7 +23,6 @@ fn cases() -> [Case; 8] {
                 b: 1,
                 ..Default::default()
             },
-            body: (1, 1),
         },
         Case {
             id: "blood_vassal",
@@ -32,7 +31,6 @@ fn cases() -> [Case; 8] {
                 c: 2,
                 ..Default::default()
             },
-            body: (2, 2),
         },
         Case {
             id: "catalyst_elemental",
@@ -41,7 +39,6 @@ fn cases() -> [Case; 8] {
                 c: 2,
                 ..Default::default()
             },
-            body: (2, 2),
         },
         Case {
             id: "reckless_barbarian",
@@ -50,7 +47,6 @@ fn cases() -> [Case; 8] {
                 c: 1,
                 ..Default::default()
             },
-            body: (2, 2),
         },
         Case {
             id: "alchemists_apprentice",
@@ -59,7 +55,6 @@ fn cases() -> [Case; 8] {
                 c: 1,
                 ..Default::default()
             },
-            body: (1, 1),
         },
         Case {
             id: "hapless_researcher",
@@ -67,7 +62,6 @@ fn cases() -> [Case; 8] {
                 u: 1,
                 ..Default::default()
             },
-            body: (1, 1),
         },
         Case {
             id: "kami_of_false_hope",
@@ -75,7 +69,6 @@ fn cases() -> [Case; 8] {
                 w: 1,
                 ..Default::default()
             },
-            body: (1, 1),
         },
         Case {
             id: "spore_frog",
@@ -83,109 +76,25 @@ fn cases() -> [Case; 8] {
                 g: 1,
                 ..Default::default()
             },
-            body: (1, 1),
         },
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, case.id)
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-#[test]
-fn q30_free_sac_outlets_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_030_001);
-    let source = cast(&mut e, case);
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("sacrifice for black mana");
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 1, 0, 0, 0));
-}
-
-#[test]
-fn q30_free_sac_outlets_canary_hardest() {
-    let case = &cases()[5];
-    let mut e = engine(30_030_002);
-    let source = cast(&mut e, case);
-    let hand_before = e.state.players[0].hand.len();
-    let drawn = inject_library_card(&mut e, 0, "forest");
-    e.state.players[0].library.retain(|oid| *oid != drawn);
-    e.state.players[0].library.push_front(drawn);
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("sacrifice to loot");
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
-    let pending = e
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("mandatory discard");
-    assert_eq!(pending.deciding_player, e.state.players[0].id);
-    let discarded = pending.presentation.candidates[0];
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![discarded]))
-        .expect("discard one card");
-    assert_eq!(e.state.objects[&discarded].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].hand.len(), hand_before);
-    assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
-fn q30_free_sac_outlets_cards_cast_with_exact_cost_and_body() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(30_031_000 + index as u64);
-        let source = cast(&mut e, &case);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.body.0), Some(case.body.1)),
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            pool(&e),
-            (0, 0, 0, 0, 0, 0),
-            "{}: exact printed cost",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
 }
 
 #[test]
@@ -224,10 +133,10 @@ fn q30_free_sac_outlets_cards_sacrifice_as_cost_and_resolve() {
         );
         resolve_entire_stack_two_player(&mut e);
         match case.id {
-            "blood_pet" => assert_eq!(pool(&e), (0, 0, 1, 0, 0, 0), "{}", case.id),
-            "blood_vassal" => assert_eq!(pool(&e), (0, 0, 2, 0, 0, 0), "{}", case.id),
+            "blood_pet" => assert_eq!(first_player_mana(&e), (0, 0, 1, 0, 0, 0), "{}", case.id),
+            "blood_vassal" => assert_eq!(first_player_mana(&e), (0, 0, 2, 0, 0, 0), "{}", case.id),
             "catalyst_elemental" | "reckless_barbarian" => {
-                assert_eq!(pool(&e), (0, 0, 0, 2, 0, 0), "{}", case.id)
+                assert_eq!(first_player_mana(&e), (0, 0, 0, 2, 0, 0), "{}", case.id)
             }
             "alchemists_apprentice" => {
                 assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{}", case.id);

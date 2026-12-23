@@ -21,17 +21,10 @@ const RECHARGING_LANDS: [(&str, char); 5] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn add_two_doubling_seasons(engine: &mut GameEngine) {
@@ -172,16 +165,7 @@ fn counter_order_choice_during_spell_payment_keeps_the_payment_open() {
 
 #[test]
 fn counter_order_choice_during_attack_payment_resumes_the_declaration() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        539_300,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(539_300, None);
     let attacker = engine.state.players[0].battlefield[0];
     add_two_doubling_seasons(&mut engine);
     let veldt = inject_permanent_on_battlefield(&mut engine, 0, "veldt");

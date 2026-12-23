@@ -4,6 +4,7 @@
 //! CR 605.1a/605.3b make the mana ability immediate; CR 702.29a defines Cycling
 //! as a hand-only ability paid with its printed color and discarding the card,
 //! followed by a draw.
+use super::helpers::{player_mana, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -48,32 +49,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
@@ -117,13 +96,13 @@ fn cycling_color_lands_batch_cards_enter_tapped_add_color_and_cycle_for_color() 
         let mut mana = engine(10_410_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut mana, 0, case.id);
         apply_ability(&mut mana, 0, source, 0, vec![]).expect("tap for the printed color");
-        assert_eq!(pool(&mana, 0), case.color, "{}", case.id);
+        assert_eq!(player_mana(&mana, 0), case.color, "{}", case.id);
         assert!(mana.state.stack.is_empty(), "{}", case.id);
 
         let mut cycling = engine(10_420_000 + index as u64, case.id);
         ensure_in_hand(&mut cycling, 0, case.id);
         let card = cycling.state.players[0].hand[hand_index_for_card(&cycling, 0, case.id)];
-        let drawn = put_on_top(&mut cycling, 0, "grizzly_bears");
+        let drawn = put_on_library_top(&mut cycling, 0, "grizzly_bears");
         give_mana(&mut cycling, 0, case.gift);
         cycling
             .apply_scenario_command(0, &hand_ability(&cycling, card))
@@ -134,7 +113,7 @@ fn cycling_color_lands_batch_cards_enter_tapped_add_color_and_cycle_for_color() 
             "{}: cycling discards itself as a cost",
             case.id
         );
-        assert_eq!(pool(&cycling, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&cycling, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         resolve_entire_stack_two_player(&mut cycling);
         assert_eq!(
             cycling.state.objects[&drawn].zone,
@@ -167,7 +146,7 @@ fn cycling_color_lands_batch_cards_reject_cycling_without_the_printed_colored_co
         e.apply_scenario_command(0, &command)
             .expect_err("generic mana cannot replace the colored symbol");
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2), "{}", case.id);
 
         give_mana(&mut e, 0, case.gift);
         e.apply_scenario_command(0, &command)
@@ -193,6 +172,6 @@ fn cycling_color_lands_batch_cards_cycle_only_from_hand() {
             "{}",
             case.id
         );
-        assert_eq!(pool(&e, 0), case.color, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), case.color, "{}", case.id);
     }
 }

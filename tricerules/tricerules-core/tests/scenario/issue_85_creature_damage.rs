@@ -22,20 +22,13 @@ fn bite_targets(source: u32, recipient: u32) -> Vec<TargetRef> {
 
 #[test]
 fn rabid_bite_publishes_independent_groups_and_rejects_forged_roles_atomically() {
-    let decks = Some(vec![
-        deck_with("forest", &["rabid_bite", "grizzly_bears"]),
-        deck_with("forest", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_100,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rabid_bite", "grizzly_bears"]),
+            deck_with("forest", &["hill_giant"]),
+        ]),
+    );
     let mine = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let theirs = relocate_to_battlefield(&mut engine, 1, "hill_giant", false);
     ensure_in_hand(&mut engine, 0, "rabid_bite");
@@ -75,20 +68,13 @@ fn rabid_bite_publishes_independent_groups_and_rejects_forged_roles_atomically()
 
 #[test]
 fn rabid_bite_uses_the_sources_current_power() {
-    let decks = Some(vec![
-        deck_with("forest", &["rabid_bite", "grizzly_bears"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rabid_bite", "grizzly_bears"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     ensure_in_hand(&mut engine, 0, "rabid_bite");
@@ -118,20 +104,13 @@ fn rabid_bite_uses_the_sources_current_power() {
 
 #[test]
 fn hunters_edge_applies_its_counter_before_calculating_damage() {
-    let decks = Some(vec![
-        deck_with("forest", &["hunters_edge", "grizzly_bears"]),
-        deck_with("forest", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["hunters_edge", "grizzly_bears"]),
+            deck_with("forest", &["hill_giant"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "hill_giant", false);
     ensure_in_hand(&mut engine, 0, "hunters_edge");
@@ -159,20 +138,13 @@ fn hunters_edge_applies_its_counter_before_calculating_damage() {
 
 #[test]
 fn hunters_edge_still_adds_the_counter_when_only_the_recipient_is_illegal() {
-    let decks = Some(vec![
-        deck_with("forest", &["hunters_edge", "grizzly_bears"]),
-        deck_with("forest", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["hunters_edge", "grizzly_bears"]),
+            deck_with("forest", &["hill_giant"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "hill_giant", false);
     ensure_in_hand(&mut engine, 0, "hunters_edge");
@@ -214,20 +186,13 @@ fn hunters_edge_still_adds_the_counter_when_only_the_recipient_is_illegal() {
 
 #[test]
 fn bite_target_that_leaves_and_returns_is_a_new_object() {
-    let decks = Some(vec![
-        deck_with("forest", &["rabid_bite", "grizzly_bears"]),
-        deck_with("forest", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_104,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rabid_bite", "grizzly_bears"]),
+            deck_with("forest", &["hill_giant"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "hill_giant", false);
     ensure_in_hand(&mut engine, 0, "rabid_bite");
@@ -256,16 +221,7 @@ fn bite_target_that_leaves_and_returns_is_a_new_object() {
 
 #[test]
 fn prodigal_sorcerer_lifelink_uses_the_shared_noncombat_damage_pipeline() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        85_105,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(85_105, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
     engine.state.players[0].life = 10;
     engine.state.continuous_effects.push(ContinuousEffect {
@@ -290,16 +246,7 @@ fn prodigal_sorcerer_lifelink_uses_the_shared_noncombat_damage_pipeline() {
 #[test]
 fn prodigal_damage_feeds_general_damage_triggers_only_when_damage_is_dealt() {
     for (seed, prevented) in [(85_107, false), (85_108, true)] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            seed,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("new");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(seed, None);
         let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
         if prevented {
             engine.state.add_damage_prevention_shield(1, 1);
@@ -331,16 +278,7 @@ fn prodigal_damage_feeds_general_damage_triggers_only_when_damage_is_dealt() {
 #[test]
 fn issue_175_noncombat_lifelink_preserves_damage_and_prevention() {
     for prevented in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            175_401,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(175_401, None);
         let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
         inject_creature_on_battlefield(&mut engine, 1, "giant_cindermaw");
         engine.state.continuous_effects.push(ContinuousEffect {
@@ -377,20 +315,13 @@ fn issue_175_noncombat_lifelink_preserves_damage_and_prevention() {
 
 #[test]
 fn rabid_bite_uses_creature_deathtouch_and_lifelink_after_prevention() {
-    let decks = Some(vec![
-        deck_with("forest", &["rabid_bite", "grizzly_bears"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         85_106,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["rabid_bite", "grizzly_bears"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let recipient = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     engine.state.players[0].life = 10;

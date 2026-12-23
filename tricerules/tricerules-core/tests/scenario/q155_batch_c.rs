@@ -1,4 +1,5 @@
 //! Actual-card scenarios for the queue-v155 interaction Saga cohort.
+use super::helpers::resolve_stack_all_pass;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -33,17 +34,6 @@ fn add_lore(e: &mut GameEngine) {
     pass_priority_round(e);
 }
 
-fn resolve_stack(e: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(e);
-    }
-}
-
 fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
@@ -74,7 +64,7 @@ fn q155_saga_interactions_binding_of_the_old_gods_excludes_lands_and_fetches_for
     );
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
         .expect("destroy the nonland permanent");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard, "chapter I");
     assert_eq!(
         e.state.objects[&artifact_land].zone,
@@ -83,7 +73,7 @@ fn q155_saga_interactions_binding_of_the_old_gods_excludes_lands_and_fetches_for
     );
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let search = e
         .state
         .pending_resolution
@@ -98,7 +88,7 @@ fn q155_saga_interactions_binding_of_the_old_gods_excludes_lands_and_fetches_for
     assert!(e.state.objects[&forest].tapped);
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert!(e
         .characteristics(elf)
         .unwrap()
@@ -139,7 +129,7 @@ fn q155_saga_interactions_summon_primal_garuda_hits_only_a_tapped_opponent_and_p
     );
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(tapped_bear)))
         .expect("target the tapped opponent creature");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.state.objects[&tapped_bear].zone,
         Zone::Graveyard,
@@ -155,7 +145,7 @@ fn q155_saga_interactions_summon_primal_garuda_hits_only_a_tapped_opponent_and_p
     );
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_bear)))
         .expect("target another creature you control");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let pumped = e.characteristics(own_bear).expect("pumped Bear");
     assert_eq!((pumped.power, pumped.toughness), (Some(3), Some(2)));
     assert!(pumped.keywords.contains(&Keyword::Flying));
@@ -164,7 +154,7 @@ fn q155_saga_interactions_summon_primal_garuda_hits_only_a_tapped_opponent_and_p
     assert_eq!(e.state.pending_triggers.len(), 1, "chapter III");
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_bear)))
         .expect("target another creature you control");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let pumped = e.characteristics(own_bear).expect("pumped Bear");
     assert_eq!((pumped.power, pumped.toughness), (Some(4), Some(2)));
     assert!(pumped.keywords.contains(&Keyword::Flying));
@@ -183,7 +173,7 @@ fn q155_saga_interactions_the_eldest_reborn_scopes_each_opponent_and_reanimates(
     let p2_card = inject_card_into_hand(&mut e, 2, "island");
     inject_card_into_hand(&mut e, 0, "the_eldest_reborn");
     let saga = move_ready_to_battlefield(&mut e, 0, "the_eldest_reborn");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
 
     while e.state.pending_resolution.is_some() {
         let deciding = e.state.pending_resolution.as_ref().unwrap().deciding_player;
@@ -198,7 +188,7 @@ fn q155_saga_interactions_the_eldest_reborn_scopes_each_opponent_and_reanimates(
     assert_eq!(e.state.objects[&own_bear].zone, Zone::Battlefield);
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     while e.state.pending_resolution.is_some() {
         let deciding = e.state.pending_resolution.as_ref().unwrap().deciding_player;
         let seat = e.state.player_idx(deciding).expect("known deciding player");
@@ -213,7 +203,7 @@ fn q155_saga_interactions_the_eldest_reborn_scopes_each_opponent_and_reanimates(
     assert_eq!(e.state.pending_triggers.len(), 1, "chapter III");
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(p1_walker)))
         .expect("target a planeswalker card in a graveyard");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.objects[&p1_walker].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&p1_walker].controller, 0);
     assert!(e

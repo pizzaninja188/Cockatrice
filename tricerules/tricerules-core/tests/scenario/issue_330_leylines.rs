@@ -6,6 +6,7 @@
 //! that the starting player takes all such actions first, then each other player in turn order,
 //! and then the first turn begins. Leyline of the Guildpact's 2024-02-02 rulings: lands keep
 //! their other subtypes and gain each basic land type's mana ability.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{Color, CounterKind, Keyword};
@@ -106,12 +107,6 @@ fn offers(engine: &GameEngine, batch: &RuledEventBatch, player: i32) -> (i32, Ve
     (opening.deciding_player_id, entries)
 }
 
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-}
-
 fn logs(batch: &RuledEventBatch) -> Vec<String> {
     batch
         .events
@@ -132,20 +127,20 @@ fn leyline_starting_player_acts_first_then_each_other_player_before_the_first_tu
     assert_eq!(entries, vec![(AXE.to_string(), false); 7]);
     // The other player learns only who is deciding; the private hand offer stays with its owner.
     assert_eq!(offers(&engine, &batch, 0), (1, vec![]));
-    reject(&mut engine, 0, &finish());
+    reject_unchanged(&mut engine, 0, &finish());
 
     let first = engine.state.players[1].hand[0];
     let other = engine.state.players[1].hand[1];
     // A plain Leyline exiles nothing, and a stale generation names no current hand card.
     let with_exile = begin(reference(&engine, first), Some(reference(&engine, other)));
-    reject(&mut engine, 1, &with_exile);
+    reject_unchanged(&mut engine, 1, &with_exile);
     let mut stale = reference(&engine, first);
     stale.zone_change_generation += 1;
-    reject(&mut engine, 1, &begin(stale, None));
+    reject_unchanged(&mut engine, 1, &begin(stale, None));
     // Only the deciding player may act.
     let seat_zero_card = engine.state.players[0].hand[0];
     let out_of_turn = begin(reference(&engine, seat_zero_card), None);
-    reject(&mut engine, 0, &out_of_turn);
+    reject_unchanged(&mut engine, 0, &out_of_turn);
 
     let batch = engine
         .apply_scenario_command(1, &begin(reference(&engine, first), None))
@@ -235,7 +230,7 @@ fn leyline_offers_follow_each_cards_profile_beside_gemstone_caverns() {
         engine.state.players[1].hand[kinds(&engine, 1).iter().position(|id| id == AXE).unwrap()];
     // Gemstone Caverns still requires its exile while another card remains.
     let without_exile = begin(reference(&engine, caverns), None);
-    reject(&mut engine, 1, &without_exile);
+    reject_unchanged(&mut engine, 1, &without_exile);
     engine
         .apply_scenario_command(
             1,
@@ -278,20 +273,13 @@ fn leyline_of_the_guildpact_begins_the_game_from_an_opening_hand() {
 }
 
 fn started(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &[AXE, GUILDPACT, "grizzly_bears"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 #[test]
@@ -318,7 +306,7 @@ fn leyline_axe_equips_for_three_with_plus_one_double_strike_and_trample() {
         },
     );
     let equip = activate_ability_for(&engine, axe, 0, target_object(bears));
-    reject(&mut engine, 0, &equip);
+    reject_unchanged(&mut engine, 0, &equip);
     give_mana(
         &mut engine,
         0,
@@ -328,7 +316,7 @@ fn leyline_axe_equips_for_three_with_plus_one_double_strike_and_trample() {
         },
     );
     let opposing_equip = activate_ability_for(&engine, axe, 0, target_object(opposing));
-    reject(&mut engine, 0, &opposing_equip);
+    reject_unchanged(&mut engine, 0, &opposing_equip);
     let equip = activate_ability_for(&engine, axe, 0, target_object(bears));
     engine.apply_scenario_command(0, &equip).unwrap();
     resolve_entire_stack_two_player(&mut engine);

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.41a reduces only the generic
 //! component by one for each artifact its controller controls; CR 601.2f applies
 //! the reduction while the spell is on the stack; CR 702.9a-b grants flying.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -81,34 +82,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn generic_cost_reduction(e: &mut GameEngine, card_id: &str) -> u32 {
@@ -137,7 +114,7 @@ fn inject_artifacts(e: &mut GameEngine, player: usize, count: usize) {
 fn affinity_flying_batch_cards_cast_with_exact_characteristics_and_flying() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_880_000 + index as u64);
-        give_mana(&mut e, 0, gift(&case.full_mana));
+        give_mana(&mut e, 0, case.full_mana);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         assert_eq!(
@@ -148,7 +125,12 @@ fn affinity_flying_batch_cards_cast_with_exact_characteristics_and_flying() {
         );
         e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
             .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact full cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact full cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         let permanent = battlefield_object_for_card(&e, 0, case.id);
         assert_eq!(
@@ -187,11 +169,11 @@ fn affinity_flying_batch_cards_reduce_only_for_artifacts_you_control() {
             "{}: only the controller's two artifacts reduce the generic cost",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.reduced_two_mana));
+        give_mana(&mut e, 0, case.reduced_two_mana);
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]))
             .unwrap_or_else(|error| panic!("{}: reduced cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the colored pips and reduced generic cost were paid exactly",
             case.id
@@ -211,11 +193,11 @@ fn affinity_flying_batch_cards_floor_the_generic_cost_at_zero_and_keep_colored_p
             "{}: every controlled artifact reduces the generic component",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]))
             .unwrap_or_else(|error| panic!("{}: colored-only cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: only the colored pips remain",
             case.id
@@ -236,7 +218,7 @@ fn affinity_flying_batch_cards_do_not_count_opponents_artifacts_or_the_spell_its
             "{}: only the one artifact you control counts, not the spell in hand",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         assert!(
             e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]),)
                 .is_err(),
@@ -256,7 +238,7 @@ fn affinity_flying_batch_cards_do_not_count_opponents_artifacts_or_the_spell_its
         give_mana(&mut e, 0, remainder);
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]))
             .unwrap_or_else(|error| panic!("{}: full remainder cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -266,7 +248,7 @@ fn affinity_flying_batch_cards_leave_hidden_zones_and_life_totals_unchanged() {
         let mut e = engine(9_884_000 + index as u64);
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        give_mana(&mut e, 0, gift(&case.full_mana));
+        give_mana(&mut e, 0, case.full_mana);
         inject_card_into_hand(&mut e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]))
             .expect("cast");

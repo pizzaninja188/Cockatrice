@@ -5,6 +5,7 @@
 //! an activation cost, while CR 122.6 covers entering with counters. CR
 //! 605.1a/605.3b resolve the mana abilities immediately, and CR 105.4/106.1
 //! distinguish the printed color from any-color output.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -42,18 +43,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn enter_vivid(e: &mut GameEngine, card: &str) -> u32 {
@@ -81,11 +74,6 @@ fn enter_vivid(e: &mut GameEngine, card: &str) -> u32 {
         .expect("choose the entry replacement order");
     assert!(e.state.pending_resolution.is_none());
     battlefield_object_for_card(e, 0, card)
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn advance_to_controller_next_main1(e: &mut GameEngine) {
@@ -194,7 +182,7 @@ fn vivid_lands_batch_cards_enter_tapped_with_two_charge_counters() {
             "{}: the tapped land cannot use its mana ability immediately",
             case.id
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -205,7 +193,7 @@ fn vivid_lands_batch_cards_add_their_color_and_spend_a_charge_for_any_color() {
         let source = enter_vivid(&mut printed, case.id);
         advance_to_controller_next_main1(&mut printed);
         apply_ability(&mut printed, 0, source, 0, vec![]).expect("tap for the printed color");
-        assert_eq!(pool(&printed, 0), case.color, "{}", case.id);
+        assert_eq!(player_mana(&printed, 0), case.color, "{}", case.id);
         assert!(printed.state.stack.is_empty(), "{}", case.id);
         assert_eq!(
             printed.state.objects[&source].counter_count(CounterKind::Charge),
@@ -230,7 +218,7 @@ fn vivid_lands_batch_cards_add_their_color_and_spend_a_charge_for_any_color() {
                 "{}: spend one Charge for option {option}",
                 case.id
             );
-            assert_eq!(pool(&e, 0), mana, "{} option {option}", case.id);
+            assert_eq!(player_mana(&e, 0), mana, "{} option {option}", case.id);
             assert_eq!(
                 e.state.objects[&source].counter_count(CounterKind::Charge),
                 1,
@@ -256,7 +244,7 @@ fn vivid_lands_batch_cards_add_their_color_and_spend_a_charge_for_any_color() {
             case.id
         );
         assert_eq!(
-            pool(&two_uses, 0),
+            player_mana(&two_uses, 0),
             (0, 0, 0, 0, 1, 0),
             "{}: earlier mana emptied at end of turn, leaving the new green mana",
             case.id
@@ -302,7 +290,7 @@ fn vivid_lands_batch_cards_reject_empty_counter_activation() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: the rejected activation adds no mana",
             case.id
@@ -330,6 +318,6 @@ fn vivid_lands_batch_cards_reject_empty_counter_activation() {
             "{}",
             case.id
         );
-        assert_eq!(pool(&invalid, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&invalid, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }

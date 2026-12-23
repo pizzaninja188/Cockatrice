@@ -62,36 +62,17 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &["blizzard_elemental", "glimmerbell", "vigilant_drake"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "island",
+                &["blizzard_elemental", "glimmerbell", "vigilant_drake"],
+            ),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -105,7 +86,7 @@ fn q32_flying_untap_canary_simplest() {
         (Some(case.body.0), Some(case.body.1))
     );
     e.state.objects.get_mut(&source).unwrap().tapped = true;
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("untap the creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects[&source].tapped);
@@ -118,7 +99,7 @@ fn q32_flying_untap_canary_hardest() {
     let mut e = engine(32_080_002);
     let source = move_ready_to_battlefield(&mut e, 0, case.id);
     e.state.objects.get_mut(&source).unwrap().tapped = true;
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("untap the elemental");
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects[&source].tapped);
@@ -128,7 +109,7 @@ fn q32_flying_untap_canary_hardest() {
 fn q32_flying_untap_cards_cast_with_their_printed_cost_and_body() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(32_081_000 + index as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -147,7 +128,7 @@ fn q32_flying_untap_cards_cast_with_their_printed_cost_and_body() {
             case.id
         );
         e.state.objects.get_mut(&source).unwrap().tapped = true;
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, source, 0, vec![]).expect("untap");
         resolve_entire_stack_two_player(&mut e);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
@@ -175,7 +156,7 @@ fn q32_flying_untap_cards_require_the_printed_mana_and_reject_foreign_controller
             .get_mut(&foreign_source)
             .unwrap()
             .tapped = true;
-        give_mana(&mut foreign, 0, gift(&case.activation));
+        give_mana(&mut foreign, 0, case.activation);
         foreign
             .apply_scenario_command(0, &pass())
             .expect("controller passes");

@@ -10,6 +10,7 @@
 //!
 //! CR 106.1a/106.4, 107.4, 118.3, 121.1, 302.6, 508.1, 509.1a-b, 601.2f, 602.1/602.2, 602.5b,
 //! 605.1a/605.3a-b, 608.2b, 611.2a/611.2c, 613.4c, 614.1d, 702.9a-b, 702.73a and 702.111.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -21,26 +22,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_card(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
@@ -49,7 +34,7 @@ fn cast_card(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
     let hand_slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
     assert_eq!(
-        pool(e, 0),
+        player_mana(e, 0),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cost consumed"
     );
@@ -165,69 +150,6 @@ fn attack_to_blockers(e: &mut GameEngine, attacker: u32) {
 // ============================================================================
 
 #[test]
-fn q128_mana_cohort_cards_cast_with_exact_printed_characteristics() {
-    struct ManaCase {
-        card: &'static str,
-        mana: ManaGift,
-        body: Option<(u32, u32)>,
-    }
-    let cases = [
-        ManaCase {
-            card: "heart_warden",
-            mana: ManaGift {
-                g: 1,
-                c: 1,
-                ..Default::default()
-            },
-            body: Some((1, 1)),
-        },
-        ManaCase {
-            card: "maraleaf_pixie",
-            mana: ManaGift {
-                g: 1,
-                u: 1,
-                ..Default::default()
-            },
-            body: Some((2, 2)),
-        },
-        ManaCase {
-            card: "salvaged_manaworker",
-            mana: ManaGift {
-                c: 2,
-                ..Default::default()
-            },
-            body: Some((1, 3)),
-        },
-        ManaCase {
-            card: "worn_powerstone",
-            mana: ManaGift {
-                c: 3,
-                ..Default::default()
-            },
-            body: None,
-        },
-    ];
-    for (index, case) in cases.into_iter().enumerate() {
-        let mut e = engine(1_128_000 + index as u64, &[], &[]);
-        let object = cast_card(&mut e, case.card, case.mana);
-        assert_eq!(
-            (e.effective_power(object), e.effective_toughness(object)),
-            case.body.map_or((None, None), |(power, toughness)| (
-                Some(power),
-                Some(toughness)
-            )),
-            "{}: printed body",
-            case.card
-        );
-        assert_eq!(
-            e.state.objects[&object].controller, e.state.players[0].id,
-            "{}: controller",
-            case.card
-        );
-    }
-}
-
-#[test]
 fn q128_mana_cohort_canary_simplest_worn_powerstone_enters_tapped_and_adds_two_colorless() {
     let mut e = engine(1_128_100, &[], &[]);
     let stone = cast_card(
@@ -249,7 +171,7 @@ fn q128_mana_cohort_canary_simplest_worn_powerstone_enters_tapped_and_adds_two_c
             .is_err(),
         "a tapped artifact cannot pay {{T}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     end_active_turn(&mut e, 0);
     advance_to_main1_from_game_start(&mut e);
@@ -265,7 +187,7 @@ fn q128_mana_cohort_canary_simplest_worn_powerstone_enters_tapped_and_adds_two_c
     e.apply_scenario_command(0, &activate_ability_for(&e, stone, 0, vec![]))
         .expect("tap for {C}{C}");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 2),
         "CR 106.1b: exactly two colorless mana"
     );
@@ -288,7 +210,7 @@ fn q128_mana_cohort_heart_warden_adds_green_and_sacrifices_for_a_card() {
 
     e.apply_scenario_command(0, &activate_ability_for(&e, warden, 0, vec![]))
         .expect("tap for {G}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(e.state.objects[&warden].tapped);
     assert!(
         e.state.stack.is_empty(),
@@ -329,7 +251,7 @@ fn q128_mana_cohort_heart_warden_adds_green_and_sacrifices_for_a_card() {
         Zone::Graveyard,
         "CR 701.21a: the source is sacrificed as the cost"
     );
-    let (w, u, b, r, g, c) = pool(&e, 0);
+    let (w, u, b, r, g, c) = player_mana(&e, 0);
     assert_eq!(
         (w, u, b, r),
         (0, 0, 0, 0),
@@ -384,7 +306,7 @@ fn q128_mana_cohort_maraleaf_pixie_offers_green_or_blue_and_flies() {
                 .summoning_sick = false;
         }
         activate_mana_option(&mut e, 0, pixie, 0, option).expect("tap for the chosen color");
-        assert_eq!(pool(&e, 0), expected, "option {option}");
+        assert_eq!(player_mana(&e, 0), expected, "option {option}");
         assert!(e.state.objects[&pixie].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -398,7 +320,7 @@ fn q128_mana_cohort_salvaged_manaworker_any_color_once_each_turn() {
         activate_mana_option(&mut e, 0, worker, 0, 2).is_err(),
         "without {{1}} the mana ability cannot be activated"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     give_mana(
         &mut e,
         0,
@@ -408,7 +330,7 @@ fn q128_mana_cohort_salvaged_manaworker_any_color_once_each_turn() {
         },
     );
     activate_mana_option(&mut e, 0, worker, 0, 2).expect("one black mana");
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 0));
     assert!(
         !e.state.objects[&worker].tapped,
         "the printed ability has no tap cost"
@@ -426,7 +348,7 @@ fn q128_mana_cohort_salvaged_manaworker_any_color_once_each_turn() {
         "CR 602.5b: activate only once each turn"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 1, 0, 0, 1),
         "the rejected second activation spends no mana"
     );
@@ -450,7 +372,7 @@ fn q128_mana_cohort_salvaged_manaworker_any_color_once_each_turn() {
         },
     );
     activate_mana_option(&mut e, 0, worker, 0, 4).expect("one green mana on the next turn");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
 }
 
 // ============================================================================
@@ -563,7 +485,7 @@ fn q128_flying_pump_canary_simplest_thunder_wall_defends_and_pumps() {
         },
     );
     apply_ability(&mut pump, 0, wall, 0, vec![]).expect("activate {{U}}");
-    assert_eq!(pool(&pump, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&pump, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut pump);
     assert_eq!(
         (pump.effective_power(wall), pump.effective_toughness(wall)),
@@ -626,7 +548,7 @@ fn q128_flying_pump_battlefield_percher_blocks_only_flyers_and_pumps() {
         },
     );
     apply_ability(&mut pump, 0, percher, 0, vec![]).expect("activate {{1}}{{B}}");
-    assert_eq!(pool(&pump, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&pump, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut pump);
     assert_eq!(
         (
@@ -667,7 +589,7 @@ fn q128_flying_pump_mistwalker_changes_every_creature_type_and_pumps() {
     );
     let hand_slot = hand_index_for_card(&e, 0, "mistwalker");
     semantic::accepted(&mut e, 0, &cast_spell(hand_slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     let walker = battlefield_object_for_card(&e, 0, "mistwalker");
     let live = e
@@ -688,7 +610,7 @@ fn q128_flying_pump_mistwalker_changes_every_creature_type_and_pumps() {
         },
     );
     apply_ability(&mut e, 0, walker, 0, vec![]).expect("activate {{1}}{{U}}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(walker), e.effective_toughness(walker)),
@@ -734,13 +656,13 @@ fn q128_flying_pump_cards_reject_the_wrong_mana_without_partial_effects() {
         let mut e = engine(1_128_900 + index as u64, &[], &[]);
         let object = inject_permanent_on_battlefield(&mut e, 0, card);
         give_mana(&mut e, 0, wrong_mana);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, object, 0, vec![]).is_err(),
             "{card}: the printed colored atom is mandatory"
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             before,
             "{card}: a rejected activation spends no mana"
         );
@@ -915,7 +837,7 @@ fn q128_menace_riders_the_mary_janes_reduces_by_declared_attackers() {
     let slot = hand_index_for_card(&three, 0, "the_mary_janes");
     semantic::accepted(&mut three, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&three, 0),
+        player_mana(&three, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed red pip is not reduced"
     );
@@ -954,7 +876,7 @@ fn q128_menace_riders_the_mary_janes_reduces_by_declared_attackers() {
     let slot = hand_index_for_card(&five, 0, "the_mary_janes");
     semantic::accepted(&mut five, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&five, 0),
+        player_mana(&five, 0),
         (0, 0, 0, 0, 0, 0),
         "the generic floor is zero and the red pip remains"
     );
@@ -989,7 +911,7 @@ fn q128_menace_riders_unwilling_ingredient_activates_from_the_graveyard() {
         "CR 701.13: exile-self is paid on activation"
     );
     assert!(!e.state.players[0].graveyard.contains(&ingredient));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     pass_both_players(&mut e);
     assert_eq!(e.state.players[0].life, 19, "CR 119.3: lose one life");
     assert_eq!(e.state.players[0].hand.len(), hand_before + 1);

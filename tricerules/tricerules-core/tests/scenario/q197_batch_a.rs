@@ -9,6 +9,7 @@
 //!
 //! Every expectation below is a printed Oracle value or a Comprehensive Rules consequence,
 //! never a value read back from the definition under test.
+use super::helpers::{choose_trigger_targets, mana_gift, player_mana, shuffle_log_count};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,38 +17,19 @@ use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::state::AttachmentRecipient;
 use tricerules_core::{GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::ruled_event::Ev;
 use tricerules_proto::ruled::v1::{
-    ChoiceKind, ChooseTriggerTarget, RuledCommand, RuledEventBatch, SubmitResolutionChoice,
-    TargetRef, TargetRefKind,
+    ChoiceKind, RuledCommand, RuledEventBatch, SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn permanent_target(object_id: u32) -> Vec<TargetRef> {
@@ -66,16 +48,6 @@ fn graveyard_target(object_id: u32) -> Vec<TargetRef> {
         group_index: 0,
         ..Default::default()
     }]
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn choose_permanent(object_id: u32) -> RuledCommand {
@@ -112,52 +84,22 @@ fn cast_from_hand(
 // ============================================================================
 
 #[test]
-fn q197_canary_artifact_simplest_batleth() {
-    let mut e = engine(197_010_001);
-    let p0 = pid(&e, 0);
-    let target = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    let card = cast_from_hand(&mut e, 0, "batleth", mana(0, 0, 1, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{B}}");
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        e.state.pending_triggers.len(),
-        1,
-        "entry trigger waits for target"
-    );
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
-        .expect("choose target creature an opponent controls");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(1), Some(1)),
-        "the entry trigger gives -2/-2 until end of turn"
-    );
-
-    let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
-    apply_ability(&mut e, 0, card, 0, target_object(own)).expect("activate equip {2}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed equip {{2}}");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&card].attached_to,
-        Some(AttachmentRecipient::Object(own)),
-        "the Equipment attaches to the chosen creature"
-    );
-    assert_eq!(
-        (e.effective_power(own), e.effective_toughness(own)),
-        (Some(4), Some(2)),
-        "equipped creature gets +2/+0"
-    );
-}
-
-#[test]
 fn q197_canary_artifact_hardest_contagion_clasp() {
     let mut e = engine(197_010_002);
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    let card = cast_from_hand(&mut e, 0, "contagion_clasp", mana(0, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}");
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "contagion_clasp",
+        mana_gift(0, 0, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}"
+    );
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
@@ -165,7 +107,7 @@ fn q197_canary_artifact_hardest_contagion_clasp() {
         1,
         "entry trigger waits for target"
     );
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
         .expect("choose target creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -178,9 +120,13 @@ fn q197_canary_artifact_hardest_contagion_clasp() {
         (Some(2), Some(2))
     );
 
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     apply_ability(&mut e, 0, card, 0, vec![]).expect("activate {4}, {T}: Proliferate");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{4}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{4}}"
+    );
     assert!(e.state.objects[&card].tapped, "the tap cost is paid");
     assert_eq!(e.state.stack.len(), 1);
     pass_both_players(&mut e);
@@ -217,8 +163,18 @@ fn q197_canary_artifact_hardest_contagion_clasp() {
 fn q197_canary_return_simplest_fleeting_image() {
     let mut e = engine(197_020_001);
     let p0 = pid(&e, 0);
-    let card = cast_from_hand(&mut e, 0, "fleeting_image", mana(0, 1, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "fleeting_image",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
@@ -228,9 +184,13 @@ fn q197_canary_return_simplest_fleeting_image() {
     );
     assert!(e.effective_has_keyword(card, Keyword::Flying));
 
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 1));
     apply_ability(&mut e, 0, card, 0, vec![]).expect("activate {1}{U}: return this creature");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{U}}"
+    );
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
@@ -244,8 +204,18 @@ fn q197_canary_return_hardest_stonecloaker() {
     let own_creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let graveyard_card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     let bystander = inject_graveyard_card(&mut e, 0, "forest");
-    let card = cast_from_hand(&mut e, 0, "stonecloaker", mana(1, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{W}}");
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "stonecloaker",
+        mana_gift(1, 0, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{W}}"
+    );
 
     for _ in 0..12 {
         if e.state.pending_trigger_order.is_some() {
@@ -278,7 +248,7 @@ fn q197_canary_return_hardest_stonecloaker() {
         .expect("place the return trigger first");
     for _ in 0..20 {
         if !e.state.pending_triggers.is_empty() {
-            e.apply_scenario_command(0, &choose_trigger_target(graveyard_target(graveyard_card)))
+            e.apply_scenario_command(0, &choose_trigger_targets(graveyard_target(graveyard_card)))
                 .expect("target the graveyard card");
             continue;
         }
@@ -341,11 +311,11 @@ fn q197_canary_activated_simplest_carnivorous_moss_beast() {
         &mut e,
         0,
         "carnivorous_moss-beast",
-        mana(0, 0, 0, 0, 2, 4),
+        mana_gift(0, 0, 0, 0, 2, 4),
         vec![],
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{4}}{{G}}{{G}}"
     );
@@ -357,11 +327,11 @@ fn q197_canary_activated_simplest_carnivorous_moss_beast() {
         "printed 4/5 body"
     );
 
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 2, 5));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 2, 5));
     apply_ability(&mut e, 0, card, 0, vec![])
         .expect("activate {5}{G}{G}: put a +1/+1 counter on this creature");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{5}}{{G}}{{G}}"
     );
@@ -387,10 +357,14 @@ fn q197_canary_activated_hardest_thornscape_apprentice() {
         &mut e,
         0,
         "thornscape_apprentice",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{G}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{G}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
@@ -409,20 +383,28 @@ fn q197_canary_activated_hardest_thornscape_apprentice() {
     assert_eq!(e.state.active_player_id(), p0);
 
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, card, 0, target_object(target))
         .expect("activate {R}, {T}: target creature gains first strike");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{R}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{R}}"
+    );
     assert!(e.state.objects[&card].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(target, Keyword::FirstStrike));
 
     e.state.objects.get_mut(&card).expect("apprentice").tapped = false;
     let tapped_target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     apply_ability(&mut e, 0, card, 1, target_object(tapped_target))
         .expect("activate {W}, {T}: tap target creature");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{W}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}}"
+    );
     assert!(e.state.objects[&card].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&tapped_target].tapped);
@@ -435,19 +417,6 @@ fn put_on_top(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
         .retain(|candidate| *candidate != object);
     e.state.players[player].library.push_front(object);
     object
-}
-
-fn shuffle_log_count(batch: &RuledEventBatch, player: i32) -> usize {
-    batch
-        .events
-        .iter()
-        .filter(|event| {
-            matches!(
-                &event.ev,
-                Some(Ev::Log(log)) if log.text == format!("P{player} shuffles their library.")
-            )
-        })
-        .count()
 }
 
 fn clear_hands(e: &mut GameEngine) {
@@ -541,18 +510,18 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     let mut e = engine(197_011_001);
     let p0 = pid(&e, 0);
     let large = inject_creature_with_stats(&mut e, 1, "hill_giant", 4, 4);
-    let row_card = cast_from_hand(&mut e, 0, "batleth", mana(0, 0, 1, 0, 0, 2), vec![]);
+    let row_card = cast_from_hand(&mut e, 0, "batleth", mana_gift(0, 0, 1, 0, 0, 2), vec![]);
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&row_card].zone, Zone::Battlefield);
     assert_eq!(e.state.pending_triggers.len(), 1);
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     assert!(
-        e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(own)))
+        e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(own)))
             .is_err(),
         "the trigger cannot target the controller's own creature"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(large)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(large)))
         .expect("target opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -574,7 +543,7 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     let own_first = inject_creature_with_stats(&mut equip, 0, "grizzly_bears", 2, 2);
     let own_second = inject_creature_with_stats(&mut equip, 0, "grizzly_bears", 2, 2);
     let opponent_creature = inject_creature_with_stats(&mut equip, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut equip, p0_id, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut equip, p0_id, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&equip, 0, "batleth");
     equip
         .apply_scenario_command(p0_id, &cast_spell(slot, vec![]))
@@ -583,13 +552,13 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     equip
         .apply_scenario_command(
             p0_id,
-            &choose_trigger_target(permanent_target(opponent_creature)),
+            &choose_trigger_targets(permanent_target(opponent_creature)),
         )
         .expect("target opponent creature");
     resolve_entire_stack_two_player(&mut equip);
     assert_eq!(equip.state.objects[&equip_card].zone, Zone::Battlefield);
-    give_mana(&mut equip, p0_id, mana(0, 0, 0, 0, 0, 2));
-    let pool_before = pool(&equip, 0);
+    give_mana(&mut equip, p0_id, mana_gift(0, 0, 0, 0, 0, 2));
+    let pool_before = player_mana(&equip, 0);
     assert!(
         apply_ability(
             &mut equip,
@@ -601,11 +570,11 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
         .is_err(),
         "equip targets only a creature you control"
     );
-    assert_eq!(pool(&equip, 0), pool_before);
+    assert_eq!(player_mana(&equip, 0), pool_before);
     assert_eq!(equip.state.objects[&equip_card].attached_to, None);
     apply_ability(&mut equip, 0, equip_card, 0, target_object(own_first))
         .expect("equip own creature");
-    assert_eq!(pool(&equip, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&equip, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut equip);
     assert_eq!(
         equip.state.objects[&equip_card].attached_to,
@@ -625,7 +594,7 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
         ),
         (Some(2), Some(2))
     );
-    give_mana(&mut equip, p0_id, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut equip, p0_id, mana_gift(0, 0, 0, 0, 0, 2));
     apply_ability(&mut equip, 0, equip_card, 0, target_object(own_second))
         .expect("re-equip to second creature");
     resolve_entire_stack_two_player(&mut equip);
@@ -646,18 +615,18 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     );
 
     // Foreign controller cannot activate the equip ability.
-    give_mana(&mut equip, 1, mana(0, 0, 0, 0, 0, 2));
-    let foreign_pool = pool(&equip, 1);
+    give_mana(&mut equip, 1, mana_gift(0, 0, 0, 0, 0, 2));
+    let foreign_pool = player_mana(&equip, 1);
     assert!(
         apply_ability(&mut equip, 1, equip_card, 0, target_object(own_first)).is_err(),
         "a foreign controller cannot equip"
     );
-    assert_eq!(pool(&equip, 1), foreign_pool);
+    assert_eq!(player_mana(&equip, 1), foreign_pool);
 
     // On the opponent's turn, equip is not available at sorcery speed.
     end_active_turn(&mut equip, p0_id);
     assert_eq!(equip.state.active_player_id(), 1);
-    give_mana(&mut equip, p0_id, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut equip, p0_id, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(
         apply_ability(&mut equip, 0, equip_card, 0, target_object(own_first)).is_err(),
         "equip only as a sorcery"
@@ -666,10 +635,16 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     // Stale entry target: destroying the target before trigger resolution leaves no effect.
     let mut stale = engine(197_011_002);
     let stale_target = inject_creature_with_stats(&mut stale, 1, "hill_giant", 4, 4);
-    let _stale_card = cast_from_hand(&mut stale, 0, "batleth", mana(0, 0, 1, 0, 0, 2), vec![]);
+    let _stale_card = cast_from_hand(
+        &mut stale,
+        0,
+        "batleth",
+        mana_gift(0, 0, 1, 0, 0, 2),
+        vec![],
+    );
     pass_both_players(&mut stale);
     stale
-        .apply_scenario_command(0, &choose_trigger_target(permanent_target(stale_target)))
+        .apply_scenario_command(0, &choose_trigger_targets(permanent_target(stale_target)))
         .expect("target");
     move_permanent_to_graveyard(&mut stale, 1, stale_target);
     resolve_entire_stack_two_player(&mut stale);
@@ -679,7 +654,7 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     // No legal target: the entry trigger is removed and the Equipment still enters.
     let mut none = engine(197_011_003);
     let only_own = inject_creature_with_stats(&mut none, 0, "grizzly_bears", 2, 2);
-    let bare = cast_from_hand(&mut none, 0, "batleth", mana(0, 0, 1, 0, 0, 2), vec![]);
+    let bare = cast_from_hand(&mut none, 0, "batleth", mana_gift(0, 0, 1, 0, 0, 2), vec![]);
     pass_both_players(&mut none);
     assert!(none.state.pending_triggers.is_empty());
     assert_eq!(none.state.objects[&bare].zone, Zone::Battlefield);
@@ -695,9 +670,9 @@ fn q197_batleth_entry_target_scope_expiry_and_equip_rules() {
     // A 2/2 target dies to the state-based action for zero toughness.
     let mut kill = engine(197_011_004);
     let victim = inject_creature_with_stats(&mut kill, 1, "grizzly_bears", 2, 2);
-    let _kill_card = cast_from_hand(&mut kill, 0, "batleth", mana(0, 0, 1, 0, 0, 2), vec![]);
+    let _kill_card = cast_from_hand(&mut kill, 0, "batleth", mana_gift(0, 0, 1, 0, 0, 2), vec![]);
     pass_both_players(&mut kill);
-    kill.apply_scenario_command(0, &choose_trigger_target(permanent_target(victim)))
+    kill.apply_scenario_command(0, &choose_trigger_targets(permanent_target(victim)))
         .expect("target");
     resolve_entire_stack_two_player(&mut kill);
     assert_eq!(kill.state.objects[&victim].zone, Zone::Graveyard);
@@ -709,15 +684,21 @@ fn q197_type_2_phaser_taps_stuns_and_equips() {
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     e.state.objects.get_mut(&target).expect("target").tapped = true;
-    let card = cast_from_hand(&mut e, 0, "type-2_phaser", mana(0, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "type-2_phaser",
+        mana_gift(0, 0, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     assert!(e
-        .apply_scenario_command(p0, &choose_trigger_target(permanent_target(own)))
+        .apply_scenario_command(p0, &choose_trigger_targets(permanent_target(own)))
         .is_err());
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
         .expect("target opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&target].tapped);
@@ -729,9 +710,9 @@ fn q197_type_2_phaser_taps_stuns_and_equips() {
 
     // Equip grants exactly +3/+0 and moves.
     let p0_id = pid(&e, 0);
-    give_mana(&mut e, p0_id, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0_id, mana_gift(0, 0, 0, 0, 0, 3));
     apply_ability(&mut e, 0, card, 0, target_object(own)).expect("equip {3}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&card].attached_to,
@@ -743,7 +724,7 @@ fn q197_type_2_phaser_taps_stuns_and_equips() {
         "equipped creature gets +3/+0"
     );
     let second = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0_id, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0_id, mana_gift(0, 0, 0, 0, 0, 3));
     apply_ability(&mut e, 0, card, 0, target_object(second)).expect("re-equip");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -768,12 +749,12 @@ fn q197_type_2_phaser_taps_stuns_and_equips() {
         &mut stale,
         0,
         "type-2_phaser",
-        mana(0, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 2),
         vec![],
     );
     pass_both_players(&mut stale);
     stale
-        .apply_scenario_command(0, &choose_trigger_target(permanent_target(stale_target)))
+        .apply_scenario_command(0, &choose_trigger_targets(permanent_target(stale_target)))
         .expect("target");
     move_permanent_to_graveyard(&mut stale, 1, stale_target);
     resolve_entire_stack_two_player(&mut stale);
@@ -788,21 +769,21 @@ fn q197_type_2_phaser_taps_stuns_and_equips() {
         &mut foreign,
         0,
         "type-2_phaser",
-        mana(0, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 2),
         vec![],
     );
     pass_both_players(&mut foreign);
     foreign
-        .apply_scenario_command(0, &choose_trigger_target(permanent_target(enemy)))
+        .apply_scenario_command(0, &choose_trigger_targets(permanent_target(enemy)))
         .expect("target");
     resolve_entire_stack_two_player(&mut foreign);
-    give_mana(&mut foreign, 1, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&foreign, 1);
+    give_mana(&mut foreign, 1, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = player_mana(&foreign, 1);
     assert!(
         apply_ability(&mut foreign, 1, equ, 0, target_object(enemy)).is_err(),
         "a foreign controller cannot activate this Equipment's equip ability"
     );
-    assert_eq!(pool(&foreign, 1), before);
+    assert_eq!(player_mana(&foreign, 1), before);
 }
 
 #[test]
@@ -813,8 +794,8 @@ fn q197_thrors_map_basic_search_and_loot_program() {
     let basic = inject_library_card(&mut e, 0, "forest");
     let nonbasic = inject_library_card(&mut e, 0, "grizzly_bears");
     let opponent_basic = inject_library_card(&mut e, 1, "island");
-    let card = cast_from_hand(&mut e, 0, "thrors_map", mana(0, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    let card = cast_from_hand(&mut e, 0, "thrors_map", mana_gift(0, 0, 0, 0, 0, 2), vec![]);
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     pass_both_players(&mut e);
     pass_both_players(&mut e);
     let pending = e
@@ -846,9 +827,9 @@ fn q197_thrors_map_basic_search_and_loot_program() {
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let opponent_hand_before = e.state.players[1].hand.len();
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     apply_ability(&mut e, 0, card, 0, vec![]).expect("activate {2}, {T}: loot");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&card].tapped);
     let batch = pass_until_choice(&mut e);
     assert_eq!(e.state.objects[&top].zone, Zone::Hand, "top card was drawn");
@@ -895,18 +876,18 @@ fn q197_thrors_map_basic_search_and_loot_program() {
     let mut under = engine(197_011_021);
     let _m = inject_permanent_on_battlefield(&mut under, 0, "thrors_map");
     let source = battlefield_object_for_card(&under, 0, "thrors_map");
-    give_mana(&mut under, 0, mana(0, 0, 0, 0, 0, 1));
-    let before_pool = pool(&under, 0);
+    give_mana(&mut under, 0, mana_gift(0, 0, 0, 0, 0, 1));
+    let before_pool = player_mana(&under, 0);
     assert!(apply_ability(&mut under, 0, source, 0, vec![]).is_err());
-    assert_eq!(pool(&under, 0), before_pool);
+    assert_eq!(player_mana(&under, 0), before_pool);
     under.state.objects.get_mut(&source).expect("map").tapped = true;
-    give_mana(&mut under, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut under, 0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(apply_ability(&mut under, 0, source, 0, vec![]).is_err());
     under.state.objects.get_mut(&source).expect("map").tapped = false;
-    give_mana(&mut under, 0, mana(0, 0, 0, 0, 0, 2));
-    let foreign_pool = pool(&under, 1);
+    give_mana(&mut under, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    let foreign_pool = player_mana(&under, 1);
     assert!(apply_ability(&mut under, 1, source, 0, vec![]).is_err());
-    assert_eq!(pool(&under, 1), foreign_pool);
+    assert_eq!(player_mana(&under, 1), foreign_pool);
 }
 
 #[test]
@@ -914,8 +895,14 @@ fn q197_copper_tablet_hits_each_upkeep_player() {
     let mut e = engine(197_011_030);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    let card = cast_from_hand(&mut e, 0, "copper_tablet", mana(0, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "copper_tablet",
+        mana_gift(0, 0, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
@@ -954,11 +941,17 @@ fn q197_contagion_clasp_target_and_proliferate_rulings() {
         (e.effective_power(own), e.effective_toughness(own)),
         (Some(3), Some(3))
     );
-    let clasp_card = cast_from_hand(&mut e, 0, "contagion_clasp", mana(0, 0, 0, 0, 0, 2), vec![]);
+    let clasp_card = cast_from_hand(
+        &mut e,
+        0,
+        "contagion_clasp",
+        mana_gift(0, 0, 0, 0, 0, 2),
+        vec![],
+    );
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&clasp_card].zone, Zone::Battlefield);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(own)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(own)))
         .expect("the only creature is the controller's and is a legal mandatory target");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -981,7 +974,7 @@ fn q197_contagion_clasp_target_and_proliferate_rulings() {
         &mut none,
         0,
         "contagion_clasp",
-        mana(0, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 2),
         vec![],
     );
     pass_both_players(&mut none);
@@ -995,12 +988,12 @@ fn q197_contagion_clasp_target_and_proliferate_rulings() {
         &mut stale,
         0,
         "contagion_clasp",
-        mana(0, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 2),
         vec![],
     );
     pass_both_players(&mut stale);
     stale
-        .apply_scenario_command(0, &choose_trigger_target(permanent_target(stale_target)))
+        .apply_scenario_command(0, &choose_trigger_targets(permanent_target(stale_target)))
         .expect("target");
     move_permanent_to_graveyard(&mut stale, 1, stale_target);
     resolve_entire_stack_two_player(&mut stale);
@@ -1055,9 +1048,9 @@ fn q197_contagion_clasp_target_and_proliferate_rulings() {
     let hand_before = p.state.players[0].hand.len();
 
     let activate_clasp = |e: &mut GameEngine| {
-        give_mana(e, p0, mana(0, 0, 0, 0, 0, 4));
+        give_mana(e, p0, mana_gift(0, 0, 0, 0, 0, 4));
         apply_ability(e, 0, clasp, 0, vec![]).expect("activate {4}, {T}: Proliferate");
-        assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(e, 0), (0, 0, 0, 0, 0, 0));
         for _ in 0..12 {
             if e.state.pending_resolution.is_some() {
                 break;
@@ -1176,15 +1169,15 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
     let cases = [
         (
             "fleeting_image",
-            mana(0, 1, 0, 0, 0, 2),
-            mana(0, 1, 0, 0, 0, 1),
+            mana_gift(0, 1, 0, 0, 0, 2),
+            mana_gift(0, 1, 0, 0, 0, 1),
             (2, 1),
             true,
         ),
         (
             "sliptide_serpent",
-            mana(0, 2, 0, 0, 0, 4),
-            mana(0, 1, 0, 0, 0, 3),
+            mana_gift(0, 2, 0, 0, 0, 4),
+            mana_gift(0, 1, 0, 0, 0, 3),
             (4, 4),
             false,
         ),
@@ -1194,7 +1187,11 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
         let p0 = pid(&e, 0);
         let p1 = pid(&e, 1);
         let card = cast_from_hand(&mut e, 0, id, cast_cost, vec![]);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact cast cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&card].zone, Zone::Battlefield, "{id}");
         assert_eq!(
@@ -1222,12 +1219,16 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
                 c: short.c,
             },
         );
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, card, 0, vec![]).is_err(),
             "{id}: underfunded activation is rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{id}: no mana spent on rejection");
+        assert_eq!(
+            player_mana(&e, 0),
+            before,
+            "{id}: no mana spent on rejection"
+        );
         assert!(!e.state.objects[&card].tapped);
         assert!(e.state.stack.is_empty());
 
@@ -1244,12 +1245,12 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
                 c: ability_cost.c,
             },
         );
-        let foreign_before = pool(&e, 1);
+        let foreign_before = player_mana(&e, 1);
         assert!(
             apply_ability(&mut e, 1, card, 0, vec![]).is_err(),
             "{id}: foreign activation is rejected"
         );
-        assert_eq!(pool(&e, 1), foreign_before);
+        assert_eq!(player_mana(&e, 1), foreign_before);
         assert!(e.state.stack.is_empty());
 
         // A source that leaves before resolution does not return from the graveyard.
@@ -1296,7 +1297,7 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
         );
         apply_ability(&mut ok, 0, ok_card, 0, vec![])
             .unwrap_or_else(|error| panic!("{id}: activate: {error:?}"));
-        assert_eq!(pool(&ok, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&ok, 0), (0, 0, 0, 0, 0, 0));
         assert_eq!(ok.state.stack.len(), 1);
         resolve_entire_stack_two_player(&mut ok);
         assert_eq!(ok.state.objects[&ok_card].zone, Zone::Hand);
@@ -1329,9 +1330,9 @@ fn q197_self_bounce_cards_cast_return_and_rejections() {
 #[test]
 fn q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths() {
     for (index, payment) in [
-        mana(0, 2, 0, 0, 0, 2),
-        mana(0, 0, 0, 2, 0, 2),
-        mana(0, 1, 0, 1, 0, 2),
+        mana_gift(0, 2, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 2, 0, 2),
+        mana_gift(0, 1, 0, 1, 0, 2),
     ]
     .into_iter()
     .enumerate()
@@ -1340,7 +1341,7 @@ fn q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths() {
         let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
         let card = cast_from_hand(&mut e, 0, "noggle_bridgebreaker", payment, vec![]);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "hybrid payment paid exactly"
         );
@@ -1368,7 +1369,7 @@ fn q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths() {
         &mut e,
         0,
         "noggle_bridgebreaker",
-        mana(0, 1, 0, 1, 0, 2),
+        mana_gift(0, 1, 0, 1, 0, 2),
         vec![],
     );
     pass_both_players(&mut e);
@@ -1405,7 +1406,7 @@ fn q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths() {
         &mut no_land,
         0,
         "noggle_bridgebreaker",
-        mana(0, 1, 0, 1, 0, 2),
+        mana_gift(0, 1, 0, 1, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut no_land);
@@ -1421,7 +1422,7 @@ fn q197_noggle_bridgebreaker_hybrid_cost_and_land_return_paths() {
         &mut foreign,
         0,
         "noggle_bridgebreaker",
-        mana(0, 1, 0, 1, 0, 2),
+        mana_gift(0, 1, 0, 1, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut foreign);
@@ -1465,7 +1466,7 @@ fn place_stonecloaker_triggers(
     for _ in 0..24 {
         if !e.state.pending_triggers.is_empty() {
             let target = graveyard_target_oid.expect("graveyard trigger needs a target");
-            e.apply_scenario_command(0, &choose_trigger_target(graveyard_target(target)))
+            e.apply_scenario_command(0, &choose_trigger_targets(graveyard_target(target)))
                 .expect("choose target card in a graveyard");
             continue;
         }
@@ -1508,8 +1509,14 @@ fn q197_stonecloaker_alone_returns_itself_and_flashes() {
     // Alone: it must return itself and the targeted graveyard trigger still resolves.
     let mut e = engine(197_021_200);
     let graveyard_card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    let card = cast_from_hand(&mut e, 0, "stonecloaker", mana(1, 0, 0, 0, 0, 2), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "stonecloaker",
+        mana_gift(1, 0, 0, 0, 0, 2),
+        vec![],
+    );
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     place_stonecloaker_triggers(&mut e, true, Some(graveyard_card));
     finish_stonecloaker_stack(&mut e, |candidates| {
         assert_eq!(
@@ -1535,7 +1542,7 @@ fn q197_stonecloaker_alone_returns_itself_and_flashes() {
         .apply_scenario_command(1, &pass())
         .expect("opponent passes in upkeep");
     let card = inject_card_into_hand(&mut flash, 0, "stonecloaker");
-    give_mana(&mut flash, 0, mana(1, 0, 0, 0, 0, 2));
+    give_mana(&mut flash, 0, mana_gift(1, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(&flash, 0, "stonecloaker");
     flash
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1559,7 +1566,13 @@ fn q197_stonecloaker_order_exile_scope_stale_and_validation() {
         let mut e = engine(197_021_300 + index as u64);
         let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let gy = inject_graveyard_card(&mut e, 0, "storm_crow");
-        let card = cast_from_hand(&mut e, 0, "stonecloaker", mana(1, 0, 0, 0, 0, 2), vec![]);
+        let card = cast_from_hand(
+            &mut e,
+            0,
+            "stonecloaker",
+            mana_gift(1, 0, 0, 0, 0, 2),
+            vec![],
+        );
         place_stonecloaker_triggers(&mut e, return_first, Some(gy));
         assert_eq!(e.state.stack.len(), 2);
         finish_stonecloaker_stack(&mut e, |candidates| {
@@ -1577,7 +1590,13 @@ fn q197_stonecloaker_order_exile_scope_stale_and_validation() {
     let own = inject_creature_with_stats(&mut bad, 0, "grizzly_bears", 2, 2);
     let gy = inject_graveyard_card(&mut bad, 1, "storm_crow");
     let bystander = inject_graveyard_card(&mut bad, 0, "forest");
-    let card = cast_from_hand(&mut bad, 0, "stonecloaker", mana(1, 0, 0, 0, 0, 2), vec![]);
+    let card = cast_from_hand(
+        &mut bad,
+        0,
+        "stonecloaker",
+        mana_gift(1, 0, 0, 0, 0, 2),
+        vec![],
+    );
     for _ in 0..16 {
         if bad.state.pending_trigger_order.is_some() {
             break;
@@ -1612,7 +1631,7 @@ fn q197_stonecloaker_order_exile_scope_stale_and_validation() {
     }
     assert_eq!(bad.state.pending_triggers.len(), 1);
     assert!(
-        bad.apply_scenario_command(0, &choose_trigger_target(permanent_target(own)))
+        bad.apply_scenario_command(0, &choose_trigger_targets(permanent_target(own)))
             .is_err(),
         "the exile trigger requires a graveyard card, not a permanent"
     );
@@ -1624,12 +1643,12 @@ fn q197_stonecloaker_order_exile_scope_stale_and_validation() {
         ..Default::default()
     }];
     assert!(
-        bad.apply_scenario_command(0, &choose_trigger_target(player_ref))
+        bad.apply_scenario_command(0, &choose_trigger_targets(player_ref))
             .is_err(),
         "the exile trigger requires a graveyard card, not a player"
     );
     assert_eq!(bad.state.pending_triggers.len(), 1);
-    bad.apply_scenario_command(0, &choose_trigger_target(graveyard_target(gy)))
+    bad.apply_scenario_command(0, &choose_trigger_targets(graveyard_target(gy)))
         .expect("valid graveyard card target");
     move_graveyard_to_hand(&mut bad, 1, gy);
     finish_stonecloaker_stack(&mut bad, |_| own);
@@ -1656,42 +1675,42 @@ fn q197_thornscape_apprentice_timing_targets_expiry_and_rejections() {
         &mut e,
         0,
         "thornscape_apprentice",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let enemy = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
 
     // Summoning sickness rejects the {T} cost on the cast turn.
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, 0, card, 0, target_object(own)).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.state.objects[&card].tapped);
 
     advance_to_next_own_turn(&mut e);
 
     // Target restrictions: creature only.
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     assert!(apply_ability(&mut e, 0, card, 0, target_object(land)).is_err());
     assert!(apply_ability(&mut e, 0, card, 0, target_player(p1)).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(!e.state.objects[&card].tapped);
     clear_pool(&mut e, 0);
 
     // Missing red rejects; exact {R} grants first strike to any creature target.
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(apply_ability(&mut e, 0, card, 0, target_object(own)).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     clear_pool(&mut e, 0);
 
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, card, 0, target_object(enemy))
         .expect("grant first strike to opponent's creature");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&card].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(enemy, Keyword::FirstStrike));
@@ -1706,40 +1725,42 @@ fn q197_thornscape_apprentice_timing_targets_expiry_and_rejections() {
     assert!(!e.state.objects[&card].tapped);
 
     // Tap ability rejects wrong/missing mana and foreign activation; already-tapped targets are legal.
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     assert!(apply_ability(&mut e, 0, card, 1, target_object(own)).is_err());
     clear_pool(&mut e, 0);
-    give_mana(&mut e, p1, mana(1, 0, 0, 0, 0, 0));
-    let p1_before = pool(&e, 1);
+    give_mana(&mut e, p1, mana_gift(1, 0, 0, 0, 0, 0));
+    let p1_before = player_mana(&e, 1);
     assert!(apply_ability(&mut e, 1, card, 1, target_object(enemy)).is_err());
-    assert_eq!(pool(&e, 1), p1_before);
+    assert_eq!(player_mana(&e, 1), p1_before);
     e.state.objects.get_mut(&enemy).expect("enemy").tapped = true;
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     apply_ability(&mut e, 0, card, 1, target_object(enemy))
         .expect("tap an already-tapped creature is legal");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&enemy].tapped);
     assert!(!e.state.objects[&own].tapped);
 
     // A stale target fizzles for both abilities while the activation cost remains paid.
-    for (index, (ability, mana_gift)) in
-        [(0u32, mana(0, 0, 0, 1, 0, 0)), (1, mana(1, 0, 0, 0, 0, 0))]
-            .into_iter()
-            .enumerate()
+    for (index, (ability, printed_mana)) in [
+        (0u32, mana_gift(0, 0, 0, 1, 0, 0)),
+        (1, mana_gift(1, 0, 0, 0, 0, 0)),
+    ]
+    .into_iter()
+    .enumerate()
     {
         let mut stale = engine(197_031_050 + index as u64);
         let apprentice = cast_from_hand(
             &mut stale,
             0,
             "thornscape_apprentice",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             vec![],
         );
         resolve_entire_stack_two_player(&mut stale);
         advance_to_next_own_turn(&mut stale);
         let victim = inject_creature_with_stats(&mut stale, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut stale, 0, mana_gift);
+        give_mana(&mut stale, 0, printed_mana);
         apply_ability(&mut stale, 0, apprentice, ability, target_object(victim))
             .expect("activate at a legal target");
         move_permanent_to_graveyard(&mut stale, 1, victim);
@@ -1757,10 +1778,10 @@ fn q197_marshal_of_zhalfir_anthem_and_tap_another() {
         &mut e,
         0,
         "marshal_of_zhalfir",
-        mana(1, 1, 0, 0, 0, 0),
+        mana_gift(1, 1, 0, 0, 0, 0),
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(marshal), e.effective_toughness(marshal)),
@@ -1799,7 +1820,7 @@ fn q197_marshal_of_zhalfir_anthem_and_tap_another() {
     // Two Marshals buff each other as other Knights.
     let second = inject_card_into_hand(&mut e, 0, "marshal_of_zhalfir");
     let p0 = pid(&e, 0);
-    give_mana(&mut e, p0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "marshal_of_zhalfir");
     e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
         .expect("cast the second Marshal");
@@ -1838,26 +1859,26 @@ fn q197_marshal_of_zhalfir_anthem_and_tap_another() {
         &mut ready,
         0,
         "marshal_of_zhalfir",
-        mana(1, 1, 0, 0, 0, 0),
+        mana_gift(1, 1, 0, 0, 0, 0),
         vec![],
     );
     resolve_entire_stack_two_player(&mut ready);
     let own = inject_creature_with_stats(&mut ready, 0, "grizzly_bears", 2, 2);
     let enemy = inject_creature_with_stats(&mut ready, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut ready, 0, mana(1, 1, 0, 0, 0, 0));
-    let before = pool(&ready, 0);
+    give_mana(&mut ready, 0, mana_gift(1, 1, 0, 0, 0, 0));
+    let before = player_mana(&ready, 0);
     assert!(apply_ability(&mut ready, 0, marshal, 0, target_object(own)).is_err());
-    assert_eq!(pool(&ready, 0), before);
+    assert_eq!(player_mana(&ready, 0), before);
     clear_pool(&mut ready, 0);
     advance_to_next_own_turn(&mut ready);
-    give_mana(&mut ready, 0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut ready, 0, mana_gift(1, 1, 0, 0, 0, 0));
     assert!(
         apply_ability(&mut ready, 0, marshal, 0, target_object(marshal)).is_err(),
         "the activated ability targets another creature, not Marshal itself"
     );
-    assert_eq!(pool(&ready, 0), (1, 1, 0, 0, 0, 0));
+    assert_eq!(player_mana(&ready, 0), (1, 1, 0, 0, 0, 0));
     apply_ability(&mut ready, 0, marshal, 0, target_object(own)).expect("tap own creature");
-    assert_eq!(pool(&ready, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&ready, 0), (0, 0, 0, 0, 0, 0));
     assert!(ready.state.objects[&marshal].tapped);
     resolve_entire_stack_two_player(&mut ready);
     assert!(ready.state.objects[&own].tapped);
@@ -1870,15 +1891,15 @@ fn q197_marshal_of_zhalfir_anthem_and_tap_another() {
         .expect("marshal")
         .tapped = false;
     ready.state.objects.get_mut(&enemy).expect("enemy").tapped = true;
-    give_mana(&mut ready, 1, mana(1, 1, 0, 0, 0, 0));
-    let p1_before = pool(&ready, 1);
+    give_mana(&mut ready, 1, mana_gift(1, 1, 0, 0, 0, 0));
+    let p1_before = player_mana(&ready, 1);
     assert!(apply_ability(&mut ready, 1, marshal, 0, target_object(enemy)).is_err());
-    assert_eq!(pool(&ready, 1), p1_before);
-    give_mana(&mut ready, 0, mana(1, 0, 0, 0, 0, 0));
-    let short = pool(&ready, 0);
+    assert_eq!(player_mana(&ready, 1), p1_before);
+    give_mana(&mut ready, 0, mana_gift(1, 0, 0, 0, 0, 0));
+    let short = player_mana(&ready, 0);
     assert!(apply_ability(&mut ready, 0, marshal, 0, target_object(enemy)).is_err());
-    assert_eq!(pool(&ready, 0), short);
-    give_mana(&mut ready, 0, mana(0, 1, 0, 0, 0, 0));
+    assert_eq!(player_mana(&ready, 0), short);
+    give_mana(&mut ready, 0, mana_gift(0, 1, 0, 0, 0, 0));
     apply_ability(&mut ready, 0, marshal, 0, target_object(enemy))
         .expect("tap an already-tapped creature");
     resolve_entire_stack_two_player(&mut ready);
@@ -1891,7 +1912,7 @@ fn q197_marshal_of_zhalfir_anthem_and_tap_another() {
         .get_mut(&marshal)
         .expect("marshal")
         .tapped = false;
-    give_mana(&mut ready, 0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut ready, 0, mana_gift(1, 1, 0, 0, 0, 0));
     apply_ability(&mut ready, 0, marshal, 0, target_object(own)).expect("target own creature");
     move_permanent_to_graveyard(&mut ready, 0, own);
     resolve_entire_stack_two_player(&mut ready);
@@ -1906,10 +1927,10 @@ fn q197_poison_dart_frog_reach_mana_and_deathtouch() {
         &mut e,
         0,
         "poison_dart_frog",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
@@ -1923,9 +1944,9 @@ fn q197_poison_dart_frog_reach_mana_and_deathtouch() {
     // Foreign activation is rejected.
     assert!(apply_ability(&mut e, 1, card, 0, vec![]).is_err());
     // Deathtouch is a tap-free {2} activation and works while summoning sick.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     apply_ability(&mut e, 0, card, 1, vec![]).expect("activate {2}: deathtouch");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(!e.state.objects[&card].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(card, Keyword::Deathtouch));
@@ -1935,10 +1956,10 @@ fn q197_poison_dart_frog_reach_mana_and_deathtouch() {
     assert!(!e.effective_has_keyword(card, Keyword::Deathtouch));
 
     // Underfunded deathtouch activation rejects atomically.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, 0, card, 1, vec![]).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
 
     // Each printed color option produces exactly one mana of that color.
     let options = [
@@ -1954,7 +1975,7 @@ fn q197_poison_dart_frog_reach_mana_and_deathtouch() {
             &mut m,
             0,
             "poison_dart_frog",
-            mana(0, 0, 0, 0, 1, 1),
+            mana_gift(0, 0, 0, 0, 1, 1),
             vec![],
         );
         resolve_entire_stack_two_player(&mut m);
@@ -1966,7 +1987,7 @@ fn q197_poison_dart_frog_reach_mana_and_deathtouch() {
         activation.mana_option_index = option;
         m.apply_scenario_command(0, &command)
             .expect("activate five-color mana ability");
-        assert_eq!(pool(&m, 0), expected_pool, "option {option}");
+        assert_eq!(player_mana(&m, 0), expected_pool, "option {option}");
         assert!(m.state.objects[&frog].tapped);
         assert!(m.state.stack.is_empty());
     }
@@ -1980,15 +2001,15 @@ fn q197_carnivorous_moss_beast_repeat_counters_and_rejections() {
         &mut e,
         0,
         "carnivorous_moss-beast",
-        mana(0, 0, 0, 0, 2, 4),
+        mana_gift(0, 0, 0, 0, 2, 4),
         vec![],
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 4, 10));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 4, 10));
     apply_ability(&mut e, 0, card, 0, vec![]).expect("first counter");
     apply_ability(&mut e, 0, card, 0, vec![]).expect("second counter");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&card].counter_count(CounterKind::PlusOnePlusOne),
@@ -2000,20 +2021,20 @@ fn q197_carnivorous_moss_beast_repeat_counters_and_rejections() {
     );
 
     // Underfunded/missing-green/foreign activations reject atomically.
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 5));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 5));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, 0, card, 0, vec![]).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     let mut no_green = engine(197_031_301);
     let beast = inject_creature_with_stats(&mut no_green, 0, "carnivorous_moss-beast", 4, 5);
-    give_mana(&mut no_green, 0, mana(0, 0, 0, 0, 0, 7));
-    let before = pool(&no_green, 0);
+    give_mana(&mut no_green, 0, mana_gift(0, 0, 0, 0, 0, 7));
+    let before = player_mana(&no_green, 0);
     assert!(apply_ability(&mut no_green, 0, beast, 0, vec![]).is_err());
-    assert_eq!(pool(&no_green, 0), before);
-    give_mana(&mut no_green, 1, mana(0, 0, 0, 0, 2, 5));
-    let foreign_before = pool(&no_green, 1);
+    assert_eq!(player_mana(&no_green, 0), before);
+    give_mana(&mut no_green, 1, mana_gift(0, 0, 0, 0, 2, 5));
+    let foreign_before = player_mana(&no_green, 1);
     assert!(apply_ability(&mut no_green, 1, beast, 0, vec![]).is_err());
-    assert_eq!(pool(&no_green, 1), foreign_before);
+    assert_eq!(player_mana(&no_green, 1), foreign_before);
 
     // Source leaving before resolution: ability does nothing and leaves the card in the graveyard.
     let mut stale = engine(197_031_302);
@@ -2021,12 +2042,12 @@ fn q197_carnivorous_moss_beast_repeat_counters_and_rejections() {
         &mut stale,
         0,
         "carnivorous_moss-beast",
-        mana(0, 0, 0, 0, 2, 4),
+        mana_gift(0, 0, 0, 0, 2, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut stale);
     let stale_pid = pid(&stale, 0);
-    give_mana(&mut stale, stale_pid, mana(0, 0, 0, 0, 2, 5));
+    give_mana(&mut stale, stale_pid, mana_gift(0, 0, 0, 0, 2, 5));
     apply_ability(&mut stale, 0, victim, 0, vec![]).expect("activate");
     move_permanent_to_graveyard(&mut stale, 0, victim);
     resolve_entire_stack_two_player(&mut stale);
@@ -2039,8 +2060,14 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
     let mut e = engine(197_031_400);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    let faerie = cast_from_hand(&mut e, 0, "uktabi_faerie", mana(0, 0, 0, 0, 1, 1), vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    let faerie = cast_from_hand(
+        &mut e,
+        0,
+        "uktabi_faerie",
+        mana_gift(0, 0, 0, 0, 1, 1),
+        vec![],
+    );
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(faerie), e.effective_toughness(faerie)),
@@ -2048,10 +2075,10 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
     );
     assert!(e.effective_has_keyword(faerie, Keyword::Flying));
     let enemy_artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 3));
     apply_ability(&mut e, 0, faerie, 0, target_object(enemy_artifact))
         .expect("sacrifice Faerie to destroy artifact");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         e.state.objects[&faerie].zone,
         Zone::Graveyard,
@@ -2065,11 +2092,17 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
     // Artifact creature target works and own artifact is legal.
     for (index, artifact_id) in ["ornithopter", "bonesplitter"].into_iter().enumerate() {
         let mut own = engine(197_031_410 + index as u64);
-        let _faerie = cast_from_hand(&mut own, 0, "uktabi_faerie", mana(0, 0, 0, 0, 1, 1), vec![]);
+        let _faerie = cast_from_hand(
+            &mut own,
+            0,
+            "uktabi_faerie",
+            mana_gift(0, 0, 0, 0, 1, 1),
+            vec![],
+        );
         resolve_entire_stack_two_player(&mut own);
         let faerie = battlefield_object_for_card(&own, 0, "uktabi_faerie");
         let target = inject_permanent_on_battlefield(&mut own, 0, artifact_id);
-        give_mana(&mut own, 0, mana(0, 0, 0, 0, 1, 3));
+        give_mana(&mut own, 0, mana_gift(0, 0, 0, 0, 1, 3));
         apply_ability(&mut own, 0, faerie, 0, target_object(target))
             .unwrap_or_else(|error| panic!("{artifact_id}: {error:?}"));
         resolve_entire_stack_two_player(&mut own);
@@ -2086,39 +2119,39 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
         &mut reject,
         0,
         "uktabi_faerie",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut reject);
     let faerie = battlefield_object_for_card(&reject, 0, "uktabi_faerie");
     let creature = inject_creature_with_stats(&mut reject, 1, "grizzly_bears", 2, 2);
     let artifact = inject_permanent_on_battlefield(&mut reject, 1, "bonesplitter");
-    give_mana(&mut reject, 0, mana(0, 0, 0, 0, 1, 3));
-    let before = pool(&reject, 0);
+    give_mana(&mut reject, 0, mana_gift(0, 0, 0, 0, 1, 3));
+    let before = player_mana(&reject, 0);
     assert!(apply_ability(&mut reject, 0, faerie, 0, target_object(creature)).is_err());
     assert!(apply_ability(&mut reject, 0, faerie, 0, target_player(p1)).is_err());
-    assert_eq!(pool(&reject, 0), before);
+    assert_eq!(player_mana(&reject, 0), before);
     assert_eq!(reject.state.objects[&faerie].zone, Zone::Battlefield);
     assert!(reject.state.stack.is_empty());
-    give_mana(&mut reject, 1, mana(0, 0, 0, 0, 1, 3));
-    let foreign = pool(&reject, 1);
+    give_mana(&mut reject, 1, mana_gift(0, 0, 0, 0, 1, 3));
+    let foreign = player_mana(&reject, 1);
     assert!(apply_ability(&mut reject, 1, faerie, 0, target_object(artifact)).is_err());
-    assert_eq!(pool(&reject, 1), foreign);
+    assert_eq!(player_mana(&reject, 1), foreign);
     let mut short = engine(197_031_421);
     let _faerie = cast_from_hand(
         &mut short,
         0,
         "uktabi_faerie",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut short);
     let faerie = battlefield_object_for_card(&short, 0, "uktabi_faerie");
     let art = inject_permanent_on_battlefield(&mut short, 1, "bonesplitter");
-    give_mana(&mut short, 0, mana(0, 0, 0, 0, 1, 2));
-    let short_before = pool(&short, 0);
+    give_mana(&mut short, 0, mana_gift(0, 0, 0, 0, 1, 2));
+    let short_before = player_mana(&short, 0);
     assert!(apply_ability(&mut short, 0, faerie, 0, target_object(art)).is_err());
-    assert_eq!(pool(&short, 0), short_before);
+    assert_eq!(player_mana(&short, 0), short_before);
     assert_eq!(short.state.objects[&faerie].zone, Zone::Battlefield);
 
     // Stale target keeps the paid sacrifice and does not destroy anything else.
@@ -2127,77 +2160,18 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
         &mut stale,
         0,
         "uktabi_faerie",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut stale);
     let faerie = battlefield_object_for_card(&stale, 0, "uktabi_faerie");
     let target = inject_permanent_on_battlefield(&mut stale, 1, "bonesplitter");
     let bystander = inject_permanent_on_battlefield(&mut stale, 1, "sol_ring");
-    give_mana(&mut stale, 0, mana(0, 0, 0, 0, 1, 3));
+    give_mana(&mut stale, 0, mana_gift(0, 0, 0, 0, 1, 3));
     apply_ability(&mut stale, 0, faerie, 0, target_object(target)).expect("activate");
     move_permanent_to_graveyard(&mut stale, 1, target);
     resolve_entire_stack_two_player(&mut stale);
     assert_eq!(stale.state.objects[&faerie].zone, Zone::Graveyard);
     assert_eq!(stale.state.objects[&target].zone, Zone::Graveyard);
     assert_eq!(stale.state.objects[&bystander].zone, Zone::Battlefield);
-}
-
-#[test]
-fn q197_all_cards_reject_underfunded_casts_atomically() {
-    let cases = [
-        ("batleth", mana(0, 0, 1, 0, 0, 2)),
-        ("type-2_phaser", mana(0, 0, 0, 0, 0, 2)),
-        ("thrors_map", mana(0, 0, 0, 0, 0, 2)),
-        ("copper_tablet", mana(0, 0, 0, 0, 0, 2)),
-        ("contagion_clasp", mana(0, 0, 0, 0, 0, 2)),
-        ("fleeting_image", mana(0, 1, 0, 0, 0, 2)),
-        ("sliptide_serpent", mana(0, 2, 0, 0, 0, 4)),
-        ("noggle_bridgebreaker", mana(0, 1, 0, 1, 0, 2)),
-        ("stonecloaker", mana(1, 0, 0, 0, 0, 2)),
-        ("thornscape_apprentice", mana(0, 0, 0, 0, 1, 0)),
-        ("marshal_of_zhalfir", mana(1, 1, 0, 0, 0, 0)),
-        ("poison_dart_frog", mana(0, 0, 0, 0, 1, 1)),
-        ("carnivorous_moss-beast", mana(0, 0, 0, 0, 2, 4)),
-        ("uktabi_faerie", mana(0, 0, 0, 0, 1, 1)),
-    ];
-    for (index, (id, cost)) in cases.into_iter().enumerate() {
-        let mut e = engine(197_040_000 + index as u64);
-        let p0 = pid(&e, 0);
-        let card = inject_card_into_hand(&mut e, 0, id);
-        let short = underfunded(cost);
-        give_mana(
-            &mut e,
-            p0,
-            ManaGift {
-                w: short.w,
-                u: short.u,
-                b: short.b,
-                r: short.r,
-                g: short.g,
-                c: short.c,
-            },
-        );
-        let pool_before = pool(&e, 0);
-        let hand_before = e.state.players[0].hand.clone();
-        let slot = hand_index_for_card(&e, 0, id);
-        let error = e
-            .apply_scenario_command(p0, &cast_spell(slot, vec![]))
-            .expect_err("the printed cost must be paid in full");
-        assert!(
-            matches!(error, tricerules_core::EngineError::Illegal(_)),
-            "{id}: {error:?}"
-        );
-        assert_eq!(
-            pool(&e, 0),
-            pool_before,
-            "{id}: rejected cast spends nothing"
-        );
-        assert_eq!(
-            e.state.players[0].hand, hand_before,
-            "{id}: card stays in hand"
-        );
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
 }

@@ -6,40 +6,18 @@
 //! ability independent after activation; CR 121.1-121.4 and 704.5b govern the
 //! ordered draw and empty-library state-based action; CR 110.2 and 113.8 keep
 //! control and the ability's draw recipient on the activating player.
+use super::helpers::{stack_library_top, three_player_main1};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use prost::Message;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::CanonicalGameplayCommand;
 
-fn put_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let objects = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !objects.contains(object_id));
-    for object_id in objects.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    objects
-}
-
 fn creature_engine(seed: u64, card_id: &str, draws: &[&str]) -> (GameEngine, u32, Vec<u32>) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, card_id);
-    let drawn = put_on_top(&mut engine, 0, draws);
+    let drawn = stack_library_top(&mut engine, 0, draws);
     (engine, source, drawn)
 }
 
@@ -52,29 +30,6 @@ fn resolve_top_two_player(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(second, &pass())
         .expect("second player passes priority");
-}
-
-fn three_player_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    engine
-        .state
-        .players
-        .push(tricerules_core::state::PlayerState::new(2, 20));
-    while engine.state.turn_step != TurnStep::Main1 {
-        let player = engine.state.priority_player_id();
-        engine
-            .apply_scenario_command(player, &pass())
-            .expect("advance three-player turn");
-    }
-    engine
 }
 
 fn resolve_stack_three_player(engine: &mut GameEngine) {
@@ -222,7 +177,7 @@ fn issue_314_activation_is_controller_only_and_controlled_player_draws() {
 
     let mut engine = three_player_main1(314_006);
     let source = inject_creature_under_foreign_control(&mut engine, 0, 2, "mystic_archaeologist");
-    let drawn = put_on_top(&mut engine, 2, &["forest", "island"]);
+    let drawn = stack_library_top(&mut engine, 2, &["forest", "island"]);
     let owner_hand_before = engine.state.players[0].hand.len();
     let controller_hand_before = engine.state.players[2].hand.len();
     give_mana(
@@ -345,7 +300,7 @@ fn issue_314_ability_draws_after_source_leaves_before_resolution() {
 fn issue_314_short_library_draws_available_card_then_commits_sba_loss() {
     let (mut engine, source, _) = creature_engine(314_008, "mystic_archaeologist", &[]);
     engine.state.players[0].library.clear();
-    let drawn = put_on_top(&mut engine, 0, &["forest"])[0];
+    let drawn = stack_library_top(&mut engine, 0, &["forest"])[0];
     let hand_before = engine.state.players[0].hand.len();
     give_mana(
         &mut engine,

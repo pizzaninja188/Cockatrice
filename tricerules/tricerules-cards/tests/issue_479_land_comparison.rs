@@ -106,30 +106,3 @@ fn issue_479_sunstar_expansionist_has_both_complete_entry_and_landfall_abilities
     );
     assert!(registry.is_token("lander"));
 }
-
-#[test]
-fn issue_479_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, hash) in [
-        (
-            "ticket_tortoise",
-            "Ticket Tortoise",
-            "973b4a0b23f052c20383159f96f218abdbd54ce791675a50d30aa9205ae1ca1d",
-        ),
-        (
-            "sunstar_expansionist",
-            "Sunstar Expansionist",
-            "46dcf9578ce1c3b485344a2f7ae9d0ccdb567b219f8c8093f37e22546560fb2e",
-        ),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing Oracle fingerprint for {id}"));
-        let fields: Vec<_> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[0], id);
-        assert_eq!(fields[1], name);
-        assert_eq!(fields[4], hash, "pinned Oracle fingerprint for {id}");
-    }
-}

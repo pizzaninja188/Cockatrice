@@ -7,20 +7,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1 as rv1;
 
 fn fixture(seed: u64, own_card: &str) -> (GameEngine, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["arena", own_card]),
-        deck_with("forest", &["hill_giant"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["arena", own_card]),
+            deck_with("forest", &["hill_giant"]),
+        ]),
+    );
     let source = move_ready_to_battlefield(&mut engine, 0, "arena");
     let own = move_ready_to_battlefield(&mut engine, 0, own_card);
     let opponent = move_ready_to_battlefield(&mut engine, 1, "hill_giant");

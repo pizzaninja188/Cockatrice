@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activated
 //! ability and printed cost, CR 702.9a-b flying as evasion, CR 611.2a the
 //! until-end-of-turn grant and CR 514.2 its cleanup expiry.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -60,43 +61,24 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.cast));
+    give_mana(e, 0, case.cast);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact full cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact full cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -132,7 +114,7 @@ fn grant_flying_activated_batch_cards_gain_flying_only_after_activation() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_981_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, creature, 0, vec![]).expect("activate flying");
         assert!(
             !e.effective_has_keyword(creature, Keyword::Flying),
@@ -145,7 +127,12 @@ fn grant_flying_activated_batch_cards_gain_flying_only_after_activation() {
             "{}: flying is granted on resolution",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert!(
             !e.state.objects[&creature].tapped,
             "{}: a mana-only activation does not tap",
@@ -159,7 +146,7 @@ fn grant_flying_activated_batch_cards_lose_flying_at_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_982_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, creature, 0, vec![]).expect("activate flying");
         resolve_entire_stack_two_player(&mut e);
         assert!(
@@ -181,13 +168,18 @@ fn grant_flying_activated_batch_cards_reject_activation_when_the_cost_cannot_be_
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_983_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: flying needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             !e.effective_has_keyword(creature, Keyword::Flying),
             "{}: the rejected activation grants nothing",

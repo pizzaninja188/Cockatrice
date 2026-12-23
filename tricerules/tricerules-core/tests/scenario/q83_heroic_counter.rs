@@ -5,10 +5,11 @@
 //! CR 603.2/115.9b stage the trigger, CR 603.2c allows one trigger per spell, and CR 122.1 places
 //! the printed counter. The pinned 2014-04-26 and 2013-09-15 rulings confirm the trigger resolves
 //! before the targeting spell and does not fire for a copied spell or a changed target.
+use super::helpers::plus_one_counters;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{CounterKind, Keyword};
+use tricerules_cards::Keyword;
 
 struct Case {
     id: &'static str,
@@ -67,40 +68,13 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["giant_growth", "lightning_bolt"]),
-        deck_with("forest", &["giant_growth"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["giant_growth", "lightning_bolt"]),
+            deck_with("forest", &["giant_growth"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn counter_count(e: &GameEngine, card: u32) -> u32 {
-    e.state.objects[&card]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn cast_pump_at(e: &mut GameEngine, caster: i32, card: u32) {
@@ -120,7 +94,7 @@ fn cast_pump_at(e: &mut GameEngine, caster: i32, card: u32) {
 
 fn cast_hero(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -153,7 +127,7 @@ fn q83_heroic_canary_simplest_satyr_hoplite() {
     );
     cast_pump_at(&mut e, 0, hero);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(counter_count(&e, hero), 1);
+    assert_eq!(plus_one_counters(&e, hero), 1);
     assert_eq!(e.effective_power(hero), Some(1 + 1 + 3));
     assert_eq!(e.effective_toughness(hero), Some(1 + 1 + 3));
 }
@@ -167,7 +141,7 @@ fn q83_heroic_canary_hardest_dawnbringer_charioteers() {
     assert!(e.effective_has_keyword(hero, Keyword::Lifelink));
     cast_pump_at(&mut e, 0, hero);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(counter_count(&e, hero), 1);
+    assert_eq!(plus_one_counters(&e, hero), 1);
     assert_eq!(e.effective_power(hero), Some(2 + 1 + 3));
     assert_eq!(e.effective_toughness(hero), Some(4 + 1 + 3));
 }
@@ -192,7 +166,7 @@ fn q83_heroic_cards_place_their_printed_counter_and_keep_their_body() {
         }
         cast_pump_at(&mut e, 0, hero);
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(counter_count(&e, hero), case.counters, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, hero), case.counters, "{}", case.id);
         assert_eq!(
             e.effective_power(hero),
             Some(case.body.0 + case.counters + 3),
@@ -227,7 +201,7 @@ fn q83_heroic_does_not_trigger_for_a_spell_that_does_not_target_it() {
         e.apply_scenario_command(0, &cast_spell(bolt, target_player(1)))
             .expect("cast at the opponent");
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(counter_count(&e, hero), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, hero), 0, "{}", case.id);
         assert_eq!(e.effective_power(hero), Some(case.body.0), "{}", case.id);
     }
 }
@@ -240,7 +214,7 @@ fn q83_heroic_does_not_trigger_for_an_opponents_targeting_spell() {
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_pump_at(&mut e, 1, hero);
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(counter_count(&e, hero), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, hero), 0, "{}", case.id);
         assert_eq!(
             e.effective_power(hero),
             Some(case.body.0 + 3),

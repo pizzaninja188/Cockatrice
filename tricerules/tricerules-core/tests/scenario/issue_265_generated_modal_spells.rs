@@ -2,6 +2,7 @@
 //!
 //! Oracle and rulings were checked 2026-09-12. CR 115.8, 601.2b-d, 608.2b-c, and 700.2
 //! govern cast-time mode and target choices, target revalidation, and printed resolution order.
+use super::helpers::resolve_top_stack;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -10,17 +11,7 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn modal_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn fund_modal_spell(engine: &mut GameEngine) {
@@ -50,21 +41,6 @@ fn cast_generated_mode(
     engine
         .apply_scenario_command(0, &cast_modal_spell(slot, vec![(mode_index, targets)]))
         .unwrap_or_else(|error| panic!("cast {card_id} mode {mode_index}: {error:?}"));
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
 }
 
 #[test]

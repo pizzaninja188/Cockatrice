@@ -12,6 +12,7 @@
 //! (Endure), CR 702.181 (Mobilize), CR 508.4 (attacking without being declared as attacking),
 //! CR 111.1 (tokens), CR 122.1 (+1/+1 counters), and CR 603.7 / 514.2 (the delayed
 //! next-end-step sacrifice).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -40,32 +41,12 @@ fn select_branch(index: u32) -> RuledCommand {
 }
 
 fn abzan_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["abzan_devotee"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([
+            deck_with("forest", &["abzan_devotee"]),
+            deck_with("island", &[]),
+        ]),
     )
 }
 
@@ -94,7 +75,11 @@ fn issue_459_abzan_devotee_produces_each_color_once_per_turn() {
             2 => (0, 0, 0, 0, 1, 0),
             _ => unreachable!(),
         };
-        assert_eq!(pool(&engine), expected, "option {option_index}");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected,
+            "option {option_index}"
+        );
 
         // CR 602.5b: the printed once-each-turn restriction rejects a second activation even
         // when a fresh {1} is available, and the rejected attempt consumes nothing.
@@ -106,12 +91,12 @@ fn issue_459_abzan_devotee_produces_each_color_once_per_turn() {
                 ..Default::default()
             },
         );
-        let before = pool(&engine);
+        let before = first_player_mana(&engine);
         let stale = activate_ability_for(&engine, source, 0, vec![]);
         engine
             .apply_scenario_command(0, &stale)
             .expect_err("the second activation in the same turn is illegal");
-        assert_eq!(pool(&engine), before, "rejected activation");
+        assert_eq!(first_player_mana(&engine), before, "rejected activation");
     }
 }
 
@@ -243,23 +228,16 @@ fn issue_459_endure_counter_branch_falls_back_to_the_spirit_when_the_source_leav
 
 #[test]
 fn issue_459_mobilize_three_creates_attacking_warriors_and_no_attack_watcher_fires() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["dalkovan_packbeasts", "misty_mountains_raider"],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         459_300,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["dalkovan_packbeasts", "misty_mountains_raider"],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     let packbeasts = relocate_to_battlefield(&mut engine, 0, "dalkovan_packbeasts", false);
     relocate_to_battlefield(&mut engine, 0, "misty_mountains_raider", false);
 

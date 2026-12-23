@@ -9,6 +9,7 @@
 //! 702.35a-d: madness discards into exile and casts from there. CR 702.51a-c: convoke taps creatures
 //! to pay generic, after the total cost is calculated. CR 702.108a-b: prowess triggers once per
 //! noncreature spell its controller casts.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -68,37 +69,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// CR 601.2h: an object payment contribution names the physical object by id and generation.
@@ -117,7 +94,7 @@ fn object_ref(engine: &GameEngine, oid: u32) -> tricerules_proto::ruled::v1::Cos
 /// Cast `case.id` for its printed cost and resolve it to the battlefield.
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -136,7 +113,7 @@ fn q98_flying_haste_canary_simplest_each_member_enters_with_exactly_flying_and_h
         inject_card_into_hand(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
         let battlefield_before = e.state.players[0].battlefield.len();
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -167,7 +144,7 @@ fn q98_flying_haste_canary_simplest_each_member_enters_with_exactly_flying_and_h
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -237,7 +214,11 @@ fn q98_flying_haste_canary_hardest_shivan_branch_burner_convokes_and_keeps_mana_
         "CR 702.51c: convoke does not change the printed mana value"
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "two red were spent exactly");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "two red were spent exactly"
+    );
     for oid in &convoked {
         assert!(
             e.state.objects[oid].tapped,
@@ -307,7 +288,7 @@ fn q98_flying_haste_canary_hardest_shivan_branch_burner_cannot_convoke_its_red_p
         "CR 702.51b: convoke and colourless mana cannot pay the two red pips"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 2),
         "the rejected cast spent nothing"
     );
@@ -386,20 +367,13 @@ fn q98_flying_haste_kitchen_imp_madness_discards_to_exile_and_declines_to_gravey
     // CR 702.35a-b: the discard is redirected to exile and a trigger offers the cast. Declining puts
     // the card into its owner's graveyard, which is the observable this scenario asserts.
     let case = &cases()[0];
-    let decks = Some(vec![
-        deck_with("swamp", &["mind_rot"]),
-        deck_with("swamp", &["kitchen_imp"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         98_240_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["mind_rot"]),
+            deck_with("swamp", &["kitchen_imp"]),
+        ]),
+    );
     relocate_to_hand(&mut e, 0, "mind_rot");
     let imp = relocate_to_hand(&mut e, 1, case.id);
     let spare = inject_card_into_hand(&mut e, 1, "forest");
@@ -465,20 +439,13 @@ fn q98_flying_haste_haste_lets_a_fresh_creature_attack() {
     let case = &cases()[2];
     // The creature is put onto the battlefield still summoning sick by the fixture, then the turn
     // is advanced to declare attackers. Haste is what makes declaring it legal.
-    let decks = Some(vec![
-        deck_with("mountain", &[case.id]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         98_250_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("mountain", &[case.id]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let mage = move_ready_to_battlefield(&mut e, 0, case.id);
     // The fixture arrives "ready"; mark it summoning sick so haste is the only thing that could make
     // it a legal attacker. This is the CR 302.6 condition haste ignores.
@@ -508,20 +475,13 @@ fn q98_flying_haste_flying_restricts_blockers() {
     // CR 702.9a: a flying creature can be blocked only by a creature with flying or reach. The
     // attacker is unblocked by a ground creature, which the engine must refuse as a blocker.
     let case = &cases()[0];
-    let decks = Some(vec![
-        deck_with("mountain", &[case.id]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         98_260_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("mountain", &[case.id]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let imp = move_ready_to_battlefield(&mut e, 0, case.id);
     let ground = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     e.apply_scenario_command(0, &declare_attackers(vec![imp]))

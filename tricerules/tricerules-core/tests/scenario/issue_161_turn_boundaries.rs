@@ -17,20 +17,13 @@ fn advance_to_end_step(engine: &mut GameEngine, player: i32) {
 
 #[test]
 fn kav_lander_waits_for_its_controllers_next_turn_end_step() {
-    let decks = Some(vec![
-        deck_with("mountain", &["kav_landseeker"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         161_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["kav_landseeker"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "kav_landseeker");
     grant_pool(&mut engine, 0);
     let kav = hand_index_for_card(&engine, 0, "kav_landseeker");
@@ -67,27 +60,20 @@ fn kav_lander_waits_for_its_controllers_next_turn_end_step() {
 
 #[test]
 fn waterskin_untaps_at_another_players_untap_boundary_unless_it_lost_the_ability() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "benders_waterskin",
-                "benders_waterskin",
-                "benders_waterskin",
-            ],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         161_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "benders_waterskin",
+                    "benders_waterskin",
+                    "benders_waterskin",
+                ],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     let waterskin = relocate_to_battlefield(&mut engine, 0, "benders_waterskin", true);
     let silenced = relocate_to_battlefield(&mut engine, 0, "benders_waterskin", true);
     let stunned = relocate_to_battlefield(&mut engine, 0, "benders_waterskin", true);
@@ -134,20 +120,13 @@ fn waterskin_untaps_at_another_players_untap_boundary_unless_it_lost_the_ability
 
 #[test]
 fn kav_delayed_sacrifice_leaves_a_lander_no_longer_controlled_by_its_creator() {
-    let decks = Some(vec![
-        deck_with("mountain", &["kav_landseeker"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         161_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["kav_landseeker"]),
+            deck_with("island", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "kav_landseeker");
     grant_pool(&mut engine, 0);
     let kav = hand_index_for_card(&engine, 0, "kav_landseeker");

@@ -2,7 +2,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::ManaCost;
 use tricerules_core::state::GameOutcome;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, SubmitResolutionChoice};
@@ -12,19 +11,10 @@ const THASSAS_ORACLE: &str = "thassas_oracle";
 fn game(seed: u64, library_size: usize, extras: &[&str]) -> GameEngine {
     let mut specials = vec![THASSAS_ORACLE];
     specials.extend_from_slice(extras);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("forest", &specials),
-            deck_with("island", &[]),
-        ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &specials), deck_with("island", &[])]),
+    );
     for &card in &specials {
         ensure_in_hand(&mut engine, 0, card);
     }
@@ -82,18 +72,6 @@ fn choose_cards(cards: Vec<u32>) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-#[test]
-fn thassa_oracle_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(THASSAS_ORACLE)
-        .expect("Thassa's Oracle needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost, ManaCost::parse("{U}{U}").unwrap());
-    assert_eq!(face.types, ["Creature", "Merfolk", "Wizard"]);
-    assert_eq!(face.triggered_abilities.len(), 1);
 }
 
 fn resolve_nonwinning_library_choice(seed: u64, choose_one: bool) -> Vec<u32> {

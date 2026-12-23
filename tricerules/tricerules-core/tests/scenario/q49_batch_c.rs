@@ -4,6 +4,7 @@
 //! CR 115.1d the graveyard-card target, CR 400.7 the new object after the move,
 //! CR 605.1a/605.3a-b the sacrifice mana abilities, CR 603.4 raid intervening-if,
 //! CR 508.1 the attacked-this-turn memory and CR 614.1c/614.12 enters-with-counters.
+use super::helpers::{choose_trigger_object, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,53 +14,16 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn choose_target(oid: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(oid),
-        })),
-    }
 }
 
 fn resolve_etb_target(e: &mut GameEngine, target: u32) {
-    e.apply_scenario_command(0, &choose_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .unwrap_or_else(|error| panic!("choose ETB target: {error:?}"));
     resolve_entire_stack_two_player(e);
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn advance_to_main2(e: &mut GameEngine) {
@@ -95,12 +59,13 @@ fn q49_graveyard_hand_canary_hardest_warden_of_the_eye_excludes_creature_and_lan
     let warden = move_ready_to_battlefield(&mut e, 0, "warden_of_the_eye");
     assert_eq!(e.state.objects[&warden].zone, Zone::Battlefield);
     assert!(
-        e.apply_scenario_command(0, &choose_target(creature))
+        e.apply_scenario_command(0, &choose_trigger_object(creature))
             .is_err(),
         "a creature card is not a legal target"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_target(land)).is_err(),
+        e.apply_scenario_command(0, &choose_trigger_object(land))
+            .is_err(),
         "a land card is not a legal target"
     );
     resolve_etb_target(&mut e, instant);
@@ -160,14 +125,14 @@ fn q49_graveyard_hand_cards_return_their_printed_graveyard_card() {
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert!(
-            e.apply_scenario_command(0, &choose_target(illegal))
+            e.apply_scenario_command(0, &choose_trigger_object(illegal))
                 .is_err(),
             "{}: {} is not a legal target",
             case.id,
             case.illegal
         );
         assert!(
-            e.apply_scenario_command(0, &choose_target(opponent_legal))
+            e.apply_scenario_command(0, &choose_trigger_object(opponent_legal))
                 .is_err(),
             "{}: an opponent's graveyard card is not a legal target",
             case.id
@@ -211,7 +176,7 @@ fn q49_graveyard_hand_stale_target_is_not_returned() {
     let mut e = main1_engine(49_062_001, &["archaeomender"], &[]);
     let artifact = inject_graveyard_card(&mut e, 0, "bonesplitter");
     move_ready_to_battlefield(&mut e, 0, "archaeomender");
-    e.apply_scenario_command(0, &choose_target(artifact))
+    e.apply_scenario_command(0, &choose_trigger_object(artifact))
         .expect("choose the artifact");
     e.state.objects.get_mut(&artifact).expect("artifact").zone = Zone::Exile;
     e.state.players[0].graveyard.retain(|oid| *oid != artifact);
@@ -232,7 +197,7 @@ fn q49_sacrifice_mana_canary_simplest_morgue_toad_makes_blue_and_red() {
     let mut e = main1_engine(49_070_001, &["morgue_toad"], &[]);
     let toad = move_ready_to_battlefield(&mut e, 0, "morgue_toad");
     apply_ability(&mut e, 0, toad, 0, vec![]).expect("sacrifice Morgue Toad");
-    assert_eq!(pool(&e), (0, 1, 0, 1, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 1, 0, 0));
     assert_eq!(e.state.objects[&toad].zone, Zone::Graveyard);
     assert!(
         e.state.stack.is_empty(),
@@ -262,7 +227,7 @@ fn q49_sacrifice_mana_canary_hardest_overeager_apprentice_discards_then_makes_bb
     }
     e.apply_scenario_command(0, &command)
         .expect("discard and sacrifice Overeager Apprentice");
-    assert_eq!(pool(&e), (0, 0, 3, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 3, 0, 0, 0));
     assert_eq!(e.state.objects[&apprentice].zone, Zone::Graveyard);
     assert_eq!(
         e.state.players[0].hand.len(),
@@ -317,10 +282,10 @@ fn q49_sacrifice_mana_cards_produce_their_printed_mana() {
     {
         let mut e = main1_engine(49_071_000 + index as u64, &[case.id], &[]);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
-        assert_eq!(pool(&e), case.expected, "{}", case.id);
+        assert_eq!(first_player_mana(&e), case.expected, "{}", case.id);
         assert_eq!(
             e.state.objects[&source].zone,
             Zone::Graveyard,
@@ -360,18 +325,6 @@ fn to_raid_main2(e: &mut GameEngine) {
 }
 
 #[test]
-fn q49_raid_canary_simplest_swaggering_corsair_enters_with_a_counter_after_attacking() {
-    let mut e = main1_engine(49_080_001, &["swaggering_corsair"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    to_raid_main2(&mut e);
-    let corsair = move_ready_to_battlefield(&mut e, 0, "swaggering_corsair");
-    assert_eq!(
-        e.state.objects[&corsair].counter_count(CounterKind::PlusOnePlusOne),
-        1
-    );
-}
-
-#[test]
 fn q49_raid_without_an_attack_does_not_add_the_counter() {
     let mut e = main1_engine(49_080_002, &["swaggering_corsair"], &[]);
     let corsair = move_ready_to_battlefield(&mut e, 0, "swaggering_corsair");
@@ -379,25 +332,6 @@ fn q49_raid_without_an_attack_does_not_add_the_counter() {
         e.state.objects[&corsair].counter_count(CounterKind::PlusOnePlusOne),
         0
     );
-}
-
-#[test]
-fn q49_raid_canary_hardest_deadeye_tormentor_forces_a_discard() {
-    let mut e = main1_engine(49_080_003, &["deadeye_tormentor"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    to_raid_main2(&mut e);
-    let opponent_hand_before = e.state.players[1].hand.len();
-    move_ready_to_battlefield(&mut e, 0, "deadeye_tormentor");
-    e.apply_scenario_command(0, &choose_player_target(1))
-        .expect("choose the opposing player");
-    let batch = pass_both_players_with_batch(&mut e);
-    let choice = find_resolution_choice(&batch).expect("discard choice");
-    e.apply_scenario_command(
-        1,
-        &submit_resolution_choice(vec![choice.candidate_object_ids[0]]),
-    )
-    .expect("discard one card");
-    assert_eq!(e.state.players[1].hand.len(), opponent_hand_before - 1);
 }
 
 #[test]
@@ -541,10 +475,11 @@ fn q49_raid_damage_targets_a_creature_and_rejects_a_land() {
         to_raid_main2(&mut e);
         move_ready_to_battlefield(&mut e, 0, id);
         assert!(
-            e.apply_scenario_command(0, &choose_target(land)).is_err(),
+            e.apply_scenario_command(0, &choose_trigger_object(land))
+                .is_err(),
             "{id}: a land is not an any-target damage target"
         );
-        e.apply_scenario_command(0, &choose_target(victim))
+        e.apply_scenario_command(0, &choose_trigger_object(victim))
             .expect("choose the opposing creature");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&victim].damage, 2, "{id}");

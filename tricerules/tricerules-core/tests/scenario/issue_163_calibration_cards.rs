@@ -1,27 +1,8 @@
+use super::helpers::activate_first_from_hand;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
-
-fn zone_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
 
 fn hand_action_reduction(engine: &mut GameEngine, card_id: &str) -> u32 {
     let hand_index = hand_index_for_card(engine, 0, card_id) as u32;
@@ -35,28 +16,21 @@ fn hand_action_reduction(engine: &mut GameEngine, card_id: &str) -> u32 {
 
 #[test]
 fn issue_163_conditional_static_and_cost_reduction_track_controller_state() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "cloudsculpt_technician",
-                "mistmeadow_council",
-                "bonesplitter",
-                "kithkin_billyrider",
-            ],
-        ),
-        deck_with("forest", &["kithkin_billyrider"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         163_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "cloudsculpt_technician",
+                    "mistmeadow_council",
+                    "bonesplitter",
+                    "kithkin_billyrider",
+                ],
+            ),
+            deck_with("forest", &["kithkin_billyrider"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "mistmeadow_council");
     ensure_in_hand(&mut engine, 0, "cloudsculpt_technician");
     ensure_in_hand(&mut engine, 0, "bonesplitter");
@@ -96,20 +70,13 @@ fn issue_163_conditional_static_and_cost_reduction_track_controller_state() {
 
 #[test]
 fn issue_163_galactic_wayfarer_creates_the_registry_lander_token() {
-    let decks = Some(vec![
-        deck_with("forest", &["galactic_wayfarer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         163_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["galactic_wayfarer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "galactic_wayfarer");
     give_mana(
         &mut engine,
@@ -130,20 +97,13 @@ fn issue_163_galactic_wayfarer_creates_the_registry_lander_token() {
 
 #[test]
 fn issue_163_mongoose_lizard_mountaincycling_is_private_and_generation_bound() {
-    let decks = Some(vec![
-        deck_with("mountain", &["mongoose_lizard"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         163_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["mongoose_lizard"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "mongoose_lizard");
     let mongoose = engine.state.players[0].hand[hand_index_for_card(&engine, 0, "mongoose_lizard")];
     give_mana(
@@ -154,7 +114,7 @@ fn issue_163_mongoose_lizard_mountaincycling_is_private_and_generation_bound() {
             ..Default::default()
         },
     );
-    let command = zone_ability(&engine, mongoose);
+    let command = activate_first_from_hand(&engine, mongoose);
     engine
         .apply_scenario_command(0, &command)
         .expect("activate Mountaincycling");
@@ -183,20 +143,13 @@ fn issue_163_mongoose_lizard_mountaincycling_is_private_and_generation_bound() {
 
 #[test]
 fn issue_163_azula_one_or_both_applies_each_modes_own_target() {
-    let decks = Some(vec![
-        deck_with("swamp", &["azula_always_lies"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         163_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["azula_always_lies"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "azula_always_lies");
     let shrink = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let grow = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -230,20 +183,13 @@ fn issue_163_azula_one_or_both_applies_each_modes_own_target() {
 
 #[test]
 fn issue_163_otter_penguin_triggers_only_on_the_second_draw() {
-    let decks = Some(vec![
-        deck_with("island", &["otter-penguin", "divination"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         163_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["otter-penguin", "divination"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let otter = relocate_to_battlefield(&mut engine, 0, "otter-penguin", false);
     ensure_in_hand(&mut engine, 0, "divination");
     give_mana(

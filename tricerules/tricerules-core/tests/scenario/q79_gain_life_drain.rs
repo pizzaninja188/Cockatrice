@@ -11,31 +11,23 @@ use super::helpers::*;
 use tricerules_core::Zone;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[
-                "epicure_of_blood",
-                "cliffhaven_vampire",
-                "dina,_soul_steeper",
-                "starscape_cleric",
-                "hill_giant",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("plains", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "swamp",
+                &[
+                    "epicure_of_blood",
+                    "cliffhaven_vampire",
+                    "dina,_soul_steeper",
+                    "starscape_cleric",
+                    "hill_giant",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("plains", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_gain_seven(e: &mut GameEngine) {

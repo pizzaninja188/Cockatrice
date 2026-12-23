@@ -46,18 +46,10 @@ fn graveyard_target(object_id: u32) -> TargetRef {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn prepare(e: &mut GameEngine, case: &Case) {
@@ -153,29 +145,5 @@ fn graveyard_to_top_batch_cards_reject_an_opponents_graveyard_and_a_missing_targ
             "{}",
             case.id
         );
-    }
-}
-
-#[test]
-fn graveyard_to_top_batch_cards_fizzle_when_the_target_leaves_the_graveyard() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(27_082_000 + index as u64, case.id);
-        let target = inject_graveyard_card(&mut e, 0, case.target);
-        let other = inject_graveyard_card(&mut e, 0, case.other);
-        prepare(&mut e, &case);
-        let library_before = e.state.players[0].library.clone();
-        assert!(cast_to_top(&mut e, &case, target).is_ok(), "{}", case.id);
-        e.state.players[0].graveyard.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert_eq!(
-            e.state.players[0].library, library_before,
-            "{}: the fizzled spell changes no library card",
-            case.id
-        );
-        assert_eq!(e.state.objects[&other].zone, Zone::Graveyard, "{}", case.id);
-        assert_eq!(count_card_id_in_graveyard(&e, 0, case.id), 1, "{}", case.id);
     }
 }

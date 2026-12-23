@@ -1,26 +1,15 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::EngineDeck;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     dev_command, permanent_moved::Destination, ruled_command::Cmd, ruled_event::Ev, ChoiceKind,
-    DevCommand, DevMoveCard, DevZone, ResolutionChoiceDecision, RuledCommand, RuledEventBatch,
-    SubmitResolutionChoice,
+    DevCommand, DevMoveCard, DevZone, RuledCommand, RuledEventBatch,
 };
 
 fn select_branch() -> RuledCommand {
-    select_branch_index(0)
-}
-
-fn select_branch_index(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
+    select_resolution_branch(0)
 }
 
 fn resolve_top(engine: &mut GameEngine) -> RuledEventBatch {
@@ -50,19 +39,13 @@ fn choice_count(batch: &RuledEventBatch, choice_kind: ChoiceKind) -> usize {
 }
 
 fn setup(seed: u64) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["manhole_missile"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Manhole Missile is registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "manhole_missile");
     give_mana(
         &mut engine,
@@ -557,7 +540,7 @@ fn issue_240_declared_commander_destination_is_owner_only_atomic_and_resumes_onc
             "the commander name stays out of the destination prompt"
         );
 
-        let command = select_branch_index(destination);
+        let command = select_resolution_branch(destination);
         let before_wrong_player = serde_json::to_value(&engine.state).unwrap();
         assert!(engine.apply_scenario_command(1, &command).is_err());
         assert_eq!(
@@ -595,7 +578,7 @@ fn issue_240_declared_commander_destination_is_owner_only_atomic_and_resumes_onc
             .state
             .zone_change_generation
             .insert(commander, generation);
-        let malformed = select_branch_index(2);
+        let malformed = select_resolution_branch(2);
         let before_malformed = serde_json::to_value(&engine.state).unwrap();
         assert!(engine.apply_scenario_command(0, &malformed).is_err());
         assert_eq!(

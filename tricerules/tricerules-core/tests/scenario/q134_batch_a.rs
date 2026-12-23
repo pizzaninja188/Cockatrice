@@ -14,14 +14,15 @@
 //! activation), 603.4/603.6a (intervening-if and enters triggers), 608.2c (instruction order),
 //! 701.9 (discard), 702.9a-b (flying), 702.10 (flash), 702.19 (trample), 702.20 (vigilance),
 //! 702.44a-b (sunburst) and 704.5f (zero toughness).
+use super::helpers::{advance_to_main1_for, choose_graveyard_target, put_ready};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ChooseTriggerTarget, CostSelection, ResolutionChoiceRequired,
-    RuledCommand, TargetRef, TargetRefKind,
+    ruled_command::Cmd, ChoiceKind, CostSelection, ResolutionChoiceRequired, RuledCommand,
+    TargetRef,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
@@ -50,26 +51,6 @@ fn plus_one_counters(e: &GameEngine, object: u32) -> u32 {
     e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
 }
 
-/// Pass through the rest of the active turn and the opponent's turn until `player` is back in
-/// their first main phase on a later turn instance. Used to prove until-end-of-turn effects have
-/// expired.
-fn advance_to_main1_for(e: &mut GameEngine, player: i32) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..200 {
-        if e.state.turn_instance > starting_turn
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.active_player_id() == player
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority_player = e.state.priority_player_id();
-        e.apply_scenario_command(priority_player, &pass())
-            .expect("pass toward the requested main phase");
-    }
-    panic!("game did not reach player {player}'s next main phase");
-}
-
 fn advance_to_end_step(e: &mut GameEngine, active: i32) {
     e.apply_scenario_command(active, &primitive_yield())
         .expect("main 1 to beginning of combat");
@@ -90,20 +71,6 @@ fn resolve_stack_collecting(e: &mut GameEngine) {
     while !e.state.stack.is_empty() {
         answer_trigger_order_in_engine_order(e);
         pass_both_players(e);
-    }
-}
-
-fn choose_graveyard_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Graveyard as i32,
-                ..Default::default()
-            }],
-            ..Default::default()
-        })),
     }
 }
 
@@ -139,11 +106,6 @@ fn activate_with_costs(
         .copied()
         .unwrap_or(0);
     command
-}
-
-fn put_ready(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    inject_card_into_hand(e, player, card_id);
-    move_ready_to_battlefield(e, player, card_id)
 }
 
 fn drive_to_choice(e: &mut GameEngine) -> ResolutionChoiceRequired {

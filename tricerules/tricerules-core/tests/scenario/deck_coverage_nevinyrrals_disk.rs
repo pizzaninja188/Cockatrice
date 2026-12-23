@@ -13,16 +13,10 @@ use tricerules_core::{TurnStep, Zone};
 const DISK: &str = "nevinyrrals_disk";
 
 fn disk_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     assert_eq!(engine.state.turn_step, TurnStep::Main1);
     assert_eq!(engine.state.active_player_id(), 0);
     assert_eq!(engine.state.priority_player_id(), 0);

@@ -7,74 +7,18 @@
 //! cycling a hand-zone activated ability; CR 702.7/611.3a govern the conditional first strike;
 //! CR 113.6g/701.6 govern an uncounterable spell; CR 702.18a is shroud and CR 702.16 is
 //! protection; and CR 121.1 draws a card.
+use super::helpers::{activate_from_hand, cast_named, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{AbilitySourceZone, ActivateAbility, RuledCommand};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn main1_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn cycle_from_hand(e: &mut GameEngine, card: &str) {
@@ -88,7 +32,7 @@ fn cycle_from_hand(e: &mut GameEngine, card: &str) {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(e, source, 0))
         .unwrap_or_else(|error| panic!("cycle {card}: {error:?}"));
     resolve_entire_stack_two_player(e);
     assert_eq!(
@@ -121,7 +65,11 @@ fn q64_shrink_canary_simplest_suffocating_fumes_reduces_only_opposing_creatures(
         },
         vec![],
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(mine), e.effective_toughness(mine)),
@@ -134,7 +82,7 @@ fn q64_shrink_canary_simplest_suffocating_fumes_reduces_only_opposing_creatures(
         "a 1/1 opposing creature dies to -1/-1"
     );
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "no mana remains");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "no mana remains");
     assert_eq!(e.state.players[0].life, 20);
     assert_eq!(e.state.players[1].life, 20);
 }
@@ -161,7 +109,7 @@ fn q64_shrink_canary_hardest_blinding_spray_draws_even_with_no_opposing_creature
         hand_before + 1,
         "the spell leaves hand and the controller draws one"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.players[0].life, 20);
     assert_eq!(e.state.players[1].life, 20);
 }
@@ -204,7 +152,7 @@ fn q64_shrink_cards_apply_their_printed_values_and_do_not_touch_friendly_creatur
         let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
         let first = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
         let second = inject_creature_with_stats(&mut e, 1, "hill_giant", 5, 5);
-        cast_named(&mut e, 0, card, gift(&mana), vec![]);
+        cast_named(&mut e, 0, card, mana, vec![]);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             (e.effective_power(mine), e.effective_toughness(mine)),
@@ -267,29 +215,6 @@ fn q64_shrink_cards_cycle_for_two_and_draw_one() {
 // ── 02 during-your-turn first strike ───────────────────────────────────────
 
 #[test]
-fn q64_first_strike_canary_simplest_pouncing_lynx_is_conditional() {
-    let mut e = main1_engine(64_020_001);
-    let lynx = cast_named(
-        &mut e,
-        0,
-        "pouncing_lynx",
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&lynx].zone, Zone::Battlefield);
-    assert!(e.effective_has_keyword(lynx, Keyword::FirstStrike));
-    e.state.active_player_idx = 1;
-    assert!(!e.effective_has_keyword(lynx, Keyword::FirstStrike));
-    e.state.active_player_idx = 0;
-    assert!(e.effective_has_keyword(lynx, Keyword::FirstStrike));
-}
-
-#[test]
 fn q64_first_strike_canary_hardest_spartan_veteran_pumps_only_itself() {
     let mut e = main1_engine(64_020_002);
     let veteran = cast_named(
@@ -326,7 +251,11 @@ fn q64_first_strike_canary_hardest_spartan_veteran_pumps_only_itself() {
         (Some(2), Some(2)),
         "another creature is untouched"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact activation cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact activation cost"
+    );
     end_active_turn(&mut e, 0);
     assert_eq!(
         (e.effective_power(veteran), e.effective_toughness(veteran)),
@@ -386,8 +315,12 @@ fn q64_first_strike_cards_cast_with_their_printed_costs_and_bodies() {
     .enumerate()
     {
         let mut e = main1_engine(64_021_000 + index as u64);
-        let permanent = cast_named(&mut e, 0, card, gift(&mana), vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card}: exact {colored} cost");
+        let permanent = cast_named(&mut e, 0, card, mana, vec![]);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card}: exact {colored} cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&permanent].zone, Zone::Battlefield);
         assert_eq!(
@@ -457,7 +390,7 @@ fn q64_uncounterable_canary_simplest_blurred_mongoose_resists_a_counter_and_has_
         },
     );
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
-    let pool_before = pool(&e);
+    let pool_before = first_player_mana(&e);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(mongoose)))
             .is_err(),
@@ -468,7 +401,7 @@ fn q64_uncounterable_canary_simplest_blurred_mongoose_resists_a_counter_and_has_
         hand_before + 1,
         "no card spent"
     );
-    assert_eq!(pool(&e), pool_before, "no mana spent");
+    assert_eq!(first_player_mana(&e), pool_before, "no mana spent");
 }
 
 #[test]
@@ -515,7 +448,7 @@ fn q64_uncounterable_canary_hardest_scragnoth_has_protection_from_blue() {
         hand_before + 1,
         "no card spent"
     );
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 0), "no mana spent");
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 0), "no mana spent");
 }
 
 #[test]
@@ -556,7 +489,7 @@ fn q64_uncounterable_cards_all_resolve_through_a_counter_attempt() {
     .enumerate()
     {
         let mut e = main1_engine(64_031_000 + index as u64);
-        let creature = cast_named(&mut e, 0, card, gift(&mana), vec![]);
+        let creature = cast_named(&mut e, 0, card, mana, vec![]);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         let counterspell = cast_named(
             &mut e,

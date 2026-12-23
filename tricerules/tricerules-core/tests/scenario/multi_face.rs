@@ -1128,15 +1128,7 @@ fn sole_transform_front_cast_has_no_redundant_face_annotation() {
 /// from the face that was showing when it triggered.
 #[test]
 fn reckless_waif_transforms_after_a_spell_free_turn() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        88,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(88, None);
     let waif = inject_permanent_on_battlefield(&mut e, 0, "reckless_waif_merciless_predator");
     let original_owner = e.state.objects[&waif].owner;
 
@@ -1246,15 +1238,7 @@ fn record_spell_cast(
 fn werewolf_back_face_requires_one_player_to_cast_two_spells() {
     let card_id = "reckless_waif_merciless_predator";
 
-    let mut split = GameEngine::new(
-        tricerules_cards::registry::global(),
-        93,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut split = engine_at_start(93, None);
     let split_oid = inject_permanent_on_battlefield(&mut split, 0, card_id);
     split
         .state
@@ -1271,15 +1255,7 @@ fn werewolf_back_face_requires_one_player_to_cast_two_spells() {
     );
     assert_eq!(split.state.objects[&split_oid].face_up_index, 1);
 
-    let mut single = GameEngine::new(
-        tricerules_cards::registry::global(),
-        94,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut single = engine_at_start(94, None);
     let single_oid = inject_permanent_on_battlefield(&mut single, 0, card_id);
     single
         .state
@@ -1310,15 +1286,7 @@ fn classic_werewolf_spell_count_thresholds_are_face_aware() {
         ("tormented_pariah_rampaging_werewolf", 6),
         ("villagers_of_estwald_howlpack_of_estwald", 4),
     ] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
-            89,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("new");
+        let mut e = engine_at_start(89, None);
         let oid = inject_permanent_on_battlefield(&mut e, 0, card_id);
 
         let caster = e.state.active_player_id();
@@ -1346,15 +1314,7 @@ fn classic_werewolf_spell_count_thresholds_are_face_aware() {
 
 #[test]
 fn werewolf_intervening_if_is_rechecked_at_resolution() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        90,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(90, None);
     let oid = inject_permanent_on_battlefield(&mut e, 0, "reckless_waif_merciless_predator");
     advance_to_next_upkeep_trigger(&mut e);
     assert!(!e.state.stack.is_empty());
@@ -1368,15 +1328,7 @@ fn werewolf_intervening_if_is_rechecked_at_resolution() {
 
 #[test]
 fn older_transform_instruction_is_ignored_after_an_intervening_face_change() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        92,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(92, None);
     let oid = inject_permanent_on_battlefield(&mut e, 0, "reckless_waif_merciless_predator");
     advance_to_next_upkeep_trigger(&mut e);
     assert!(!e.state.stack.is_empty());
@@ -1443,16 +1395,7 @@ fn transform_preserves_battlefield_identity_and_does_not_fire_etb() {
 
 #[test]
 fn akki_lavarunner_flips_after_damaging_an_opponent() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        93,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(93, None);
     let akki = inject_permanent_on_battlefield(&mut e, 0, "akki_lavarunner_tok-tok,_volcano_born");
     e.state.objects.get_mut(&akki).unwrap().summoning_sick = false;
 

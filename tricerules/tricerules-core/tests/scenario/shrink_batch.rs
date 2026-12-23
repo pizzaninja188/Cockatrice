@@ -4,6 +4,7 @@
 //! layer 7c; CR 514.2 ends it during cleanup; CR 608.2b fizzles a spell whose only target left;
 //! and CR 107.4f/119.4 govern Dismember's Phyrexian payment. CR 510.1a floors negative power at
 //! zero for combat damage (Disorient's saved ruling).
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -175,41 +176,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn begin_cast_at(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u32 {
@@ -217,7 +187,11 @@ fn begin_cast_at(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     semantic::accepted(e, 0, &cast_spell(hand_slot, target_object(target)));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
     slot
 }
 
@@ -272,7 +246,7 @@ fn shrink_batch_cards_expire_at_cleanup() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(791_000 + case_index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        cast_at(&mut e, case.id, target, gift(&case.mana));
+        cast_at(&mut e, case.id, target, case.mana);
         assert_eq!(
             e.effective_power(target),
             Some((20 + case.power) as u32),
@@ -300,7 +274,7 @@ fn shrink_batch_cards_resolve_toughness_lethality_and_power_floor() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(792_000 + case_index as u64);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_at(&mut e, case.id, target, gift(&case.mana));
+        cast_at(&mut e, case.id, target, case.mana);
         if 2 + case.toughness <= 0 {
             assert_eq!(
                 e.state.objects[&target].zone,
@@ -322,40 +296,6 @@ fn shrink_batch_cards_resolve_toughness_lethality_and_power_floor() {
                 case.id
             );
         }
-    }
-}
-
-#[test]
-fn shrink_batch_cards_fizzle_when_the_target_left() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(793_000 + case_index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        let slot = begin_cast_at(&mut e, case.id, target, gift(&case.mana));
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}: the stale target remains in the graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell goes to its owner's graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.effective_power(target),
-            Some(20),
-            "{}: a fizzled spell changes no characteristics",
-            case.id
-        );
     }
 }
 

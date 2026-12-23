@@ -12,21 +12,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{TargetRef, TargetRefKind};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(
@@ -475,7 +464,7 @@ fn q49_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_target(
         let mut e = main1_engine(49_022_000 + index as u64 * 2, &[id], &[]);
         let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
         let _ = inject_card_into_hand(&mut e, 0, id);
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         let slot = hand_index_for_card(&e, 0, id);
         let aura = e.state.players[0].hand[slot];
         let hand_before = e.state.players[0].hand.len();
@@ -510,7 +499,7 @@ fn q49_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_target(
 
         let mut e = main1_engine(49_022_001 + index as u64 * 2, &[id], &[]);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         let _ = inject_card_into_hand(&mut e, 0, id);
         let slot = hand_index_for_card(&e, 0, id);
         let aura = e.state.players[0].hand[slot];
@@ -543,17 +532,6 @@ fn q49_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_target(
             Zone::Graveyard,
             "{id}: the Aura fizzles when its target is gone"
         );
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }
 
@@ -855,7 +833,7 @@ fn q49_aura_pump_keyword_cards_apply_their_printed_pump_and_keyword() {
         let mut e = main1_engine(49_031_000 + index as u64, &[case.id], &[]);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 1);
-        cast_aura_on(&mut e, case.id, gift(&case.mana), bear);
+        cast_aura_on(&mut e, case.id, case.mana, bear);
         assert_eq!(
             e.effective_power(bear),
             Some((2 + case.pump.0) as u32),

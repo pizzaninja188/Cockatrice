@@ -1,13 +1,10 @@
 //! Issue #345: `CardFace::disguise_cost` (CR 702.168), `TriggerCondition::WhenSelfTurnedFaceUp`
 //! (CR 708.8), the rules-owned face-down ward {2} definition, and the first disguise cards.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
-use tricerules_cards::primitives::{
-    CombatRestriction, EffectSubject, InstructionKind, ObjectFilter, PowerComparison,
-    SpellEffectKind, StaticAbilityDef, TargetKind, TargetObjectExclusion, TriggerCondition,
-};
+use tricerules_cards::primitives::{InstructionKind, TriggerCondition};
 use tricerules_cards::{AbilityPresentation, CardFace, Keyword};
 
 /// (id, name, face id, mana cost, disguise cost, types, keywords, power/toughness, fingerprint)
@@ -150,29 +147,6 @@ fn one_trigger(id: &str) -> &'static tricerules_cards::primitives::TriggeredAbil
 }
 
 #[test]
-fn issue_345_disguise_cards_map_identity_body_keywords_and_disguise_cost() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, ..) in &CARDS {
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let face = face(id);
-        assert!(
-            face.spell_effect.is_empty() && face.targeting.is_none(),
-            "{id}"
-        );
-    }
-    for id in [
-        "riftburst_hellion",
-        "bolrac-clan_basher",
-        "defenestrated_phantom",
-    ] {
-        let face = face(id);
-        assert!(face.static_abilities.is_empty(), "{id}");
-        assert!(face.activated_abilities.is_empty(), "{id}");
-        assert!(face.triggered_abilities.is_empty(), "{id}");
-    }
-}
-
-#[test]
 fn issue_345_disguise_cost_round_trips_and_is_rejected_off_single_face_permanents() {
     const SORCERY: &str = r#"(id: "disguised_sorcery", name: "Disguised Sorcery",
         face_id: "disguised_sorcery", mana_cost: "{1}", disguise_cost: Some("{2}"),
@@ -237,33 +211,6 @@ fn issue_345_dog_walker_maps_two_tapped_dogs_when_turned_face_up() {
 }
 
 #[test]
-fn issue_345_alley_assailant_maps_enters_tapped_and_a_face_up_drain() {
-    let face = face("alley_assailant");
-    let [entry] = face.static_abilities.as_slice() else {
-        panic!("one static ability");
-    };
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        entry.definition,
-        StaticAbilityDef::EntersTapped { .. }
-    ));
-    let ability = one_trigger("alley_assailant");
-    assert_eq!(ability.trigger, TriggerCondition::WhenSelfTurnedFaceUp);
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    assert!(matches!(
-        ability.effect.as_slice(),
-        [SpellEffectKind::DrainTarget { amount: 3, target }]
-            if target.kind == TargetKind::OpponentPlayer
-    ));
-}
-
-#[test]
 fn issue_345_nightdrinker_moroii_maps_an_enters_life_loss() {
     let ability = one_trigger("nightdrinker_moroii");
     assert_eq!(ability.trigger, TriggerCondition::WhenSelfEntersBattlefield);
@@ -278,47 +225,6 @@ fn issue_345_nightdrinker_moroii_maps_an_enters_life_loss() {
 }
 
 #[test]
-fn issue_345_exit_specialist_maps_evasion_and_another_target_bounce() {
-    let face = face("exit_specialist");
-    let [restriction] = face.static_abilities.as_slice() else {
-        panic!("one static ability");
-    };
-    assert_eq!(
-        restriction.definition,
-        StaticAbilityDef::SelfCombatRestriction {
-            restriction: CombatRestriction {
-                cant_be_blocked_by: vec![ObjectFilter {
-                    kind: TargetKind::Creature,
-                    power: Some(PowerComparison::AtLeast(3)),
-                    ..ObjectFilter::default()
-                }],
-                ..CombatRestriction::default()
-            },
-            condition: None,
-        }
-    );
-    let ability = one_trigger("exit_specialist");
-    assert_eq!(ability.trigger, TriggerCondition::WhenSelfTurnedFaceUp);
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    assert_eq!(
-        ability.effect,
-        vec![SpellEffectKind::ReturnToOwnersHand {
-            subject: EffectSubject::Chosen(Box::new(ObjectFilter {
-                kind: TargetKind::Creature,
-                excluded_objects: vec![TargetObjectExclusion::Source],
-                ..ObjectFilter::default()
-            })),
-        }]
-    );
-    let targeting = ability.targeting.as_ref().expect("targeted");
-    assert_eq!(targeting.groups.len(), 1);
-    assert_eq!((targeting.groups[0].min, targeting.groups[0].max), (1, 1));
-}
-
-#[test]
 fn issue_345_museum_nightwatch_maps_a_detective_when_it_dies() {
     let ability = one_trigger("museum_nightwatch");
     assert_eq!(ability.trigger, TriggerCondition::WhenSelfDies);
@@ -330,19 +236,4 @@ fn issue_345_museum_nightwatch_maps_a_detective_when_it_dies() {
         ron::to_string(&ability.effect).expect("effect"),
         r#"[CreateTokens(token:"detective_wu_2_2",count:1,who:Controller,tapped:false,sacrifice_timing:None)]"#
     );
-}
-
-#[test]
-fn issue_345_disguise_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, name, face_id, .., expected) in &CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[..4], [id, name, face_id, name], "{id}");
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

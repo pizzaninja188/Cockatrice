@@ -14,12 +14,10 @@
 //! companion clauses stay fail-closed.
 
 use tricerules_cards::primitives::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Amount, CastTriggerPlayer,
-    CreatureScopeController, CreatureScopeFilter, EffectSubject, LifeAmount,
-    ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint, PermanentEventFilter,
-    PlayerRecipient, SpellEffectKind, TargetController, TargetKind, TriggerCondition,
+    AbilityCost, EffectSubject, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
+    SpellEffectKind, TargetController, TargetKind, TriggerCondition,
 };
-use tricerules_cards::{AbilityPresentation, CardFace, CounterKind, ManaCost};
+use tricerules_cards::{AbilityPresentation, CardFace, ManaCost};
 
 fn registered_face(card_id: &str) -> CardFace {
     tricerules_cards::registry::global()
@@ -66,50 +64,6 @@ fn firebending_ability(
     assert!(!ability.may);
     assert!(ability.intervening_if.is_none());
     ability
-}
-
-#[test]
-fn issue_427_fire_sages_registers_the_keyword_and_printed_activation() {
-    let face = registered_face("fire_sages");
-    assert_eq!(face.face_id.as_str(), "fire_sages");
-    assert_eq!(face.name, "Fire Sages");
-    assert_eq!(
-        face.mana_cost,
-        ManaCost::parse("{1}{R}").expect("printed cost")
-    );
-    assert_eq!(face.types, ["Creature", "Human", "Cleric"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-
-    let firebending = firebending_ability(&face, 1, 1);
-    assert_eq!(firebending.ability_id.as_str(), "triggered_01");
-
-    let [activation] = face.activated_abilities.as_slice() else {
-        panic!("Fire Sages must have one activated ability");
-    };
-    assert_eq!(activation.ability_id.as_str(), "activated_01");
-    assert_eq!(
-        activation.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(activation.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(
-        activation.costs,
-        [AbilityCost::Mana(
-            ManaCost::parse("{1}{R}{R}").expect("printed cost")
-        )]
-    );
-    assert_eq!(
-        activation.effect,
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Fixed(1),
-            subject: EffectSubject::Source,
-        }]
-    );
-    assert!(activation.targeting.is_none());
-    assert_eq!(activation.timing, ActivationTiming::Normal);
 }
 
 #[test]
@@ -177,120 +131,6 @@ fn issue_427_tundra_tank_registers_crew_etb_and_the_keyword() {
         "Choose target creature you control"
     );
     assert_eq!(group.effect_indices, [0]);
-}
-
-#[test]
-fn issue_427_azula_on_the_hunt_registers_both_attack_triggers() {
-    let face = registered_face("azula,_on_the_hunt");
-    assert_eq!(face.face_id.as_str(), "azula_on_the_hunt");
-    assert_eq!(face.name, "Azula, On the Hunt");
-    assert_eq!(
-        face.mana_cost,
-        ManaCost::parse("{3}{B}").expect("printed cost")
-    );
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Creature", "Human", "Noble"]);
-    assert_eq!((face.power, face.toughness), (Some(4), Some(3)));
-    assert_eq!(face.triggered_abilities.len(), 2);
-
-    firebending_ability(&face, 2, 1);
-
-    let attack = face
-        .triggered_abilities
-        .iter()
-        .find(|ability| {
-            matches!(
-                ability.effect.as_slice(),
-                [
-                    SpellEffectKind::LoseLife { .. },
-                    SpellEffectKind::CreateTokens { .. }
-                ]
-            )
-        })
-        .expect("Azula must have the life-loss plus Clue trigger");
-    assert_eq!(attack.ability_id.as_str(), "triggered_02");
-    assert_eq!(
-        attack.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        attack.trigger,
-        TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0,
-            first_time_each_turn: false,
-        }
-    );
-    assert_eq!(
-        attack.effect,
-        [
-            SpellEffectKind::LoseLife {
-                amount: LifeAmount::Fixed(1),
-                who: PlayerRecipient::Controller,
-            },
-            SpellEffectKind::CreateTokens {
-                token: "clue".into(),
-                count: Amount::Fixed(1),
-                who: PlayerRecipient::Controller,
-                tapped: false,
-                sacrifice_timing: None,
-                power_toughness: None,
-            },
-        ]
-    );
-    assert!(attack.targeting.is_none());
-    assert!(!attack.may);
-}
-
-#[test]
-fn issue_427_zhao_registers_the_sacrifice_pump_and_the_keyword() {
-    let face = registered_face("zhao,_ruthless_admiral");
-    assert_eq!(face.face_id.as_str(), "zhao_ruthless_admiral");
-    assert_eq!(face.name, "Zhao, Ruthless Admiral");
-    assert_eq!(
-        face.mana_cost,
-        ManaCost::parse("{2}{B/R}{B/R}").expect("printed cost")
-    );
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Creature", "Human", "Soldier"]);
-    assert_eq!((face.power, face.toughness), (Some(3), Some(4)));
-    assert_eq!(face.triggered_abilities.len(), 2);
-
-    firebending_ability(&face, 2, 1);
-
-    let sacrifice = face
-        .triggered_abilities
-        .iter()
-        .find(|ability| matches!(ability.effect.as_slice(), [SpellEffectKind::PumpAll { .. }]))
-        .expect("Zhao must have the sacrifice pump trigger");
-    assert_eq!(sacrifice.ability_id.as_str(), "triggered_02");
-    assert_eq!(
-        sacrifice.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        sacrifice.trigger,
-        TriggerCondition::WheneverPlayerSacrificesPermanent {
-            player: CastTriggerPlayer::Controller,
-            filter: PermanentEventFilter {
-                exclude_source: true,
-                ..PermanentEventFilter::default()
-            },
-        }
-    );
-    assert_eq!(
-        sacrifice.effect,
-        [SpellEffectKind::PumpAll {
-            filter: CreatureScopeFilter {
-                controller: Some(CreatureScopeController::YouControl),
-                ..CreatureScopeFilter::default()
-            },
-            power: 1,
-            toughness: 0,
-            scale: None,
-        }]
-    );
-    assert!(sacrifice.targeting.is_none());
-    assert!(!sacrifice.may);
 }
 
 #[test]

@@ -7,17 +7,7 @@ const CARD: &str = "gratuitous_violence";
 
 fn setup(seed: u64) -> GameEngine {
     let deck = deck_with("mountain", &["grizzly_bears"]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new two-player Gratuitous Violence engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([deck.clone(), deck]))
 }
 
 fn paid_gratuitous_violence(engine: &mut GameEngine) -> u32 {

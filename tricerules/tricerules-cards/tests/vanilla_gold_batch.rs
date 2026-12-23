@@ -145,22 +145,3 @@ fn vanilla_gold_batch_maps_definitions() {
         assert!(f.static_abilities.is_empty(), "{id}");
     }
 }
-
-#[test]
-fn vanilla_gold_batch_fingerprints_match_the_pinned_oracle_text() {
-    const EMPTY_TEXT_SHA256: &str =
-        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, _, _, _, _, _, expected) in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")));
-        if let Some(row) = row {
-            let fields: Vec<&str> = row.split('\t').collect();
-            assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-            assert_eq!(fields[0], id);
-            assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-        }
-        assert_eq!(expected, EMPTY_TEXT_SHA256, "{id}: no Oracle text");
-    }
-}

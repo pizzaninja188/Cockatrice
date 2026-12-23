@@ -4,6 +4,7 @@
 //! Expectations are printed Oracle values. CR 605.1a and 605.3b make these
 //! targetless mana abilities resolve immediately without the stack; CR 118.3
 //! requires every printed cost to be fully payable.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -36,23 +37,10 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -69,7 +57,7 @@ fn mana_any_color_batch_cards_produce_colorless_mana() {
         e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
             .expect("activate the colorless mana ability");
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 1),
             "{}: one colorless mana",
             case.id
@@ -117,7 +105,7 @@ fn mana_any_color_batch_cards_offer_all_five_colors() {
             let mut expected = [0u32; 6];
             expected[option as usize] = 1;
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (
                     expected[0],
                     expected[1],
@@ -154,7 +142,7 @@ fn mana_any_color_batch_cards_require_the_printed_costs() {
             "{}: the any-color ability requires {{1}}",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
 
         e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
@@ -172,7 +160,7 @@ fn mana_any_color_batch_cards_require_the_printed_costs() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 1),
             "{}: rejected activations add no mana",
             case.id
@@ -190,7 +178,7 @@ fn mana_any_color_batch_cards_require_the_printed_costs() {
             case.id
         );
         assert_eq!(
-            pool(&foreign),
+            first_player_mana(&foreign),
             (0, 0, 0, 0, 0, 0),
             "{}: the foreign activation adds no mana",
             case.id

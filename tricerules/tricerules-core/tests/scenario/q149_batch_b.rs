@@ -6,6 +6,7 @@
 //! 702.16a-c (protection) and 702.35a-d (madness) govern. The nine shared 2022-12-08 rulings require
 //! the discard to exile the card, the madness trigger to offer the printed madness cost, the cast to
 //! ignore the card type's timing, and the spell's mana value to remain its printed mana cost.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::ProtectionQuality;
 use tricerules_core::Zone;
@@ -23,53 +24,41 @@ struct Case {
     printed_mana_value: u32,
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 const CASES: [Case; 4] = [
     Case {
         id: "alms_of_the_vein",
-        printed: gift(0, 0, 1, 0, 0, 2),
-        madness: gift(0, 0, 1, 0, 0, 0),
+        printed: mana_gift(0, 0, 1, 0, 0, 2),
+        madness: mana_gift(0, 0, 1, 0, 0, 0),
         printed_mana_value: 3,
     },
     Case {
         id: "gisas_bidding",
-        printed: gift(0, 0, 2, 0, 0, 2),
-        madness: gift(0, 0, 1, 0, 0, 2),
+        printed: mana_gift(0, 0, 2, 0, 0, 2),
+        madness: mana_gift(0, 0, 1, 0, 0, 2),
         printed_mana_value: 4,
     },
     Case {
         id: "strength_of_isolation",
-        printed: gift(1, 0, 0, 0, 0, 1),
-        madness: gift(1, 0, 0, 0, 0, 0),
+        printed: mana_gift(1, 0, 0, 0, 0, 1),
+        madness: mana_gift(1, 0, 0, 0, 0, 0),
         printed_mana_value: 2,
     },
     Case {
         id: "strength_of_lunacy",
-        printed: gift(0, 0, 1, 0, 0, 1),
-        madness: gift(0, 0, 1, 0, 0, 0),
+        printed: mana_gift(0, 0, 1, 0, 0, 1),
+        madness: mana_gift(0, 0, 1, 0, 0, 0),
         printed_mana_value: 2,
     },
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["mind_rot"]),
-        deck_with("swamp", &[card]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["mind_rot"]),
+            deck_with("swamp", &[card]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn madness_offer(e: &mut GameEngine, card: &str) -> (u32, u64) {
@@ -79,7 +68,7 @@ fn madness_offer(e: &mut GameEngine, card: &str) -> (u32, u64) {
     e.state.players[1]
         .hand
         .retain(|&oid| oid == madness || oid == spare);
-    give_mana(e, 0, gift(0, 0, 1, 0, 0, 2));
+    give_mana(e, 0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(e, 0, "mind_rot");
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Mind Rot");

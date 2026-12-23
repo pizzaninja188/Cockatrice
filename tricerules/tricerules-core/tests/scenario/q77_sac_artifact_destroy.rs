@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.2b and 701.21a make sacrificing the source an
 //! activation cost paid before the ability resolves; CR 115.1/601.2c restrict the target to an
 //! artifact and CR 608.2b rechecks it on resolution. The source can target any artifact.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -53,35 +54,11 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate_at(e: &mut GameEngine, source: u32, target: u32) -> Result<(), String> {
@@ -102,7 +79,7 @@ fn q77_sac_artifact_destroy_canary_simplest_torch_fiend_sacrifices_to_destroy_an
         "printed body"
     );
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
 
     activate_at(&mut e, source, artifact).expect("activate Torch Fiend");
     assert_eq!(
@@ -115,7 +92,11 @@ fn q77_sac_artifact_destroy_canary_simplest_torch_fiend_sacrifices_to_destroy_an
         Zone::Battlefield,
         "the artifact is destroyed only on resolution"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{R}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{R}} cost"
+    );
     assert_eq!(e.state.stack.len(), 1);
 
     resolve_entire_stack_two_player(&mut e);
@@ -134,11 +115,11 @@ fn q77_sac_artifact_destroy_canary_hardest_goblin_replica_uses_its_artifact_body
         "the Replica is a 2/2 artifact creature"
     );
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "mind_stone");
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     activate_at(&mut e, source, artifact).expect("activate Goblin Replica");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{3}}{{R}} cost"
     );
@@ -158,7 +139,7 @@ fn q77_sac_artifact_destroy_cards_use_their_printed_costs_and_bodies() {
             case.id
         );
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         activate_at(&mut e, source, artifact)
             .unwrap_or_else(|error| panic!("{}: {error}", case.id));
         assert_eq!(
@@ -168,7 +149,7 @@ fn q77_sac_artifact_destroy_cards_use_their_printed_costs_and_bodies() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed mana",
             case.id
@@ -190,8 +171,8 @@ fn q77_sac_artifact_destroy_cards_reject_nonartifact_targets_and_underfunded_cos
         let mut e = engine(77_302_000 + index as u64);
         let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         assert!(
             activate_at(&mut e, source, creature).is_err(),
             "{}: a creature is not a legal artifact target",
@@ -204,7 +185,7 @@ fn q77_sac_artifact_destroy_cards_reject_nonartifact_targets_and_underfunded_cos
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected activation spends no mana",
             case.id
@@ -222,7 +203,7 @@ fn q77_sac_artifact_destroy_cards_reject_nonartifact_targets_and_underfunded_cos
             ..Default::default()
         };
         give_mana(&mut e, 0, underfunded);
-        let funded = pool(&e);
+        let funded = first_player_mana(&e);
         assert!(
             activate_at(&mut e, source, artifact).is_err(),
             "{}: an underfunded activation is rejected",
@@ -234,7 +215,7 @@ fn q77_sac_artifact_destroy_cards_reject_nonartifact_targets_and_underfunded_cos
             "{}: no source sacrifice",
             case.id
         );
-        assert_eq!(pool(&e), funded, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), funded, "{}: no mana spent", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -245,7 +226,7 @@ fn q77_sac_artifact_destroy_cards_fizzle_on_stale_target_but_keep_the_paid_sacri
         let mut e = engine(77_303_000 + index as u64);
         let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         activate_at(&mut e, source, artifact).expect("activate at the artifact");
         e.state.players[1]
             .battlefield
@@ -276,7 +257,7 @@ fn q77_sac_artifact_destroy_cards_can_destroy_the_controllers_own_artifact() {
         let mut e = engine(77_304_000 + index as u64);
         let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
         let own_artifact = inject_permanent_on_battlefield(&mut e, 0, "bonesplitter");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         activate_at(&mut e, source, own_artifact)
             .unwrap_or_else(|error| panic!("{}: {error}", case.id));
         resolve_entire_stack_two_player(&mut e);

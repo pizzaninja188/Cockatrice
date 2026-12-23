@@ -4,19 +4,13 @@ use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone};
 
 fn stallion_game() -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         237_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["colorstorm_stallion", "unexpected_assistance"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "colorstorm_stallion", false);
     (engine, source)
 }
@@ -117,19 +111,13 @@ fn issue_237_stallion_uses_departed_generation_without_pumping_returned_source()
 
 #[test]
 fn issue_237_double_faced_permanent_spell_copy_becomes_double_faced_token() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         237_002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["reckless_waif_merciless_predator"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     inject_permanent_on_battlefield(&mut engine, 0, "doubling_season");
     ensure_in_hand(&mut engine, 0, "reckless_waif_merciless_predator");
     grant_pool(&mut engine, 0);

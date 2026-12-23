@@ -49,21 +49,13 @@ fn zone_view_ability(engine: &mut GameEngine, oid: u32, slot: usize) -> rv1::Pre
 }
 
 fn engine_with(seed: u64, cards: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", cards),
-        deck_with("island", &["boomerang"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", cards),
+            deck_with("island", &["boomerang"]),
+        ]),
     )
-    .expect("issue #531 card data");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Equipment enters and is attached directly; an Aura is cast at the creature (CR 303.4a).

@@ -42,21 +42,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card]),
-        deck_with("forest", &["grizzly_bears", "unsummon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card]),
+            deck_with("forest", &["grizzly_bears", "unsummon"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) {
@@ -142,57 +134,5 @@ fn exile_target_creature_batch_cards_do_not_exile_a_land() {
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn exile_target_creature_batch_cards_fizzle_when_the_target_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_202_000 + index as u64, case.id);
-        let target = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
-        ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-            .expect("cast the exile spell");
-        e.apply_scenario_command(0, &pass())
-            .expect("the caster passes priority");
-        ensure_in_hand(&mut e, 1, "unsummon");
-        give_mana(
-            &mut e,
-            1,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon = hand_index_for_card(&e, 1, "unsummon");
-        e.apply_scenario_command(1, &cast_spell(unsummon, target_object(target)))
-            .expect("return the target to its owner's hand in response");
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Hand,
-            "{}: the target was returned to hand by the response",
-            case.id
-        );
-        assert!(
-            e.state.players[1].hand.contains(&target),
-            "{}: the target is in its owner's hand",
-            case.id
-        );
-        let spell = e.state.players[0]
-            .graveyard
-            .iter()
-            .copied()
-            .find(|oid| e.state.objects[oid].card_id == case.id)
-            .expect("the fizzled spell is in the graveyard");
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
-        assert!(
-            !e.state.players[1].battlefield.contains(&target),
-            "{}: the stale spell exiled nothing else",
-            case.id
-        );
     }
 }

@@ -684,16 +684,7 @@ fn advance_from_main1_through_end_step(e: &mut GameEngine, active_player: i32) {
 }
 
 fn engine_in_cleanup_with_excess(seed: u64, excess: usize) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(seed, None);
     add_cards_to_hand_from_library(&mut e, 0, excess);
     advance_from_main1_through_end_step(&mut e, 0);
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Cleanup);
@@ -703,15 +694,7 @@ fn engine_in_cleanup_with_excess(seed: u64, excess: usize) -> GameEngine {
 
 #[test]
 fn primitive_yield_active_skips_double_pass_main1() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        99,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(99, None);
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Upkeep);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("active primitive");
@@ -720,15 +703,7 @@ fn primitive_yield_active_skips_double_pass_main1() {
 
 #[test]
 fn empty_stack_double_pass_emits_ap_priority_in_new_phase() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        99,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(99, None);
     e.apply_scenario_command(0, &pass()).expect("p0 pass");
     let b = e.apply_scenario_command(1, &pass()).expect("p1 pass");
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Draw);
@@ -740,15 +715,7 @@ fn empty_stack_double_pass_emits_ap_priority_in_new_phase() {
 
 #[test]
 fn mana_pools_empty_on_step_change() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        99,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(99, None);
     e.state.players[0].mana_pool.ordinary_mut().red = 2;
     e.state.players[1].mana_pool.ordinary_mut().green = 1;
 
@@ -768,36 +735,29 @@ fn mana_pools_empty_on_step_change() {
 
 #[test]
 fn stack_resolution_emits_priority_to_active_player() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         13,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
         .expect("play mountain");
@@ -853,16 +813,7 @@ fn cleanup_step_opens_when_hand_exceeds_max_and_discard_finishes_turn() {
 
 #[test]
 fn cleanup_ignores_nonactive_player_over_max_hand_size() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(1003, None);
     add_cards_to_hand_from_library(&mut e, 1, 1);
     let hand_before = e.state.players[1].hand.clone();
     let graveyard_before = e.state.players[1].graveyard.clone();
@@ -878,16 +829,7 @@ fn cleanup_ignores_nonactive_player_over_max_hand_size() {
 
 #[test]
 fn cleanup_does_not_chain_from_active_to_nonactive_player() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(1004, None);
     add_cards_to_hand_from_library(&mut e, 0, 1);
     add_cards_to_hand_from_library(&mut e, 1, 1);
     let nonactive_hand_before = e.state.players[1].hand.clone();
@@ -933,16 +875,7 @@ fn cleanup_discard_rejects_invalid_index_lists_without_mutating_state() {
 
 #[test]
 fn main2_double_pass_advances_to_end_step_stop() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        69,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(69, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     // No eligible attackers: BeginCombat auto-skips to EndCombat in one yield.
@@ -964,16 +897,7 @@ fn main2_double_pass_advances_to_end_step_stop() {
 
 #[test]
 fn new_turn_stops_at_upkeep_then_draw_then_main1() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        70,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(70, None);
     end_active_turn(&mut e, 0);
     assert_eq!(e.state.active_player_id(), 1);
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Upkeep);
@@ -1001,15 +925,7 @@ fn new_turn_stops_at_upkeep_then_draw_then_main1() {
 /// key off who started, not `turn == 1` alone.
 #[test]
 fn second_seat_first_draw_draws_when_seat_zero_started() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        71,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(71, None);
     assert_eq!(e.state.starting_player_idx, 0);
     advance_to_main1_from_game_start(&mut e);
     assert_eq!(
@@ -1034,40 +950,33 @@ fn second_seat_first_draw_draws_when_seat_zero_started() {
 
 #[test]
 fn untap_and_draw_happen_in_new_turn_sequence() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         88,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let hand_before_turn = e.state.players[0].hand.len();
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
@@ -1138,36 +1047,29 @@ fn untap_and_draw_happen_in_new_turn_sequence() {
 
 #[test]
 fn zone_view_includes_battlefield_object_ids() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         404,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
     let bears = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // The fixture was published at insertion. A reconnect snapshot contains full objects;
     // an unchanged priority-pass publication correctly uses the compact battlefield flag.
@@ -1257,16 +1159,7 @@ fn second_sorcery_rejected_while_spell_on_stack_even_with_priority() {
 /// Regression: flying/reach changes must not affect normal ground-vs-ground blocking.
 #[test]
 fn ground_creature_still_blockable_by_ground_blocker_regression() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9005, None);
     let merfolk = inject_creature_on_battlefield(&mut e, 0, "coral_merfolk");
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![merfolk]))
@@ -1349,36 +1242,29 @@ fn doom_blade_targets_only_nonblack_creatures() {
 /// noncreature spell; Negate is the mirror image.
 #[test]
 fn essence_scatter_and_negate_respect_spell_type() {
-    let decks = Some(vec![
-        vec![
-            "grizzly_bears".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "essence_scatter".into(),
-            "essence_scatter".into(),
-            "negate".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "grizzly_bears".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "essence_scatter".into(),
+                "essence_scatter".into(),
+                "negate".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     // P0 casts a creature spell (grizzly_bears) — it sits on the stack.
     give_mana(

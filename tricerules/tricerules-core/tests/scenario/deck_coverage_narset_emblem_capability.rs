@@ -1,5 +1,6 @@
 //! Prepared-state capability proof for a source-independent Narset emblem restriction.
 //! The inline Artifact is a capability fixture, not an implementation of Narset itself.
+use super::helpers::generation_of;
 use std::sync::OnceLock;
 
 use crate::helpers::*;
@@ -148,15 +149,6 @@ fn begin_normal_opt(engine: &GameEngine) -> (usize, RuledCommand) {
     (hand_index, command)
 }
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 #[test]
 fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_source_leaves() {
     const SEED: u64 = 6_110_201;
@@ -285,14 +277,14 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         .expect("activate the offered emblem ability");
     assert_eq!(restricted.state.stack.len(), 1);
     assert_eq!(restricted.state.stack[0].source_permanent_id, Some(source));
-    let battlefield_generation = generation(&restricted, source);
+    let battlefield_generation = generation_of(&restricted, source);
     move_fixture_card_with_dev_command(
         &mut restricted,
         controller,
         ARTIFACT_NAME,
         DevZone::Graveyard,
     );
-    let graveyard_generation = generation(&restricted, source);
+    let graveyard_generation = generation_of(&restricted, source);
     assert_eq!(
         restricted.state.objects[&source].zone,
         tricerules_core::Zone::Graveyard
@@ -355,7 +347,7 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         .mana_pool
         .unrestricted();
     let opt_zone_before = restricted.state.objects[&opt].zone;
-    let opt_generation_before = generation(&restricted, opt);
+    let opt_generation_before = generation_of(&restricted, opt);
     let stack_before = serde_json::to_value(&restricted.state.stack)
         .expect("serialize the stack before forged Begin");
     let pending_before = serde_json::to_value(&restricted.state.pending_spell_cast)
@@ -383,7 +375,7 @@ fn narset_phase_d_emblem_blocks_opponent_noncreature_begin_atomically_after_sour
         mana_before
     );
     assert_eq!(restricted.state.objects[&opt].zone, opt_zone_before);
-    assert_eq!(generation(&restricted, opt), opt_generation_before);
+    assert_eq!(generation_of(&restricted, opt), opt_generation_before);
     assert_eq!(
         serde_json::to_value(&restricted.state.stack).unwrap(),
         stack_before
@@ -764,7 +756,7 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
                 .mana_pool
                 .unrestricted();
             let zone_before = restricted.state.objects[&opt].zone;
-            let generation_before = generation(&restricted, opt);
+            let generation_before = generation_of(&restricted, opt);
             let diagnostic_before = restricted
                 .diagnostic_snapshot()
                 .expect("snapshot the complete multiplayer restricted state");
@@ -788,7 +780,7 @@ fn narset_phase_d_emblem_blocks_both_opponents_across_turns_but_preserves_other_
                 mana_before
             );
             assert_eq!(restricted.state.objects[&opt].zone, zone_before);
-            assert_eq!(generation(&restricted, opt), generation_before);
+            assert_eq!(generation_of(&restricted, opt), generation_before);
             assert!(restricted.state.pending_spell_cast.is_none());
             assert_eq!(restricted.state.stack.len(), 0);
             assert_eq!(restricted.diagnostic_snapshot().unwrap(), diagnostic_before);
@@ -991,7 +983,7 @@ fn narset_phase_d_emblem_revalidates_locked_payment_without_debit_and_preserves_
         .find(|candidate| candidate.object_id == creature)
         .expect("the live Grizzly Bears is a generation-checked published candidate");
     let creature_generation = candidate.zone_change_generation;
-    assert_eq!(creature_generation, generation(&engine, creature));
+    assert_eq!(creature_generation, generation_of(&engine, creature));
     assert_eq!(
         sacrifice_choice.candidate_ids,
         [creature],
@@ -1477,7 +1469,7 @@ fn narset_phase_d_regression_hand_target(
         .expect("the prepared permanent is a current legal target");
     tricerules_proto::ruled::v1::TargetRef {
         object_id: target_object,
-        expected_zone_change_generation: Some(generation(engine, target_object)),
+        expected_zone_change_generation: Some(generation_of(engine, target_object)),
         group_index: group.group_index,
         kind: tricerules_proto::ruled::v1::TargetRefKind::Permanent as i32,
         ..Default::default()
@@ -1644,7 +1636,7 @@ fn narset_phase_d_regression_assert_atomic_begin_rejection(
     let hand_before = engine.state.players[actor_index].hand.clone();
     let mana_before = engine.state.players[actor_index].mana_pool.unrestricted();
     let object_zone_before = engine.state.objects[&object_id].zone;
-    let object_generation_before = generation(engine, object_id);
+    let object_generation_before = generation_of(engine, object_id);
     let stack_before = serde_json::to_value(&engine.state.stack).expect("serialize stack");
     let pending_cast_before =
         serde_json::to_value(&engine.state.pending_spell_cast).expect("serialize pending cast");
@@ -1674,7 +1666,7 @@ fn narset_phase_d_regression_assert_atomic_begin_rejection(
     );
     assert_eq!(engine.state.objects[&object_id].zone, object_zone_before);
     assert_eq!(object_zone_before, expected_zone);
-    assert_eq!(generation(engine, object_id), object_generation_before);
+    assert_eq!(generation_of(engine, object_id), object_generation_before);
     assert_eq!(
         serde_json::to_value(&engine.state.stack).unwrap(),
         stack_before
@@ -1718,7 +1710,7 @@ fn narset_phase_d_regression_pathmaker_opt_game(
         engine.state.objects[&opt].zone,
         tricerules_core::Zone::Exile
     );
-    let exile_generation = generation(&engine, opt);
+    let exile_generation = generation_of(&engine, opt);
     let permissions = engine
         .state
         .active_exile_play_permissions
@@ -1894,7 +1886,7 @@ fn narset_phase_d_check_adventure_faces(seed: u64) {
         1,
         restricted_bear,
     );
-    let target_generation = generation(&bone_restricted, restricted_bear);
+    let target_generation = generation_of(&bone_restricted, restricted_bear);
     narset_phase_d_regression_resolve_emblem_ability(
         &mut bone_restricted,
         restricted_ids[0],
@@ -1930,7 +1922,7 @@ fn narset_phase_d_check_adventure_faces(seed: u64) {
         restricted_bonecrusher
     );
     assert_eq!(
-        generation(&bone_restricted, restricted_bear),
+        generation_of(&bone_restricted, restricted_bear),
         target_generation
     );
     let forged_stomp = narset_phase_d_regression_begin_hand_spell(
@@ -2095,7 +2087,7 @@ fn narset_phase_d_check_flashback_route(seed: u64) {
         .copied()
         .find(|object_id| flashback_control.state.objects[object_id].card_id == "think_twice")
         .expect("the real Think Twice reached B's graveyard");
-    let control_generation = generation(&flashback_control, control_think_twice);
+    let control_generation = generation_of(&flashback_control, control_think_twice);
     give_mana(
         &mut flashback_control,
         flashback_control_ids[1],
@@ -2135,7 +2127,7 @@ fn narset_phase_d_check_flashback_route(seed: u64) {
         .copied()
         .find(|object_id| flashback_restricted.state.objects[object_id].card_id == "think_twice")
         .expect("the restricted route begins from the same real graveyard card");
-    let flashback_generation = generation(&flashback_restricted, restricted_think_twice);
+    let flashback_generation = generation_of(&flashback_restricted, restricted_think_twice);
     give_mana(
         &mut flashback_restricted,
         flashback_ids[1],
@@ -2296,7 +2288,7 @@ fn narset_phase_d_check_pathmaker_route(seed: u64) {
         permission_expiry_before
     );
     assert_eq!(
-        generation(&alania_restricted, alania_opt),
+        generation_of(&alania_restricted, alania_opt),
         alania_exile_generation
     );
     let after_alania_emblem = alania_restricted.initial_response_batch();
@@ -2327,7 +2319,7 @@ fn narset_phase_d_check_library_route(seed: u64) {
     let (mut case_control, case_control_ids, _, control_case, control_top) =
         narset_phase_d_regression_solved_case_enchantment_game(seed);
     assert!(case_control.state.is_case_solved(control_case));
-    let control_case_generation = generation(&case_control, control_top);
+    let control_case_generation = generation_of(&case_control, control_top);
     give_mana(
         &mut case_control,
         case_control_ids[1],
@@ -2399,7 +2391,7 @@ fn narset_phase_d_check_library_route(seed: u64) {
     let (mut case_restricted, case_ids, case_emblem_source, solved_case, case_top) =
         narset_phase_d_regression_solved_case_enchantment_game(seed + 1);
     assert!(case_restricted.state.is_case_solved(solved_case));
-    let case_generation = generation(&case_restricted, case_top);
+    let case_generation = generation_of(&case_restricted, case_top);
     give_mana(
         &mut case_restricted,
         case_ids[1],
@@ -2437,7 +2429,7 @@ fn narset_phase_d_check_library_route(seed: u64) {
         case_restricted.state.players[1].library.front(),
         Some(&case_top)
     );
-    assert_eq!(generation(&case_restricted, case_top), case_generation);
+    assert_eq!(generation_of(&case_restricted, case_top), case_generation);
     assert!(
         case_restricted.initial_response_batch().legal_by_player[&case_ids[1]]
             .zone_cast_actions
@@ -2504,7 +2496,7 @@ fn narset_phase_d_check_hand_route(seed: u64) {
 
     let opt_slot = hand_index_for_card(&hand_restricted, 1, "opt");
     let hand_opt = hand_restricted.state.players[1].hand[opt_slot];
-    let opt_generation = generation(&hand_restricted, hand_opt);
+    let opt_generation = generation_of(&hand_restricted, hand_opt);
     assert_eq!(hand_restricted.state.objects[&hand_opt].card_id, "opt");
     assert!(narset_phase_d_regression_has_hand_cast_offer(
         &mut hand_restricted,
@@ -2543,7 +2535,7 @@ fn narset_phase_d_check_hand_route(seed: u64) {
         tricerules_core::Zone::Hand,
         true,
     );
-    assert_eq!(generation(&hand_restricted, hand_opt), opt_generation);
+    assert_eq!(generation_of(&hand_restricted, hand_opt), opt_generation);
 }
 
 fn narset_phase_d_regression_rebound_grants(engine: &GameEngine) -> serde_json::Value {
@@ -2681,7 +2673,7 @@ fn narset_phase_d_regression_run_twincast_rebound_scenario(
         engine.state.objects[&observer].card_id,
         NARSET_PHASE_D_REBOUND_OBSERVER_ID
     );
-    let observer_generation = generation(&engine, observer);
+    let observer_generation = generation_of(&engine, observer);
     let observer_activation =
         authoring_actions::activation(&mut engine, player_ids[1], observer, 0)
             .expect("B is offered the real one-shot Rebound observer ability");
@@ -2864,7 +2856,7 @@ fn narset_phase_d_regression_run_twincast_rebound_scenario(
         engine.state.objects[&opt.object_id].zone,
         tricerules_core::Zone::Exile
     );
-    let exile_generation = generation(&engine, opt.object_id);
+    let exile_generation = generation_of(&engine, opt.object_id);
     assert_eq!(exile_generation, opt_stack_generation + 1);
     assert_eq!(
         narset_phase_d_regression_rebound_grants(&engine),
@@ -2907,7 +2899,7 @@ fn narset_phase_d_regression_run_twincast_rebound_scenario(
         schedule,
         "A's actual intervening upkeep leaves the exact Opt schedule untouched"
     );
-    assert_eq!(generation(&engine, opt.object_id), exile_generation);
+    assert_eq!(generation_of(&engine, opt.object_id), exile_generation);
     pass_priority_round(&mut engine);
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.turn_step, tricerules_core::TurnStep::Main1);
@@ -2963,7 +2955,7 @@ fn narset_phase_d_emblem_preserves_stack_copies_and_suppresses_later_rebound_off
         tricerules_core::Zone::Exile
     );
     assert_eq!(
-        generation(&control.engine, control.opt_object_id),
+        generation_of(&control.engine, control.opt_object_id),
         control.exile_generation
     );
     let control_special = find_resolution_choice(&control.rebound_resolution)
@@ -3043,7 +3035,7 @@ fn narset_phase_d_emblem_preserves_stack_copies_and_suppresses_later_rebound_off
         tricerules_core::Zone::Exile
     );
     assert_eq!(
-        generation(&restricted.engine, restricted.opt_object_id),
+        generation_of(&restricted.engine, restricted.opt_object_id),
         restricted.exile_generation,
         "the no-offer result still refers to Opt's exact current exile incarnation"
     );
@@ -3088,7 +3080,7 @@ fn narset_phase_d_emblem_preserves_stack_copies_and_suppresses_later_rebound_off
         false,
     );
     assert_eq!(
-        generation(&restricted.engine, restricted.opt_object_id),
+        generation_of(&restricted.engine, restricted.opt_object_id),
         restricted.exile_generation
     );
 
@@ -3142,7 +3134,7 @@ fn narset_phase_d_emblem_preserves_stack_copies_and_suppresses_later_rebound_off
         tricerules_core::Zone::Exile
     );
     assert_eq!(
-        generation(&restricted.engine, restricted.opt_object_id),
+        generation_of(&restricted.engine, restricted.opt_object_id),
         restricted.exile_generation
     );
     assert!(restricted

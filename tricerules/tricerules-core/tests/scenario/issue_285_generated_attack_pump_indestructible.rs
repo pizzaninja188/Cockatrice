@@ -5,27 +5,12 @@
 //! resolution revalidation; CR 508.1m/508.3a and 603.2c govern declaration-time triggers;
 //! CR 611.2c/613.1f/613.4c govern the ordered temporary P/T and keyword effects; CR 702.12b
 //! governs destruction prevention; and CR 514.2 governs cleanup expiry.
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, TargetRef, TargetRefKind};
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
 
 fn advance_to_next_main1(engine: &mut GameEngine, active_player: i32) {
     let starting_turn = engine.state.turn_instance;
@@ -59,16 +44,7 @@ fn cast_murder(engine: &mut GameEngine, target: u32) {
 #[test]
 fn attack_trigger_publishes_exact_targets_and_applies_ordered_temporary_effects() {
     for (seed, card_id) in [(285_001, "hardened_escort"), (285_002, "foot_elite")] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            seed,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("engine");
-        advance_to_declare_attackers(&mut engine);
+        let mut engine = engine_at_attack(seed, None);
         let attacker = inject_creature_on_battlefield(&mut engine, 0, card_id);
         let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         let opponent = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -98,18 +74,18 @@ fn attack_trigger_publishes_exact_targets_and_applies_ordered_temporary_effects(
 
         assert!(
             engine
-                .apply_scenario_command(0, &choose_trigger_target(attacker))
+                .apply_scenario_command(0, &choose_trigger_permanent(attacker))
                 .is_err(),
             "the attacking source is excluded"
         );
         assert!(
             engine
-                .apply_scenario_command(0, &choose_trigger_target(opponent))
+                .apply_scenario_command(0, &choose_trigger_permanent(opponent))
                 .is_err(),
             "an opponent creature is outside the You filter"
         );
         engine
-            .apply_scenario_command(0, &choose_trigger_target(target))
+            .apply_scenario_command(0, &choose_trigger_permanent(target))
             .expect("choose another controlled creature");
         assert_eq!(engine.state.pending_triggers.len(), 0);
         assert_eq!(
@@ -145,16 +121,7 @@ fn attack_trigger_publishes_exact_targets_and_applies_ordered_temporary_effects(
 
 #[test]
 fn attack_trigger_revalidates_a_removed_target_by_exact_zone_generation() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        285_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(285_003, None);
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "hardened_escort");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let unrelated = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
@@ -163,7 +130,7 @@ fn attack_trigger_revalidates_a_removed_target_by_exact_zone_generation() {
         .apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare Hardened Escort as an attacker");
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the initially legal controlled creature");
 
     engine.state.players[0]
@@ -186,16 +153,7 @@ fn attack_trigger_revalidates_a_removed_target_by_exact_zone_generation() {
 
 #[test]
 fn attack_trigger_rejects_same_object_reentry_with_new_zone_generation() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        285_004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(285_004, None);
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "hardened_escort");
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let unrelated = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
@@ -204,7 +162,7 @@ fn attack_trigger_rejects_same_object_reentry_with_new_zone_generation() {
         .apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare Hardened Escort as an attacker");
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the initially legal controlled creature");
 
     let old_generation = engine

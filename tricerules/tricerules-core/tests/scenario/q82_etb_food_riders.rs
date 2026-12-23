@@ -5,6 +5,7 @@
 //! 702.19 are the printed combat keywords, CR 702.29 governs Generous Ent's Forestcycling, and
 //! CR 118.3/701.21a/119.3 govern Tempting Witch's sacrifice activation. The pinned rulings confirm
 //! Food is an artifact subtype and one Food cannot pay two costs.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -61,41 +62,17 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_and_food(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -150,7 +127,11 @@ fn q82_food_canary_simplest_fierce_witchstalker_creates_one_food() {
     let case = &cases()[0];
     let mut e = engine(82_030_001);
     let source = cast_and_food(&mut e, case);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cost is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cost is spent"
+    );
     assert_eq!(
         (e.effective_power(source), e.effective_toughness(source)),
         (Some(case.power), Some(case.toughness)),
@@ -181,7 +162,11 @@ fn q82_food_canary_hardest_generous_ent_cycles_for_a_forest() {
     let command = zone_ability(&e, ent, AbilitySourceZone::Hand, 0, vec![]);
     e.apply_scenario_command(0, &command)
         .expect("activate Forestcycling {1}");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed {{1}} is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed {{1}} is spent"
+    );
     assert_eq!(
         e.state.objects[&ent].zone,
         Zone::Graveyard,
@@ -265,7 +250,11 @@ fn q82_food_tempting_witch_sacrifices_food_for_three_life() {
         vec![permanent_cost_selection(2, food)],
     );
     semantic::accepted(&mut e, 0, &command);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}}");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}"
+    );
     assert!(e.state.objects[&witch].tapped, "the {{T}} cost is paid");
     assert!(
         e.state

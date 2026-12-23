@@ -12,21 +12,12 @@
 //! identity) govern. The 2024-04-12 rulings confirm mode-local targeting, printed resolution
 //! order, at-least-one-mode, and that a spell whose chosen-mode targets are all illegal does not
 //! resolve (no effects at all).
+use super::helpers::spree_option;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, CastCostGroupSelection, CastMethod, CastSpell, SelectedSpellMode,
-};
-
-fn spree_option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
-        ..Default::default()
-    }
-}
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastMethod, CastSpell, SelectedSpellMode};
 
 fn cast_spree(
     hand_card_index: usize,
@@ -54,20 +45,13 @@ fn cast_spree(
 /// injected into hand rather than dealt, so the registered object used for zone assertions is the
 /// exact object that gets cast.
 fn spree_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[]),
-        deck_with("forest", &["grizzly_bears", "explosive_apparatus"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &[]),
+            deck_with("forest", &["grizzly_bears", "explosive_apparatus"]),
+        ]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine

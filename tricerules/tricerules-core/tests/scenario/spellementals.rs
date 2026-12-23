@@ -3,19 +3,13 @@ use crate::helpers::ScenarioCommandExt;
 use tricerules_core::state::Zone;
 
 fn game(card: &str) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         20260908,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &[card, "grizzly_bears"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("deck supported");
-    advance_to_main1_from_game_start(&mut e);
+    );
     ensure_card_in_hand(&mut e, 0, card);
     e.state.players[0].mana_pool.ordinary_mut().red = 10;
     e.state.players[0].mana_pool.ordinary_mut().blue = 10;

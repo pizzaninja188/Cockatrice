@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 614.1d/614.12 make the
 //! enters-tapped clause a replacement effect; CR 605.1a/605.3b resolve the
 //! mana ability immediately; CR 118.3 requires the tap cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -38,11 +39,6 @@ const CASES: [Case; 5] = [
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
-fn pool(e: &GameEngine, player: usize) -> ManaPool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn expected(color: char) -> ManaPool {
     match color {
         'w' => (1, 0, 0, 0, 0, 0),
@@ -55,18 +51,10 @@ fn expected(color: char) -> ManaPool {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_diamond(e: &mut GameEngine, case: &Case) -> u32 {
@@ -94,40 +82,6 @@ fn cast_diamond(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 #[test]
-fn q32_diamond_artifacts_canary_simplest() {
-    let case = &CASES[0];
-    let mut e = engine(32_010_001);
-    let source = cast_diamond(&mut e, case);
-    assert!(e.state.objects[&source].tapped, "enters tapped");
-    assert_eq!(
-        pool(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "the two generic mana was spent"
-    );
-    assert!(
-        apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
-        "a tapped artifact cannot pay the tap cost"
-    );
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for black");
-    assert_eq!(pool(&e, 0), expected(case.color));
-    assert!(e.state.objects[&source].tapped);
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
-fn q32_diamond_artifacts_canary_hardest() {
-    let case = &CASES[4];
-    let mut e = engine(32_010_002);
-    let source = cast_diamond(&mut e, case);
-    assert!(e.state.objects[&source].tapped, "enters tapped");
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for blue");
-    assert_eq!(pool(&e, 0), expected(case.color));
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q32_diamond_artifacts_cards_enter_tapped_and_produce_the_printed_color() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(32_011_000 + index as u64);
@@ -137,7 +91,12 @@ fn q32_diamond_artifacts_cards_enter_tapped_and_produce_the_printed_color() {
             "{}: enters tapped",
             case.id
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "{}: tapped rejection",
@@ -146,7 +105,7 @@ fn q32_diamond_artifacts_cards_enter_tapped_and_produce_the_printed_color() {
         e.state.objects.get_mut(&source).unwrap().tapped = false;
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("{}: mana: {error:?}", case.id));
-        assert_eq!(pool(&e, 0), expected(case.color), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), expected(case.color), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
@@ -164,7 +123,7 @@ fn q32_diamond_artifacts_cards_reject_a_second_activation_and_a_foreign_controll
             "{}: tapping is a real cost",
             case.id
         );
-        assert_eq!(pool(&e, 0), expected(case.color), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), expected(case.color), "{}", case.id);
 
         let mut foreign = engine(32_013_000 + index as u64);
         let foreign_source = cast_diamond(&mut foreign, case);
@@ -182,7 +141,7 @@ fn q32_diamond_artifacts_cards_reject_a_second_activation_and_a_foreign_controll
             "{}: another player cannot activate the artifact",
             case.id
         );
-        assert_eq!(pool(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(
             !foreign.state.objects[&foreign_source].tapped,
             "{}",

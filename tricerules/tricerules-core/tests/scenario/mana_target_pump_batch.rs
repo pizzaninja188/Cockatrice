@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.2 governs activation, CR 115.1
 //! fixes the target at activation, CR 611.2c/613.4c apply the until-end-of-turn
 //! modifier, and CR 514.2 ends it during cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 
 struct Case {
@@ -48,38 +49,14 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears", "accorders_shield"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears", "accorders_shield"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(
@@ -88,7 +65,7 @@ fn activate(
     target: u32,
     case: &Case,
 ) -> Result<(), tricerules_core::EngineError> {
-    give_mana(e, 0, gift(&case.activation));
+    give_mana(e, 0, case.activation);
     let result = apply_ability(e, 0, source, 0, target_object(target)).map(|_| ());
     if result.is_ok() {
         resolve_entire_stack_two_player(e);
@@ -112,7 +89,12 @@ fn mana_target_pump_batch_canary_cards_pump_a_chosen_creature() {
             "{}: printed pump on the chosen creature",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -173,22 +155,32 @@ fn mana_target_pump_batch_cards_reject_illegal_targets_without_paying() {
         let mut e = engine(12_530_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "accorders_shield");
-        give_mana(&mut e, 0, gift(&case.activation));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.activation);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(artifact)).is_err(),
             "{}: a noncreature is not a legal target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
-        give_mana(&mut e, 0, gift(&case.activation));
-        let before = pool(&e);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
+        give_mana(&mut e, 0, case.activation);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "{}: the pump needs a target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
     }
 }
 
@@ -198,7 +190,7 @@ fn mana_target_pump_batch_cards_activate_through_the_stack() {
         let mut e = engine(12_525_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate the pump");
         assert_eq!(
             e.state.stack.len(),
@@ -207,7 +199,7 @@ fn mana_target_pump_batch_cards_activate_through_the_stack() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed activation payment",
             case.id
@@ -219,46 +211,6 @@ fn mana_target_pump_batch_cards_activate_through_the_stack() {
             "{}",
             case.id
         );
-    }
-}
-
-#[test]
-fn mana_target_pump_batch_cards_fizzle_a_target_that_left_before_resolution() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_535_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let before = (e.effective_power(source), e.effective_toughness(source));
-        give_mana(&mut e, 0, gift(&case.activation));
-        apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate the pump");
-        assert_eq!(e.state.stack.len(), 1, "{}: still on the stack", case.id);
-        e.state.players[1].battlefield.retain(|id| *id != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = tricerules_core::Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            before,
-            "{}: the source is not pumped by a fizzled target",
-            case.id
-        );
-        assert_eq!(
-            (
-                e.effective_power(bystander),
-                e.effective_toughness(bystander)
-            ),
-            (Some(2), Some(2)),
-            "{}: no other creature is pumped",
-            case.id
-        );
-        assert!(
-            e.state.continuous_effects.is_empty(),
-            "{}: the fizzled pump installs no effect",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 

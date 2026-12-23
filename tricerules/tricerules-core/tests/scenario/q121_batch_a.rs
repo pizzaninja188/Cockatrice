@@ -13,6 +13,7 @@
 //! 603.6a (entry triggers), 611.2c/613.4c (pump), 613.1f (keyword layer), 701.3 (attach),
 //! 702.9a-b (flying), 702.11a-b (hexproof), 702.35a-d (madness) and 611.3b/109.5
 //! ("during your turn" re-evaluates continuously for the Equipment's controller).
+use super::helpers::attack_all_and_reach_blockers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -25,21 +26,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_from_hand(
@@ -492,15 +482,6 @@ fn q121_equipment_canary_hardest_hook_swords_token_attach_and_turn_condition() {
 // Family 03: qualified evasion
 // ============================================================================
 
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
-}
-
 #[test]
 fn q121_evasion_canary_simplest_bog_rats_walls_cannot_block() {
     let mut e = engine(
@@ -512,7 +493,7 @@ fn q121_evasion_canary_simplest_bog_rats_walls_cannot_block() {
     let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let wall = move_ready_to_battlefield(&mut e, 1, "wall_of_wood");
     let allowed = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[rats, bear]);
+    attack_all_and_reach_blockers(&mut e, &[rats, bear]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(
         legal
@@ -573,7 +554,7 @@ fn q121_evasion_rampart_crawler_shares_the_wall_restriction() {
     let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let wall = move_ready_to_battlefield(&mut e, 1, "wall_of_wood");
     let allowed = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[crawler, bear]);
+    attack_all_and_reach_blockers(&mut e, &[crawler, bear]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(
         legal
@@ -634,7 +615,7 @@ fn q121_evasion_audacious_infiltrator_artifact_creatures_cannot_block() {
     let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let thopter = move_ready_to_battlefield(&mut e, 1, "ornithopter");
     let allowed = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[infiltrator, bear]);
+    attack_all_and_reach_blockers(&mut e, &[infiltrator, bear]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(
         legal
@@ -695,7 +676,7 @@ fn q121_evasion_canary_hardest_vine_mare_black_creatures_cannot_block() {
     let bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let knight = move_ready_to_battlefield(&mut e, 1, "black_knight");
     let allowed = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[mare, bear]);
+    attack_all_and_reach_blockers(&mut e, &[mare, bear]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(
         legal

@@ -6,41 +6,19 @@
 //! 118.12 (additional costs), 119/120 (life), 122.1 (counters), 301.5 (Food), 508 (attack
 //! triggers), 602 (activated abilities), 603.6 (entry/leaves triggers), 608.2b (target
 //! revalidation), 609.3 (intervening if), and 611.2c (until end of turn).
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::CounterKind;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, TargetRef, TargetRefKind};
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -137,7 +115,7 @@ fn issue_misc5_captain_storm_triggers_on_a_controlled_artifact() {
         1,
         "one artifact entry triggers"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(storm));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(storm));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&storm].counter_count(CounterKind::PlusOnePlusOne),
@@ -196,16 +174,7 @@ fn issue_misc5_ashioks_reaper_draws_for_a_departing_enchantment() {
 
 #[test]
 fn issue_misc5_battlesong_berserker_pumps_and_grants_menace() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        729_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(729_005, None);
     let berserker = inject_creature_on_battlefield(&mut e, 0, "battlesong_berserker");
     let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -213,11 +182,11 @@ fn issue_misc5_battlesong_berserker_pumps_and_grants_menace() {
         .expect("declare the Berserker as an attacker");
     assert_eq!(e.state.pending_triggers.len(), 1, "one attack, one trigger");
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "an opponent creature is outside the You filter"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(target));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(target));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(target), Some(3), "+1/+0");
     assert_eq!(
@@ -231,16 +200,7 @@ fn issue_misc5_battlesong_berserker_pumps_and_grants_menace() {
 
 #[test]
 fn issue_misc5_clammy_prowler_makes_another_attacker_unblockable() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        729_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(729_007, None);
     let prowler = inject_creature_on_battlefield(&mut e, 0, "clammy_prowler");
     let fellow = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let bench = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
@@ -249,21 +209,21 @@ fn issue_misc5_clammy_prowler_makes_another_attacker_unblockable() {
         .expect("declare two attackers");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(prowler))
+        e.apply_scenario_command(0, &choose_trigger_permanent(prowler))
             .is_err(),
         "the source is not 'another' creature"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(bench))
+        e.apply_scenario_command(0, &choose_trigger_permanent(bench))
             .is_err(),
         "a nonattacking controlled creature is not a legal target"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "a nonattacking opponent creature is not a legal target; the filter is not controller-scoped"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(fellow));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(fellow));
     resolve_entire_stack_two_player(&mut e);
     assert!(
         zone_view_rules_annotation_labels(&mut e, 0, fellow)

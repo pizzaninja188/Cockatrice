@@ -13,7 +13,6 @@ struct Card {
     body: (i32, i32),
     counters: u32,
     flying: bool,
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -25,7 +24,6 @@ const CARDS: &[Card] = &[
         body: (0, 4),
         counters: 1,
         flying: false,
-        fingerprint: "09ea82153d60fd2b88cc2bc0b6a2257e72380e73c703e064d28688790fa1e31e",
     },
     Card {
         id: "akroan_skyguard",
@@ -35,7 +33,6 @@ const CARDS: &[Card] = &[
         body: (1, 1),
         counters: 1,
         flying: true,
-        fingerprint: "5383c9e6100e24685f4fa6888565819c320844599b7c391b8f4c10fe83b80041",
     },
     Card {
         id: "wingsteed_rider",
@@ -45,7 +42,6 @@ const CARDS: &[Card] = &[
         body: (2, 2),
         counters: 1,
         flying: true,
-        fingerprint: "5383c9e6100e24685f4fa6888565819c320844599b7c391b8f4c10fe83b80041",
     },
     Card {
         id: "pheres-band_thunderhoof",
@@ -55,7 +51,6 @@ const CARDS: &[Card] = &[
         body: (3, 4),
         counters: 2,
         flying: false,
-        fingerprint: "3d53642de72e45bc9f69bc990a4ea14ef85bb3d372fb33556771766e513cc37e",
     },
     Card {
         id: "setessan_oathsworn",
@@ -65,7 +60,6 @@ const CARDS: &[Card] = &[
         body: (1, 1),
         counters: 2,
         flying: false,
-        fingerprint: "3d53642de72e45bc9f69bc990a4ea14ef85bb3d372fb33556771766e513cc37e",
     },
     Card {
         id: "staunch-hearted_warrior",
@@ -75,7 +69,6 @@ const CARDS: &[Card] = &[
         body: (2, 2),
         counters: 2,
         flying: false,
-        fingerprint: "3d53642de72e45bc9f69bc990a4ea14ef85bb3d372fb33556771766e513cc37e",
     },
 ];
 
@@ -126,25 +119,5 @@ fn q31_heroic_counters_batch_maps_definitions() {
             panic!("{}: self +1/+1 counters", card.id);
         };
         assert_eq!(*count, card.counters, "{}", card.id);
-    }
-}
-
-#[test]
-fn q31_heroic_counters_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
-        );
     }
 }

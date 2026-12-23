@@ -1,4 +1,5 @@
 //! Actual-card coverage for Chimil's controller-scoped counter protection and Discover.
+use super::helpers::stack_library_top;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{CardRegistry, ContinuousEffectKind, ControllerReference, EffectDuration};
@@ -48,34 +49,11 @@ const DISCOVER_WITH_SURVIVOR_TAIL: &str = r#"
 )
 "#;
 
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn discover_offer_with_cohort(seed: u64, top_card_ids: &[&str]) -> (GameEngine, u32, Vec<u32>) {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, Some([deck.clone(), deck]));
     let chimil = inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
-    let cohort = set_library_top(&mut engine, 0, top_card_ids);
+    let cohort = stack_library_top(&mut engine, 0, top_card_ids);
     for _ in 0..32 {
         if engine.state.pending_resolution.is_some() {
             break;
@@ -299,7 +277,7 @@ fn discover_commander_observer_engine(
         .zone_change_generation
         .entry(commander)
         .or_default() += 1;
-    let forest = set_library_top(&mut engine, 0, &["forest"])[0];
+    let forest = stack_library_top(&mut engine, 0, &["forest"])[0];
     let chimil = inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
     for _ in 0..96 {
         if engine.state.pending_resolution.is_some() {
@@ -434,7 +412,7 @@ fn discover_departed_owner_observer_engine(
         .retain(|object_id| *object_id != p0_commander);
     engine.state.players[0].library.push_front(p0_commander);
     engine.state.objects.get_mut(&p0_commander).unwrap().zone = Zone::Library;
-    let forest = set_library_top(&mut engine, 0, &["forest"])[0];
+    let forest = stack_library_top(&mut engine, 0, &["forest"])[0];
     let source =
         inject_permanent_on_battlefield(&mut engine, 0, "test_discover_with_survivor_tail");
     for _ in 0..96 {
@@ -567,16 +545,7 @@ fn stack_target(object_id: u32) -> Vec<TargetRef> {
 
 fn prepared_arcane_denial(seed: u64) -> (GameEngine, u32, u32) {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, Some([deck.clone(), deck]));
     let chimil = inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
     inject_card_into_hand(&mut engine, 0, "opt");
     inject_card_into_hand(&mut engine, 1, "arcane_denial");
@@ -680,16 +649,7 @@ fn chimil_protection_tracks_source_control_and_ability_availability_at_resolutio
 #[test]
 fn chimil_spell_is_counterable_before_it_reaches_the_battlefield() {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1_197_004,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(1_197_004, Some([deck.clone(), deck]));
     inject_card_into_hand(&mut engine, 0, CHIMIL);
     inject_card_into_hand(&mut engine, 1, "counterspell");
     give_mana(
@@ -728,16 +688,7 @@ fn chimil_spell_is_counterable_before_it_reaches_the_battlefield() {
 #[test]
 fn chimil_protection_also_stops_its_controller_from_countering_their_spell() {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1_197_010,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(1_197_010, Some([deck.clone(), deck]));
     inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
     inject_card_into_hand(&mut engine, 0, "opt");
     inject_card_into_hand(&mut engine, 0, "counterspell");
@@ -808,7 +759,7 @@ fn discover_three_player_tail_offer(seed: u64) -> (GameEngine, u32, Vec<u32>) {
     advance_to_main1_from_game_start(&mut engine);
     let source =
         inject_permanent_on_battlefield(&mut engine, 0, "test_discover_with_survivor_tail");
-    let cohort = set_library_top(&mut engine, 0, &["forest", "lightning_bolt"]);
+    let cohort = stack_library_top(&mut engine, 0, &["forest", "lightning_bolt"]);
     for _ in 0..96 {
         if engine.state.pending_resolution.is_some() {
             break;
@@ -823,18 +774,9 @@ fn discover_three_player_tail_offer(seed: u64) -> (GameEngine, u32, Vec<u32>) {
 #[test]
 fn discover_exhausts_the_library_without_a_hit_and_handles_an_empty_library() {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1_197_007,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(1_197_007, Some([deck.clone(), deck]));
     inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
-    let [land, over_limit] = set_library_top(&mut engine, 0, &["forest", "portal_to_phyrexia"])
+    let [land, over_limit] = stack_library_top(&mut engine, 0, &["forest", "portal_to_phyrexia"])
         .try_into()
         .expect("two-card no-hit prefix");
     for _ in 0..32 {
@@ -853,16 +795,10 @@ fn discover_exhausts_the_library_without_a_hit_and_handles_an_empty_library() {
         .values()
         .all(|object| object.zone != Zone::Exile));
 
-    let mut empty_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut empty_engine = engine_at_main1(
         1_197_009,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("island", &[])]),
-        true,
-    )
-    .expect("new game with an empty-library fixture");
-    advance_to_main1_from_game_start(&mut empty_engine);
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
+    );
     inject_permanent_on_battlefield(&mut empty_engine, 0, CHIMIL);
     empty_engine.state.players[0].library.clear();
     for _ in 0..32 {
@@ -901,7 +837,7 @@ fn discover_caps_every_offered_and_accepted_face_by_stack_mana_value() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
-    let [found] = set_library_top(&mut engine, 0, &["test_discover_modal_dfc"])
+    let [found] = stack_library_top(&mut engine, 0, &["test_discover_modal_dfc"])
         .try_into()
         .expect("single Discover hit");
     for _ in 0..12 {
@@ -999,7 +935,7 @@ fn discover_returns_the_hit_to_hand_when_no_spell_target_is_legal() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
-    let [found] = set_library_top(&mut engine, 0, &["test_discover_no_target_spell"])
+    let [found] = stack_library_top(&mut engine, 0, &["test_discover_no_target_spell"])
         .try_into()
         .expect("single target-locked Discover hit");
     for _ in 0..32 {
@@ -1019,19 +955,10 @@ fn discover_returns_the_hit_to_hand_when_no_spell_target_is_legal() {
 #[test]
 fn discover_target_preview_honors_the_exiled_spell_faces_protection() {
     let deck = deck_with("island", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        1_197_012,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(1_197_012, Some([deck.clone(), deck]));
     inject_permanent_on_battlefield(&mut engine, 0, CHIMIL);
     inject_permanent_on_battlefield(&mut engine, 1, "black_knight");
-    let [swords] = set_library_top(&mut engine, 0, &["swords_to_plowshares"])
+    let [swords] = stack_library_top(&mut engine, 0, &["swords_to_plowshares"])
         .try_into()
         .expect("single Discover hit");
     for _ in 0..32 {
@@ -1841,7 +1768,7 @@ fn discover_declined_commander_hit_offers_its_owner_the_command_zone_replacement
 fn discover_bottoming_prefix_commander_can_enter_command_zone_and_remaining_cards_continue() {
     let (mut engine, _chimil, commander) =
         commander_discover_engine(1_197_014, "kokusho,_the_evening_star");
-    let [forest, found] = set_library_top(&mut engine, 0, &["forest", "lightning_bolt"])
+    let [forest, found] = stack_library_top(&mut engine, 0, &["forest", "lightning_bolt"])
         .try_into()
         .expect("land and Discover hit");
     engine.state.players[0]

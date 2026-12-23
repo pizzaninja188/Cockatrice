@@ -1,8 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::ContinuousEffectKind;
-use tricerules_cards::primitives::{EntersTappedAffected, EntryCost, StaticAbilityDef};
-use tricerules_cards::{AbilityCost, AbilityPresentation, ZoneCardFilter};
 use tricerules_cards::{
     ControllerReference, EffectDuration, PermanentTypeFilter, TypeLineAddition,
 };
@@ -10,17 +8,10 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{self as rv1, ruled_command::Cmd};
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("island", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn illegal(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
@@ -37,77 +28,6 @@ fn play(engine: &mut GameEngine, card: &str) -> (u32, RuledEventBatch) {
     let oid = inject_card_into_hand(engine, 0, card);
     let command = play_land(hand_index_for_card(engine, 0, card));
     (oid, engine.apply_scenario_command(0, &command).unwrap())
-}
-
-#[test]
-fn entry_reveal_pair_game_trail_and_bosk_complete_definitions_are_registered() {
-    let registry = tricerules_cards::registry::global();
-    for (card, name) in [
-        ("game_trail", "Game Trail"),
-        ("murmuring_bosk", "Murmuring Bosk"),
-    ] {
-        let definition = registry
-            .get(card)
-            .expect("complete entry-reveal card definition");
-        assert_eq!(definition.name, name);
-        assert_eq!(definition.face_count(), 1);
-        let face = definition.primary_face();
-        assert!(face.supertypes.is_empty());
-        assert_eq!(face.mana_cost.to_string(), "");
-        assert_eq!(
-            face.types,
-            if card == "game_trail" {
-                vec!["Land"]
-            } else {
-                vec!["Land", "Forest"]
-            }
-        );
-        assert_eq!(face.static_abilities.len(), 1);
-        let entry = &face.static_abilities[0];
-        assert_eq!(
-            entry.presentation,
-            AbilityPresentation::OracleLines(vec![if card == "game_trail" { 1 } else { 2 }])
-        );
-        let StaticAbilityDef::EntersTapped {
-            affected: EntersTappedAffected::Self_,
-            condition: None,
-            unless_cost: Some(EntryCost::RevealFromHand { filter }),
-        } = &entry.definition
-        else {
-            panic!("complete entry reveal");
-        };
-        let expected = if card == "game_trail" {
-            ZoneCardFilter {
-                any_of: Some(vec![
-                    ZoneCardFilter {
-                        required_subtypes: vec!["Mountain".into()],
-                        ..Default::default()
-                    },
-                    ZoneCardFilter {
-                        required_subtypes: vec!["Forest".into()],
-                        ..Default::default()
-                    },
-                ]),
-                ..Default::default()
-            }
-        } else {
-            ZoneCardFilter {
-                required_subtypes: vec!["Treefolk".into()],
-                ..Default::default()
-            }
-        };
-        assert_eq!(filter, &expected);
-        assert_eq!(
-            face.activated_abilities.len(),
-            if card == "game_trail" { 1 } else { 2 }
-        );
-        for ability in &face.activated_abilities {
-            assert_eq!(ability.costs, vec![AbilityCost::Tap]);
-        }
-        if card == "murmuring_bosk" {
-            assert!(face.activated_abilities[0].intrinsic_land_mana);
-        }
-    }
 }
 
 #[test]
@@ -405,16 +325,10 @@ fn entry_reveal_pair_bosk_colored_mana_damage_uses_prevention_pipeline() {
 
 #[test]
 fn entry_reveal_pair_game_trail_reveals_a_forest_without_moving_it() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         614_121,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let land = inject_card_into_hand(&mut engine, 0, "game_trail");
     let forest = inject_card_into_hand(&mut engine, 0, "forest");
     let played = engine
@@ -434,31 +348,6 @@ fn entry_reveal_pair_game_trail_reveals_a_forest_without_moving_it() {
     assert_eq!(engine.state.objects[&land].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&land].tapped);
     assert_eq!(engine.state.objects[&forest].zone, Zone::Hand);
-}
-
-#[test]
-fn entry_reveal_pair_bosk_accepts_literal_noncreature_kindred_treefolk() {
-    let registry = tricerules_cards::registry::global();
-    let StaticAbilityDef::EntersTapped {
-        unless_cost: Some(EntryCost::RevealFromHand { filter }),
-        ..
-    } = &registry
-        .get("murmuring_bosk")
-        .unwrap()
-        .primary_face()
-        .static_abilities[0]
-        .definition
-    else {
-        unreachable!()
-    };
-    // Definition-only predicate fixture; no synthetic card is admitted to the registry.
-    let mut literal = registry.get("eyeblights_ending").unwrap().clone();
-    literal.faces[0].types = vec!["Kindred".into(), "Instant".into(), "Treefolk".into()];
-    literal.faces[0].characteristic_defining_abilities.clear();
-    assert!(!literal.primary_face().is_creature);
-    assert!(literal.matches_zone_card_filter(filter));
-    literal.faces[0].types.retain(|value| value != "Treefolk");
-    assert!(!literal.matches_zone_card_filter(filter));
 }
 
 #[test]

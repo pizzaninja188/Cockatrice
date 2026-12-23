@@ -159,19 +159,10 @@ fn prosperity_pays_x_plus_blue_and_each_player_draws_x_in_apnap_order() {
 
 #[test]
 fn prosperity_with_x_zero_draws_no_cards_but_still_pays_blue() {
-    let decks = Some(vec![
-        deck_with("island", &["prosperity"]),
-        island_only_deck(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         202_609_262,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new two-player game");
+        Some([deck_with("island", &["prosperity"]), island_only_deck()]),
+    );
     ensure_card_in_hand(&mut engine, 0, "prosperity");
     advance_to_main1_from_game_start(&mut engine);
     let libraries: Vec<_> = engine
@@ -208,19 +199,10 @@ fn prosperity_with_x_zero_draws_no_cards_but_still_pays_blue() {
 
 #[test]
 fn prosperity_can_make_all_remaining_players_lose_simultaneously() {
-    let decks = Some(vec![
-        deck_with("island", &["prosperity"]),
-        island_only_deck(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         202_609_263,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new two-player game");
+        Some([deck_with("island", &["prosperity"]), island_only_deck()]),
+    );
     ensure_card_in_hand(&mut engine, 0, "prosperity");
     advance_to_main1_from_game_start(&mut engine);
     for player in 0..2 {

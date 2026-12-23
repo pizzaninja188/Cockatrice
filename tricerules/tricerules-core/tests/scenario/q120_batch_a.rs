@@ -14,6 +14,7 @@
 //! 115.1/701.9 (discard), 119.3/119.4 (life loss and gain, including paid life), 508.1d/h/508.5a (attack tax),
 //! 605.1a/605.3b/106.1a (mana abilities), 611.2a/514.2 (until-end-of-turn grants) and
 //! 701.17a-b (mill).
+use super::helpers::{first_player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -21,21 +22,10 @@ use tricerules_cards::primitives::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn three_player_engine(seed: u64, own: &[&str]) -> GameEngine {
@@ -55,11 +45,6 @@ fn three_player_engine(seed: u64, own: &[&str]) -> GameEngine {
     .expect("engine");
     advance_to_main1_from_game_start(&mut e);
     e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn choose_target(target: u32) -> RuledCommand {
@@ -96,20 +81,6 @@ fn resolve_to_first_choice(e: &mut GameEngine) -> RuledEventBatch {
             .expect("pass toward the private resolution choice");
     }
     panic!("no private resolution choice was published");
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn kill_with_murder(e: &mut GameEngine, target: u32) {
@@ -176,7 +147,7 @@ fn to_raid_main2(e: &mut GameEngine) {
 #[test]
 fn q120_trample_canary_simplest_excavation_mole_mills_three() {
     let mut e = main1_engine(120_010_001, &["excavation_mole"], &[]);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest", "island"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest", "island"]);
     let mole = move_ready_to_battlefield(&mut e, 0, "excavation_mole");
     resolve_entire_stack_two_player(&mut e);
     for milled in &top[..3] {
@@ -219,7 +190,7 @@ fn q120_trample_canary_hardest_siegebreaker_giant_restricts_a_blocker() {
     apply_ability(&mut e, 0, giant, 0, target_object(victim))
         .expect("activate the printed block restriction");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact {{3}}{{R}} activation cost"
     );
@@ -465,7 +436,11 @@ fn q120_flying_canary_simplest_advanced_hoverguard_grants_shroud() {
         },
     );
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the shroud grant");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{U}} activation cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{U}} activation cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert!(
         e.effective_has_keyword(source, tricerules_cards::Keyword::Shroud),
@@ -541,7 +516,11 @@ fn q120_flying_canary_hardest_windborn_muse_taxes_each_attacker() {
         },
     )
     .expect("pay the locked four-mana attack tax");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the four mana was consumed");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the four mana was consumed"
+    );
     assert!(e.state.pending_attack_declaration.is_none());
     assert!(e.state.combat.as_ref().expect("combat").attackers_declared);
 }
@@ -694,7 +673,7 @@ fn q120_flying_helionaut_taps_for_one_mana_of_any_color() {
         let mut expected = [0u32; 6];
         expected[option as usize] = 1;
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 expected[0],
                 expected[1],
@@ -957,26 +936,6 @@ fn q120_discard_mardu_skullhunter_enters_tapped_and_requires_raid() {
         .expect("the opponent discards");
     assert_eq!(raid.state.objects[&card].zone, Zone::Graveyard);
     assert_eq!(raid.state.players[1].hand.len(), hand_before - 1);
-}
-
-#[test]
-fn q120_discard_canary_hardest_mardu_skullhunter_raids_and_discards() {
-    let mut e = main1_engine(120_030_002, &["mardu_skullhunter"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let card = inject_card_into_hand(&mut e, 1, "island");
-    let hand_before = e.state.players[1].hand.len();
-    to_raid_main2(&mut e);
-    move_ready_to_battlefield(&mut e, 0, "mardu_skullhunter");
-    e.apply_scenario_command(0, &choose_player_target(1))
-        .expect("choose the opposing player");
-    let batch = resolve_to_first_choice(&mut e);
-    let choice = find_resolution_choice(&batch).expect("raid discard choice");
-    assert_eq!(choice.deciding_player_id, 1);
-    assert!(choice.candidate_object_ids.contains(&card));
-    e.apply_scenario_command(1, &submit_resolution_choice(vec![card]))
-        .expect("the opponent discards");
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[1].hand.len(), hand_before - 1);
 }
 
 #[test]

@@ -6,12 +6,15 @@
 //! (CR 702.35a-d); a spell cast for madness resolves normally. Target legality follows
 //! CR 115.1/601.2c, and a spell whose only target is illegal does not resolve (CR 608.2b).
 use super::helpers::*;
+use super::helpers::{
+    activate_first_from_hand, move_permanent_to_graveyard, player_mana, put_on_library_top,
+};
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSource, CastSpell,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
+    CastMethod, CastSource, CastSpell, ResolutionChoiceDecision, RuledCommand,
+    SubmitResolutionChoice, TargetRef,
 };
 
 struct CycleCase {
@@ -136,85 +139,30 @@ fn flash_cases() -> [FlashCase; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn cycle_from_hand(e: &mut GameEngine, id: &str, cost: ManaGift) {
     let card = inject_card_into_hand(e, 0, id);
-    let drawn = put_on_top(e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(e, 0, "grizzly_bears");
     let hand_before = e.state.players[0].hand.len();
     let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(e, 0, gift(&cost));
-    e.apply_scenario_command(0, &hand_ability(e, card))
+    give_mana(e, 0, cost);
+    e.apply_scenario_command(0, &activate_first_from_hand(e, card))
         .unwrap_or_else(|error| panic!("{id}: cycle: {error:?}"));
     assert_eq!(
         e.state.objects[&card].zone,
         Zone::Graveyard,
         "{id}: cycling discards itself"
     );
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cycling cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cycling cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}: draws one");
     assert_eq!(
@@ -326,43 +274,6 @@ fn madness_offer(card: &str, seed: u64) -> (GameEngine, u32) {
 // 01-cycling-card-advantage
 
 #[test]
-fn q73_cycling_canary_simplest_hieroglyphic_illumination_draws_two_and_cycles() {
-    let case = cycle_cases()
-        .into_iter()
-        .find(|case| case.id == "hieroglyphic_illumination")
-        .expect("Hieroglyphic Illumination");
-    let mut e = engine(73_100_001);
-    let spell = inject_card_into_hand(&mut e, 0, case.id);
-    let first = put_on_top(&mut e, 0, "grizzly_bears");
-    let second = put_on_top(&mut e, 0, "savannah_lions");
-    let hand_before = e.state.players[0].hand.len();
-    let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(&mut e, 0, gift(&case.mana));
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-        .expect("cast Hieroglyphic Illumination");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    assert_eq!(
-        e.state.objects[&spell].zone,
-        Zone::Graveyard,
-        "spell resolves"
-    );
-    assert_eq!(e.state.objects[&first].zone, Zone::Hand, "first draw");
-    assert_eq!(e.state.objects[&second].zone, Zone::Hand, "second draw");
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before - 1 + 2,
-        "draw exactly two"
-    );
-    assert_eq!(
-        e.state.players[1].hand, opponent_hand,
-        "opponent does not draw"
-    );
-    cycle_from_hand(&mut e, case.id, case.cycle);
-}
-
-#[test]
 fn q73_cycling_canary_hardest_compelling_argument_mills_the_chosen_player_and_cycles() {
     let case = cycle_cases()
         .into_iter()
@@ -378,16 +289,16 @@ fn q73_cycling_canary_hardest_compelling_argument_mills_the_chosen_player_and_cy
         "walking_corpse",
         "balduvian_barbarians",
     ] {
-        topped.push(put_on_top(&mut e, 1, card));
+        topped.push(put_on_library_top(&mut e, 1, card));
     }
     let controller_graveyard = e.state.players[0].graveyard.clone();
     let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Compelling Argument at the opponent");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
     assert_eq!(
         e.state.objects[&spell].zone,
         Zone::Graveyard,
@@ -422,9 +333,9 @@ fn q73_cycling_card_advantage_cards_apply_their_printed_values_and_cycle() {
         let opponent_graveyard = e.state.players[1].graveyard.len();
         let mut topped = Vec::new();
         for card in ["grizzly_bears", "savannah_lions", "coral_merfolk"] {
-            topped.push(put_on_top(&mut e, 0, card));
+            topped.push(put_on_library_top(&mut e, 0, card));
         }
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         let targets = if case.id == "compelling_argument" {
             target_player(1)
@@ -435,7 +346,7 @@ fn q73_cycling_card_advantage_cards_apply_their_printed_values_and_cycle() {
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -517,15 +428,15 @@ fn q73_cycling_card_advantage_rejects_missing_targets_and_unfunded_cycling() {
         .expect("Compelling Argument");
     let mut e = engine(73_102_001);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "Compelling Argument needs a player target"
     );
-    assert_eq!(pool(&e, 0), before, "rejected cast spends nothing");
+    assert_eq!(player_mana(&e, 0), before, "rejected cast spends nothing");
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
 
     for case in cycle_cases() {
@@ -542,7 +453,7 @@ fn q73_cycling_card_advantage_rejects_missing_targets_and_unfunded_cycling() {
             },
         );
         assert!(
-            e.apply_scenario_command(0, &hand_ability(&e, card))
+            e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
                 .is_err(),
             "{}: cycling needs its full printed mana",
             case.id
@@ -568,12 +479,12 @@ fn q73_flashback_canary_simplest_silent_departure_bounces_twice_and_exiles() {
     let mut e = engine(73_200_001);
     let first = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(first)))
         .expect("cast Silent Departure");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact mana cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact mana cost");
     assert_eq!(
         e.state.objects[&first].zone,
         Zone::Hand,
@@ -583,10 +494,14 @@ fn q73_flashback_canary_simplest_silent_departure_bounces_twice_and_exiles() {
 
     let second = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 2);
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, target_object(second), generation))
         .expect("flashback Silent Departure");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact flashback cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&second].zone,
@@ -600,7 +515,7 @@ fn q73_flashback_canary_simplest_silent_departure_bounces_twice_and_exiles() {
     );
     let exiled_generation = e.state.zone_change_generation[&spell];
     let fresh = inject_creature_with_stats(&mut e, 1, "balduvian_barbarians", 2, 2);
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     let exiled_flashback = RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
             cast_method: CastMethod::Flashback as i32,
@@ -636,7 +551,7 @@ fn q73_flashback_canary_hardest_chainers_edict_edicts_twice_and_exiles() {
     let second = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 2);
     let own = inject_creature_with_stats(&mut e, 0, "coral_merfolk", 2, 2);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Chainer's Edict");
@@ -659,7 +574,7 @@ fn q73_flashback_canary_hardest_chainers_edict_edicts_twice_and_exiles() {
 
     let replacement = inject_creature_with_stats(&mut e, 1, "balduvian_barbarians", 2, 2);
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, target_player(1), generation))
         .expect("flashback Chainer's Edict");
     e.apply_scenario_command(0, &pass()).expect("pass");
@@ -687,7 +602,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
             "chainers_edict" => {
                 let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
                 inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
                     .expect("cast edict");
@@ -701,7 +616,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
             "dematerialize" => {
                 let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
                 inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
                     .expect("cast Dematerialize");
@@ -715,7 +630,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
             "silent_departure" => {
                 let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
                 inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
                     .expect("cast Silent Departure");
@@ -731,7 +646,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
                     "the fixture flier is a printed flying creature"
                 );
                 inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                     .expect("cast Rolling Temblor");
@@ -756,7 +671,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
             .find(|oid| e.state.objects[oid].card_id == case.id)
             .expect("first cast is in the graveyard");
         let generation = e.state.zone_change_generation[&spell_oid];
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         let (targets, expected) = match case.id {
             "chainers_edict" => {
                 let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
@@ -780,7 +695,7 @@ fn q73_flashback_control_cards_apply_their_printed_bodies_from_hand_and_graveyar
         e.apply_scenario_command(0, &flashback_cast(spell_oid, targets, generation))
             .unwrap_or_else(|error| panic!("{}: flashback: {error:?}", case.id));
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact flashback cost",
             case.id
@@ -849,10 +764,10 @@ fn q73_flashback_control_rejects_wrong_targets_and_illegal_flashback() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "silent_departure");
     assert!(
@@ -869,15 +784,15 @@ fn q73_flashback_control_rejects_wrong_targets_and_illegal_flashback() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "silent_departure");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("cast at creature");
-    move_to_graveyard(&mut e, 1, creature);
+    move_permanent_to_graveyard(&mut e, 1, creature);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].graveyard.len(), 1);
     assert_eq!(
@@ -893,10 +808,10 @@ fn q73_flashback_control_rejects_wrong_targets_and_illegal_flashback() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "silent_departure");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
@@ -916,11 +831,11 @@ fn q73_flashback_control_rejects_wrong_targets_and_illegal_flashback() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     let other = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 2);
     assert!(
@@ -942,21 +857,21 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 2,
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     let spell = inject_card_into_hand(&mut e, 0, "dark_withering");
     let slot = hand_index_for_card(&e, 0, "dark_withering");
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(black)))
             .is_err(),
         "Dark Withering cannot target a black creature"
     );
-    assert_eq!(pool(&e, 0), before, "rejected cast spends nothing");
+    assert_eq!(player_mana(&e, 0), before, "rejected cast spends nothing");
     assert_eq!(
         e.state.objects[&spell].zone,
         Zone::Hand,
@@ -970,11 +885,11 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 2,
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "dark_withering");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(victim)))
@@ -983,7 +898,7 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&black].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     // Distemper of the Blood: +2/+2 and trample until end of turn on exactly one target.
     let mut e = engine(73_300_002);
@@ -993,17 +908,17 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "distemper_of_the_blood");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Distemper of the Blood");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(4), Some(4))
@@ -1033,11 +948,11 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             c: 2,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "frantic_purification");
     assert!(
@@ -1049,7 +964,7 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(enchantment)))
         .expect("cast Frantic Purification");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&enchantment].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield);
 
@@ -1061,11 +976,11 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "just_the_wind");
     assert!(
@@ -1077,20 +992,20 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("cast Just the Wind");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&creature].zone, Zone::Hand);
 
     // Obsessive Search: draw one, no scry.
     let mut e = engine(73_300_005);
     let spell = inject_card_into_hand(&mut e, 0, "obsessive_search");
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             ..Default::default()
-        }),
+        },
     );
     let hand_before = e.state.players[0].hand.len();
     let slot = hand_index_for_card(&e, 0, "obsessive_search");
@@ -1100,26 +1015,26 @@ fn q73_madness_spells_apply_their_printed_bodies_from_hand() {
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
     assert_eq!(e.state.players[0].hand.len(), hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
 fn q73_madness_canary_obsessive_search_casts_from_exile_for_its_madness_cost() {
     let (mut e, oid) = madness_offer("obsessive_search", 73_301_001);
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     let hand_before = e.state.players[0].hand.len();
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             ..Default::default()
-        }),
+        },
     );
     e.apply_scenario_command(0, &madness_code(&e, oid, vec![]))
         .expect("cast Obsessive Search for madness");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact madness cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact madness cost");
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
     assert_eq!(
         e.state.players[0].hand.len(),
@@ -1140,17 +1055,17 @@ fn q73_madness_canary_dark_withering_casts_from_exile_and_binds_its_target() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 1,
             ..Default::default()
-        }),
+        },
     );
     e.apply_scenario_command(0, &madness_code(&e, oid, target_object(victim)))
         .expect("cast Dark Withering for madness");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&oid].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]

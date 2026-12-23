@@ -1,25 +1,17 @@
 //! Converge (#326): the colors of mana spent to cast an object, read by its entry replacement
 //! (Rancorous Archaic), by the resolving spell itself (Together as One), and by a cast trigger
 //! from the triggering spell (Magmablood Archaic).
+use super::helpers::hand_size;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{
-    AbilityPresentation, Amount, CountExpression, CounterKind, Keyword, SpellEffectKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, PaymentMana, PreviewPayment};
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> PaymentMana {
@@ -88,43 +80,7 @@ fn stack_target(object_id: u32) -> TargetRef {
     }
 }
 
-fn hand_len(engine: &GameEngine, player: usize) -> usize {
-    engine.state.players[player].hand.len()
-}
-
-fn converge_count() -> Amount {
-    Amount::Count(CountExpression::ManaColorsSpentToCast)
-}
-
 // --- Rancorous Archaic -------------------------------------------------------------------------
-
-#[test]
-fn rancorous_archaic_registers_its_printed_identity() {
-    let card = tricerules_cards::registry::global()
-        .get("rancorous_archaic")
-        .expect("Rancorous Archaic");
-    let face = card.primary_face();
-    assert_eq!(card.name, "Rancorous Archaic");
-    assert_eq!(face.mana_cost.to_string(), "{5}");
-    assert_eq!(face.types, ["Creature", "Avatar"]);
-    assert!(face.colors().is_empty());
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.keywords, [Keyword::Reach, Keyword::Trample]);
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert!(matches!(
-        &face.static_abilities[0].definition,
-        tricerules_cards::primitives::StaticAbilityDef::EntersWithCounters {
-            affected: tricerules_cards::primitives::EntersWithCountersAffected::Self_,
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::Count(CountExpression::ManaColorsSpentToCast),
-            cast_cost_condition: None,
-        }
-    ));
-}
 
 #[test]
 fn rancorous_archaic_enters_with_one_counter_per_distinct_color_paid() {
@@ -164,29 +120,6 @@ fn rancorous_archaic_put_onto_the_battlefield_without_being_cast_has_no_counters
 // --- Together as One ---------------------------------------------------------------------------
 
 #[test]
-fn together_as_one_registers_three_converge_clauses_in_printed_order() {
-    let card = tricerules_cards::registry::global()
-        .get("together_as_one")
-        .expect("Together as One");
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{6}");
-    assert_eq!(face.types, ["Sorcery"]);
-    assert!(face.colors().is_empty());
-    assert!(matches!(
-        face.spell_effect.as_slice(),
-        [
-            SpellEffectKind::TargetPlayerDraws { count: draw, .. },
-            SpellEffectKind::DamageTarget { amount: damage, .. },
-            SpellEffectKind::GainLife { amount: life, .. },
-        ] if *draw == converge_count() && *damage == converge_count() && *life == converge_count()
-    ));
-    let groups = &face.targeting.as_ref().expect("two target groups").groups;
-    assert_eq!(groups.len(), 2);
-    assert_eq!(groups[0].effect_indices, [0]);
-    assert_eq!(groups[1].effect_indices, [1]);
-}
-
-#[test]
 fn together_as_one_uses_the_distinct_colors_paid_for_every_clause() {
     for (seed, payment, x) in [
         (326_010, mana(1, 1, 1, 0, 0, 3), 3),
@@ -202,10 +135,10 @@ fn together_as_one_uses_the_distinct_colors_paid_for_every_clause() {
             vec![player_target(0, 1), permanent_target(1, bears)],
             payment,
         );
-        let opponent_hand = hand_len(&engine, 1);
+        let opponent_hand = hand_size(&engine, 1);
         finish(&mut engine);
         assert_eq!(
-            hand_len(&engine, 1),
+            hand_size(&engine, 1),
             opponent_hand + x,
             "target player draws X"
         );
@@ -225,9 +158,9 @@ fn together_as_one_cast_with_only_colorless_mana_does_nothing() {
         vec![player_target(0, 0), player_target(1, 1)],
         mana(0, 0, 0, 0, 0, 6),
     );
-    let hand = hand_len(&engine, 0);
+    let hand = hand_size(&engine, 0);
     finish(&mut engine);
-    assert_eq!(hand_len(&engine, 0), hand);
+    assert_eq!(hand_size(&engine, 0), hand);
     assert_eq!(engine.state.players[0].life, 20);
     assert_eq!(engine.state.players[1].life, 20);
 }
@@ -253,10 +186,10 @@ fn an_uncast_copy_of_together_as_one_has_x_zero_while_the_original_keeps_its_col
     copy.mana_colors_spent_to_cast = Default::default();
     engine.state.stack.push(copy);
 
-    let hand = hand_len(&engine, 0);
+    let hand = hand_size(&engine, 0);
     finish(&mut engine);
     assert_eq!(
-        hand_len(&engine, 0),
+        hand_size(&engine, 0),
         hand + 4,
         "only the original draws its four"
     );
@@ -265,41 +198,6 @@ fn an_uncast_copy_of_together_as_one_has_x_zero_while_the_original_keeps_its_col
 }
 
 // --- Magmablood Archaic ------------------------------------------------------------------------
-
-#[test]
-fn magmablood_archaic_registers_its_entry_counters_and_cast_trigger() {
-    let card = tricerules_cards::registry::global()
-        .get("magmablood_archaic")
-        .expect("Magmablood Archaic");
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{2/R}{2/R}{2/R}");
-    assert_eq!(face.types, ["Creature", "Avatar"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.keywords, [Keyword::Reach, Keyword::Trample]);
-    assert!(matches!(
-        &face.static_abilities[0].definition,
-        tricerules_cards::primitives::StaticAbilityDef::EntersWithCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::Count(CountExpression::ManaColorsSpentToCast),
-            ..
-        }
-    ));
-    let trigger = &face.triggered_abilities[0];
-    assert_eq!(
-        trigger.presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    let [SpellEffectKind::PumpAll {
-        power: 0,
-        toughness: 0,
-        scale: Some(scale),
-        ..
-    }] = trigger.effect.as_slice()
-    else {
-        panic!("one scaled PumpAll: {:?}", trigger.effect);
-    };
-    assert_eq!((scale.power_per_unit, scale.toughness_per_unit), (1, 0));
-}
 
 #[test]
 fn magmablood_archaic_enters_with_counters_for_hybrid_mana_colors_paid() {

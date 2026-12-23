@@ -4,41 +4,18 @@
 //! CR 701.6 countering a spell, CR 701.22 scry, CR 121.1 drawing, CR 701.9 discarding,
 //! CR 602.2 activated abilities, CR 608.2b stale targets, CR 611.2c/613.4c fixed-set pumps and
 //! CR 514.2 until-end-of-turn expiry.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::TargetRef;
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, p0: &[&str], p1: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", p0), deck_with("forest", p1)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", p0), deck_with("forest", p1)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +36,11 @@ fn q54_canary_simplest_epitaph_golem_moves_own_graveyard_card_to_bottom() {
     );
     apply_ability(&mut e, 0, golem, 0, target_object(doomed)).expect("activate Epitaph Golem");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}} cost"
+    );
     assert_eq!(e.state.objects[&doomed].zone, Zone::Library);
     assert_eq!(
         e.state.players[0].library.back().copied(),
@@ -89,7 +70,11 @@ fn q54_canary_hardest_cogwork_archivist_taps_and_moves_any_graveyard_card() {
     apply_ability(&mut e, 0, archivist, 0, target_object(doomed))
         .expect("activate Cogwork Archivist");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}} cost"
+    );
     assert!(
         e.state.objects[&archivist].tapped,
         "the {{T}} cost was paid"
@@ -118,7 +103,11 @@ fn q54_phyrexian_archivist_moves_any_graveyard_card_to_the_owners_bottom() {
     apply_ability(&mut e, 0, archivist, 0, target_object(doomed))
         .expect("activate Phyrexian Archivist");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}} cost"
+    );
     assert!(
         e.state.objects[&archivist].tapped,
         "the {{T}} cost was paid"
@@ -148,42 +137,12 @@ fn q54_epitaph_golem_rejects_another_players_graveyard() {
         "Epitaph Golem targets only its controller's graveyard"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 2),
         "rejected activation keeps mana"
     );
     assert_eq!(count_card_id_in_graveyard(&e, 1, "grizzly_bears"), 1);
     assert!(!e.state.objects[&golem].tapped);
-}
-
-#[test]
-fn q54_second_archivist_fizzles_when_the_shared_graveyard_target_is_gone() {
-    let mut e = engine(
-        54_012_001,
-        &["cogwork_archivist", "phyrexian_archivist"],
-        &["grizzly_bears"],
-    );
-    let cogwork = relocate_to_battlefield(&mut e, 0, "cogwork_archivist", false);
-    let phyrexian = relocate_to_battlefield(&mut e, 0, "phyrexian_archivist", false);
-    let doomed = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 4,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, cogwork, 0, target_object(doomed)).expect("first activation");
-    apply_ability(&mut e, 0, phyrexian, 0, target_object(doomed)).expect("second activation");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "both costs were paid");
-    assert_eq!(
-        e.state.players[1].library.back().copied(),
-        Some(doomed),
-        "the card moved exactly once"
-    );
-    assert_eq!(e.state.objects[&doomed].zone, Zone::Library);
 }
 
 // ---------------------------------------------------------------------------
@@ -444,11 +403,15 @@ fn pump_case(seed: u64, card: &str, mana: ManaGift, power: u32, toughness: u32) 
     let source = relocate_to_battlefield(&mut e, 0, card, false);
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&mana));
+    give_mana(&mut e, 0, mana);
     apply_ability(&mut e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("activate {card}: {error:?}"));
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact cost"
+    );
     assert_eq!(e.effective_power(own), Some(2 + power), "{card}: own power");
     assert_eq!(
         e.effective_toughness(own),
@@ -516,16 +479,6 @@ fn q54_team_pump_cards_apply_their_printed_offsets() {
         3,
         0,
     );
-}
-
-#[test]
-fn q54_team_pump_rejects_activation_without_the_printed_mana() {
-    let mut e = engine(54_032_001, &["gerrards_battle_cry"], &["grizzly_bears"]);
-    let source = relocate_to_battlefield(&mut e, 0, "gerrards_battle_cry", false);
-    let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    assert!(apply_ability(&mut e, 0, source, 0, vec![]).is_err());
-    assert_eq!(e.effective_power(own), Some(2));
-    assert!(!e.state.objects[&source].tapped);
 }
 
 #[test]

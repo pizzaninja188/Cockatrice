@@ -1,6 +1,7 @@
 //! Actual-card scenarios for the reviewed Zendikar refuge land cycle.
 //!
 //! Expectations are printed Oracle values. CR 603.6d and 614.1d/614.12 make the land enter tapped; CR 603.6a stages the entry trigger and CR 119.3 gains exactly one life; CR 605.1a/605.3b make each printed mana ability resolve without the stack.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -43,18 +44,10 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn command(e: &GameEngine, source: u32, option: u32) -> tricerules_proto::ruled::v1::RuledCommand {
@@ -69,11 +62,6 @@ fn command(e: &GameEngine, source: u32, option: u32) -> tricerules_proto::ruled:
 fn try_activate(e: &mut GameEngine, source: u32, option: u32) -> bool {
     e.apply_scenario_command(0, &command(e, source, option))
         .is_ok()
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mask(color: char) -> (u32, u32, u32, u32, u32, u32) {
@@ -125,7 +113,7 @@ fn refuge_lands_batch_cards_enter_tapped_gain_one_life_and_tap_for_each_printed_
             e.apply_scenario_command(0, &command(&e, land, option))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error}", case.id));
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 mask(color),
                 "{} option {option}: exact printed color",
                 case.id
@@ -155,13 +143,13 @@ fn refuge_lands_batch_cards_require_tap_and_untapped_source() {
         let mut e = engine(11_200_000 + index as u64, case.id);
         let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
         try_activate(&mut e, land, 0);
-        assert_eq!(pool(&e, 0), mask(case.first), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), mask(case.first), "{}", case.id);
         assert!(
             !try_activate(&mut e, land, 1),
             "{}: a tapped land cannot produce mana again",
             case.id
         );
-        assert_eq!(pool(&e, 0), mask(case.first), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), mask(case.first), "{}", case.id);
 
         let mut foreign = engine(11_210_000 + index as u64, case.id);
         let foreign_land = inject_permanent_on_battlefield(&mut foreign, 0, case.id);
@@ -172,7 +160,7 @@ fn refuge_lands_batch_cards_require_tap_and_untapped_source() {
             "{}: another player cannot activate it",
             case.id
         );
-        assert_eq!(pool(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(!foreign.state.objects[&foreign_land].tapped, "{}", case.id);
     }
 }

@@ -5,14 +5,13 @@
 //! draw-then-discard activation. Expectations are printed Oracle values. CR 603.6a stages the
 //! trigger, CR 115.1 chooses the target, CR 701.26 taps, CR 613.1f/613.4 and 514.2 govern the
 //! temporary ability removal, and CR 121.1/701.9 govern the loot.
+use super::helpers::{choose_trigger_object, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ChooseTriggerTarget, RuledCommand,
-};
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 struct Case {
     id: &'static str,
@@ -62,47 +61,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn choose_trigger_target(target: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(target),
-        })),
-    }
 }
 
 fn cast_and_tap(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
@@ -129,7 +94,7 @@ fn cast_and_tap(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         "{}: one entry trigger",
         case.id
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the tap target");
     resolve_entire_stack_two_player(e);
     e.state
@@ -147,7 +112,11 @@ fn q82_tap_canary_simplest_network_disruptor_taps_any_permanent() {
     let mut e = engine(82_040_001);
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let source = cast_and_tap(&mut e, case, land);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cost is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cost is spent"
+    );
     assert_eq!(
         (e.effective_power(source), e.effective_toughness(source)),
         (Some(case.power), Some(case.toughness)),
@@ -255,7 +224,11 @@ fn q82_tap_harrier_strix_loots_privately() {
     );
     let command = activate_ability_for(&e, strix, 0, vec![]);
     semantic::accepted(&mut e, 0, &command);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     let pending_resolution = e
@@ -330,36 +303,11 @@ fn q82_tap_merfolk_trickster_rejects_your_own_creature() {
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
     let before = e.diagnostic_snapshot().expect("diagnostic snapshot");
-    e.apply_scenario_command(0, &choose_trigger_target(own))
+    e.apply_scenario_command(0, &choose_trigger_object(own))
         .expect_err("the trigger requires an opponent's creature");
     assert_eq!(
         e.diagnostic_snapshot().expect("diagnostic snapshot"),
         before,
         "the rejected target preserves state"
-    );
-}
-
-#[test]
-fn q82_tap_stale_target_does_not_retarget() {
-    let case = &cases()[0];
-    let mut e = engine(82_046_001);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.mana));
-    inject_card_into_hand(&mut e, 0, case.id);
-    let hand_slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
-        .expect("cast Network Disruptor");
-    pass_both_players(&mut e);
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
-        .expect("choose the doomed target");
-    e.state.players[1].battlefield.retain(|oid| *oid != target);
-    e.state.players[1].graveyard.push(target);
-    e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-    resolve_entire_stack_two_player(&mut e);
-    assert!(
-        !e.state.objects[&other].tapped,
-        "the trigger does not retarget another permanent"
     );
 }

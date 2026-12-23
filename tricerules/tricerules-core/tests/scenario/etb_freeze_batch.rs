@@ -40,18 +40,10 @@ fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn enter_and_target(e: &mut GameEngine, case: &Case, target: u32) {
@@ -137,33 +129,5 @@ fn etb_freeze_batch_cards_only_target_an_opponents_creature() {
         resolve_entire_stack_two_player(&mut e);
         assert!(!e.state.objects[&own].tapped, "{}", case.id);
         assert!(e.state.objects[&opponent].tapped, "{}", case.id);
-    }
-}
-
-#[test]
-fn etb_freeze_batch_cards_fizzle_when_the_chosen_creature_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(27_063_000 + index as u64, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-            .expect("choose the target");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        e.state.players[1].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-        assert!(
-            e.state.objects[&source].zone == Zone::Battlefield,
-            "{}: the source remains",
-            case.id
-        );
     }
 }

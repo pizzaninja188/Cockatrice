@@ -13,6 +13,7 @@
 //! 601.2/602.1/602.2 (cast and activation), 603.6a (enters trigger), 611.2a (until-end-of-turn
 //! effects), 611.3a/613.4c (live static conditions and layer-7c P/T), 701.22a-b (scry) and
 //! 702.9a-b (flying).
+use super::helpers::advance_to_main1_for;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -39,26 +40,6 @@ fn game_start_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
         true,
     )
     .expect("engine")
-}
-
-/// Pass through the rest of the active turn and the opponent's turn until `player` is back in
-/// their first main phase on a later turn instance. Used to prove until-end-of-turn effects have
-/// expired.
-fn advance_to_main1_for(e: &mut GameEngine, player: i32) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..200 {
-        if e.state.turn_instance > starting_turn
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.active_player_id() == player
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority_player = e.state.priority_player_id();
-        e.apply_scenario_command(priority_player, &pass())
-            .expect("pass toward the requested main phase");
-    }
-    panic!("game did not reach player {player}'s next main phase");
 }
 
 /// Build a cost-paying activation with the source's current zone-change generation, matching the

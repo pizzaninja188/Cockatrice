@@ -7,6 +7,7 @@ try {
     foreach ($dir in @($data, $scenarios)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     [IO.File]::WriteAllText((Join-Path $data 'other.ron'), 'existing card')
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'existing scenario')
+    [IO.File]::WriteAllText((Join-Path $fixture 'tricerules/tricerules-core/tests/scenario.rs'), '#[path = "scenario/example.rs"] mod example;')
     [IO.File]::WriteAllText((Join-Path $fixture 'inventory.txt'), "scripts/verify.ps1`ntricerules/Cargo.toml`n")
     $tool = Join-Path $fixture 'bin/tool.ps1'
     $toolText = [IO.File]::ReadAllText($tool)

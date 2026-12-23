@@ -5,6 +5,7 @@
 //! exile replacement; CR 701.34 proliferates; CR 301.5/702.6 govern Equipment, attach and equip;
 //! CR 603.6a puts the entry trigger on the stack; CR 702.34a-d govern flashback; CR 608.2b
 //! fizzles a spell whose only target is illegal.
+use super::helpers::{choose_trigger_object, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -207,35 +208,11 @@ fn token_cases() -> [TokenCase; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn choose_proliferate(objects: Vec<u32>) -> RuledCommand {
@@ -248,25 +225,21 @@ fn choose_proliferate(objects: Vec<u32>) -> RuledCommand {
     }
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 // ---------------------------------------------------------------------------
 // 04-shrink-rider
 
 fn cast_shrink(e: &mut GameEngine, case: &ShrinkCase, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
 }
 
 fn resolve_shrink(e: &mut GameEngine, case: &ShrinkCase, proliferate_target: Option<u32>) {
@@ -504,16 +477,16 @@ fn q56_b_shrink_riders_reject_a_player_target() {
     for (index, case) in shrink_cases().iter().enumerate() {
         let mut e = engine(56_403_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
                 .is_err(),
             "{}: a player is not a legal creature target",
             case.id
         );
-        assert_eq!(pool(&e, 0), before, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -521,26 +494,14 @@ fn q56_b_shrink_riders_reject_a_player_target() {
 // ---------------------------------------------------------------------------
 // 05-equipment-etb-attach
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
-}
-
 fn cast_and_attach(e: &mut GameEngine, case: &EquipCase, creature: u32) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the Equipment");
     pass_both_players(e);
-    e.apply_scenario_command(0, &choose_trigger_target(creature))
+    e.apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the entry attachment target");
     pass_both_players(e);
     battlefield_object_for_card(e, 0, case.id)
@@ -560,7 +521,7 @@ fn q56_b_canary_simplest_utility_knife_attaches_and_moves_its_bonus() {
     assert_eq!(e.effective_toughness(first), Some(3));
 
     let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.equip));
+    give_mana(&mut e, 0, case.equip);
     apply_ability(&mut e, 0, equipment, 0, target_object(second))
         .expect("equip the second creature");
     pass_both_players(&mut e);
@@ -621,7 +582,7 @@ fn q56_b_equipment_etb_cards_reject_an_opponents_creature() {
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let equipment = cast_and_attach(&mut e, case, own);
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(opponent)).is_err(),
             "{}: an opponent's creature is not a legal equip target",
@@ -633,26 +594,6 @@ fn q56_b_equipment_etb_cards_reject_an_opponents_creature() {
             "{}",
             case.id
         );
-    }
-}
-
-#[test]
-fn q56_b_equipment_etb_cards_remain_unattached_when_the_target_leaves() {
-    for (index, case) in equip_cases().iter().enumerate() {
-        let mut e = engine(56_503_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect("cast the Equipment");
-        pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
-            .expect("choose the entry attachment target");
-        move_to_graveyard(&mut e, 0, target);
-        pass_both_players(&mut e);
-        let equipment = battlefield_object_for_card(&e, 0, case.id);
-        assert_eq!(e.state.objects[&equipment].attached_to, None, "{}", case.id);
     }
 }
 
@@ -673,7 +614,7 @@ fn flashback_cast(spell: u32, generation: u64) -> RuledCommand {
 fn q56_b_canary_simplest_call_of_the_herd_makes_elephants_and_flashes_back() {
     let case = &token_cases()[0];
     let mut e = engine(56_600_001);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -690,10 +631,14 @@ fn q56_b_canary_simplest_call_of_the_herd_makes_elephants_and_flashes_back() {
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
 
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, generation))
         .expect("cast with flashback");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact flashback cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         battlefield_token_oids(&e, 0, case.token).len(),
@@ -706,7 +651,7 @@ fn q56_b_canary_simplest_call_of_the_herd_makes_elephants_and_flashes_back() {
 fn q56_b_canary_hardest_lingering_souls_makes_two_flying_spirits() {
     let case = &token_cases()[2];
     let mut e = engine(56_600_002);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -724,7 +669,7 @@ fn q56_b_canary_hardest_lingering_souls_makes_two_flying_spirits() {
         assert!(e.effective_has_keyword(*spirit, Keyword::Flying));
     }
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, generation))
         .expect("flashback");
     resolve_entire_stack_two_player(&mut e);
@@ -736,7 +681,7 @@ fn q56_b_canary_hardest_lingering_souls_makes_two_flying_spirits() {
 fn q56_b_flashback_token_cards_make_the_printed_tokens_and_exile_after_flashback() {
     for (index, case) in token_cases().iter().enumerate() {
         let mut e = engine(56_601_000 + index as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -766,7 +711,7 @@ fn q56_b_flashback_token_cards_make_the_printed_tokens_and_exile_after_flashback
         );
 
         let generation = e.state.zone_change_generation[&spell];
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         e.apply_scenario_command(0, &flashback_cast(spell, generation))
             .unwrap_or_else(|error| panic!("{}: flashback: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);

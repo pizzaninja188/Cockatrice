@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 govern the activated
 //! ability and its cost, CR 118.3 the mana payment, CR 701.26 tapping, CR 608.2b
 //! resolution revalidation, and CR 302.6 the tap-cost summoning restriction.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -78,34 +79,10 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 #[test]
@@ -116,7 +93,7 @@ fn tap_target_mana_batch_cards_apply_the_printed_effect() {
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         assert_eq!(e.effective_power(source), case.power, "{}", case.id);
         assert_eq!(e.effective_toughness(source), case.toughness, "{}", case.id);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         e.apply_scenario_command(
             0,
             &activate_ability_for(&e, source, 0, target_object(target)),
@@ -132,7 +109,12 @@ fn tap_target_mana_batch_cards_apply_the_printed_effect() {
             "{}: the target is tapped only on resolution",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         assert!(
             e.state.objects[&target].tapped,
@@ -155,8 +137,8 @@ fn tap_target_mana_batch_cards_reject_illegal_targets() {
         let mut e = engine(1_041_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-        give_mana(&mut e, 0, gift(&case.activation));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.activation);
+        let before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(
                 0,
@@ -166,7 +148,12 @@ fn tap_target_mana_batch_cards_reject_illegal_targets() {
             "{}: an artifact is not a creature target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: rejected activation", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: rejected activation",
+            case.id
+        );
         assert!(
             !e.state.objects[&source].tapped,
             "{}: a rejected activation does not tap the source",
@@ -187,7 +174,7 @@ fn tap_target_mana_batch_cards_handle_stale_or_expired_state() {
         let mut e = engine(1_042_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         e.apply_scenario_command(
             0,
             &activate_ability_for(&e, source, 0, target_object(target)),
@@ -215,7 +202,7 @@ fn tap_target_mana_batch_cards_handle_stale_or_expired_state() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the mana cost remains paid",
             case.id
@@ -254,7 +241,7 @@ fn tap_target_mana_batch_cards_reject_insufficient_mana() {
                 .expect("source")
                 .summoning_sick = true;
             let legal_target = inject_creature_on_battlefield(&mut sick, 1, "grizzly_bears");
-            give_mana(&mut sick, 0, gift(&case.activation));
+            give_mana(&mut sick, 0, case.activation);
             assert!(
                 sick.apply_scenario_command(
                     0,
@@ -265,9 +252,9 @@ fn tap_target_mana_batch_cards_reject_insufficient_mana() {
                 case.id
             );
             assert!(!sick.state.objects[&sick_source].tapped, "{}", case.id);
-            let activation = gift(&case.activation);
+            let activation = case.activation;
             assert_eq!(
-                pool(&sick),
+                first_player_mana(&sick),
                 (
                     activation.w,
                     activation.u,
@@ -291,7 +278,7 @@ fn tap_target_mana_batch_cards_reject_insufficient_mana() {
                 .expect("source")
                 .summoning_sick = true;
             let legal_target = inject_creature_on_battlefield(&mut artifact, 1, "grizzly_bears");
-            give_mana(&mut artifact, 0, gift(&case.activation));
+            give_mana(&mut artifact, 0, case.activation);
             artifact
                 .apply_scenario_command(
                     0,

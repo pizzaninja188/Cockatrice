@@ -4,6 +4,7 @@
 //! main characteristics; a prototyped cast uses the inset cost, color, power and toughness while
 //! keeping the printed abilities and types. Expectations are the pinned Oracle values, not the
 //! definition under test.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,21 +14,7 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
 fn game(seed: u64) -> GameEngine {
     let deck = deck_with("mountain", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
+    engine_at_main1(seed, Some([deck.clone(), deck]))
 }
 
 fn cast_prototype(
@@ -63,9 +50,9 @@ fn q152_prototype_canary_simplest_goring_warplow_uses_the_selected_characteristi
     ] {
         let mut engine = game(152_001_000 + prototyped as u64);
         let mana = if prototyped {
-            gift(0, 0, 1, 0, 0, 1)
+            mana_gift(0, 0, 1, 0, 0, 1)
         } else {
-            gift(0, 0, 0, 0, 0, 6)
+            mana_gift(0, 0, 0, 0, 0, 6)
         };
         let source = cast_prototype(&mut engine, "goring_warplow", prototyped, mana, 0);
         assert_eq!(
@@ -89,9 +76,9 @@ fn q152_prototype_canary_hardest_frogmyr_enforcer_keeps_affinity_in_both_modes()
     {
         let mut engine = game(152_002_000 + prototyped as u64);
         let mana = if prototyped {
-            gift(0, 0, 0, 1, 0, 1)
+            mana_gift(0, 0, 0, 1, 0, 1)
         } else {
-            gift(0, 0, 0, 0, 0, 5)
+            mana_gift(0, 0, 0, 0, 0, 5)
         };
         let source = cast_prototype(&mut engine, "frogmyr_enforcer", prototyped, mana, 2);
         assert_eq!(
@@ -119,23 +106,23 @@ fn q152_prototype_cards_use_their_exact_printed_bodies_in_both_modes() {
     let cases = [
         Case {
             id: "blitz_automaton",
-            normal_mana: gift(0, 0, 0, 0, 0, 7),
+            normal_mana: mana_gift(0, 0, 0, 0, 0, 7),
             normal: (6, 4, 7, vec![], vec![Keyword::Haste]),
-            proto_mana: gift(0, 0, 0, 1, 0, 2),
+            proto_mana: mana_gift(0, 0, 0, 1, 0, 2),
             proto: (3, 2, 3, vec![Color::Red], vec![Keyword::Haste]),
         },
         Case {
             id: "combat_thresher",
-            normal_mana: gift(0, 0, 0, 0, 0, 7),
+            normal_mana: mana_gift(0, 0, 0, 0, 0, 7),
             normal: (3, 3, 7, vec![], vec![Keyword::DoubleStrike]),
-            proto_mana: gift(1, 0, 0, 0, 0, 2),
+            proto_mana: mana_gift(1, 0, 0, 0, 0, 2),
             proto: (1, 1, 3, vec![Color::White], vec![Keyword::DoubleStrike]),
         },
         Case {
             id: "rust_goliath",
-            normal_mana: gift(0, 0, 0, 0, 0, 10),
+            normal_mana: mana_gift(0, 0, 0, 0, 0, 10),
             normal: (10, 10, 10, vec![], vec![Keyword::Reach, Keyword::Trample]),
-            proto_mana: gift(0, 0, 0, 0, 2, 3),
+            proto_mana: mana_gift(0, 0, 0, 0, 2, 3),
             proto: (
                 3,
                 5,
@@ -146,9 +133,9 @@ fn q152_prototype_cards_use_their_exact_printed_bodies_in_both_modes() {
         },
         Case {
             id: "fallaji_dragon_engine",
-            normal_mana: gift(0, 0, 0, 0, 0, 8),
+            normal_mana: mana_gift(0, 0, 0, 0, 0, 8),
             normal: (5, 5, 8, vec![], vec![Keyword::Flying]),
-            proto_mana: gift(0, 0, 0, 1, 0, 2),
+            proto_mana: mana_gift(0, 0, 0, 1, 0, 2),
             proto: (1, 3, 3, vec![Color::Red], vec![Keyword::Flying]),
         },
     ];
@@ -185,9 +172,9 @@ fn q152_prototype_combat_thresher_draws_on_entry_in_both_modes() {
     for prototyped in [false, true] {
         let mut engine = game(152_004_000 + prototyped as u64);
         let mana = if prototyped {
-            gift(1, 0, 0, 0, 0, 2)
+            mana_gift(1, 0, 0, 0, 0, 2)
         } else {
-            gift(0, 0, 0, 0, 0, 7)
+            mana_gift(0, 0, 0, 0, 0, 7)
         };
         let before = engine.state.players[0].library.len();
         cast_prototype(&mut engine, "combat_thresher", prototyped, mana, 0);
@@ -204,12 +191,12 @@ fn q152_prototype_fallaji_dragon_engine_keeps_its_self_pump_in_both_modes() {
     for (prototyped, base_power) in [(false, 5), (true, 1)] {
         let mut engine = game(152_005_000 + prototyped as u64);
         let mana = if prototyped {
-            gift(0, 0, 0, 1, 0, 2)
+            mana_gift(0, 0, 0, 1, 0, 2)
         } else {
-            gift(0, 0, 0, 0, 0, 8)
+            mana_gift(0, 0, 0, 0, 0, 8)
         };
         let source = cast_prototype(&mut engine, "fallaji_dragon_engine", prototyped, mana, 0);
-        give_mana(&mut engine, 0, gift(0, 0, 0, 0, 0, 2));
+        give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
         engine
             .apply_scenario_command(0, &activate_ability_for(&engine, source, 0, vec![]))
             .expect("activate the printed self-pump");

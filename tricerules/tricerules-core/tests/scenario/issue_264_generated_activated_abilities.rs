@@ -26,20 +26,13 @@ fn activate_with_mana_option(
 
 #[test]
 fn generated_terramorphic_expanse_pays_atomically_and_searches_with_exact_identity() {
-    let decks = Some(vec![
-        deck_with("forest", &["terramorphic_expanse", "vibrant_cityscape"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         264_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["terramorphic_expanse", "vibrant_cityscape"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let wrong_zone = inject_card_into_hand(&mut engine, 0, "vibrant_cityscape");
     assert!(apply_ability(&mut engine, 0, wrong_zone, 0, Vec::new()).is_err());

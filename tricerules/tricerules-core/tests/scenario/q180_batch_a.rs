@@ -13,32 +13,19 @@
 //! CR 603.6a (entry triggers), 603.3d/115.1 (trigger targets), 119.3 (life gain), 608.2b
 //! (stale/illegal targets), 608.2h (resolution-time counts), 400.7 (zone changes), 701.26
 //! (untap) and 702.8a (flash).
+use super::helpers::{choose_trigger_targets, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand};
+use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn underfunded(mut mana: ManaGift) -> ManaGift {
@@ -56,16 +43,6 @@ fn underfunded(mut mana: ManaGift) -> ManaGift {
         mana.g -= 1;
     }
     mana
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn cast_from_hand(e: &mut GameEngine, player: i32, card_id: &str, mana: ManaGift) -> u32 {
@@ -286,87 +263,6 @@ fn setup_gain_life_board(e: &mut GameEngine, id: &str) {
 }
 
 #[test]
-fn q180_canary_gain_life_simplest_speakeasy_server_gains_one_per_other_creature() {
-    let mut e = engine(180_010_001);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let hand_before = e.state.players[0].hand.len();
-    let library_before = e.state.players[0].library.len();
-    let card = cast_from_hand(
-        &mut e,
-        0,
-        "speakeasy_server",
-        ManaGift {
-            w: 1,
-            c: 4,
-            ..Default::default()
-        },
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(3), Some(3)),
-        "printed 3/3 body"
-    );
-    assert_eq!(card_keywords(&e, card), vec![Keyword::Flying]);
-    assert_eq!(
-        e.state.players[0].life, 22,
-        "one life for each of two other controlled creatures; source itself is not counted"
-    );
-    assert_eq!(e.state.players[1].life, 20, "opponent life unchanged");
-    assert_eq!(e.state.players[0].hand.len(), hand_before);
-    assert_eq!(e.state.players[0].library.len(), library_before);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
-fn q180_canary_gain_life_hardest_filigree_angel_gains_three_per_artifact_including_itself() {
-    let mut e = engine(180_010_002);
-    inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    inject_permanent_on_battlefield(&mut e, 1, "darksteel_relic");
-    let card = cast_from_hand(
-        &mut e,
-        0,
-        "filigree_angel",
-        ManaGift {
-            w: 2,
-            u: 1,
-            c: 5,
-            ..Default::default()
-        },
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(4), Some(4)),
-        "printed 4/4 body"
-    );
-    assert_eq!(card_keywords(&e, card), vec![Keyword::Flying]);
-    let types: Vec<String> = e
-        .characteristics(card)
-        .expect("characteristics")
-        .types
-        .to_vec();
-    assert_eq!(types, vec!["Artifact", "Creature", "Angel"]);
-    assert_eq!(
-        e.state.players[0].life, 26,
-        "three life for each of two controlled artifacts, including Filigree Angel itself"
-    );
-    assert_eq!(
-        e.state.players[1].life, 20,
-        "opponent artifact and life excluded"
-    );
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-}
-
-#[test]
 fn q180_gain_life_cards_cast_at_exact_costs_and_count_printed_controller_scope() {
     for (index, case) in gain_life_cases().iter().enumerate() {
         let mut e = engine(180_011_000 + index as u64);
@@ -376,7 +272,12 @@ fn q180_gain_life_cards_cast_at_exact_costs_and_count_printed_controller_scope()
         let opp_hand_before = e.state.players[1].hand.len();
         let opp_library_before = e.state.players[1].library.len();
         let card = cast_from_hand(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Battlefield,
@@ -433,7 +334,7 @@ fn q180_gain_life_cards_reject_underfunded_casts_without_gaining_life() {
         let mut e = engine(180_012_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -441,7 +342,7 @@ fn q180_gain_life_cards_reject_underfunded_casts_without_gaining_life() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
         assert_eq!(e.state.players[1].life, 20, "{}", case.id);
@@ -716,19 +617,23 @@ fn q180_canary_graveyard_return_simplest_treasure_hunter_returns_artifact_card()
             ..Default::default()
         },
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(opp_artifact)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(opp_artifact)))
             .is_err(),
         "opponent graveyard is not legal"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(own_creature)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_creature)))
             .is_err(),
         "nonartifact graveyard card is not legal"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(own_artifact)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_artifact)))
         .expect("choose own artifact card");
     resolve_parked_trigger(&mut e);
     answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
@@ -748,47 +653,6 @@ fn q180_canary_graveyard_return_simplest_treasure_hunter_returns_artifact_card()
 }
 
 #[test]
-fn q180_canary_graveyard_return_hardest_eternal_witness_returns_any_own_graveyard_card() {
-    let mut e = engine(180_020_002);
-    let own_instant = inject_graveyard_card(&mut e, 0, "lightning_bolt");
-    let own_creature = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    let opp_card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    let card = cast_to_parked_etb(
-        &mut e,
-        "eternal_witness",
-        ManaGift {
-            g: 2,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(opp_card)))
-            .is_err(),
-        "opponent graveyard is not legal"
-    );
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(own_instant)))
-        .expect("choose any own graveyard card");
-    resolve_parked_trigger(&mut e);
-    answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
-    assert_eq!(e.state.objects[&own_instant].zone, Zone::Hand);
-    assert!(e.state.players[0].hand.contains(&own_instant));
-    assert_eq!(e.state.objects[&own_creature].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&opp_card].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(2), Some(1)),
-        "printed 2/1 body"
-    );
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
 fn q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_types() {
     for (index, case) in return_cases().iter().enumerate() {
         let mut e = engine(180_021_000 + index as u64);
@@ -798,7 +662,12 @@ fn q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_type
         let hand_before = e.state.players[0].hand.len();
         let opp_hand_before = e.state.players[1].hand.len();
         let card = cast_to_parked_etb(&mut e, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(case.power), Some(case.toughness)),
@@ -812,7 +681,7 @@ fn q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_type
             case.id
         );
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(opponent)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(opponent)))
                 .is_err(),
             "{}: opponent graveyard rejected",
             case.id
@@ -824,14 +693,14 @@ fn q180_graveyard_return_cards_cast_at_exact_costs_and_return_matching_card_type
                 inject_graveyard_card(&mut e, 0, wrong)
             };
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(target_object(wrong_oid)))
+                e.apply_scenario_command(0, &choose_trigger_targets(target_object(wrong_oid)))
                     .is_err(),
                 "{}: wrong card type rejected",
                 case.id
             );
         }
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .unwrap_or_else(|error| panic!("{}: choose legal target: {error:?}", case.id));
         resolve_parked_trigger(&mut e);
         answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
@@ -919,7 +788,7 @@ fn q180_graveyard_return_cards_may_decline_optional_return() {
                 _ => unreachable!(),
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .unwrap_or_else(|error| panic!("{id}: choose target: {error:?}"));
         resolve_parked_trigger(&mut e);
         answer_optional(&mut e, ResolutionChoiceDecision::Decline);
@@ -941,88 +810,6 @@ fn q180_graveyard_return_cards_may_decline_optional_return() {
 }
 
 #[test]
-fn q180_graveyard_return_cards_fizzle_on_stale_target() {
-    let mut e = engine(180_023_001);
-    let artifact = inject_graveyard_card(&mut e, 0, "sol_ring");
-    let hunter = cast_to_parked_etb(
-        &mut e,
-        "treasure_hunter",
-        ManaGift {
-            w: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(artifact)))
-        .expect("choose the artifact card");
-    cast_instant_at(
-        &mut e,
-        0,
-        "purify_the_grave",
-        ManaGift {
-            w: 1,
-            ..Default::default()
-        },
-        artifact,
-    );
-    pass_both_players(&mut e);
-    assert_eq!(
-        e.state.objects[&artifact].zone,
-        Zone::Exile,
-        "response exiles the announced graveyard target"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
-    assert_eq!(
-        e.state.objects[&artifact].zone,
-        Zone::Exile,
-        "stale target is not returned"
-    );
-    assert!(!e.state.players[0].hand.contains(&artifact));
-    assert_eq!(e.state.objects[&hunter].zone, Zone::Battlefield);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
-fn q180_graveyard_return_cards_reject_underfunded_casts() {
-    for (index, case) in return_cases().iter().enumerate() {
-        let mut e = engine(180_024_000 + index as u64);
-        let grave_card = inject_graveyard_card(&mut e, 0, "sol_ring");
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(
-            e.state.objects[&grave_card].zone,
-            Zone::Graveyard,
-            "{}: graveyard untouched",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].graveyard.len(),
-            1,
-            "{}: no graveyard change",
-            case.id
-        );
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-        assert!(e.state.pending_resolution.is_none(), "{}", case.id);
-    }
-}
-
-#[test]
 fn q180_eternal_witness_returns_each_own_graveyard_card_type() {
     for (index, card_id) in ["grizzly_bears", "forest", "lightning_bolt"]
         .iter()
@@ -1040,7 +827,7 @@ fn q180_eternal_witness_returns_each_own_graveyard_card_type() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .unwrap_or_else(|error| panic!("{card_id}: any own card type is legal: {error:?}"));
         resolve_parked_trigger(&mut e);
         answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
@@ -1083,7 +870,7 @@ fn q180_eternal_witness_can_return_the_reanimating_spell() {
         .copied()
         .find(|oid| e.state.objects[oid].card_id == "zombify")
         .expect("Zombify is in the graveyard after resolving");
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(zombify)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(zombify)))
         .expect("the resolving reanimation spell is a legal graveyard target");
     resolve_parked_trigger(&mut e);
     answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
@@ -1110,7 +897,7 @@ fn q180_mnemonic_wall_returns_instant_and_sorcery_cards() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .unwrap_or_else(|error| panic!("{card_id}: instant/sorcery accepted: {error:?}"));
         resolve_parked_trigger(&mut e);
         answer_optional(&mut e, ResolutionChoiceDecision::SelectBranch);
@@ -1186,127 +973,6 @@ fn untap_cases() -> [UntapCase; 4] {
 }
 
 #[test]
-fn q180_canary_untap_simplest_sparring_mummy_untaps_target_creature() {
-    let mut e = engine(180_030_001);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    tap_object(&mut e, target);
-    tap_object(&mut e, bystander);
-    let hand0 = e.state.players[0].hand.len();
-    let lib0 = e.state.players[0].library.len();
-    let hand1 = e.state.players[1].hand.len();
-    let lib1 = e.state.players[1].library.len();
-    let card = cast_to_parked_etb(
-        &mut e,
-        "sparring_mummy",
-        ManaGift {
-            w: 1,
-            c: 3,
-            ..Default::default()
-        },
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-        .expect("choose tapped creature");
-    resolve_parked_trigger(&mut e);
-    assert!(!e.state.objects[&target].tapped, "target is untapped");
-    assert!(e.state.objects[&bystander].tapped, "bystander stays tapped");
-    let types: Vec<String> = e
-        .characteristics(card)
-        .expect("characteristics")
-        .types
-        .to_vec();
-    assert_eq!(types, vec!["Creature", "Zombie"]);
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(3), Some(3)),
-        "printed 3/3 body"
-    );
-    assert_untap_preservation(&e, &[target, bystander, card], hand0, lib0, hand1, lib1);
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
-fn q180_canary_untap_hardest_corridor_monitor_untaps_own_artifact_or_creature() {
-    let mut e = engine(180_030_002);
-    let own_artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    let own_creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let own_land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    let opp_creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    tap_object(&mut e, own_artifact);
-    tap_object(&mut e, own_creature);
-    tap_object(&mut e, opp_creature);
-    let hand0 = e.state.players[0].hand.len();
-    let lib0 = e.state.players[0].library.len();
-    let hand1 = e.state.players[1].hand.len();
-    let lib1 = e.state.players[1].library.len();
-    let card = cast_to_parked_etb(
-        &mut e,
-        "corridor_monitor",
-        ManaGift {
-            u: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(opp_creature)))
-            .is_err(),
-        "opponent creature is not legal"
-    );
-    assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(own_land)))
-            .is_err(),
-        "nonartifact noncreature permanent is not legal"
-    );
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(own_artifact)))
-        .expect("choose own artifact");
-    resolve_parked_trigger(&mut e);
-    assert!(
-        !e.state.objects[&own_artifact].tapped,
-        "artifact is untapped"
-    );
-    assert!(
-        e.state.objects[&own_creature].tapped,
-        "non-target own creature stays tapped"
-    );
-    assert!(
-        e.state.objects[&opp_creature].tapped,
-        "non-target opponent creature stays tapped"
-    );
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(1), Some(4)),
-        "printed 1/4 body"
-    );
-    let types: Vec<String> = e
-        .characteristics(card)
-        .expect("characteristics")
-        .types
-        .to_vec();
-    assert_eq!(types, vec!["Artifact", "Creature", "Construct"]);
-    assert_untap_preservation(
-        &e,
-        &[own_artifact, own_creature, own_land, opp_creature, card],
-        hand0,
-        lib0,
-        hand1,
-        lib1,
-    );
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
 fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
     for (index, case) in untap_cases().iter().enumerate() {
         let mut e = engine(180_031_000 + index as u64);
@@ -1331,7 +997,12 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
         let hand1 = e.state.players[1].hand.len();
         let lib1 = e.state.players[1].library.len();
         let card = cast_to_parked_etb(&mut e, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(case.power), Some(case.toughness)),
@@ -1354,7 +1025,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
                 assert!(
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_object(own_artifact))
+                        &choose_trigger_targets(target_object(own_artifact))
                     )
                     .is_err(),
                     "{}: noncreature permanent rejected",
@@ -1363,7 +1034,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
             }
             "breaching_hippocamp" => {
                 assert!(
-                    e.apply_scenario_command(0, &choose_trigger_target(target_object(card)))
+                    e.apply_scenario_command(0, &choose_trigger_targets(target_object(card)))
                         .is_err(),
                     "{}: self is excluded by another",
                     case.id
@@ -1371,7 +1042,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
                 assert!(
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_object(opp_creature))
+                        &choose_trigger_targets(target_object(opp_creature))
                     )
                     .is_err(),
                     "{}: opponent creature rejected",
@@ -1380,7 +1051,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
                 assert!(
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_object(own_artifact))
+                        &choose_trigger_targets(target_object(own_artifact))
                     )
                     .is_err(),
                     "{}: noncreature artifact rejected",
@@ -1389,7 +1060,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
             }
             "corridor_monitor" => {
                 assert!(
-                    e.apply_scenario_command(0, &choose_trigger_target(target_object(own_land)))
+                    e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_land)))
                         .is_err(),
                     "{}: land rejected",
                     case.id
@@ -1397,7 +1068,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
                 assert!(
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_object(opp_creature))
+                        &choose_trigger_targets(target_object(opp_creature))
                     )
                     .is_err(),
                     "{}: opponent creature rejected",
@@ -1406,7 +1077,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
                 assert!(
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_object(opp_artifact))
+                        &choose_trigger_targets(target_object(opp_artifact))
                     )
                     .is_err(),
                     "{}: opponent artifact rejected",
@@ -1416,7 +1087,7 @@ fn q180_untap_cards_cast_at_exact_costs_and_untap_only_the_target() {
             _ => unreachable!(),
         }
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .unwrap_or_else(|error| panic!("{}: choose legal target: {error:?}", case.id));
         resolve_parked_trigger(&mut e);
         assert!(
@@ -1475,7 +1146,7 @@ fn q180_untap_cards_reject_underfunded_casts() {
         tap_object(&mut e, target);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1483,7 +1154,7 @@ fn q180_untap_cards_reject_underfunded_casts() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert!(
             e.state.objects[&target].tapped,
@@ -1513,7 +1184,7 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(card)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(card)))
             .expect("Hyrax Tower Scout may target itself while untapped");
         resolve_parked_trigger(&mut e);
         assert!(!e.state.objects[&card].tapped);
@@ -1540,7 +1211,7 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(untapped)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(untapped)))
             .expect("an untapped creature is a legal target");
         resolve_parked_trigger(&mut e);
         assert!(!e.state.objects[&untapped].tapped);
@@ -1567,7 +1238,7 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(opponent)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(opponent)))
             .expect("target creature has no controller restriction");
         resolve_parked_trigger(&mut e);
         assert!(!e.state.objects[&opponent].tapped);
@@ -1594,11 +1265,11 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
             },
         );
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(card)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(card)))
                 .is_err(),
             "another excludes the source"
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(other)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(other)))
             .expect("another untapped own creature is legal");
         resolve_parked_trigger(&mut e);
         assert!(!e.state.objects[&other].tapped);
@@ -1624,7 +1295,7 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(card)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(card)))
             .expect("Corridor Monitor may target itself");
         resolve_parked_trigger(&mut e);
         assert!(!e.state.objects[&card].tapped);
@@ -1632,71 +1303,5 @@ fn q180_untap_cards_accept_untapped_and_printed_self_or_opponent_targets() {
         assert_eq!(e.state.players[0].life, 20);
         assert_eq!(e.state.players[1].life, 20);
         assert!(e.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q180_untap_cards_fizzle_on_stale_target() {
-    for (index, case) in untap_cases().iter().enumerate() {
-        let mut e = engine(180_034_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        tap_object(&mut e, target);
-        tap_object(&mut e, bystander);
-        let hand0 = e.state.players[0].hand.len();
-        let lib0 = e.state.players[0].library.len();
-        let hand1 = e.state.players[1].hand.len();
-        let lib1 = e.state.players[1].library.len();
-        let source = cast_to_parked_etb(&mut e, case.id, case.mana);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
-            .unwrap_or_else(|error| panic!("{}: choose target: {error:?}", case.id));
-        cast_instant_at(
-            &mut e,
-            0,
-            "murder",
-            ManaGift {
-                b: 2,
-                c: 1,
-                ..Default::default()
-            },
-            target,
-        );
-        pass_both_players(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}: response destroys the announced target",
-            case.id
-        );
-        resolve_parked_trigger(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Battlefield,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&bystander].zone,
-            Zone::Battlefield,
-            "{}: bystander remains",
-            case.id
-        );
-        assert!(
-            e.state.objects[&bystander].tapped,
-            "{}: bystander stays tapped",
-            case.id
-        );
-        assert_untap_preservation(&e, &[bystander, source], hand0, lib0, hand1, lib1);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-        assert!(e.state.pending_resolution.is_none(), "{}", case.id);
     }
 }

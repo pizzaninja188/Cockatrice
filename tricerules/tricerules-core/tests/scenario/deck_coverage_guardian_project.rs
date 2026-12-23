@@ -6,21 +6,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone};
 
 fn engine_with_cards(seed: u64, player_zero: &[&str], player_one: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", player_zero),
-        deck_with("island", player_one),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", player_zero),
+            deck_with("island", player_one),
+        ]),
     )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn move_card_to_zone(
@@ -87,23 +79,16 @@ fn manifest_grizzly_bears(engine: &mut GameEngine) -> (u32, usize) {
 
 #[test]
 fn guardian_project_does_not_trigger_for_a_name_already_on_the_battlefield() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["guardian_project", "llanowar_elves", "llanowar_elves"],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9401,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "forest",
+                &["guardian_project", "llanowar_elves", "llanowar_elves"],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut e, 0, "llanowar_elves", false);
     ensure_in_hand(&mut e, 0, "guardian_project");

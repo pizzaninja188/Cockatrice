@@ -8,28 +8,22 @@
 //! reduction), CR 603.6a (entry trigger), CR 610.3/608.2b (exile until source leaves), CR 614.1c/
 //! 122.6 (enters with X counters), CR 702.8 (flash), CR 702.9 (flying), CR 702.29 (cycling),
 //! CR 702.34 (flashback), and CR 702.122 (crew).
+use super::helpers::{battlefield_object_for_card, choose_trigger_permanent, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, ruled_command::Cmd, AbilitySourceZone, ActivateAbility, CastMethod,
-    CastSpell, ChoiceKind, ChooseTriggerTarget, CostObjectRef, CostObjectRefs, CostSelection,
-    ResolutionChoiceDecision, ResolutionChoiceRequired, RuledCommand, TargetRef, TargetRefKind,
+    CastSpell, ChoiceKind, CostObjectRef, CostObjectRefs, CostSelection, ResolutionChoiceDecision,
+    ResolutionChoiceRequired, RuledCommand, TargetRef,
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -63,21 +57,6 @@ fn cast(
     panic!("cast never settled");
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
-
 fn select_branch(index: u32) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::SubmitResolutionChoice(
@@ -91,22 +70,6 @@ fn select_branch(index: u32) -> RuledCommand {
     }
 }
 
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn cost_selection(cost_index: u32, e: &GameEngine, objects: &[u32]) -> CostSelection {
     CostSelection {
         cost_index,
@@ -115,7 +78,7 @@ fn cost_selection(cost_index: u32, e: &GameEngine, objects: &[u32]) -> CostSelec
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(e, *object_id),
+                    zone_change_generation: generation_of(e, *object_id),
                 })
                 .collect(),
         })),
@@ -134,7 +97,7 @@ fn activate_on(
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -143,7 +106,7 @@ fn cycle_from_hand(e: &GameEngine, object_id: u32, ability_index: u32) -> RuledC
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: object_id,
             source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: generation(e, object_id),
+            expected_zone_change_generation: generation_of(e, object_id),
             ability_index,
             ..Default::default()
         })),
@@ -156,12 +119,12 @@ fn issue_misc13_detention_chariot_exiles_returns_crews_and_cycles() {
     let their_boots = inject_permanent_on_battlefield(&mut e, 1, "swiftfoot_boots");
     cast(&mut e, 0, "detention_chariot", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(their_boots));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(their_boots));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&their_boots].zone, Zone::Exile);
 
     // Crew 3: two 2/2 creatures supply 4 power.
-    let chariot = battlefield_object(&e, 0, "detention_chariot");
+    let chariot = battlefield_object_for_card(&e, 0, "detention_chariot");
     let first = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     assert!(!e.characteristics(chariot).unwrap().is_creature());
@@ -222,7 +185,7 @@ fn issue_misc13_strixhaven_skycoach_searches_and_crews() {
     assert_eq!(e.state.objects[&basic].zone, Zone::Hand);
 
     // Crew 2 with one 2-power creature.
-    let skycoach = battlefield_object(&e, 0, "strixhaven_skycoach");
+    let skycoach = battlefield_object_for_card(&e, 0, "strixhaven_skycoach");
     let pilot = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let crew = activate_on(
         &e,
@@ -250,7 +213,7 @@ fn issue_misc13_ragged_short_spear_rummages_and_equips_for_two_power() {
     semantic::accepted(&mut e, 0, &submit_resolution_choice(vec![pitch]));
     assert_eq!(e.state.objects[&pitch].zone, Zone::Graveyard);
 
-    let spear = battlefield_object(&e, 0, "ragged_short_spear");
+    let spear = battlefield_object_for_card(&e, 0, "ragged_short_spear");
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let base_power = e.effective_power(bear).expect("power");
     let equip = activate_on(&e, spear, 0, target_object(bear), vec![]);
@@ -278,7 +241,7 @@ fn issue_misc13_pterafractyl_enters_with_x_counters_and_gains_life() {
     let slot = hand_index_for_card(&e, 0, "pterafractyl");
     semantic::accepted(&mut e, 0, &cast_spell_x(slot, vec![], 2));
     resolve_entire_stack_two_player(&mut e);
-    let pterafractyl = battlefield_object(&e, 0, "pterafractyl");
+    let pterafractyl = battlefield_object_for_card(&e, 0, "pterafractyl");
     assert_eq!(
         e.state.objects[&pterafractyl].counter_count(tricerules_cards::CounterKind::PlusOnePlusOne),
         2,
@@ -291,16 +254,7 @@ fn issue_misc13_pterafractyl_enters_with_x_counters_and_gains_life() {
 
 #[test]
 fn issue_misc13_aurons_inspiration_pumps_attackers_and_flashbacks() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        813_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(813_005, None);
     let first = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![first, second]))
@@ -367,16 +321,7 @@ fn issue_misc13_dictate_of_kruphix_draws_for_each_player() {
 
 #[test]
 fn issue_misc13_rowdy_research_reduces_per_attacker_and_draws_three() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        813_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(813_007, None);
     let attackers: Vec<u32> = (0..3)
         .map(|_| inject_creature_on_battlefield(&mut e, 0, "grizzly_bears"))
         .collect();

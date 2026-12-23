@@ -5,9 +5,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Layout, ManaAmount, SpellEffectKind,
-};
 use tricerules_core::Zone;
 
 fn orchard_engine(seed: u64, player_ids: &[i32]) -> GameEngine {
@@ -31,20 +28,13 @@ fn orchard_engine(seed: u64, player_ids: &[i32]) -> GameEngine {
 }
 
 fn orchard_engine_with_mana_reflection(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["mana_reflection"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["mana_reflection"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "mana_reflection");
     engine
 }
@@ -91,38 +81,6 @@ fn mana_pool(engine: &GameEngine, player: usize) -> ManaPool {
         pool.green,
         pool.colorless,
     )
-}
-
-#[test]
-fn exotic_orchard_registers_exact_identity_and_dynamic_tap_mana_ability() {
-    let card = tricerules_cards::registry::global()
-        .get("exotic_orchard")
-        .expect("reviewed Exotic Orchard definition");
-    assert_eq!(card.id, "exotic_orchard");
-    assert_eq!(card.name, "Exotic Orchard");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "exotic_orchard");
-    assert_eq!(face.mana_cost.to_string(), "");
-    assert_eq!(face.types, vec!["Land".to_string()]);
-    assert!(face.colors().is_empty());
-    assert_eq!(face.activated_abilities.len(), 1);
-    let ability = &face.activated_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "produce_opponent_land_mana");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(ability.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(ability.costs, vec![AbilityCost::Tap]);
-    assert!(ability.is_mana_ability());
-    assert_eq!(ability.mana_options().unwrap(), &Vec::<ManaAmount>::new());
-    assert!(matches!(
-        ability.effect.as_slice(),
-        [SpellEffectKind::ProduceManaFromOpponentLands { options }] if options.is_empty()
-    ));
 }
 
 #[test]

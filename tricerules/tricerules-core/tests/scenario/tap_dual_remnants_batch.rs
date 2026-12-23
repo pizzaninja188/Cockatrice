@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 614.1d and 614.12 make the
 //! enters-tapped clause a replacement effect; CR 605.1a and 605.3b make the
 //! targetless mana abilities resolve immediately without using the stack.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -51,23 +52,10 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -86,7 +74,7 @@ fn tap_dual_remnants_batch_cards_enter_tapped_and_reject_immediate_tap() {
             case.id
         );
         assert!(e.state.objects[&land].tapped, "{}: enters tapped", case.id);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
                 .is_err(),
@@ -94,7 +82,7 @@ fn tap_dual_remnants_batch_cards_enter_tapped_and_reject_immediate_tap() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected activation adds no mana",
             case.id
@@ -116,7 +104,12 @@ fn tap_dual_remnants_batch_cards_tap_for_each_printed_option_in_order() {
             ability.mana_option_index = option;
             e.apply_scenario_command(0, &command)
                 .expect("activate the selected mana option");
-            assert_eq!(pool(&e), expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&e),
+                expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(e.state.objects[&land].tapped, "{} option {option}", case.id);
             assert!(
                 e.state.stack.is_empty(),

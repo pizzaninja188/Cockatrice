@@ -24,29 +24,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_from_hand(
@@ -165,7 +146,7 @@ fn q141_divided_members_deal_their_printed_amounts() {
             &mut e,
             0,
             id,
-            gift(&mana),
+            mana,
             targets_with_damage(vec![(target, amount)]),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -571,67 +552,6 @@ fn q141_counter_circular_logic_casts_for_madness() {
     );
 }
 
-#[test]
-fn q141_counter_stale_stack_target_fizzles_without_a_payment() {
-    let mut e = engine(141_024_001);
-    let bolt = cast_from_hand(
-        &mut e,
-        0,
-        "lightning_bolt",
-        ManaGift {
-            r: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    e.apply_scenario_command(0, &pass())
-        .expect("active player passes");
-    for _ in 0..2 {
-        inject_graveyard_card(&mut e, 1, "forest");
-    }
-    inject_card_into_hand(&mut e, 1, "rakshasas_disdain");
-    give_mana(
-        &mut e,
-        1,
-        ManaGift {
-            u: 2,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 1, "rakshasas_disdain");
-    e.apply_scenario_command(1, &cast_spell(slot, vec![spell_target(bolt)]))
-        .expect("cast the soft counter");
-    e.apply_scenario_command(1, &pass())
-        .expect("soft counter controller passes");
-    // Counter the Bolt first, so the soft counter's only target is gone.
-    inject_card_into_hand(&mut e, 0, "counterspell");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 2,
-            ..Default::default()
-        },
-    );
-    let counter_slot = hand_index_for_card(&e, 0, "counterspell");
-    e.apply_scenario_command(0, &cast_spell(counter_slot, vec![spell_target(bolt)]))
-        .expect("counter the Bolt");
-    resolve_entire_stack_two_player(&mut e);
-    assert!(
-        e.state.players[0].graveyard.contains(&bolt),
-        "the Bolt was countered"
-    );
-    assert!(
-        e.state.players[1]
-            .graveyard
-            .iter()
-            .any(|object| e.state.objects[object].card_id == "rakshasas_disdain"),
-        "CR 608.2b: the soft counter fizzled without asking for payment"
-    );
-    assert_eq!(e.state.players[1].life, 20, "no Bolt damage was dealt");
-}
-
 // ── 03 single-target can't block ─────────────────────────────────────────
 
 fn attack_and_reach_blockers(e: &mut GameEngine, attacker: u32) {
@@ -735,7 +655,7 @@ fn q141_cant_block_cards_apply_the_restriction_and_print_their_riders() {
         let mut e = engine(141_031_000 + index as u64);
         let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let hand_before = e.state.players[0].hand.len();
-        cast_from_hand(&mut e, 0, id, gift(&mana), vec![spell_target(bear)]);
+        cast_from_hand(&mut e, 0, id, mana, vec![spell_target(bear)]);
         resolve_declining_offers(&mut e);
         assert!(
             zone_view_rules_annotation_labels(&mut e, 1, bear).contains(&"Can't block".to_string()),
@@ -793,49 +713,6 @@ fn q141_cant_block_hardest_demonic_dread_cascades_and_still_restricts() {
     assert!(
         zone_view_rules_annotation_labels(&mut e, 1, bear).contains(&"Can't block".to_string()),
         "the spell still applies its printed restriction after cascade"
-    );
-}
-
-#[test]
-fn q141_cant_block_stale_target_fizzles_and_skips_the_draw() {
-    let mut e = engine(141_033_001);
-    let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let hand_before = e.state.players[0].hand.len();
-    cast_from_hand(
-        &mut e,
-        0,
-        "renegade_tactics",
-        ManaGift {
-            r: 1,
-            ..Default::default()
-        },
-        vec![spell_target(bear)],
-    );
-    // The target leaves before Renegade Tactics resolves.
-    inject_card_into_hand(&mut e, 0, "unsummon");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-    );
-    let unsummon = hand_index_for_card(&e, 0, "unsummon");
-    e.apply_scenario_command(0, &cast_spell(unsummon, vec![spell_target(bear)]))
-        .expect("return the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "CR 608.2b: the fizzled spell does not draw"
-    );
-    assert!(
-        e.state.players[0]
-            .graveyard
-            .iter()
-            .any(|object| { e.state.objects[object].card_id == "renegade_tactics" }),
-        "the fizzled spell went to the graveyard"
     );
 }
 

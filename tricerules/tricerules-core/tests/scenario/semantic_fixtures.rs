@@ -276,16 +276,10 @@ fn semantic_fixtures_drain_uses_all_priority_holders() {
 
 #[test]
 fn semantic_fixtures_parked_resolution_is_not_exercised() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         448,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     inject_card_into_hand(&mut engine, 0, "opt");
     give_mana(
         &mut engine,

@@ -43,36 +43,17 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["footbottom_feast", "forever_young", "gravepurge"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "swamp",
+                &["footbottom_feast", "forever_young", "gravepurge"],
+            ),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn target(object_id: u32) -> TargetRef {
@@ -86,7 +67,7 @@ fn target(object_id: u32) -> TargetRef {
 fn cast(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) -> usize {
     ensure_card_in_hand(e, 0, case.id);
     let hand_before = e.state.players[0].hand.len();
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -106,37 +87,6 @@ fn resolve_and_arrange(e: &mut GameEngine, top_first: &[u32]) {
     e.apply_scenario_command(0, &submit_resolution_choice(top_first.to_vec()))
         .expect("submit the arrangement");
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q31_graveyard_top_draw_canary_simplest() {
-    let case = &cases()[1];
-    let mut e = engine(31_090_001);
-    let a = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    let b = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    let hand_before = cast(&mut e, case, vec![target(a), target(b)]);
-    resolve_and_arrange(&mut e, &[b, a]);
-    assert_eq!(
-        e.state.objects[&b].zone,
-        Zone::Hand,
-        "the chosen top card is drawn"
-    );
-    assert_eq!(
-        e.state.players[0].library.front(),
-        Some(&a),
-        "the other stays on top"
-    );
-    assert_eq!(e.state.players[0].hand.len(), hand_before);
-}
-
-#[test]
-fn q31_graveyard_top_draw_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(31_090_002);
-    let a = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    cast(&mut e, case, vec![target(a)]);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&a].zone, Zone::Hand);
 }
 
 #[test]

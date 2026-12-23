@@ -12,16 +12,7 @@ use tricerules_proto::ruled::v1::ChoiceKind;
 const QUICKSMITH_GENIUS: &str = "quicksmith_genius";
 
 fn quicksmith_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new Quicksmith Genius engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, Some([forest_only_deck(), forest_only_deck()]));
     inject_creature_on_battlefield(&mut engine, 0, QUICKSMITH_GENIUS);
     engine
 }

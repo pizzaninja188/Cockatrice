@@ -386,28 +386,6 @@ fn advance_until_next_turn_end_step(engine: &mut GameEngine, starting_turn_insta
 }
 
 #[test]
-fn mimic_vat_is_registered_with_the_expected_oracle_identity() {
-    let card = registry::global()
-        .get(MIMIC_VAT)
-        .expect("Mimic Vat must have a complete rules definition");
-
-    assert_eq!(card.id, MIMIC_VAT);
-    assert_eq!(card.name, "Mimic Vat");
-    let imprint_owner =
-        tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-            card_id: MIMIC_VAT.into(),
-            face_id: tricerules_cards::CardFaceId::new(MIMIC_VAT).unwrap(),
-            ability_path: vec![tricerules_cards::AbilityId::new("imprint").unwrap()],
-        });
-    assert!(
-        registry::global()
-            .compiled_program_for_owner(&imprint_owner)
-            .is_some(),
-        "Mimic Vat's imprint trigger must be owned by its compiled resolution Program"
-    );
-}
-
-#[test]
 fn mimic_vat_imprints_nontoken_deaths_from_any_player_and_replaces_the_previous_card() {
     let (mut engine, vat) = engine_with_vat(2_026_101_002);
     let first = kill_creature(&mut engine, 1, "savannah_lions", 1);

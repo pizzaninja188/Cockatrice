@@ -7,19 +7,13 @@ use tricerules_proto::ruled::v1::{
 
 #[test]
 fn dream_beavers_resolves_its_entire_etb_sequence() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         2026090201,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["dream_beavers"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "dream_beavers");
     assert_eq!(engine.state.stack.len(), 1, "ETB trigger is on the stack");
@@ -39,19 +33,13 @@ fn dream_beavers_resolves_its_entire_etb_sequence() {
 
 #[test]
 fn sazhs_chocobo_gets_a_counter_for_its_controllers_landfall() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         2026090202,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["sazhs_chocobo"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let chocobo = move_ready_to_battlefield(&mut engine, 0, "sazhs_chocobo");
     ensure_card_in_hand(&mut engine, 0, "forest");
     let forest = hand_index_for_card(&engine, 0, "forest");
@@ -74,19 +62,13 @@ fn sazhs_chocobo_gets_a_counter_for_its_controllers_landfall() {
 
 #[test]
 fn requiting_hex_rewards_the_optional_blight_payment() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         2026090203,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["requiting_hex", "grizzly_bears"]),
             deck_with("island", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "requiting_hex");
     let blighted = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
     let target = move_ready_to_battlefield(&mut engine, 1, "grizzly_bears");

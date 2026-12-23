@@ -196,18 +196,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_and_resolve(e: &mut GameEngine, card: &str, targets: Vec<TargetRef>) {
@@ -428,44 +420,6 @@ fn damage_any_target_cards_reject_non_damageable_targets_without_paying() {
             e.state.objects[&artifact].zone,
             Zone::Battlefield,
             "{id}: rejected cast leaves the artifact untouched"
-        );
-    }
-}
-
-#[test]
-fn damage_any_target_cards_fizzle_when_the_chosen_creature_left() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let id = case.id;
-        let mut e = engine(754_000 + case_index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, STALE_CARD, 20, 20);
-        let p0_life = e.state.players[0].life;
-        let p1_life = e.state.players[1].life;
-        give_mana(&mut e, 0, case.mana);
-        inject_card_into_hand(&mut e, 0, id);
-        let hand_slot = hand_index_for_card(&e, 0, id);
-        semantic::accepted(&mut e, 0, &cast_spell(hand_slot, target_object(target)));
-
-        // The target leaves the battlefield before resolution (CR 608.2b).
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.players[0].life, p0_life,
-            "{id}: a fizzled spell does not damage any player"
-        );
-        assert_eq!(
-            e.state.players[1].life, p1_life,
-            "{id}: the intended player target was not damaged"
-        );
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{id}: the stale target remains where it moved"
         );
     }
 }

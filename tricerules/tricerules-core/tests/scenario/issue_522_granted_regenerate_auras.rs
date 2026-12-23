@@ -6,6 +6,7 @@
 //! mana, and "this creature" is the enchanted creature. CR 701.19a-b: the resolved ability puts a
 //! regeneration shield on that creature, which replaces its next destruction this turn (tap,
 //! remove from combat, remove all damage). The grant ends when the Aura leaves.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_core::{AttachmentRecipient, Zone};
@@ -74,18 +75,6 @@ fn ability_texts(engine: &mut GameEngine, oid: u32) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn gift((b, g, c): (u32, u32, u32)) -> ManaGift {
     ManaGift {
         b,
@@ -139,7 +128,7 @@ fn activate_regenerate(e: &mut GameEngine, case: &Case, bears: u32) {
     apply_ability(e, 0, bears, GRANTED_SLOT, vec![])
         .unwrap_or_else(|err| panic!("{}: activate granted Regenerate: {err:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: printed cost paid",
         case.id
@@ -234,13 +223,13 @@ fn issue_522_granted_regenerate_rejects_insufficient_mana_without_state_change()
         // One mana short: only the colored part of the printed cost.
         let (b, g, _) = case.activate;
         give_mana(&mut e, 0, gift((b, g, 0)));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, bears, GRANTED_SLOT, vec![]).is_err(),
             "{}: activation needs the full printed cost",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert_eq!(shields(&e, bears), 0, "{}", case.id);
     }

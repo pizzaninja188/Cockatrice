@@ -42,21 +42,13 @@ fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn kill_source(e: &mut GameEngine, source: u32, card: &str) {

@@ -8,6 +8,7 @@
 //! end step and resolves before the step ends. CR 701.21a: its controller sacrifices the source. The
 //! trigger is not optional and offers no choice, so the source leaves the battlefield at the end
 //! of the turn it arrived, including the turn it was cast (pinned Groundbreaker 2007-02-01).
+use super::helpers::printed_mana_value;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -61,32 +62,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 /// Advance the active player's turn to the beginning of its end step without resolving the
@@ -107,18 +89,9 @@ fn advance_to_end_step(e: &mut GameEngine, active: i32) {
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::EndStep);
 }
 
-fn registry_mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
-}
-
 fn cast_and_resolve(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -133,7 +106,7 @@ fn q103_end_step_elementals_canary_arc_runner_is_sacrificed_at_the_end_step() {
     let mut e = engine(103_030_001, case.id);
     let runner = cast_and_resolve(&mut e, case);
     assert_eq!(
-        registry_mana_value(case.id),
+        printed_mana_value(case.id),
         case.mana_value,
         "the printed mana value is unchanged by any rider"
     );

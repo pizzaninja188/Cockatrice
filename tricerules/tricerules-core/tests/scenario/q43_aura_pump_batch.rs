@@ -55,35 +55,16 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, case: &Case, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
@@ -100,7 +81,7 @@ fn cast_aura(e: &mut GameEngine, case: &Case, target: u32) {
 }
 
 fn activate_pump(e: &mut GameEngine, case: &Case, aura: u32) {
-    give_mana(e, 0, gift(&case.activation));
+    give_mana(e, 0, case.activation);
     apply_ability(e, 0, aura, 0, vec![])
         .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
@@ -112,26 +93,6 @@ fn activate_pump(e: &mut GameEngine, case: &Case, aura: u32) {
         (0, 0, 0, 0, 0, 0),
         "{}: exact activation cost",
         case.id
-    );
-}
-
-#[test]
-fn q43_aura_pump_canary_applies_the_printed_pump_to_the_enchanted_creature() {
-    let case = &cases()[2];
-    let mut e = engine(43_010_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    cast_aura(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(2), Some(2)),
-        "Firebreathing has no static pump"
-    );
-    let aura = battlefield_object_for_card(&e, 0, case.id);
-    activate_pump(&mut e, case, aura);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(3), Some(2)),
-        "the printed +1/+0 applies to the enchanted creature"
     );
 }
 
@@ -193,7 +154,7 @@ fn q43_aura_pump_cards_require_the_printed_activation_mana_and_a_creature_target
 
         let mut player_e = engine(43_013_000 + index as u64);
         inject_card_into_hand(&mut player_e, 0, case.id);
-        give_mana(&mut player_e, 0, gift(&case.mana));
+        give_mana(&mut player_e, 0, case.mana);
         let slot = hand_index_for_card(&player_e, 0, case.id);
         assert!(
             player_e
@@ -215,7 +176,7 @@ fn q43_aura_pump_cards_follow_the_attachment_at_resolution_and_keep_an_applied_b
     cast_aura(&mut e, case, first);
     let aura = battlefield_object_for_card(&e, 0, case.id);
 
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, aura, 0, vec![]).expect("activate the pump");
     e.state.objects.get_mut(&aura).expect("Aura").attached_to =
         Some(AttachmentRecipient::Object(second));

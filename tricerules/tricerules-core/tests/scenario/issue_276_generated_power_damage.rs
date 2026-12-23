@@ -1,6 +1,7 @@
 //! Issue #276 — Hard-Hitting Question and Bite Down reuse the creature power-damage effect
 //! with an exact creature-or-planeswalker target union. CR 115, 119.2, 120.1, 120.2b, 120.3c,
 //! and 608.2b govern target publication, resolution-time power, and loyalty damage.
+use super::helpers::move_battlefield_to_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,31 +18,9 @@ fn permanent_target(object_id: u32, group_index: u32) -> TargetRef {
     }
 }
 
-fn leave_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
 #[test]
 fn generated_power_damage_publishes_and_resolves_against_a_planeswalker() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        276_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(276_001, None);
     give_mana(
         &mut engine,
         0,
@@ -88,16 +67,7 @@ fn generated_power_damage_publishes_and_resolves_against_a_planeswalker() {
 
 #[test]
 fn generated_instant_power_damage_publishes_and_resolves_against_a_planeswalker() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        276_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(276_002, None);
     give_mana(
         &mut engine,
         0,
@@ -140,16 +110,7 @@ fn generated_instant_power_damage_publishes_and_resolves_against_a_planeswalker(
 
 #[test]
 fn generated_power_damage_rejects_forged_roles_and_fizzles_on_stale_target() {
-    let mut forged = GameEngine::new(
-        tricerules_cards::registry::global(),
-        276_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut forged);
+    let mut forged = engine_at_main1(276_003, None);
     give_mana(
         &mut forged,
         0,
@@ -197,7 +158,7 @@ fn generated_power_damage_rejects_forged_roles_and_fizzles_on_stale_target() {
             ),
         )
         .expect("cast legal Bite Down before target departure");
-    leave_battlefield_to_hand(&mut forged, 1, walker);
+    move_battlefield_to_hand(&mut forged, 1, walker);
     resolve_entire_stack_two_player(&mut forged);
     assert_eq!(
         forged.state.objects[&walker].counter_count(CounterKind::Loyalty),

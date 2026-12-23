@@ -4,29 +4,22 @@ use tricerules_cards::{primitives::CounterKind, SpellKeyword, StaticEmblemEffect
 use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind};
 
 fn setup_ral(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "ral,_crackling_wit",
-                "lightning_bolt",
-                "grizzly_bears",
-                "divination",
-                "divination",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "ral,_crackling_wit",
+                    "lightning_bolt",
+                    "grizzly_bears",
+                    "divination",
+                    "divination",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let ral = move_ready_to_battlefield(&mut engine, 0, "ral,_crackling_wit");
     (engine, ral)
 }

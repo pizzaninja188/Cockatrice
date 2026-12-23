@@ -1,5 +1,6 @@
 //! Issue #481 — CR 608.2b/c target revalidation and instruction order, CR 701.22 Scry, and
 //! CR 701.25 Surveil through an existing conditional effect's library-choice continuation.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -20,20 +21,6 @@ fn engine_with_spell(seed: u64, spell: &str, basic: &str) -> GameEngine {
     advance_to_main1_from_game_start(&mut engine);
     ensure_in_hand(&mut engine, 0, spell);
     engine
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn cast_targeted_instant(engine: &mut GameEngine, card_id: &str, target_id: u32) -> u32 {
@@ -87,7 +74,7 @@ fn move_battlefield_card_to_graveyard(engine: &mut GameEngine, player: usize, ob
 fn taken_by_nightmares_checks_enchantment_at_resolution_and_resumes_after_scry() {
     let mut engine = engine_with_spell(481_001, "taken_by_nightmares", "swamp");
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
     let spell = cast_targeted_instant(&mut engine, "taken_by_nightmares", target);
 
     // The controller had no enchantment while casting. Add one before the spell resolves.
@@ -163,7 +150,7 @@ fn taken_by_nightmares_with_an_illegal_target_does_not_scry() {
 fn failed_fording_checks_desert_at_resolution_then_surveils() {
     let mut engine = engine_with_spell(481_004, "failed_fording", "island");
     let target = inject_permanent_on_battlefield(&mut engine, 1, "short_sword");
-    let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
     let spell = cast_targeted_instant(&mut engine, "failed_fording", target);
 
     // The controller had no Desert while casting. Add one before the spell resolves.

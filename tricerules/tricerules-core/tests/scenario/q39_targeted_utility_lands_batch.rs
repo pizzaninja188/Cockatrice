@@ -4,9 +4,9 @@
 //! 602.1/118.3 pay the utility activation; CR 701.26 taps the land; CR 611.2a/514.2 ends pumps and
 //! grants at cleanup; CR 613.4c applies P/T; CR 613.1f grants keywords; and CR 608.2b fizzles a
 //! stale target.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -107,35 +107,11 @@ fn cases() -> [Case; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn target_for(e: &mut GameEngine, target: Target) -> u32 {
@@ -159,12 +135,17 @@ fn illegal_target(e: &mut GameEngine, target: Target) -> u32 {
 fn activate_mana(e: &mut GameEngine, land: u32, case: &Case) {
     e.apply_scenario_command(0, &activate_ability_for(e, land, 0, vec![]))
         .unwrap_or_else(|error| panic!("{}: mana: {error:?}", case.id));
-    assert_eq!(pool(e), case.mana, "{}: exact printed mana", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        case.mana,
+        "{}: exact printed mana",
+        case.id
+    );
     assert!(e.state.objects[&land].tapped, "{}", case.id);
 }
 
 fn activate_utility(e: &mut GameEngine, land: u32, case: &Case, target: u32) -> Result<(), String> {
-    give_mana(e, 0, gift(&case.cost));
+    give_mana(e, 0, case.cost);
     apply_ability(e, 0, land, 1, target_object(target))
         .map(|_| ())
         .map_err(|error| format!("{error:?}"))
@@ -259,7 +240,7 @@ fn q39_targeted_utility_lands_cards_reject_an_illegal_target_and_missing_mana() 
         let mut e = engine(39_093_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let wrong = illegal_target(&mut e, case.target);
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         assert!(
             apply_ability(&mut e, 0, land, 1, target_object(wrong)).is_err(),
             "{}: illegal target",
@@ -284,25 +265,5 @@ fn q39_targeted_utility_lands_cards_reject_an_illegal_target_and_missing_mana() 
             "{}: no effect",
             case.id
         );
-    }
-}
-
-#[test]
-fn q39_targeted_utility_lands_cards_fizzle_when_the_target_left() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(39_094_000 + index as u64);
-        let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = target_for(&mut e, case.target);
-        give_mana(&mut e, 0, gift(&case.cost));
-        apply_ability(&mut e, 0, land, 1, target_object(target)).expect("activate utility");
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[0].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

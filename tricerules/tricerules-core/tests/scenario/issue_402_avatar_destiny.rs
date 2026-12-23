@@ -24,20 +24,13 @@ struct Setup {
 /// Player 0 controls Avatar Destiny on their own Grizzly Bears with one +1/+1 counter, and has
 /// one creature card (Savannah Lions) in their graveyard: the Bears is 2 + 1 + 1 = 4 power.
 fn setup(seed: u64) -> Setup {
-    let decks = Some(vec![
-        deck_with("forest", &["avatar_destiny", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["avatar_destiny", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let graveyard_creature = inject_graveyard_card(&mut engine, 0, "savannah_lions");
     let library = crate::helpers::authoring_fixture::library_top(
         &mut engine,

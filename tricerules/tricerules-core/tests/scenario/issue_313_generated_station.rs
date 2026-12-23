@@ -14,6 +14,9 @@
 //! CR 603.1-3.  Target legality and fizzle use CR 115.1/608.2b, the mill and
 //! graveyard choice use CR 701.13/701.17 and 608.2h, and physical-object
 //! identity is checked with CR 400.7 zone-change generations.
+use super::helpers::{
+    append_third_player, generation_of, move_battlefield_to_hand, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -23,15 +26,6 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     CanonicalGameplayCommand, ChoiceCandidateSourceZone, ChooseTriggerTarget, TargetRef,
 };
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
 
 fn trigger_target(object_id: u32) -> TargetRef {
     TargetRef {
@@ -59,7 +53,7 @@ fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
                 tricerules_proto::ruled::v1::CostObjectRefs {
                     objects: vec![tricerules_proto::ruled::v1::CostObjectRef {
                         object_id,
-                        zone_change_generation: generation(engine, object_id),
+                        zone_change_generation: generation_of(engine, object_id),
                     }],
                 },
             ),
@@ -73,32 +67,8 @@ fn activate_station(engine: &GameEngine, source: u32, creature: u32) -> RuledCom
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
-}
-
-fn move_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
-fn append_third_player(engine: &mut GameEngine) {
-    let mut third = engine.state.players[1].clone();
-    third.id = 2;
-    third.battlefield.clear();
-    third.hand.clear();
-    third.library.clear();
-    third.graveyard.clear();
-    third.exile.clear();
-    engine.state.players.push(third);
 }
 
 fn canonical_command(inner: RuledCommand) -> RuledCommand {
@@ -110,34 +80,14 @@ fn canonical_command(inner: RuledCommand) -> RuledCommand {
     }
 }
 
-fn put_on_top(engine: &mut GameEngine, player: usize, ids: &[&str]) -> Vec<u32> {
-    let objects = ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !objects.contains(object_id));
-    for object_id in objects.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    objects
-}
-
 fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &[card_id]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("generated Station card must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let target = (card_id == "extinguisher_battleship")
         .then(|| inject_permanent_on_battlefield(&mut engine, 1, "short_sword"));
     let source = move_ready_to_battlefield(&mut engine, 0, card_id);
@@ -155,20 +105,10 @@ fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
 }
 
 fn fell_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("forest", &["fell_gravship"]),
-            forest_only_deck(),
-        ]),
-        true,
+        Some([deck_with("forest", &["fell_gravship"]), forest_only_deck()]),
     )
-    .expect("Fell engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn resolve_fell_to_choice(engine: &mut GameEngine) -> ResolutionChoiceRequired {
@@ -268,9 +208,9 @@ fn issue_313_station_revalidates_source_payment_generations_and_current_controll
     ] {
         let (mut source_stale, source, creature) = station_engine(seed, card_id);
         let command = activate_station(&source_stale, source, creature);
-        let source_generation = generation(&source_stale, source);
+        let source_generation = generation_of(&source_stale, source);
         move_battlefield_to_hand(&mut source_stale, 0, source);
-        assert!(generation(&source_stale, source) > source_generation);
+        assert!(generation_of(&source_stale, source) > source_generation);
         assert!(source_stale.apply_scenario_command(0, &command).is_err());
         assert!(!source_stale.state.objects[&creature].tapped);
 
@@ -335,19 +275,13 @@ fn issue_313_extinguisher_destroys_only_the_legal_target_then_damages_all_creatu
     // Keep one high-toughness creature to observe damage, one lethal creature
     // to exercise state-based actions, and one creature with a regeneration
     // shield to pin the supported destruction interaction.
-    let mut fresh = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut fresh = engine_at_main1(
         313_011,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["extinguisher_battleship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Extinguisher engine");
-    advance_to_main1_from_game_start(&mut fresh);
+    );
     let artifact = inject_permanent_on_battlefield(&mut fresh, 0, "short_sword");
     let own = inject_creature_on_battlefield(&mut fresh, 0, "grizzly_bears");
     let opponent = inject_creature_on_battlefield(&mut fresh, 1, "grizzly_bears");
@@ -406,19 +340,13 @@ fn issue_313_extinguisher_destroys_only_the_legal_target_then_damages_all_creatu
 
 #[test]
 fn issue_313_extinguisher_target_fizzle_suppresses_mass_damage_and_indestructible_survives() {
-    let mut stale = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut stale = engine_at_main1(
         313_012,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["extinguisher_battleship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Extinguisher stale-target engine");
-    advance_to_main1_from_game_start(&mut stale);
+    );
     let target = inject_permanent_on_battlefield(&mut stale, 1, "short_sword");
     let creature = inject_creature_on_battlefield(&mut stale, 0, "grizzly_bears");
     stale.state.objects.get_mut(&creature).unwrap().toughness = Some(20);
@@ -426,27 +354,21 @@ fn issue_313_extinguisher_target_fizzle_suppresses_mass_damage_and_indestructibl
     stale
         .apply_scenario_command(0, &choose_trigger_target(target))
         .expect("choose target");
-    let old_generation = generation(&stale, target);
+    let old_generation = generation_of(&stale, target);
     move_battlefield_to_hand(&mut stale, 1, target);
-    assert!(generation(&stale, target) > old_generation);
+    assert!(generation_of(&stale, target) > old_generation);
     resolve_entire_stack_two_player(&mut stale);
     assert_eq!(stale.state.objects[&target].zone, Zone::Hand);
     assert_eq!(stale.state.objects[&creature].damage, 0);
     assert_eq!(stale.state.objects[&source].zone, Zone::Battlefield);
 
-    let mut indestructible = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut indestructible = engine_at_main1(
         313_013,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["extinguisher_battleship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Extinguisher indestructible engine");
-    advance_to_main1_from_game_start(&mut indestructible);
+    );
     let citadel = inject_permanent_on_battlefield(&mut indestructible, 1, "darksteel_citadel");
     let creature = inject_creature_on_battlefield(&mut indestructible, 1, "grizzly_bears");
     indestructible
@@ -470,19 +392,13 @@ fn issue_313_extinguisher_target_fizzle_suppresses_mass_damage_and_indestructibl
 #[test]
 fn issue_313_extinguisher_source_changes_and_multiplayer_replay_remain_authoritative() {
     fn run(seed: u64) -> (Vec<Vec<u8>>, Zone, [u32; 3]) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("island", &["extinguisher_battleship"]),
                 forest_only_deck(),
             ]),
-            true,
-        )
-        .expect("Extinguisher multiplayer engine");
-        advance_to_main1_from_game_start(&mut engine);
+        );
         append_third_player(&mut engine);
         let target = inject_permanent_on_battlefield(&mut engine, 2, "short_sword");
         let first = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -542,19 +458,13 @@ fn issue_313_extinguisher_source_changes_and_multiplayer_replay_remain_authorita
     assert_eq!(target_zone, Zone::Graveyard);
     assert_eq!(damage, [4, 4, 4]);
 
-    let mut leaves = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut leaves = engine_at_main1(
         313_015,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["extinguisher_battleship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Extinguisher source-leave engine");
-    advance_to_main1_from_game_start(&mut leaves);
+    );
     let target = inject_permanent_on_battlefield(&mut leaves, 1, "short_sword");
     let creature = inject_creature_on_battlefield(&mut leaves, 1, "grizzly_bears");
     leaves.state.objects.get_mut(&creature).unwrap().toughness = Some(20);
@@ -573,7 +483,7 @@ fn issue_313_extinguisher_source_changes_and_multiplayer_replay_remain_authorita
 fn issue_313_fell_mills_three_then_chooses_preexisting_or_new_current_graveyard_card() {
     let mut engine = fell_engine(313_020);
     let preexisting = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
-    let milled = put_on_top(
+    let milled = stack_library_top(
         &mut engine,
         0,
         &["island", "galvanizing_sawship", "grizzly_bears"],
@@ -613,16 +523,16 @@ fn issue_313_fell_mills_three_then_chooses_preexisting_or_new_current_graveyard_
         "unrelated same-graveyard land is not selectable"
     );
     assert!(engine.state.pending_resolution.is_some());
-    let old_generation = generation(&engine, preexisting);
+    let old_generation = generation_of(&engine, preexisting);
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![preexisting]))
         .expect("choose pre-existing current graveyard creature");
     assert_eq!(engine.state.objects[&preexisting].zone, Zone::Hand);
-    assert!(generation(&engine, preexisting) > old_generation);
+    assert!(generation_of(&engine, preexisting) > old_generation);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
 
     let mut newly_milled = fell_engine(313_021);
-    let milled_spacecraft = put_on_top(&mut newly_milled, 0, &["galvanizing_sawship"])[0];
+    let milled_spacecraft = stack_library_top(&mut newly_milled, 0, &["galvanizing_sawship"])[0];
     // Only one injected card is needed: the remaining padded lands ensure the
     // mill instruction is short only in card type, not in library capacity.
     let _source = move_ready_to_battlefield(&mut newly_milled, 0, "fell_gravship");
@@ -642,7 +552,7 @@ fn issue_313_fell_keeps_trigger_controller_choice_after_source_leaves() {
     let mut engine = fell_engine(313_023);
     let selected = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
     let opponent_graveyard = inject_graveyard_card(&mut engine, 1, "grizzly_bears");
-    put_on_top(&mut engine, 0, &["island", "forest", "mountain"]);
+    stack_library_top(&mut engine, 0, &["island", "forest", "mountain"]);
     let source = move_ready_to_battlefield(&mut engine, 0, "fell_gravship");
     move_battlefield_to_hand(&mut engine, 0, source);
     let choice = resolve_fell_to_choice(&mut engine);
@@ -669,7 +579,7 @@ fn issue_313_fell_uses_trigger_controller_current_graveyard_and_player_set_repla
         let mut engine = fell_engine(seed);
         append_third_player(&mut engine);
         let selected = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
-        put_on_top(&mut engine, 0, &["island", "forest", "mountain"]);
+        stack_library_top(&mut engine, 0, &["island", "forest", "mountain"]);
         let source = move_ready_to_battlefield(&mut engine, 0, "fell_gravship");
         // The trigger belongs to P0 even if its source is stolen before
         // resolution; the current-choice candidates remain P0's graveyard.
@@ -743,7 +653,7 @@ fn issue_313_fell_has_no_impossible_choice_with_short_or_ineligible_libraries() 
 
     let mut three_ineligible = fell_engine(313_031);
     let before = three_ineligible.state.players[0].graveyard.len();
-    put_on_top(&mut three_ineligible, 0, &["island", "forest", "mountain"]);
+    stack_library_top(&mut three_ineligible, 0, &["island", "forest", "mountain"]);
     let _source = move_ready_to_battlefield(&mut three_ineligible, 0, "fell_gravship");
     resolve_entire_stack_two_player(&mut three_ineligible);
     assert_eq!(

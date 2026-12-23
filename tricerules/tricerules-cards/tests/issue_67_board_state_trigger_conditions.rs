@@ -1,8 +1,4 @@
-use tricerules_cards::primitives::{
-    BattlefieldPermanentFilter, GameCondition, PlayerRecipient, RelativePlayerSet, SpellEffectKind,
-    TriggerCondition,
-};
-use tricerules_cards::Keyword;
+use tricerules_cards::primitives::{BattlefieldPermanentFilter, GameCondition, RelativePlayerSet};
 
 fn face(card_id: &str) -> &'static tricerules_cards::CardFace {
     let definition = tricerules_cards::registry::global()
@@ -91,46 +87,6 @@ fn issue_67_cards_use_one_validated_battlefield_condition_vocabulary() {
             max: None,
             ..
         }
-    ));
-}
-
-#[test]
-fn issue_67_card_characteristics_and_effects_match_oracle() {
-    let scholar = face("scholar_of_stars");
-    assert_eq!((scholar.power, scholar.toughness), (Some(3), Some(2)));
-    assert_eq!(
-        scholar.triggered_abilities[0].trigger,
-        TriggerCondition::WhenSelfEntersBattlefield
-    );
-    assert!(matches!(
-        scholar.triggered_abilities[0].effect.as_slice(),
-        [SpellEffectKind::Draw { .. }]
-    ));
-
-    let faerie = face("faerie_miscreant");
-    assert_eq!((faerie.power, faerie.toughness), (Some(1), Some(1)));
-    assert!(faerie.keywords.contains(&Keyword::Flying));
-
-    let dinosaur = face("ornery_dilophosaur");
-    assert_eq!((dinosaur.power, dinosaur.toughness), (Some(2), Some(2)));
-    assert!(dinosaur.keywords.contains(&Keyword::Deathtouch));
-    assert_eq!(
-        dinosaur.triggered_abilities[0].trigger,
-        TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0,
-            first_time_each_turn: false,
-        }
-    );
-
-    let ogre = face("turret_ogre");
-    assert_eq!((ogre.power, ogre.toughness), (Some(4), Some(3)));
-    assert!(ogre.keywords.contains(&Keyword::Reach));
-    assert!(matches!(
-        ogre.triggered_abilities[0].effect.as_slice(),
-        [SpellEffectKind::DamagePlayer {
-            who: PlayerRecipient::EachOpponent,
-            ..
-        }]
     ));
 }
 

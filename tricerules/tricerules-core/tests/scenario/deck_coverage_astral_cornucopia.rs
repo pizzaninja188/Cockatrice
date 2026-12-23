@@ -4,44 +4,19 @@
 //! confirms X=1 costs three mana and enters with one Charge counter, X=2 costs six and enters
 //! with two, and the last ability is a mana ability that uses no stack. CR 107.3m and 122.6 govern
 //! its entry counters; CR 605.1a, 605.2, and 605.3b govern its mana ability.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{EntersWithCountersAffected, StaticAbilityDef};
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CounterKind, Layout, ManaAmount,
-    SpellEffectKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
-type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn cornucopia_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_cornucopia_x(engine: &mut GameEngine, x: u32, generic_mana_cost: u32) -> u32 {
@@ -61,7 +36,7 @@ fn cast_cornucopia_x(engine: &mut GameEngine, x: u32, generic_mana_cost: u32) ->
     let stack_item = engine.state.stack.last().expect("Cornucopia on stack");
     assert_eq!(stack_item.card_id, "astral_cornucopia");
     assert_eq!(stack_item.chosen_x, x);
-    assert_eq!(mana_pool(engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(engine), (0, 0, 0, 0, 0, 0));
 
     semantic::complete(engine, 8, |_| None).require_exercised();
     semantic::assert_object(
@@ -107,89 +82,6 @@ fn activate_with_mana_option(engine: &GameEngine, source: u32, option: u32) -> R
 }
 
 #[test]
-fn astral_cornucopia_registers_exact_identity_and_typed_abilities() {
-    let card = tricerules_cards::registry::global()
-        .get("astral_cornucopia")
-        .expect("reviewed Astral Cornucopia definition");
-    assert_eq!(card.id, "astral_cornucopia");
-    assert_eq!(card.name, "Astral Cornucopia");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "astral_cornucopia");
-    assert_eq!(face.name, "Astral Cornucopia");
-    assert_eq!(face.mana_cost.to_string(), "{X}{X}{X}");
-    assert_eq!(face.types, vec!["Artifact".to_string()]);
-    assert!(face.colors().is_empty(), "the face is colorless");
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-
-    let entry = &face.static_abilities[0];
-    assert_eq!(entry.ability_id.as_str(), "static_01");
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    match &entry.definition {
-        StaticAbilityDef::EntersWithCounters {
-            affected: EntersWithCountersAffected::Self_,
-            counter,
-            amount,
-            cast_cost_condition,
-            ..
-        } => {
-            assert_eq!(*counter, CounterKind::Charge);
-            assert_eq!(amount, &Amount::X);
-            assert!(cast_cost_condition.is_none());
-        }
-        other => panic!("unexpected entry replacement: {other:?}"),
-    }
-
-    let ability = &face.activated_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "activated_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(ability.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(ability.costs, vec![AbilityCost::Tap]);
-    match ability.effect.as_slice() {
-        [SpellEffectKind::ProduceManaPerSourceCounter { counter, options }] => {
-            assert_eq!(*counter, CounterKind::Charge);
-            assert_eq!(
-                options.as_slice(),
-                &[
-                    ManaAmount {
-                        w: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        u: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        b: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        r: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        g: 1,
-                        ..Default::default()
-                    },
-                ]
-            );
-        }
-        other => panic!("unexpected mana ability effect: {other:?}"),
-    }
-}
-
-#[test]
 fn astral_cornucopia_casts_x_zero_one_two_and_enters_with_chosen_charge() {
     for (seed, x, generic_mana_cost, expected_charge) in
         [(342_001, 0, 0, 0), (342_002, 1, 3, 1), (342_003, 2, 6, 2)]
@@ -228,7 +120,11 @@ fn astral_cornucopia_outputs_two_mana_in_each_chosen_color_without_stack() {
         let command = activate_with_mana_option(&engine, source, option);
         semantic::accepted(&mut engine, 0, &command);
 
-        assert_eq!(mana_pool(&engine), expected_pool, "color option {option}");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected_pool,
+            "color option {option}"
+        );
         assert!(engine.state.objects[&source].tapped);
         assert!(engine.state.stack.is_empty(), "mana ability uses no stack");
         assert!(engine.state.pending_triggers.is_empty());
@@ -258,7 +154,7 @@ fn astral_cornucopia_output_uses_live_charge_counter_count() {
     let command = activate_with_mana_option(&engine, source, 0);
     semantic::accepted(&mut engine, 0, &command);
 
-    assert_eq!(mana_pool(&engine), (3, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (3, 0, 0, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Charge),
         3
@@ -284,7 +180,7 @@ fn astral_cornucopia_with_zero_counters_taps_for_no_mana_without_stack() {
     semantic::accepted(&mut engine, 0, &command);
 
     assert_eq!(engine.state.command_index, command_index_before + 1);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert!(engine.state.objects[&source].tapped, "the tap cost is paid");
     assert!(engine.state.stack.is_empty(), "mana ability uses no stack");
     assert!(engine.state.pending_triggers.is_empty());
@@ -307,7 +203,7 @@ fn astral_cornucopia_rejects_invalid_mana_option_without_mutation() {
     ));
 
     assert_eq!(engine.state.command_index, command_index_before);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Charge),
         2

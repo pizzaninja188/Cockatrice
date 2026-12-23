@@ -1801,16 +1801,10 @@ fn garruk_all_three_abilities_replay_as_accepted_wire_commands() {
     use tricerules_proto::ruled::v1::{DevAddMana, DevPutCardInZone};
     type ReplayLog = Vec<(i32, RuledCommand, RuledEventBatch)>;
     fn fresh() -> GameEngine {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             261_027_937,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("swamp", &[]), deck_with("forest", &[])]),
-            true,
-        )
-        .expect("create replay fixture");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([deck_with("swamp", &[]), deck_with("forest", &[])]),
+        );
         engine.enable_dev_commands();
         engine
     }

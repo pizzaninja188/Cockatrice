@@ -20,20 +20,13 @@ fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
 
 #[test]
 fn issue_115_goldvein_pick_observes_equipped_creature_combat_damage() {
-    let decks = Some(vec![
-        deck_with("mountain", &["goldvein_pick"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         11501,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["goldvein_pick"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let attacker = engine.state.players[0]
         .battlefield
@@ -109,20 +102,13 @@ fn issue_115_goldvein_pick_observes_equipped_creature_combat_damage() {
 
 #[test]
 fn issue_115_goldvein_pick_ignores_equipped_creature_noncombat_damage() {
-    let decks = Some(vec![
-        deck_with("island", &["goldvein_pick", "prodigal_sorcerer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11506,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["goldvein_pick", "prodigal_sorcerer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let pick = relocate_to_battlefield(&mut engine, 0, "goldvein_pick", false);
     let sorcerer = relocate_to_battlefield(&mut engine, 0, "prodigal_sorcerer", false);
@@ -149,20 +135,13 @@ fn issue_115_goldvein_pick_ignores_equipped_creature_noncombat_damage() {
 
 #[test]
 fn issue_115_cracked_skull_destroys_the_damaged_same_generation_creature() {
-    let decks = Some(vec![
-        deck_with("mountain", &["cracked_skull", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11502,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["cracked_skull", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let skull = relocate_to_battlefield(&mut engine, 0, "cracked_skull", false);
     let creature = inject_creature_on_battlefield(&mut engine, 0, "colossal_dreadmaw");
@@ -215,20 +194,13 @@ fn issue_115_cracked_skull_destroys_the_damaged_same_generation_creature() {
 
 #[test]
 fn issue_115_cracked_skull_does_not_destroy_a_returned_new_object() {
-    let decks = Some(vec![
-        deck_with("mountain", &["cracked_skull", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11507,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["cracked_skull", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let skull = relocate_to_battlefield(&mut engine, 0, "cracked_skull", false);
     let creature = inject_creature_on_battlefield(&mut engine, 0, "colossal_dreadmaw");
@@ -307,20 +279,13 @@ fn issue_115_cracked_skull_does_not_destroy_a_returned_new_object() {
 
 #[test]
 fn issue_115_quick_draw_katana_tracks_its_controllers_turn() {
-    let decks = Some(vec![
-        deck_with("plains", &["quick-draw_katana"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11503,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["quick-draw_katana"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_card_in_hand(&mut engine, 0, "quick-draw_katana");
     give_mana(
@@ -356,20 +321,10 @@ fn issue_115_quick_draw_katana_tracks_its_controllers_turn() {
 
 #[test]
 fn issue_143_coercion_publicly_reveals_and_can_choose_any_card() {
-    let decks = Some(vec![
-        deck_with("swamp", &["coercion"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11504,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("swamp", &["coercion"]), deck_with("forest", &[])]),
+    );
 
     let cleared = std::mem::take(&mut engine.state.players[1].hand);
     engine.state.players[1].library.extend(cleared);
@@ -429,20 +384,13 @@ fn issue_143_coercion_publicly_reveals_and_can_choose_any_card() {
 
 #[test]
 fn issue_143_cracked_skull_remains_a_private_look() {
-    let decks = Some(vec![
-        deck_with("swamp", &["cracked_skull"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11505,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["cracked_skull"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let cleared = std::mem::take(&mut engine.state.players[1].hand);
     engine.state.players[1].library.extend(cleared);

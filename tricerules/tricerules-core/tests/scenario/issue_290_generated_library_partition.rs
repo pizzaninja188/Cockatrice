@@ -4,6 +4,7 @@
 //! revealing, CR 404.3 governs ordering multiple cards entering a graveyard, CR 609.3 governs a
 //! short library, and CR 400.7 governs zone-change identity. This is a `Look` partition, not the
 //! `Surveil` keyword (CR 701.25), so completion must not emit a Surveilled event or trigger.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,33 +17,9 @@ use tricerules_proto::ruled::v1::ChoiceKind;
 const ISSUE_290_CARDS: [&str; 2] = ["sage_of_days", "gurmag_nightwatch"];
 
 fn issue_290_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("issue #290 engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     engine.state.players[0].library.clear();
     engine
-}
-
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect();
-    engine.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        engine.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
@@ -104,7 +81,7 @@ fn assert_no_surveil(batch: &RuledEventBatch) {
 fn issue_290_retains_selected_one_and_preserves_top_and_graveyard_order() {
     for (offset, card_id) in ISSUE_290_CARDS.into_iter().enumerate() {
         let mut engine = issue_290_engine(290_001 + offset as u64);
-        let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+        let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
         let generations = top
             .iter()
             .map(|object_id| {
@@ -175,7 +152,7 @@ fn issue_290_retains_selected_one_and_preserves_top_and_graveyard_order() {
 #[test]
 fn issue_290_retains_none_and_moves_all_three_in_order() {
     let mut engine = issue_290_engine(290_010);
-    let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+    let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
     let (_source, _parked, choice) = open_look(&mut engine, ISSUE_290_CARDS[0]);
     assert_eq!((choice.min, choice.max), (2, 3));
 
@@ -193,7 +170,7 @@ fn issue_290_retains_none_and_moves_all_three_in_order() {
 fn issue_290_short_library_clamps_choice_to_available_cards() {
     let mut engine = issue_290_engine(290_011);
     engine.state.players[0].library.clear();
-    let top = seat_on_top(&mut engine, 0, &["island", "forest"]);
+    let top = stack_library_top(&mut engine, 0, &["island", "forest"]);
     let (_source, parked, choice) = open_look(&mut engine, ISSUE_290_CARDS[1]);
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
     assert_eq!((choice.min, choice.max), (1, 2));
@@ -213,7 +190,7 @@ fn issue_290_short_library_clamps_choice_to_available_cards() {
 fn issue_290_same_seed_produces_the_same_private_choice_and_completion() {
     fn prepared(seed: u64) -> (GameEngine, Vec<u32>, ResolutionChoiceRequired) {
         let mut engine = issue_290_engine(seed);
-        let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+        let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
         let (_source, _parked, choice) = open_look(&mut engine, ISSUE_290_CARDS[0]);
         (engine, top, choice)
     }
@@ -249,7 +226,7 @@ fn issue_290_same_seed_produces_the_same_private_choice_and_completion() {
 #[test]
 fn issue_290_rejects_unauthorized_noncandidate_and_duplicate_choices_atomically() {
     let mut engine = issue_290_engine(290_012);
-    let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+    let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
     let below_window = inject_library_card(&mut engine, 0, "mountain");
     let unauthorized = inject_library_card(&mut engine, 1, "island");
     let (_source, _parked, choice) = open_look(&mut engine, ISSUE_290_CARDS[0]);
@@ -299,7 +276,7 @@ fn issue_290_rejects_unauthorized_noncandidate_and_duplicate_choices_atomically(
 #[test]
 fn issue_290_rejects_a_stale_zone_generation_even_when_the_card_returns_to_the_top() {
     let mut engine = issue_290_engine(290_013);
-    let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+    let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
     let (_source, _parked, choice) = open_look(&mut engine, ISSUE_290_CARDS[0]);
     let before_generation = engine
         .state
@@ -331,7 +308,7 @@ fn issue_290_rejects_a_stale_zone_generation_even_when_the_card_returns_to_the_t
 #[test]
 fn issue_290_look_is_private_and_does_not_fire_a_surveil_trigger() {
     let mut engine = issue_290_engine(290_014);
-    let top = seat_on_top(&mut engine, 0, &["island", "forest", "swamp"]);
+    let top = stack_library_top(&mut engine, 0, &["island", "forest", "swamp"]);
     let observer = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let mut ability = tricerules_cards::registry::global()
         .get("audacious_thief")

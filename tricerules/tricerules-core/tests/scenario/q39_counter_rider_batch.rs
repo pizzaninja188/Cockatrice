@@ -58,21 +58,13 @@ fn gift(case: &Case) -> ManaGift {
 }
 
 fn engine(seed: u64, counter: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "savannah_lions"]),
-        deck_with("island", &[counter]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["grizzly_bears", "savannah_lions"]),
+            deck_with("island", &[counter]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_bears(e: &mut GameEngine) -> u32 {
@@ -211,29 +203,5 @@ fn q39_counter_rider_cards_reject_a_non_spell_target() {
         );
         assert_eq!(e.state.players[1].hand.len(), before);
         assert!(e.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q39_counter_rider_cards_fizzle_when_the_target_spell_leaves_the_stack() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(39_073_000 + index as u64, case.id);
-        let target = cast_bears(&mut e);
-        counter_spell(&mut e, case, target).expect("counter");
-        e.state.stack.retain(|entry| entry.id != target);
-        e.state.objects.get_mut(&target).expect("spell").zone = Zone::Graveyard;
-        e.state.players[0].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[1].life, 20,
-            "{}: no life rider applies",
-            case.id
-        );
-        assert!(
-            e.state.pending_resolution.is_none(),
-            "{}: no scry rider",
-            case.id
-        );
     }
 }

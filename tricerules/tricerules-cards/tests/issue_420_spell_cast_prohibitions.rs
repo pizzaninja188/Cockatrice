@@ -1,32 +1,14 @@
 //! Issue #420: `SpellCastProhibition` (CR 101.2 / 601.3), shared by the permanent static
 //! `ProhibitSpellCasts` and Narset Transcendent's emblem, and its first complete cards.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     CardTypeFilter, GameCondition, RelativePlayerSet, SpellCastProhibition, StaticAbilityDef,
     StaticEmblemEffect, TargetKind,
 };
-use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry, Keyword};
-
-/// "You can't cast creature spells." (Steel Golem and Grid Monitor print the same text.)
-const GOLEM_FINGERPRINT: &str = "e8b55c0bca67eb89c7a88c8ff51868ce08cc09e472e7b452a9b1db6340a7d864";
-
-const FINGERPRINTS: [(&str, &str, &str); 4] = [
-    (
-        "voice_of_victory",
-        "Voice of Victory",
-        "9c590025493f17aca66a152b31de98fdd7949e23580b6806467128e48571c623",
-    ),
-    (
-        "dragonlord_dromoka",
-        "Dragonlord Dromoka",
-        "ec9b3f6173e95d7def3666ca52e62987dcc25793d870f727759b83ab15c68468",
-    ),
-    ("steel_golem", "Steel Golem", GOLEM_FINGERPRINT),
-    ("grid_monitor", "Grid Monitor", GOLEM_FINGERPRINT),
-];
+use tricerules_cards::{AbilityPresentation, CardFace, CardRegistry};
 
 fn opponents_during_your_turn() -> SpellCastProhibition {
     SpellCastProhibition {
@@ -144,74 +126,6 @@ fn issue_420_voice_of_victory_maps_mobilize_two_and_the_turn_scoped_rule() {
 }
 
 #[test]
-fn issue_420_dragonlord_dromoka_maps_its_three_lines() {
-    let face = FaceExpectation {
-        id: "dragonlord_dromoka",
-        name: "Dragonlord Dromoka",
-        face_id: "dragonlord_dromoka",
-        mana_cost: "{4}{G}{W}",
-        types: &["Creature", "Elder", "Dragon"],
-        keywords: &[Keyword::Flying, Keyword::Lifelink],
-        power_toughness: Some((5, 7)),
-    }
-    .check();
-    assert_eq!(face.supertypes, vec!["Legendary".to_string()]);
-    assert_eq!(face.static_abilities.len(), 2);
-    let uncounterable = &face.static_abilities[0];
-    assert_eq!(
-        uncounterable.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(uncounterable.condition, None);
-    assert_eq!(
-        uncounterable.definition,
-        StaticAbilityDef::SpellCannotBeCountered
-    );
-    assert_during_your_turn_rule(face, 1, 3);
-    assert!(face.activated_abilities.is_empty() && face.triggered_abilities.is_empty());
-}
-
-#[test]
-fn issue_420_golems_map_a_controller_creature_spell_prohibition() {
-    for (id, name, cost, subtype, body) in [
-        ("steel_golem", "Steel Golem", "{3}", "Golem", (3, 4)),
-        ("grid_monitor", "Grid Monitor", "{4}", "Construct", (4, 6)),
-    ] {
-        let face = FaceExpectation {
-            id,
-            name,
-            face_id: id,
-            mana_cost: cost,
-            types: &["Artifact", "Creature", subtype],
-            keywords: &[],
-            power_toughness: Some(body),
-        }
-        .check();
-        let [ability] = face.static_abilities.as_slice() else {
-            panic!("{id}: one static ability");
-        };
-        assert_eq!(
-            ability.presentation,
-            AbilityPresentation::OracleLines(vec![1]),
-            "{id}"
-        );
-        assert_eq!(ability.condition, None, "{id}: always on");
-        assert_eq!(
-            ability.definition,
-            StaticAbilityDef::ProhibitSpellCasts(SpellCastProhibition {
-                players: RelativePlayerSet::Controller,
-                spell_type: Some(CardTypeFilter::Creature),
-            }),
-            "{id}"
-        );
-        assert!(
-            face.activated_abilities.is_empty() && face.triggered_abilities.is_empty(),
-            "{id}"
-        );
-    }
-}
-
-#[test]
 fn issue_420_narset_emblem_uses_the_shared_prohibition() {
     let face = tricerules_cards::registry::global()
         .get("narset_transcendent")
@@ -226,19 +140,4 @@ fn issue_420_narset_emblem_uses_the_shared_prohibition() {
         emblem.contains(&ron::to_string(&expected).unwrap()),
         "{emblem}"
     );
-}
-
-#[test]
-fn issue_420_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, expected) in FINGERPRINTS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[..4], [id, name, id, name], "{id}");
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

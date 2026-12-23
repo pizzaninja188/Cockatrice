@@ -4,19 +4,10 @@ use crate::helpers::*;
 #[test]
 fn issue_173_faerie_fencing_freezes_the_cast_condition() {
     for (controlled_at_cast, x) in [(false, 0), (true, 0), (false, 1), (true, 1)] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             173001,
-            &[0, 1],
-            20,
-            Some(vec![
-                deck_with("swamp", &["faerie_fencing"]),
-                island_only_deck(),
-            ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("swamp", &["faerie_fencing"]), island_only_deck()]),
+        );
         let target = inject_creature_with_stats(&mut e, 1, "colossal_dreadmaw", 6, 6);
         let faerie = controlled_at_cast
             .then(|| inject_creature_on_battlefield(&mut e, 0, "faerie_miscreant"));
@@ -57,19 +48,10 @@ fn issue_173_faerie_fencing_freezes_the_cast_condition() {
 #[test]
 fn issue_173_steer_clear_uses_cast_time_mount_and_live_combat_targets() {
     for (controlled_at_cast, remove_from_combat) in [(false, false), (true, false), (true, true)] {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_attack(
             173002,
-            &[0, 1],
-            20,
-            Some(vec![
-                deck_with("plains", &["steer_clear"]),
-                island_only_deck(),
-            ]),
-            true,
-        )
-        .unwrap();
-        advance_to_declare_attackers(&mut e);
+            Some([deck_with("plains", &["steer_clear"]), island_only_deck()]),
+        );
         let target = inject_creature_with_stats(&mut e, 0, "colossal_dreadmaw", 6, 6);
         e.apply_scenario_command(0, &declare_attackers(vec![target]))
             .unwrap();
@@ -136,19 +118,13 @@ fn issue_173_steer_clear_uses_cast_time_mount_and_live_combat_targets() {
 
 #[test]
 fn issue_173_pending_casts_and_recasts_have_independent_snapshots() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         173003,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["faerie_fencing", "faerie_fencing"]),
             island_only_deck(),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     let first_target = inject_creature_with_stats(&mut e, 1, "colossal_dreadmaw", 6, 6);
     let second_target = inject_creature_with_stats(&mut e, 1, "colossal_dreadmaw", 6, 6);
     ensure_in_hand(&mut e, 0, "faerie_fencing");
@@ -232,36 +208,29 @@ fn cast_divination_draws_two_cards() {
 
 #[test]
 fn go_for_the_throat_destroys_target_creature() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "go_for_the_throat".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         904,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "go_for_the_throat".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let p1_bear = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
 
@@ -320,28 +289,21 @@ fn go_for_the_throat_destroys_target_creature() {
 /// the player's life is unchanged and the shield is exhausted.
 #[test]
 fn healing_salve_shield_fully_consumed_by_bolt() {
-    let decks = Some(vec![
-        vec![
-            "plains".into(),
-            "healing_salve".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2601,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "plains".into(),
+                "healing_salve".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
 
     // Cast Healing Salve on P1 → 3-damage shield.
     give_mana(
@@ -395,28 +357,21 @@ fn healing_salve_shield_fully_consumed_by_bolt() {
 /// remain — demonstrating partial shield consumption.
 #[test]
 fn healing_salve_double_shield_partially_consumed_by_bolt() {
-    let decks = Some(vec![
-        vec![
-            "plains".into(),
-            "healing_salve".into(),
-            "healing_salve".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2602,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "plains".into(),
+                "healing_salve".into(),
+                "healing_salve".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
 
     // Cast two Healing Salves on P1 → 6-point shield.
     for _ in 0..2 {
@@ -503,28 +458,21 @@ fn healing_salve_double_shield_partially_consumed_by_bolt() {
 /// Fog prevents all combat damage that would be dealt this turn.
 #[test]
 fn fog_prevents_all_combat_damage() {
-    let decks = Some(vec![
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-        vec![
-            "forest".into(),
-            "fog".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         2603,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+            vec![
+                "forest".into(),
+                "fog".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     // P0 attacks with the grizzly bears injected by advance_to_declare_attackers.
     let attacker = *e.state.players[0]
@@ -582,17 +530,7 @@ fn angels_mercy_gains_seven_life_for_controller() {
     for _ in 0..6 {
         p0_deck.push("plains".into());
     }
-    let decks = Some(vec![p0_deck, forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2603,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2603, Some([p0_deck, forest_only_deck()]));
     give_mana(
         &mut e,
         0,
@@ -613,28 +551,21 @@ fn angels_mercy_gains_seven_life_for_controller() {
 
 #[test]
 fn bump_in_the_night_drains_three_from_target_player() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "bump_in_the_night".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2604,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "bump_in_the_night".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     give_mana(
         &mut e,
         0,
@@ -670,17 +601,7 @@ fn blood_tithe_drains_each_opponent_and_gains_controller_equal_life() {
     for _ in 0..6 {
         p0_deck.push("swamp".into());
     }
-    let decks = Some(vec![p0_deck, forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2606,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2606, Some([p0_deck, forest_only_deck()]));
     give_mana(
         &mut e,
         0,
@@ -714,28 +635,21 @@ fn blood_tithe_drains_each_opponent_and_gains_controller_equal_life() {
 
 #[test]
 fn eyeblights_ending_destroys_target_creature() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "eyeblights_ending".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2607,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "eyeblights_ending".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     give_mana(
         &mut e,
@@ -873,28 +787,21 @@ fn swords_to_plowshares_exiles_and_gains_life_equal_to_power() {
 #[test]
 fn swords_zero_and_negative_power_give_no_life_and_emit_no_life_event() {
     for (seed, minus_one_counters) in [(2610, 0), (2611, 1)] {
-        let decks = Some(vec![
-            vec![
-                "plains".into(),
-                "swords_to_plowshares".into(),
-                "plains".into(),
-                "plains".into(),
-                "plains".into(),
-                "plains".into(),
-                "plains".into(),
-            ],
-            forest_only_deck(),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new");
-        advance_to_main1_from_game_start(&mut e);
+            Some([
+                vec![
+                    "plains".into(),
+                    "swords_to_plowshares".into(),
+                    "plains".into(),
+                    "plains".into(),
+                    "plains".into(),
+                    "plains".into(),
+                    "plains".into(),
+                ],
+                forest_only_deck(),
+            ]),
+        );
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 0, 5);
         if minus_one_counters != 0 {
             let command_index = e.state.command_index;
@@ -1075,28 +982,21 @@ fn swords_life_gain_precedes_the_post_resolution_commander_choice() {
 
 #[test]
 fn unsummon_returns_target_creature_to_owner_hand() {
-    let decks = Some(vec![
-        vec![
-            "island".into(),
-            "unsummon".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2610,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "island".into(),
+                "unsummon".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     give_mana(
         &mut e,
@@ -1144,36 +1044,29 @@ fn unsummon_returns_target_creature_to_owner_hand() {
 
 #[test]
 fn boomerang_returns_target_land_to_owner_hand() {
-    let decks = Some(vec![
-        vec![
-            "island".into(),
-            "boomerang".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2612,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "island".into(),
+                "boomerang".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let island_idx = hand_index_for_card(&e, 0, "island");
     e.apply_scenario_command(0, &play_land(island_idx))
         .expect("play island");
@@ -1220,17 +1113,7 @@ fn tome_scour_mills_five_cards_from_target_player() {
     p1_deck[2] = "coral_merfolk".into();
     p1_deck[3] = "walking_corpse".into();
     p1_deck[4] = "balduvian_barbarians".into();
-    let decks = Some(vec![island_only_deck(), p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2613,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2613, Some([island_only_deck(), p1_deck]));
     // Place tome_scour in P0 hand directly to avoid deck ordering churn.
     take_card_from_library_to_hand(&mut e, 0, "island");
     give_mana(
@@ -1313,17 +1196,7 @@ fn tome_scour_mills_five_cards_from_target_player() {
 #[test]
 fn tome_scour_caps_at_library_size() {
     let mut p1_deck = vec!["forest".into(); 8];
-    let decks = Some(vec![island_only_deck(), p1_deck.split_off(0)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2614,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2614, Some([island_only_deck(), p1_deck.split_off(0)]));
     // Manually drain P1 library to 2 cards.
     while e.state.players[1].library.len() > 2 {
         let oid = e.state.players[1].library.pop_back().unwrap();
@@ -1393,17 +1266,7 @@ fn tome_scour_caps_at_library_size() {
 #[test]
 fn tome_scour_can_target_controller() {
     // Tome Scour is Oracle "target player": milling yourself is legal.
-    let decks = Some(vec![island_only_deck(), forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2615,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2615, Some([island_only_deck(), forest_only_deck()]));
     give_mana(
         &mut e,
         0,
@@ -1470,17 +1333,7 @@ fn tome_scour_self_mill_puts_the_spell_under_the_milled_cards() {
     // resolution — after its own effects. So a self-targeted Tome Scour comes to rest beneath
     // the five cards it milled, not on top of them. Graveyard order is load-bearing for any
     // card that cares about it, so pin it here rather than only asserting membership.
-    let decks = Some(vec![island_only_deck(), forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2616,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2616, Some([island_only_deck(), forest_only_deck()]));
     give_mana(
         &mut e,
         0,
@@ -1560,23 +1413,16 @@ fn tome_scour_self_mill_puts_the_spell_under_the_milled_cards() {
 
 #[test]
 fn wrath_of_god_destroys_all_creatures_except_indestructible() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["grizzly_bears", "darksteel_myr", "wrath_of_god"],
-        ),
-        deck_with("plains", &["savannah_lions"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7200,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "plains",
+                &["grizzly_bears", "darksteel_myr", "wrath_of_god"],
+            ),
+            deck_with("plains", &["savannah_lions"]),
+        ]),
+    );
 
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let myr = relocate_to_battlefield(&mut e, 0, "darksteel_myr", false);
@@ -1615,28 +1461,21 @@ fn wrath_of_god_destroys_all_creatures_except_indestructible() {
 /// `permanent_types` entirely, so this filter would have swept every permanent on the battlefield.
 #[test]
 fn tranquility_destroys_only_enchantments() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "tranquility",
-                "glorious_anthem",
-                "grizzly_bears",
-                "bonesplitter",
-            ],
-        ),
-        deck_with("forest", &["exploration"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7260,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "tranquility",
+                    "glorious_anthem",
+                    "grizzly_bears",
+                    "bonesplitter",
+                ],
+            ),
+            deck_with("forest", &["exploration"]),
+        ]),
+    );
 
     let anthem = relocate_to_battlefield(&mut e, 0, "glorious_anthem", false);
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
@@ -1679,29 +1518,22 @@ fn tranquility_destroys_only_enchantments() {
 /// `permanent_types` gap — and an artifact *creature* must go while a plain creature stays.
 #[test]
 fn shatterstorm_destroys_only_artifacts() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "shatterstorm",
-                "bonesplitter",
-                "bottle_gnomes",
-                "grizzly_bears",
-                "glorious_anthem",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7261,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "shatterstorm",
+                    "bonesplitter",
+                    "bottle_gnomes",
+                    "grizzly_bears",
+                    "glorious_anthem",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let equipment = relocate_to_battlefield(&mut e, 0, "bonesplitter", false);
     let artifact_creature = relocate_to_battlefield(&mut e, 0, "bottle_gnomes", false);
@@ -1742,23 +1574,16 @@ fn shatterstorm_destroys_only_artifacts() {
 /// `is_color` filter (CR 105/202.2) on the untargeted path, ANDed with `kind: Creature`.
 #[test]
 fn perish_destroys_only_green_creatures() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["perish", "grizzly_bears", "savannah_lions", "bottle_gnomes"],
-        ),
-        deck_with("forest", &["cudgel_troll", "exploration"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7262,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "swamp",
+                &["perish", "grizzly_bears", "savannah_lions", "bottle_gnomes"],
+            ),
+            deck_with("forest", &["cudgel_troll", "exploration"]),
+        ]),
+    );
 
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let lions = relocate_to_battlefield(&mut e, 0, "savannah_lions", false);
@@ -1805,20 +1630,13 @@ fn perish_destroys_only_green_creatures() {
 
 #[test]
 fn pyroclasm_deals_two_damage_to_each_creature() {
-    let decks = Some(vec![
-        deck_with("mountain", &["grizzly_bears", "giant_spider", "pyroclasm"]),
-        deck_with("mountain", &["savannah_lions"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         7300,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["grizzly_bears", "giant_spider", "pyroclasm"]),
+            deck_with("mountain", &["savannah_lions"]),
+        ]),
+    );
 
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false); // 2/2 -> dies
     let spider = relocate_to_battlefield(&mut e, 0, "giant_spider", false); // 2/4 -> survives
@@ -2410,20 +2228,13 @@ fn pending_graveyard_targets(engine: &GameEngine, batch: &RuledEventBatch) -> Ve
 /// including a split card's combined types, but not an adventurer card's alternative face.
 #[test]
 fn graveyard_card_type_salvager_targets_only_own_instants_and_sorceries() {
-    let decks = Some(vec![
-        deck_with("island", &["salvager_of_secrets"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         74_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["salvager_of_secrets"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let instant = inject_graveyard_card(&mut engine, 0, "lightning_bolt");
     let sorcery = inject_graveyard_card(&mut engine, 0, "divination");
@@ -2480,20 +2291,13 @@ fn graveyard_card_type_salvager_targets_only_own_instants_and_sorceries() {
 /// CR 205.2b: a multi-type artifact creature is an artifact card and is a legal Packbeast target.
 #[test]
 fn graveyard_card_type_packbeast_targets_only_own_artifacts() {
-    let decks = Some(vec![
-        deck_with("plains", &["trusty_packbeast"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         74_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["trusty_packbeast"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let artifact_creature = inject_graveyard_card(&mut engine, 0, "bottle_gnomes");
     let artifact = inject_graveyard_card(&mut engine, 0, "bonesplitter");
@@ -2523,20 +2327,13 @@ fn graveyard_card_type_packbeast_targets_only_own_artifacts() {
 /// CR 603.3d: these triggers are mandatory, but they are removed when no legal target exists.
 #[test]
 fn graveyard_card_type_mandatory_trigger_is_removed_without_a_legal_target() {
-    let decks = Some(vec![
-        deck_with("plains", &["trusty_packbeast"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         74_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["trusty_packbeast"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     inject_graveyard_card(&mut engine, 0, "grizzly_bears");
 
     cast_graveyard_return_creature(
@@ -2555,20 +2352,13 @@ fn graveyard_card_type_mandatory_trigger_is_removed_without_a_legal_target() {
 /// CR 608.2b: the chosen card must still be a matching graveyard object at resolution.
 #[test]
 fn graveyard_card_type_target_is_revalidated_at_resolution() {
-    let decks = Some(vec![
-        deck_with("plains", &["trusty_packbeast"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         74_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["trusty_packbeast"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let artifact = inject_graveyard_card(&mut engine, 0, "bonesplitter");
 
     cast_graveyard_return_creature(
@@ -4111,20 +3901,13 @@ fn diabolic_edict_targeting_self_is_legal() {
 /// shield entirely.
 #[test]
 fn healing_salve_shield_absorbs_mass_damage() {
-    let decks = Some(vec![
-        deck_with("plains", &["healing_salve", "pyroclasm"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2661,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["healing_salve", "pyroclasm"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     // Two 2/2s; only the shielded one survives Pyroclasm's 2 damage.
     let shielded = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -4191,20 +3974,13 @@ fn healing_salve_shield_absorbs_mass_damage() {
 /// unprotected write path as mass damage.
 #[test]
 fn healing_salve_shield_absorbs_multi_target_damage() {
-    let decks = Some(vec![
-        deck_with("plains", &["healing_salve", "fire_ice"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2662,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["healing_salve", "fire_ice"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_in_hand(&mut e, 0, "healing_salve");
     give_mana(
@@ -4256,16 +4032,7 @@ fn setup_noncombat_deathtouch_scenario(
     grant_deathtouch: bool,
     prevention: u32,
 ) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        7022,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(7022, None);
     let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
     let target = inject_creature_with_stats(&mut engine, 1, "hill_giant", 3, 3);
     if grant_deathtouch {
@@ -4375,20 +4142,13 @@ fn fully_prevented_deathtouch_damage_marks_neither_damage_nor_history() {
 /// happens only after the targeted keyword-grant instruction resolves successfully.
 #[test]
 fn bladebrand_turns_prodigal_sorcerer_damage_lethal_and_draws_a_card() {
-    let decks = Some(vec![
-        deck_with("swamp", &["bladebrand"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         7023,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["bladebrand"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
     let intrinsic_deathtouch = inject_creature_on_battlefield(&mut engine, 0, "pharikas_chosen");
     let target = inject_creature_with_stats(&mut engine, 1, "hill_giant", 3, 3);
@@ -4475,20 +4235,13 @@ fn bladebrand_turns_prodigal_sorcerer_damage_lethal_and_draws_a_card() {
 /// spell resolves, including the draw.
 #[test]
 fn bladebrand_does_not_draw_when_its_target_leaves_before_resolution() {
-    let decks = Some(vec![
-        deck_with("swamp", &["bladebrand"]),
-        deck_with("island", &["unsummon"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         7024,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["bladebrand"]),
+            deck_with("island", &["unsummon"]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "prodigal_sorcerer");
 
     ensure_in_hand(&mut engine, 0, "bladebrand");

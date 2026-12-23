@@ -16,20 +16,13 @@ fn assert_one_tapped_robot(engine: &GameEngine, batch: &RuledEventBatch) {
 
 #[test]
 fn gravpack_monoist_death_trigger_creates_a_tapped_robot() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gravpack_monoist", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         162_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["gravpack_monoist", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let monoist = relocate_to_battlefield(&mut engine, 0, "gravpack_monoist", false);
     ensure_in_hand(&mut engine, 0, "lightning_bolt");
     grant_pool(&mut engine, 0);
@@ -56,20 +49,13 @@ fn gravpack_monoist_death_trigger_creates_a_tapped_robot() {
 
 #[test]
 fn melded_moxite_sacrifices_then_creates_a_tapped_robot() {
-    let decks = Some(vec![
-        deck_with("mountain", &["melded_moxite"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         162_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["melded_moxite"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let moxite = relocate_to_battlefield(&mut engine, 0, "melded_moxite", false);
     give_mana(
         &mut engine,
@@ -104,20 +90,13 @@ fn melded_moxite_sacrifices_then_creates_a_tapped_robot() {
 
 #[test]
 fn melded_moxite_cannot_be_sacrificed_when_its_mana_cost_is_unaffordable() {
-    let decks = Some(vec![
-        deck_with("mountain", &["melded_moxite"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         162_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["melded_moxite"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let moxite = relocate_to_battlefield(&mut engine, 0, "melded_moxite", false);
 
     engine

@@ -33,21 +33,10 @@ fn choose_trigger_target(object_id: u32) -> RuledCommand {
 }
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", own),
-        deck_with("island", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", own), deck_with("island", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn three_player_engine(seed: u64, own: &[&str]) -> GameEngine {
@@ -316,68 +305,6 @@ fn q156_equipment_cards_apply_the_exact_printed_modifier_then_move_on_equip() {
                 case.id
             );
         }
-    }
-}
-
-#[test]
-fn q156_equipment_cards_fizzle_the_entry_attach_when_the_target_leaves() {
-    for (index, (card, target_card)) in [
-        ("scavenged_blade", "grizzly_bears"),
-        ("pirates_cutlass", "brazen_freebooter"),
-        ("rosethorn_halberd", "grizzly_bears"),
-        ("maul_of_the_skyclaves", "grizzly_bears"),
-        ("shining_armor", "white_knight"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = main1_engine(156_012_100 + index as u64, &[], &[]);
-        let creature = inject_creature_on_battlefield(&mut e, 0, target_card);
-        let mana = ManaGift {
-            w: if matches!(card, "shining_armor" | "maul_of_the_skyclaves") {
-                1
-            } else {
-                0
-            },
-            r: if matches!(card, "scavenged_blade") {
-                1
-            } else {
-                0
-            },
-            g: if matches!(card, "rosethorn_halberd") {
-                1
-            } else {
-                0
-            },
-            c: match card {
-                "scavenged_blade" | "shining_armor" => 1,
-                "maul_of_the_skyclaves" => 2,
-                "pirates_cutlass" => 3,
-                _ => 0,
-            },
-            ..Default::default()
-        };
-        inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, mana);
-        let slot = hand_index_for_card(&e, 0, card);
-        e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect("cast the Equipment");
-        pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_target(creature))
-            .expect("choose the entry attachment target");
-        e.state.players[0]
-            .battlefield
-            .retain(|oid| *oid != creature);
-        e.state.players[0].graveyard.push(creature);
-        e.state.objects.get_mut(&creature).expect("creature").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(creature).or_default() += 1;
-        pass_both_players(&mut e);
-        let equipment = battlefield_object_for_card(&e, 0, card);
-        assert_eq!(
-            e.state.objects[&equipment].attached_to, None,
-            "{card}: a stale entry target leaves the Equipment unattached"
-        );
-        assert_eq!(e.state.objects[&equipment].zone, Zone::Battlefield);
     }
 }
 

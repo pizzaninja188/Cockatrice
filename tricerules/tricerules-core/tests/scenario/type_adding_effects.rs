@@ -16,16 +16,10 @@ fn earthbend_fixture_count(count: u32) -> (GameEngine, u32, u32) {
             activated_abilities: [(ability_id: "activated_01", presentation: Fallback, costs: [], effect: [Earthbend(count: AMOUNT)])])"#.replace("AMOUNT", &count.to_string());
     let registry = tricerules_cards::CardRegistry::from_chunks_and_tokens(&[&fixture], &[])
         .expect("Earthbend must be a reusable authored action");
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         150,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("plains", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("plains", &[])]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     engine.state.add_activated_ability_grant(ContinuousEffect {
@@ -489,20 +483,13 @@ fn earthbend_no_longer_creature_only_returns_from_exile() {
 
 #[test]
 fn dub_adds_knight_without_replacing_printed_types() {
-    let decks = Some(vec![
-        deck_with("plains", &["dub", "grizzly_bears"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         81_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["dub", "grizzly_bears"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "dub");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     give_mana(
@@ -549,20 +536,13 @@ fn dub_adds_knight_without_replacing_printed_types() {
 
 #[test]
 fn liquimetal_coating_adds_artifact_until_cleanup_and_updates_legality() {
-    let decks = Some(vec![
-        deck_with("mountain", &["liquimetal_coating"]),
-        deck_with("swamp", &["go_for_the_throat", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         81_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["liquimetal_coating"]),
+            deck_with("swamp", &["go_for_the_throat", "grizzly_bears"]),
+        ]),
+    );
     let coating = relocate_to_battlefield(&mut engine, 0, "liquimetal_coating", false);
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_card_in_hand(&mut engine, 1, "go_for_the_throat");
@@ -633,20 +613,13 @@ fn liquimetal_coating_adds_artifact_until_cleanup_and_updates_legality() {
 
 #[test]
 fn liquimetal_coating_type_addition_does_not_follow_a_zone_change() {
-    let decks = Some(vec![
-        deck_with("mountain", &["liquimetal_coating"]),
-        deck_with("swamp", &["murder", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         81_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["liquimetal_coating"]),
+            deck_with("swamp", &["murder", "grizzly_bears"]),
+        ]),
+    );
     let coating = relocate_to_battlefield(&mut engine, 0, "liquimetal_coating", false);
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_card_in_hand(&mut engine, 1, "murder");

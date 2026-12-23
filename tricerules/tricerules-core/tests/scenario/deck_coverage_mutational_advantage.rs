@@ -2,8 +2,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::SpellEffectKind;
-use tricerules_cards::{CounterKind, Keyword, ManaCost};
+use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::state::DamagePreventionScope;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, SubmitResolutionChoice};
@@ -37,34 +36,11 @@ fn set_fixture_controller(engine: &mut GameEngine, object_id: u32, from: usize, 
 }
 
 #[test]
-fn mutational_advantage_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(MUTATIONAL_ADVANTAGE)
-        .expect("Mutational Advantage needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.types, ["Instant"]);
-    assert_eq!(face.mana_cost, ManaCost::parse("{1}{G}{U}").unwrap());
-    assert_eq!(face.spell_effect.len(), 2);
-    assert_eq!(
-        face.spell_effect[0],
-        SpellEffectKind::ProtectAllPermanentsYouControlWithCounters
-    );
-    assert_eq!(face.spell_effect[1], SpellEffectKind::Proliferate);
-}
-
-#[test]
 fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_later_damage() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_261_006,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
+    );
 
     let protected = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let unprotected = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");

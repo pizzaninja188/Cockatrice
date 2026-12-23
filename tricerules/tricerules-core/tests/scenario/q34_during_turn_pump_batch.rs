@@ -32,56 +32,14 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("forest", &[card]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[card])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn pt(e: &GameEngine, id: u32) -> (Option<u32>, Option<u32>) {
     (e.effective_power(id), e.effective_toughness(id))
-}
-
-#[test]
-fn q34_during_turn_pump_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(34_090_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        pt(&e, source),
-        (Some(2), Some(4)),
-        "Hardy Veteran gets +0/+2 during its controller's turn"
-    );
-    end_active_turn(&mut e, 0);
-    assert_ne!(e.state.active_player_id(), 0, "the turn passed");
-    assert_eq!(
-        pt(&e, source),
-        (Some(2), Some(2)),
-        "the pump ends when the turn ends"
-    );
-}
-
-#[test]
-fn q34_during_turn_pump_canary_hardest() {
-    let case = &cases()[2];
-    let mut e = engine(34_090_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        pt(&e, source),
-        (Some(5), Some(5)),
-        "Wildwood Geist gets +2/+2 during its controller's turn"
-    );
 }
 
 #[test]

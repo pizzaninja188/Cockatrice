@@ -10,68 +10,34 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{
+    activate_from_hand, attack_all_and_reach_blockers, choose_trigger_targets, first_player_mana,
+    mana_gift, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{ProtectionCardType, ProtectionQuality};
 use tricerules_cards::{Color, Evasion, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
-use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, BlockPair, ChooseTriggerTarget, RuledCommand, TargetRef,
-};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
+use tricerules_proto::ruled::v1::{BlockPair, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn nonland_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("grizzly_bears", &[]),
-        deck_with("grizzly_bears", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("grizzly_bears", &[]),
+            deck_with("grizzly_bears", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn stack_target(object_id: u32) -> Vec<TargetRef> {
@@ -80,15 +46,6 @@ fn stack_target(object_id: u32) -> Vec<TargetRef> {
         kind: tricerules_proto::ruled::v1::TargetRefKind::Stack as i32,
         ..Default::default()
     }]
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
 }
 
 fn legal_block_pair(e: &mut GameEngine, player: i32, attacker: u32, blocker: u32) -> bool {
@@ -119,37 +76,6 @@ fn cast_permanent(e: &mut GameEngine, player: i32, card_id: &str, payment: ManaG
     card
 }
 
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn card_keywords(e: &GameEngine, card: u32) -> Vec<Keyword> {
     e.characteristics(card)
         .expect("card characteristics")
@@ -175,19 +101,19 @@ fn counter_count(e: &GameEngine, card: u32) -> u32 {
 fn q182_canary_double_typecycling_simplest_valley_rannet_cycles_for_mountain_or_forest() {
     // Mountaincycling from hand: {2}, discard Valley Rannet, find a Mountain-type land.
     let mut e = engine(182_010_001);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["mountain", "forest", "turbulent_steppe", "island"],
     );
     let source = inject_card_into_hand(&mut e, 0, "valley_rannet");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let hand_before = e.state.players[0].hand.len();
     let lib_before = e.state.players[0].library.len();
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("activate Mountaincycling");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     e.apply_scenario_command(0, &pass())
         .expect("controller passes");
     let batch = e
@@ -205,13 +131,13 @@ fn q182_canary_double_typecycling_simplest_valley_rannet_cycles_for_mountain_or_
 
     // Forestcycling from hand: a separate hand activation finds a Forest-type land.
     let mut e = engine(182_010_002);
-    let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain"]);
+    let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain"]);
     let source = inject_card_into_hand(&mut e, 0, "valley_rannet");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    e.apply_scenario_command(0, &hand_ability(&e, source, 1))
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 1))
         .expect("activate Forestcycling");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     e.apply_scenario_command(0, &pass())
         .expect("controller passes");
     let batch = e
@@ -229,8 +155,8 @@ fn q182_canary_double_typecycling_simplest_valley_rannet_cycles_for_mountain_or_
 fn q182_canary_double_typecycling_hardest_sanctum_plowbeast_defends_and_cycles_for_plains_or_island(
 ) {
     let mut e = engine(182_010_011);
-    let card = cast_permanent(&mut e, 0, "sanctum_plowbeast", mana(1, 1, 0, 0, 0, 4));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_permanent(&mut e, 0, "sanctum_plowbeast", mana_gift(1, 1, 0, 0, 0, 4));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(3), Some(6))
@@ -243,13 +169,13 @@ fn q182_canary_double_typecycling_hardest_sanctum_plowbeast_defends_and_cycles_f
         [(0u32, "plains", "island"), (1u32, "island", "plains")]
     {
         let mut e = engine(182_010_012 + u64::from(ability));
-        let top = seat_on_top(&mut e, 0, &[subtype_card, wrong_card, "tundra"]);
+        let top = stack_library_top(&mut e, 0, &[subtype_card, wrong_card, "tundra"]);
         let source = inject_card_into_hand(&mut e, 0, "sanctum_plowbeast");
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-        e.apply_scenario_command(0, &hand_ability(&e, source, ability))
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, ability))
             .expect("activate landcycling");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         e.apply_scenario_command(0, &pass())
             .expect("controller passes");
         let batch = e
@@ -268,8 +194,8 @@ fn q182_canary_double_typecycling_hardest_sanctum_plowbeast_defends_and_cycles_f
 #[test]
 fn q182_canary_heroic_simplest_phalanx_leader_puts_counter_on_each_controlled_creature() {
     let mut e = engine(182_020_001);
-    let card = cast_permanent(&mut e, 0, "phalanx_leader", mana(2, 0, 0, 0, 0, 0));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_permanent(&mut e, 0, "phalanx_leader", mana_gift(2, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(1), Some(1))
@@ -281,7 +207,7 @@ fn q182_canary_heroic_simplest_phalanx_leader_puts_counter_on_each_controlled_cr
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(
@@ -320,8 +246,13 @@ fn q182_canary_heroic_simplest_phalanx_leader_puts_counter_on_each_controlled_cr
 #[test]
 fn q182_canary_heroic_hardest_tethmos_high_priest_returns_small_creature_before_spell() {
     let mut e = engine(182_020_011);
-    let card = cast_permanent(&mut e, 0, "tethmos_high_priest", mana(1, 0, 0, 0, 0, 2));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_permanent(
+        &mut e,
+        0,
+        "tethmos_high_priest",
+        mana_gift(1, 0, 0, 0, 0, 2),
+    );
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(2), Some(3))
@@ -335,16 +266,16 @@ fn q182_canary_heroic_hardest_tethmos_high_priest_returns_small_creature_before_
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
     for rejected in [too_large, noncreature, opponent] {
         assert!(e
-            .apply_scenario_command(0, &choose_trigger_target(target_object(rejected)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(rejected)))
             .is_err());
     }
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose a small own creature card");
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Battlefield);
@@ -370,8 +301,8 @@ fn q182_canary_heroic_hardest_tethmos_high_priest_returns_small_creature_before_
 #[test]
 fn q182_canary_keyword_only_simplest_zodiac_rooster_plainswalks_past_a_plains() {
     let mut e = engine(182_030_001);
-    let card = cast_permanent(&mut e, 0, "zodiac_rooster", mana(0, 0, 0, 0, 1, 1));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_permanent(&mut e, 0, "zodiac_rooster", mana_gift(0, 0, 0, 0, 1, 1));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(2), Some(1))
@@ -413,8 +344,8 @@ fn q182_canary_keyword_only_simplest_zodiac_rooster_plainswalks_past_a_plains() 
 #[test]
 fn q182_canary_keyword_only_hardest_mirri_cat_warrior_strikes_first_and_forestwalks() {
     let mut e = engine(182_030_011);
-    let card = cast_permanent(&mut e, 0, "mirri,_cat_warrior", mana(1, 0, 0, 0, 2, 0));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_permanent(&mut e, 0, "mirri,_cat_warrior", mana_gift(1, 0, 0, 0, 2, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(2), Some(3))
@@ -518,7 +449,7 @@ fn typecycling_cases() -> [TypecyclingCase; 4] {
     [
         TypecyclingCase {
             id: "igneous_pouncer",
-            mana: mana(0, 0, 1, 1, 0, 4),
+            mana: mana_gift(0, 0, 1, 1, 0, 4),
             power: 5,
             toughness: 1,
             types: &["Creature", "Elemental"],
@@ -529,7 +460,7 @@ fn typecycling_cases() -> [TypecyclingCase; 4] {
         },
         TypecyclingCase {
             id: "pale_recluse",
-            mana: mana(1, 0, 0, 0, 1, 4),
+            mana: mana_gift(1, 0, 0, 0, 1, 4),
             power: 4,
             toughness: 5,
             types: &["Creature", "Spider"],
@@ -540,7 +471,7 @@ fn typecycling_cases() -> [TypecyclingCase; 4] {
         },
         TypecyclingCase {
             id: "sanctum_plowbeast",
-            mana: mana(1, 1, 0, 0, 0, 4),
+            mana: mana_gift(1, 1, 0, 0, 0, 4),
             power: 3,
             toughness: 6,
             types: &["Artifact", "Creature", "Beast"],
@@ -551,7 +482,7 @@ fn typecycling_cases() -> [TypecyclingCase; 4] {
         },
         TypecyclingCase {
             id: "valley_rannet",
-            mana: mana(0, 0, 0, 1, 1, 4),
+            mana: mana_gift(0, 0, 0, 1, 1, 4),
             power: 6,
             toughness: 3,
             types: &["Creature", "Beast"],
@@ -568,7 +499,12 @@ fn q182_double_typecycling_cards_cast_at_exact_printed_costs_and_characteristics
     for (index, case) in typecycling_cases().iter().enumerate() {
         let mut e = engine(182_040_000 + index as u64);
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(case.power), Some(case.toughness)),
@@ -592,7 +528,7 @@ fn q182_double_typecycling_keywords_have_printed_combat_behavior() {
     // Igneous Pouncer's haste lets it attack on the turn it was cast.
     {
         let mut e = engine(182_041_001);
-        let attacker = cast_permanent(&mut e, 0, "igneous_pouncer", mana(0, 0, 1, 1, 0, 4));
+        let attacker = cast_permanent(&mut e, 0, "igneous_pouncer", mana_gift(0, 0, 1, 1, 0, 4));
         e.apply_scenario_command(0, &primitive_yield())
             .expect("main1 to beginning of combat");
         pass_both_players(&mut e);
@@ -659,7 +595,7 @@ fn q182_double_typecycling_both_abilities_find_basic_and_nonbasic_lands_without_
                 .find(|(subtype, _)| *subtype == case.subtypes[ability as usize])
                 .expect("basic land for subtype")
                 .1;
-                let top = seat_on_top(
+                let top = stack_library_top(
                     &mut e,
                     0,
                     &[
@@ -674,9 +610,9 @@ fn q182_double_typecycling_both_abilities_find_basic_and_nonbasic_lands_without_
                 let hand_before = e.state.players[0].hand.len();
                 let lib_before = e.state.players[0].library.len();
                 let grave_before = e.state.players[0].graveyard.len();
-                give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+                give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
                 let spells_before = e.state.turn_history.current.spells_cast;
-                e.apply_scenario_command(0, &hand_ability(&e, source, ability))
+                e.apply_scenario_command(0, &activate_from_hand(&e, source, ability))
                     .unwrap_or_else(|error| {
                         panic!("{} ability {ability}: activation: {error:?}", case.id)
                     });
@@ -686,7 +622,7 @@ fn q182_double_typecycling_both_abilities_find_basic_and_nonbasic_lands_without_
                     "{}: discarded as cost",
                     case.id
                 );
-                assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+                assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
                 assert_eq!(
                     e.state.turn_history.current.spells_cast, spells_before,
                     "{}: not a spell",
@@ -792,12 +728,12 @@ fn q182_double_typecycling_cards_may_decline_and_shuffle_without_drawing() {
             .find(|(subtype, _)| *subtype == case.subtypes[ability as usize])
             .expect("basic land")
             .1;
-            let top = seat_on_top(&mut e, 0, &[matching_basic, "grizzly_bears"]);
+            let top = stack_library_top(&mut e, 0, &[matching_basic, "grizzly_bears"]);
             let source = inject_card_into_hand(&mut e, 0, case.id);
             let hand_before = e.state.players[0].hand.len();
             let lib_before = e.state.players[0].library.len();
-            give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-            e.apply_scenario_command(0, &hand_ability(&e, source, ability))
+            give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+            e.apply_scenario_command(0, &activate_from_hand(&e, source, ability))
                 .expect("activate landcycling");
             e.apply_scenario_command(0, &pass())
                 .expect("controller passes");
@@ -857,16 +793,21 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
         for ability in 0..2u32 {
             let mut e = nonland_engine(182_044_000 + index as u64 * 10 + u64::from(ability));
             let source = inject_card_into_hand(&mut e, 0, case.id);
-            give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+            give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
             let hand_before = e.state.players[0].hand.clone();
             let lib_before = e.state.players[0].library.clone();
             assert!(
-                e.apply_scenario_command(0, &hand_ability(&e, source, ability))
+                e.apply_scenario_command(0, &activate_from_hand(&e, source, ability))
                     .is_err(),
                 "{}: one generic mana is short of {{2}}",
                 case.id
             );
-            assert_eq!(pool(&e), (0, 0, 0, 0, 0, 1), "{}: no mana spent", case.id);
+            assert_eq!(
+                first_player_mana(&e),
+                (0, 0, 0, 0, 0, 1),
+                "{}: no mana spent",
+                case.id
+            );
             assert_eq!(e.state.players[0].hand, hand_before, "{}", case.id);
             assert_eq!(e.state.players[0].library, lib_before, "{}", case.id);
             assert_eq!(e.state.objects[&source].zone, Zone::Hand, "{}", case.id);
@@ -874,9 +815,9 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
 
             // The hand-zone ability cannot be activated from the battlefield.
             let elsewhere = inject_creature_on_battlefield(&mut e, 0, case.id);
-            give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+            give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
             assert!(
-                e.apply_scenario_command(0, &hand_ability(&e, elsewhere, ability))
+                e.apply_scenario_command(0, &activate_from_hand(&e, elsewhere, ability))
                     .is_err(),
                 "{}: landcycling is a hand-zone ability",
                 case.id
@@ -887,7 +828,7 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
                 "{}",
                 case.id
             );
-            assert_eq!(pool(&e), (0, 0, 0, 0, 0, 3), "{}", case.id);
+            assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 3), "{}", case.id);
         }
     }
     // Activating one printed landcycling ability moves the card out of hand as a cost, so the
@@ -895,19 +836,19 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
     for (index, case) in typecycling_cases().iter().enumerate() {
         let mut e = nonland_engine(182_044_100 + index as u64);
         let source = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 4));
-        e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 4));
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
             .expect("activate the first landcycling ability");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
         assert!(
-            e.apply_scenario_command(0, &hand_ability(&e, source, 1))
+            e.apply_scenario_command(0, &activate_from_hand(&e, source, 1))
                 .is_err(),
             "{}: cannot activate both landcycling abilities",
             case.id
         );
         assert_eq!(e.state.stack.len(), 1, "{}", case.id);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 2),
             "{}: only one cost paid",
             case.id
@@ -918,23 +859,6 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
 // ============================================================================
 // q182-02-heroic-simple-extensions
 // ============================================================================
-
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else if m.g > 0 {
-        m.g -= 1;
-    }
-    m
-}
 
 struct HeroicExtensionCase {
     id: &'static str,
@@ -949,7 +873,7 @@ fn heroic_extension_cases() -> [HeroicExtensionCase; 5] {
     [
         HeroicExtensionCase {
             id: "battlewise_hoplite",
-            mana: mana(1, 1, 0, 0, 0, 0),
+            mana: mana_gift(1, 1, 0, 0, 0, 0),
             power: 2,
             toughness: 2,
             keywords: &[],
@@ -957,7 +881,7 @@ fn heroic_extension_cases() -> [HeroicExtensionCase; 5] {
         },
         HeroicExtensionCase {
             id: "phalanx_leader",
-            mana: mana(2, 0, 0, 0, 0, 0),
+            mana: mana_gift(2, 0, 0, 0, 0, 0),
             power: 1,
             toughness: 1,
             keywords: &[],
@@ -965,7 +889,7 @@ fn heroic_extension_cases() -> [HeroicExtensionCase; 5] {
         },
         HeroicExtensionCase {
             id: "arena_athlete",
-            mana: mana(0, 0, 0, 1, 0, 1),
+            mana: mana_gift(0, 0, 0, 1, 0, 1),
             power: 2,
             toughness: 1,
             keywords: &[],
@@ -973,7 +897,7 @@ fn heroic_extension_cases() -> [HeroicExtensionCase; 5] {
         },
         HeroicExtensionCase {
             id: "wavecrash_triton",
-            mana: mana(0, 1, 0, 0, 0, 2),
+            mana: mana_gift(0, 1, 0, 0, 0, 2),
             power: 1,
             toughness: 4,
             keywords: &[],
@@ -981,7 +905,7 @@ fn heroic_extension_cases() -> [HeroicExtensionCase; 5] {
         },
         HeroicExtensionCase {
             id: "tethmos_high_priest",
-            mana: mana(1, 0, 0, 0, 0, 2),
+            mana: mana_gift(1, 0, 0, 0, 0, 2),
             power: 2,
             toughness: 3,
             keywords: &[],
@@ -1040,12 +964,12 @@ fn answer_heroic_target_if_needed(
     match id {
         "arena_athlete" | "wavecrash_triton" => {
             assert_eq!(e.state.pending_triggers.len(), 1, "{id}: target required");
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(opposite_creature)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(opposite_creature)))
                 .unwrap_or_else(|error| panic!("{id}: choose opponent creature: {error:?}"));
         }
         "tethmos_high_priest" => {
             assert_eq!(e.state.pending_triggers.len(), 1, "{id}: target required");
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(grave_card)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(grave_card)))
                 .unwrap_or_else(|error| panic!("{id}: choose graveyard card: {error:?}"));
         }
         _ => {}
@@ -1073,7 +997,12 @@ fn q182_heroic_extensions_cast_at_exact_costs_with_printed_bodies() {
     for (index, case) in heroic_extension_cases().iter().enumerate() {
         let mut e = engine(182_050_000 + index as u64);
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(case.power), Some(case.toughness)),
@@ -1094,33 +1023,6 @@ fn q182_heroic_extensions_cast_at_exact_costs_with_printed_bodies() {
 }
 
 #[test]
-fn q182_heroic_extensions_reject_underfunded_casts_atomically() {
-    for (index, case) in heroic_extension_cases().iter().enumerate() {
-        let mut e = engine(182_051_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
-        let hand_before = e.state.players[0].hand.len();
-        let lib_before = e.state.players[0].library.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        assert_eq!(e.state.players[0].library.len(), lib_before, "{}", case.id);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn q182_heroic_extensions_ignore_non_targeting_opponent_and_other_spells() {
     for (index, case) in heroic_extension_cases().iter().enumerate() {
         let mut e = engine(182_052_000 + index as u64 * 10);
@@ -1133,7 +1035,7 @@ fn q182_heroic_extensions_ignore_non_targeting_opponent_and_other_spells() {
             &mut e,
             0,
             "lightning_bolt",
-            mana(0, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 1, 0, 0),
             target_player(1),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1166,7 +1068,7 @@ fn q182_heroic_extensions_ignore_non_targeting_opponent_and_other_spells() {
             &mut e,
             1,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1206,10 +1108,10 @@ fn q182_heroic_extensions_fire_once_per_seeds_of_strength_naming_the_hero_thrice
         let opp_chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let opp_other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let grave_target = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
         let seeds = inject_card_into_hand(&mut e, 0, "seeds_of_strength");
-        give_mana(&mut e, 0, mana(1, 0, 0, 0, 1, 0));
+        give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 1, 0));
         let slot = hand_index_for_card(&e, 0, "seeds_of_strength");
         let targets: Vec<TargetRef> = (0..3)
             .map(|group_index| TargetRef {
@@ -1312,13 +1214,13 @@ fn q182_heroic_extensions_do_not_retrigger_for_a_twincast_copy() {
         let opp_chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let opp_other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let grave_target = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
         let growth = cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         answer_heroic_target_if_needed(&mut e, case.id, opp_chosen, grave_target);
@@ -1326,7 +1228,7 @@ fn q182_heroic_extensions_do_not_retrigger_for_a_twincast_copy() {
             &mut e,
             0,
             "twincast",
-            mana(0, 2, 0, 0, 0, 0),
+            mana_gift(0, 2, 0, 0, 0, 0),
             stack_target(growth),
         );
         let batch = pass_both_players_with_batch(&mut e);
@@ -1411,13 +1313,13 @@ fn q182_heroic_extensions_still_resolve_before_a_countered_targeting_spell() {
         let opp_chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let opp_other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let grave_target = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
         let growth = cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         answer_heroic_target_if_needed(&mut e, case.id, opp_chosen, grave_target);
@@ -1427,7 +1329,7 @@ fn q182_heroic_extensions_still_resolve_before_a_countered_targeting_spell() {
             &mut e,
             1,
             "counterspell",
-            mana(0, 2, 0, 0, 0, 0),
+            mana_gift(0, 2, 0, 0, 0, 0),
             stack_target(growth),
         );
         let scry_prompts = resolve_stack_with_scry(&mut e, false);
@@ -1500,14 +1402,14 @@ fn q182_heroic_extensions_still_resolve_before_a_countered_targeting_spell() {
 fn q182_battlewise_hoplite_heroic_counter_precedes_private_scry_keep_or_bottom() {
     for (index, bottom) in [false, true].into_iter().enumerate() {
         let mut e = engine(182_056_000 + index as u64);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears", "hill_giant"]);
-        let card = cast_permanent(&mut e, 0, "battlewise_hoplite", mana(1, 1, 0, 0, 0, 0));
+        let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears", "hill_giant"]);
+        let card = cast_permanent(&mut e, 0, "battlewise_hoplite", mana_gift(1, 1, 0, 0, 0, 0));
         let lib_before = e.state.players[0].library.len();
         cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         let batch = pass_both_players_with_batch(&mut e);
@@ -1575,7 +1477,7 @@ fn q182_battlewise_hoplite_heroic_counter_precedes_private_scry_keep_or_bottom()
 #[test]
 fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
     let mut e = engine(182_057_001);
-    let card = cast_permanent(&mut e, 0, "arena_athlete", mana(0, 0, 0, 1, 0, 1));
+    let card = cast_permanent(&mut e, 0, "arena_athlete", mana_gift(0, 0, 0, 1, 0, 1));
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1584,7 +1486,7 @@ fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
@@ -1595,12 +1497,12 @@ fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
         target_player(1),
     ] {
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(rejected))
+            e.apply_scenario_command(0, &choose_trigger_targets(rejected))
                 .is_err(),
             "Arena Athlete's heroic target must be a creature an opponent controls"
         );
     }
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
         .expect("choose the opponent-controlled creature");
     pass_both_players(&mut e);
     assert!(
@@ -1623,7 +1525,7 @@ fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
     assert_eq!(e.state.players[0].life, 20);
     assert_eq!(e.state.players[1].life, 20);
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    attack_and_reach_blockers(&mut e, &[attacker]);
+    attack_all_and_reach_blockers(&mut e, &[attacker]);
     let legal = &e.initial_response_batch().legal_by_player[&1];
     assert!(!legal
         .legal_block_pairs
@@ -1651,16 +1553,16 @@ fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
         .contains(&attacker));
 
     let mut e = engine(182_057_002);
-    let _card = cast_permanent(&mut e, 0, "arena_athlete", mana(0, 0, 0, 1, 0, 1));
+    let _card = cast_permanent(&mut e, 0, "arena_athlete", mana_gift(0, 0, 0, 1, 0, 1));
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast_to_stack(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(_card),
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
         .expect("choose the opponent creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(
@@ -1675,7 +1577,7 @@ fn q182_arena_athlete_heroic_restricts_chosen_opponent_creature_and_expires() {
 #[test]
 fn q182_arena_athlete_heroic_resolving_after_a_block_keeps_the_blocker_in_combat() {
     let mut e = engine(182_058_001);
-    let card = cast_permanent(&mut e, 0, "arena_athlete", mana(0, 0, 0, 1, 0, 1));
+    let card = cast_permanent(&mut e, 0, "arena_athlete", mana_gift(0, 0, 0, 1, 0, 1));
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &primitive_yield())
@@ -1701,11 +1603,11 @@ fn q182_arena_athlete_heroic_resolving_after_a_block_keeps_the_blocker_in_combat
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(blocker)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(blocker)))
         .expect("target the already-blocking creature");
     pass_both_players(&mut e);
     assert_eq!(
@@ -1725,7 +1627,7 @@ fn q182_arena_athlete_heroic_resolving_after_a_block_keeps_the_blocker_in_combat
 #[test]
 fn q182_wavecrash_triton_heroic_taps_target_and_skips_only_its_next_untap() {
     let mut e = engine(182_059_001);
-    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana(0, 1, 0, 0, 0, 2));
+    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana_gift(0, 1, 0, 0, 0, 2));
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1734,7 +1636,7 @@ fn q182_wavecrash_triton_heroic_taps_target_and_skips_only_its_next_untap() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
@@ -1745,12 +1647,12 @@ fn q182_wavecrash_triton_heroic_taps_target_and_skips_only_its_next_untap() {
         target_player(1),
     ] {
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(rejected))
+            e.apply_scenario_command(0, &choose_trigger_targets(rejected))
                 .is_err(),
             "Wavecrash Triton's heroic target must be a creature an opponent controls"
         );
     }
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
         .expect("choose the opponent creature");
     pass_both_players(&mut e);
     assert!(e.state.objects[&chosen].tapped);
@@ -1788,17 +1690,17 @@ fn q182_wavecrash_triton_heroic_taps_target_and_skips_only_its_next_untap() {
 fn q182_wavecrash_triton_already_tapped_target_and_controller_change() {
     // An already-tapped target is legal and still skips its controller's next untap step.
     let mut e = engine(182_060_001);
-    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana(0, 1, 0, 0, 0, 2));
+    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana_gift(0, 1, 0, 0, 0, 2));
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.state.objects.get_mut(&chosen).expect("target").tapped = true;
     cast_to_stack(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
         .expect("already-tapped opponent creature is legal");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&chosen].tapped);
@@ -1812,17 +1714,17 @@ fn q182_wavecrash_triton_already_tapped_target_and_controller_change() {
 
     // The skip follows the creature rather than its original controller.
     let mut e = engine(182_061_001);
-    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana(0, 1, 0, 0, 0, 2));
+    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana_gift(0, 1, 0, 0, 0, 2));
     let _other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast_to_stack(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
         .expect("choose the opponent creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&chosen].tapped);
@@ -1851,55 +1753,27 @@ fn q182_wavecrash_triton_already_tapped_target_and_controller_change() {
 }
 
 #[test]
-fn q182_wavecrash_triton_stale_target_fizzles() {
-    let mut e = engine(182_062_001);
-    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana(0, 1, 0, 0, 0, 2));
-    let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_to_stack(
-        &mut e,
-        0,
-        "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
-        target_object(card),
-    );
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(chosen)))
-        .expect("choose target");
-    move_permanent_to_graveyard(&mut e, 1, chosen);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&chosen].zone, Zone::Graveyard);
-    assert!(!e.state.objects[&other].tapped);
-    assert!(!skip_marker_present(&e, other));
-    assert!(!skip_marker_present(&e, chosen));
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(4), Some(7))
-    );
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
 fn q182_tethmos_high_priest_x_card_is_zero_mana_value_and_stale_target_fizzles() {
     // Pinned 2018-12-07: {X} in a graveyard card's mana cost counts as 0; Wan Shi Tong has {X}{U}{U}
     // and is therefore a legal mana-value-2-or-less target.
     let mut e = engine(182_063_001);
-    let card = cast_permanent(&mut e, 0, "tethmos_high_priest", mana(1, 0, 0, 0, 0, 2));
+    let card = cast_permanent(
+        &mut e,
+        0,
+        "tethmos_high_priest",
+        mana_gift(1, 0, 0, 0, 0, 2),
+    );
     let x_card = inject_graveyard_card(&mut e, 0, "wan_shi_tong,_librarian");
     let hand_before = e.state.players[0].hand.len();
     cast_to_stack(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(x_card)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(x_card)))
         .expect("{X} in the graveyard mana cost counts as zero");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&x_card].zone, Zone::Battlefield);
@@ -1923,16 +1797,21 @@ fn q182_tethmos_high_priest_x_card_is_zero_mana_value_and_stale_target_fizzles()
     // A target that leaves the graveyard in response makes the trigger resolve without returning
     // anything.
     let mut e = engine(182_063_002);
-    let card = cast_permanent(&mut e, 0, "tethmos_high_priest", mana(1, 0, 0, 0, 0, 2));
+    let card = cast_permanent(
+        &mut e,
+        0,
+        "tethmos_high_priest",
+        mana_gift(1, 0, 0, 0, 0, 2),
+    );
     let target = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     cast_to_stack(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the graveyard creature");
     e.state.players[0]
         .graveyard
@@ -1979,7 +1858,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
     [
         KeywordOnlyCase {
             id: "mirri,_cat_warrior",
-            mana: mana(0, 0, 0, 0, 2, 1),
+            mana: mana_gift(0, 0, 0, 0, 2, 1),
             power: 2,
             toughness: 3,
             supertypes: &["Legendary"],
@@ -1991,7 +1870,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "stalker_hag",
-            mana: mana(0, 0, 2, 0, 1, 0),
+            mana: mana_gift(0, 0, 2, 0, 1, 0),
             power: 3,
             toughness: 2,
             supertypes: &[],
@@ -2003,7 +1882,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "rograkh,_son_of_rohgahh",
-            mana: mana(0, 0, 0, 0, 0, 0),
+            mana: mana_gift(0, 0, 0, 0, 0, 0),
             power: 0,
             toughness: 1,
             supertypes: &["Legendary"],
@@ -2020,7 +1899,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "azorius_first-wing",
-            mana: mana(1, 1, 0, 0, 0, 0),
+            mana: mana_gift(1, 1, 0, 0, 0, 0),
             power: 2,
             toughness: 2,
             supertypes: &[],
@@ -2032,7 +1911,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "horizon_drake",
-            mana: mana(0, 2, 0, 0, 0, 1),
+            mana: mana_gift(0, 2, 0, 0, 0, 1),
             power: 3,
             toughness: 1,
             supertypes: &[],
@@ -2044,7 +1923,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "righteous_avengers",
-            mana: mana(1, 0, 0, 0, 0, 4),
+            mana: mana_gift(1, 0, 0, 0, 0, 4),
             power: 3,
             toughness: 1,
             supertypes: &[],
@@ -2056,7 +1935,7 @@ fn keyword_only_cases() -> [KeywordOnlyCase; 7] {
         },
         KeywordOnlyCase {
             id: "zodiac_rooster",
-            mana: mana(0, 0, 0, 0, 1, 1),
+            mana: mana_gift(0, 0, 0, 0, 1, 1),
             power: 2,
             toughness: 1,
             supertypes: &[],
@@ -2076,7 +1955,12 @@ fn q182_keyword_only_creatures_cast_at_exact_costs_with_printed_characteristics(
         let opp_hand = e.state.players[1].hand.clone();
         let opp_lib = e.state.players[1].library.clone();
         let card = cast_permanent(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(case.power), Some(case.toughness)),
@@ -2127,17 +2011,21 @@ fn q182_keyword_only_creatures_cast_at_exact_costs_with_printed_characteristics(
 #[test]
 fn q182_stalker_hag_accepts_every_black_green_hybrid_payment() {
     for (index, payment) in [
-        mana(0, 0, 3, 0, 0, 0),
-        mana(0, 0, 0, 0, 3, 0),
-        mana(0, 0, 2, 0, 1, 0),
-        mana(0, 0, 1, 0, 2, 0),
+        mana_gift(0, 0, 3, 0, 0, 0),
+        mana_gift(0, 0, 0, 0, 3, 0),
+        mana_gift(0, 0, 2, 0, 1, 0),
+        mana_gift(0, 0, 1, 0, 2, 0),
     ]
     .into_iter()
     .enumerate()
     {
         let mut e = engine(182_071_000 + index as u64);
         let card = cast_permanent(&mut e, 0, "stalker_hag", payment);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "hybrid payment consumed");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "hybrid payment consumed"
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(3), Some(2))
@@ -2149,13 +2037,13 @@ fn q182_stalker_hag_accepts_every_black_green_hybrid_payment() {
     }
     let mut e = engine(182_071_100);
     let card = inject_card_into_hand(&mut e, 0, "stalker_hag");
-    give_mana(&mut e, 0, mana(0, 0, 1, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 1, 0));
     let slot = hand_index_for_card(&e, 0, "stalker_hag");
     assert!(e
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 0, 1, 0, 1, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 1, 0, 1, 0));
     assert!(e.state.stack.is_empty());
 }
 
@@ -2314,8 +2202,13 @@ fn q182_mirri_cat_warrior_first_strike_kills_a_blocker_before_return_damage() {
 #[test]
 fn q182_rograkh_zero_cost_red_kobold_has_menace_first_strike_and_trample() {
     let mut e = engine(182_075_001);
-    let rograkh = cast_permanent(&mut e, 0, "rograkh,_son_of_rohgahh", mana(0, 0, 0, 0, 0, 0));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let rograkh = cast_permanent(
+        &mut e,
+        0,
+        "rograkh,_son_of_rohgahh",
+        mana_gift(0, 0, 0, 0, 0, 0),
+    );
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(rograkh), e.effective_toughness(rograkh)),
         (Some(0), Some(1))
@@ -2345,7 +2238,7 @@ fn q182_rograkh_zero_cost_red_kobold_has_menace_first_strike_and_trample() {
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(rograkh),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2427,7 +2320,7 @@ fn q182_rograkh_zero_cost_red_kobold_has_menace_first_strike_and_trample() {
 fn q182_azorius_first_wing_flying_and_protection_from_enchantments() {
     let mut e = engine(182_076_001);
     inject_card_into_hand(&mut e, 0, "azorius_first-wing");
-    give_mana(&mut e, 0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "azorius_first-wing");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Azorius First-Wing");
@@ -2443,7 +2336,7 @@ fn q182_azorius_first_wing_flying_and_protection_from_enchantments() {
 
     // An Aura spell cannot target it, while the same Aura can target another creature.
     let rancor = inject_card_into_hand(&mut e, 0, "rancor");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let rancor_slot = hand_index_for_card(&e, 0, "rancor");
     assert!(
         e.apply_scenario_command(0, &cast_spell(rancor_slot, target_object(azorius)))
@@ -2538,7 +2431,7 @@ fn q182_azorius_first_wing_flying_and_protection_from_enchantments() {
         &mut e,
         0,
         "flight",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         target_object(falcon),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2584,16 +2477,16 @@ fn q182_azorius_first_wing_rejects_an_enchantment_ability_target() {
     let legal_target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.state.objects.get_mut(&azorius).expect("azorius").tapped = true;
     e.state.objects.get_mut(&legal_target).expect("bear").tapped = true;
-    let seal = cast_to_stack(&mut e, 0, "seal_away", mana(1, 0, 0, 0, 0, 1), vec![]);
+    let seal = cast_to_stack(&mut e, 0, "seal_away", mana_gift(1, 0, 0, 0, 0, 1), vec![]);
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&seal].zone, Zone::Battlefield);
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(azorius)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(azorius)))
             .is_err(),
         "an ability of an enchantment cannot target the protected creature"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(legal_target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(legal_target)))
         .expect("the enchantment can target an unprotected tapped creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&azorius].zone, Zone::Battlefield);
@@ -2605,8 +2498,8 @@ fn q182_azorius_first_wing_rejects_an_enchantment_ability_target() {
 #[test]
 fn q182_horizon_drake_flying_and_protection_from_lands() {
     let mut e = engine(182_078_001);
-    let drake = cast_permanent(&mut e, 0, "horizon_drake", mana(0, 2, 0, 0, 0, 1));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let drake = cast_permanent(&mut e, 0, "horizon_drake", mana_gift(0, 2, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(drake), e.effective_toughness(drake)),
         (Some(3), Some(1))
@@ -2651,11 +2544,11 @@ fn q182_horizon_drake_flying_and_protection_from_lands() {
         .expect("play Teetering Peaks");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(drake)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(drake)))
             .is_err(),
         "a land's triggered ability cannot target the protected creature"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(own_creature)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(own_creature)))
         .expect("the land can target another creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(drake), Some(3));
@@ -2665,13 +2558,13 @@ fn q182_horizon_drake_flying_and_protection_from_lands() {
     let mut e = engine(182_078_004);
     let drake = inject_creature_with_stats(&mut e, 0, "horizon_drake", 3, 1);
     let stronghold = inject_permanent_on_battlefield(&mut e, 0, "slayers_stronghold");
-    give_mana(&mut e, 0, mana(1, 0, 0, 1, 0, 0));
-    let before = pool(&e);
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 1, 0, 0));
+    let before = first_player_mana(&e);
     assert!(
         apply_ability(&mut e, 0, stronghold, 1, target_object(drake)).is_err(),
         "an activated ability of a land cannot target the protected creature"
     );
-    assert_eq!(pool(&e), before);
+    assert_eq!(first_player_mana(&e), before);
     assert!(e.state.stack.is_empty());
     assert_eq!(
         (e.effective_power(drake), e.effective_toughness(drake)),
@@ -2718,7 +2611,7 @@ fn q182_horizon_drake_flying_and_protection_from_lands() {
         &mut e,
         0,
         "flight",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         target_object(arbor),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2749,21 +2642,21 @@ fn q182_horizon_drake_flying_and_protection_from_lands() {
 
 #[test]
 fn q182_targeted_heroic_triggers_are_removed_when_no_legal_target_exists() {
-    for (index, (id, mana_gift)) in [
-        ("arena_athlete", mana(0, 0, 0, 1, 0, 1)),
-        ("wavecrash_triton", mana(0, 1, 0, 0, 0, 2)),
-        ("tethmos_high_priest", mana(1, 0, 0, 0, 0, 2)),
+    for (index, (id, printed_mana)) in [
+        ("arena_athlete", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("wavecrash_triton", mana_gift(0, 1, 0, 0, 0, 2)),
+        ("tethmos_high_priest", mana_gift(1, 0, 0, 0, 0, 2)),
     ]
     .into_iter()
     .enumerate()
     {
         let mut e = engine(182_062_500 + index as u64);
-        let card = cast_permanent(&mut e, 0, id, mana_gift);
+        let card = cast_permanent(&mut e, 0, id, printed_mana);
         cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         assert!(
@@ -2803,7 +2696,8 @@ fn q182_landcycling_discard_triggers_a_shipped_cycle_or_discard_observer() {
     for (card_index, case) in typecycling_cases().iter().enumerate() {
         for ability in 0..2u32 {
             let mut e = engine(182_042_500 + card_index as u64 * 10 + u64::from(ability));
-            let observer = cast_permanent(&mut e, 0, "hekma_sentinels", mana(0, 1, 0, 0, 0, 2));
+            let observer =
+                cast_permanent(&mut e, 0, "hekma_sentinels", mana_gift(0, 1, 0, 0, 0, 2));
             assert_eq!(
                 (e.effective_power(observer), e.effective_toughness(observer)),
                 (Some(2), Some(3)),
@@ -2820,10 +2714,10 @@ fn q182_landcycling_discard_triggers_a_shipped_cycle_or_discard_observer() {
             .find(|(subtype, _)| *subtype == case.subtypes[ability as usize])
             .expect("basic land")
             .1;
-            let top = seat_on_top(&mut e, 0, &[matching_basic]);
+            let top = stack_library_top(&mut e, 0, &[matching_basic]);
             let source = inject_card_into_hand(&mut e, 0, case.id);
-            give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-            e.apply_scenario_command(0, &hand_ability(&e, source, ability))
+            give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+            e.apply_scenario_command(0, &activate_from_hand(&e, source, ability))
                 .unwrap_or_else(|error| {
                     panic!(
                         "{} ability {ability}: activate landcycling: {error:?}",

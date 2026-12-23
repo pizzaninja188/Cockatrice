@@ -31,16 +31,10 @@ fn move_card(target: i32, zone: DevZone, card_name: &str) -> RuledCommand {
 }
 
 fn dev_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("swamp", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
+        Some([deck_with("mountain", &[]), deck_with("swamp", &[])]),
+    );
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     engine
@@ -164,19 +158,13 @@ fn vampire_soulcaller_mandatory_etb_returns_a_creature_card() {
 
 #[test]
 fn copied_and_controlled_soulcallers_keep_the_self_restriction() {
-    let decks = Some(vec![
-        deck_with("island", &["mind_control"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         119_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
+        Some([
+            deck_with("island", &["mind_control"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     engine

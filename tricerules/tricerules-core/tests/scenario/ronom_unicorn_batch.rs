@@ -13,18 +13,10 @@ fn cases() -> [&'static str; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -73,36 +65,5 @@ fn ronom_unicorn_batch_cards_sacrifice_as_a_cost_and_destroy_only_enchantments()
             .is_err(),
             "{id}: the sacrificed source cannot activate again"
         );
-    }
-}
-
-#[test]
-fn ronom_unicorn_batch_cards_fizzle_when_the_enchantment_already_left() {
-    for (index, id) in cases().into_iter().enumerate() {
-        let mut e = engine(851_000 + index as u64, id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, id);
-        let enchantment = inject_permanent_on_battlefield(&mut e, 1, "crusade");
-        e.apply_scenario_command(
-            0,
-            &activate_ability_for(&e, source, 0, target_object(enchantment)),
-        )
-        .expect("activate targeting the enchantment");
-        e.state.players[1]
-            .battlefield
-            .retain(|oid| *oid != enchantment);
-        e.state
-            .objects
-            .get_mut(&enchantment)
-            .expect("enchantment")
-            .zone = Zone::Graveyard;
-        e.state.players[1].graveyard.push(enchantment);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Graveyard,
-            "{id}: the cost stays paid"
-        );
-        assert_eq!(e.state.objects[&enchantment].zone, Zone::Graveyard, "{id}");
-        assert!(e.state.stack.is_empty(), "{id}");
     }
 }

@@ -4,6 +4,7 @@
 //! fizzles a spell whose only chosen target is illegal, CR 701.8 destroys, CR 701.6 counters and
 //! CR 120.3 deals damage; the Treasure token follows CR 111.10a/701.7 and is created by the
 //! spell's controller. Full order follows CR 608.2c.
+use super::helpers::player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -57,48 +58,24 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["lightning_bolt", "grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["lightning_bolt", "grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast(e: &mut GameEngine, player: usize, card: &str, mana: &ManaGift, targets: Vec<TargetRef>) {
     inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, gift(mana));
+    give_mana(e, player as i32, *mana);
     let slot = hand_index_for_card(e, player, card);
     e.apply_scenario_command(player as i32, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{card}: cast: {error:?}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cost"
     );
@@ -112,8 +89,8 @@ fn assert_rejected(
     targets: Vec<TargetRef>,
 ) {
     let object = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, gift(mana));
-    let before = pool(e, player);
+    give_mana(e, player as i32, *mana);
+    let before = player_mana(e, player);
     let hand_before = e.state.players[player].hand.clone();
     let stack_before = e.state.stack.len();
     let slot = hand_index_for_card(e, player, card);
@@ -125,7 +102,7 @@ fn assert_rejected(
         "{card}: expected an illegal-input error, got {error:?}"
     );
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         before,
         "{card}: rejected cast spends nothing"
     );
@@ -139,15 +116,6 @@ fn assert_rejected(
         stack_before,
         "{card}: rejected cast pushes nothing"
     );
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -273,37 +241,6 @@ fn q75_treasure_riders_apply_their_printed_bodies_and_exact_costs() {
 }
 
 #[test]
-fn q75_treasure_riders_fizzle_without_a_treasure_when_the_target_is_stale() {
-    for (index, case) in [&cases()[0], &cases()[1], &cases()[2]]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = engine(75_102_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let spell = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-            .expect("cast at the creature");
-        move_to_graveyard(&mut e, 1, target);
-        resolve_entire_stack_two_player(&mut e);
-        for player in [0, 1] {
-            assert!(
-                battlefield_token_oids(&e, player, "treasure").is_empty(),
-                "{}: an illegal target means no Treasure for either player",
-                case.id
-            );
-        }
-        assert_eq!(
-            e.state.objects[&spell].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell resolves to its owner's graveyard",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q75_treasure_hornswoggle_still_creates_a_treasure_on_an_uncounterable_spell() {
     let case = &cases()[4];
     let mut e = engine(75_103_001);
@@ -335,66 +272,6 @@ fn q75_treasure_hornswoggle_still_creates_a_treasure_on_an_uncounterable_spell()
         1,
         "the Treasure is still created when the counter fails"
     );
-}
-
-#[test]
-fn q75_treasure_hornswoggle_fizzles_without_a_treasure_when_the_spell_leaves_the_stack() {
-    let case = &cases()[4];
-    let mut e = engine(75_103_002);
-    // Player 0 casts a creature spell, then counters it with their own Counterspell while
-    // Hornswoggle is on the stack, so Hornswoggle's only target is gone at resolution.
-    inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    inject_card_into_hand(&mut e, 0, "counterspell");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let bears = hand_index_for_card(&e, 0, "grizzly_bears");
-    e.apply_scenario_command(0, &cast_spell(bears, vec![]))
-        .expect("cast the creature spell");
-    e.apply_scenario_command(0, &pass())
-        .expect("pass to the opponent");
-    let creature_spell = e.state.stack.last().expect("creature spell").id;
-    cast(
-        &mut e,
-        1,
-        case.id,
-        &case.mana,
-        target_object(creature_spell),
-    );
-    let hornswoggle = e.state.stack.last().expect("Hornswoggle").id;
-    e.apply_scenario_command(1, &pass())
-        .expect("pass back to the creature's controller");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 2,
-            ..Default::default()
-        },
-    );
-    let counterspell = hand_index_for_card(&e, 0, "counterspell");
-    e.apply_scenario_command(0, &cast_spell(counterspell, target_object(creature_spell)))
-        .expect("counter the creature spell in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&creature_spell].zone, Zone::Graveyard);
-    assert_eq!(
-        e.state.objects[&hornswoggle].zone,
-        Zone::Graveyard,
-        "the fizzled Hornswoggle resolves to its owner's graveyard"
-    );
-    for player in [0, 1] {
-        assert!(
-            battlefield_token_oids(&e, player, "treasure").is_empty(),
-            "a stale Hornswoggle target means no Treasure"
-        );
-    }
-    assert!(e.state.stack.is_empty());
 }
 
 #[test]
@@ -450,140 +327,6 @@ fn q75_treasure_riders_reject_missing_and_wrong_targets() {
         "hornswoggle",
         &cases()[4].mana,
         target_object(bolt),
-    );
-}
-
-#[test]
-fn q75_treasure_riders_reject_underfunded_casts() {
-    // Deadly Derision and Grim Bounty: legal creature target, one mana short.
-    for (index, case) in [&cases()[0], &cases()[1]].into_iter().enumerate() {
-        let mut e = engine(75_105_000 + index as u64);
-        let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let object = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                b: case.mana.b.saturating_sub(1),
-                c: case.mana.c,
-                ..Default::default()
-            },
-        );
-        let hand_before = e.state.players[0].hand.clone();
-        let before = pool(&e, 0);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        let error = e
-            .apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect_err("the printed cost must be paid in full");
-        assert!(
-            matches!(error, tricerules_core::EngineError::Illegal(_)),
-            "{}: expected an affordability error, got {error:?}",
-            case.id
-        );
-        assert!(
-            !format!("{error:?}").to_lowercase().contains("target"),
-            "{}: the rejection is not a target error: {error:?}",
-            case.id
-        );
-        assert_eq!(pool(&e, 0), before, "{}: spends nothing", case.id);
-        assert_eq!(e.state.players[0].hand, hand_before, "{}", case.id);
-        assert_eq!(e.state.objects[&object].zone, Zone::Hand, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-
-    // Improvised Weaponry: legal player target, one mana short.
-    let case = &cases()[2];
-    let mut e = engine(75_105_010);
-    let object = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            r: case.mana.r,
-            c: case.mana.c.saturating_sub(1),
-            ..Default::default()
-        },
-    );
-    let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    let error = e
-        .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
-        .expect_err("the printed cost must be paid in full");
-    assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert!(!format!("{error:?}").to_lowercase().contains("target"));
-    assert_eq!(pool(&e, 0), before);
-    assert_eq!(e.state.players[0].hand, hand_before);
-    assert_eq!(e.state.objects[&object].zone, Zone::Hand);
-    assert!(e.state.stack.is_empty());
-
-    // Pirate's Prize: untargeted.
-    let case = &cases()[3];
-    let mut e = engine(75_105_020);
-    let object = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: case.mana.u,
-            c: case.mana.c.saturating_sub(1),
-            ..Default::default()
-        },
-    );
-    let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    let error = e
-        .apply_scenario_command(0, &cast_spell(slot, vec![]))
-        .expect_err("the printed cost must be paid in full");
-    assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before);
-    assert_eq!(e.state.players[0].hand, hand_before);
-    assert_eq!(e.state.objects[&object].zone, Zone::Hand);
-    assert!(e.state.stack.is_empty());
-
-    // Hornswoggle: legal creature-spell target, one mana short.
-    let case = &cases()[4];
-    let mut e = engine(75_105_030);
-    inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let bears = hand_index_for_card(&e, 0, "grizzly_bears");
-    e.apply_scenario_command(0, &cast_spell(bears, vec![]))
-        .expect("cast the creature spell");
-    let target = e.state.stack.last().expect("creature spell").id;
-    let object = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: case.mana.u,
-            c: case.mana.c.saturating_sub(1),
-            ..Default::default()
-        },
-    );
-    let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    let error = e
-        .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect_err("the printed cost must be paid in full");
-    assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert!(!format!("{error:?}").to_lowercase().contains("target"));
-    assert_eq!(pool(&e, 0), before);
-    assert_eq!(e.state.players[0].hand, hand_before);
-    assert_eq!(e.state.objects[&object].zone, Zone::Hand);
-    assert_eq!(
-        e.state.stack.len(),
-        1,
-        "the creature spell is still waiting"
     );
 }
 

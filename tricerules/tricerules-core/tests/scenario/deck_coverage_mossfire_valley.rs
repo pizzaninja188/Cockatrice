@@ -6,20 +6,13 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::GameEngine;
 
 #[test]
 fn mossfire_valley_pays_one_generic_and_produces_red_and_green_together() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_944,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
 
     inject_card_into_hand(&mut engine, 0, "mossfire_valley");
     let slot = hand_index_for_card(&engine, 0, "mossfire_valley");

@@ -3,36 +3,29 @@ use crate::helpers::*;
 
 #[test]
 fn lightning_bolt_rejects_basic_land_target() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1401,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
         .expect("play mountain");
@@ -59,36 +52,29 @@ fn lightning_bolt_rejects_basic_land_target() {
 
 #[test]
 fn lightning_bolt_rejects_missing_target() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1402,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
         .expect("play mountain");
@@ -104,36 +90,29 @@ fn lightning_bolt_rejects_missing_target() {
 
 #[test]
 fn giant_growth_rejects_land_target() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "giant_growth".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1403,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "giant_growth".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
     let forest_idx = hand_index_for_card(&e, 0, "forest");
     e.apply_scenario_command(0, &play_land(forest_idx))
         .expect("play forest");
@@ -594,28 +573,21 @@ fn go_for_the_throat_rejects_artifact_creature_target() {
 
 #[test]
 fn bump_in_the_night_rejects_creature_target() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "bump_in_the_night".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2605,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "bump_in_the_night".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     give_mana(
         &mut e,
@@ -647,28 +619,21 @@ fn bump_in_the_night_rejects_creature_target() {
 
 #[test]
 fn bump_in_the_night_rejects_self_target() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "bump_in_the_night".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2615,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "bump_in_the_night".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     give_mana(
         &mut e,
         0,
@@ -689,28 +654,21 @@ fn bump_in_the_night_rejects_self_target() {
 
 #[test]
 fn bump_in_the_night_can_be_cast_from_graveyard_with_flashback() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "bump_in_the_night".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2625,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "bump_in_the_night".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bump_oid = e.state.players[0]
         .hand
         .iter()
@@ -798,28 +756,21 @@ fn bump_in_the_night_can_be_cast_from_graveyard_with_flashback() {
 
 #[test]
 fn swords_to_plowshares_fizzles_if_target_dies_before_resolution() {
-    let decks = Some(vec![
-        vec![
-            "plains".into(),
-            "swords_to_plowshares".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "plains".into(),
-            "plains".into(),
-            "plains".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2609,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "plains".into(),
+                "swords_to_plowshares".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "plains".into(),
+                "plains".into(),
+                "plains".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     give_mana(
         &mut e,
@@ -882,36 +833,29 @@ fn swords_to_plowshares_fizzles_if_target_dies_before_resolution() {
 
 #[test]
 fn unsummon_rejects_land_target() {
-    let decks = Some(vec![
-        vec![
-            "island".into(),
-            "unsummon".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2611,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "island".into(),
+                "unsummon".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let island_idx = hand_index_for_card(&e, 0, "island");
     e.apply_scenario_command(0, &play_land(island_idx))
         .expect("play island");
@@ -959,17 +903,7 @@ fn unsummon_rejects_land_target() {
 #[test]
 fn mind_sculpt_rejects_self_target() {
     // Mind Sculpt is opponent-only in this build: casting at yourself is illegal at cast time.
-    let decks = Some(vec![island_only_deck(), forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2616,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(2616, Some([island_only_deck(), forest_only_deck()]));
     give_mana(
         &mut e,
         0,
@@ -1044,17 +978,7 @@ fn hexproof_opponent_cannot_target_with_spell() {
         .chain(std::iter::repeat_n("mountain".into(), 13))
         .collect();
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 14).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9001, Some([p0_deck, p1_deck]));
 
     // Inject Gladecover Scout (1/1 hexproof) directly onto P1's battlefield.
     let scout = inject_creature_with_stats(&mut e, 1, "gladecover_scout", 1, 1);
@@ -1110,17 +1034,7 @@ fn hexproof_controller_can_target_own_permanent() {
         .chain(std::iter::repeat_n("forest".into(), 13))
         .collect();
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 14).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9002, Some([p0_deck, p1_deck]));
 
     // Inject Gladecover Scout (1/1 hexproof) directly onto P0's battlefield.
     let scout = inject_creature_with_stats(&mut e, 0, "gladecover_scout", 1, 1);
@@ -1181,17 +1095,7 @@ fn shroud_controller_cannot_target_own_permanent() {
         .chain(std::iter::repeat_n("forest".into(), 13))
         .collect();
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 14).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9003, Some([p0_deck, p1_deck]));
 
     // Inject Argothian Enchantress (0/1 shroud) directly onto P0's battlefield.
     let enchantress = inject_creature_with_stats(&mut e, 0, "argothian_enchantress", 0, 1);
@@ -1339,20 +1243,13 @@ fn royal_assassin_cannot_target_untapped_creature() {
 /// "any permanent" and accepted enchantments.
 #[test]
 fn icy_manipulator_cannot_target_an_enchantment() {
-    let decks = Some(vec![
-        deck_with("island", &["icy_manipulator", "holy_strength"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2811,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["icy_manipulator", "holy_strength"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let icy = relocate_to_battlefield(&mut e, 0, "icy_manipulator", false);
     // An Aura attached to a creature: a permanent, but not artifact/creature/land.
@@ -1409,20 +1306,13 @@ fn icy_manipulator_cannot_target_an_enchantment() {
 /// target selection, so an Elf cannot be chosen at all (CR 601.2c).
 #[test]
 fn eyeblights_ending_cannot_target_an_elf() {
-    let decks = Some(vec![
-        deck_with("swamp", &["eyeblights_ending"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2812,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["eyeblights_ending"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let elf = inject_creature_on_battlefield(&mut e, 1, "cylian_elf");
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1475,17 +1365,10 @@ fn eyeblights_ending_cannot_target_an_elf() {
 /// Avacynian Priest ("{1}, {T}: Tap target non-Human creature") cannot tap a fellow Human.
 #[test]
 fn avacynian_priest_taps_only_non_humans() {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2813,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
+    );
 
     let priest = inject_creature_on_battlefield(&mut e, 0, "avacynian_priest");
     let human = inject_creature_on_battlefield(&mut e, 1, "fencing_ace");
@@ -1549,20 +1432,13 @@ fn avacynian_priest_taps_only_non_humans() {
 
 #[test]
 fn published_zone_targets_follow_apnap_and_zone_order() {
-    let decks = Some(vec![
-        deck_with("swamp", &["lightning_bolt", "reanimate"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2814,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["lightning_bolt", "reanimate"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let p0_battlefield = [
         inject_creature_on_battlefield(&mut e, 0, "grizzly_bears"),
@@ -1630,20 +1506,13 @@ fn published_zone_targets_follow_apnap_and_zone_order() {
 /// cards, players and stack spells included (CR 115.1: only battlefield creatures are legal here).
 #[test]
 fn bladebrand_target_tables_exclude_objects_outside_the_battlefield() {
-    let decks = Some(vec![
-        deck_with("swamp", &["bladebrand", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2816,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["bladebrand", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let buried = inject_graveyard_card(&mut e, 0, "grizzly_bears");
@@ -1721,20 +1590,13 @@ fn bladebrand_target_tables_exclude_objects_outside_the_battlefield() {
 /// 601.2c) rather than letting the spell resolve and fizzle after the mana is spent (CR 608.2b).
 #[test]
 fn bladebrand_rejects_cast_targets_outside_the_battlefield() {
-    let decks = Some(vec![
-        deck_with("swamp", &["bladebrand", "lightning_bolt"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2817,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["bladebrand", "lightning_bolt"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let buried = inject_graveyard_card(&mut e, 0, "grizzly_bears");
@@ -1822,20 +1684,13 @@ fn bladebrand_rejects_cast_targets_outside_the_battlefield() {
 
 #[test]
 fn published_stack_targets_include_copies_in_bottom_to_top_order() {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt", "counterspell"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2815,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["lightning_bolt", "counterspell"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let counterspell = relocate_to_hand(&mut e, 0, "counterspell");
     ensure_in_hand(&mut e, 0, "lightning_bolt");

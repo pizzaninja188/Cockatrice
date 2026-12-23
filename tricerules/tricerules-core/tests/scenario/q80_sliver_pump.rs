@@ -39,30 +39,22 @@ const CASES: [Case; 3] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "armor_sliver",
-                "barbed_sliver",
-                "spectral_sliver",
-                "metallic_sliver",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("island", &["metallic_sliver"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "armor_sliver",
+                    "barbed_sliver",
+                    "spectral_sliver",
+                    "metallic_sliver",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("island", &["metallic_sliver"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn catalog(engine: &mut GameEngine, source: u32) -> Vec<AbilityInfo> {

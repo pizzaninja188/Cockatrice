@@ -5,6 +5,7 @@
 //! The scenario proves exact costs, shield placement, lethal-damage survival, and rejection when
 //! the cost cannot be paid. Rimebound Dead's `{S}` cost is executed with snow mana in
 //! `issue_516_snow_mana.rs`.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -12,7 +13,6 @@ struct Case {
     id: &'static str,
     cast: ManaGift,
     regenerate: ManaGift,
-    power: u32,
     toughness: u32,
 }
 
@@ -29,7 +29,6 @@ fn cases() -> Vec<Case> {
                 g: 1,
                 ..Default::default()
             },
-            power: 6,
             toughness: 5,
         },
         Case {
@@ -42,7 +41,6 @@ fn cases() -> Vec<Case> {
                 c: 2,
                 ..Default::default()
             },
-            power: 3,
             toughness: 1,
         },
         Case {
@@ -55,7 +53,6 @@ fn cases() -> Vec<Case> {
                 c: 3,
                 ..Default::default()
             },
-            power: 4,
             toughness: 4,
         },
         Case {
@@ -69,7 +66,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -82,7 +78,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -96,7 +91,6 @@ fn cases() -> Vec<Case> {
                 g: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -110,7 +104,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -124,7 +117,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -138,7 +130,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -152,7 +143,6 @@ fn cases() -> Vec<Case> {
                 w: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -166,7 +156,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 7,
             toughness: 6,
         },
         Case {
@@ -180,7 +169,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -194,7 +182,6 @@ fn cases() -> Vec<Case> {
                 r: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -208,52 +195,24 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
     ]
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
@@ -287,55 +246,11 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
 }
 
 #[test]
-fn regenerate_batch_cards_cast_with_exact_printed_characteristics() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(780_000 + case_index as u64);
-        let opponent_hand = e.state.players[1].hand.len();
-        let opponent_library = e.state.players[1].library.len();
-        let creature = cast_creature(&mut e, case.id, case.cast);
-        assert_eq!(
-            e.effective_power(creature),
-            Some(case.power),
-            "{}: exact power",
-            case.id
-        );
-        assert_eq!(
-            e.effective_toughness(creature),
-            Some(case.toughness),
-            "{}: exact toughness",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].owner, e.state.players[0].id,
-            "{}: owner",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].controller, e.state.players[0].id,
-            "{}: controller",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].hand.len(),
-            opponent_hand,
-            "{}: opponent hand is unchanged",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].library.len(),
-            opponent_library,
-            "{}: opponent library is unchanged",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn regenerate_batch_cards_place_a_shield_with_the_exact_cost() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(781_000 + case_index as u64);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        activate_regeneration(&mut e, creature, gift(&case.regenerate), case.id);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        activate_regeneration(&mut e, creature, case.regenerate, case.id);
         assert!(
             !e.state.objects[&creature].tapped,
             "{}: placing a shield does not tap",
@@ -353,8 +268,8 @@ fn regenerate_batch_cards_place_a_shield_with_the_exact_cost() {
 fn regenerate_batch_cards_survive_lethal_damage_by_consuming_the_shield() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(782_000 + case_index as u64);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        activate_regeneration(&mut e, creature, gift(&case.regenerate), case.id);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        activate_regeneration(&mut e, creature, case.regenerate, case.id);
         e.state.objects.get_mut(&creature).expect("creature").damage = case.toughness;
         pass_both_players(&mut e);
         assert_eq!(
@@ -385,15 +300,15 @@ fn regenerate_batch_cards_survive_lethal_damage_by_consuming_the_shield() {
 fn regenerate_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(783_000 + case_index as u64);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        let before = pool(&e);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: regeneration needs its exact mana",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: a rejected activation spends no mana",
             case.id

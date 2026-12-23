@@ -5,6 +5,7 @@
 //! grants. The 2018-10-05 ruling requires already-untapped creatures to gain hexproof and
 //! indestructible, and the 2019-05-03 ruling limits Rally of Wings to creatures controlled at
 //! resolution.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -47,49 +48,25 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "grizzly_bears",
-                "universal_automaton",
-                "cloud_elemental",
-                "cloud_elemental",
-            ],
-        ),
-        deck_with("island", &["cloud_elemental"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "grizzly_bears",
+                    "universal_automaton",
+                    "cloud_elemental",
+                    "cloud_elemental",
+                ],
+            ),
+            deck_with("island", &["cloud_elemental"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_case(e: &mut GameEngine, case: &Case) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -112,7 +89,11 @@ fn q81_untap_rider_canary_simplest_call_to_glory_untaps_and_pumps_only_samurai()
         e.state.objects.get_mut(&id).expect("creature").tapped = true;
     }
     cast_case(&mut e, case);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cost is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cost is spent"
+    );
     assert!(!is_tapped(&e, samurai), "the Samurai is untapped");
     assert!(!is_tapped(&e, bears), "the non-Samurai is untapped");
     assert!(
@@ -225,7 +206,12 @@ fn q81_untap_rider_cards_untap_only_your_creatures() {
             "{}: the opponent's creature stays tapped",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
     }
 }
 

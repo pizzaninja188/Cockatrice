@@ -7,6 +7,7 @@
 //! grant and its expiry; CR 603.2/701.22a the private scry on becoming tapped; CR 111.10a the
 //! two-Treasure ETB; CR 301.5/701.3 the Equipment entry attach plus untap; and CR 610.3 the
 //! linked exile until the source leaves.
+use super::helpers::advance_main1_to_declare_attackers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,39 +18,15 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn pool_total(engine: &GameEngine, player: usize) -> u32 {
     let pool = &engine.state.players[player].mana_pool.unrestricted();
     pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 fn choose_trigger_targets(ids: &[u32], decline: bool) -> RuledCommand {
@@ -124,20 +101,13 @@ fn issue_337_acrobatic_leap_pumps_flying_untaps_and_expires() {
 
 #[test]
 fn issue_337_depower_reduces_only_for_an_attacking_target() {
-    let decks = Some(vec![
-        deck_with("island", &["depower", "depower", "depower"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         337_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["depower", "depower", "depower"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let idle = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
 
@@ -310,20 +280,13 @@ fn issue_337_super_suit_attaches_and_untaps_on_entry() {
 
 #[test]
 fn issue_337_super_villain_lockup_linked_exiles_until_it_leaves() {
-    let decks = Some(vec![
-        deck_with("plains", &["super_villain_lockup"]),
-        deck_with("forest", &["broken_wings", "broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         337_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["super_villain_lockup"]),
+            deck_with("forest", &["broken_wings", "broken_wings"]),
+        ]),
+    );
     let tapped = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     engine.state.objects.get_mut(&tapped).expect("bear").tapped = true;
     let untapped = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");

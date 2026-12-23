@@ -1,9 +1,10 @@
 //! Actual-card coverage for Lavabrink Floodgates' upkeep choice and reflexive damage.
 use super::helpers::*;
+use super::helpers::{reject_unchanged, resolve_stack_all_pass};
 use crate::helpers::ScenarioCommandExt;
 use prost::Message;
 use tricerules_cards::primitives::*;
-use tricerules_cards::{AbilityPresentation, ControllerReference, Layout};
+use tricerules_cards::ControllerReference;
 use tricerules_core::{AffectedScope, AttachmentRecipient, ContinuousEffect, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{dev_command, ruled_event::Ev, DevCommand, DevMoveCard, DevZone};
 
@@ -131,12 +132,6 @@ fn prime_upkeep_prompt_and_decline(engine: &mut GameEngine, source: u32, player:
     prompt_id
 }
 
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-}
-
 fn add_damage_test_creature(engine: &mut GameEngine, player: usize) -> u32 {
     let creature = inject_creature_on_battlefield(engine, player, "grizzly_bears");
     engine.state.continuous_effects.push(ContinuousEffect {
@@ -152,17 +147,6 @@ fn add_damage_test_creature(engine: &mut GameEngine, player: usize) -> u32 {
         timestamp: engine.state.command_index,
     });
     creature
-}
-
-fn resolve_all_players_pass(engine: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(engine);
-        answer_trigger_order_in_engine_order(engine);
-        if engine.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(engine);
-    }
 }
 
 fn dev_move_source(engine: &mut GameEngine, zone: DevZone) {
@@ -197,39 +181,6 @@ fn change_control(engine: &mut GameEngine, object: u32, controller: i32) {
         duration: EffectDuration::Indefinite,
         timestamp: engine.state.command_index,
     });
-}
-
-#[test]
-fn lavabrink_floodgates_has_its_complete_single_face() {
-    let card = tricerules_cards::registry::global()
-        .get(FLOODGATES)
-        .expect("exact Lavabrink Floodgates card is registered");
-
-    assert_eq!(card.name, "Lavabrink Floodgates");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}{R}");
-    assert_eq!(face.types, ["Artifact"]);
-    assert_eq!(face.power, None);
-    assert_eq!(face.toughness, None);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(
-        face.activated_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        face.triggered_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        face.triggered_abilities[0].trigger,
-        TriggerCondition::AtBeginningOfUpkeep {
-            player: CastTriggerPlayer::AnyPlayer
-        }
-    );
-    assert_eq!(CounterKind::Doom.label(), "doom");
 }
 
 #[test]
@@ -351,8 +302,8 @@ fn lavabrink_floodgates_uses_the_upkeep_players_choice_and_rejects_invalid_answe
         ChoiceKind::ResolutionBranch
     );
     assert_eq!(pending.deciding_player, 2, "the upkeep player chooses");
-    reject(&mut engine, 1, &select_branch(1));
-    reject(&mut engine, 2, &select_branch(9));
+    reject_unchanged(&mut engine, 1, &select_branch(1));
+    reject_unchanged(&mut engine, 2, &select_branch(9));
 
     let batch = engine.apply_scenario_command(2, &select_branch(1)).unwrap();
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
@@ -479,12 +430,12 @@ fn lavabrink_floodgates_delegates_before_resolution_when_upkeep_player_has_conce
     assert_eq!(stage["variant"], "ChoosingDelegate");
     assert_eq!(stage["value"]["candidates"], serde_json::json!([1, 3]));
 
-    reject(
+    reject_unchanged(
         &mut engine,
         1,
         &select_branch_for_prompt(delegate_prompt_id, 0),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &select_branch_for_prompt(p0_old_prompt_id, 0),
@@ -514,17 +465,17 @@ fn lavabrink_floodgates_delegates_before_resolution_when_upkeep_player_has_conce
     );
     let original_menu_prompt_id = delegated_menu.resolution_prompt_id;
 
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &select_branch_for_prompt(original_menu_prompt_id, 0),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &select_branch_for_prompt(delegate_prompt_id, 0),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         1,
         &select_branch_for_prompt(p1_old_prompt_id, 0),
@@ -548,7 +499,7 @@ fn lavabrink_floodgates_delegates_before_resolution_when_upkeep_player_has_conce
     );
     assert!(engine.state.pending_resolution.is_none());
 
-    resolve_all_players_pass(&mut engine);
+    resolve_stack_all_pass(&mut engine);
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.pending_resolution.is_none());
     for creature in creatures {
@@ -599,7 +550,7 @@ fn lavabrink_floodgates_add_to_threshold_sacrifices_and_deals_six_to_all_creatur
         1,
         "the sacrifice creates its reflexive trigger"
     );
-    resolve_all_players_pass(&mut engine);
+    resolve_stack_all_pass(&mut engine);
 
     for creature in creatures {
         let object = &engine.state.objects[&creature];
@@ -671,11 +622,11 @@ fn lavabrink_floodgates_doubling_seasons_resume_to_threshold_and_one_reflexive_t
                     ["program"]
                     .is_object()
             );
-            reject(&mut engine, 1, &valid);
+            reject_unchanged(&mut engine, 1, &valid);
             let invalid = (0..=candidates.len() as u32)
                 .find(|candidate| !candidates.contains(candidate))
                 .expect("a third choice id is not a offered replacement");
-            reject(&mut engine, 0, &submit_resolution_choice(vec![invalid]));
+            reject_unchanged(&mut engine, 0, &submit_resolution_choice(vec![invalid]));
         }
         engine
             .apply_scenario_command(0, &valid)
@@ -690,7 +641,7 @@ fn lavabrink_floodgates_doubling_seasons_resume_to_threshold_and_one_reflexive_t
     );
     assert!(engine.state.pending_resolution.is_none());
 
-    resolve_all_players_pass(&mut engine);
+    resolve_stack_all_pass(&mut engine);
     for creature in creatures {
         assert_eq!(engine.state.objects[&creature].damage, 6);
     }
@@ -724,7 +675,7 @@ fn lavabrink_floodgates_add_remove_and_decline_check_the_threshold_afterward() {
                 )
                 .unwrap();
         }
-        resolve_all_players_pass(&mut engine);
+        resolve_stack_all_pass(&mut engine);
         assert_eq!(engine.state.objects[&source].zone, expected_zone);
         assert_eq!(
             engine.state.objects[&source].counter_count(CounterKind::Doom),
@@ -757,7 +708,7 @@ fn lavabrink_floodgates_reflexive_damage_respects_prevention_and_damage_triggers
     pass_priority_round(&mut engine);
     engine.state.add_damage_prevention_shield(creatures[1], 6);
     engine.apply_scenario_command(3, &select_branch(0)).unwrap();
-    resolve_all_players_pass(&mut engine);
+    resolve_stack_all_pass(&mut engine);
 
     assert_eq!(engine.state.objects[&creatures[0]].damage, 6);
     assert_eq!(engine.state.objects[&creatures[1]].damage, 0);
@@ -800,8 +751,8 @@ fn lavabrink_floodgates_logged_upkeep_branch_replays_to_the_same_state() {
         engine.apply_scenario_command(0, &decoded).unwrap(),
         replay.apply_scenario_command(0, &decoded).unwrap()
     );
-    resolve_all_players_pass(&mut engine);
-    resolve_all_players_pass(&mut replay);
+    resolve_stack_all_pass(&mut engine);
+    resolve_stack_all_pass(&mut replay);
     assert_eq!(
         engine.diagnostic_snapshot().unwrap(),
         replay.diagnostic_snapshot().unwrap()
@@ -879,7 +830,7 @@ fn lavabrink_floodgates_old_upkeep_trigger_cannot_affect_a_new_source_generation
             original_generation
         );
 
-        resolve_all_players_pass(&mut engine);
+        resolve_stack_all_pass(&mut engine);
         assert!(engine.state.pending_resolution.is_none());
         assert!(
             engine.state.stack.is_empty(),
@@ -950,12 +901,12 @@ fn lavabrink_floodgates_delegates_a_parked_upkeep_choice_after_the_upkeep_player
     assert_eq!(stage["value"]["candidates"], serde_json::json!([1, 3]));
 
     let delegate_prompt_id = selector.resolution_prompt_id;
-    reject(
+    reject_unchanged(
         &mut engine,
         1,
         &select_branch_for_prompt(delegate_prompt_id, 0),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &select_branch_for_prompt(p0_old_prompt_id, 0),
@@ -984,12 +935,12 @@ fn lavabrink_floodgates_delegates_a_parked_upkeep_choice_after_the_upkeep_player
         vec![(0, true), (1, true)]
     );
     let original_menu_prompt_id = delegated_menu.resolution_prompt_id;
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &select_branch_for_prompt(original_menu_prompt_id, 0),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         1,
         &select_branch_for_prompt(p1_old_prompt_id, 0),
@@ -1007,7 +958,7 @@ fn lavabrink_floodgates_delegates_a_parked_upkeep_choice_after_the_upkeep_player
         engine.state.stack[0].controller, 0,
         "the reflexive child remains controlled by the source controller"
     );
-    resolve_all_players_pass(&mut engine);
+    resolve_stack_all_pass(&mut engine);
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.pending_resolution.is_none());
 }

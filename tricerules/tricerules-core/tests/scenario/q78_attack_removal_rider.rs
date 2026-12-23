@@ -4,6 +4,7 @@
 //! target as the spell is cast; CR 608.2b revalidates it and a stale sole target fizzles the whole
 //! spell, so the pinned Bright Reprisal / Second Thoughts rulings deny the draw. CR 701.8 destroys,
 //! CR 701.13 exiles and CR 119.3 gains life.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -63,35 +64,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn declare_an_attacker(e: &mut GameEngine) -> u32 {
@@ -109,7 +86,7 @@ fn declare_an_attacker(e: &mut GameEngine) -> u32 {
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map(|_| e.state.stack.last().expect("spell").id)
@@ -123,7 +100,7 @@ fn q78_attack_removal_rider_canary_simplest_silverstrike_destroys_and_gains_thre
     let attacker = declare_an_attacker(&mut e);
     let spell = cast_at(&mut e, case, attacker).expect("cast Silverstrike");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed {{3}}{{W}} is spent"
     );
@@ -153,7 +130,7 @@ fn q78_attack_removal_rider_canary_hardest_bright_reprisal_draws_after_a_legal_d
         "the injected spell leaves the hand after being cast"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed {{4}}{{W}} is spent"
     );
@@ -174,7 +151,12 @@ fn q78_attack_removal_rider_cards_apply_their_printed_removal_and_rider() {
         let attacker = declare_an_attacker(&mut e);
         let hand_before = e.state.players[0].hand.len();
         cast_at(&mut e, &case, attacker).unwrap_or_else(|error| panic!("{}: {error}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         match case.removal {
             Removal::Destroy => assert_eq!(
@@ -214,8 +196,8 @@ fn q78_attack_removal_rider_cards_reject_a_nonattacking_creature() {
         let mut e = engine(78_202_000 + index as u64);
         let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(bystander)))
@@ -224,7 +206,7 @@ fn q78_attack_removal_rider_cards_reject_a_nonattacking_creature() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected cast spends no mana",
             case.id
@@ -235,43 +217,6 @@ fn q78_attack_removal_rider_cards_reject_a_nonattacking_creature() {
             "{}",
             case.id
         );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn q78_attack_removal_rider_cards_fizzle_without_the_rider_on_a_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(78_203_000 + index as u64);
-        let attacker = declare_an_attacker(&mut e);
-        let hand_before = e.state.players[0].hand.len();
-        cast_at(&mut e, &case, attacker).expect("cast at the attacker");
-        e.state.players[0]
-            .battlefield
-            .retain(|oid| *oid != attacker);
-        e.state.objects.get_mut(&attacker).expect("attacker").zone = Zone::Exile;
-        e.state.players[0].exile.push(attacker);
-        *e.state.zone_change_generation.entry(attacker).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&attacker].zone,
-            Zone::Exile,
-            "{}: the stale attacker stays exiled",
-            case.id
-        );
-        match case.rider {
-            Rider::Draw => assert_eq!(
-                e.state.players[0].hand.len(),
-                hand_before,
-                "{}: the pinned ruling denies the draw",
-                case.id
-            ),
-            Rider::GainLife(_) => assert_eq!(
-                e.state.players[0].life, 20,
-                "{}: no life is gained",
-                case.id
-            ),
-        }
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

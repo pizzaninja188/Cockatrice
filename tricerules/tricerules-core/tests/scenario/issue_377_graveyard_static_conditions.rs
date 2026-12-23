@@ -8,6 +8,7 @@
 //! cohort's ordinary clauses: entry mill/surveil/life/tokens, the hybrid activated surveil, the
 //! upkeep surveil, the optional upkeep mill, the enters-or-attacks loot, and the conditional
 //! Villain hexproof.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,18 +17,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn stats(engine: &GameEngine, oid: u32) -> (u32, u32) {
@@ -298,15 +291,6 @@ fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
     batch
 }
 
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
-}
-
 /// Advance turn-by-turn until `player` is in their own upkeep again, so their next "at the
 /// beginning of your upkeep" trigger has been staged.
 fn advance_to_controller_next_upkeep(engine: &mut GameEngine, player: i32) {
@@ -532,7 +516,7 @@ fn issue_377_patchwork_beastie_optional_upkeep_mill_is_optional() {
 
     // Accept: exactly the top card is milled.
     let mut accept = engine_with(377_069, &["patchwork_beastie"]);
-    let top = seat_on_top(&mut accept, 0, "grizzly_bears");
+    let top = put_on_library_top(&mut accept, 0, "grizzly_bears");
     move_ready_to_battlefield(&mut accept, 0, "patchwork_beastie");
     advance_to_controller_next_upkeep(&mut accept, 0);
     pass_until_choice_or_stack_empty(&mut accept);

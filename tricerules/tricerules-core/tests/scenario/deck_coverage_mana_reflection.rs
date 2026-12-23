@@ -13,8 +13,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::StaticAbilityDef;
-use tricerules_cards::{AbilityPresentation, Color, Keyword, Layout};
+use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
@@ -82,43 +81,6 @@ fn main_with_mana_reflections(seed: u64, copies: u32) -> (GameEngine, Vec<u32>) 
 }
 
 #[test]
-fn mana_reflection_has_the_reviewed_identity_characteristics_and_static_multiplier() {
-    let card = tricerules_cards::registry::global()
-        .get("mana_reflection")
-        .expect("Mana Reflection is registered");
-    assert_eq!(card.id, "mana_reflection");
-    assert_eq!(card.name, "Mana Reflection");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "mana_reflection");
-    assert_eq!(face.name, "Mana Reflection");
-    assert_eq!(face.mana_cost.to_string(), "{4}{G}{G}");
-    assert_eq!(face.types, vec!["Enchantment".to_string()]);
-    assert_eq!(face.colors(), vec![Color::Green]);
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert!(
-        face.activated_abilities.is_empty(),
-        "the enchantment has no mana ability of its own"
-    );
-    assert_eq!(face.static_abilities.len(), 1);
-    let ability = &face.static_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "static_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    match &ability.definition {
-        StaticAbilityDef::MultiplyManaFromTappedPermanents { multiplier } => {
-            assert_eq!(*multiplier, 2);
-        }
-        other => panic!("unexpected static ability: {other:?}"),
-    }
-}
-
-#[test]
 fn mana_reflection_doubles_forest_mana_without_changing_its_color_or_using_the_stack() {
     let (mut engine, reflections) = main_with_mana_reflections(342_101, 1);
     let forest = inject_permanent_on_battlefield(&mut engine, 0, "forest");
@@ -156,20 +118,13 @@ fn two_mana_reflections_compound_to_four_green_mana_from_one_forest() {
 
 #[test]
 fn an_opponents_mana_reflection_does_not_change_the_active_players_forest_mana() {
-    let decks = Some(vec![
-        deck_with("forest", &[]),
-        deck_with("forest", &["mana_reflection"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         342_103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &[]),
+            deck_with("forest", &["mana_reflection"]),
+        ]),
+    );
     let opponents_reflection = move_ready_to_battlefield(&mut engine, 1, "mana_reflection");
     let forest = inject_permanent_on_battlefield(&mut engine, 0, "forest");
 

@@ -6,6 +6,7 @@
 //! 702.122a / 702.171a (crew and saddle count the total power of the tapped creatures), 613.11
 //! (rule-changing effects), 603.2h (once each turn), 614.1d, 608.2b and 208.3. Rulings 2025-02-07
 //! and 2021-02-05: saddling or crewing never changes the creature's own power or toughness.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -25,26 +26,10 @@ const CRUSHER: &str = "irontread_crusher";
 const GLIDER: &str = "brightfield_glider";
 
 fn new_engine(seed: u64, cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", cards), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("plains", cards), deck_with("forest", &[])]),
     )
-    .expect("the #422 cohort is registered");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn pt(engine: &GameEngine, object_id: u32) -> (Option<u32>, Option<u32>) {
@@ -84,7 +69,7 @@ fn tap_for(engine: &GameEngine, permanent: u32, index: u32, payers: &[u32]) -> R
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(engine, *object_id),
+                    zone_change_generation: generation_of(engine, *object_id),
                 })
                 .collect(),
         })),
@@ -93,7 +78,7 @@ fn tap_for(engine: &GameEngine, permanent: u32, index: u32, payers: &[u32]) -> R
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, permanent);
+    activation.expected_zone_change_generation = generation_of(engine, permanent);
     command
 }
 

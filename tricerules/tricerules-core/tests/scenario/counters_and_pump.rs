@@ -5,19 +5,13 @@ use crate::helpers::*;
 fn keyword_counter_grants_layer_6_keyword_and_refreshes_timestamp() {
     use tricerules_cards::{CounterKind, Keyword};
 
-    let decks = Some(vec![
-        std::iter::repeat_n("forest".to_string(), 20).collect(),
-        std::iter::repeat_n("mountain".to_string(), 20).collect(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_start(
         124,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
+        Some([
+            std::iter::repeat_n("forest".to_string(), 20).collect(),
+            std::iter::repeat_n("mountain".to_string(), 20).collect(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let first_timestamp = e.state.command_index;
 
@@ -99,36 +93,29 @@ fn keyword_counter_grants_layer_6_keyword_and_refreshes_timestamp() {
 
 #[test]
 fn non_active_player_with_priority_pays_mana_for_counterspell() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "counterspell".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         144,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "counterspell".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -965,28 +952,21 @@ fn marked_damage_clears_at_cleanup() {
 #[test]
 fn bounce_clears_counters_and_marked_damage() {
     use tricerules_cards::{CounterKind, Keyword};
-    let decks = Some(vec![
-        vec![
-            "island".into(),
-            "unsummon".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         2611,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "island".into(),
+                "unsummon".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            forest_only_deck(),
+        ]),
+    );
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     {
         let o = e.state.objects.get_mut(&bear).expect("bear");
@@ -1329,36 +1309,29 @@ fn issue_476_empyrean_eagle_buffs_other_controlled_flyers_only() {
 /// (CR 604.3/611.3) — the buff disappears the moment the source leaves.
 #[test]
 fn anthem_buff_drains_when_source_leaves_battlefield() {
-    let decks = Some(vec![
-        vec![
-            "glorious_anthem".into(),
-            "boomerang".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "glorious_anthem".into(),
+                "boomerang".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     let mine = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
 
     give_mana(

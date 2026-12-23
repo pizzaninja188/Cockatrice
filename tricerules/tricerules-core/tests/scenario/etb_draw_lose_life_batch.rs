@@ -32,21 +32,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_case(e: &mut GameEngine, case: &Case) {
@@ -64,27 +56,6 @@ fn cast_case(e: &mut GameEngine, case: &Case) {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the entry creature");
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn etb_draw_lose_life_batch_canary_cards_draw_one_and_lose_one() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "dusk_legion_zealot" | "tithebearer_giant"))
-    {
-        let mut e = engine(11_400_000, case.id);
-        ensure_in_hand(&mut e, 0, case.id);
-        let hand_before = e.state.players[0].hand.len();
-        cast_case(&mut e, &case);
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the cast card leaves and exactly one is drawn",
-            case.id
-        );
-        assert_eq!(e.state.players[0].life, 19, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-    }
 }
 
 #[test]

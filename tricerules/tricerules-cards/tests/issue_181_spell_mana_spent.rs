@@ -1,46 +1,5 @@
-use tricerules_cards::primitives::{
-    Amount, EffectContext, EffectSubject, GameCondition, SpellEffectKind, SpellManaSpentComparison,
-};
-use tricerules_cards::{CardRegistry, CounterKind};
-
-#[test]
-fn issue_181_cards_use_the_shared_spell_spending_context() {
-    let tackle = tricerules_cards::registry::global()
-        .get("tackle_artist")
-        .expect("Tackle Artist must be registered")
-        .primary_face();
-    let [tackle_trigger] = tackle.triggered_abilities.as_slice() else {
-        panic!("Tackle Artist has one triggered ability");
-    };
-    assert!(matches!(
-        tackle_trigger.effect.as_slice(),
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Conditional {
-                condition: GameCondition::TriggeringSpellManaSpent {
-                    comparison: SpellManaSpentComparison::AtLeast(5),
-                },
-                when_true: 2,
-                otherwise: 1,
-            },
-            subject: EffectSubject::Source,
-        }]
-    ));
-
-    let graffalon = tricerules_cards::registry::global()
-        .get("hungry_graffalon")
-        .expect("Hungry Graffalon must be registered")
-        .primary_face();
-    let [increment] = graffalon.triggered_abilities.as_slice() else {
-        panic!("Hungry Graffalon has one triggered ability");
-    };
-    assert!(matches!(
-        increment.intervening_if,
-        Some(GameCondition::TriggeringSpellManaSpent {
-            comparison: SpellManaSpentComparison::GreaterThanSourcePowerOrToughness,
-        })
-    ));
-}
+use tricerules_cards::primitives::{Amount, EffectContext, SpellEffectKind};
+use tricerules_cards::CardRegistry;
 
 #[test]
 fn put_counters_preserves_bare_integer_ron_and_accepts_conditional_amounts() {

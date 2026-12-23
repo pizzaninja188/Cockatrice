@@ -17,6 +17,9 @@
 //! 608.2b (stale targets/sources), 608.2c (printed order), 611.2c/613.4c/514.2 (pumps),
 //! 701.21a (sacrifice as cost), 701.26/701.26b (tap/untap), 702.8a (Flash), 702.15a-b
 //! (lifelink), 702.19a-b (trample) and 704.5m (unattached Aura cleanup).
+use super::helpers::{
+    choose_trigger_targets, mana_gift, permanent_target, player_mana, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -24,35 +27,18 @@ use tricerules_cards::Keyword;
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
+    AbilitySourceZone, ActivateAbility, RuledCommand, TargetRef, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn underfunded(mut m: ManaGift) -> ManaGift {
@@ -72,15 +58,6 @@ fn underfunded(mut m: ManaGift) -> ManaGift {
     m
 }
 
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
-}
-
 fn player_target(pid: i32) -> Vec<TargetRef> {
     vec![TargetRef {
         object_id: pid as u32,
@@ -88,30 +65,6 @@ fn player_target(pid: i32) -> Vec<TargetRef> {
         group_index: 0,
         ..Default::default()
     }]
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn cast_spell_from_hand(
@@ -127,7 +80,7 @@ fn cast_spell_from_hand(
     let slot = hand_index_for_card(e, player, card);
     semantic::accepted(e, p, &cast_spell(slot, targets));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cast cost"
     );
@@ -297,7 +250,13 @@ fn attack_and_reach_blockers(e: &mut GameEngine, attacker: u32) {
 fn q193_canary_graveyard_simplest_blessed_ghoul() {
     let mut e = engine(193_010_001);
     let p0 = pid(&e, 0);
-    let ghoul = cast_to_battlefield(&mut e, 0, "blessed_ghoul", mana(1, 0, 0, 0, 0, 0), vec![]);
+    let ghoul = cast_to_battlefield(
+        &mut e,
+        0,
+        "blessed_ghoul",
+        mana_gift(1, 0, 0, 0, 0, 0),
+        vec![],
+    );
     let characteristics = e.characteristics(ghoul).expect("characteristics");
     assert!(characteristics.is_creature());
     assert!(characteristics.has_type("Zombie"));
@@ -317,21 +276,25 @@ fn q193_canary_graveyard_simplest_blessed_ghoul() {
 
     move_permanent_to_graveyard(&mut e, 0, ghoul);
     assert_eq!(e.state.objects[&ghoul].zone, Zone::Graveyard);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(
         e.apply_scenario_command(p0, &graveyard_return_command(&e, ghoul))
             .is_err(),
         "missing colored half is rejected"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2), "missing colored half");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 2),
+        "missing colored half"
+    );
     // The rejected activation leaves the card in the graveyard and spends no mana.
     assert_eq!(e.state.objects[&ghoul].zone, Zone::Graveyard);
 
     // Pay the printed {2}{W/B} with its white half.
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let command = graveyard_return_command(&e, ghoul);
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1, "graveyard ability uses the stack");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&ghoul].zone, Zone::Hand);
@@ -344,7 +307,7 @@ fn q193_canary_graveyard_simplest_blessed_ghoul() {
 fn q193_canary_graveyard_hardest_clattering_augur() {
     let mut e = engine(193_011_001);
     let p0 = pid(&e, 0);
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let opponent_hand = e.state.players[1].hand.clone();
@@ -352,7 +315,7 @@ fn q193_canary_graveyard_hardest_clattering_augur() {
         &mut e,
         0,
         "clattering_augur",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         vec![],
     );
     assert!(e.state.pending_triggers.is_empty(), "trigger resolved");
@@ -381,10 +344,10 @@ fn q193_canary_graveyard_hardest_clattering_augur() {
     );
 
     move_permanent_to_graveyard(&mut e, 0, augur);
-    give_mana(&mut e, p0, mana(0, 0, 2, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 2, 0, 0, 2));
     let command = graveyard_return_command(&e, augur);
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&augur].zone, Zone::Hand);
     assert!(e.state.players[0].hand.contains(&augur));
@@ -396,7 +359,7 @@ fn q193_canary_graveyard_hardest_clattering_augur() {
 #[test]
 fn q193_graveyard_cards_cast_with_exact_characteristics() {
     // Blessed Ghoul can be cast with either half of its hybrid mana cost.
-    for (index, payment) in [mana(1, 0, 0, 0, 0, 0), mana(0, 0, 1, 0, 0, 0)]
+    for (index, payment) in [mana_gift(1, 0, 0, 0, 0, 0), mana_gift(0, 0, 1, 0, 0, 0)]
         .into_iter()
         .enumerate()
     {
@@ -426,7 +389,7 @@ fn q193_graveyard_cards_cast_with_exact_characteristics() {
         &mut e,
         0,
         "clattering_augur",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         vec![],
     );
     let characteristics = e.characteristics(augur).expect("characteristics");
@@ -453,7 +416,7 @@ fn q193_graveyard_cards_cast_with_exact_characteristics() {
         &mut e,
         0,
         "talons_of_wildwood",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(enchanted),
     );
     let characteristics = e.characteristics(talons).expect("characteristics");
@@ -487,10 +450,10 @@ fn q193_graveyard_cards_activate_printed_graveyard_returns() {
     let cases: [(&str, Vec<ManaGift>); 3] = [
         (
             "blessed_ghoul",
-            vec![mana(1, 0, 0, 0, 0, 2), mana(0, 0, 1, 0, 0, 2)],
+            vec![mana_gift(1, 0, 0, 0, 0, 2), mana_gift(0, 0, 1, 0, 0, 2)],
         ),
-        ("clattering_augur", vec![mana(0, 0, 2, 0, 0, 2)]),
-        ("talons_of_wildwood", vec![mana(0, 0, 0, 0, 1, 2)]),
+        ("clattering_augur", vec![mana_gift(0, 0, 2, 0, 0, 2)]),
+        ("talons_of_wildwood", vec![mana_gift(0, 0, 0, 0, 1, 2)]),
     ];
     for (card, payments) in cases {
         for (payment_index, payment) in payments.into_iter().enumerate() {
@@ -502,7 +465,7 @@ fn q193_graveyard_cards_activate_printed_graveyard_returns() {
             give_mana(&mut e, p0, payment);
             let command = graveyard_return_command(&e, source);
             semantic::accepted(&mut e, p0, &command);
-            assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
+            assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
             assert_eq!(e.state.stack.len(), 1, "{card}: uses the stack");
             assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
             resolve_entire_stack_two_player(&mut e);
@@ -537,21 +500,13 @@ fn q193_graveyard_cards_enforce_keywords_and_entry_order() {
 
     // Clattering Augur cannot be offered or declared as a blocker for an attacking creature.
     let mut e = {
-        let decks = Some(vec![
-            deck_with("forest", &[]),
-            deck_with("forest", &["clattering_augur"]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        engine_at_main1(
             193_014_002,
-            &[0, 1],
-            20,
-            decks,
-            true,
+            Some([
+                deck_with("forest", &[]),
+                deck_with("forest", &["clattering_augur"]),
+            ]),
         )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
-        e
     };
     let p1 = pid(&e, 1);
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -582,13 +537,13 @@ fn q193_graveyard_cards_enforce_keywords_and_entry_order() {
 
     // Clattering Augur's ETB trigger resolves draw first, then life loss (CR 608.2c).
     let mut e = engine(193_014_003);
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     e.state.players[0].life = 1;
     cast_to_battlefield(
         &mut e,
         0,
         "clattering_augur",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         vec![],
     );
     assert!(e.state.players[0].hand.contains(&top[0]));
@@ -605,7 +560,7 @@ fn q193_graveyard_cards_enforce_keywords_and_entry_order() {
         &mut e,
         0,
         "talons_of_wildwood",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(target),
     );
     move_permanent_to_graveyard(&mut e, 0, target);
@@ -617,9 +572,9 @@ fn q193_graveyard_cards_enforce_keywords_and_entry_order() {
 #[test]
 fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
     let cases = [
-        ("blessed_ghoul", mana(0, 0, 0, 0, 0, 2)),
-        ("clattering_augur", mana(0, 0, 2, 0, 0, 1)),
-        ("talons_of_wildwood", mana(0, 0, 0, 0, 1, 1)),
+        ("blessed_ghoul", mana_gift(0, 0, 0, 0, 0, 2)),
+        ("clattering_augur", mana_gift(0, 0, 2, 0, 0, 1)),
+        ("talons_of_wildwood", mana_gift(0, 0, 0, 0, 1, 1)),
     ];
     for (index, (card, payment)) in cases.into_iter().enumerate() {
         // Underfunded graveyard activation rejected atomically.
@@ -627,14 +582,14 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         let p0 = pid(&e, 0);
         let source = inject_graveyard_card(&mut e, 0, card);
         give_mana(&mut e, p0, payment);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let hand_before = e.state.players[0].hand.len();
         assert!(
             e.apply_scenario_command(p0, &graveyard_return_command(&e, source))
                 .is_err(),
             "{card}: underfunded activation rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: mana preserved");
+        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
         assert_eq!(e.state.players[0].hand.len(), hand_before);
         assert!(e.state.stack.is_empty());
@@ -643,14 +598,14 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         let mut e = engine(193_015_001 + index as u64 * 10);
         let p0 = pid(&e, 0);
         let source = inject_graveyard_card(&mut e, 0, card);
-        give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
-        let before = pool(&e, 0);
+        give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(p0, &graveyard_return_command(&e, source))
                 .is_err(),
             "{card}: missing colored mana is rejected"
         );
-        assert_eq!(pool(&e, 0), before);
+        assert_eq!(player_mana(&e, 0), before);
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
 
         // The ability only functions in the graveyard.
@@ -658,7 +613,7 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         let source = inject_permanent_on_battlefield(&mut e, 0, card);
 
         let p0 = pid(&e, 0);
-        give_mana(&mut e, p0, mana(1, 1, 2, 1, 1, 2));
+        give_mana(&mut e, p0, mana_gift(1, 1, 2, 1, 1, 2));
         assert!(
             apply_ability(&mut e, p0, source, 0, vec![]).is_err(),
             "{card}: graveyard ability is not usable from the battlefield"
@@ -671,9 +626,9 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         let p1 = pid(&e, 1);
         let source = inject_graveyard_card(&mut e, 0, card);
         let exact = match card {
-            "blessed_ghoul" => mana(1, 0, 0, 0, 0, 2),
-            "clattering_augur" => mana(0, 0, 2, 0, 0, 2),
-            "talons_of_wildwood" => mana(0, 0, 0, 0, 1, 2),
+            "blessed_ghoul" => mana_gift(1, 0, 0, 0, 0, 2),
+            "clattering_augur" => mana_gift(0, 0, 2, 0, 0, 2),
+            "talons_of_wildwood" => mana_gift(0, 0, 0, 0, 1, 2),
             _ => unreachable!(),
         };
         give_mana(&mut e, p1, exact);
@@ -692,9 +647,9 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         let p0 = pid(&e, 0);
         let source = inject_graveyard_card(&mut e, 0, card);
         let exact = match card {
-            "blessed_ghoul" => mana(0, 0, 1, 0, 0, 2),
-            "clattering_augur" => mana(0, 0, 2, 0, 0, 2),
-            "talons_of_wildwood" => mana(0, 0, 0, 0, 1, 2),
+            "blessed_ghoul" => mana_gift(0, 0, 1, 0, 0, 2),
+            "clattering_augur" => mana_gift(0, 0, 2, 0, 0, 2),
+            "talons_of_wildwood" => mana_gift(0, 0, 0, 0, 1, 2),
             _ => unreachable!(),
         };
         give_mana(&mut e, p0, exact);
@@ -716,7 +671,7 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
     let mut e = engine(193_015_090);
     let p0 = pid(&e, 0);
     let talons = inject_card_into_hand(&mut e, 0, "talons_of_wildwood");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "talons_of_wildwood");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
@@ -724,7 +679,7 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
         "an Aura spell without a legal creature target cannot be cast"
     );
     assert_eq!(e.state.objects[&talons].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 1));
 }
 
 // ============================================================================
@@ -735,12 +690,12 @@ fn q193_graveyard_cards_reject_underfunded_wrong_zone_foreign_and_stale() {
 fn q193_canary_artifact_simplest_pendulum_of_patterns() {
     let mut e = engine(193_020_001);
     let p0 = pid(&e, 0);
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     let pendulum = cast_to_battlefield(
         &mut e,
         0,
         "pendulum_of_patterns",
-        mana(0, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 2),
         vec![],
     );
     assert_eq!(
@@ -752,10 +707,10 @@ fn q193_canary_artifact_simplest_pendulum_of_patterns() {
     assert!(e.state.pending_triggers.is_empty());
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 5));
     let command = activate_ability_for(&e, pendulum, 0, vec![]);
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         e.state.objects[&pendulum].zone,
         Zone::Graveyard,
@@ -773,10 +728,10 @@ fn q193_canary_artifact_simplest_pendulum_of_patterns() {
 #[test]
 fn q193_canary_artifact_hardest_meteorite() {
     let mut e = engine(193_021_001);
-    let meteorite = cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
+    let meteorite = cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(player_target(p1)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(player_target(p1)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.state.players[0].life, e.state.players[1].life),
@@ -788,27 +743,27 @@ fn q193_canary_artifact_hardest_meteorite() {
 
     // {T}: Add one mana of any color; green chosen as the hardest nonbasic option here.
     mana_activate(&mut e, 0, meteorite, 4);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(e.state.objects[&meteorite].tapped);
     assert!(
         e.state.stack.is_empty(),
         "mana ability does not use the stack"
     );
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, meteorite, 0, vec![]))
             .is_err(),
         "tapped source cannot pay {{T}} again"
     );
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
 }
 
 #[test]
 fn q193_artifact_cards_cast_with_exact_characteristics_and_entry_triggers() {
     let cases = [
-        ("meteorite", mana(0, 0, 0, 0, 0, 5)),
-        ("hierophants_chalice", mana(0, 0, 0, 0, 0, 3)),
-        ("pendulum_of_patterns", mana(0, 0, 0, 0, 0, 2)),
+        ("meteorite", mana_gift(0, 0, 0, 0, 0, 5)),
+        ("hierophants_chalice", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("pendulum_of_patterns", mana_gift(0, 0, 0, 0, 0, 2)),
     ];
     for (index, (card, payment)) in cases.into_iter().enumerate() {
         let mut e = engine(193_022_000 + index as u64);
@@ -818,7 +773,7 @@ fn q193_artifact_cards_cast_with_exact_characteristics_and_entry_triggers() {
             let oid = cast_to_parked_etb(&mut e, 0, card, payment, vec![]);
             let p0 = pid(&e, 0);
             let p1 = pid(&e, 1);
-            let command = choose_trigger_target(player_target(p1));
+            let command = choose_trigger_targets(player_target(p1));
             semantic::accepted(&mut e, p0, &command);
             resolve_entire_stack_two_player(&mut e);
             oid
@@ -854,7 +809,7 @@ fn q193_artifact_cards_cast_with_exact_characteristics_and_entry_triggers() {
         );
 
         // A different artifact entering later does not retrigger the printed entry ability.
-        cast_to_battlefield(&mut e, 0, "sol_ring", mana(0, 0, 0, 0, 0, 1), vec![]);
+        cast_to_battlefield(&mut e, 0, "sol_ring", mana_gift(0, 0, 0, 0, 0, 1), vec![]);
         assert!(
             e.state.pending_triggers.is_empty(),
             "{card}: another artifact's entry does not trigger"
@@ -873,8 +828,8 @@ fn q193_meteorite_deals_exact_any_target_damage_and_fizzles_stale_targets() {
     for (index, player_index, expected) in [(0u64, 1usize, (20, 18)), (1, 0, (18, 20))] {
         let mut e = engine(193_023_000 + index);
         let p0 = pid(&e, 0);
-        cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
-        let command = choose_trigger_target(player_target(pid(&e, player_index)));
+        cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
+        let command = choose_trigger_targets(player_target(pid(&e, player_index)));
         semantic::accepted(&mut e, p0, &command);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -889,8 +844,8 @@ fn q193_meteorite_deals_exact_any_target_damage_and_fizzles_stale_targets() {
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 1, "hill_giant", 5, 5);
     let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(bear)));
+    cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(permanent_target(bear)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].damage, 2);
     assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
@@ -902,10 +857,10 @@ fn q193_meteorite_deals_exact_any_target_damage_and_fizzles_stale_targets() {
     let p0 = pid(&e, 0);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-    cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
+    cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
     for targets in [vec![], permanent_target(artifact), permanent_target(land)] {
         assert!(
-            e.apply_scenario_command(p0, &choose_trigger_target(targets.clone()))
+            e.apply_scenario_command(p0, &choose_trigger_targets(targets.clone()))
                 .is_err(),
             "illegal any-target ~{targets:?}"
         );
@@ -919,8 +874,12 @@ fn q193_meteorite_deals_exact_any_target_damage_and_fizzles_stale_targets() {
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 1, "hill_giant", 5, 5);
-    cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(target)));
+    cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
+    semantic::accepted(
+        &mut e,
+        p0,
+        &choose_trigger_targets(permanent_target(target)),
+    );
     move_permanent_to_graveyard(&mut e, 1, target);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
@@ -932,14 +891,14 @@ fn q193_meteorite_deals_exact_any_target_damage_and_fizzles_stale_targets() {
     let mut e = engine(193_023_040);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    cast_to_parked_etb(&mut e, 0, "meteorite", mana(0, 0, 0, 0, 0, 5), vec![]);
+    cast_to_parked_etb(&mut e, 0, "meteorite", mana_gift(0, 0, 0, 0, 0, 5), vec![]);
     assert!(
-        e.apply_scenario_command(p1, &choose_trigger_target(player_target(p0)))
+        e.apply_scenario_command(p1, &choose_trigger_targets(player_target(p0)))
             .is_err(),
         "only the trigger controller chooses its target"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(player_target(p1)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(player_target(p1)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 18);
 }
@@ -953,26 +912,26 @@ fn q193_hierophants_chalice_drains_target_opponent_and_keeps_colorless_mana() {
         &mut e,
         0,
         "hierophants_chalice",
-        mana(0, 0, 0, 0, 0, 3),
+        mana_gift(0, 0, 0, 0, 0, 3),
         vec![],
     );
     // Illegal targets: empty, self player, own permanent; all rejected while pending.
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     for targets in [vec![], player_target(p0), permanent_target(own_bear)] {
         assert!(
-            e.apply_scenario_command(p0, &choose_trigger_target(targets))
+            e.apply_scenario_command(p0, &choose_trigger_targets(targets))
                 .is_err(),
             "only a target opponent is legal"
         );
         assert_eq!(e.state.pending_triggers.len(), 1);
     }
     assert!(
-        e.apply_scenario_command(p1, &choose_trigger_target(player_target(p0)))
+        e.apply_scenario_command(p1, &choose_trigger_targets(player_target(p0)))
             .is_err(),
         "foreign player cannot choose the trigger target"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(player_target(p1)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(player_target(p1)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.state.players[0].life, e.state.players[1].life),
@@ -983,16 +942,16 @@ fn q193_hierophants_chalice_drains_target_opponent_and_keeps_colorless_mana() {
 
     // {T}: Add {C} only.
     mana_activate(&mut e, 0, chalice, 0);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.objects[&chalice].tapped);
     assert!(e.state.stack.is_empty());
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, chalice, 0, vec![]))
             .is_err(),
         "tapped source cannot produce again"
     );
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
 }
 
 #[test]
@@ -1008,7 +967,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
         let mut e = engine(193_025_000 + index as u64);
         let source = inject_permanent_on_battlefield(&mut e, 0, "meteorite");
         mana_activate(&mut e, 0, source, option);
-        assert_eq!(pool(&e, 0), expected, "meteorite option {option}");
+        assert_eq!(player_mana(&e, 0), expected, "meteorite option {option}");
         assert!(e.state.objects[&source].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -1023,7 +982,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
         e.apply_scenario_command(p0, &bad).is_err(),
         "no sixth mana option"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(!e.state.objects[&source].tapped);
 
     // A tapped Meteorite cannot pay {T} again.
@@ -1042,7 +1001,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
             &activate_ability_for(&tapped_e, tapped_source, 0, vec![]),
         )
         .is_err());
-    assert_eq!(pool(&tapped_e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&tapped_e, 0), (0, 0, 0, 0, 0, 0));
     assert!(tapped_e.state.stack.is_empty());
 
     // A foreign player with priority and ample mana cannot activate an untapped Meteorite.
@@ -1050,12 +1009,12 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
     let foreign_p0 = pid(&foreign_e, 0);
     let foreign_p1 = pid(&foreign_e, 1);
     let foreign_meteorite = inject_permanent_on_battlefield(&mut foreign_e, 0, "meteorite");
-    give_mana(&mut foreign_e, foreign_p1, mana(1, 1, 1, 1, 1, 5));
+    give_mana(&mut foreign_e, foreign_p1, mana_gift(1, 1, 1, 1, 1, 5));
     foreign_e
         .apply_scenario_command(foreign_p0, &pass())
         .expect("p0 passes");
     assert_eq!(foreign_e.state.priority_player_id(), foreign_p1);
-    let foreign_pool = pool(&foreign_e, 1);
+    let foreign_pool = player_mana(&foreign_e, 1);
     for option in 0..5 {
         let mut command = activate_ability_for(&foreign_e, foreign_meteorite, 0, vec![]);
         if let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() {
@@ -1067,7 +1026,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
                 .is_err(),
             "foreign player cannot activate Meteorite option {option}"
         );
-        assert_eq!(pool(&foreign_e, 1), foreign_pool);
+        assert_eq!(player_mana(&foreign_e, 1), foreign_pool);
         assert_eq!(
             foreign_e.state.objects[&foreign_meteorite].zone,
             Zone::Battlefield
@@ -1084,17 +1043,17 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, chalice, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     let mut foreign_e = engine(193_025_021);
     let foreign_p0 = pid(&foreign_e, 0);
     let foreign_p1 = pid(&foreign_e, 1);
     let foreign_chalice = inject_permanent_on_battlefield(&mut foreign_e, 0, "hierophants_chalice");
-    give_mana(&mut foreign_e, foreign_p1, mana(1, 1, 1, 1, 1, 5));
+    give_mana(&mut foreign_e, foreign_p1, mana_gift(1, 1, 1, 1, 1, 5));
     foreign_e
         .apply_scenario_command(foreign_p0, &pass())
         .expect("p0 passes");
     assert_eq!(foreign_e.state.priority_player_id(), foreign_p1);
-    let foreign_pool = pool(&foreign_e, 1);
+    let foreign_pool = player_mana(&foreign_e, 1);
     assert!(
         foreign_e
             .apply_scenario_command(
@@ -1104,7 +1063,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
             .is_err(),
         "foreign player cannot activate the colorless mana ability"
     );
-    assert_eq!(pool(&foreign_e, 1), foreign_pool);
+    assert_eq!(player_mana(&foreign_e, 1), foreign_pool);
     assert_eq!(
         foreign_e.state.objects[&foreign_chalice].zone,
         Zone::Battlefield
@@ -1116,21 +1075,21 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
     let mut e = engine(193_025_030);
     let p0 = pid(&e, 0);
     let pendulum = inject_permanent_on_battlefield(&mut e, 0, "pendulum_of_patterns");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
+    let before = player_mana(&e, 0);
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, pendulum, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&pendulum].zone, Zone::Battlefield);
     assert!(!e.state.objects[&pendulum].tapped);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.state.objects.get_mut(&pendulum).expect("pendulum").tapped = true;
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, pendulum, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&pendulum].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
     let mut foreign_e = engine(193_025_031);
@@ -1138,7 +1097,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
     let foreign_p1 = pid(&foreign_e, 1);
     let foreign_pendulum =
         inject_permanent_on_battlefield(&mut foreign_e, 0, "pendulum_of_patterns");
-    give_mana(&mut foreign_e, foreign_p1, mana(1, 1, 1, 1, 1, 5));
+    give_mana(&mut foreign_e, foreign_p1, mana_gift(1, 1, 1, 1, 1, 5));
     let foreign_hand = foreign_e.state.players[1].hand.len();
     let foreign_library = foreign_e.state.players[1].library.len();
     let owner_hand = foreign_e.state.players[0].hand.len();
@@ -1146,7 +1105,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
         .apply_scenario_command(foreign_p0, &pass())
         .expect("p0 passes");
     assert_eq!(foreign_e.state.priority_player_id(), foreign_p1);
-    let foreign_pool = pool(&foreign_e, 1);
+    let foreign_pool = player_mana(&foreign_e, 1);
     assert!(
         foreign_e
             .apply_scenario_command(
@@ -1156,7 +1115,7 @@ fn q193_artifact_mana_and_activation_costs_reject_illegal_actions_atomically() {
             .is_err(),
         "foreign player cannot activate Pendulum of Patterns"
     );
-    assert_eq!(pool(&foreign_e, 1), foreign_pool);
+    assert_eq!(player_mana(&foreign_e, 1), foreign_pool);
     assert_eq!(
         foreign_e.state.objects[&foreign_pendulum].zone,
         Zone::Battlefield
@@ -1180,14 +1139,20 @@ fn q193_canary_flash_simplest_galvanic_key() {
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
     e.state.objects.get_mut(&artifact).expect("artifact").tapped = true;
     cast_ready_for_opponent_flash(&mut e);
-    let key = cast_to_battlefield(&mut e, 0, "galvanic_key", mana(0, 0, 0, 0, 0, 2), vec![]);
+    let key = cast_to_battlefield(
+        &mut e,
+        0,
+        "galvanic_key",
+        mana_gift(0, 0, 0, 0, 0, 2),
+        vec![],
+    );
     assert!(!e.state.objects[&key].tapped);
     assert!(e.effective_has_keyword(key, Keyword::Flash));
     ensure_p0_priority(&mut e);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     let command = activate_ability_for(&e, key, 0, target_object(artifact));
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&key].tapped, "{{T}} is a cost");
     assert_eq!(e.state.stack.len(), 1, "non-mana ability uses the stack");
     assert!(
@@ -1201,8 +1166,8 @@ fn q193_canary_flash_simplest_galvanic_key() {
     );
     assert!(e.state.objects[&key].tapped);
     assert!(e.state.stack.is_empty());
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(
             p0,
@@ -1211,7 +1176,7 @@ fn q193_canary_flash_simplest_galvanic_key() {
         .is_err(),
         "a tapped Galvanic Key cannot activate again"
     );
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
 }
 
 #[test]
@@ -1220,9 +1185,15 @@ fn q193_canary_flash_hardest_supply_drop() {
     let p0 = pid(&e, 0);
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     cast_ready_for_opponent_flash(&mut e);
-    let drop = cast_to_parked_etb(&mut e, 0, "supply_drop", mana(0, 0, 0, 0, 0, 3), vec![]);
+    let drop = cast_to_parked_etb(
+        &mut e,
+        0,
+        "supply_drop",
+        mana_gift(0, 0, 0, 0, 0, 3),
+        vec![],
+    );
     assert!(e.effective_has_keyword(drop, Keyword::Flash));
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(own)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(permanent_target(own)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(own), e.effective_toughness(own)),
@@ -1233,13 +1204,13 @@ fn q193_canary_flash_hardest_supply_drop() {
     ensure_p0_priority(&mut e);
 
     // {4}, {T}, Sacrifice this artifact: Draw a card.
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     let command = activate_ability_for(&e, drop, 0, vec![]);
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&drop].zone, Zone::Graveyard);
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -1252,9 +1223,14 @@ fn q193_canary_flash_hardest_supply_drop() {
 #[test]
 fn q193_flash_cards_cast_at_instant_speed_with_exact_characteristics() {
     for (index, (card, payment, is_blue, flash)) in [
-        ("etherium_astrolabe", mana(0, 1, 0, 0, 0, 2), true, true),
-        ("supply_drop", mana(0, 0, 0, 0, 0, 3), false, true),
-        ("galvanic_key", mana(0, 0, 0, 0, 0, 2), false, true),
+        (
+            "etherium_astrolabe",
+            mana_gift(0, 1, 0, 0, 0, 2),
+            true,
+            true,
+        ),
+        ("supply_drop", mana_gift(0, 0, 0, 0, 0, 3), false, true),
+        ("galvanic_key", mana_gift(0, 0, 0, 0, 0, 2), false, true),
     ]
     .into_iter()
     .enumerate()
@@ -1265,7 +1241,7 @@ fn q193_flash_cards_cast_at_instant_speed_with_exact_characteristics() {
         cast_ready_for_opponent_flash(&mut e);
         let source = if card == "supply_drop" {
             let oid = cast_to_parked_etb(&mut e, 0, card, payment, vec![]);
-            semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(own)));
+            semantic::accepted(&mut e, p0, &choose_trigger_targets(permanent_target(own)));
             resolve_entire_stack_two_player(&mut e);
             oid
         } else {
@@ -1294,7 +1270,7 @@ fn q193_flash_cards_cast_at_instant_speed_with_exact_characteristics() {
             "{card}: resolved on the opponent's turn"
         );
         assert!(!e.state.objects[&source].tapped, "{card}: enters untapped");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
     }
 
     // Etherium Astrolabe is a colored artifact; the pinned 2008-10-01 ruling keeps its color in
@@ -1317,13 +1293,13 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     let p0 = pid(&e, 0);
     let astrolabe = inject_permanent_on_battlefield(&mut e, 0, "etherium_astrolabe");
     let fodder = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     let command = activate_with_cost_selection(&e, astrolabe, 2, fodder);
     semantic::accepted(&mut e, p0, &command);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&astrolabe].tapped);
     assert_eq!(e.state.objects[&fodder].zone, Zone::Graveyard);
     assert!(
@@ -1343,8 +1319,8 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     let mut e = engine(193_033_002);
     let p0 = pid(&e, 0);
     let astrolabe = inject_permanent_on_battlefield(&mut e, 0, "etherium_astrolabe");
-    let top = seat_on_top(&mut e, 0, &["forest"]);
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    let top = stack_library_top(&mut e, 0, &["forest"]);
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     let command = activate_with_cost_selection(&e, astrolabe, 2, astrolabe);
     semantic::accepted(&mut e, p0, &command);
     assert_eq!(e.state.objects[&astrolabe].zone, Zone::Graveyard);
@@ -1362,15 +1338,15 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
         } else {
             inject_creature_on_battlefield(&mut e, 0, "grizzly_bears")
         };
-        give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
-        let before = pool(&e, 0);
+        give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
+        let before = player_mana(&e, 0);
         let hand_before = e.state.players[0].hand.len();
         assert!(
             e.apply_scenario_command(p0, &activate_with_cost_selection(&e, astrolabe, 2, bad))
                 .is_err(),
             "illegal sacrifice selection is rejected"
         );
-        assert_eq!(pool(&e, 0), before);
+        assert_eq!(player_mana(&e, 0), before);
         assert!(!e.state.objects[&astrolabe].tapped);
         assert_eq!(e.state.objects[&bad].zone, Zone::Battlefield);
         assert_eq!(e.state.players[0].hand.len(), hand_before);
@@ -1382,7 +1358,7 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     let p0 = pid(&e, 0);
     let astrolabe = inject_permanent_on_battlefield(&mut e, 0, "etherium_astrolabe");
     let fodder = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_with_cost_selection(&e, astrolabe, 2, fodder))
             .is_err(),
@@ -1390,7 +1366,7 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     );
     assert_eq!(e.state.objects[&fodder].zone, Zone::Battlefield);
     assert!(!e.state.objects[&astrolabe].tapped);
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     e.state
         .objects
         .get_mut(&astrolabe)
@@ -1408,7 +1384,7 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     let p1 = pid(&e, 1);
     let astrolabe = inject_permanent_on_battlefield(&mut e, 0, "etherium_astrolabe");
     let fodder = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
-    give_mana(&mut e, p1, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, p1, mana_gift(0, 0, 1, 0, 0, 0));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(
         e.apply_scenario_command(p1, &activate_with_cost_selection(&e, astrolabe, 2, fodder))
@@ -1422,8 +1398,8 @@ fn q193_etherium_astrolabe_sacrifices_controlled_artifact_to_draw() {
     let p0 = pid(&e, 0);
     let astrolabe = inject_permanent_on_battlefield(&mut e, 0, "etherium_astrolabe");
     let fodder = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
-    let top = seat_on_top(&mut e, 0, &["forest"]);
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    let top = stack_library_top(&mut e, 0, &["forest"]);
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     let command = activate_with_cost_selection(&e, astrolabe, 2, fodder);
     semantic::accepted(&mut e, p0, &command);
     move_permanent_to_graveyard(&mut e, 0, astrolabe);
@@ -1440,7 +1416,13 @@ fn q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target() 
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opponent = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
-    cast_to_parked_etb(&mut e, 0, "supply_drop", mana(0, 0, 0, 0, 0, 3), vec![]);
+    cast_to_parked_etb(
+        &mut e,
+        0,
+        "supply_drop",
+        mana_gift(0, 0, 0, 0, 0, 3),
+        vec![],
+    );
     for illegal in [
         permanent_target(opponent),
         permanent_target(artifact),
@@ -1448,13 +1430,13 @@ fn q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target() 
         vec![],
     ] {
         assert!(
-            e.apply_scenario_command(p0, &choose_trigger_target(illegal))
+            e.apply_scenario_command(p0, &choose_trigger_targets(illegal))
                 .is_err(),
             "Supply Drop targets only a creature you control"
         );
         assert_eq!(e.state.pending_triggers.len(), 1);
     }
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(own)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(permanent_target(own)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(own), e.effective_toughness(own)),
@@ -1477,8 +1459,18 @@ fn q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target() 
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 0, "hill_giant", 5, 5);
-    let drop = cast_to_parked_etb(&mut e, 0, "supply_drop", mana(0, 0, 0, 0, 0, 3), vec![]);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(target)));
+    let drop = cast_to_parked_etb(
+        &mut e,
+        0,
+        "supply_drop",
+        mana_gift(0, 0, 0, 0, 0, 3),
+        vec![],
+    );
+    semantic::accepted(
+        &mut e,
+        p0,
+        &choose_trigger_targets(permanent_target(target)),
+    );
     move_permanent_to_graveyard(&mut e, 0, target);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
@@ -1499,7 +1491,13 @@ fn q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target() 
     // No creature you control: the trigger never gets a legal target and is not staged.
     let mut e = engine(193_034_003);
     let _opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_to_battlefield(&mut e, 0, "supply_drop", mana(0, 0, 0, 0, 0, 3), vec![]);
+    cast_to_battlefield(
+        &mut e,
+        0,
+        "supply_drop",
+        mana_gift(0, 0, 0, 0, 0, 3),
+        vec![],
+    );
     assert!(
         e.state.pending_triggers.is_empty(),
         "no legal target -> entry trigger not staged"
@@ -1510,12 +1508,18 @@ fn q193_supply_drop_pumps_only_owned_creature_target_and_fizzles_stale_target() 
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    cast_to_parked_etb(&mut e, 0, "supply_drop", mana(0, 0, 0, 0, 0, 3), vec![]);
+    cast_to_parked_etb(
+        &mut e,
+        0,
+        "supply_drop",
+        mana_gift(0, 0, 0, 0, 0, 3),
+        vec![],
+    );
     assert!(e
-        .apply_scenario_command(p1, &choose_trigger_target(permanent_target(own)))
+        .apply_scenario_command(p1, &choose_trigger_targets(permanent_target(own)))
         .is_err());
     assert_eq!(e.state.pending_triggers.len(), 1);
-    semantic::accepted(&mut e, p0, &choose_trigger_target(permanent_target(own)));
+    semantic::accepted(&mut e, p0, &choose_trigger_targets(permanent_target(own)));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(own), Some(4));
 }
@@ -1533,10 +1537,10 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
         let key = inject_permanent_on_battlefield(&mut e, 0, "galvanic_key");
         let artifact = inject_permanent_on_battlefield(&mut e, controller, "short_sword");
         e.state.objects.get_mut(&artifact).expect("artifact").tapped = initial_tapped;
-        give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+        give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
         let command = activate_ability_for(&e, key, 0, target_object(artifact));
         semantic::accepted(&mut e, p0, &command);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         assert!(e.state.objects[&key].tapped);
         assert_eq!(e.state.stack.len(), 1);
         assert_eq!(e.state.objects[&artifact].tapped, initial_tapped);
@@ -1551,15 +1555,15 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
     let key = inject_permanent_on_battlefield(&mut e, 0, "galvanic_key");
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = player_mana(&e, 0);
     for target in [bear, land] {
         assert!(
             e.apply_scenario_command(p0, &activate_ability_for(&e, key, 0, target_object(target)))
                 .is_err(),
             "target must be an artifact"
         );
-        assert_eq!(pool(&e, 0), before);
+        assert_eq!(player_mana(&e, 0), before);
         assert!(!e.state.objects[&key].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -1568,16 +1572,16 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
     let key = inject_permanent_on_battlefield(&mut e, 0, "galvanic_key");
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
     e.state.objects.get_mut(&artifact).expect("artifact").tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(e
         .apply_scenario_command(
             p0,
             &activate_ability_for(&e, key, 0, target_object(artifact))
         )
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert!(e.state.objects[&artifact].tapped);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.state.objects.get_mut(&key).expect("key").tapped = true;
     assert!(e
         .apply_scenario_command(
@@ -1591,7 +1595,7 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
     let key = inject_permanent_on_battlefield(&mut e, 0, "galvanic_key");
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "short_sword");
     e.state.objects.get_mut(&artifact).expect("artifact").tapped = true;
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 3));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(
@@ -1613,7 +1617,7 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
         .get_mut(&bystander)
         .expect("bystander")
         .tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     let command = activate_ability_for(&e, key, 0, target_object(target));
     semantic::accepted(&mut e, p0, &command);
     move_permanent_to_graveyard(&mut e, 0, target);
@@ -1621,7 +1625,7 @@ fn q193_galvanic_key_untaps_any_artifact_and_fizzles_stale_target() {
     assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
     assert!(e.state.objects[&bystander].tapped);
     assert!(e.state.objects[&key].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 }
 
@@ -1631,28 +1635,28 @@ fn q193_supply_drop_cost_rejections_and_underfunded_casts() {
     let mut e = engine(193_036_001);
     let p0 = pid(&e, 0);
     let drop = inject_permanent_on_battlefield(&mut e, 0, "supply_drop");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = player_mana(&e, 0);
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, drop, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&drop].zone, Zone::Battlefield);
     assert!(!e.state.objects[&drop].tapped);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.state.objects.get_mut(&drop).expect("drop").tapped = true;
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, drop, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&drop].zone, Zone::Battlefield);
 
     let mut e = engine(193_036_002);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let drop = inject_permanent_on_battlefield(&mut e, 0, "supply_drop");
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, drop, 0, vec![]))
@@ -1661,22 +1665,22 @@ fn q193_supply_drop_cost_rejections_and_underfunded_casts() {
 
     // All nine cards reject underfunded casts atomically.
     let casts: [(&str, ManaGift); 9] = [
-        ("blessed_ghoul", mana(1, 0, 0, 0, 0, 0)),
-        ("clattering_augur", mana(0, 0, 1, 0, 0, 1)),
-        ("talons_of_wildwood", mana(0, 0, 0, 0, 1, 1)),
-        ("meteorite", mana(0, 0, 0, 0, 0, 5)),
-        ("hierophants_chalice", mana(0, 0, 0, 0, 0, 3)),
-        ("pendulum_of_patterns", mana(0, 0, 0, 0, 0, 2)),
-        ("etherium_astrolabe", mana(0, 1, 0, 0, 0, 2)),
-        ("supply_drop", mana(0, 0, 0, 0, 0, 3)),
-        ("galvanic_key", mana(0, 0, 0, 0, 0, 2)),
+        ("blessed_ghoul", mana_gift(1, 0, 0, 0, 0, 0)),
+        ("clattering_augur", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("talons_of_wildwood", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("meteorite", mana_gift(0, 0, 0, 0, 0, 5)),
+        ("hierophants_chalice", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("pendulum_of_patterns", mana_gift(0, 0, 0, 0, 0, 2)),
+        ("etherium_astrolabe", mana_gift(0, 1, 0, 0, 0, 2)),
+        ("supply_drop", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("galvanic_key", mana_gift(0, 0, 0, 0, 0, 2)),
     ];
     for (index, (card, cost)) in casts.into_iter().enumerate() {
         let mut e = engine(193_036_100 + index as u64);
         let p0 = pid(&e, 0);
         let oid = inject_card_into_hand(&mut e, 0, card);
         give_mana(&mut e, p0, underfunded(cost));
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let hand_before = e.state.players[0].hand.len();
         let targets = if card == "talons_of_wildwood" {
             let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -1690,7 +1694,7 @@ fn q193_supply_drop_cost_rejections_and_underfunded_casts() {
                 .is_err(),
             "{card}: underfunded cast rejected atomically"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: mana preserved");
+        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
         assert_eq!(e.state.objects[&oid].zone, Zone::Hand, "{card}");
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{card}");
         assert_eq!(

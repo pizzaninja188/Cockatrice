@@ -7,6 +7,7 @@
 //! CR 120.3 (damage), CR 400.7/608.2b (a returned card is a new object), CR 603.6a (entry trigger),
 //! CR 608.2b (an illegal target fails the whole spell), CR 609.2 (the dealt-damage-this-turn
 //! predicate), CR 701.23 (search), CR 702.9 (flying), and CR 702.185 (warp).
+use super::helpers::battlefield_object_for_card;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,17 +16,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -56,14 +50,6 @@ fn cast_park(e: &mut GameEngine, player: i32, card_id: &str, targets: Vec<Target
         semantic::accepted(e, priority, &pass());
     }
     panic!("{card_id} never parked a resolution choice");
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
 }
 
 fn choose_trigger_target(object_id: u32) -> RuledCommand {
@@ -113,7 +99,7 @@ fn issue_misc19_rune_scarred_demon_tutors_any_card() {
     );
     semantic::accepted(&mut e, 0, &submit_resolution_choice(vec![tutor]));
     assert_eq!(e.state.objects[&tutor].zone, Zone::Hand);
-    let demon = battlefield_object(&e, 0, "rune-scarred_demon");
+    let demon = battlefield_object_for_card(&e, 0, "rune-scarred_demon");
     assert!(e.effective_has_keyword(demon, Keyword::Flying));
 }
 

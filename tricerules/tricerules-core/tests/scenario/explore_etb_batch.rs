@@ -5,6 +5,7 @@
 //! last-known information after it leaves; CR 701.20a makes the reveal public; a
 //! revealed land goes to hand, and a revealed nonland adds a +1/+1 counter before
 //! CR 608.2d has the controller choose graveyard or top.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -44,30 +45,13 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "murder"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "murder"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn cast(e: &mut GameEngine, card: &str) {
@@ -94,7 +78,7 @@ fn cast(e: &mut GameEngine, card: &str) {
 fn explore_etb_batch_cards_explore_on_entry_and_take_the_land() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(10_600_000 + index as u64, case.id);
-        let land = put_on_top(&mut e, 0, "forest");
+        let land = put_on_library_top(&mut e, 0, "forest");
         cast(&mut e, case.id);
         resolve_entire_stack_two_player(&mut e);
         let source = battlefield_object_for_card(&e, 0, case.id);
@@ -123,7 +107,7 @@ fn explore_etb_batch_cards_explore_on_entry_and_take_the_land() {
 fn explore_etb_batch_cards_put_a_counter_on_a_nonland_and_choose_graveyard_or_top() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(10_610_000 + index as u64, case.id);
-        let nonland = put_on_top(&mut e, 0, "storm_crow");
+        let nonland = put_on_library_top(&mut e, 0, "storm_crow");
         cast(&mut e, case.id);
         let first = e.state.priority_player_id();
         e.apply_scenario_command(first, &pass())
@@ -153,7 +137,7 @@ fn explore_etb_batch_cards_put_a_counter_on_a_nonland_and_choose_graveyard_or_to
         );
 
         let mut top = engine(10_620_000 + index as u64, case.id);
-        let kept = put_on_top(&mut top, 0, "storm_crow");
+        let kept = put_on_library_top(&mut top, 0, "storm_crow");
         cast(&mut top, case.id);
         let first = top.state.priority_player_id();
         top.apply_scenario_command(first, &pass())
@@ -204,7 +188,7 @@ fn explore_etb_batch_cards_do_not_explore_when_they_do_not_enter() {
 fn explore_etb_batch_cards_explore_with_last_known_information_after_they_leave() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(10_640_000 + index as u64, case.id);
-        let nonland = put_on_top(&mut e, 0, "storm_crow");
+        let nonland = put_on_library_top(&mut e, 0, "storm_crow");
         cast(&mut e, case.id);
         let source = battlefield_object_for_card(&e, 0, case.id);
         ensure_in_hand(&mut e, 0, "murder");

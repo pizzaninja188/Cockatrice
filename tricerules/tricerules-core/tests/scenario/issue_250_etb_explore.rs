@@ -3,6 +3,7 @@
 //! Oracle and rulings checked 2026-09-11. CR 701.44 governs Explore; CR 603 governs the
 //! source-bound ETB trigger. The established action retains the source's last-known controller
 //! if it leaves before resolution and cannot put a counter on a departed permanent.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,15 +21,6 @@ fn choose_trigger_target(object_id: Option<u32>) -> crate::helpers::RuledCommand
             },
         )),
     }
-}
-
-fn put_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
 }
 
 fn resolve_cenote_scout(engine: &mut GameEngine) -> u32 {
@@ -57,22 +49,15 @@ fn resolve_cenote_scout(engine: &mut GameEngine) -> u32 {
 
 #[test]
 fn generated_etb_explore_reveals_and_moves_a_land_to_hand() {
-    let decks = Some(vec![
-        deck_with("forest", &["cenote_scout"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         25001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["cenote_scout"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let scout = resolve_cenote_scout(&mut engine);
-    let land = put_on_top(&mut engine, 0, "forest");
+    let land = put_on_library_top(&mut engine, 0, "forest");
 
     let first = engine.state.priority_player_id();
     engine
@@ -102,22 +87,15 @@ fn generated_etb_explore_reveals_and_moves_a_land_to_hand() {
 
 #[test]
 fn generated_etb_explore_uses_source_lki_after_the_scout_dies() {
-    let decks = Some(vec![
-        deck_with("forest", &["cenote_scout", "storm_crow"]),
-        deck_with("swamp", &["murder"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         25002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["cenote_scout", "storm_crow"]),
+            deck_with("swamp", &["murder"]),
+        ]),
+    );
     let scout = resolve_cenote_scout(&mut engine);
-    let nonland = put_on_top(&mut engine, 0, "storm_crow");
+    let nonland = put_on_library_top(&mut engine, 0, "storm_crow");
     ensure_in_hand(&mut engine, 1, "murder");
 
     engine
@@ -164,23 +142,16 @@ fn generated_etb_explore_uses_source_lki_after_the_scout_dies() {
 
 #[test]
 fn generated_etb_explore_does_not_counter_a_returned_scout() {
-    let decks = Some(vec![
-        deck_with("forest", &["cenote_scout", "storm_crow", "disenchant"]),
-        deck_with("swamp", &["prayer_of_binding"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         25003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["cenote_scout", "storm_crow", "disenchant"]),
+            deck_with("swamp", &["prayer_of_binding"]),
+        ]),
+    );
     let scout = resolve_cenote_scout(&mut engine);
-    let nonland = put_on_top(&mut engine, 0, "storm_crow");
-    let land = put_on_top(&mut engine, 0, "forest");
+    let nonland = put_on_library_top(&mut engine, 0, "storm_crow");
+    let land = put_on_library_top(&mut engine, 0, "forest");
     ensure_in_hand(&mut engine, 1, "prayer_of_binding");
     ensure_in_hand(&mut engine, 0, "disenchant");
 

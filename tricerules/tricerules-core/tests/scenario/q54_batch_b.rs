@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 601.2c/115.1 govern targets, CR 601.2f cost
 //! modifiers, CR 406.2 exile, CR 603.6a/d optional entry triggers, CR 701.8 destroy, CR 602.2
 //! activation costs, CR 611.2a keyword grants and CR 514.2 until-end-of-turn expiry.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,22 +13,6 @@ use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, TargetRef,
     TargetRefKind,
 };
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn choose_permanent_targets(ids: &[u32], decline: bool) -> RuledCommand {
     RuledCommand {
@@ -48,23 +33,15 @@ fn choose_permanent_targets(ids: &[u32], decline: bool) -> RuledCommand {
 }
 
 fn engine(seed: u64, p0: &[&str], p1: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", p0), deck_with("forest", p1)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", p0), deck_with("forest", p1)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32, expect_ok: bool) {
     inject_card_into_hand(e, 0, card);
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let slot = hand_index_for_card(e, 0, card);
     let result = e.apply_scenario_command(0, &cast_spell(slot, target_object(target)));
     if expect_ok {
@@ -77,25 +54,6 @@ fn cast_at(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32, expect_o
 
 // ---------------------------------------------------------------------------
 // 04-white-exile-spells
-
-#[test]
-fn q54_canary_simplest_blessed_light_exiles_a_creature() {
-    let mut e = engine(54_040_001, &["blessed_light"], &["grizzly_bears"]);
-    let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_at(
-        &mut e,
-        "blessed_light",
-        ManaGift {
-            w: 1,
-            c: 4,
-            ..Default::default()
-        },
-        creature,
-        true,
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{4}}{{W}} cost");
-    assert_eq!(e.state.objects[&creature].zone, Zone::Exile);
-}
 
 #[test]
 fn q54_canary_hardest_banish_from_edoras_discounts_a_tapped_target() {
@@ -113,7 +71,7 @@ fn q54_canary_hardest_banish_from_edoras_discounts_a_tapped_target() {
         true,
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the tapped target reduces the generic cost to {{2}}{{W}}"
     );
@@ -205,7 +163,7 @@ fn q54_white_exile_cards_reach_their_printed_targets() {
         true,
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "Hawkeye's Shot also discounts the tapped target"
     );
@@ -258,7 +216,11 @@ fn q54_white_exile_cards_require_the_full_cost_for_an_untapped_target() {
         e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
             .unwrap_or_else(|error| panic!("{card}: full-cost cast: {error:?}"));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card}: full cost paid");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card}: full cost paid"
+        );
         assert_eq!(
             e.state.objects[&creature].zone,
             Zone::Exile,
@@ -291,45 +253,6 @@ fn q54_blessed_light_rejects_an_artifact_target() {
     assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield);
 }
 
-#[test]
-fn q54_banish_from_edoras_fizzles_when_its_target_left() {
-    let mut e = engine(
-        54_043_001,
-        &["banish_from_edoras", "doom_blade"],
-        &["grizzly_bears"],
-    );
-    let creature = relocate_to_battlefield(&mut e, 1, "grizzly_bears", true);
-    inject_card_into_hand(&mut e, 0, "banish_from_edoras");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "banish_from_edoras");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
-        .expect("cast Banish from Edoras");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(creature)))
-        .expect("destroy the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&creature].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
-}
-
 // ---------------------------------------------------------------------------
 // 05-artifact-enchantment-destruction
 
@@ -348,7 +271,11 @@ fn q54_canary_simplest_inspired_insurgent_sacrifices_itself_for_an_artifact() {
     );
     apply_ability(&mut e, 0, insurgent, 0, target_object(artifact)).expect("activate");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}} cost"
+    );
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&insurgent].zone, Zone::Graveyard);
 }
@@ -403,7 +330,11 @@ fn q54_sylvok_replica_destroys_an_enchantment_for_green() {
     );
     apply_ability(&mut e, 0, replica, 0, target_object(enchantment)).expect("activate");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{G}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{G}} cost"
+    );
     assert_eq!(e.state.objects[&enchantment].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&replica].zone, Zone::Graveyard);
 }
@@ -452,42 +383,6 @@ fn q54_sylvok_replica_may_target_itself_and_then_fizzles() {
     assert_eq!(e.state.stack.len(), 0, "the ability fizzled cleanly");
 }
 
-#[test]
-fn q54_sylvok_replica_fizzles_when_its_target_left() {
-    let mut e = engine(
-        54_053_001,
-        &["sylvok_replica", "doom_blade"],
-        &["ornithopter"],
-    );
-    let replica = relocate_to_battlefield(&mut e, 0, "sylvok_replica", false);
-    let thopter = inject_creature_on_battlefield(&mut e, 1, "ornithopter");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, replica, 0, target_object(thopter)).expect("activate");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(thopter)))
-        .expect("destroy the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&thopter].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
-}
-
 // ---------------------------------------------------------------------------
 // 06-keyword-grant-activated
 
@@ -505,7 +400,11 @@ fn q54_canary_simplest_weldfast_monitor_gains_menace_for_red() {
     );
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate menace");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{R}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{R}} cost"
+    );
     assert!(e.effective_has_keyword(source, Keyword::Menace));
     end_active_turn(&mut e, 0);
     assert!(
@@ -543,7 +442,11 @@ fn q54_canary_hardest_riveteers_initiate_pays_either_hybrid_half() {
             panic!("activate Riveteers Initiate with the {label}: {error:?}")
         });
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{label}: exact hybrid cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{label}: exact hybrid cost"
+        );
         assert!(
             e.effective_has_keyword(source, Keyword::Deathtouch),
             "{label}: deathtouch"
@@ -566,7 +469,11 @@ fn q54_vectis_silencers_gains_deathtouch_for_black() {
     );
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate deathtouch");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{B}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{B}} cost"
+    );
     assert!(e.effective_has_keyword(source, Keyword::Deathtouch));
 }
 

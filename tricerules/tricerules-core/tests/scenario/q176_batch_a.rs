@@ -14,6 +14,10 @@
 //! (printed order), 611.2a/514.2 (until-end-of-turn effects), 614.1a/615.1a/615.3 (prevention),
 //! 701.9a-b (discard), 701.22 (scry), 701.25 (surveil), 702.16a-f (protection), 702.29a-b
 //! (cycling), 702.88 (Rebound), 120.3 (damage), 122.1 (counters) and 514.2 (cleanup expiry).
+use super::helpers::{
+    activate_first_from_hand, first_player_mana, mana_gift, select_resolution_branch,
+    stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -24,30 +28,11 @@ use tricerules_core::{GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, BlockPair, CastMethod, CastSpell, ChoiceKind,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
+    BlockPair, CastMethod, CastSpell, ChoiceKind, RuledCommand, TargetRef, TargetRefKind,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(seed, None);
     for player in 0..2 {
         let mut removed: Vec<u32> = Vec::new();
         removed.append(&mut e.state.players[player].hand);
@@ -61,20 +46,6 @@ fn engine(seed: u64) -> GameEngine {
         }
     }
     e
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn permanent_target(object_id: u32) -> Vec<TargetRef> {
@@ -125,34 +96,6 @@ fn flashback_cast(e: &GameEngine, object_id: u32, targets: Vec<TargetRef>) -> Ru
     }
 }
 
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
-fn choose_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
 fn assert_protection_choice_pending(e: &GameEngine, player: i32) {
     let pending = e
         .state
@@ -182,7 +125,7 @@ fn assert_protection_choice_pending(e: &GameEngine, player: i32) {
 
 fn choose_protection(e: &mut GameEngine, player: i32, index: u32) {
     assert_protection_choice_pending(e, player);
-    e.apply_scenario_command(player, &choose_branch(index))
+    e.apply_scenario_command(player, &select_resolution_branch(index))
         .expect("choose the protection color");
 }
 
@@ -396,52 +339,22 @@ const PROTECTION_CARDS: [(&str, ManaGift); 4] = [
 // ============================================================================
 
 #[test]
-fn q176_canary_protection_simplest_shelter_grants_chosen_protection_and_draws() {
-    let mut e = engine(176_010_001);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["island", "mountain"]);
-    let card = cast_from_hand(
-        &mut e,
-        0,
-        "shelter",
-        mana(1, 0, 0, 0, 0, 1),
-        permanent_target(bear),
-    );
-    assert_eq!(
-        pool(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{1}}{{W}} cost"
-    );
-    pass_both_players(&mut e);
-    choose_protection(&mut e, 0, 0);
-    assert!(
-        protection_contains(&e, bear, Color::White),
-        "the chosen color is white"
-    );
-    assert_eq!(
-        e.state.objects[&top[0]].zone,
-        Zone::Hand,
-        "Shelter draws one card after granting protection from white"
-    );
-    assert_eq!(e.state.objects[&top[1]].zone, Zone::Library);
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert!(e.state.pending_resolution.is_none());
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q176_canary_protection_hardest_gods_willing_protects_and_scries() {
     let mut e = engine(176_010_002);
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["island", "mountain"]);
+    let top = stack_library_top(&mut e, 0, &["island", "mountain"]);
     let card = cast_from_hand(
         &mut e,
         0,
         "gods_willing",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         permanent_target(bear),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{W}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}} cost"
+    );
     pass_both_players(&mut e);
     choose_protection(&mut e, 0, 1);
     assert!(protection_contains(&e, bear, Color::Blue));
@@ -479,10 +392,10 @@ fn q176_protection_choice_cards_cast_at_exact_costs_and_apply_each_color() {
         for (color_index, color) in colors.into_iter().enumerate() {
             let mut e = engine(176_011_000 + (card_index * 10 + color_index) as u64);
             let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-            let top = seat_on_top(&mut e, 0, &["island", "mountain"]);
+            let top = stack_library_top(&mut e, 0, &["island", "mountain"]);
             let card = cast_from_hand(&mut e, 0, card_id, payment, permanent_target(bear));
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (0, 0, 0, 0, 0, 0),
                 "{card_id}: exact printed cost"
             );
@@ -564,7 +477,7 @@ fn q176_protection_choice_cards_reject_wrong_targets_costs_and_stale_targets() {
             );
             assert_eq!(e.state.objects[&card].zone, Zone::Hand);
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (payment.w, payment.u, payment.b, payment.r, payment.g, payment.c)
             );
             assert!(e.state.stack.is_empty());
@@ -591,7 +504,7 @@ fn q176_protection_choice_cards_reject_wrong_targets_costs_and_stale_targets() {
         );
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (short.w, short.u, short.b, short.r, short.g, short.c)
         );
         assert!(e.state.stack.is_empty());
@@ -599,7 +512,7 @@ fn q176_protection_choice_cards_reject_wrong_targets_costs_and_stale_targets() {
         // A stale sole target fizzles the whole spell, including Scry/Draw/Rebound.
         let mut e = engine(176_012_200 + index as u64);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let library = seat_on_top(&mut e, 0, &["island", "mountain"]);
+        let library = stack_library_top(&mut e, 0, &["island", "mountain"]);
         let card = cast_from_hand(&mut e, 0, card_id, payment, permanent_target(bear));
         move_permanent_to_graveyard(&mut e, 0, bear);
         resolve_entire_stack_two_player(&mut e);
@@ -640,7 +553,7 @@ fn q176_protection_choice_spells_enforce_the_chosen_color() {
         let mut e = engine(176_014_000 + (index * 10) as u64);
         let protected = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 3, 3);
         let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 3, 3);
-        seat_on_top(&mut e, 0, &["island"]);
+        stack_library_top(&mut e, 0, &["island"]);
         cast_from_hand(&mut e, 0, card_id, payment, permanent_target(protected));
         pass_both_players(&mut e);
         choose_protection(&mut e, 0, 3);
@@ -657,7 +570,7 @@ fn q176_protection_choice_spells_enforce_the_chosen_color() {
         assert!(protection_contains(&e, protected, Color::Red));
 
         let pyroclasm = inject_card_into_hand(&mut e, 0, "pyroclasm");
-        give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 1));
         let slot = hand_index_for_card(&e, 0, "pyroclasm");
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect("cast Pyroclasm");
@@ -673,7 +586,7 @@ fn q176_protection_choice_spells_enforce_the_chosen_color() {
         assert_eq!(e.state.objects[&pyroclasm].zone, Zone::Graveyard);
 
         let bolt = inject_card_into_hand(&mut e, 0, "lightning_bolt");
-        give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
         let slot = hand_index_for_card(&e, 0, "lightning_bolt");
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, permanent_target(protected)))
@@ -686,7 +599,7 @@ fn q176_protection_choice_spells_enforce_the_chosen_color() {
         // Chosen blue rejects blue spell targeting as well.
         let mut e = engine(176_014_500 + index as u64);
         let protected = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        seat_on_top(&mut e, 0, &["island"]);
+        stack_library_top(&mut e, 0, &["island"]);
         cast_from_hand(&mut e, 0, card_id, payment, permanent_target(protected));
         pass_both_players(&mut e);
         choose_protection(&mut e, 0, 1);
@@ -702,7 +615,7 @@ fn q176_protection_choice_spells_enforce_the_chosen_color() {
         }
         assert!(protection_contains(&e, protected, Color::Blue));
         let unsummon = inject_card_into_hand(&mut e, 0, "unsummon");
-        give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 0));
+        give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, 0, "unsummon");
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, permanent_target(protected)))
@@ -724,7 +637,11 @@ fn q176_protection_rebound_cards_offer_free_recast_at_next_upkeep() {
         let mut e = engine(176_013_000 + index as u64);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let card = cast_from_hand(&mut e, 0, card_id, payment, permanent_target(bear));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card_id}: exact cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card_id}: exact cost"
+        );
         pass_both_players(&mut e);
         choose_protection(&mut e, 0, 3);
         assert!(protection_contains(&e, bear, Color::Red));
@@ -738,7 +655,11 @@ fn q176_protection_rebound_cards_offer_free_recast_at_next_upkeep() {
         assert_eq!(e.state.stack.len(), 1, "{card_id}: Rebound trigger");
         let recast = accept_rebound_cast(&mut e, 0, card_id, permanent_target(bear));
         assert_eq!(recast, card, "{card_id}: the same card is recast");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card_id}: free recast");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card_id}: free recast"
+        );
         pass_both_players(&mut e);
         choose_protection(&mut e, 0, 4);
         assert!(
@@ -759,8 +680,8 @@ fn q176_protection_rebound_cards_offer_free_recast_at_next_upkeep() {
 #[test]
 fn q176_protection_rebound_declined_offer_stays_exiled() {
     for (index, (card_id, payment)) in [
-        ("center_soul", mana(1, 0, 0, 0, 0, 1)),
-        ("emerge_unscathed", mana(1, 0, 0, 0, 0, 0)),
+        ("center_soul", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("emerge_unscathed", mana_gift(1, 0, 0, 0, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -805,10 +726,14 @@ fn q176_canary_flashback_simplest_homestead_courage_counters_and_vigilance() {
         &mut e,
         0,
         "homestead_courage",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         permanent_target(bear),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{W}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&bear].counter_count(CounterKind::PlusOnePlusOne),
@@ -822,11 +747,11 @@ fn q176_canary_flashback_simplest_homestead_courage_counters_and_vigilance() {
     assert!(e.effective_has_keyword(bear, Keyword::Vigilance));
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     e.apply_scenario_command(0, &flashback_cast(&e, card, permanent_target(bear)))
         .expect("cast Homestead Courage with flashback");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed flashback {{W}}"
     );
@@ -855,16 +780,16 @@ fn q176_canary_flashback_simplest_homestead_courage_counters_and_vigilance() {
 #[test]
 fn q176_canary_flashback_hardest_dreams_of_laguna_surveils_and_flashbacks() {
     let mut e = engine(176_020_002);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears", "island"]);
     let card = cast_from_hand(
         &mut e,
         0,
         "dreams_of_laguna",
-        mana(0, 1, 0, 0, 0, 1),
+        mana_gift(0, 1, 0, 0, 0, 1),
         vec![],
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{1}}{{U}} cost"
     );
@@ -888,12 +813,12 @@ fn q176_canary_flashback_hardest_dreams_of_laguna_surveils_and_flashbacks() {
     assert_eq!(e.state.objects[&top[2]].zone, Zone::Library);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 
-    let flashback_top = seat_on_top(&mut e, 0, &["forest", "plains"]);
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 3));
+    let flashback_top = stack_library_top(&mut e, 0, &["forest", "plains"]);
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 3));
     e.apply_scenario_command(0, &flashback_cast(&e, card, vec![]))
         .expect("cast Dreams of Laguna with flashback");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed flashback {{3}}{{U}}"
     );
@@ -929,9 +854,15 @@ fn q176_canary_flashback_hardest_dreams_of_laguna_surveils_and_flashbacks() {
 fn q176_flaring_pain_stops_prevention_and_flashbacks() {
     let mut e = engine(176_021_001);
     e.state.add_damage_prevention_shield(1, 3);
-    let card = cast_from_hand(&mut e, 0, "flaring_pain", mana(0, 0, 0, 1, 0, 1), vec![]);
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "flaring_pain",
+        mana_gift(0, 0, 0, 1, 0, 1),
+        vec![],
+    );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{1}}{{R}} cost"
     );
@@ -942,11 +873,11 @@ fn q176_flaring_pain_stops_prevention_and_flashbacks() {
         "damage cannot be prevented this turn"
     );
 
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     e.apply_scenario_command(0, &flashback_cast(&e, card, vec![]))
         .expect("cast Flaring Pain with flashback");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed flashback {{R}}"
     );
@@ -955,7 +886,7 @@ fn q176_flaring_pain_stops_prevention_and_flashbacks() {
     assert!(!e.state.damage_prevention_prohibitions.is_empty());
 
     let bolt = inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(slot, player_target(1)))
         .expect("cast Lightning Bolt");
@@ -977,16 +908,16 @@ fn q176_flaring_pain_stops_prevention_and_flashbacks() {
 #[test]
 fn q176_faithful_mending_gains_draws_discards_and_flashbacks() {
     let mut e = engine(176_022_001);
-    let drawn = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow", "island"]);
+    let drawn = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow", "island"]);
     let known_a = inject_card_into_hand(&mut e, 0, "forest");
     let known_b = inject_card_into_hand(&mut e, 0, "plains");
     let card = inject_card_into_hand(&mut e, 0, "faithful_mending");
-    give_mana(&mut e, 0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "faithful_mending");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Faithful Mending");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{W}}{{U}} cost"
     );
@@ -1008,12 +939,12 @@ fn q176_faithful_mending_gains_draws_discards_and_flashbacks() {
     assert_eq!(e.state.objects[&known_b].zone, Zone::Hand);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 
-    let second_drawn = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
-    give_mana(&mut e, 0, mana(1, 1, 0, 0, 0, 1));
+    let second_drawn = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
+    give_mana(&mut e, 0, mana_gift(1, 1, 0, 0, 0, 1));
     e.apply_scenario_command(0, &flashback_cast(&e, card, vec![]))
         .expect("cast Faithful Mending with flashback");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed flashback {{1}}{{W}}{{U}}"
     );
@@ -1041,10 +972,10 @@ fn q176_faithful_mending_gains_draws_discards_and_flashbacks() {
 #[test]
 fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_targets() {
     let cases = [
-        ("homestead_courage", mana(1, 0, 0, 0, 0, 0)),
-        ("flaring_pain", mana(0, 0, 0, 1, 0, 1)),
-        ("dreams_of_laguna", mana(0, 1, 0, 0, 0, 1)),
-        ("faithful_mending", mana(1, 1, 0, 0, 0, 0)),
+        ("homestead_courage", mana_gift(1, 0, 0, 0, 0, 0)),
+        ("flaring_pain", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("dreams_of_laguna", mana_gift(0, 1, 0, 0, 0, 1)),
+        ("faithful_mending", mana_gift(1, 1, 0, 0, 0, 0)),
     ];
     for (index, (card_id, payment)) in cases.into_iter().enumerate() {
         // Underfunded normal cast.
@@ -1064,7 +995,7 @@ fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_tar
             "{card_id}: underfunded normal cast must be rejected"
         );
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         assert!(e.state.stack.is_empty());
 
         // Underfunded flashback cast (Homestead Courage supplies its legal target so
@@ -1084,7 +1015,7 @@ fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_tar
             "{card_id}: underfunded flashback must be rejected"
         );
         assert_eq!(e.state.objects[&gy].zone, Zone::Graveyard);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         assert!(e.state.stack.is_empty());
         let _ = payment;
     }
@@ -1093,7 +1024,7 @@ fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_tar
     let mut e = engine(176_023_200);
     let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "homestead_courage");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "homestead_courage");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, permanent_target(opponent)))
@@ -1101,7 +1032,7 @@ fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_tar
         "opponent creature is not a legal target"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (1, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (1, 0, 0, 0, 0, 0));
 
     // A stale sole target fizzles Homestead Courage before the counter or vigilance.
     let mut e = engine(176_023_201);
@@ -1111,7 +1042,7 @@ fn q176_flashback_spells_reject_opponent_targets_underfunded_casts_and_stale_tar
         &mut e,
         0,
         "homestead_courage",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         permanent_target(doomed),
     );
     move_permanent_to_graveyard(&mut e, 0, doomed);
@@ -1187,9 +1118,9 @@ fn q176_canary_cycling_simplest_rebuild_returns_all_artifacts() {
     let hand_artifact = inject_card_into_hand(&mut e, 0, "trusty_machete");
     let own_creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let opponent_creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let card = cast_from_hand(&mut e, 0, "rebuild", mana(0, 1, 0, 0, 0, 2), vec![]);
+    let card = cast_from_hand(&mut e, 0, "rebuild", mana_gift(0, 1, 0, 0, 0, 2), vec![]);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{2}}{{U}} cost"
     );
@@ -1218,12 +1149,16 @@ fn q176_canary_cycling_simplest_rebuild_returns_all_artifacts() {
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 
     let cycler = inject_card_into_hand(&mut e, 0, "rebuild");
-    let drawn = seat_on_top(&mut e, 0, &["grizzly_bears"]);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    e.apply_scenario_command(0, &hand_ability(&e, cycler))
+    let drawn = stack_library_top(&mut e, 0, &["grizzly_bears"]);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, cycler))
         .expect("activate Cycling {2}");
     assert_eq!(e.state.objects[&cycler].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact Cycling {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact Cycling {{2}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&drawn[0]].zone, Zone::Hand);
 }
@@ -1251,12 +1186,12 @@ fn q176_canary_cycling_hardest_fend_off_prevents_combat_damage_and_cycles() {
     .expect("declare blocker");
 
     let card = inject_card_into_hand(&mut e, 0, "fend_off");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "fend_off");
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(attacker)))
         .expect("cast Fend Off");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{1}}{{W}} cost"
     );
@@ -1277,12 +1212,16 @@ fn q176_canary_cycling_hardest_fend_off_prevents_combat_damage_and_cycles() {
     assert_eq!(e.state.players[1].life, 20);
 
     let cycler = inject_card_into_hand(&mut e, 0, "fend_off");
-    let drawn = seat_on_top(&mut e, 0, &["grizzly_bears"]);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    e.apply_scenario_command(0, &hand_ability(&e, cycler))
+    let drawn = stack_library_top(&mut e, 0, &["grizzly_bears"]);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, cycler))
         .expect("activate Cycling {2}");
     assert_eq!(e.state.objects[&cycler].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact Cycling {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact Cycling {{2}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&drawn[0]].zone, Zone::Hand);
 }
@@ -1292,20 +1231,24 @@ fn q176_cycling_two_cards_cycle_for_exact_cost_and_draw_one() {
     for (index, (card_id, _)) in CYCLING_CARDS.into_iter().enumerate() {
         let mut e = engine(176_031_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, card_id);
-        let drawn = seat_on_top(&mut e, 0, &["grizzly_bears"]);
+        let drawn = stack_library_top(&mut e, 0, &["grizzly_bears"]);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
         let opponent_hand_before = e.state.players[1].hand.clone();
         let opponent_library_before = e.state.players[1].library.clone();
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .unwrap_or_else(|error| panic!("{card_id}: cycle: {error:?}"));
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Graveyard,
             "{card_id}: cycling discards itself as a cost"
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card_id}: exact {{2}} cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card_id}: exact {{2}} cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&drawn[0]].zone,
@@ -1326,33 +1269,33 @@ fn q176_cycling_two_cards_reject_underfunded_cycling_and_reuse() {
     for (index, (card_id, _)) in CYCLING_CARDS.into_iter().enumerate() {
         let mut e = engine(176_031_100 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, card_id);
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
         assert!(
-            e.apply_scenario_command(0, &hand_ability(&e, card))
+            e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
                 .is_err(),
             "{card_id}: one mana cannot pay Cycling {{2}}"
         );
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 1));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 1));
         assert!(e.state.stack.is_empty());
 
         let mut e = engine(176_031_200 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, card_id);
-        seat_on_top(&mut e, 0, &["grizzly_bears"]);
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        stack_library_top(&mut e, 0, &["grizzly_bears"]);
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .expect("activate Cycling {2}");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
         assert!(e.state.stack.is_empty());
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
         assert!(
-            e.apply_scenario_command(0, &hand_ability(&e, card))
+            e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
                 .is_err(),
             "{card_id}: a discarded card cannot cycle again from hand even when funded"
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 2),
             "{card_id}: rejected reuse spends nothing"
         );
@@ -1369,11 +1312,11 @@ fn q176_cycling_two_without_weakness_grants_indestructible_and_rejects_opponents
         &mut e,
         0,
         "without_weakness",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         permanent_target(bear),
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{1}}{{B}} cost"
     );
@@ -1382,7 +1325,7 @@ fn q176_cycling_two_without_weakness_grants_indestructible_and_rejects_opponents
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 
     let murder = inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(&mut e, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "murder");
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(bear)))
         .expect("cast Murder on the indestructible creature");
@@ -1409,10 +1352,14 @@ fn q176_cycling_two_stinging_shot_puts_three_minus_counters_on_flying_creature()
         &mut e,
         0,
         "stinging_shot",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         permanent_target(flyer),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{G}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{G}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&flyer].counter_count(CounterKind::MinusOneMinusOne),
@@ -1437,7 +1384,7 @@ fn q176_fend_off_targets_opponent_creature_and_does_not_prevent_noncombat_damage
         &mut e,
         0,
         "fend_off",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         permanent_target(target),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1445,7 +1392,7 @@ fn q176_fend_off_targets_opponent_creature_and_does_not_prevent_noncombat_damage
     assert!(!e.state.damage_prevention_effects.is_empty());
 
     let bolt = inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(target)))
         .expect("cast Lightning Bolt");
@@ -1515,7 +1462,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         );
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (short.w, short.u, short.b, short.r, short.g, short.c),
             "{card_id}: rejected cast spends nothing"
         );
@@ -1526,7 +1473,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
     let mut e = engine(176_033_100);
     let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "without_weakness");
-    give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "without_weakness");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, permanent_target(opponent)))
@@ -1539,12 +1486,12 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         "Without Weakness does not target players"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 0, 1, 0, 0, 1));
+    assert_eq!(first_player_mana(&e), (0, 0, 1, 0, 0, 1));
 
     let mut e = engine(176_033_101);
     let nonflyer = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "stinging_shot");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&e, 0, "stinging_shot");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, permanent_target(nonflyer)))
@@ -1552,11 +1499,11 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         "Stinging Shot requires a creature with flying"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 1, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 1, 0));
 
     let mut e = engine(176_033_102);
     let card = inject_card_into_hand(&mut e, 0, "fend_off");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "fend_off");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, player_target(1)))
@@ -1568,7 +1515,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
     let mut e = engine(176_033_103);
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "rebuild");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "rebuild");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, permanent_target(own)))
@@ -1576,7 +1523,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         "Rebuild is untargeted and rejects a supplied target"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 2));
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 2));
 
     // Stale-target fizzles for each targeted cycling spell.
     let mut e = engine(176_033_200);
@@ -1586,7 +1533,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         &mut e,
         0,
         "without_weakness",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         permanent_target(doomed),
     );
     move_permanent_to_graveyard(&mut e, 0, doomed);
@@ -1600,7 +1547,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         &mut e,
         0,
         "stinging_shot",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         permanent_target(flyer),
     );
     move_permanent_to_graveyard(&mut e, 1, flyer);
@@ -1613,7 +1560,7 @@ fn q176_cycling_two_spells_reject_underfunded_casts_wrong_targets_and_stale_targ
         &mut e,
         0,
         "fend_off",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         permanent_target(target),
     );
     move_permanent_to_graveyard(&mut e, 0, target);

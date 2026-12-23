@@ -13,17 +13,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn ironworks_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     let ironworks = inject_permanent_on_battlefield(&mut engine, 0, "krark-clan_ironworks");
     (engine, ironworks)
 }

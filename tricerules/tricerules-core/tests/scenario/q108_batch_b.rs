@@ -7,6 +7,7 @@
 //! the search and shuffle, 614.1c the tapped destination, 115.1a/115.3 the "up to two" targets,
 //! 400.3 the owners' hands, and 509.1b/613.1g that a legal block is not undone by a later power
 //! change.
+use super::helpers::{generation_of, player_mana, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -33,33 +34,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 /// The hand-zone cycling activation, binding the card's current zone-change generation.
@@ -68,20 +49,11 @@ fn cycle_command(e: &GameEngine, source: u32) -> RuledCommand {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: source,
             source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: generation(e, source),
+            expected_zone_change_generation: generation_of(e, source),
             ability_index: 0,
             ..Default::default()
         })),
     }
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn drive_to_choice(e: &mut GameEngine) -> tricerules_proto::ruled::v1::ResolutionChoiceRequired {
@@ -102,9 +74,9 @@ fn q108_cycling_spells_cycle_for_two_discard_and_draw_one() {
         let mut e = engine(108_010_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
-        let top = put_on_top(&mut e, 0, "forest");
+        let top = put_on_library_top(&mut e, 0, "forest");
         grant_pool(&mut e, 0);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
 
         let command = cycle_command(&e, card);
         semantic::accepted(&mut e, 0, &command);
@@ -128,7 +100,7 @@ fn q108_cycling_spells_cycle_for_two_discard_and_draw_one() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 before.0,
                 before.1,
@@ -247,7 +219,7 @@ fn q108_beneath_the_sands_searches_a_basic_land_onto_the_battlefield_tapped() {
     grant_pool(&mut e, 0);
     // Seed a nonbasic land on top so the offered set is discriminating: only the basic land may
     // be found.
-    let nonbasic = put_on_top(&mut e, 0, "evolving_wilds");
+    let nonbasic = put_on_library_top(&mut e, 0, "evolving_wilds");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     let choice = drive_to_choice(&mut e);
     assert!(
@@ -356,17 +328,10 @@ fn reach_blockers(e: &mut GameEngine, card_id: &str) -> u32 {
 }
 
 fn block_engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("island", &[])]),
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]

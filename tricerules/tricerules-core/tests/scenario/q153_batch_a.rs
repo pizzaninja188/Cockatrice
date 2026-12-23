@@ -3,39 +3,20 @@
 //! Each card is one creature face plus an Adventure instant/sorcery. The canaries exercise the
 //! printed Adventure cost and effect, the exile permission, and the later creature cast from
 //! exile. The shared Adventure lifecycle is already covered by Bonecrusher Giant // Stomp.
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    CastMethod, CastSpell, ChoiceKind, ChooseTriggerTarget, RuledCommand,
-};
+use tricerules_proto::ruled::v1::{CastMethod, CastSpell, ChoiceKind, RuledCommand};
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", ours), deck_with("forest", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", ours), deck_with("forest", theirs)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn assert_adventure_exile_permission(
@@ -472,12 +453,12 @@ fn q153_adventure_cards_apply_their_printed_abilities_and_adventure_half() {
     move_ready_to_battlefield(&mut engine, 0, "shrouded_shepherd_cleave_shadows");
     assert!(
         engine
-            .apply_scenario_command(0, &choose_trigger_target(target_object(opponent_creature)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(opponent_creature)))
             .is_err(),
         "the entry pump cannot target a creature an opponent controls"
     );
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target_object(own)))
+        .apply_scenario_command(0, &choose_trigger_targets(target_object(own)))
         .expect("choose the entry-pump target");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.effective_power(own), Some(4));

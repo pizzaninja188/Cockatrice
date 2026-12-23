@@ -4,14 +4,16 @@
 //! targeted copy chooses its own target. Flashback uses CR 702.34a-d and always exiles. Cycling is
 //! a hand-zone activated ability under CR 702.29a. Target legality follows CR 115.1/601.2c and
 //! 608.2b.
+use super::helpers::{
+    activate_first_from_hand, flashback_cast, move_permanent_to_graveyard, player_mana,
+    put_on_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSpell, RuledCommand, SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::{RuledCommand, SubmitResolutionChoice};
 
 struct StormCase {
     id: &'static str,
@@ -175,69 +177,10 @@ fn flash_cases() -> [FlashCase; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn cast_prelude(e: &mut GameEngine) {
@@ -263,11 +206,16 @@ fn cast_prelude(e: &mut GameEngine) {
 
 fn cast_storm(e: &mut GameEngine, case: &StormCase, target: Vec<TargetRef>) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
 }
 
 fn choose_copy_target(e: &mut GameEngine, target: u32, case: &str) {
@@ -473,15 +421,15 @@ fn q71_storm_rejects_an_illegal_target_without_spending() {
         .find(|c| c.id == "grapeshot")
         .unwrap();
     inject_card_into_hand(&mut e, 0, grapeshot.id);
-    give_mana(&mut e, 0, gift(&grapeshot.mana));
+    give_mana(&mut e, 0, grapeshot.mana);
     let slot = hand_index_for_card(&e, 0, grapeshot.id);
-    let pool_before = pool(&e, 0);
+    let pool_before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
             .is_err(),
         "Grapeshot cannot target a land"
     );
-    assert_eq!(pool(&e, 0), pool_before);
+    assert_eq!(player_mana(&e, 0), pool_before);
     assert!(e.state.stack.is_empty());
 
     let mut e = engine(20_712_002);
@@ -494,37 +442,30 @@ fn q71_storm_rejects_an_illegal_target_without_spending() {
         .find(|c| c.id == "scattershot")
         .unwrap();
     inject_card_into_hand(&mut e, 0, scattershot.id);
-    give_mana(&mut e, 0, gift(&scattershot.mana));
+    give_mana(&mut e, 0, scattershot.mana);
     let slot = hand_index_for_card(&e, 0, scattershot.id);
-    let pool_before = pool(&e, 0);
+    let pool_before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
             .is_err(),
         "Scattershot requires a creature target"
     );
-    assert_eq!(pool(&e, 0), pool_before, "Scattershot: no mana spent");
+    assert_eq!(
+        player_mana(&e, 0),
+        pool_before,
+        "Scattershot: no mana spent"
+    );
     assert!(
         e.state.stack.is_empty(),
         "Scattershot: no spell on the stack"
     );
 }
 
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
-    }
-}
-
 #[test]
 fn q71_flashback_damage_cards_deal_damage_gain_life_and_exile() {
     for case in flash_cases() {
         let mut e = engine(20_720_000 + case.damage as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
@@ -543,14 +484,19 @@ fn q71_flashback_damage_cards_deal_damage_gain_life_and_exile() {
             case.id
         );
         assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact mana", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact mana",
+            case.id
+        );
 
         let generation = e.state.zone_change_generation[&spell];
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         e.apply_scenario_command(0, &flashback_cast(spell, 1, generation))
             .unwrap_or_else(|error| panic!("{}: flashback: {error:?}", case.id));
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact flashback",
             case.id
@@ -575,7 +521,7 @@ fn q71_flashback_damage_cards_deal_damage_gain_life_and_exile() {
             case.id
         );
         let exiled_generation = e.state.zone_change_generation[&spell];
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         assert!(
             e.apply_scenario_command(0, &flashback_cast(spell, 1, exiled_generation))
                 .is_err(),
@@ -593,12 +539,12 @@ fn q71_flashback_damage_cards_fizzle_without_life_gain_and_still_exile() {
     {
         let mut e = engine(20_721_000 + case.damage as u64);
         let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
             .expect("cast at creature");
-        move_to_graveyard(&mut e, 1, creature);
+        move_permanent_to_graveyard(&mut e, 1, creature);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.players[1].life, 20,
@@ -614,10 +560,10 @@ fn q71_flashback_damage_cards_fizzle_without_life_gain_and_still_exile() {
 
         let generation = e.state.zone_change_generation[&spell];
         let flashback_target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         e.apply_scenario_command(0, &flashback_cast(spell, flashback_target, generation))
             .expect("flashback at creature");
-        move_to_graveyard(&mut e, 1, flashback_target);
+        move_permanent_to_graveyard(&mut e, 1, flashback_target);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.players[1].life, 20,
@@ -644,7 +590,7 @@ fn q71_flashback_damage_target_scope_and_timing() {
     let mut e = engine(20_722_001);
     let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let cases = flash_cases();
-    give_mana(&mut e, 0, gift(&cases[2].mana));
+    give_mana(&mut e, 0, cases[2].mana);
     inject_card_into_hand(&mut e, 0, "scorching_missile");
     let slot = hand_index_for_card(&e, 0, "scorching_missile");
     assert!(
@@ -656,7 +602,7 @@ fn q71_flashback_damage_target_scope_and_timing() {
     // A sorcery cannot be flashback-cast on the opponent's turn; Sacred Fire can.
     for case in cases {
         let mut e = engine(20_722_100 + case.damage as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
@@ -668,7 +614,7 @@ fn q71_flashback_damage_target_scope_and_timing() {
         pass_both_players(&mut e);
         e.apply_scenario_command(e.state.players[1].id, &pass())
             .expect("opponent passes");
-        give_mana(&mut e, 0, gift(&case.flashback));
+        give_mana(&mut e, 0, case.flashback);
         let command = flashback_cast(spell, 1, generation);
         if case.card_type == "Sorcery" {
             assert!(
@@ -727,18 +673,18 @@ fn q71_cycling_removal_cards_cycle_for_the_printed_cost() {
     ] {
         let mut e = engine(20_730_000 + cost.c as u64);
         let card = inject_card_into_hand(&mut e, 0, id);
-        let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+        let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
         let hand_before = e.state.players[0].hand.len();
         let opponent_hand = e.state.players[1].hand.clone();
         give_mana(&mut e, 0, cost);
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .unwrap_or_else(|error| panic!("{id}: cycle: {error:?}"));
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Graveyard,
             "{id}: discards self"
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}: draws one");
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{id}");
@@ -777,17 +723,17 @@ fn q71_cycling_removal_rejects_unfunded_or_partial_cycling() {
             "{id}: printed cycling ability"
         );
         let card = inject_card_into_hand(&mut e, 0, id);
-        let pool_before = pool(&e, 0);
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        let pool_before = player_mana(&e, 0);
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .expect_err("cycling needs its printed mana");
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert_eq!(pool(&e, 0), pool_before, "{id}: no mana spent");
+        assert_eq!(player_mana(&e, 0), pool_before, "{id}: no mana spent");
         give_mana(&mut e, 0, partial);
-        let partial_pool = pool(&e, 0);
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        let partial_pool = player_mana(&e, 0);
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .expect_err("one mana short is not enough");
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert_eq!(pool(&e, 0), partial_pool, "{id}: partial mana kept");
+        assert_eq!(player_mana(&e, 0), partial_pool, "{id}: partial mana kept");
     }
 }
 
@@ -913,7 +859,7 @@ fn q71_cycling_removal_stale_targets_fizzle_and_wrong_targets_are_rejected() {
     let slot = hand_index_for_card(&e, 0, "scrap");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
         .expect("cast Scrap");
-    move_to_graveyard(&mut e, 1, artifact);
+    move_permanent_to_graveyard(&mut e, 1, artifact);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
@@ -950,55 +896,18 @@ fn q71_cycling_removal_stale_targets_fizzle_and_wrong_targets_are_rejected() {
     ] {
         let mut e = engine(20_733_100 + mana.c as u64);
         let permanent = inject_permanent_on_battlefield(&mut e, 1, wrong);
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         inject_card_into_hand(&mut e, 0, id);
         let slot = hand_index_for_card(&e, 0, id);
-        let pool_before = pool(&e, 0);
+        let pool_before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(permanent)))
                 .is_err(),
             "{id}: rejects {wrong}"
         );
-        assert_eq!(pool(&e, 0), pool_before, "{id}: no mana spent");
+        assert_eq!(player_mana(&e, 0), pool_before, "{id}: no mana spent");
         assert!(e.state.stack.is_empty(), "{id}");
     }
-}
-
-#[test]
-fn q71_storm_canary_simplest_weather_the_storm_copies_once() {
-    let mut e = engine(20_740_001);
-    cast_prelude(&mut e);
-    let case = storm_cases()
-        .into_iter()
-        .find(|case| case.id == "weather_the_storm")
-        .unwrap();
-    cast_storm(&mut e, &case, Vec::new());
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 26);
-    assert_eq!(e.state.turn_history.current.spells_cast, 2);
-}
-
-#[test]
-fn q71_storm_canary_hardest_tendrils_of_agony_drains_each_copy() {
-    let mut e = engine(20_740_002);
-    cast_prelude(&mut e);
-    let case = storm_cases()
-        .into_iter()
-        .find(|case| case.id == "tendrils_of_agony")
-        .unwrap();
-    cast_storm(&mut e, &case, target_player(1));
-    let opponent = u32::try_from(e.state.players[1].id).unwrap();
-    choose_copy_target(&mut e, opponent, "tendrils_of_agony");
-    assert_eq!(e.state.players[1].life, 16);
-    assert_eq!(e.state.players[0].life, 24);
-
-    let spell = e.state.players[0]
-        .graveyard
-        .iter()
-        .copied()
-        .find(|id| e.state.objects[id].card_id == "tendrils_of_agony")
-        .expect("Tendrils in graveyard");
-    assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
 }
 
 #[test]
@@ -1008,14 +917,14 @@ fn q71_flashback_canary_simplest_scorching_missile_flashbacks() {
         .find(|case| case.id == "scorching_missile")
         .unwrap();
     let mut e = engine(20_740_003);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Scorching Missile");
     resolve_entire_stack_two_player(&mut e);
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, 1, generation))
         .expect("flashback Scorching Missile");
     resolve_entire_stack_two_player(&mut e);
@@ -1031,14 +940,14 @@ fn q71_flashback_canary_hardest_smiting_helix_off_color_flashback() {
         .find(|case| case.id == "smiting_helix")
         .unwrap();
     let mut e = engine(20_740_004);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Smiting Helix");
     resolve_entire_stack_two_player(&mut e);
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, 1, generation))
         .expect("white-and-black flashback cost");
     resolve_entire_stack_two_player(&mut e);
@@ -1052,7 +961,7 @@ fn q71_cycling_canary_simplest_scrap_cycles_and_destroys() {
     let mut e = engine(20_740_005);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "ornithopter");
     let cycled = inject_card_into_hand(&mut e, 0, "scrap");
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     let opponent_hand = e.state.players[1].hand.clone();
     give_mana(
         &mut e,
@@ -1062,7 +971,7 @@ fn q71_cycling_canary_simplest_scrap_cycles_and_destroys() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, cycled))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, cycled))
         .expect("cycle Scrap");
     assert_eq!(e.state.objects[&cycled].zone, Zone::Graveyard);
     resolve_entire_stack_two_player(&mut e);
@@ -1096,7 +1005,7 @@ fn q71_cycling_canary_hardest_hush_cycles_and_destroys_all_enchantments() {
     let own = inject_permanent_on_battlefield(&mut e, 0, "propaganda");
     let opposing = inject_permanent_on_battlefield(&mut e, 1, "propaganda");
     let cycled = inject_card_into_hand(&mut e, 0, "hush");
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(
         &mut e,
         0,
@@ -1105,7 +1014,7 @@ fn q71_cycling_canary_hardest_hush_cycles_and_destroys_all_enchantments() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, cycled))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, cycled))
         .expect("cycle Hush");
     assert_eq!(e.state.objects[&cycled].zone, Zone::Graveyard);
     resolve_entire_stack_two_player(&mut e);

@@ -1,6 +1,7 @@
 //! Actual-card scenarios for five pinned Standard entry and token identities.
 //! Exact Scryfall Oracle and rulings checked 2026-09-22 (no card-specific rulings).
 //! CR 111.10, 603.6a/603.6c, 701.22, 702.9, 702.20, and 702.122 govern these effects.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,17 +13,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -44,14 +38,6 @@ fn battlefield_object(e: &GameEngine, card_id: &str) -> u32 {
         .unwrap_or_else(|| panic!("{card_id} on battlefield"))
 }
 
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn cost_selection(e: &GameEngine, objects: &[u32]) -> CostSelection {
     CostSelection {
         cost_index: 0,
@@ -60,7 +46,7 @@ fn cost_selection(e: &GameEngine, objects: &[u32]) -> CostSelection {
                 .iter()
                 .map(|id| CostObjectRef {
                     object_id: *id,
-                    zone_change_generation: generation(e, *id),
+                    zone_change_generation: generation_of(e, *id),
                 })
                 .collect(),
         })),
@@ -77,7 +63,7 @@ fn activate_on(
     let Some(Cmd::ActivateAbility(activation)) = cmd.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     cmd
 }
 

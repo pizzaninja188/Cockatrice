@@ -59,18 +59,10 @@ const CASES: [Case; 10] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
@@ -135,27 +127,6 @@ fn candidate_ids(e: &mut GameEngine) -> Vec<u32> {
     let batch = resolve_one(e);
     let choice = find_resolution_choice(&batch).expect("choose-land resolution choice");
     choice.candidate_object_ids.clone()
-}
-
-#[test]
-fn q31_bounce_lands_canary_simplest() {
-    let mut e = engine(31_020_001);
-    let basic = relocate_to_battlefield(&mut e, 0, "forest", false);
-    let land = play_bounce(&mut e, &CASES[0]);
-    assert!(e.state.objects[&land].tapped);
-    choose_land(&mut e, basic);
-    assert_eq!(e.state.objects[&basic].zone, Zone::Hand);
-    assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
-}
-
-#[test]
-fn q31_bounce_lands_canary_hardest() {
-    let mut e = engine(31_020_002);
-    let basic = inject_permanent_on_battlefield(&mut e, 0, "island");
-    let land = play_bounce(&mut e, &CASES[9]);
-    assert!(e.state.objects[&land].tapped);
-    choose_land(&mut e, basic);
-    assert_eq!(e.state.objects[&basic].zone, Zone::Hand);
 }
 
 #[test]

@@ -28,19 +28,13 @@ fn select_branch(index: u32) -> RuledCommand {
 }
 
 fn setup_divert(seed: u64, payable: bool) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["lightning_bolt"]),
             deck_with("island", &["divert_disaster"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "lightning_bolt");
     ensure_in_hand(&mut engine, 1, "divert_disaster");
     give_mana(
@@ -196,19 +190,13 @@ fn resolve_targeted_spell(engine: &mut GameEngine, caster: i32, card_id: &str, t
 
 #[test]
 fn issue_159_depressurize_rechecks_the_same_targets_current_power() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_003,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["depressurize", "depressurize"]),
             deck_with("forest", &["grizzly_bears", "colossal_dreadmaw"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     give_mana(
         &mut engine,
@@ -239,12 +227,9 @@ fn issue_159_depressurize_rechecks_the_same_targets_current_power() {
 
 #[test]
 fn issue_159_yip_yip_does_not_narrow_initial_target_legality() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "plains",
                 &[
@@ -256,10 +241,7 @@ fn issue_159_yip_yip_does_not_narrow_initial_target_legality() {
             ),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let ally = relocate_to_battlefield(&mut engine, 0, "avatar_enthusiasts", false);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
 
@@ -279,12 +261,9 @@ fn issue_159_yip_yip_does_not_narrow_initial_target_legality() {
 
 #[test]
 fn issue_159_midnight_tilling_offers_only_surviving_cards_milled_this_way() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_005,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "forest",
                 &[
@@ -297,10 +276,7 @@ fn issue_159_midnight_tilling_offers_only_surviving_cards_milled_this_way() {
             ),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "midnight_tilling");
     let older = take_oid_from_library_or_hand(&mut engine, 0, "colossal_dreadmaw");
     engine.state.players[0].graveyard.push(older);
@@ -359,22 +335,16 @@ fn cast_blight(object_id: u32, generation: u64) -> CastCostGroupSelection {
 #[test]
 fn issue_159_burning_curiosity_uses_one_group_for_the_exact_two_or_three_cards() {
     for paid in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             159_006 + u64::from(paid),
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with(
                     "mountain",
                     &["burning_curiosity", "grizzly_bears", "forest", "island"],
                 ),
                 deck_with("island", &[]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         ensure_in_hand(&mut engine, 0, "burning_curiosity");
         let blight_creature = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         let top = put_on_top(&mut engine, 0, &["forest", "island", "mountain"]);
@@ -425,19 +395,13 @@ fn issue_159_burning_curiosity_uses_one_group_for_the_exact_two_or_three_cards()
 
 #[test]
 fn issue_159_lost_days_owner_places_the_exact_target_second_from_top() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_008,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["lost_days"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "lost_days");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let previous_top = engine.state.players[1].library.front().copied().unwrap();
@@ -486,19 +450,13 @@ fn issue_159_lost_days_owner_places_the_exact_target_second_from_top() {
 
 #[test]
 fn issue_159_lost_days_owner_can_put_the_exact_target_on_the_bottom() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_009,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["lost_days"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "lost_days");
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     give_mana(
@@ -556,19 +514,13 @@ fn kicker_option() -> CastCostGroupSelection {
 #[test]
 fn issue_159_aangs_journey_enables_only_the_receipt_backed_search_slots() {
     for kicked in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             159_009 + u64::from(kicked),
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("forest", &["aangs_journey"]),
                 deck_with("island", &[]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         ensure_in_hand(&mut engine, 0, "aangs_journey");
         give_mana(
             &mut engine,
@@ -619,19 +571,13 @@ fn issue_159_aangs_journey_enables_only_the_receipt_backed_search_slots() {
 
 #[test]
 fn issue_159_library_search_rejects_a_stale_slot_candidate_atomically() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         159_011,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["aangs_journey"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "aangs_journey");
     give_mana(
         &mut engine,

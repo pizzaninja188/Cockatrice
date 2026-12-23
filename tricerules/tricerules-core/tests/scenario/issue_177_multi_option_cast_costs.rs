@@ -20,20 +20,13 @@ fn mana_option(option_index: u32) -> CastCostGroupSelection {
 
 #[test]
 fn phantom_interference_casts_both_spree_modes_with_one_atomic_total() {
-    let decks = Some(vec![
-        deck_with("island", &["phantom_interference"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         177_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["phantom_interference"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "phantom_interference");
     ensure_card_in_hand(&mut e, 1, "lightning_bolt");
 
@@ -79,20 +72,13 @@ fn phantom_interference_casts_both_spree_modes_with_one_atomic_total() {
 
 #[test]
 fn phantom_interference_rejects_a_cost_linked_to_an_unchosen_mode_atomically() {
-    let decks = Some(vec![
-        deck_with("island", &["phantom_interference"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         177_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["phantom_interference"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "phantom_interference");
     e.state.players[0].mana_pool.ordinary_mut().blue = 1;
     e.state.players[0].mana_pool.ordinary_mut().colorless = 1;
@@ -123,20 +109,13 @@ fn phantom_interference_rejects_a_cost_linked_to_an_unchosen_mode_atomically() {
 
 #[test]
 fn final_showdown_chooses_during_resolution_and_applies_modes_in_printed_order() {
-    let decks = Some(vec![
-        deck_with("plains", &["final_showdown", "wind_drake", "grizzly_bears"]),
-        deck_with("mountain", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         177_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["final_showdown", "wind_drake", "grizzly_bears"]),
+            deck_with("mountain", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "final_showdown");
     let survivor = relocate_to_battlefield(&mut e, 0, "wind_drake", false);
     let own_other = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
@@ -188,20 +167,13 @@ fn final_showdown_chooses_during_resolution_and_applies_modes_in_printed_order()
 
 #[test]
 fn final_showdown_empty_grant_selection_continues_to_later_mode() {
-    let decks = Some(vec![
-        deck_with("plains", &["final_showdown"]),
-        deck_with("mountain", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         177_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["final_showdown"]),
+            deck_with("mountain", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "final_showdown");
     let opposing = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
     e.state.players[0].mana_pool.ordinary_mut().white = 3;

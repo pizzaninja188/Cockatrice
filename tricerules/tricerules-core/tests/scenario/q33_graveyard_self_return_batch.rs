@@ -3,18 +3,14 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 govern the graveyard
 //! activation, CR 118.3 requires the printed mana, and the returned object is a
 //! new object in hand (CR 400.7). Clay Revenant's entry replacement is separate.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
 };
-
-fn plus_one_counters(e: &GameEngine, id: u32) -> u32 {
-    e.state.objects[&id].counter_count(CounterKind::PlusOnePlusOne)
-}
 
 struct Case {
     id: &'static str,
@@ -69,26 +65,10 @@ const CASES: [Case; 4] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn generation(e: &GameEngine, id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn activate_graveyard(e: &GameEngine, id: u32) -> RuledCommand {
@@ -96,21 +76,10 @@ fn activate_graveyard(e: &GameEngine, id: u32) -> RuledCommand {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: id,
             source_zone: AbilitySourceZone::Graveyard as i32,
-            expected_zone_change_generation: generation(e, id),
+            expected_zone_change_generation: generation_of(e, id),
             ability_index: 0,
             ..Default::default()
         })),
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }
 
@@ -119,7 +88,7 @@ fn q33_graveyard_self_return_canary_simplest() {
     let case = &CASES[3];
     let mut e = engine(33_050_001, case.id);
     let source = inject_graveyard_card(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.cost));
+    give_mana(&mut e, 0, case.cost);
     let command = activate_graveyard(&e, source);
     e.apply_scenario_command(0, &command)
         .expect("activate the graveyard ability");
@@ -128,20 +97,6 @@ fn q33_graveyard_self_return_canary_simplest() {
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
     assert!(e.state.players[0].hand.contains(&source));
     assert!(!e.state.players[0].graveyard.contains(&source));
-}
-
-#[test]
-fn q33_graveyard_self_return_canary_hardest() {
-    let case = &CASES[2];
-    let mut e = engine(33_050_002, case.id);
-    let source = inject_graveyard_card(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.cost));
-    let command = activate_graveyard(&e, source);
-    e.apply_scenario_command(0, &command)
-        .expect("activate the graveyard ability");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&source].zone, Zone::Hand);
-    assert_eq!(plus_one_counters(&e, source), 0);
 }
 
 #[test]
@@ -162,7 +117,7 @@ fn q33_graveyard_self_return_cards_require_the_printed_mana_and_return_only_them
             "{}",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         let command = activate_graveyard(&e, source);
         e.apply_scenario_command(0, &command)
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
@@ -182,8 +137,8 @@ fn q33_graveyard_self_return_cards_reject_foreign_controllers() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(33_052_000 + index as u64, case.id);
         let source = inject_graveyard_card(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.cost));
-        give_mana(&mut e, 1, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
+        give_mana(&mut e, 1, case.cost);
         e.apply_scenario_command(0, &pass())
             .expect("controller passes");
         let command = activate_graveyard(&e, source);

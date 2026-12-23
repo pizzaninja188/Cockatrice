@@ -24,32 +24,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", own),
-        deck_with("cinder_barrens", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("cinder_barrens", own),
+            deck_with("cinder_barrens", opposing),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn plus_one(e: &GameEngine, object: u32) -> u32 {
@@ -97,21 +78,13 @@ fn cast_creature(e: &mut GameEngine, card_id: &str, mana: ManaGift, kicked: bool
 }
 
 fn fetch_engine(seed: u64, card_id: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", &[card_id]),
-        deck_with("cinder_barrens", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("cinder_barrens", &[card_id]),
+            deck_with("cinder_barrens", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Activate the fetch land, resolve the ability, and return the printed one-card search offer.
@@ -399,15 +372,7 @@ fn q140_kicked_canary_baloth_gorger_adds_three_only_when_kicked() {
             .unwrap();
         let mut e = engine(140_020_000 + index as u64, &[], &[]);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(
-            &mut e,
-            0,
-            if kicked {
-                gift(&case.total)
-            } else {
-                gift(&case.base)
-            },
-        );
+        give_mana(&mut e, 0, if kicked { case.total } else { case.base });
         let slot = hand_index_for_card(&e, 0, case.id);
         let selections = if kicked {
             vec![CastCostGroupSelection {
@@ -457,11 +422,7 @@ fn q140_kicked_creatures_match_their_printed_bodies_and_keywords() {
     for (index, case) in kick_scenarios().iter().enumerate() {
         for (variant, kicked) in [false, true].into_iter().enumerate() {
             let mut e = engine(140_021_000 + (index * 2 + variant) as u64, &[], &[]);
-            let mana = if kicked {
-                gift(&case.total)
-            } else {
-                gift(&case.base)
-            };
+            let mana = if kicked { case.total } else { case.base };
             let permanent = cast_creature(&mut e, case.id, mana, kicked);
             let bonus = if kicked { case.counters } else { 0 };
             assert_eq!(
@@ -497,7 +458,7 @@ fn q140_kicked_aether_figment_is_unblockable() {
         .find(|case| case.id == "aether_figment")
         .unwrap();
     let mut e = engine(140_022_001, &[], &[]);
-    let figment = cast_creature(&mut e, case.id, gift(&case.total), true);
+    let figment = cast_creature(&mut e, case.id, case.total, true);
     // The scenario attacks on the same turn; clear only the turn-based summoning restriction so
     // the printed unblockability itself is what the combat offer exercises.
     e.state
@@ -530,7 +491,7 @@ fn q140_kicked_cragplate_baloth_stays_uncountered_and_enters_with_four() {
         .unwrap();
     let mut e = engine(140_023_001, &[], &[]);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.total));
+    give_mana(&mut e, 0, case.total);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -605,48 +566,6 @@ fn q140_kicked_creature_put_onto_the_battlefield_is_not_kicked() {
 }
 
 // ── 03 mill spells ───────────────────────────────────────────────────────
-
-#[test]
-fn q140_mill_canary_glimpse_the_unthinkable_mills_exactly_ten() {
-    let mut e = engine(140_030_001, &[], &[]);
-    let library_before = e.state.players[1].library.len();
-    let caster_library = e.state.players[0].library.len();
-    let graveyard_before = e.state.players[1].graveyard.len();
-    let top: Vec<u32> = e.state.players[1]
-        .library
-        .iter()
-        .take(10)
-        .copied()
-        .collect();
-    cast_spell_from_hand(
-        &mut e,
-        "glimpse_the_unthinkable",
-        ManaGift {
-            u: 1,
-            b: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[1].library.len(), library_before - 10);
-    assert_eq!(
-        e.state.players[1].graveyard.len(),
-        graveyard_before + 10,
-        "exactly ten cards were milled"
-    );
-    for object in top {
-        assert!(
-            e.state.players[1].graveyard.contains(&object),
-            "the top card was milled"
-        );
-    }
-    assert_eq!(
-        e.state.players[0].library.len(),
-        caster_library,
-        "the caster was not milled"
-    );
-}
 
 #[test]
 fn q140_mill_thought_scour_mills_then_draws_in_printed_order() {
@@ -725,7 +644,7 @@ fn q140_mill_spells_mill_their_printed_counts_to_the_chosen_player() {
         let opponent_library = e.state.players[1].library.len();
         let caster_library = e.state.players[0].library.len();
         let opponent_graveyard = e.state.players[1].graveyard.len();
-        cast_spell_from_hand(&mut e, id, gift(&mana), target_player(1));
+        cast_spell_from_hand(&mut e, id, mana, target_player(1));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.players[1].library.len(),
@@ -877,60 +796,5 @@ fn q140_mill_brain_freeze_storm_copy_mills_again_and_is_not_cast() {
     assert_eq!(
         e.state.turn_history.current.spells_cast, 2,
         "the Storm copy is not cast"
-    );
-}
-
-#[test]
-fn q140_mill_thought_scour_fizzles_when_its_player_target_leaves() {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", &[]),
-        deck_with("cinder_barrens", &[]),
-        deck_with("cinder_barrens", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        140_035_001,
-        &[0, 1, 2],
-        20,
-        decks,
-        true,
-    )
-    .expect("three-player engine");
-    advance_to_main1_from_game_start(&mut e);
-    inject_card_into_hand(&mut e, 0, "thought_scour");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "thought_scour");
-    e.apply_scenario_command(0, &cast_spell(slot, target_player(e.state.players[2].id)))
-        .expect("cast Thought Scour at the third player");
-    let hand_before = e.state.players[0].hand.len();
-    let library_before = e.state.players[0].library.len();
-    e.apply_scenario_command(0, &pass()).expect("P0 passes");
-    e.apply_scenario_command(1, &pass()).expect("P1 passes");
-    e.apply_scenario_command(2, &concede())
-        .expect("P2 concedes");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before,
-        "CR 608.2b: the fizzled Thought Scour does not draw"
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "CR 608.2b: no card is drawn"
-    );
-    assert!(
-        e.state.players[0]
-            .graveyard
-            .iter()
-            .any(|object| e.state.objects[object].card_id == "thought_scour"),
-        "the fizzled spell is in the graveyard"
     );
 }

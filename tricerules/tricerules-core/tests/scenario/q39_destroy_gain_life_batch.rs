@@ -98,18 +98,10 @@ fn gift(case: &Case) -> ManaGift {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn legal_target(e: &mut GameEngine, target: Target) -> u32 {
@@ -138,31 +130,6 @@ fn cast_case(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(e.state.stack.len(), 1, "{}: spell is on the stack", case.id);
     slot
-}
-
-#[test]
-fn q39_destroy_gain_life_canary_simplest() {
-    let case = &cases()[4];
-    let mut e = engine(39_050_001);
-    let target = inject_permanent_on_battlefield(&mut e, 1, "bad_moon");
-    cast_case(&mut e, case, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].life, 22);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
-fn q39_destroy_gain_life_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(39_050_002);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_case(&mut e, case, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].life, 23);
-    assert_eq!(e.state.players[1].life, 20);
 }
 
 #[test]
@@ -234,33 +201,5 @@ fn q39_destroy_gain_life_cards_reject_an_illegal_target() {
             case.id
         );
         assert_eq!(e.state.players[0].life, 20, "{}: no life gained", case.id);
-    }
-}
-
-#[test]
-fn q39_destroy_gain_life_cards_fizzle_when_the_target_left() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(39_053_000 + index as u64);
-        let target = legal_target(&mut e, case.target);
-        let slot = cast_case(&mut e, case, target);
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: spell fizzles",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].life, 20,
-            "{}: no life gain on fizzle",
-            case.id
-        );
-        assert!(e.state.players[0].graveyard.contains(&slot), "{}", case.id);
     }
 }

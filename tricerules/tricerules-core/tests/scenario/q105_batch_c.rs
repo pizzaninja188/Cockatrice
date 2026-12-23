@@ -10,6 +10,7 @@
 //! and True Love's Kiss 2019-10-04). CR 115.1a/601.2c: the targeting group names the payload only,
 //! and CR 121.1 makes the draw a card. CR 119.3 adds life; CR 701.13 exiles; CR 400.7 makes a
 //! graveyard card that moves to hand a new object.
+use super::helpers::hand_size;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -18,13 +19,9 @@ use tricerules_core::Zone;
 /// One cohort member: printed id, mana value and cost gift, plus the printed payload shape.
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
     /// Printed mana cost as a pool gift.
     mana: ManaGift,
     payload: Payload,
-    /// True when the printed timing is sorcery.
-    sorcery: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,63 +42,48 @@ fn cases() -> [Case; 5] {
     [
         Case {
             id: "healing_hands",
-            // {2}{W}
-            mana_value: 3,
             mana: ManaGift {
                 w: 1,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::GainsLife(4),
-            sorcery: true,
         },
         Case {
             id: "recover",
-            // {2}{B}
-            mana_value: 3,
             mana: ManaGift {
                 b: 1,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::RecoverCreatureCard,
-            sorcery: true,
         },
         Case {
             id: "leave_in_the_dust",
-            // {3}{U}
-            mana_value: 4,
             mana: ManaGift {
                 u: 1,
                 c: 3,
                 ..Default::default()
             },
             payload: Payload::BounceNonlandPermanent,
-            sorcery: false,
         },
         Case {
             id: "true_loves_kiss",
-            // {2}{W}{W}
-            mana_value: 4,
             mana: ManaGift {
                 w: 2,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::ExileArtifactOrEnchantment,
-            sorcery: false,
         },
         Case {
             id: "urborg_uprising",
-            // {4}{B}
-            mana_value: 5,
             mana: ManaGift {
                 b: 1,
                 c: 4,
                 ..Default::default()
             },
             payload: Payload::RecoverUpToTwoCreatureCards,
-            sorcery: true,
         },
     ]
 }
@@ -114,22 +96,10 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn library_size(e: &GameEngine, player: usize) -> usize {
@@ -163,38 +133,6 @@ fn cast_prepared(
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-}
-
-#[test]
-fn q105_payload_then_draw_canary_healing_hands_gains_four_then_draws() {
-    // Simplest member: a target player gains the printed 4 life and then the caster draws. The
-    // opponent is the target, so a "you gain" implementation cannot satisfy both assertions.
-    let case = case("healing_hands");
-    let mut e = engine(105_030_001);
-    let caster_life = e.state.players[0].life;
-    let opponent_life = e.state.players[1].life;
-    let (hand_before, library_before) = prepare_cast(&mut e, &case);
-    cast_prepared(&mut e, &case, target_player(1));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life,
-        opponent_life + 4,
-        "the printed target player gains exactly 4 life"
-    );
-    assert_eq!(
-        e.state.players[0].life, caster_life,
-        "the caster does not gain life from the printed payload"
-    );
-    assert_eq!(
-        hand_size(&e, 0),
-        hand_before,
-        "the caster's hand is the same size: one spell left, one card drawn"
-    );
-    assert_eq!(
-        library_size(&e, 0),
-        library_before - 1,
-        "exactly one card was drawn from the library"
-    );
 }
 
 #[test]
@@ -538,57 +476,4 @@ fn q105_payload_then_draw_urborg_uprising_returns_its_chosen_target_of_two_avail
         library_before - 1,
         "a legal one-target cast draws"
     );
-}
-
-#[test]
-fn q105_payload_then_draw_each_member_has_its_printed_mana_value_and_timing() {
-    // The printed mana value and card type are unchanged by the composition.
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        let is_sorcery = face.types.iter().any(|t| t == "Sorcery");
-        assert_eq!(
-            is_sorcery, case.sorcery,
-            "{}: printed card type timing",
-            case.id
-        );
-        assert_eq!(
-            face.spell_effect.len(),
-            2,
-            "{}: exactly two printed effects (payload then draw)",
-            case.id
-        );
-        assert!(
-            matches!(
-                face.spell_effect.last(),
-                Some(tricerules_cards::primitives::SpellEffectKind::Draw { .. })
-            ),
-            "{}: the second printed effect is the draw",
-            case.id
-        );
-        let targeting = face
-            .targeting
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}: the payload takes a target", case.id));
-        assert_eq!(
-            targeting.groups.len(),
-            1,
-            "{}: one targeting group",
-            case.id
-        );
-        assert_eq!(
-            targeting.groups[0].effect_indices,
-            vec![0],
-            "{}: the targeting group names only the payload effect",
-            case.id
-        );
-    }
 }

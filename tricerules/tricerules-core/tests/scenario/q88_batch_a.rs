@@ -72,18 +72,10 @@ const REFUGES: &[RefugeCase] = &[
 ];
 
 fn refuge_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana_command(
@@ -310,18 +302,10 @@ const SAC_CARDS: &[SacCase] = &[
 ];
 
 fn sac_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn give_two_colorless(e: &mut GameEngine, player: i32) {
@@ -332,51 +316,6 @@ fn give_two_colorless(e: &mut GameEngine, player: i32) {
             c: 2,
             ..Default::default()
         },
-    );
-}
-
-/// Canary: the simplest card — sacrifice the source, draw exactly one card, pay exactly {2}.
-#[test]
-fn q88_sac_draw_canary_simplest_sacrifices_the_source_and_draws_one() {
-    let case = SAC_CARDS
-        .iter()
-        .find(|case| case.id == "brass_secretary")
-        .expect("Brass Secretary case");
-    let mut e = sac_engine(88_020_001, case.id);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let library_before = e.state.players[0].library.len();
-    let hand_before = e.state.players[0].hand.len();
-    give_two_colorless(&mut e, 0);
-    e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-        .expect("activate the sacrifice draw");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&source].zone,
-        Zone::Graveyard,
-        "the source is the sacrificed permanent"
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before + 1,
-        "exactly one card is drawn"
-    );
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before - 1,
-        "the draw comes off the library"
-    );
-    let mana = e.state.players[0].mana_pool.unrestricted();
-    assert_eq!(
-        (
-            mana.white,
-            mana.blue,
-            mana.black,
-            mana.red,
-            mana.green,
-            mana.colorless
-        ),
-        (0, 0, 0, 0, 0, 0),
-        "the printed {{2}} was spent"
     );
 }
 
@@ -549,18 +488,10 @@ const COUNTER_CARDS: &[CounterCase] = &[
 ];
 
 fn counter_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn give_cost(e: &mut GameEngine, player: i32, case: &CounterCase) {

@@ -8,11 +8,12 @@
 //! events, including a "during your main phase" qualifier) and 608.2b (target legality on
 //! resolution). Rulings 2024-04-12: a saddled Mount may be saddled again; Stubborn Burrowfiend's X
 //! is determined as its ability resolves.
+use super::helpers::{generation_of, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::PermanentDesignation;
-use tricerules_cards::{ActivatedKeyword, CounterKind, Keyword};
+use tricerules_cards::{ActivatedKeyword, Keyword};
 use tricerules_core::TurnStep;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, dev_command, ruled_command::Cmd, ChooseTriggerTarget, CostObjectRef,
@@ -21,26 +22,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn new_engine(seed: u64, cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", cards), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("plains", cards), deck_with("forest", &[])]),
     )
-    .expect("the #562 cohort is registered");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn saddled(engine: &GameEngine, object_id: u32) -> bool {
@@ -87,7 +72,7 @@ fn activate_keyword(
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(engine, *object_id),
+                    zone_change_generation: generation_of(engine, *object_id),
                 })
                 .collect(),
         })),
@@ -96,7 +81,7 @@ fn activate_keyword(
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, permanent);
+    activation.expected_zone_change_generation = generation_of(engine, permanent);
     command
 }
 
@@ -167,10 +152,6 @@ fn move_to_graveyard(engine: &mut GameEngine, card_name: &str) {
         .expect("move the permanent to its owner's graveyard");
 }
 
-fn plus_one_counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
-}
-
 // ---------------------------------------------------------------------------
 // The saddle and crew record
 // ---------------------------------------------------------------------------
@@ -191,17 +172,17 @@ fn issue_562_paying_a_saddle_cost_records_each_saddler_before_the_ability_resolv
     // CR 702.171c: the creatures saddle the Mount as the cost is paid, before resolution.
     assert!(!saddled(&engine, beaver));
     let record = &engine.state.turn_history.current;
-    let beaver_identity = (beaver, generation(&engine, beaver));
+    let beaver_identity = (beaver, generation_of(&engine, beaver));
     for &bear in &saddlers {
         assert!(record.tapped_for_keyword_cost(
             ActivatedKeyword::Saddle,
             beaver_identity,
-            (bear, generation(&engine, bear)),
+            (bear, generation_of(&engine, bear)),
         ));
         assert!(!record.tapped_for_keyword_cost(
             ActivatedKeyword::Crew,
             beaver_identity,
-            (bear, generation(&engine, bear)),
+            (bear, generation_of(&engine, bear)),
         ));
     }
     resolve_entire_stack_two_player(&mut engine);
@@ -212,7 +193,7 @@ fn issue_562_paying_a_saddle_cost_records_each_saddler_before_the_ability_resolv
     assert!(!record.tapped_for_keyword_cost(
         ActivatedKeyword::Saddle,
         beaver_identity,
-        (other[0], generation(&engine, other[0])),
+        (other[0], generation_of(&engine, other[0])),
     ));
     assert_eq!(record.keyword_cost_taps.len(), 3);
 

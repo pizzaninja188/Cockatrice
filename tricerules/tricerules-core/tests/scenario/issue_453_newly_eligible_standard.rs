@@ -7,6 +7,7 @@
 //! (surveil), 702.29 (cycling/basic landcycling), 614.1d (enters tapped), 603.6c/700.4 (dies
 //! triggers), 702.108 (prowess), 715 (Adventure), 303.4 (Aura attach), 113.6 (graveyard
 //! abilities), and 111.10b (Food).
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,21 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn land_engine(seed: u64) -> GameEngine {
@@ -85,21 +75,6 @@ fn zone_ability(
             ..Default::default()
         })),
     }
-}
-
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect();
-    engine.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        engine.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
@@ -254,17 +229,10 @@ fn issue_453_vote_out_convoke_taps_a_creature_without_mana_for_the_generic() {
 
 #[test]
 fn issue_453_protective_response_destroys_only_attacking_or_blocking_creatures() {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("plains", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         453_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("plains", &[])]),
+    );
     let attacker = battlefield_object_for_card(&engine, 0, "grizzly_bears");
     let bystander = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let source = inject_card_into_hand(&mut engine, 1, "protective_response");
@@ -425,7 +393,7 @@ fn issue_453_surveil_lands_enter_tapped_and_partition_the_library() {
         .enumerate()
     {
         let mut engine = land_engine(453_010 + index as u64);
-        let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+        let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
         let source = inject_card_into_hand(&mut engine, 0, card_id);
         let slot = hand_index_for_card(&engine, 0, card_id);
 
@@ -679,7 +647,7 @@ fn issue_453_al_bhed_salvagers_drains_once_per_permanent() {
 #[test]
 fn issue_453_lightshell_duo_prowess_surveils_and_expires() {
     let mut engine = land_engine(453_060);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut engine,
         0,
         &["hill_giant", "storm_crow", "grizzly_bears"],
@@ -847,7 +815,7 @@ fn issue_453_basic_landcycling_searches_from_hand() {
 fn issue_453_capital_city_cycles_to_draw() {
     let mut engine = land_engine(453_080);
     let source = inject_card_into_hand(&mut engine, 0, "capital_city");
-    let drawn = seat_on_top(&mut engine, 0, &["grizzly_bears"])[0];
+    let drawn = stack_library_top(&mut engine, 0, &["grizzly_bears"])[0];
 
     engine
         .apply_scenario_command(0, &hand_ability(&engine, source, 2))

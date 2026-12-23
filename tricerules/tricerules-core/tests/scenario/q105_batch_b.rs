@@ -10,6 +10,7 @@
 //! ability's source. CR 118.3/701.21a: the sacrifice is a cost, paid before the ability resolves.
 //! CR 702.29a-b: cycling is a hand-zone activated ability that discards the card as a cost and draws
 //! a card, so it is not a spell (pinned Blasted Landscape 2008-10-01).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -73,29 +74,9 @@ fn case(id: &str) -> Case {
 fn engine(seed: u64, _deck_card: &str) -> GameEngine {
     // The cohort card is injected on demand, and only one copy exists, so a "card id is still in
     // hand" assertion cannot be satisfied by a second deck copy from the opening draw.
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
 }
 
@@ -272,7 +253,7 @@ fn q105_colorless_lands_canary_holdout_settlement_taps_a_creature_with_summoning
         "the chosen creature is tapped as part of the cost"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 1, 0, 0),
         "the printed any-color option produced exactly one red mana"
     );
@@ -301,7 +282,7 @@ fn q105_colorless_lands_each_member_produces_its_printed_colorless_mana() {
         apply_ability(&mut e, 0, land, 0, vec![])
             .unwrap_or_else(|error| panic!("{}: tap for colorless: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 1),
             "{}: the printed {{T}} ability adds exactly one colorless mana",
             case.id
@@ -359,7 +340,7 @@ fn q105_colorless_lands_each_rider_produces_or_draws_its_printed_result() {
                         panic!("{}: sacrifice for any color: {error:?}", case.id)
                     });
                 assert_eq!(
-                    pool(&e),
+                    first_player_mana(&e),
                     (0, 0, 1, 0, 0, 0),
                     "{}: the rider adds one black mana",
                     case.id
@@ -391,7 +372,7 @@ fn q105_colorless_lands_each_rider_produces_or_draws_its_printed_result() {
                         panic!("{}: tap a creature for any color: {error:?}", case.id)
                     });
                 assert_eq!(
-                    pool(&e),
+                    first_player_mana(&e),
                     (0, 0, 0, 0, 1, 0),
                     "{}: the rider adds one green mana",
                     case.id
@@ -567,7 +548,13 @@ fn q105_colorless_lands_desert_subtype_is_printed_but_grants_no_mana() {
         "only the printed ability produces mana, and exactly one"
     );
     assert_eq!(
-        (pool(&e).0, pool(&e).1, pool(&e).2, pool(&e).3, pool(&e).4),
+        (
+            first_player_mana(&e).0,
+            first_player_mana(&e).1,
+            first_player_mana(&e).2,
+            first_player_mana(&e).3,
+            first_player_mana(&e).4
+        ),
         (0, 0, 0, 0, 0),
         "the subtype adds no colored mana"
     );

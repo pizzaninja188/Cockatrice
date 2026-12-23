@@ -4,6 +4,7 @@
 //! ability; CR 602.1 pays all costs on activation; CR 701.23b/e allows a hidden-zone
 //! search to find no card and requires the shuffle; CR 701.24a requires the found
 //! basic land to enter tapped.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -33,23 +34,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -57,10 +45,15 @@ fn warped_landscape_batch_cards_tap_for_colorless() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(730_000 + index as u64, case.id);
         let land = move_ready_to_battlefield(&mut e, 0, case.id);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
             .expect("activate the mana ability");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 1), "{case_id}", case_id = case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 1),
+            "{case_id}",
+            case_id = case.id
+        );
         assert!(
             e.state.objects[&land].tapped,
             "{case_id}",
@@ -92,7 +85,7 @@ fn warped_landscape_batch_cards_tap_for_colorless_and_search_a_basic_land_tapped
             .unwrap_or(0);
 
         given_case_mana(&mut e, case.search_cost);
-        assert_eq!(pool(&e).5, case.search_cost);
+        assert_eq!(first_player_mana(&e).5, case.search_cost);
 
         e.apply_scenario_command(0, &activate_ability_for(&e, land, 1, vec![]))
             .expect("activate the search ability");
@@ -109,7 +102,7 @@ fn warped_landscape_batch_cards_tap_for_colorless_and_search_a_basic_land_tapped
             case_id = case.id
         );
         assert_eq!(
-            pool(&e).5,
+            first_player_mana(&e).5,
             0,
             "{case_id}: exact mana paid",
             case_id = case.id
@@ -152,7 +145,7 @@ fn warped_landscape_batch_cards_reject_search_without_the_exact_mana() {
         let library_before = e.state.players[0].library.len();
         let hand_before = e.state.players[0].hand.len();
         let graveyard_before = e.state.players[0].graveyard.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
 
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, land, 1, vec![]))
@@ -165,7 +158,7 @@ fn warped_landscape_batch_cards_reject_search_without_the_exact_mana() {
         assert_eq!(e.state.players[0].library.len(), library_before);
         assert_eq!(e.state.players[0].hand.len(), hand_before);
         assert_eq!(e.state.players[0].graveyard.len(), graveyard_before);
-        assert_eq!(pool(&e), pool_before);
+        assert_eq!(first_player_mana(&e), pool_before);
         assert!(e.state.stack.is_empty());
     }
 }

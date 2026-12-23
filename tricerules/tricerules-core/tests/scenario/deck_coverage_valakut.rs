@@ -7,7 +7,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::Layout;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone,
@@ -15,20 +14,12 @@ use tricerules_proto::ruled::v1::{
 };
 
 const VALAKUT: &str = "valakut,_the_molten_pinnacle";
-const VALAKUT_FACE: &str = "valakut_the_molten_pinnacle";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine
@@ -130,24 +121,6 @@ fn make_one_valakut_trigger(seed: u64) -> (GameEngine, u32) {
     let entrant = enter_mountain(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     (engine, entrant)
-}
-
-#[test]
-fn valakut_registers_exact_identity_and_complete_land_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(VALAKUT)
-        .expect("reviewed Valakut definition");
-    assert_eq!(card.id, VALAKUT);
-    assert_eq!(card.name, "Valakut, the Molten Pinnacle");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), VALAKUT_FACE);
-    assert_eq!(face.types, vec!["Land"]);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.static_abilities.len(), 1);
 }
 
 #[test]

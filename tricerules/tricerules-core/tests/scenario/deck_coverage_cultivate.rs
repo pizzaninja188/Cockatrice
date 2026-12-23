@@ -10,20 +10,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::permanent_moved::Destination;
 
 fn begin_cultivate(seed: u64, library_cards: &[&str]) -> (GameEngine, Vec<u32>, RuledEventBatch) {
-    let decks = Some(vec![
-        deck_with("forest", &["cultivate"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["cultivate"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let searched: Vec<_> = library_cards
         .iter()

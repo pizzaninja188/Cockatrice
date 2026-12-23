@@ -10,6 +10,7 @@
 //!
 //! Expectations are printed Oracle values or Comprehensive Rules consequences, never values
 //! read back from the definition under test.
+use super::helpers::{mana_gift, move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,17 +18,8 @@ use tricerules_cards::{registry, Keyword};
 use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
 use tricerules_proto::ruled::v1::BlockPair;
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
-}
-
-fn pool_of(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn fresh_engine(seed: u64) -> GameEngine {
@@ -51,7 +43,7 @@ fn cast_from_hand_with_targets(
     e.apply_scenario_command(pid(e, player), &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     assert_eq!(
-        pool_of(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card_id}: exact printed mana cost is spent"
     );
@@ -85,15 +77,6 @@ fn cast_aura(e: &mut GameEngine, card_id: &str, payment: ManaGift, target: u32) 
     object
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|oid| *oid != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn underfunded(payment: &ManaGift) -> ManaGift {
     let mut m = *payment;
     if m.w > 0 {
@@ -123,13 +106,13 @@ fn assert_cast_rejected(
     let card = inject_card_into_hand(e, 0, card_id);
     give_mana(e, pid(e, 0), payment);
     let slot = hand_index_for_card(e, 0, card_id);
-    let before = pool_of(e, 0);
+    let before = player_mana(e, 0);
     assert!(
         e.apply_scenario_command(pid(e, 0), &cast_spell(slot, targets))
             .is_err(),
         "{card_id}: the illegal cast must be rejected"
     );
-    assert_eq!(pool_of(e, 0), before, "{card_id}: no mana is spent");
+    assert_eq!(player_mana(e, 0), before, "{card_id}: no mana is spent");
     assert!(
         e.state.stack.is_empty(),
         "{card_id}: nothing reaches the stack"
@@ -194,7 +177,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(2, 0, 0, 0, 0, 0),
+            payment: mana_gift(2, 0, 0, 0, 0, 0),
         },
         LordCase {
             id: "chief_of_the_edge",
@@ -206,7 +189,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 0,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(1, 0, 1, 0, 0, 0),
+            payment: mana_gift(1, 0, 1, 0, 0, 0),
         },
         LordCase {
             id: "chief_of_the_scale",
@@ -218,7 +201,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(1, 0, 1, 0, 0, 0),
+            payment: mana_gift(1, 0, 1, 0, 0, 0),
         },
         LordCase {
             id: "gallows_warden",
@@ -230,7 +213,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: Some(Keyword::Flying),
             granted_keyword: None,
-            payment: mana(1, 0, 0, 0, 0, 4),
+            payment: mana_gift(1, 0, 0, 0, 0, 4),
         },
         LordCase {
             id: "veteran_armorsmith",
@@ -242,7 +225,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(2, 0, 0, 0, 0, 0),
+            payment: mana_gift(2, 0, 0, 0, 0, 0),
         },
         LordCase {
             id: "veteran_swordsmith",
@@ -254,7 +237,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 0,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(1, 0, 0, 0, 0, 2),
+            payment: mana_gift(1, 0, 0, 0, 0, 2),
         },
         LordCase {
             id: "kobold_taskmaster",
@@ -266,7 +249,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 0,
             printed_keyword: None,
             granted_keyword: None,
-            payment: mana(0, 0, 0, 1, 0, 1),
+            payment: mana_gift(0, 0, 0, 1, 0, 1),
         },
         LordCase {
             id: "kobold_drill_sergeant",
@@ -278,7 +261,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: None,
             granted_keyword: Some(Keyword::Trample),
-            payment: mana(0, 0, 0, 1, 0, 1),
+            payment: mana_gift(0, 0, 0, 1, 0, 1),
         },
         LordCase {
             id: "rageblood_shaman",
@@ -290,7 +273,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keyword: Some(Keyword::Trample),
             granted_keyword: Some(Keyword::Trample),
-            payment: mana(0, 0, 0, 2, 0, 1),
+            payment: mana_gift(0, 0, 0, 2, 0, 1),
         },
         LordCase {
             id: "sunrise_sovereign",
@@ -302,92 +285,9 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 2,
             printed_keyword: None,
             granted_keyword: Some(Keyword::Trample),
-            payment: mana(0, 0, 0, 1, 0, 5),
+            payment: mana_gift(0, 0, 0, 1, 0, 5),
         },
     ]
-}
-
-#[test]
-fn q201_canary_lords_simplest_wizened_cenn_pumps_only_another_kithkin() {
-    let mut e = fresh_engine(201_010_001);
-    let source = cast_permanent(&mut e, "wizened_cenn", mana(2, 0, 0, 0, 0, 0));
-    let kithkin = inject_creature_with_stats(&mut e, 0, "amrou_kithkin", 1, 1);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let opposing_kithkin = inject_creature_with_stats(&mut e, 1, "amrou_kithkin", 1, 1);
-
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(2), Some(2)),
-        "the printed other excludes the source itself"
-    );
-    assert_eq!(
-        (e.effective_power(kithkin), e.effective_toughness(kithkin)),
-        (Some(2), Some(2)),
-        "another Kithkin you control receives the printed +1/+1"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(2), Some(2)),
-        "a non-Kithkin creature you control is unaffected"
-    );
-    assert_eq!(
-        (
-            e.effective_power(opposing_kithkin),
-            e.effective_toughness(opposing_kithkin)
-        ),
-        (Some(1), Some(1)),
-        "an opponent's Kithkin is not affected"
-    );
-    assert!(e.state.objects[&source].zone == Zone::Battlefield);
-}
-
-#[test]
-fn q201_canary_lords_hardest_rageblood_shaman_grants_trample_and_pumps_minotaurs() {
-    let mut e = fresh_engine(201_010_002);
-    let source = cast_permanent(&mut e, "rageblood_shaman", mana(0, 0, 0, 2, 0, 1));
-    let minotaur = inject_creature_with_stats(&mut e, 0, "minotaur_warrior", 2, 2);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let opposing_minotaur = inject_creature_with_stats(&mut e, 1, "minotaur_warrior", 2, 2);
-
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(2), Some(3)),
-        "the printed body excludes its own anthem"
-    );
-    assert!(
-        e.effective_has_keyword(source, Keyword::Trample),
-        "the printed Trample keyword stays on the source"
-    );
-    assert_eq!(
-        (e.effective_power(minotaur), e.effective_toughness(minotaur)),
-        (Some(3), Some(3)),
-        "another Minotaur you control gets +1/+1"
-    );
-    assert!(
-        e.effective_has_keyword(minotaur, Keyword::Trample),
-        "another Minotaur you control gains trample"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(2), Some(2)),
-        "a non-Minotaur is not pumped"
-    );
-    assert!(
-        !e.effective_has_keyword(bear, Keyword::Trample),
-        "a non-Minotaur does not gain trample"
-    );
-    assert_eq!(
-        (
-            e.effective_power(opposing_minotaur),
-            e.effective_toughness(opposing_minotaur)
-        ),
-        (Some(2), Some(2)),
-        "an opponent's Minotaur is not pumped"
-    );
-    assert!(
-        !e.effective_has_keyword(opposing_minotaur, Keyword::Trample),
-        "an opponent's Minotaur does not gain trample"
-    );
 }
 
 #[test]
@@ -478,7 +378,7 @@ fn q201_lords_apply_dynamically_stack_and_stop_when_source_leaves() {
             case.id
         );
 
-        move_to_graveyard(&mut e, 0, first);
+        move_permanent_to_graveyard(&mut e, 0, first);
         assert_eq!(
             (e.effective_power(late), e.effective_toughness(late)),
             (Some(2), Some(2)),
@@ -572,7 +472,7 @@ fn aura_cases() -> Vec<AuraCase> {
     vec![
         AuraCase {
             id: "crippling_blight",
-            payment: mana(0, 0, 1, 0, 0, 0),
+            payment: mana_gift(0, 0, 1, 0, 0, 0),
             delta_power: -1,
             delta_toughness: -1,
             keywords: &[],
@@ -581,7 +481,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "cagemail",
-            payment: mana(1, 0, 0, 0, 0, 1),
+            payment: mana_gift(1, 0, 0, 0, 0, 1),
             delta_power: 2,
             delta_toughness: 2,
             keywords: &[],
@@ -590,7 +490,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "maniacal_rage",
-            payment: mana(0, 0, 0, 1, 0, 1),
+            payment: mana_gift(0, 0, 0, 1, 0, 1),
             delta_power: 2,
             delta_toughness: 2,
             keywords: &[],
@@ -599,7 +499,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "serras_embrace",
-            payment: mana(2, 0, 0, 0, 0, 2),
+            payment: mana_gift(2, 0, 0, 0, 0, 2),
             delta_power: 2,
             delta_toughness: 2,
             keywords: &[Keyword::Flying, Keyword::Vigilance],
@@ -608,7 +508,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "zephids_embrace",
-            payment: mana(0, 2, 0, 0, 0, 2),
+            payment: mana_gift(0, 2, 0, 0, 0, 2),
             delta_power: 2,
             delta_toughness: 2,
             keywords: &[Keyword::Flying, Keyword::Shroud],
@@ -622,7 +522,12 @@ fn aura_cases() -> Vec<AuraCase> {
 fn q201_canary_auras_simplest_crippling_blight_shrinks_and_blocks_blocking() {
     let mut e = fresh_engine(201_020_001);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_aura(&mut e, "crippling_blight", mana(0, 0, 1, 0, 0, 0), target);
+    cast_aura(
+        &mut e,
+        "crippling_blight",
+        mana_gift(0, 0, 1, 0, 0, 0),
+        target,
+    );
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(1), Some(1)),
@@ -646,7 +551,12 @@ fn q201_canary_auras_simplest_crippling_blight_shrinks_and_blocks_blocking() {
 fn q201_canary_auras_hardest_zephids_embrace_grants_flying_shroud_and_pump() {
     let mut e = fresh_engine(201_020_002);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    cast_aura(&mut e, "zephids_embrace", mana(0, 2, 0, 0, 0, 2), target);
+    cast_aura(
+        &mut e,
+        "zephids_embrace",
+        mana_gift(0, 2, 0, 0, 0, 2),
+        target,
+    );
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(4), Some(4)),
@@ -658,15 +568,15 @@ fn q201_canary_auras_hardest_zephids_embrace_grants_flying_shroud_and_pump() {
     for (caster, label) in [(1usize, "opponent"), (0usize, "controller")] {
         let bounce = inject_card_into_hand(&mut e, caster, "unsummon");
         let actor = pid(&e, caster);
-        give_mana(&mut e, actor, mana(0, 1, 0, 0, 0, 0));
+        give_mana(&mut e, actor, mana_gift(0, 1, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, caster, "unsummon");
-        let before = pool_of(&e, caster);
+        let before = player_mana(&e, caster);
         assert!(
             e.apply_scenario_command(actor, &cast_spell(slot, target_object(target)))
                 .is_err(),
             "{label}: shroud prevents targeting the enchanted creature"
         );
-        assert_eq!(pool_of(&e, caster), before);
+        assert_eq!(player_mana(&e, caster), before);
         assert!(e.state.players[caster].hand.contains(&bounce));
         assert!(e.state.stack.is_empty());
     }
@@ -758,7 +668,7 @@ fn q201_aura_modifiers_reject_noncreature_targets_and_fizzle_stale_targets() {
             case.payment,
             target_object(target),
         );
-        move_to_graveyard(&mut stale, 1, target);
+        move_permanent_to_graveyard(&mut stale, 1, target);
         resolve_entire_stack_two_player(&mut stale);
         assert_eq!(
             stale.state.objects[&aura].zone,
@@ -794,7 +704,7 @@ fn q201_aura_modifiers_cast_costs_and_underfunded_rejections() {
         let mut e = fresh_engine(201_024_500 + index as u64);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         cast_aura(&mut e, case.id, case.payment, target);
-        assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     }
 }
 
@@ -806,7 +716,7 @@ fn q201_aura_modifiers_apply_combat_restrictions_and_remove_when_aura_leaves() {
     cast_aura(
         &mut attack_engine,
         "cagemail",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         attacker,
     );
     let eligible_attacker =
@@ -825,8 +735,8 @@ fn q201_aura_modifiers_apply_combat_restrictions_and_remove_when_aura_leaves() {
 
     // Crippling Blight and Maniacal Rage: the enchanted blocker cannot block.
     for (index, (aura, payment)) in [
-        ("crippling_blight", mana(0, 0, 1, 0, 0, 0)),
-        ("maniacal_rage", mana(0, 0, 0, 1, 0, 1)),
+        ("crippling_blight", mana_gift(0, 0, 1, 0, 0, 0)),
+        ("maniacal_rage", mana_gift(0, 0, 0, 1, 0, 1)),
     ]
     .into_iter()
     .enumerate()
@@ -858,7 +768,7 @@ fn q201_aura_modifiers_apply_combat_restrictions_and_remove_when_aura_leaves() {
         );
         inject_card_into_hand(&mut e, 0, "revoke_existence");
         let actor = pid(&e, 0);
-        give_mana(&mut e, actor, mana(1, 0, 0, 0, 0, 1));
+        give_mana(&mut e, actor, mana_gift(1, 0, 0, 0, 0, 1));
         let slot = hand_index_for_card(&e, 0, "revoke_existence");
         e.apply_scenario_command(actor, &cast_spell(slot, target_object(aura)))
             .unwrap_or_else(|error| panic!("exile {}: {error:?}", case.id));
@@ -906,7 +816,7 @@ fn anthem_cases() -> Vec<AnthemCase> {
     vec![
         AnthemCase {
             id: "fortifying_provisions",
-            payment: mana(1, 0, 0, 0, 0, 2),
+            payment: mana_gift(1, 0, 0, 0, 0, 2),
             untapped_only: false,
             delta_toughness: 1,
             grants_reach: false,
@@ -914,7 +824,7 @@ fn anthem_cases() -> Vec<AnthemCase> {
         },
         AnthemCase {
             id: "angelic_shield",
-            payment: mana(1, 1, 0, 0, 0, 0),
+            payment: mana_gift(1, 1, 0, 0, 0, 0),
             untapped_only: false,
             delta_toughness: 1,
             grants_reach: false,
@@ -922,7 +832,7 @@ fn anthem_cases() -> Vec<AnthemCase> {
         },
         AnthemCase {
             id: "spidersilk_armor",
-            payment: mana(0, 0, 0, 0, 1, 2),
+            payment: mana_gift(0, 0, 0, 0, 1, 2),
             untapped_only: false,
             delta_toughness: 1,
             grants_reach: true,
@@ -930,7 +840,7 @@ fn anthem_cases() -> Vec<AnthemCase> {
         },
         AnthemCase {
             id: "builders_blessing",
-            payment: mana(1, 0, 0, 0, 0, 3),
+            payment: mana_gift(1, 0, 0, 0, 0, 3),
             untapped_only: true,
             delta_toughness: 2,
             grants_reach: false,
@@ -938,7 +848,7 @@ fn anthem_cases() -> Vec<AnthemCase> {
         },
         AnthemCase {
             id: "castle",
-            payment: mana(1, 0, 0, 0, 0, 3),
+            payment: mana_gift(1, 0, 0, 0, 0, 3),
             untapped_only: true,
             delta_toughness: 2,
             grants_reach: false,
@@ -948,60 +858,9 @@ fn anthem_cases() -> Vec<AnthemCase> {
 }
 
 #[test]
-fn q201_canary_anthems_simplest_builders_blessing_pumps_untapped_controlled() {
-    let mut e = fresh_engine(201_030_001);
-    let source = cast_permanent(&mut e, "builders_blessing", mana(1, 0, 0, 0, 0, 3));
-    let untapped = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let tapped = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    e.state.objects.get_mut(&tapped).unwrap().tapped = true;
-
-    assert_eq!(
-        (e.effective_power(untapped), e.effective_toughness(untapped)),
-        (Some(2), Some(4)),
-        "an untapped creature you control gets the printed +0/+2"
-    );
-    assert_eq!(
-        (e.effective_power(tapped), e.effective_toughness(tapped)),
-        (Some(2), Some(2)),
-        "a tapped creature you control does not get the bonus"
-    );
-    assert_eq!(
-        (e.effective_power(opposing), e.effective_toughness(opposing)),
-        (Some(2), Some(2)),
-        "an opponent's untapped creature does not get the bonus"
-    );
-
-    let late = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 1);
-    assert_eq!(
-        (e.effective_power(late), e.effective_toughness(late)),
-        (Some(2), Some(3)),
-        "a later untapped entry receives the static bonus"
-    );
-    e.state.objects.get_mut(&untapped).unwrap().tapped = true;
-    assert_eq!(
-        (e.effective_power(untapped), e.effective_toughness(untapped)),
-        (Some(2), Some(2)),
-        "tapping removes the bonus"
-    );
-    e.state.objects.get_mut(&untapped).unwrap().tapped = false;
-    assert_eq!(
-        (e.effective_power(untapped), e.effective_toughness(untapped)),
-        (Some(2), Some(4)),
-        "untapping restores the bonus"
-    );
-    move_to_graveyard(&mut e, 0, source);
-    assert_eq!(
-        (e.effective_power(late), e.effective_toughness(late)),
-        (Some(2), Some(1)),
-        "the bonus ends when the source leaves"
-    );
-}
-
-#[test]
 fn q201_canary_anthems_hardest_angelic_shield_sacrifices_and_bounces_with_ruling() {
     let mut e = fresh_engine(201_030_002);
-    let shield = cast_permanent(&mut e, "angelic_shield", mana(1, 1, 0, 0, 0, 0));
+    let shield = cast_permanent(&mut e, "angelic_shield", mana_gift(1, 1, 0, 0, 0, 0));
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opposing = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 1);
     assert_eq!(
@@ -1048,7 +907,7 @@ fn q201_canary_anthems_hardest_angelic_shield_sacrifices_and_bounces_with_ruling
     // +0/+1 is present, but once the Shield is sacrificed it has lethal damage and is destroyed
     // by state-based actions before the return ability can resolve.
     let mut lethal = fresh_engine(201_030_003);
-    let fragile_shield = cast_permanent(&mut lethal, "angelic_shield", mana(1, 1, 0, 0, 0, 0));
+    let fragile_shield = cast_permanent(&mut lethal, "angelic_shield", mana_gift(1, 1, 0, 0, 0, 0));
     let frail = inject_creature_with_stats(&mut lethal, 0, "grizzly_bears", 1, 1);
     lethal.state.objects.get_mut(&frail).unwrap().damage = 1;
     assert_eq!(
@@ -1081,7 +940,7 @@ fn q201_canary_anthems_hardest_angelic_shield_sacrifices_and_bounces_with_ruling
     let opposing_shield = cast_permanent(
         &mut opposing_target,
         "angelic_shield",
-        mana(1, 1, 0, 0, 0, 0),
+        mana_gift(1, 1, 0, 0, 0, 0),
     );
     let enemy = inject_creature_with_stats(&mut opposing_target, 1, "grizzly_bears", 2, 2);
     let opposing_actor = pid(&opposing_target, 0);
@@ -1175,7 +1034,7 @@ fn q201_toughness_anthems_cast_costs_and_underfunded_rejections() {
 
         let mut e = fresh_engine(201_032_500 + index as u64);
         cast_permanent(&mut e, case.id, case.payment);
-        assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     }
 }
 
@@ -1195,7 +1054,7 @@ fn q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves() {
         if case.grants_reach {
             assert!(e.effective_has_keyword(late, Keyword::Reach));
         }
-        move_to_graveyard(&mut e, 0, source);
+        move_permanent_to_graveyard(&mut e, 0, source);
         assert_eq!(
             (e.effective_power(late), e.effective_toughness(late)),
             (Some(2), Some(1)),
@@ -1213,7 +1072,7 @@ fn q201_toughness_anthems_apply_dynamically_and_end_when_source_leaves() {
 #[test]
 fn q201_toughness_anthems_fortifying_provisions_creates_food_and_honors_rulings() {
     let mut e = fresh_engine(201_034_001);
-    let source = cast_permanent(&mut e, "fortifying_provisions", mana(1, 0, 0, 0, 0, 2));
+    let source = cast_permanent(&mut e, "fortifying_provisions", mana_gift(1, 0, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     let foods = battlefield_token_oids(&e, 0, "food");
     assert_eq!(foods.len(), 1, "exactly one Food token is created");
@@ -1234,7 +1093,7 @@ fn q201_toughness_anthems_fortifying_provisions_creates_food_and_honors_rulings(
     assert_eq!(e.state.objects[&food].controller, pid(&e, 0));
 
     let food_actor = pid(&e, 0);
-    give_mana(&mut e, food_actor, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, food_actor, mana_gift(0, 0, 0, 0, 0, 2));
     apply_ability(&mut e, food_actor, food, 0, vec![])
         .expect("activate the Food token's printed mana-value ability");
     assert!(

@@ -59,22 +59,6 @@ fn assert_food_leave_trigger(face: &tricerules_cards::CardFace, card_id: &str) {
 }
 
 #[test]
-fn issue_297_city_pigeon_has_exact_generated_leave_food_shape() {
-    let registry = tricerules_cards::registry::global();
-    let city = registry
-        .get("city_pigeon")
-        .expect("City Pigeon must be generated");
-    assert_eq!(city.name, "City Pigeon");
-    assert_eq!(registry.id_for_name("City Pigeon"), Some("city_pigeon"));
-    let face = city.primary_face();
-    assert_eq!(face.face_id.as_str(), "city_pigeon");
-    assert_eq!(face.mana_cost.to_string(), "{W}");
-    assert_eq!(face.types, ["Creature", "Bird"]);
-    assert_eq!((face.power, face.toughness), (Some(1), Some(1)));
-    assert_food_leave_trigger(face, "city_pigeon");
-}
-
-#[test]
 fn issue_297_featherbrained_filcher_calibrates_without_duplicate_generation() {
     let registry = tricerules_cards::registry::global();
     let feather = registry

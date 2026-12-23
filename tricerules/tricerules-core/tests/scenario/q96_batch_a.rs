@@ -5,14 +5,14 @@
 //! Cycling creatures with printed keyword riders. Every expectation is a printed Oracle value or a
 //! Comprehensive Rules citation, never a value read back from the engine.
 
+use super::helpers::{
+    activate_from_hand, first_player_mana, put_on_library_top, resolve_declining_offers,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
 
 fn engine(seed: u64, player0: &str, player1: &str) -> GameEngine {
     engine_with_deck(seed, player0, player1, "grizzly_bears")
@@ -23,37 +23,13 @@ fn engine(seed: u64, player0: &str, player1: &str) -> GameEngine {
 /// shipped `cycling_two_batch` fixtures do it: a card that exists only in the registry cannot be
 /// put in a hand.
 fn engine_with_deck(seed: u64, player0: &str, player1: &str, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(player0, &[deck_card]),
-        deck_with(player1, &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(player0, &[deck_card]),
+            deck_with(player1, &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn generic_cost_reduction(e: &mut GameEngine, card_id: &str) -> u32 {
@@ -71,62 +47,6 @@ fn generic_cost_reduction(e: &mut GameEngine, card_id: &str) -> u32 {
 fn inject(e: &mut GameEngine, player: usize, card_id: &str, count: usize) {
     for _ in 0..count {
         inject_permanent_on_battlefield(e, player, card_id);
-    }
-}
-
-/// Put one known registry card on top of `player`'s library and return its object id.
-fn put_on_top_of_library(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-/// Resolve the stack, declining every optional offer.
-///
-/// Ethersworn Sphinx prints cascade, so casting it parks a resolution choice before the spell
-/// itself resolves (CR 702.85a: cascade triggers on cast and resolves first). Tests that only want
-/// the resolved permanent decline that offer; `q96_affinity_canary_hardest_*` is the one place the
-/// offer itself is examined.
-fn resolve_declining_offers(e: &mut GameEngine) {
-    for _ in 0..32 {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.pending_resolution.is_some() {
-            e.apply_scenario_command(
-                0,
-                &submit_resolution_decision(
-                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::Decline,
-                ),
-            )
-            .expect("decline the optional offer");
-            continue;
-        }
-        if e.state.stack.is_empty() {
-            return;
-        }
-        pass_both_players(e);
-    }
-    panic!("the stack did not resolve");
-}
-
-/// Activate ability `ability_index` of a card in hand (`AbilitySourceZone::Hand`).
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
     }
 }
 
@@ -358,15 +278,19 @@ fn q96_affinity_canary_simplest_spire_golem_is_a_printed_cost_artifact_flyer() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 6,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "spire_golem");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
         .expect("cast Spire Golem");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_declining_offers(&mut e);
     let permanent = battlefield_object_for_card(&e, 0, "spire_golem");
     assert_eq!(
@@ -405,18 +329,18 @@ fn q96_affinity_canary_hardest_ethersworn_sphinx_counts_artifacts_keeps_both_pip
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             u: 1,
             c: 5,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "ethersworn_sphinx");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
         .expect("cast Ethersworn Sphinx");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "both colored pips and the two-reduced generic were paid exactly"
     );
@@ -508,12 +432,12 @@ fn q96_affinity_cards_count_only_their_own_class_you_control() {
             case.counting,
             case.must_not_count
         );
-        give_mana(&mut e, 0, gift(&case.with_matches));
+        give_mana(&mut e, 0, case.with_matches);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: reduced cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: paid the reduced total exactly",
             case.id
@@ -555,7 +479,7 @@ fn q96_affinity_cards_ignore_opponents_permanents() {
             case.id
         );
         // With no reduction the full printed cost is the only legal payment.
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         let spell = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -566,7 +490,7 @@ fn q96_affinity_cards_ignore_opponents_permanents() {
         // A colored-only gift may be empty for a colorless card, so compare the pool to itself
         // rather than asserting zero: the point is that a rejected cast spends nothing.
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 case.colored_only.w,
                 case.colored_only.u,
@@ -581,15 +505,15 @@ fn q96_affinity_cards_ignore_opponents_permanents() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 c: case.generic,
                 ..Default::default()
-            }),
+            },
         );
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: full-cost cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -607,12 +531,12 @@ fn q96_affinity_cards_floor_at_zero_and_keep_every_colored_pip() {
             "{}: every matching permanent is counted before the floor applies",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: colored-only cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: only the colored pips remained payable",
             case.id
@@ -716,7 +640,7 @@ fn q96_affinity_cards_leave_opponent_hidden_zones_and_life_untouched() {
         let opponent_hand = e.state.players[1].hand.clone();
         let opponent_library = e.state.players[1].library.clone();
         let opponent_battlefield = e.state.players[1].battlefield.clone();
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         inject_card_into_hand(&mut e, 0, case.id);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -803,18 +727,22 @@ fn q96_changeling_canary_simplest_avian_changeling_is_every_creature_type_and_fl
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             c: 2,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "avian_changeling");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
         .expect("cast Avian Changeling");
     resolve_declining_offers(&mut e);
     let permanent = battlefield_object_for_card(&e, 0, "avian_changeling");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(
         (
             e.effective_power(permanent),
@@ -858,11 +786,11 @@ fn q96_changeling_canary_hardest_sentinel_keeps_vigilance_and_the_type_identity(
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             c: 3,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "changeling_sentinel");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -899,11 +827,16 @@ fn q96_changeling_cards_are_every_creature_type_and_keep_their_one_keyword() {
         let mut e = engine(96_110_000 + index as u64, "plains", "island");
         let battlefield_before = e.state.players[0].battlefield.len();
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_declining_offers(&mut e);
         assert_eq!(
             e.state.players[0].battlefield.len(),
@@ -972,7 +905,7 @@ fn q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell() {
     for (index, case) in changeling_cases().into_iter().enumerate() {
         let mut e = engine(96_120_000 + index as u64, "plains", "island");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -988,11 +921,11 @@ fn q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 b: 1,
                 c: 2,
                 ..Default::default()
-            }),
+            },
         );
         let ending = hand_index_for_card(&e, 0, "eyeblights_ending");
         e.apply_scenario_command(0, &cast_spell(ending, target_object(bear)))
@@ -1012,14 +945,14 @@ fn q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 b: 1,
                 c: 2,
                 ..Default::default()
-            }),
+            },
         );
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let ending = hand_index_for_card(&e, 0, "eyeblights_ending");
         assert!(
             e.apply_scenario_command(0, &cast_spell(ending, target_object(changeling)))
@@ -1034,7 +967,7 @@ fn q96_changeling_cards_are_illegal_targets_for_a_non_elf_removal_spell() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{}: the rejected cast spends no mana",
             case.id
@@ -1055,7 +988,7 @@ fn q96_changeling_cards_leave_opponents_untouched() {
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
         let opponent_battlefield = e.state.players[1].battlefield.len();
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         inject_card_into_hand(&mut e, 0, case.id);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -1160,51 +1093,6 @@ fn cycling_cases() -> Vec<CyclingCase> {
 }
 
 #[test]
-fn q96_cycling_canary_simplest_jungle_weaver_cycles_for_two_and_draws_one() {
-    let mut e = engine_with_deck(96_200_000, "forest", "island", "jungle_weaver");
-    ensure_in_hand(&mut e, 0, "jungle_weaver");
-    let card = e.state.players[0].hand[hand_index_for_card(&e, 0, "jungle_weaver")];
-    let drawn = put_on_top_of_library(&mut e, 0, "grizzly_bears");
-    let hand_before = e.state.players[0].hand.len();
-    give_mana(
-        &mut e,
-        0,
-        gift(&ManaGift {
-            c: 2,
-            ..Default::default()
-        }),
-    );
-    e.apply_scenario_command(0, &hand_ability(&e, card, 0))
-        .expect("activate Cycling {2}");
-    assert_eq!(
-        e.state.objects[&card].zone,
-        Zone::Graveyard,
-        "cycling discards itself as a cost"
-    );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed {{2}} was paid");
-    // CR 602.2a: an activated ability goes on the stack but is never a spell. The pinned
-    // 2008-10-01 ruling turns on exactly this distinction ("Effects that interact with spells ...
-    // will not [interact with cycling]"), so the stack item must carry ability text.
-    let stacked = e.state.stack.last().expect("cycling is on the stack");
-    assert!(
-        stacked.ability_text.is_some(),
-        "cycling is an activated ability, not a spell (pinned 2008-10-01 ruling)"
-    );
-    assert_eq!(stacked.card_id, "jungle_weaver");
-    resolve_declining_offers(&mut e);
-    assert_eq!(
-        e.state.objects[&drawn].zone,
-        Zone::Hand,
-        "cycling draws exactly one card"
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "one card left as the cost and one entered, so the count is unchanged"
-    );
-}
-
-#[test]
 fn q96_cycling_canary_hardest_shimmering_barrier_keeps_defender_and_first_strike() {
     // Shimmering Barrier is the hardest member: three Oracle lines, two keywords, and the only
     // member whose keyword set includes a restriction (Defender). A test that only cycled it
@@ -1214,11 +1102,11 @@ fn q96_cycling_canary_hardest_shimmering_barrier_keeps_defender_and_first_strike
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "shimmering_barrier");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -1287,12 +1175,12 @@ fn q96_cycling_cards_cycle_for_their_printed_cost_and_draw_one() {
         let mut e = engine_with_deck(96_210_000 + index as u64, "forest", "island", case.id);
         ensure_in_hand(&mut e, 0, case.id);
         let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-        let drawn = put_on_top_of_library(&mut e, 0, "grizzly_bears");
+        let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
         let hand_before = e.state.players[0].hand.len();
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        give_mana(&mut e, 0, gift(&case.cycling));
-        e.apply_scenario_command(0, &hand_ability(&e, card, 0))
+        give_mana(&mut e, 0, case.cycling);
+        e.apply_scenario_command(0, &activate_from_hand(&e, card, 0))
             .unwrap_or_else(|error| panic!("{}: cycling: {error:?}", case.id));
         assert_eq!(
             e.state.objects[&card].zone,
@@ -1301,7 +1189,7 @@ fn q96_cycling_cards_cycle_for_their_printed_cost_and_draw_one() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed cycling cost was paid exactly",
             case.id
@@ -1352,7 +1240,7 @@ fn q96_cycling_cards_reject_cycling_outside_the_hand() {
     for (index, case) in cycling_cases().into_iter().enumerate() {
         let mut e = engine(96_220_000 + index as u64, "forest", "island");
         let permanent = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.cycling));
+        give_mana(&mut e, 0, case.cycling);
         let before = format!("{:?}", e.state);
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, permanent, 0, vec![]))
@@ -1374,11 +1262,16 @@ fn q96_cycling_cards_carry_their_printed_keywords_and_body() {
     for (index, case) in cycling_cases().into_iter().enumerate() {
         let mut e = engine(96_230_000 + index as u64, "forest", "island");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_declining_offers(&mut e);
         let permanent = battlefield_object_for_card(&e, 0, case.id);
         assert_eq!(
@@ -1407,7 +1300,7 @@ fn q96_cycling_cards_leave_opponents_untouched() {
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));

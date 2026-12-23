@@ -3,6 +3,7 @@
 //! Threshold expectations are printed Oracle values; CR 611.3/613.4c make the bonus live.
 //! Cascade is CR 702.85: cast, exile through the first cheaper nonland card, optionally cast it
 //! without paying its cost, and randomize the exiled remainder to the bottom.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,21 +14,10 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, RuledCommand};
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn move_library_to_graveyard(e: &mut GameEngine, player: usize) -> u32 {
@@ -38,20 +28,6 @@ fn move_library_to_graveyard(e: &mut GameEngine, player: usize) -> u32 {
     e.state.players[player].graveyard.push(oid);
     e.state.objects.get_mut(&oid).expect("object").zone = Zone::Graveyard;
     oid
-}
-
-fn set_library_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 #[test]
@@ -138,7 +114,7 @@ fn cast_creature(e: &mut GameEngine, card: &str, mana: ManaGift) {
 #[test]
 fn q41_cascade_canary_simplest_exiles_through_the_first_cheaper_card() {
     let mut e = engine(41_090_001, "shardless_agent");
-    let cohort = set_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
+    let cohort = stack_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
     let library_before = e.state.players[0].library.len();
     cast_creature(
         &mut e,
@@ -225,7 +201,7 @@ fn q41_cascade_cards_exile_only_lower_mana_value_nonlands() {
     .enumerate()
     {
         let mut e = engine(41_091_000 + index as u64, card);
-        let cohort = set_library_top(&mut e, 0, &["forest", not_cheaper, "grizzly_bears", "opt"]);
+        let cohort = stack_library_top(&mut e, 0, &["forest", not_cheaper, "grizzly_bears", "opt"]);
         cast_creature(&mut e, card, mana);
         let batch = pass_both_players_with_batch(&mut e);
         let revealed = batch
@@ -281,7 +257,7 @@ fn q41_cascade_cards_exile_only_lower_mana_value_nonlands() {
 #[test]
 fn q41_cascade_canary_hardest_finds_a_cheaper_spell_at_eight_mana() {
     let mut e = engine(41_093_001, "maelstrom_colossus");
-    let cohort = set_library_top(&mut e, 0, &["forest", "grizzly_bears"]);
+    let cohort = stack_library_top(&mut e, 0, &["forest", "grizzly_bears"]);
     cast_creature(
         &mut e,
         "maelstrom_colossus",
@@ -309,7 +285,7 @@ fn q41_cascade_canary_hardest_finds_a_cheaper_spell_at_eight_mana() {
 #[test]
 fn q41_cascade_canary_casts_the_found_card_without_paying() {
     let mut e = engine(41_092_001, "shardless_agent");
-    set_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
+    stack_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
     let library_before = e.state.players[0].library.len();
     cast_creature(
         &mut e,

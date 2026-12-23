@@ -1,8 +1,8 @@
 //! Issue #325: Job select (CR 702.182a), living weapon (CR 702.92a) and For Mirrodin!
 //! (CR 702.163a) Equipment. Each is authored as the shared two-step entry Program: create the
 //! keyword's token, then attach this Equipment to the created cohort.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     ActivationLimit, Amount, EffectSubject, InstructionKind, PlayerRecipient, SpellEffectKind,

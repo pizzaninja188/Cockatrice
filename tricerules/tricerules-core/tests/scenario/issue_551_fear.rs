@@ -38,18 +38,10 @@ const BLOCKERS: [(&str, bool); 4] = [
 /// A game in player 0's first main phase whose libraries hold the actual cards under test, so
 /// they can enter through the engine (registering their statics) rather than by injection.
 fn engine(seed: u64, mine: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", mine), deck_with("forest", theirs)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", mine), deck_with("forest", theirs)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn published_object(engine: &mut GameEngine, player: usize, oid: u32) -> BattlefieldObject {

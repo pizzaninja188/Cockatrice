@@ -36,7 +36,7 @@ Examples from the repository root:
   -Label 'Rust scenario: multi_face' `
   -WorkingDirectory tricerules `
   -Executable cargo `
-  -ArgumentList @('test', '--quiet', '-p', 'tricerules-core', '--test', 'scenario', 'multi_face')
+  -ArgumentList @('test', '--quiet', '-p', 'tricerules-core', '--test', 'scenario*', 'multi_face')
 
 # Full Rust tests
 ./scripts/run-quiet-command.ps1 `
@@ -240,11 +240,13 @@ full gate and record a new baseline when needed. Baselines are local to the same
 environment. Preview does not support baseline recording or routine selection.
 
 Eligible changes are restricted to existing or added handwritten top-level `data/*.ron`,
-checklist/presentation tracking files, and existing leaf scenario or card test modules. A new test
+checklist/presentation tracking files, new or existing `card_rows/*.ron` files, and existing leaf
+scenario or card test modules. A new test
 module that needs harness registration, changes to shared helpers/fixtures/harnesses, deletions,
 generated or multiface RON, token definitions or a card that creates tokens require the full gate.
-Every changed card's ID must appear as a string in at least one existing scenario module, and the
-gate runs every scenario module that names a changed card, plus every changed scenario module.
+Every changed card's ID must appear as a string in a card row or an existing scenario module. The
+gate runs every scenario module that names a changed card, plus every changed scenario module, and
+all card rows if a row file changed or names a changed card.
 Ignored changed inputs are rejected. These restrictions are
 deliberately conservative; an unsupported case does not become eligible by omitting evidence.
 
@@ -258,7 +260,7 @@ CI or scheduled runs; the narrow gate does not replace it. The normal full gate 
 Card registry regressions share five explicit integration-test suites in
 `tricerules/tricerules-cards/tests/suites/`. Their source modules and assertions stay separate;
 each suite shares one executable and global registry initialization. Use `--test deck_registry`
-with a `deck_coverage_duplicant::` filter, for example, during focused iteration. The Standard
+with a `deck_coverage_mimic_vat::` filter, for example, during focused iteration. The Standard
 suite includes a membership regression that requires every top-level card test source to belong
 to exactly one harness. New source files must be registered there; `autotests = false` prevents
 Cargo from also compiling each module as a separate executable.
@@ -313,8 +315,9 @@ instead of executing it again solely to assemble another review packet.
 
 ## Bounded conformance workers
 
-Ordinary direct runs keep one internal conformance worker and share strict results within the process. The gate sets `TRICERULES_CONFORMANCE_WORKERS` for its Rust tests step and its card conformance step to half the logical CPUs unless the caller already set it.
-For an explicitly bounded parallel coverage run, use the following settings. Coverage sweeps
+Conformance uses one internal worker per logical CPU and shares strict results within the process.
+Set `TRICERULES_CONFORMANCE_WORKERS` to use fewer; the gate passes a caller's value through.
+For a bounded run on a shared machine, use the following settings. Coverage sweeps
 share a lock, results retain deterministic order, worker failures fail the gate, and no results
 are cached across processes or source changes. Campaign overrides take precedence.
 

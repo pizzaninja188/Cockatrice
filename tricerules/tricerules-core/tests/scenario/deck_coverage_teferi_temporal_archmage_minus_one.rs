@@ -1,6 +1,7 @@
 //! Actual Teferi, Temporal Archmage -1 activations through the global registered card.
 //! The cohort's conditional ability removal is synthetic and exercises Blossombind's real
 //! attached prohibition.
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{ConditionObjectRef, CounterKind, GameCondition};
@@ -184,15 +185,6 @@ fn assert_loyalty_activation_rejected(engine: &mut GameEngine, source: u32, targ
     assert!(engine.state.stack.is_empty());
 }
 
-fn zone_generation(engine: &GameEngine, object: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn dev_move_named(engine: &mut GameEngine, card_name: &str, zone: DevZone) {
     engine.enable_dev_commands();
     let actor = engine.state.priority_player_id();
@@ -268,13 +260,13 @@ fn teferi_minus_one_skips_partial_and_all_stale_target_generations() {
     let source = cast_teferi(&mut partial);
     let stale = inject_tapped_permanent(&mut partial, 0, "island");
     let valid = inject_tapped_creature(&mut partial, 0, "grizzly_bears");
-    let original_generation = zone_generation(&partial, stale);
+    let original_generation = generation_of(&partial, stale);
     activate_minus_one(&mut partial, source, &[stale, valid]);
 
     dev_move_named(&mut partial, "Island", DevZone::Graveyard);
     dev_move_named(&mut partial, "Island", DevZone::Battlefield);
     assert_eq!(partial.state.objects[&stale].zone, Zone::Battlefield);
-    assert_ne!(zone_generation(&partial, stale), original_generation);
+    assert_ne!(generation_of(&partial, stale), original_generation);
     partial.state.objects.get_mut(&stale).unwrap().tapped = true;
 
     let partial_batch = resolve_ability(&mut partial);
@@ -285,11 +277,11 @@ fn teferi_minus_one_skips_partial_and_all_stale_target_generations() {
     let mut all_stale = setup(26_102_716);
     let all_stale_source = cast_teferi(&mut all_stale);
     let only_target = inject_tapped_permanent(&mut all_stale, 0, "island");
-    let old_generation = zone_generation(&all_stale, only_target);
+    let old_generation = generation_of(&all_stale, only_target);
     activate_minus_one(&mut all_stale, all_stale_source, &[only_target]);
     dev_move_named(&mut all_stale, "Island", DevZone::Graveyard);
     dev_move_named(&mut all_stale, "Island", DevZone::Battlefield);
-    assert_ne!(zone_generation(&all_stale, only_target), old_generation);
+    assert_ne!(generation_of(&all_stale, only_target), old_generation);
     all_stale
         .state
         .objects

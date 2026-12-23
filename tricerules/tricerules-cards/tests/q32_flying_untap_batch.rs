@@ -8,7 +8,6 @@ struct Card {
     mana_cost: &'static str,
     body: (i32, i32),
     activation: &'static str,
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -18,7 +17,6 @@ const CARDS: &[Card] = &[
         mana_cost: "{5}{U}{U}",
         body: (5, 5),
         activation: "{3}{U}",
-        fingerprint: "73874ce9ebf8631581c58eb2c0c4e050c88cad6645ce00bddf468bdcd678418b",
     },
     Card {
         id: "glimmerbell",
@@ -26,7 +24,6 @@ const CARDS: &[Card] = &[
         mana_cost: "{1}{U}",
         body: (1, 3),
         activation: "{1}{U}",
-        fingerprint: "9e7973460bda7caed148dbbf953106f85a6d884063ce4b894d14696e733b0108",
     },
     Card {
         id: "vigilant_drake",
@@ -34,7 +31,6 @@ const CARDS: &[Card] = &[
         mana_cost: "{4}{U}",
         body: (3, 3),
         activation: "{2}{U}",
-        fingerprint: "818d5aab56b3b375cb2fdc85b7826f36e818680c4f2ce252f711e644ad522a09",
     },
 ];
 
@@ -85,26 +81,6 @@ fn q32_flying_untap_batch_maps_definitions() {
         assert!(
             matches!(ability.effect.as_slice(), [SpellEffectKind::Untap { subject }] if subject == &tricerules_cards::primitives::EffectSubject::Source),
             "{}: untap source",
-            card.id
-        );
-    }
-}
-
-#[test]
-fn q32_flying_untap_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}", card.id);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
             card.id
         );
     }

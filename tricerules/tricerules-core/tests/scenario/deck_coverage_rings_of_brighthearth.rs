@@ -160,18 +160,10 @@ fn game(seed: u64) -> GameEngine {
         .get(RINGS)
         .expect("Rings of Brighthearth must be registered");
     assert_eq!(rings.name, "Rings of Brighthearth");
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("create game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn targeted_modal_copy_game(seed: u64) -> GameEngine {

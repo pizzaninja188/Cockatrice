@@ -5,6 +5,7 @@
 //! 608.2b govern triggered-ability targets and revalidation, CR 121 and 701.9 govern the
 //! ordered draw and discard, CR 400.7 and 406 govern exile identity and visibility, CR 603
 //! governs trigger staging/APNAP order, and CR 701.18 governs playing cards.
+use super::helpers::{put_on_library_top, resolve_top_stack};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,30 +13,6 @@ use tricerules_cards::CounterKind;
 use tricerules_core::state::ExilePlayPermissionScope;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ChoiceKind, ChooseTriggerTarget, TargetRef, TargetRefKind};
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
-}
 
 fn choose_trigger_target(target_object_id: u32) -> RuledCommand {
     RuledCommand {
@@ -67,21 +44,14 @@ fn advance_to_turn_instance(engine: &mut GameEngine, target: u64) {
 
 #[test]
 fn generated_gundabad_opportunist_grants_exact_public_land_permission_until_next_turn() {
-    let decks = Some(vec![
-        deck_with("mountain", &["gundabad_opportunist"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         259_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    let top = seat_on_top(&mut engine, 0, "forest");
+        Some([
+            deck_with("mountain", &["gundabad_opportunist"]),
+            deck_with("forest", &[]),
+        ]),
+    );
+    let top = put_on_library_top(&mut engine, 0, "forest");
 
     let opportunist = move_ready_to_battlefield(&mut engine, 0, "gundabad_opportunist");
     assert_eq!(engine.state.stack.len(), 1, "one entry stages one trigger");
@@ -126,20 +96,13 @@ fn generated_gundabad_opportunist_grants_exact_public_land_permission_until_next
 
 #[test]
 fn generated_counter_etb_publishes_legal_creatures_and_revalidates_generation() {
-    let decks = Some(vec![
-        deck_with("plains", &["ironpaw_aspirant", "jeong_jeongs_deserters"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         259_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["ironpaw_aspirant", "jeong_jeongs_deserters"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let artifact = inject_permanent_on_battlefield(&mut engine, 1, "icy_manipulator");
 
@@ -181,20 +144,13 @@ fn generated_counter_etb_publishes_legal_creatures_and_revalidates_generation() 
 
 #[test]
 fn generated_invasion_reinforcements_creates_the_canonical_ally_for_its_controller() {
-    let decks = Some(vec![
-        deck_with("plains", &["invasion_reinforcements"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         259_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["invasion_reinforcements"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "invasion_reinforcements");
     resolve_entire_stack_two_player(&mut engine);
@@ -211,21 +167,14 @@ fn generated_invasion_reinforcements_creates_the_canonical_ally_for_its_controll
 
 #[test]
 fn generated_bellowing_crier_draws_before_its_mandatory_private_discard() {
-    let decks = Some(vec![
-        deck_with("island", &["bellowing_crier"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         259_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    let drawn = seat_on_top(&mut engine, 0, "storm_crow");
+        Some([
+            deck_with("island", &["bellowing_crier"]),
+            deck_with("forest", &[]),
+        ]),
+    );
+    let drawn = put_on_library_top(&mut engine, 0, "storm_crow");
 
     move_ready_to_battlefield(&mut engine, 0, "bellowing_crier");
     let hand_before = engine.state.players[0].hand.len();

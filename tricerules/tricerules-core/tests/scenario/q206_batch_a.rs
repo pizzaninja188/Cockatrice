@@ -10,22 +10,15 @@
 //!
 //! Expectations are printed Oracle values and pinned rulings, never values read back from the
 //! definition under test.
+use super::helpers::{choose_trigger_targets, mana_gift, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Color;
 use tricerules_core::{AttachmentRecipient, GameEngine, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand,
-    SubmitResolutionChoice, TargetRef,
-};
+use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, TargetRef};
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
 
 fn pool_of(e: &GameEngine, player: usize) -> ManaPool {
     let p = &e.state.players[player].mana_pool.unrestricted();
@@ -33,38 +26,10 @@ fn pool_of(e: &GameEngine, player: usize) -> ManaPool {
 }
 
 fn fresh_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn cast_named(
@@ -103,7 +68,7 @@ fn pass_to_trigger_choice(e: &mut GameEngine) -> tricerules_proto::ruled::v1::Ru
 }
 
 fn pay_branch(e: &mut GameEngine, branch_index: u32) {
-    e.apply_scenario_command(0, &select_branch(branch_index))
+    e.apply_scenario_command(0, &select_resolution_branch(branch_index))
         .expect("select the paid branch");
     assert_eq!(
         e.state
@@ -132,7 +97,7 @@ fn q206_canary_staff_simplest_flame_magus_gains_on_red_cast_and_mountain() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player(1),
     );
     pass_both_players_with_batch(&mut e);
@@ -156,7 +121,13 @@ fn q206_canary_staff_hardest_sun_magus_basic_subtype_and_nonbasic_land_rulings()
     let mut e = fresh_engine(206_010_002);
     inject_permanent_on_battlefield(&mut e, 0, "staff_of_the_sun_magus");
 
-    cast_named(&mut e, 0, "white_knight", mana(2, 0, 0, 0, 0, 0), vec![]);
+    cast_named(
+        &mut e,
+        0,
+        "white_knight",
+        mana_gift(2, 0, 0, 0, 0, 0),
+        vec![],
+    );
     pass_both_players_with_batch(&mut e);
     assert_eq!(
         e.state.players[0].life, 21,
@@ -196,13 +167,19 @@ fn q206_canary_talisman_simplest_nacre_talisman_pays_three_to_untap_target() {
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     e.state.objects.get_mut(&land).expect("land").tapped = true;
 
-    cast_named(&mut e, 0, "white_knight", mana(2, 0, 0, 0, 0, 3), vec![]);
+    cast_named(
+        &mut e,
+        0,
+        "white_knight",
+        mana_gift(2, 0, 0, 0, 0, 3),
+        vec![],
+    );
     assert_eq!(
         e.state.pending_triggers.len(),
         1,
         "the white-spell trigger asks for its permanent target"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(land)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(land)))
         .expect("target the tapped land");
     let batch = pass_to_trigger_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("pay-or-pass branch is offered");
@@ -236,7 +213,7 @@ fn q206_canary_talisman_hardest_malachite_talisman_any_player_cast_and_untap_cre
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 3),
+        mana_gift(0, 0, 0, 0, 1, 3),
         target_object(target),
     );
     assert_eq!(
@@ -244,7 +221,7 @@ fn q206_canary_talisman_hardest_malachite_talisman_any_player_cast_and_untap_cre
         1,
         "the green-spell trigger asks for its permanent target"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(land)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(land)))
         .expect("target the tapped land");
     let batch = pass_to_trigger_choice(&mut e);
     assert!(find_resolution_choice(&batch).is_some());
@@ -273,7 +250,12 @@ fn q206_canary_talisman_hardest_malachite_talisman_any_player_cast_and_untap_cre
 fn q206_canary_aura_simplest_blanchwood_armor_counts_live_forests() {
     let mut e = fresh_engine(206_030_001);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    cast_aura(&mut e, "blanchwood_armor", creature, mana(0, 0, 0, 0, 1, 2));
+    cast_aura(
+        &mut e,
+        "blanchwood_armor",
+        creature,
+        mana_gift(0, 0, 0, 0, 1, 2),
+    );
     let c = e.characteristics(creature).expect("characteristics");
     assert_eq!((c.power, c.toughness), (Some(2), Some(2)), "no Forests yet");
 
@@ -305,7 +287,7 @@ fn q206_canary_aura_hardest_quag_sickness_counts_aura_controller_swamps_live() {
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
     // The enchanted creature's controller's Swamp does not count.
     inject_permanent_on_battlefield(&mut e, 1, "swamp");
-    cast_aura(&mut e, "quag_sickness", target, mana(0, 0, 1, 0, 0, 2));
+    cast_aura(&mut e, "quag_sickness", target, mana_gift(0, 0, 1, 0, 0, 2));
     let c = e.characteristics(target).expect("characteristics");
     assert_eq!(
         (c.power, c.toughness),
@@ -363,11 +345,11 @@ fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
 
 fn cast_color_spell(e: &mut GameEngine, player: i32, color: Color, extra: ManaGift) {
     let (card, base, needs_creature) = match color {
-        Color::White => ("holy_day", mana(1, 0, 0, 0, 0, 0), false),
-        Color::Blue => ("unsummon", mana(0, 1, 0, 0, 0, 0), true),
-        Color::Black => ("dark_ritual", mana(0, 0, 1, 0, 0, 0), false),
-        Color::Red => ("seething_song", mana(0, 0, 0, 1, 0, 2), false),
-        Color::Green => ("fog", mana(0, 0, 0, 0, 1, 0), false),
+        Color::White => ("holy_day", mana_gift(1, 0, 0, 0, 0, 0), false),
+        Color::Blue => ("unsummon", mana_gift(0, 1, 0, 0, 0, 0), true),
+        Color::Black => ("dark_ritual", mana_gift(0, 0, 1, 0, 0, 0), false),
+        Color::Red => ("seething_song", mana_gift(0, 0, 0, 1, 0, 2), false),
+        Color::Green => ("fog", mana_gift(0, 0, 0, 0, 1, 0), false),
     };
     let targets = if needs_creature {
         let dummy = inject_creature_with_stats(e, player as usize, "grizzly_bears", 1, 1);
@@ -380,11 +362,11 @@ fn cast_color_spell(e: &mut GameEngine, player: i32, color: Color, extra: ManaGi
 
 fn copy_source_spell(color: Color) -> (&'static str, ManaGift) {
     match color {
-        Color::White => ("holy_day", mana(1, 0, 0, 0, 0, 0)),
-        Color::Blue => ("opt", mana(0, 1, 0, 0, 0, 0)),
-        Color::Black => ("dark_ritual", mana(0, 0, 1, 0, 0, 0)),
-        Color::Red => ("seething_song", mana(0, 0, 0, 1, 0, 2)),
-        Color::Green => ("fog", mana(0, 0, 0, 0, 1, 0)),
+        Color::White => ("holy_day", mana_gift(1, 0, 0, 0, 0, 0)),
+        Color::Blue => ("opt", mana_gift(0, 1, 0, 0, 0, 0)),
+        Color::Black => ("dark_ritual", mana_gift(0, 0, 1, 0, 0, 0)),
+        Color::Red => ("seething_song", mana_gift(0, 0, 0, 1, 0, 2)),
+        Color::Green => ("fog", mana_gift(0, 0, 0, 0, 1, 0)),
     }
 }
 
@@ -503,9 +485,9 @@ fn q206_staff_magus_cards_cast_trigger_color_scope_and_uncast_copy() {
             .expect("original spell on stack")
             .id;
         let (copy_spell, copy_mana) = if case.color == Color::Blue {
-            ("reverberate", mana(0, 0, 0, 2, 0, 0))
+            ("reverberate", mana_gift(0, 0, 0, 2, 0, 0))
         } else {
-            ("twincast", mana(0, 2, 0, 0, 0, 0))
+            ("twincast", mana_gift(0, 2, 0, 0, 0, 0))
         };
         inject_card_into_hand(&mut copy, 0, copy_spell);
         give_mana(&mut copy, 0, copy_mana);
@@ -616,7 +598,7 @@ fn q206_staff_magus_wild_magus_triggers_on_cast_prepared_copy() {
     let mut e = fresh_engine(206_013_001);
     inject_permanent_on_battlefield(&mut e, 0, "staff_of_the_wild_magus");
     inject_card_into_hand(&mut e, 0, "infirmary_healer_stream_of_life");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "infirmary_healer_stream_of_life");
     e.apply_scenario_command(0, &cast_spell_face(slot, vec![], 0))
         .expect("cast Infirmary Healer");
@@ -638,7 +620,7 @@ fn q206_staff_magus_wild_magus_triggers_on_cast_prepared_copy() {
         .active_exile_copy
         .expect("Infirmary Healer enters prepared")
         .object_id;
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let batch = e.initial_response_batch();
     let player = e.state.players[0].id;
     let action = batch.legal_by_player[&player]
@@ -726,7 +708,7 @@ fn cast_talisman_trigger(
         1,
         "the matching spell triggers the Talisman target choice"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target_land)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target_land)))
         .expect("the Talisman controller chooses the target permanent");
 }
 
@@ -740,7 +722,7 @@ fn q206_talisman_cards_trigger_any_caster_color_pay_untap_and_decline() {
         inject_permanent_on_battlefield(&mut pay, 0, case.id);
         let land = inject_permanent_on_battlefield(&mut pay, 0, "forest");
         tap_object(&mut pay, land);
-        cast_talisman_trigger(&mut pay, 0, case.color, mana(0, 0, 0, 0, 0, 3), land);
+        cast_talisman_trigger(&mut pay, 0, case.color, mana_gift(0, 0, 0, 0, 0, 3), land);
         let batch = pass_to_trigger_choice(&mut pay);
         let choice = find_resolution_choice(&batch).expect("payment branch is offered");
         assert_eq!(
@@ -780,7 +762,13 @@ fn q206_talisman_cards_trigger_any_caster_color_pay_untap_and_decline() {
         inject_permanent_on_battlefield(&mut decline, 0, case.id);
         let land = inject_permanent_on_battlefield(&mut decline, 0, "forest");
         tap_object(&mut decline, land);
-        cast_talisman_trigger(&mut decline, 0, case.color, mana(0, 0, 0, 0, 0, 3), land);
+        cast_talisman_trigger(
+            &mut decline,
+            0,
+            case.color,
+            mana_gift(0, 0, 0, 0, 0, 3),
+            land,
+        );
         let batch = pass_to_trigger_choice(&mut decline);
         let choice = find_resolution_choice(&batch).expect("decline branch is offered");
         assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
@@ -809,7 +797,7 @@ fn q206_talisman_cards_trigger_any_caster_color_pay_untap_and_decline() {
         let land = inject_permanent_on_battlefield(&mut opp, 0, "forest");
         tap_object(&mut opp, land);
         advance_to_player_main1(&mut opp, 1);
-        give_mana(&mut opp, 0, mana(0, 0, 0, 0, 0, 3));
+        give_mana(&mut opp, 0, mana_gift(0, 0, 0, 0, 0, 3));
         cast_talisman_trigger(&mut opp, 1, case.color, ManaGift::default(), land);
         let batch = pass_to_trigger_choice(&mut opp);
         let choice = find_resolution_choice(&batch).expect("opponent cast offers branch");
@@ -842,7 +830,7 @@ fn q206_talisman_cards_trigger_any_caster_color_pay_untap_and_decline() {
         } else {
             Color::White
         };
-        cast_color_spell(&mut wrong, 0, wrong_color, mana(0, 0, 0, 0, 0, 3));
+        cast_color_spell(&mut wrong, 0, wrong_color, mana_gift(0, 0, 0, 0, 0, 3));
         assert!(
             wrong.state.pending_triggers.is_empty(),
             "{}: wrong color does not trigger",
@@ -869,9 +857,9 @@ fn q206_talisman_cards_stale_target_fizzles_and_underfunded_payment_is_atomic() 
         inject_permanent_on_battlefield(&mut stale, 0, case.id);
         let creature = inject_creature_with_stats(&mut stale, 0, "grizzly_bears", 2, 2);
         tap_object(&mut stale, creature);
-        cast_color_spell(&mut stale, 0, case.color, mana(0, 0, 0, 0, 0, 3));
+        cast_color_spell(&mut stale, 0, case.color, mana_gift(0, 0, 0, 0, 0, 3));
         stale
-            .apply_scenario_command(0, &choose_trigger_target(target_object(creature)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(creature)))
             .expect("target the tapped creature");
         move_permanent_to_graveyard(&mut stale, 0, creature);
         let batch = pass_both_players_with_batch(&mut stale);
@@ -899,7 +887,7 @@ fn q206_talisman_cards_stale_target_fizzles_and_underfunded_payment_is_atomic() 
         cast_talisman_trigger(&mut poor, 0, case.color, ManaGift::default(), land);
         let batch = pass_to_trigger_choice(&mut poor);
         assert!(find_resolution_choice(&batch).is_some());
-        poor.apply_scenario_command(0, &select_branch(0))
+        poor.apply_scenario_command(0, &select_resolution_branch(0))
             .expect("select the pay branch");
         assert!(
             submit_mana_resolution_decision(&mut poor, 0, ResolutionChoiceDecision::PayMana)
@@ -927,7 +915,13 @@ fn q206_talisman_targets_any_permanent_including_opponents_and_untapped_targets(
     inject_permanent_on_battlefield(&mut e, 0, "nacre_talisman");
     let opp_land = inject_permanent_on_battlefield(&mut e, 1, "island");
     tap_object(&mut e, opp_land);
-    cast_talisman_trigger(&mut e, 0, Color::White, mana(0, 0, 0, 0, 0, 3), opp_land);
+    cast_talisman_trigger(
+        &mut e,
+        0,
+        Color::White,
+        mana_gift(0, 0, 0, 0, 0, 3),
+        opp_land,
+    );
     let batch = pass_to_trigger_choice(&mut e);
     assert!(find_resolution_choice(&batch).is_some());
     pay_branch(&mut e, 0);
@@ -941,7 +935,13 @@ fn q206_talisman_targets_any_permanent_including_opponents_and_untapped_targets(
     let mut untapped = fresh_engine(206_023_002);
     inject_permanent_on_battlefield(&mut untapped, 0, "nacre_talisman");
     let land = inject_permanent_on_battlefield(&mut untapped, 0, "forest");
-    cast_talisman_trigger(&mut untapped, 0, Color::White, mana(0, 0, 0, 0, 0, 3), land);
+    cast_talisman_trigger(
+        &mut untapped,
+        0,
+        Color::White,
+        mana_gift(0, 0, 0, 0, 0, 3),
+        land,
+    );
     let batch = pass_to_trigger_choice(&mut untapped);
     assert!(find_resolution_choice(&batch).is_some());
     pay_branch(&mut untapped, 0);
@@ -961,15 +961,15 @@ struct AuraCase {
 }
 
 fn pay_green_two_g() -> ManaGift {
-    mana(0, 0, 0, 0, 1, 2)
+    mana_gift(0, 0, 0, 0, 1, 2)
 }
 
 fn pay_red_two_r() -> ManaGift {
-    mana(0, 0, 0, 1, 0, 2)
+    mana_gift(0, 0, 0, 1, 0, 2)
 }
 
 fn pay_black_two_b() -> ManaGift {
-    mana(0, 0, 1, 0, 0, 2)
+    mana_gift(0, 0, 1, 0, 0, 2)
 }
 
 const AURA_CASES: [AuraCase; 3] = [

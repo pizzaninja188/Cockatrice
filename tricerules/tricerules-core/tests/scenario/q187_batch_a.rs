@@ -15,6 +15,7 @@
 //! 701.6a (counter), 701.8 (destroy), 701.9 (discard), 701.13 (exile), 702.88 (Rebound),
 //! 702.85a-c (Cascade), 105.2/105.2b (monocolored), 202.2 (nonblack/colors), 120.3 (damage)
 //! and 611.2a/514.2 (until-end-of-turn expiry).
+use super::helpers::{mana_gift, permanent_target, player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -27,42 +28,11 @@ use tricerules_proto::ruled::v1::{
     ChoiceKind, ResolutionChoiceDecision, RuledCommand, SelectedSpellMode, TargetRef, TargetRefKind,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn replace_library(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
@@ -103,15 +73,6 @@ fn move_graveyard_card_to_exile(e: &mut GameEngine, player: usize, oid: u32) {
     e.state.players[player].exile.push(oid);
     e.state.objects.get_mut(&oid).expect("object").zone = Zone::Exile;
     *e.state.zone_change_generation.entry(oid).or_default() += 1;
-}
-
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
 }
 
 fn player_target(player_id: i32) -> Vec<TargetRef> {
@@ -168,7 +129,11 @@ fn cast_modal_card(
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_modal_spell(slot, modes));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     card_oid
 }
 
@@ -181,7 +146,7 @@ fn expect_modal_rejected(
     let card_oid = inject_card_into_hand(e, 0, card);
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
-    let before_pool = pool(e, 0);
+    let before_pool = player_mana(e, 0);
     let stack_before = e.state.stack.len();
     let p0_hand = e.state.players[0].hand.len();
     let p1_hand = e.state.players[1].hand.len();
@@ -202,7 +167,7 @@ fn expect_modal_rejected(
         Zone::Hand,
         "{card}: rejected cast leaves the card in hand"
     );
-    assert_eq!(before_pool, pool(e, 0), "{card}: no mana was spent");
+    assert_eq!(before_pool, player_mana(e, 0), "{card}: no mana was spent");
     assert_eq!(
         e.state.stack.len(),
         stack_before,
@@ -301,7 +266,7 @@ fn assert_private_look_batch(batch: &RuledEventBatch, hidden_names: &[&str]) {
 
 fn start_bolt_on_stack(e: &mut GameEngine) -> u32 {
     inject_card_into_hand(e, 0, "lightning_bolt");
-    give_mana(e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(e, 0, "lightning_bolt");
     semantic::accepted(e, 0, &cast_spell(slot, player_target(1)));
     e.state.stack.last().expect("Lightning Bolt on stack").id
@@ -327,7 +292,11 @@ fn cast_soft_counter_over_bolt(
         1,
         &cast_modal_spell(slot, vec![(mode_index, spell_target(bolt))]),
     );
-    assert_eq!(pool(e, 1), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 1),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     semantic::accepted(e, 1, &pass());
     let parked = semantic::accepted(e, 0, &pass());
     let choice = find_resolution_choice(&parked).expect("soft-counter payment choice");
@@ -337,7 +306,7 @@ fn cast_soft_counter_over_bolt(
     );
     assert_eq!(choice.generic_mana_cost, expected_payment, "{card}");
     if pay {
-        give_mana(e, 0, mana(0, 0, 0, 0, 0, expected_payment));
+        give_mana(e, 0, mana_gift(0, 0, 0, 0, 0, expected_payment));
         submit_mana_resolution_decision(e, 0, ResolutionChoiceDecision::PayMana)
             .expect("pay the exact generic amount");
         assert!(e.state.stack.iter().any(|item| item.id == bolt));
@@ -387,7 +356,7 @@ fn stale_counter_over_bolt(
     );
     semantic::accepted(e, 1, &pass());
     inject_card_into_hand(e, 0, "counterspell");
-    give_mana(e, 0, mana(0, 2, 0, 0, 0, 0));
+    give_mana(e, 0, mana_gift(0, 2, 0, 0, 0, 0));
     let cs_slot = hand_index_for_card(e, 0, "counterspell");
     semantic::accepted(e, 0, &cast_spell(cs_slot, spell_target(bolt)));
     resolve_entire_stack_two_player(e);
@@ -618,23 +587,6 @@ fn decline_cascade_cast(e: &mut GameEngine, controller: i32) {
     );
 }
 
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else {
-        m.g -= 1;
-    }
-    m
-}
-
 // ============================================================================
 // Family 01: counter/card-selection modal trio
 // ============================================================================
@@ -643,12 +595,16 @@ fn underfunded(mut m: ManaGift) -> ManaGift {
 fn q187_canary_counter_modal_simplest_soul_read() {
     let mut e = engine(187_010_001);
     let card_oid = inject_card_into_hand(&mut e, 0, "soul_read");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 3));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let slot = hand_index_for_card(&e, 0, "soul_read");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(1, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{3}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{3}}{{U}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].hand.len(),
@@ -670,19 +626,23 @@ fn q187_canary_counter_modal_simplest_soul_read() {
 #[test]
 fn q187_canary_counter_modal_hardest_supreme_will() {
     let mut e = engine(187_011_001);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "island", "forest"],
     );
     let card_oid = inject_card_into_hand(&mut e, 0, "supreme_will");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let draws_before = e.state.turn_history.current.player(0).cards_drawn;
     let slot = hand_index_for_card(&e, 0, "supreme_will");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(1, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("private top-four look");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
@@ -747,7 +707,7 @@ fn q187_canary_counter_modal_hardest_supreme_will() {
     let mut e = engine(187_011_002);
     let short = replace_library(&mut e, 0, &["opt", "forest"]);
     let _card = inject_card_into_hand(&mut e, 0, "supreme_will");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "supreme_will");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(1, vec![])]));
     let batch = pass_until_choice(&mut e);
@@ -765,19 +725,23 @@ fn q187_canary_counter_modal_hardest_supreme_will() {
 #[test]
 fn q187_counter_modal_confounding_riddle_and_exact_costs() {
     let mut e = engine(187_012_001);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "island", "forest"],
     );
     let card_oid = inject_card_into_hand(&mut e, 0, "confounding_riddle");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let draws_before = e.state.turn_history.current.player(0).cards_drawn;
     let slot = hand_index_for_card(&e, 0, "confounding_riddle");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(0, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("private top-four look");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
@@ -830,7 +794,7 @@ fn q187_counter_modal_confounding_riddle_and_exact_costs() {
     let mut e = engine(187_012_002);
     let short = replace_library(&mut e, 0, &["opt", "forest"]);
     let _card = inject_card_into_hand(&mut e, 0, "confounding_riddle");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "confounding_riddle");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(0, vec![])]));
     let batch = pass_until_choice(&mut e);
@@ -847,9 +811,9 @@ fn q187_counter_modal_confounding_riddle_and_exact_costs() {
 #[test]
 fn q187_counter_modal_soft_counters_pay_or_decline_and_stale_targets() {
     for (index, (card, mode_index, cost, payment)) in [
-        ("soul_read", 0u32, mana(0, 1, 0, 0, 0, 3), 4u32),
-        ("supreme_will", 0, mana(0, 1, 0, 0, 0, 2), 3),
-        ("confounding_riddle", 1, mana(0, 1, 0, 0, 0, 2), 4),
+        ("soul_read", 0u32, mana_gift(0, 1, 0, 0, 0, 3), 4u32),
+        ("supreme_will", 0, mana_gift(0, 1, 0, 0, 0, 2), 3),
+        ("confounding_riddle", 1, mana_gift(0, 1, 0, 0, 0, 2), 4),
     ]
     .into_iter()
     .enumerate()
@@ -938,7 +902,7 @@ fn q187_counter_modal_rejects_illegal_and_missing_targets() {
         expect_modal_rejected(
             &mut e,
             card,
-            mana(0, 1, 0, 0, 0, 3),
+            mana_gift(0, 1, 0, 0, 0, 3),
             vec![(0, permanent_target(bear))],
         );
     }
@@ -947,12 +911,12 @@ fn q187_counter_modal_rejects_illegal_and_missing_targets() {
     expect_modal_rejected(
         &mut e,
         "confounding_riddle",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, permanent_target(bear))],
     );
     for (card, cost) in [
-        ("soul_read", mana(0, 1, 0, 0, 0, 3)),
-        ("supreme_will", mana(0, 1, 0, 0, 0, 2)),
+        ("soul_read", mana_gift(0, 1, 0, 0, 0, 3)),
+        ("supreme_will", mana_gift(0, 1, 0, 0, 0, 2)),
     ] {
         let mut e = engine(187_014_003);
         expect_modal_rejected(&mut e, card, cost, vec![(0, vec![])]);
@@ -961,13 +925,13 @@ fn q187_counter_modal_rejects_illegal_and_missing_targets() {
     expect_modal_rejected(
         &mut e,
         "confounding_riddle",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, vec![])],
     );
     for (card, payment) in [
-        ("soul_read", mana(0, 1, 0, 0, 0, 3)),
-        ("supreme_will", mana(0, 1, 0, 0, 0, 2)),
-        ("confounding_riddle", mana(0, 1, 0, 0, 0, 2)),
+        ("soul_read", mana_gift(0, 1, 0, 0, 0, 3)),
+        ("supreme_will", mana_gift(0, 1, 0, 0, 0, 2)),
+        ("confounding_riddle", mana_gift(0, 1, 0, 0, 0, 2)),
     ] {
         expect_modal_rejections(187_014_010, card, payment, vec![vec![]]);
     }
@@ -988,7 +952,7 @@ fn q187_canary_charms_simplest_crosis_charm() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(0, permanent_target(land))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1012,7 +976,7 @@ fn q187_canary_charms_simplest_crosis_charm() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(1, permanent_target(green))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1031,7 +995,7 @@ fn q187_canary_charms_simplest_crosis_charm() {
     cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(1, permanent_target(colorless))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1045,7 +1009,7 @@ fn q187_canary_charms_simplest_crosis_charm() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(2, permanent_target(artifact))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1060,8 +1024,14 @@ fn q187_canary_charms_hardest_izzet_charm() {
     // Mode 0: counter a noncreature spell unless its controller pays {2}; both outcomes.
     for (offset, pay) in [(0u64, false), (1, true)] {
         let mut e = engine(187_021_000 + offset);
-        let (card, _bolt) =
-            cast_soft_counter_over_bolt(&mut e, "izzet_charm", 0, mana(0, 1, 0, 1, 0, 0), 2, pay);
+        let (card, _bolt) = cast_soft_counter_over_bolt(
+            &mut e,
+            "izzet_charm",
+            0,
+            mana_gift(0, 1, 0, 1, 0, 0),
+            2,
+            pay,
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
         assert_eq!(e.state.players[1].hand.len(), 7);
         assert_eq!(e.state.players[1].library.len(), 13);
@@ -1069,14 +1039,14 @@ fn q187_canary_charms_hardest_izzet_charm() {
     // Mode 0 rejects a creature spell (noncreature filter).
     let mut e = engine(187_021_002);
     inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let bear_slot = hand_index_for_card(&e, 0, "grizzly_bears");
     semantic::accepted(&mut e, 0, &cast_spell(bear_slot, vec![]));
     let bear_spell = e.state.stack.last().expect("creature spell").id;
     expect_modal_rejected(
         &mut e,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![(0, spell_target(bear_spell))],
     );
 
@@ -1087,7 +1057,7 @@ fn q187_canary_charms_hardest_izzet_charm() {
     let card = cast_modal_card(
         &mut e,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![(1, permanent_target(small))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1100,7 +1070,7 @@ fn q187_canary_charms_hardest_izzet_charm() {
     cast_modal_card(
         &mut e,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![(1, permanent_target(large))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1110,15 +1080,19 @@ fn q187_canary_charms_hardest_izzet_charm() {
     // Mode 2: draw two cards, then discard two cards while resolving (pinned 2020-08-07 ruling).
     let mut e = engine(187_021_005);
     clear_hand_to_library(&mut e, 0);
-    let top = seat_on_top(&mut e, 0, &["opt", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["opt", "forest"]);
     let card = inject_card_into_hand(&mut e, 0, "izzet_charm");
-    give_mana(&mut e, 0, mana(0, 1, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 0));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let draws_before = e.state.turn_history.current.player(0).cards_drawn;
     let slot = hand_index_for_card(&e, 0, "izzet_charm");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(2, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{U}}{{R}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{U}}{{R}}"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("discard-two prompt");
     assert_eq!(choice.choice_kind(), ChoiceKind::HandCards);
@@ -1162,7 +1136,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     let card = cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(0, graveyard_target(bear))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1190,7 +1164,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     let card = cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(1, player_target(1))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1203,7 +1177,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(1, permanent_target(large))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1215,7 +1189,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     expect_modal_rejected(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(1, permanent_target(artifact))],
     );
 
@@ -1226,7 +1200,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(2, permanent_target(bear))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1254,7 +1228,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     let card = cast_modal_card(
         &mut e,
         "esper_charm",
-        mana(1, 1, 1, 0, 0, 0),
+        mana_gift(1, 1, 1, 0, 0, 0),
         vec![(0, permanent_target(enchantment))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1267,15 +1241,15 @@ fn q187_charms_darigaaz_and_esper_modes() {
     // Esper Charm mode 1: draw two cards.
     let mut e = engine(187_022_007);
     clear_hand_to_library(&mut e, 0);
-    let top = seat_on_top(&mut e, 0, &["opt", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["opt", "forest"]);
     let card = inject_card_into_hand(&mut e, 0, "esper_charm");
-    give_mana(&mut e, 0, mana(1, 1, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 1, 1, 0, 0, 0));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let slot = hand_index_for_card(&e, 0, "esper_charm");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(1, vec![])]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{W}}{{U}}{{B}}"
     );
@@ -1298,7 +1272,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     let card = cast_modal_card(
         &mut e,
         "esper_charm",
-        mana(1, 1, 1, 0, 0, 0),
+        mana_gift(1, 1, 1, 0, 0, 0),
         vec![(2, player_target(1))],
     );
     let p0_hand_after_cast = e.state.players[0].hand.len();
@@ -1337,7 +1311,7 @@ fn q187_charms_darigaaz_and_esper_modes() {
     let a = inject_card_into_hand(&mut e, 0, "forest");
     let b = inject_card_into_hand(&mut e, 0, "island");
     let _card = inject_card_into_hand(&mut e, 0, "esper_charm");
-    give_mana(&mut e, 0, mana(1, 1, 1, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "esper_charm");
     semantic::accepted(
         &mut e,
@@ -1364,7 +1338,7 @@ fn q187_charms_sultai_modes_and_monocolored_ruling() {
     let card = cast_modal_card(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(0, permanent_target(mono))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1380,7 +1354,7 @@ fn q187_charms_sultai_modes_and_monocolored_ruling() {
     expect_modal_rejected(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(0, permanent_target(colorless))],
     );
     let mut e = engine(187_023_003);
@@ -1388,7 +1362,7 @@ fn q187_charms_sultai_modes_and_monocolored_ruling() {
     expect_modal_rejected(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(0, permanent_target(multicolor))],
     );
 
@@ -1400,7 +1374,7 @@ fn q187_charms_sultai_modes_and_monocolored_ruling() {
         cast_modal_card(
             &mut e,
             "sultai_charm",
-            mana(0, 1, 1, 0, 1, 0),
+            mana_gift(0, 1, 1, 0, 1, 0),
             vec![(1, permanent_target(permanent))],
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1416,23 +1390,23 @@ fn q187_charms_sultai_modes_and_monocolored_ruling() {
     expect_modal_rejected(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(1, permanent_target(creature))],
     );
 
     // Mode 2: draw two cards, then discard one card while resolving.
     let mut e = engine(187_023_007);
     clear_hand_to_library(&mut e, 0);
-    let top = seat_on_top(&mut e, 0, &["opt", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["opt", "forest"]);
     let card = inject_card_into_hand(&mut e, 0, "sultai_charm");
-    give_mana(&mut e, 0, mana(0, 1, 1, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 1, 0, 1, 0));
     let hand_before_cast = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let draws_before = e.state.turn_history.current.player(0).cards_drawn;
     let slot = hand_index_for_card(&e, 0, "sultai_charm");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(2, vec![])]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{B}}{{G}}{{U}}"
     );
@@ -1471,7 +1445,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(0, permanent_target(land))],
     );
     move_permanent_to_graveyard(&mut e, 1, land);
@@ -1488,7 +1462,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(1, permanent_target(bear))],
     );
     move_permanent_to_graveyard(&mut e, 1, bear);
@@ -1499,7 +1473,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(2, permanent_target(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -1510,7 +1484,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(1, permanent_target(black))],
     );
     let mut e = engine(187_024_005);
@@ -1518,7 +1492,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![(2, permanent_target(creature))],
     );
 
@@ -1528,7 +1502,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(0, graveyard_target(gy_bear))],
     );
     move_graveyard_card_to_exile(&mut e, 0, gy_bear);
@@ -1540,7 +1514,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(1, permanent_target(bear))],
     );
     move_permanent_to_graveyard(&mut e, 1, bear);
@@ -1552,7 +1526,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(2, permanent_target(bear))],
     );
     move_permanent_to_graveyard(&mut e, 0, bear);
@@ -1563,7 +1537,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(0, graveyard_target(enemy_bear))],
     );
     let mut e = engine(187_024_010);
@@ -1571,7 +1545,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(0, graveyard_target(instant))],
     );
     let mut e = engine(187_024_011);
@@ -1579,7 +1553,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![(2, permanent_target(artifact))],
     );
 
@@ -1589,7 +1563,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "esper_charm",
-        mana(1, 1, 1, 0, 0, 0),
+        mana_gift(1, 1, 1, 0, 0, 0),
         vec![(0, permanent_target(enchantment))],
     );
     move_permanent_to_graveyard(&mut e, 1, enchantment);
@@ -1604,13 +1578,14 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "esper_charm",
-        mana(1, 1, 1, 0, 0, 0),
+        mana_gift(1, 1, 1, 0, 0, 0),
         vec![(0, permanent_target(artifact))],
     );
 
     // Izzet Charm stale counter and damage targets; illegal creature counter and player damage.
     let mut e = engine(187_024_014);
-    let (card, _bolt) = stale_counter_over_bolt(&mut e, "izzet_charm", 0, mana(0, 1, 0, 1, 0, 0));
+    let (card, _bolt) =
+        stale_counter_over_bolt(&mut e, "izzet_charm", 0, mana_gift(0, 1, 0, 1, 0, 0));
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
     assert_eq!(e.state.players[1].hand.len(), 7);
     assert_eq!(e.state.players[1].library.len(), 13);
@@ -1619,7 +1594,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![(1, permanent_target(bear))],
     );
     move_permanent_to_graveyard(&mut e, 1, bear);
@@ -1629,7 +1604,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![(1, player_target(1))],
     );
 
@@ -1639,7 +1614,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(0, permanent_target(bear))],
     );
     move_permanent_to_graveyard(&mut e, 1, bear);
@@ -1650,7 +1625,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     let card = cast_modal_card(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(1, permanent_target(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -1661,7 +1636,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejected(
         &mut e,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![(1, permanent_target(creature))],
     );
 
@@ -1669,7 +1644,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejections(
         187_024_100,
         "crosiss_charm",
-        mana(0, 1, 1, 1, 0, 0),
+        mana_gift(0, 1, 1, 1, 0, 0),
         vec![
             vec![],
             vec![(0, vec![])],
@@ -1680,7 +1655,7 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejections(
         187_024_110,
         "darigaazs_charm",
-        mana(0, 0, 1, 1, 1, 0),
+        mana_gift(0, 0, 1, 1, 1, 0),
         vec![
             vec![],
             vec![(0, vec![])],
@@ -1691,19 +1666,19 @@ fn q187_charms_target_legality_and_stale_targets() {
     expect_modal_rejections(
         187_024_120,
         "esper_charm",
-        mana(1, 1, 1, 0, 0, 0),
+        mana_gift(1, 1, 1, 0, 0, 0),
         vec![vec![], vec![(0, vec![])], vec![(2, vec![])]],
     );
     expect_modal_rejections(
         187_024_130,
         "izzet_charm",
-        mana(0, 1, 0, 1, 0, 0),
+        mana_gift(0, 1, 0, 1, 0, 0),
         vec![vec![], vec![(0, vec![])], vec![(1, vec![])]],
     );
     expect_modal_rejections(
         187_024_140,
         "sultai_charm",
-        mana(0, 1, 1, 0, 1, 0),
+        mana_gift(0, 1, 1, 0, 1, 0),
         vec![vec![], vec![(0, vec![])], vec![(1, vec![])]],
     );
 }
@@ -1719,7 +1694,7 @@ fn q187_canary_rebound_simplest_fantastic_elasticity() {
     let gy_target = inject_graveyard_card(&mut e, 0, "lightning_bolt");
     let gy_bystander = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let card_oid = inject_card_into_hand(&mut e, 0, "fantastic_elasticity");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "fantastic_elasticity");
     let p0_hand_before = e.state.players[0].hand.len();
     let p1_hand_before = e.state.players[1].hand.len();
@@ -1730,7 +1705,11 @@ fn q187_canary_rebound_simplest_fantastic_elasticity() {
         0,
         &cast_modal_spell(slot, vec![(0, permanent_target(bounce_target))]),
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{U}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bounce_target].zone, Zone::Hand);
     assert!(
@@ -1772,7 +1751,11 @@ fn q187_canary_rebound_simplest_fantastic_elasticity() {
         vec![(1, graveyard_target(gy_target))],
     );
     assert_eq!(recast, card_oid);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "Rebound cast is free");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "Rebound cast is free"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&gy_target].zone, Zone::Hand);
     assert!(e.state.players[0].hand.contains(&gy_target));
@@ -1796,14 +1779,14 @@ fn q187_canary_rebound_simplest_fantastic_elasticity() {
 #[test]
 fn q187_canary_rebound_hardest_into_the_time_vortex() {
     let mut e = engine(187_031_001);
-    let cohort = seat_on_top(
+    let cohort = stack_library_top(
         &mut e,
         0,
         &["island", "bituminous_blast", "grizzly_bears", "opt"],
     );
     let library_before = e.state.players[0].library.len();
     let card_oid = inject_card_into_hand(&mut e, 0, "into_the_time_vortex");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 4));
     let slot = hand_index_for_card(&e, 0, "into_the_time_vortex");
     let p0_hand_before = e.state.players[0].hand.len();
     let p1_hand_before = e.state.players[1].hand.len();
@@ -1811,7 +1794,11 @@ fn q187_canary_rebound_hardest_into_the_time_vortex() {
     let p0_graveyard_before = e.state.players[0].graveyard.len();
     let p1_graveyard_before = e.state.players[1].graveyard.len();
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{4}}{{R}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{4}}{{R}}"
+    );
     assert_eq!(
         e.state.stack.len(),
         2,
@@ -1915,7 +1902,11 @@ fn q187_canary_rebound_hardest_into_the_time_vortex() {
         library_before - 1,
         "only the cascaded creature left the library"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "the cascaded cast is free");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the cascaded cast is free"
+    );
     assert_eq!(e.state.players[0].hand.len(), p0_hand_before - 1);
     assert_eq!(e.state.players[1].hand.len(), p1_hand_before);
     assert_eq!(e.state.players[1].library.len(), p1_library_before);
@@ -1923,7 +1914,7 @@ fn q187_canary_rebound_hardest_into_the_time_vortex() {
     assert_eq!(e.state.players[1].graveyard.len(), p1_graveyard_before);
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
 
-    let recast_top = seat_on_top(&mut e, 0, &["opt"]);
+    let recast_top = stack_library_top(&mut e, 0, &["opt"]);
     advance_to_next_own_upkeep(&mut e, 0);
     assert!(e.state.stack.iter().any(|item| item.is_triggered));
     let p0_hand_recast = e.state.players[0].hand.len();
@@ -1978,7 +1969,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     expect_modal_rejected(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(0, permanent_target(land))],
     );
     let mut e = engine(187_032_002);
@@ -1986,7 +1977,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     expect_modal_rejected(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, graveyard_target(gy_creature))],
     );
     let mut e = engine(187_032_003);
@@ -1994,14 +1985,14 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     expect_modal_rejected(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, graveyard_target(enemy_bolt))],
     );
     let mut e = engine(187_032_004);
     expect_modal_rejected(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(0, vec![])],
     );
 
@@ -2015,7 +2006,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     let card = cast_modal_card(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(0, permanent_target(target))],
     );
     move_permanent_to_graveyard(&mut e, 1, target);
@@ -2047,7 +2038,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     let card = cast_modal_card(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, graveyard_target(gy_bolt))],
     );
     move_graveyard_card_to_exile(&mut e, 0, gy_bolt);
@@ -2068,7 +2059,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     let card = cast_modal_card(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(0, permanent_target(bounce))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2088,7 +2079,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     expect_modal_rejections(
         187_032_100,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![vec![], vec![(1, vec![])]],
     );
     let mut e = engine(187_032_101);
@@ -2100,7 +2091,7 @@ fn q187_rebound_fantastic_elasticity_restrictions_and_decline() {
     let card = cast_modal_card(
         &mut e,
         "fantastic_elasticity",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![(1, graveyard_target(sorcery))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2130,7 +2121,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own, enemy))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2229,7 +2220,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(enemy, own))],
     );
     let mut e = engine(187_033_003);
@@ -2237,7 +2228,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own, own))],
     );
 
@@ -2250,7 +2241,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(enemy_a, enemy_b))],
     );
     let mut e = engine(187_033_011);
@@ -2259,7 +2250,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own_a, own_b))],
     );
 
@@ -2269,7 +2260,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(1, permanent_target(creature))],
     );
 
@@ -2282,7 +2273,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own, enemy))],
     );
     move_permanent_to_graveyard(&mut e, 0, own);
@@ -2311,7 +2302,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own, enemy))],
     );
     move_permanent_to_graveyard(&mut e, 1, enemy);
@@ -2333,7 +2324,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(1, permanent_target(artifact))],
     );
     move_permanent_to_graveyard(&mut e, 1, artifact);
@@ -2359,7 +2350,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(1, permanent_target(enchantment))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2377,13 +2368,13 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     expect_modal_rejected(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, permanent_target(own))],
     );
     expect_modal_rejections(
         187_033_100,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![vec![], vec![(1, vec![])]],
     );
 
@@ -2394,7 +2385,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(0, clobber_targets(own, enemy))],
     );
     e.state
@@ -2418,7 +2409,7 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
     let card = cast_modal_card(
         &mut e,
         "its_clobberin_time!",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![(1, permanent_target(artifact))],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -2439,9 +2430,9 @@ fn q187_rebound_clobberin_time_modes_and_stale() {
 fn q187_rebound_into_the_time_vortex_countered_and_decline() {
     // Countered cascade spell still cascades; no Rebound because the spell is countered.
     let mut e = engine(187_034_001);
-    let top = seat_on_top(&mut e, 0, &["opt"]);
+    let top = stack_library_top(&mut e, 0, &["opt"]);
     let vortex = inject_card_into_hand(&mut e, 0, "into_the_time_vortex");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 4));
     let slot = hand_index_for_card(&e, 0, "into_the_time_vortex");
     let p0_library = e.state.players[0].library.len();
     let p1_library = e.state.players[1].library.len();
@@ -2449,7 +2440,7 @@ fn q187_rebound_into_the_time_vortex_countered_and_decline() {
     // P0 casts the spell; P1 counters the spell while cascade remains on the stack.
     semantic::accepted(&mut e, 0, &pass());
     inject_card_into_hand(&mut e, 1, "counterspell");
-    give_mana(&mut e, 1, mana(0, 2, 0, 0, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 2, 0, 0, 0, 0));
     let cs_slot = hand_index_for_card(&e, 1, "counterspell");
     let vortex_spell = e
         .state
@@ -2496,9 +2487,9 @@ fn q187_rebound_into_the_time_vortex_countered_and_decline() {
 
     // Declined Rebound offer leaves the card exiled without a later retry.
     let mut e = engine(187_034_002);
-    let top = seat_on_top(&mut e, 0, &["opt"]);
+    let top = stack_library_top(&mut e, 0, &["opt"]);
     let vortex = inject_card_into_hand(&mut e, 0, "into_the_time_vortex");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 4));
     let slot = hand_index_for_card(&e, 0, "into_the_time_vortex");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     decline_cascade_cast(&mut e, 0);
@@ -2519,7 +2510,7 @@ fn q187_rebound_into_the_time_vortex_countered_and_decline() {
     let mut e = engine(187_034_003);
     let lands = replace_library(&mut e, 0, &["island", "forest"]);
     let vortex = inject_card_into_hand(&mut e, 0, "into_the_time_vortex");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 4));
     let slot = hand_index_for_card(&e, 0, "into_the_time_vortex");
     let p1_hand = e.state.players[1].hand.len();
     let p1_library = e.state.players[1].library.len();
@@ -2536,109 +2527,5 @@ fn q187_rebound_into_the_time_vortex_countered_and_decline() {
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
     for oid in lands {
         assert_eq!(e.state.objects[&oid].zone, Zone::Library);
-    }
-}
-
-#[test]
-fn q187_all_cards_reject_underfunded_casts_atomically() {
-    struct Case {
-        id: &'static str,
-        full: ManaGift,
-        mode: Option<(u32, &'static str)>,
-    }
-    let cases = [
-        Case {
-            id: "soul_read",
-            full: mana(0, 1, 0, 0, 0, 3),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "supreme_will",
-            full: mana(0, 1, 0, 0, 0, 2),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "confounding_riddle",
-            full: mana(0, 1, 0, 0, 0, 2),
-            mode: Some((0, "none")),
-        },
-        Case {
-            id: "crosiss_charm",
-            full: mana(0, 1, 1, 1, 0, 0),
-            mode: Some((0, "creature")),
-        },
-        Case {
-            id: "darigaazs_charm",
-            full: mana(0, 0, 1, 1, 1, 0),
-            mode: Some((1, "player")),
-        },
-        Case {
-            id: "esper_charm",
-            full: mana(1, 1, 1, 0, 0, 0),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "izzet_charm",
-            full: mana(0, 1, 0, 1, 0, 0),
-            mode: Some((2, "none")),
-        },
-        Case {
-            id: "sultai_charm",
-            full: mana(0, 1, 1, 0, 1, 0),
-            mode: Some((2, "none")),
-        },
-        Case {
-            id: "fantastic_elasticity",
-            full: mana(0, 1, 0, 0, 0, 2),
-            mode: Some((0, "creature")),
-        },
-        Case {
-            id: "into_the_time_vortex",
-            full: mana(0, 0, 0, 1, 0, 4),
-            mode: None,
-        },
-        Case {
-            id: "its_clobberin_time!",
-            full: mana(0, 0, 0, 0, 1, 2),
-            mode: Some((1, "artifact")),
-        },
-    ];
-    for (index, case) in cases.into_iter().enumerate() {
-        let mut e = engine(187_040_000 + index as u64);
-        let payment = underfunded(case.full);
-        match case.mode {
-            None => {
-                let card_oid = inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, payment);
-                let before = pool(&e, 0);
-                let slot = hand_index_for_card(&e, 0, case.id);
-                assert!(
-                    e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                        .is_err(),
-                    "{}: underfunded cast",
-                    case.id
-                );
-                assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{}", case.id);
-                assert_eq!(pool(&e, 0), before, "{}", case.id);
-                assert!(e.state.stack.is_empty(), "{}", case.id);
-            }
-            Some((mode_index, target_kind)) => {
-                let targets = match target_kind {
-                    "none" => vec![],
-                    "creature" => {
-                        let oid = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-                        permanent_target(oid)
-                    }
-                    "player" => player_target(1),
-                    "artifact" => {
-                        let oid = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-                        permanent_target(oid)
-                    }
-                    other => panic!("unknown target kind {other}"),
-                };
-                expect_modal_rejected(&mut e, case.id, payment, vec![(mode_index, targets)]);
-                assert!(e.state.stack.is_empty(), "{}: atomic rejection", case.id);
-            }
-        }
     }
 }

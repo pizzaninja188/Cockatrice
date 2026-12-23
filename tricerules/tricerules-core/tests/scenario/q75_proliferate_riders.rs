@@ -5,6 +5,7 @@
 //! CR 701.8 destroys, CR 115.1d/400.7 move a graveyard card, and CR 608.2b fizzles a spell whose
 //! only chosen target is illegal. Printed order follows CR 608.2c.
 use super::helpers::*;
+use super::helpers::{move_permanent_to_graveyard, player_mana, put_on_library_top};
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
@@ -63,35 +64,11 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("swamp", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn graveyard_target(object_id: u32) -> TargetRef {
@@ -127,24 +104,6 @@ fn pend_proliferate(e: &GameEngine) -> &tricerules_core::state::PendingResolutio
     pending
 }
 
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 #[test]
 fn q75_proliferate_canary_simplest_contentious_plan_proliferates_before_drawing() {
     let case = &cases()[0];
@@ -155,9 +114,9 @@ fn q75_proliferate_canary_simplest_contentious_plan_proliferates_before_drawing(
         .get_mut(&bear)
         .expect("bear")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand_after_cast = e.state.players[0].hand.len() - 1;
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -179,7 +138,7 @@ fn q75_proliferate_canary_simplest_contentious_plan_proliferates_before_drawing(
     );
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "then the draw");
     assert_eq!(e.state.players[0].hand.len(), hand_after_cast + 1);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
     assert!(e.state.stack.is_empty());
 }
 
@@ -200,7 +159,7 @@ fn q75_proliferate_canary_hardest_atomize_destroys_then_proliferates() {
         .expect("counter bearer")
         .set_counter(CounterKind::PlusOnePlusOne, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("cast Atomize at the creature");
@@ -230,7 +189,7 @@ fn q75_proliferate_riders_apply_their_printed_bodies_in_order() {
     // Steady Progress is the no-target instant twin of Contentious Plan.
     let case = &cases()[1];
     let mut e = engine(75_201_001);
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     let counter_bear = inject_creature_on_battlefield(&mut e, 0, "hill_giant");
     e.state
         .objects
@@ -238,7 +197,7 @@ fn q75_proliferate_riders_apply_their_printed_bodies_in_order() {
         .expect("bear")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Steady Progress");
@@ -267,13 +226,13 @@ fn q75_proliferate_riders_apply_their_printed_bodies_in_order() {
         1,
         "choosing no recipients performs no proliferation"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     // Vivisurgeon's Insight draws three first, then proliferates.
     let case = &cases()[4];
     let mut e = engine(75_201_002);
     let cards: Vec<u32> = (0..3)
-        .map(|_| put_on_top(&mut e, 0, "grizzly_bears"))
+        .map(|_| put_on_library_top(&mut e, 0, "grizzly_bears"))
         .collect();
     let counter_bear = inject_creature_on_battlefield(&mut e, 0, "hill_giant");
     e.state
@@ -282,7 +241,7 @@ fn q75_proliferate_riders_apply_their_printed_bodies_in_order() {
         .expect("bear")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let before = e.state.players[0].hand.len();
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -329,7 +288,7 @@ fn q75_proliferate_riders_apply_their_printed_bodies_in_order() {
         .expect("bear")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![graveyard_target(returned)]))
         .expect("cast Unnatural Restoration");
@@ -358,11 +317,11 @@ fn q75_proliferate_riders_fizzle_without_proliferating_on_a_stale_target() {
     let mut e = engine(75_202_001);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "atomize");
-    give_mana(&mut e, 0, gift(&cases()[2].mana));
+    give_mana(&mut e, 0, cases()[2].mana);
     let slot = hand_index_for_card(&e, 0, "atomize");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Atomize");
-    move_to_graveyard(&mut e, 1, target);
+    move_permanent_to_graveyard(&mut e, 1, target);
     resolve_entire_stack_two_player(&mut e);
     assert!(
         e.state.pending_resolution.is_none(),
@@ -380,7 +339,7 @@ fn q75_proliferate_riders_fizzle_without_proliferating_on_a_stale_target() {
         .expect("bear")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     inject_card_into_hand(&mut e, 0, "unnatural_restoration");
-    give_mana(&mut e, 0, gift(&cases()[3].mana));
+    give_mana(&mut e, 0, cases()[3].mana);
     let slot = hand_index_for_card(&e, 0, "unnatural_restoration");
     e.apply_scenario_command(0, &cast_spell(slot, vec![graveyard_target(target)]))
         .expect("cast Unnatural Restoration");
@@ -406,7 +365,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
     let mut e = engine(75_203_001);
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     inject_card_into_hand(&mut e, 0, "atomize");
-    give_mana(&mut e, 0, gift(&cases()[2].mana));
+    give_mana(&mut e, 0, cases()[2].mana);
     let slot = hand_index_for_card(&e, 0, "atomize");
     for targets in [target_object(land), target_player(1)] {
         let error = e
@@ -415,7 +374,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
         assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
     }
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 1, 0, 1, 2),
         "rejected casts spend nothing"
     );
@@ -425,7 +384,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
     let instant = inject_graveyard_card(&mut e, 0, "lightning_bolt");
     let theirs = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "unnatural_restoration");
-    give_mana(&mut e, 0, gift(&cases()[3].mana));
+    give_mana(&mut e, 0, cases()[3].mana);
     let slot = hand_index_for_card(&e, 0, "unnatural_restoration");
     for target in [instant, theirs] {
         let error = e
@@ -458,7 +417,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
         "the rejection is not a target error: {error:?}"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 1, 0, 1, 1),
         "the rejected cast spends nothing"
     );
@@ -484,7 +443,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
     assert!(!format!("{error:?}").to_lowercase().contains("target"));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 1, 0),
         "the rejected cast spends nothing"
     );
@@ -508,7 +467,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
             },
         );
         let hand_before = e.state.players[0].hand.clone();
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, case.id);
         let error = e
             .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -518,7 +477,7 @@ fn q75_proliferate_riders_reject_illegal_targets_and_underfunded_costs() {
             "{}: expected an affordability error, got {error:?}",
             case.id
         );
-        assert_eq!(pool(&e, 0), before, "{}: spends nothing", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}: spends nothing", case.id);
         assert_eq!(e.state.players[0].hand, hand_before, "{}", case.id);
         assert_eq!(e.state.objects[&object].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
@@ -543,7 +502,7 @@ fn q75_proliferate_choice_is_optional_and_reaches_opponents() {
         .counters
         .insert(CounterKind::Poison, 1);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Contentious Plan");

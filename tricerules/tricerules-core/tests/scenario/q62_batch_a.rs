@@ -6,56 +6,18 @@
 //! target at cast; CR 608.2b fizzles a spell whose only target left; CR 611.2a/514.2 and 613.4c
 //! bound the shrink; CR 701.8 destroys (701.19a-c prevents regeneration); CR 701.22 scries;
 //! CR 701.25 surveils; CR 119.3 applies life loss; and CR 701.7a creates the Saproling token.
+use super::helpers::{activate_from_hand, cast_named, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{AbilitySourceZone, ActivateAbility, ChoiceKind, RuledCommand};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 fn resolve_with_library_choice(e: &mut GameEngine) {
@@ -80,23 +42,6 @@ fn move_to_exile(e: &mut GameEngine, player: usize, object: u32) {
     e.state.players[player].exile.push(object);
     e.state.objects.get_mut(&object).expect("object").zone = Zone::Exile;
     *e.state.zone_change_generation.entry(object).or_insert(0) += 1;
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 // ── 01 one creature shrink plus one printed rider ─────────────────────────
@@ -205,7 +150,7 @@ fn q62_shrink_canary_ulcerate_loses_life_only_when_it_resolves() {
             ..Default::default()
         },
     );
-    let before = pool(&rejected);
+    let before = first_player_mana(&rejected);
     let slot = hand_index_for_card(&rejected, 0, "ulcerate");
     assert!(
         rejected
@@ -213,7 +158,11 @@ fn q62_shrink_canary_ulcerate_loses_life_only_when_it_resolves() {
             .is_err(),
         "Ulcerate cannot target a noncreature permanent"
     );
-    assert_eq!(pool(&rejected), before, "a rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&rejected),
+        before,
+        "a rejected cast spends no mana"
+    );
 }
 
 #[test]
@@ -267,7 +216,7 @@ fn q62_shrink_cards_apply_their_exact_printed_pump() {
     for (index, (id, mana, expected)) in shrink_cases().into_iter().enumerate() {
         let mut e = engine(62_012_000 + index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 6, 6);
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut e, 0, id, mana, target_object(target));
         if id == "dazzling_lights" {
             resolve_with_library_choice(&mut e);
         } else {
@@ -371,8 +320,8 @@ fn q62_shrink_cards_reject_noncreatures_and_fizzle_stale_targets() {
         let mut rejected = engine(62_014_000 + index as u64);
         let artifact = inject_permanent_on_battlefield(&mut rejected, 1, "bonesplitter");
         inject_card_into_hand(&mut rejected, 0, id);
-        give_mana(&mut rejected, 0, gift(&mana));
-        let before = pool(&rejected);
+        give_mana(&mut rejected, 0, mana);
+        let before = first_player_mana(&rejected);
         let slot = hand_index_for_card(&rejected, 0, id);
         assert!(
             rejected
@@ -381,7 +330,7 @@ fn q62_shrink_cards_reject_noncreatures_and_fizzle_stale_targets() {
             "{id}: a noncreature target is illegal"
         );
         assert_eq!(
-            pool(&rejected),
+            first_player_mana(&rejected),
             before,
             "{id}: rejected casts spend no mana"
         );
@@ -391,7 +340,7 @@ fn q62_shrink_cards_reject_noncreatures_and_fizzle_stale_targets() {
         let life_before = stale.state.players[0].life;
         let clues_before = battlefield_token_oids(&stale, 0, "clue").len();
         let saprolings_before = battlefield_token_oids(&stale, 0, "saproling_g_1_1").len();
-        cast_named(&mut stale, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut stale, 0, id, mana, target_object(target));
         move_to_exile(&mut stale, 1, target);
         let batch = pass_both_players_with_batch(&mut stale);
         assert!(
@@ -431,9 +380,13 @@ fn q62_shrink_constricting_tendrils_cycles_for_two() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, card, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, card, 0))
         .expect("activate Cycling {2}");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "Cycling spends exactly {{2}}");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "Cycling spends exactly {{2}}"
+    );
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
@@ -504,111 +457,17 @@ fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
 }
 
 #[test]
-fn q62_destroy_filtered_canary_reprisal_prevents_regeneration() {
-    let mut e = engine(62_020_001);
-    let target = inject_case_creature(&mut e, 1, "juggernaut");
-    e.state
-        .objects
-        .get_mut(&target)
-        .expect("creature")
-        .regeneration_shields = 1;
-    cast_named(
-        &mut e,
-        0,
-        "reprisal",
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-        target_object(target),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target].zone,
-        Zone::Graveyard,
-        "Reprisal cannot be replaced by regeneration"
-    );
-
-    let mut rejected = engine(62_020_002);
-    let small = inject_case_creature(&mut rejected, 1, "grizzly_bears");
-    inject_card_into_hand(&mut rejected, 0, "reprisal");
-    give_mana(
-        &mut rejected,
-        0,
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let before = pool(&rejected);
-    let slot = hand_index_for_card(&rejected, 0, "reprisal");
-    assert!(
-        rejected
-            .apply_scenario_command(0, &cast_spell(slot, target_object(small)))
-            .is_err(),
-        "Reprisal cannot target power 2"
-    );
-    assert_eq!(pool(&rejected), before);
-}
-
-#[test]
-fn q62_destroy_filtered_canary_hardest_smother_filters_mana_value() {
-    let mut e = engine(62_021_001);
-    let target = inject_case_creature(&mut e, 1, "grizzly_bears");
-    e.state
-        .objects
-        .get_mut(&target)
-        .expect("creature")
-        .regeneration_shields = 1;
-    cast_named(
-        &mut e,
-        0,
-        "smother",
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-        target_object(target),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target].zone,
-        Zone::Graveyard,
-        "Smother destroys a mana value 2 creature without regeneration"
-    );
-
-    let mut rejected = engine(62_021_002);
-    let large = inject_case_creature(&mut rejected, 1, "juggernaut");
-    inject_card_into_hand(&mut rejected, 0, "smother");
-    give_mana(
-        &mut rejected,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&rejected, 0, "smother");
-    assert!(
-        rejected
-            .apply_scenario_command(0, &cast_spell(slot, target_object(large)))
-            .is_err(),
-        "Smother cannot target mana value 4"
-    );
-}
-
-#[test]
 fn q62_destroy_filtered_cards_enforce_their_printed_filters() {
     for (index, (id, mana, legal, illegal)) in filtered_cases().into_iter().enumerate() {
         let mut e = engine(62_022_000 + index as u64);
         let target = inject_case_creature(&mut e, 1, legal);
         let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        cast_named(&mut e, 0, id, mana, target_object(target));
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&target].zone,
@@ -624,8 +483,8 @@ fn q62_destroy_filtered_cards_enforce_their_printed_filters() {
         let mut rejected = engine(62_023_000 + index as u64);
         let target = inject_case_creature(&mut rejected, 1, illegal);
         inject_card_into_hand(&mut rejected, 0, id);
-        give_mana(&mut rejected, 0, gift(&mana));
-        let before = pool(&rejected);
+        give_mana(&mut rejected, 0, mana);
+        let before = first_player_mana(&rejected);
         let slot = hand_index_for_card(&rejected, 0, id);
         assert!(
             rejected
@@ -634,7 +493,7 @@ fn q62_destroy_filtered_cards_enforce_their_printed_filters() {
             "{id}: illegal filtered target is rejected"
         );
         assert_eq!(
-            pool(&rejected),
+            first_player_mana(&rejected),
             before,
             "{id}: rejected casts spend no mana"
         );
@@ -652,7 +511,7 @@ fn q62_destroy_filtered_cards_handle_regeneration_where_printed() {
             .get_mut(&target)
             .expect("creature")
             .regeneration_shields = 1;
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut e, 0, id, mana, target_object(target));
         resolve_entire_stack_two_player(&mut e);
         if matches!(id, "reprisal" | "smother") {
             assert_eq!(
@@ -689,31 +548,16 @@ fn q62_destroy_filtered_cycling_cards_cycle_for_two() {
                 ..Default::default()
             },
         );
-        e.apply_scenario_command(0, &hand_ability(&e, card, 0))
+        e.apply_scenario_command(0, &activate_from_hand(&e, card, 0))
             .unwrap_or_else(|error| panic!("{id}: activate Cycling {{2}}: {error:?}"));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: spends exactly {{2}}");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: spends exactly {{2}}"
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard, "{id}");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}");
-    }
-}
-
-#[test]
-fn q62_destroy_filtered_cards_fizzle_on_stale_targets() {
-    for (index, (id, mana, legal, _)) in filtered_cases().into_iter().enumerate() {
-        let mut e = engine(62_026_000 + index as u64);
-        let target = inject_case_creature(&mut e, 1, legal);
-        let spelling = cast_named(&mut e, 0, id, gift(&mana), target_object(target));
-        move_to_exile(&mut e, 1, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{id}");
-        assert_eq!(
-            e.state.objects[&spelling].zone,
-            Zone::Graveyard,
-            "{id}: the spell fizzled into its owner's graveyard"
-        );
-        assert!(e.state.players[0].graveyard.contains(&spelling), "{id}");
-        assert!(e.state.stack.is_empty(), "{id}");
     }
 }
 
@@ -722,7 +566,7 @@ fn q62_destroy_filtered_cards_recheck_filters_on_resolution() {
     for (index, (id, mana, legal, _)) in filtered_cases().into_iter().enumerate() {
         let mut e = engine(62_027_000 + index as u64);
         let target = inject_case_creature(&mut e, 1, legal);
-        let spelling = cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+        let spelling = cast_named(&mut e, 0, id, mana, target_object(target));
         match id {
             "easy_prey" | "smother" => {
                 e.state.objects.get_mut(&target).expect("creature").card_id = "juggernaut".into();
@@ -830,37 +674,11 @@ fn q62_destroy_surveil_canary_hes_dead_jim_surveils_one() {
 }
 
 #[test]
-fn q62_destroy_surveil_canary_hardest_deadly_visit_surveils_two() {
-    let mut e = engine(62_031_001);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_named(
-        &mut e,
-        0,
-        "deadly_visit",
-        ManaGift {
-            b: 2,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(target),
-    );
-    let batch = pass_both_players_with_batch(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    let choice = find_resolution_choice(&batch).expect("Deadly Visit surveil 2");
-    assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
-    assert_eq!((choice.min, choice.max), (0, 2));
-    assert_eq!(choice.candidate_object_ids.len(), 2);
-    let candidates = choice.candidate_object_ids.clone();
-    e.apply_scenario_command(0, &submit_resolution_choice(candidates))
-        .expect("complete the surveil choice");
-}
-
-#[test]
 fn q62_destroy_surveil_scry_cards_apply_the_printed_library_filter() {
     for (index, (id, mana, count, surveil)) in library_cases().into_iter().enumerate() {
         let mut e = engine(62_032_000 + index as u64);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut e, 0, id, mana, target_object(target));
         let batch = pass_both_players_with_batch(&mut e);
         assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{id}");
         let choice =
@@ -887,28 +705,11 @@ fn q62_destroy_surveil_scry_cards_apply_the_printed_library_filter() {
 }
 
 #[test]
-fn q62_destroy_surveil_scry_cards_fizzle_without_a_library_filter() {
-    for (index, (id, mana, _, _)) in library_cases().into_iter().enumerate() {
-        let mut e = engine(62_033_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
-        move_to_exile(&mut e, 1, target);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{id}");
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{id}: no surveil or scry after an illegal sole target"
-        );
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
-}
-
-#[test]
 fn q62_destroy_surveil_scry_cards_still_filter_after_an_indestructible_target() {
     for (index, (id, mana, count, _)) in library_cases().into_iter().enumerate() {
         let mut e = engine(62_034_000 + index as u64);
         let target = inject_permanent_on_battlefield(&mut e, 1, "darksteel_myr");
-        cast_named(&mut e, 0, id, gift(&mana), target_object(target));
+        cast_named(&mut e, 0, id, mana, target_object(target));
         let batch = pass_both_players_with_batch(&mut e);
         assert_eq!(
             e.state.objects[&target].zone,

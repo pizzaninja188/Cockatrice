@@ -1,11 +1,8 @@
 //! Actual-card coverage for Arcane Denial's target-controller capture and two independently
 //! ordered delayed triggers at the next actual turn's upkeep.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
-use tricerules_cards::primitives::{
-    InstructionKind, PlayerRecipient, ProgramTargetRole, SpellEffectKind, TriggerCondition,
-};
-use tricerules_cards::AbilityPresentation;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChoiceKind, PresentationPathKind, ResolutionChoiceDecision,
@@ -90,20 +87,6 @@ fn choose_branch(branch_index: u32) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn prepare_arcane_denial_against_opt(seed: u64) -> (GameEngine, u32) {
@@ -348,185 +331,6 @@ fn resolve_arcane_delayed_triggers(
 }
 
 #[test]
-fn arcane_denial_is_admitted_with_both_delayed_effects_and_exact_choice_ownership() {
-    let face = tricerules_cards::registry::global()
-        .get("arcane_denial")
-        .expect("Arcane Denial is admitted as a complete card")
-        .primary_face();
-
-    assert_eq!(face.name, "Arcane Denial");
-    assert_eq!(face.types, ["Instant"]);
-    assert!(
-        face.spell_effect.is_empty(),
-        "the authored Program owns spell resolution"
-    );
-    let program = face.spell_program.as_ref().expect("typed spell Program");
-    let [counter, targeted_draw, caster_draw] = program.body.steps.as_slice() else {
-        panic!("Arcane Denial has one counter and two independent delayed triggers");
-    };
-    assert_eq!(counter.bind, ["target_controller"]);
-    assert_eq!(targeted_draw.input.as_deref(), Some("target_controller"));
-    assert_eq!(program.target_bindings.len(), 1);
-    assert_eq!(program.target_bindings[0].instruction_id, "counter_spell");
-    assert_eq!(program.target_bindings[0].role, ProgramTargetRole::Spell);
-    assert_eq!(program.target_bindings[0].target_group_index, 0);
-
-    let InstructionKind::Perform(counter_effect) = &counter.kind else {
-        panic!("the controller receipt comes from a counter instruction");
-    };
-    assert!(matches!(
-        counter_effect.as_ref(),
-        SpellEffectKind::CounterTargetSpell { .. }
-    ));
-    let InstructionKind::Perform(targeted_effect) = &targeted_draw.kind else {
-        panic!("the first trigger consumes the target-controller receipt");
-    };
-    let SpellEffectKind::CreateDelayedTrigger {
-        subject,
-        affected_player,
-        ability: first,
-    } = targeted_effect.as_ref()
-    else {
-        panic!("the first instruction creates the targeted player's delayed trigger");
-    };
-    assert_eq!(*subject, None);
-    assert_eq!(
-        affected_player.as_ref(),
-        Some(&PlayerRecipient::ProgramInputPlayer)
-    );
-    assert_eq!(
-        first.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(first.trigger, TriggerCondition::AtBeginningOfNextTurnUpkeep);
-    assert!(first.effect.is_empty());
-    assert!(first.program.is_some());
-
-    let InstructionKind::Perform(caster_effect) = &caster_draw.kind else {
-        panic!("the second trigger remains an independent delayed effect");
-    };
-    let SpellEffectKind::CreateDelayedTrigger {
-        subject,
-        affected_player,
-        ability: second,
-    } = caster_effect.as_ref()
-    else {
-        panic!("the second instruction creates the caster's delayed draw");
-    };
-    assert_eq!(*subject, None);
-    assert_eq!(*affected_player, None);
-    assert_eq!(
-        second.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        second.trigger,
-        TriggerCondition::AtBeginningOfNextTurnUpkeep
-    );
-    assert!(matches!(
-        second.effect.as_slice(),
-        [SpellEffectKind::Draw {
-            who: PlayerRecipient::Controller,
-            ..
-        }]
-    ));
-}
-
-#[test]
-fn arcane_denial_compiles_delayed_01_under_its_exact_face_owner() {
-    let owner = tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-        card_id: "arcane_denial".into(),
-        face_id: tricerules_cards::CardFaceId::new("arcane_denial").unwrap(),
-        ability_path: vec![tricerules_cards::AbilityId::new("delayed_01").unwrap()],
-    });
-    let compiled = tricerules_cards::registry::global()
-        .compiled_program_for_owner(&owner)
-        .expect("Arcane Denial's delayed_01 child owns its face-local Program");
-
-    assert_eq!(compiled.owner, owner);
-    assert_eq!(
-        compiled.required_inputs,
-        vec![tricerules_cards::primitives::ProgramRequiredInput::TriggerAffectedPlayer]
-    );
-
-    let [instruction] = compiled.body.steps.as_slice() else {
-        panic!("delayed_01 has exactly one choose-count Program instruction");
-    };
-    let tricerules_cards::primitives::CompiledInstructionKind::Choose {
-        choice,
-        chooser,
-        optional,
-        branches,
-        otherwise,
-        ..
-    } = &instruction.kind
-    else {
-        panic!("delayed_01 starts by choosing the target's draw count");
-    };
-    assert_eq!(
-        *choice,
-        tricerules_cards::ChoiceId::new("draw_count").unwrap()
-    );
-    assert_eq!(*chooser, PlayerRecipient::AffectedPlayer);
-    assert!(!optional);
-    assert!(otherwise.steps.is_empty());
-
-    let expected_branches = [
-        ("draw_zero", 0, "The affected player draws no cards."),
-        ("draw_one", 1, "The affected player draws a card."),
-        ("draw_two", 2, "The affected player draws 2 cards."),
-    ];
-    assert_eq!(branches.len(), expected_branches.len());
-    for (branch, (branch_id, draw_count, fallback_label)) in branches.iter().zip(expected_branches)
-    {
-        assert_eq!(
-            branch.branch_id,
-            tricerules_cards::ChoiceId::new(branch_id).unwrap()
-        );
-        assert_eq!(
-            branch.presentation,
-            tricerules_cards::ChoicePresentation::OracleLines(vec![1]),
-        );
-        assert_eq!(
-            branch.cost,
-            tricerules_cards::primitives::ResolutionCost::None
-        );
-        assert_eq!(
-            branch.requirement,
-            tricerules_cards::primitives::CompiledChooseRequirement::Always
-        );
-        assert_eq!(branch.fallback_label(), fallback_label);
-        let [step] = branch.body.steps.as_slice() else {
-            panic!("each choice branch contains exactly one draw operation");
-        };
-        assert!(matches!(
-            &step.kind,
-            tricerules_cards::primitives::CompiledInstructionKind::Perform(effect)
-                if matches!(
-                    effect.as_ref(),
-                    SpellEffectKind::Draw {
-                        who: PlayerRecipient::AffectedPlayer,
-                        count: tricerules_cards::primitives::Amount::Fixed(actual),
-                    } if *actual == draw_count
-                )
-        ));
-    }
-
-    let delayed_02_owner =
-        tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-            card_id: "arcane_denial".into(),
-            face_id: tricerules_cards::CardFaceId::new("arcane_denial").unwrap(),
-            ability_path: vec![tricerules_cards::AbilityId::new("delayed_02").unwrap()],
-        });
-    assert!(
-        tricerules_cards::registry::global()
-            .compiled_program_for_owner(&delayed_02_owner)
-            .is_none(),
-        "delayed_02 remains the existing non-Program trigger"
-    );
-}
-
-#[test]
 fn arcane_denial_discards_delayed_triggers_when_the_caster_leaves_before_upkeep() {
     let ids = FOUR_PLAYER_IDS;
     let (mut engine, _) = cast_arcane_denial_against_opt_with_players(84270, &ids);
@@ -576,9 +380,9 @@ fn arcane_denial_orders_both_triggers_and_the_target_chooses_zero_one_or_two() {
         for draw_count in 0..=2 {
             let seed = 84200 + u64::from(target_resolves_first) * 10 + u64::from(draw_count);
             let (mut engine, _) = cast_arcane_denial_against_opt(seed);
-            let target_cards = set_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
+            let target_cards = stack_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
             let controller_cards =
-                set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+                stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
             let target_hand_before = engine.state.players[1].hand.len();
             let controller_hand_before = engine.state.players[2].hand.len();
 
@@ -610,8 +414,8 @@ fn arcane_denial_still_uses_an_uncounterable_targets_controller_for_the_delayed_
     assert_eq!(engine.state.objects[&creature].owner, PLAYER_IDS[1]);
     let target_hand_before = engine.state.players[1].hand.len();
     let controller_hand_before = engine.state.players[2].hand.len();
-    let target_cards = set_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
-    let controller_cards = set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+    let target_cards = stack_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
+    let controller_cards = stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
 
     end_active_turn(&mut engine, PLAYER_IDS[0]);
     assert_eq!(engine.state.active_player_id(), PLAYER_IDS[1]);
@@ -718,7 +522,7 @@ fn arcane_denials_target_player_leaving_before_upkeep_does_not_stall_the_control
         .apply_scenario_command(PLAYER_IDS[1], &concede())
         .expect("target spell controller concedes before the upkeep");
     let controller_hand_before = engine.state.players[2].hand.len();
-    let controller_cards = set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+    let controller_cards = stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
 
     end_active_turn(&mut engine, PLAYER_IDS[0]);
     assert_eq!(engine.state.active_player_id(), PLAYER_IDS[2]);
@@ -1908,7 +1712,7 @@ fn synthetic_arcane_delayed_program_resumes_life_tail_after_two_abundance_replac
     advance_to_main1_from_game_start(&mut engine);
     inject_permanent_on_battlefield(&mut engine, 1, "abundance");
     let [first_nonland, second_nonland] =
-        set_library_top(&mut engine, 1, &["lightning_bolt", "lightning_bolt"])
+        stack_library_top(&mut engine, 1, &["lightning_bolt", "lightning_bolt"])
             .try_into()
             .expect("two top nonlands for independent Abundance replacements");
     inject_card_into_hand(&mut engine, 0, "test_arcane_delayed_tail");
@@ -2046,8 +1850,8 @@ fn arcane_denial_program_draw_two_resumes_two_abundance_replacements_once() {
     inject_card_into_hand(&mut engine, 0, "arcane_denial");
     inject_card_into_hand(&mut engine, 1, "lightning_bolt");
     inject_permanent_on_battlefield(&mut engine, 1, "abundance");
-    let b_nonlands = set_library_top(&mut engine, 1, &["grizzly_bears", "storm_crow"]);
-    let a_top = set_library_top(&mut engine, 0, &["forest"]);
+    let b_nonlands = stack_library_top(&mut engine, 1, &["grizzly_bears", "storm_crow"]);
+    let a_top = stack_library_top(&mut engine, 0, &["forest"]);
     give_mana(
         &mut engine,
         a,

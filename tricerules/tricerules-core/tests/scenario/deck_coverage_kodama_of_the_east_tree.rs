@@ -11,21 +11,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1;
 
 fn kodama_engine(seed: u64, p0_basic: &str, p0_specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(p0_basic, p0_specials),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(p0_basic, p0_specials), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn resolve_kodama_to_hand_choice(engine: &mut GameEngine) -> v1::ResolutionChoiceRequired {

@@ -7,7 +7,6 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ChoiceKind;
 
 struct Case {
     id: &'static str,
@@ -198,76 +197,6 @@ fn cast_case(e: &mut GameEngine, case: &Case) -> tricerules_proto::ruled::v1::Ru
     e.apply_scenario_command(0, &pass()).expect("caster passes");
     e.apply_scenario_command(1, &pass())
         .expect("opponent passes and the spell resolves")
-}
-
-#[test]
-fn q40_look_choose_canary_simplest() {
-    let case = &cases()[1];
-    let mut e = engine(40_010_001, case.id, "forest");
-    let top = seat_on_top(&mut e, &library_for(case.id));
-    ensure_in_hand(&mut e, 0, case.id);
-    let hand_before = e.state.players[0].hand.len();
-    let chosen = top[0];
-    let batch = cast_case(&mut e, case);
-    let choice = find_resolution_choice(&batch).expect("look choice");
-    assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
-    assert_eq!(choice.deciding_player_id, 0);
-    assert_eq!(choice.candidate_object_ids, top[..3]);
-    assert_eq!(choice.candidate_selectable, [true, true, false]);
-    assert_eq!((choice.min, choice.max), (0, 1));
-    assert!(!choice.ordered);
-
-    let order_batch = e
-        .apply_scenario_command(0, &submit_resolution_choice(vec![chosen]))
-        .expect("choose the creature card");
-    assert_eq!(e.state.objects[&chosen].zone, Zone::Hand);
-    let order = find_resolution_choice(&order_batch).expect("bottom ordering choice");
-    assert_eq!(order.candidate_object_ids, top[1..3]);
-    assert_eq!((order.min, order.max), (2, 2));
-    assert!(order.ordered);
-    e.apply_scenario_command(0, &submit_resolution_choice(top[1..3].to_vec()))
-        .expect("order the remainder");
-    assert_eq!(e.state.players[0].library.back(), Some(&top[2]));
-    assert_eq!(
-        e.state.players[0].library.iter().rev().nth(1),
-        Some(&top[1])
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before - 1 + 1,
-        "no draw happened"
-    );
-}
-
-#[test]
-fn q40_look_choose_canary_hardest() {
-    let case = &cases()[9];
-    let mut e = engine(40_010_002, case.id, "forest");
-    let top = seat_on_top(&mut e, &library_for(case.id));
-    ensure_in_hand(&mut e, 0, case.id);
-    let life_before = e.state.players[0].life;
-    let library_before = e.state.players[0].library.len();
-    let batch = cast_case(&mut e, case);
-    let choice = find_resolution_choice(&batch).expect("look choice");
-    assert_eq!(choice.candidate_object_ids, top);
-    assert_eq!(
-        choice.candidate_selectable,
-        [true, false, false, false, false, false]
-    );
-    let after = e
-        .apply_scenario_command(0, &submit_resolution_choice(vec![top[0]]))
-        .expect("choose the only creature");
-    assert_eq!(e.state.objects[&top[0]].zone, Zone::Hand);
-    assert!(
-        find_resolution_choice(&after).is_none(),
-        "random bottom order needs no player ordering choice"
-    );
-    assert_eq!(e.state.players[0].life, life_before + 3);
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before - 1,
-        "the rest go to the bottom"
-    );
 }
 
 #[test]

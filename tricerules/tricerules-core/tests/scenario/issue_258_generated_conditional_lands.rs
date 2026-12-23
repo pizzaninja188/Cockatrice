@@ -3,6 +3,7 @@
 //!
 //! Oracle and rulings checked 2026-09-11. Current CR 113.6h, 602.1-.2, 603.6d,
 //! 614.1d, 614.12, 616.1, 701.25, and 701.26 govern these abilities.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -11,15 +12,6 @@ use tricerules_cards::primitives::{
 };
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind};
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
-}
 
 fn play_from_hand(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
     let object_id = relocate_to_hand(engine, player, card_id);
@@ -59,22 +51,15 @@ fn add_third_player(engine: &mut GameEngine) {
 
 #[test]
 fn generated_surveil_activation_is_priority_generation_and_payment_safe_and_private() {
-    let decks = Some(vec![
-        deck_with("forest", &["savage_mansion"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         258_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["savage_mansion"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "savage_mansion", false);
-    let surveilled = seat_on_top(&mut engine, 0, "storm_crow");
+    let surveilled = put_on_library_top(&mut engine, 0, "storm_crow");
 
     engine.state.priority_idx = 1;
     engine
@@ -173,20 +158,13 @@ fn generated_fast_and_slow_lands_use_other_current_derived_lands_at_boundaries()
         );
     }
 
-    let decks = Some(vec![
-        deck_with("island", &["botanical_sanctum"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         258_200,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["botanical_sanctum"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     inject_permanent_on_battlefield(&mut engine, 0, "island");
     inject_permanent_on_battlefield(&mut engine, 0, "island");
     let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -200,20 +178,13 @@ fn generated_fast_and_slow_lands_use_other_current_derived_lands_at_boundaries()
 
 #[test]
 fn a_copy_of_a_generated_fast_land_rechecks_its_intrinsic_entry_condition() {
-    let decks = Some(vec![
-        deck_with("island", &["concealed_courtyard", "clone"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         258_300,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["concealed_courtyard", "clone"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     inject_permanent_on_battlefield(&mut engine, 0, "island");
     inject_permanent_on_battlefield(&mut engine, 0, "island");
     let source = relocate_to_battlefield(&mut engine, 0, "concealed_courtyard", false);
@@ -273,20 +244,13 @@ fn a_copy_of_a_generated_fast_land_rechecks_its_intrinsic_entry_condition() {
 #[test]
 fn generated_life_threshold_land_checks_every_player_at_thirteen_and_fourteen() {
     for (third_life, expected_tapped) in [(13, false), (14, true)] {
-        let decks = Some(vec![
-            deck_with("plains", &["raucous_carnival"]),
-            deck_with("island", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             258_400 + third_life as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &["raucous_carnival"]),
+                deck_with("island", &[]),
+            ]),
+        );
         add_third_player(&mut engine);
         engine.state.players[1].life = 14;
         engine.state.players[2].life = third_life;
@@ -301,20 +265,13 @@ fn generated_life_threshold_land_checks_every_player_at_thirteen_and_fourteen() 
 #[test]
 fn generated_entry_condition_composes_with_another_replacement_in_either_order() {
     for choose_orb_first in [false, true] {
-        let decks = Some(vec![
-            deck_with("plains", &["etched_cornfield"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             258_500 + u64::from(choose_orb_first),
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &["etched_cornfield"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         inject_permanent_on_battlefield(&mut engine, 0, "orb_of_dreams");
         let land = relocate_to_hand(&mut engine, 0, "etched_cornfield");
         let hand_index = hand_index_for_card(&engine, 0, "etched_cornfield");

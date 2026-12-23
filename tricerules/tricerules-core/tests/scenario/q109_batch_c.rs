@@ -6,6 +6,7 @@
 //! 613.4c is the layer-7c P/T modifier, CR 702.7 first strike, CR 702.9 flying and
 //! CR 702.35a-d madness. CR 603.2/119.3 is the becomes-tapped life-gain trigger and CR 602.1/602.2
 //! with 611.2a the printed pump activation.
+use super::helpers::{mana_gift, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -23,36 +24,32 @@ struct Case {
     during_turn_keyword: Option<Keyword>,
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 4] {
     [
         Case {
             id: "hookblade_veteran",
-            mana: gift(0, 1, 0, 0, 0, 0),
+            mana: mana_gift(0, 1, 0, 0, 0, 0),
             base: (1, 2),
             during_turn: (1, 2),
             during_turn_keyword: Some(Keyword::Flying),
         },
         Case {
             id: "shuttle_ace",
-            mana: gift(1, 0, 0, 0, 0, 4),
+            mana: mana_gift(1, 0, 0, 0, 0, 4),
             base: (4, 4),
             during_turn: (4, 4),
             during_turn_keyword: Some(Keyword::Flying),
         },
         Case {
             id: "skilled_battlecarver",
-            mana: gift(0, 0, 0, 1, 0, 1),
+            mana: mana_gift(0, 0, 0, 1, 0, 1),
             base: (2, 1),
             during_turn: (2, 1),
             during_turn_keyword: Some(Keyword::FirstStrike),
         },
         Case {
             id: "skophos_reaver",
-            mana: gift(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             base: (2, 3),
             during_turn: (4, 3),
             during_turn_keyword: None,
@@ -61,33 +58,21 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
 }
 
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
-    let before = pool(e, 0);
+    let before = player_mana(e, 0);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
-    let after = pool(e, 0);
+    let after = player_mana(e, 0);
     assert_eq!(
         (
             before.0 - after.0,
@@ -232,7 +217,7 @@ fn q109_during_your_turn_flying_restricts_blocking() {
         &mut e,
         &Case {
             id: "hookblade_veteran",
-            mana: gift(0, 1, 0, 0, 0, 0),
+            mana: mana_gift(0, 1, 0, 0, 0, 0),
             base: (1, 2),
             during_turn: (1, 2),
             during_turn_keyword: Some(Keyword::Flying),
@@ -287,7 +272,7 @@ fn q109_during_your_turn_flying_restricts_blocking() {
         &mut e,
         &Case {
             id: "hookblade_veteran",
-            mana: gift(0, 1, 0, 0, 0, 0),
+            mana: mana_gift(0, 1, 0, 0, 0, 0),
             base: (1, 2),
             during_turn: (1, 2),
             during_turn_keyword: Some(Keyword::Flying),
@@ -326,7 +311,7 @@ fn q109_during_your_turn_skilled_battlecarver_pump_is_exact() {
     let mut e = engine(109_034_000);
     let case = Case {
         id: "skilled_battlecarver",
-        mana: gift(0, 0, 0, 1, 0, 1),
+        mana: mana_gift(0, 0, 0, 1, 0, 1),
         base: (2, 1),
         during_turn: (2, 1),
         during_turn_keyword: Some(Keyword::FirstStrike),
@@ -338,7 +323,7 @@ fn q109_during_your_turn_skilled_battlecarver_pump_is_exact() {
         .get(&creature)
         .copied()
         .unwrap_or(0);
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     let mut command = activate_ability(creature, 0, vec![]);
     if let Some(tricerules_proto::ruled::v1::ruled_command::Cmd::ActivateAbility(activation)) =
         command.cmd.as_mut()
@@ -359,7 +344,7 @@ fn q109_during_your_turn_skilled_battlecarver_pump_is_exact() {
     );
 
     // The activation is not free: exactly {1}{R} is debited.
-    let after = pool(&e, 0);
+    let after = player_mana(&e, 0);
     assert_eq!(
         (
             before.0 - after.0,
@@ -383,21 +368,5 @@ fn q109_during_your_turn_skilled_battlecarver_pump_is_exact() {
         e.effective_power(creature),
         Some(2),
         "the until-end-of-turn pump expired and the off-turn base is 2"
-    );
-}
-
-#[test]
-fn q109_during_your_turn_skophos_reaver_madness_static_is_printed() {
-    // The +2/+0 half is covered above; the madness static is asserted structurally by the registry
-    // test and proven end-to-end by the shared madness fixture. Here we assert the two abilities are
-    // separate entries so a definition that merged them into one would fail.
-    let definition = tricerules_cards::registry::global()
-        .get("skophos_reaver")
-        .expect("registered");
-    let face = definition.primary_face();
-    assert_eq!(
-        face.static_abilities.len(),
-        2,
-        "the during-your-turn modifier and madness are independent static entries"
     );
 }

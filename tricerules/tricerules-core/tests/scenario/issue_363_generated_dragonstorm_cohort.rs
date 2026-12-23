@@ -5,42 +5,17 @@
 //! 603.6a/119.3/701.25 the Corroding drain plus surveil; CR 603.6a/701.23/614.1d the Encroaching
 //! up-to-two basic-land search onto the battlefield tapped; CR 603.6a/121.1/701.9 the Roiling
 //! draw-two-then-discard; and CR 603.6a/111.1 the Teeming two 2/2 white Soldier tokens.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn resolve_top_stack(e: &mut GameEngine) -> RuledEventBatch {
@@ -103,7 +78,7 @@ fn issue_363_opponents_dragon_does_not_return_the_enchantment() {
 #[test]
 fn issue_363_corroding_dragonstorm_drains_and_surveils() {
     let mut engine = main1_engine(363_003, &["corroding_dragonstorm"], &[]);
-    let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
     let storm = move_ready_to_battlefield(&mut engine, 0, "corroding_dragonstorm");
     let resolution = resolve_top_stack(&mut engine);
     let choice = find_resolution_choice(&resolution).expect("surveil 2 choice");

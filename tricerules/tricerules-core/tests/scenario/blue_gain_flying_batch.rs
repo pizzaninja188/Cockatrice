@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.9a-b make flying an evasion
 //! ability, CR 602.2 activates the printed `{U}` ability, CR 611.2a applies the
 //! grant until end of turn, and CR 514.2 ends it during cleanup.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -69,62 +70,23 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears", "storm_crow", "coral_merfolk"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears", "storm_crow", "coral_merfolk"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears", "storm_crow", "coral_merfolk"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears", "storm_crow", "coral_merfolk"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
@@ -136,7 +98,11 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         .position(|oid| *oid == slot)
         .expect("the injected card is in hand");
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -157,14 +123,18 @@ fn activate_flying(e: &mut GameEngine, creature: u32, id: &str) {
     );
     apply_ability(e, 0, creature, 0, vec![]).expect("activate flying");
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 #[test]
 fn blue_gain_flying_batch_cards_cast_with_exact_printed_characteristics() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_370_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         assert_eq!(e.effective_power(creature), Some(case.power), "{}", case.id);
         assert_eq!(
             e.effective_toughness(creature),
@@ -185,7 +155,7 @@ fn blue_gain_flying_batch_cards_cast_with_exact_printed_characteristics() {
 fn blue_gain_flying_batch_cards_gain_flying_only_after_activation() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_371_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         assert!(
             !e.effective_has_keyword(creature, Keyword::Flying),
             "{}: ground creature before activation",
@@ -289,7 +259,7 @@ fn blue_gain_flying_batch_cards_allow_a_ground_blocker_only_before_activation() 
 fn blue_gain_flying_batch_cards_lose_flying_at_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_374_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
+        let creature = cast_creature(&mut e, case.id, case.cast);
         activate_flying(&mut e, creature, case.id);
         assert!(
             e.effective_has_keyword(creature, Keyword::Flying),
@@ -309,14 +279,19 @@ fn blue_gain_flying_batch_cards_lose_flying_at_cleanup() {
 fn blue_gain_flying_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_375_000 + index as u64, case.id);
-        let creature = cast_creature(&mut e, case.id, gift(&case.cast));
-        let before = pool(&e);
+        let creature = cast_creature(&mut e, case.id, case.cast);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: flying needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             !e.effective_has_keyword(creature, Keyword::Flying),
             "{}: the rejected activation grants nothing",

@@ -2,13 +2,13 @@
 mod test_layout;
 
 use tricerules_cards::primitives::{
-    AbilityCost, CardTypeFilter, CombatRestrictionScope, EffectSubject, EventZone, GameCondition,
-    ObjectCastCostKind, PlayerRecipient, ReturnController, SpellEffectKind, StackSpellFilter,
-    StaticAbilityDef, TargetController, TargetKind, TargetingSourceFilter, TriggeredCardReference,
+    AbilityCost, CardTypeFilter, CombatRestrictionScope, EffectSubject, GameCondition,
+    ObjectCastCostKind, PlayerRecipient, SpellEffectKind, StackSpellFilter, StaticAbilityDef,
+    TargetController, TargetKind,
 };
 use tricerules_cards::{
-    Amount, CastCostOptionDef, CastTriggerPlayer, CounterKind, Keyword, PermanentTypeFilter,
-    SearchDestination, TriggerCondition,
+    Amount, CastCostOptionDef, CounterKind, Keyword, PermanentTypeFilter, SearchDestination,
+    TriggerCondition,
 };
 
 struct ExpectedCard {
@@ -229,131 +229,6 @@ fn current_standard_mainboard_cohort_has_exact_oracle_characteristics() {
             expected.id
         );
     }
-}
-
-#[test]
-fn enduring_curiosity_uses_generic_damage_and_type_setting_primitives() {
-    let face = tricerules_cards::registry::global()
-        .get("enduring_curiosity")
-        .unwrap()
-        .primary_face();
-    assert_eq!(face.triggered_abilities.len(), 2);
-    assert_eq!(
-        face.triggered_abilities[0].ability_id.as_str(),
-        "triggered_01"
-    );
-    assert_eq!(
-        face.triggered_abilities[0].trigger,
-        TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
-            source_controller: CastTriggerPlayer::Controller,
-            damaged_player: CastTriggerPlayer::AnyPlayer,
-            cardinality: tricerules_cards::CombatDamageTriggerCardinality::EachCreature,
-        }
-    );
-    assert!(matches!(
-        face.triggered_abilities[0].effect.as_slice(),
-        [SpellEffectKind::Draw {
-            count: Amount::Fixed(1),
-            who: PlayerRecipient::Controller,
-        }]
-    ));
-    assert_eq!(
-        face.triggered_abilities[1].ability_id.as_str(),
-        "triggered_02"
-    );
-    assert_eq!(
-        face.triggered_abilities[1].trigger,
-        TriggerCondition::WhenSelfDies
-    );
-    assert!(matches!(
-        face.triggered_abilities[1].effect.as_slice(),
-        [SpellEffectKind::ReturnTriggeredCard {
-            reference: TriggeredCardReference::AbilitySource,
-            from,
-            destination: tricerules_cards::primitives::TriggeredCardDestination::Battlefield,
-            tapped: false,
-            controller: ReturnController::Owner,
-            entry_counters,
-            set_types: Some(replacement),
-        }] if from == &[EventZone::Graveyard]
-            && entry_counters.is_empty()
-            && replacement.card_types == [PermanentTypeFilter::Enchantment]
-            && replacement.creature_types.is_empty()
-    ));
-}
-
-#[test]
-fn surrak_uses_stack_counter_prohibition_and_parallel_target_watchers() {
-    let face = tricerules_cards::registry::global()
-        .get("surrak,_elusive_hunter")
-        .unwrap()
-        .primary_face();
-    assert!(matches!(
-        face.static_abilities.as_slice(),
-        [ability] if ability.ability_id.as_str() == "static_01"
-            && matches!(ability.definition, StaticAbilityDef::SpellCannotBeCountered)
-    ));
-    assert!(matches!(
-        &face.triggered_abilities[0].trigger,
-        TriggerCondition::WheneverPermanentBecomesTarget {
-            source: TargetingSourceFilter::SpellOrAbility,
-            source_controller: CastTriggerPlayer::Opponent,
-            target_controller: CastTriggerPlayer::Controller,
-            permanent_type: Some(PermanentTypeFilter::Creature),
-            exclude_self: false,
-        }
-    ));
-    assert!(matches!(
-        &face.triggered_abilities[1].trigger,
-        TriggerCondition::WheneverSpellBecomesTarget {
-            source: TargetingSourceFilter::SpellOrAbility,
-            source_controller: CastTriggerPlayer::Opponent,
-            target_controller: CastTriggerPlayer::Controller,
-            spell_filter: StackSpellFilter {
-                card_type: Some(CardTypeFilter::Creature),
-                ..
-            },
-        }
-    ));
-    assert!(face.triggered_abilities.iter().all(|ability| matches!(
-        ability.effect.as_slice(),
-        [SpellEffectKind::Draw {
-            count: Amount::Fixed(1),
-            ..
-        }]
-    )));
-}
-
-#[test]
-fn wan_shi_tong_uses_etb_x_and_opponent_own_library_search_triggers() {
-    let face = tricerules_cards::registry::global()
-        .get("wan_shi_tong,_librarian")
-        .unwrap()
-        .primary_face();
-    assert!(matches!(
-        face.triggered_abilities[0].effect.as_slice(),
-        [
-            SpellEffectKind::PutCounters {
-                counter: CounterKind::PlusOnePlusOne,
-                count: Amount::X,
-                subject: EffectSubject::Source,
-            },
-            SpellEffectKind::Draw {
-                count: Amount::DivideRoundedDown { amount, divisor: 2 },
-                ..
-            }
-        ] if amount.as_ref() == &Amount::X
-    ));
-    assert_eq!(
-        face.triggered_abilities[0].trigger,
-        TriggerCondition::WhenSelfEntersBattlefield
-    );
-    assert!(matches!(
-        face.triggered_abilities[1].trigger,
-        TriggerCondition::WheneverPlayerSearchesOwnLibrary {
-            player: tricerules_cards::CastTriggerPlayer::Opponent
-        }
-    ));
 }
 
 #[test]

@@ -20,6 +20,7 @@
 //! CR 603.6a (entry trigger), 115.1/115.3 (target and distinct targets), 122.1 (counters),
 //! 702.73a (changeling is a CDA functioning in all zones), 702.111b (menace), 509.1b (declared
 //! blockers must satisfy the attacker's restrictions) and 111.1 (tokens are permanents).
+use super::helpers::{enter_combat, printed_mana_value};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::semantic;
@@ -127,12 +128,9 @@ fn charm(id: &str) -> Charm {
 fn charm_engine(seed: u64) -> GameEngine {
     // The extra cards the two interaction scenarios cast are real deck contents, not injected
     // fixtures: ensure_in_hand moves a card out of a library, so the deck must contain it.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "island",
                 &[
@@ -145,10 +143,7 @@ fn charm_engine(seed: u64) -> GameEngine {
             ),
             deck_with("forest", &["shock", "naturalize"]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     assert_main_priority_player_zero(&e);
     e
 }
@@ -177,15 +172,6 @@ fn cast_charm_mode(
     let card_slot = hand_index_for_card(e, 0, charm.id);
     let command = cast_modal_spell(card_slot, vec![(mode_index, targets)]);
     e.apply_scenario_command(0, &command).map(|_| ())
-}
-
-fn printed_mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
 }
 
 #[test]
@@ -674,34 +660,18 @@ fn aura(id: &str) -> Aura {
 }
 
 fn aura_engine(seed: u64, aura_id: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[aura_id, "grizzly_bears"]),
-        deck_with(
-            "forest",
-            &["grizzly_bears", "marsh_goblins", "shock", "naturalize"],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &[aura_id, "grizzly_bears"]),
+            deck_with(
+                "forest",
+                &["grizzly_bears", "marsh_goblins", "shock", "naturalize"],
+            ),
+        ]),
+    );
     assert_main_priority_player_zero(&e);
     e
-}
-
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 fn cast_aura(
@@ -1051,12 +1021,9 @@ fn grower(id: &str) -> Grower {
 }
 
 fn grow_engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "forest",
                 &[
@@ -1068,10 +1035,7 @@ fn grow_engine(seed: u64) -> GameEngine {
             ),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     assert_main_priority_player_zero(&e);
     e
 }

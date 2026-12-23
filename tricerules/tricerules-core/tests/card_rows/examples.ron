@@ -1,0 +1,147 @@
+[
+  (
+    name: "lightning bolt needs red mana and hits any target",
+    setup: [Hand(card: "lightning_bolt"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Cast(card: "lightning_bolt", mana: "{G}", targets: [Object("grizzly_bears")])),
+      Cast(card: "lightning_bolt", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("lightning_bolt", "Graveyard"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "soul manipulation counters a creature spell and returns a creature card",
+    setup: [
+      Graveyard(card: "llanowar_elves"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "soul_manipulation"),
+    ],
+    play: [
+      Cast(card: "grizzly_bears"),
+      Cast(card: "soul_manipulation", modes: [(0, [Object("grizzly_bears")]), (1, [Object("llanowar_elves")])]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("llanowar_elves", "Hand"), Life(0, 20), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "blaze deals x damage to a player",
+    setup: [Hand(card: "blaze")],
+    play: [
+      Cast(card: "blaze", mana: "{4}{R}", x: 4, targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(0, 20), Life(1, 16)]),
+    ],
+  ),
+  (
+    name: "giant growth lasts until end of turn",
+    setup: [Hand(card: "giant_growth"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "giant_growth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 5, 5)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "prodigal sorcerer taps for one damage once",
+    setup: [Battlefield(card: "prodigal_sorcerer")],
+    play: [
+      Rejected(Activate(source: "prodigal_sorcerer", player: 1, targets: [Player(0)])),
+      Activate(source: "prodigal_sorcerer", targets: [Player(1)]),
+      ResolveAll,
+      Rejected(Activate(source: "prodigal_sorcerer", targets: [Player(1)])),
+      Expect([Life(1, 19), Tapped("prodigal_sorcerer")]),
+    ],
+  ),
+  (
+    name: "flametongue kavu's enters trigger must target a creature",
+    setup: [Hand(card: "flametongue_kavu"), Battlefield(card: "serra_angel", player: 1)],
+    play: [
+      Cast(card: "flametongue_kavu"),
+      Pass,
+      Rejected(TriggerTargets([Player(1)])),
+      TriggerTargets([Object("serra_angel")]),
+      ResolveAll,
+      Expect([InZone("serra_angel", "Graveyard"), InZone("flametongue_kavu", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "prey upon needs one creature from each side",
+    setup: [
+      Hand(card: "prey_upon"),
+      Battlefield(card: "serra_angel"),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "prey_upon", targets: [Object("grizzly_bears"), Group(1, Object("serra_angel"))])),
+      Cast(card: "prey_upon", targets: [Object("serra_angel"), Group(1, Object("grizzly_bears"))]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("serra_angel", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "careful study discards two cards of its caster's choice",
+    setup: [Hand(card: "careful_study"), Hand(card: "opt"), Hand(card: "blaze")],
+    play: [
+      Cast(card: "careful_study"),
+      Pass,
+      Rejected(Choose(["opt"])),
+      Choose(["opt", "blaze"]),
+      ResolveAll,
+      // One spell cast, two cards drawn and two discarded.
+      Expect([LibraryLost(0, 2), HandChange(0, -1), InZone("opt", "Graveyard"), InZone("blaze", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "battlegrowth puts one counter on a creature",
+    setup: [Hand(card: "battlegrowth"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "battlegrowth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Counters("grizzly_bears", PlusOnePlusOne, 1), PowerToughness("grizzly_bears", 3, 3)]),
+    ],
+  ),
+  (
+    name: "control magic takes the enchanted creature",
+    setup: [Hand(card: "control_magic"), Battlefield(card: "serra_angel", player: 1)],
+    play: [
+      Cast(card: "control_magic", targets: [Object("serra_angel")]),
+      ResolveAll,
+      Expect([Controller("serra_angel", 0), Has("serra_angel", Flying), Lacks("serra_angel", Haste)]),
+    ],
+  ),
+  (
+    name: "dragon fodder makes two goblins",
+    setup: [Hand(card: "dragon_fodder")],
+    play: [Cast(card: "dragon_fodder"), ResolveAll, Expect([Tokens(0, "goblin_r_1_1", 2)])],
+  ),
+  (
+    name: "serra angel attacks over a ground creature without tapping",
+    setup: [
+      Battlefield(card: "serra_angel"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "grizzly_bears", name: "blocker", player: 1),
+    ],
+    play: [
+      Attack(["serra_angel", "grizzly_bears"]),
+      Rejected(Block([("serra_angel", "blocker")])),
+      Expect([Untapped("serra_angel"), Tapped("grizzly_bears")]),
+      Block([("grizzly_bears", "blocker")]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Life(1, 16), InZone("grizzly_bears", "Graveyard"), InZone("blocker", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "evolving wilds may fail to find",
+    setup: [Hand(card: "evolving_wilds")],
+    play: [
+      PlayLand("evolving_wilds"),
+      Activate(source: "evolving_wilds"),
+      Pass,
+      Choose([]),
+      ResolveAll,
+      Expect([InZone("evolving_wilds", "Graveyard"), LibraryLost(0, 0)]),
+    ],
+  ),
+]

@@ -6,6 +6,7 @@
 //! CR 202.3 keep the affine damage formulas tied to the resolving stack item, so the resolving
 //! spell's own card is on the stack rather than in a graveyard; and CR 603.4/602.5b distinguish
 //! intervening-if re-checks from activation conditions.
+use super::helpers::{choose_trigger_targets, resolve_top_stack};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,34 +14,9 @@ use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision,
-    RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
+    AbilitySourceZone, ActivateAbility, ChoiceKind, ResolutionChoiceDecision, RuledCommand,
+    SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
-
-fn choose_trigger_targets(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
-}
 
 fn select_optional_effect() -> RuledCommand {
     RuledCommand {
@@ -94,18 +70,10 @@ fn graveyard_ability(
 }
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn damage_on(engine: &GameEngine, object_id: u32) -> u32 {

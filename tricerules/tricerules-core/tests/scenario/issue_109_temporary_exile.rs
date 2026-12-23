@@ -1,20 +1,11 @@
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command::Cmd, CastCostGroupSelection, CastMethod, CastSpell, ChoiceKind,
-    ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone, ResolutionChoiceRequired, RuledCommand,
-    SelectedSpellMode, SubmitResolutionChoice,
+    DevCommand, DevMoveCard, DevZone, ResolutionChoiceRequired, RuledCommand, SelectedSpellMode,
+    SubmitResolutionChoice,
 };
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
 
 fn setup_three_player_observer_return(
     seed: u64,
@@ -87,7 +78,7 @@ fn setup_three_player_observer_return(
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(returned_creature))
+        .apply_scenario_command(2, &choose_trigger_object(returned_creature))
         .expect("Banishing Light targets P1's creature");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -206,20 +197,13 @@ fn pass_until_resolution_choice(engine: &mut GameEngine) -> ResolutionChoiceRequ
 }
 
 fn setup_banishing_light() -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("plains", &["banishing_light"]),
-        deck_with("forest", &["broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10901,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Issue #109 cards must validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["banishing_light"]),
+            deck_with("forest", &["broken_wings"]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "banishing_light");
     give_mana(
@@ -238,7 +222,7 @@ fn setup_banishing_light() -> (GameEngine, u32) {
     pass_both_players(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose Banishing Light target");
     (engine, target)
 }
@@ -345,20 +329,13 @@ fn source_leaving_before_the_etb_trigger_resolves_exiles_nothing() {
 
 #[test]
 fn returning_aura_owner_chooses_a_legal_permanent_to_enchant() {
-    let decks = Some(vec![
-        deck_with("plains", &["banishing_light"]),
-        deck_with("forest", &["broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10902,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["banishing_light"]),
+            deck_with("forest", &["broken_wings"]),
+        ]),
+    );
     let first_creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let chosen_creature = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");
     let aura = inject_permanent_on_battlefield(&mut engine, 1, "capture_sphere");
@@ -380,7 +357,7 @@ fn returning_aura_owner_chooses_a_legal_permanent_to_enchant() {
         .expect("cast Banishing Light");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(aura))
+        .apply_scenario_command(0, &choose_trigger_object(aura))
         .expect("target Aura");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
@@ -448,20 +425,13 @@ fn exiled_card_that_moves_and_returns_is_not_the_linked_generation() {
 
 #[test]
 fn exiled_token_ceases_to_exist_and_never_returns() {
-    let decks = Some(vec![
-        deck_with("plains", &["banishing_light"]),
-        deck_with("forest", &["broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10903,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["banishing_light"]),
+            deck_with("forest", &["broken_wings"]),
+        ]),
+    );
     let token = inject_creature_on_battlefield(&mut engine, 1, "soldier_w_1_1");
     ensure_card_in_hand(&mut engine, 0, "banishing_light");
     give_mana(
@@ -479,7 +449,7 @@ fn exiled_token_ceases_to_exist_and_never_returns() {
         .expect("cast Banishing Light");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(token))
+        .apply_scenario_command(0, &choose_trigger_object(token))
         .expect("target token");
     resolve_entire_stack_two_player(&mut engine);
     assert!(!engine.state.objects.contains_key(&token));
@@ -563,7 +533,7 @@ fn second_departure_does_not_restore_departed_brainstorm_choice_after_aura_retur
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(pacifism))
+        .apply_scenario_command(2, &choose_trigger_object(pacifism))
         .expect("target P1's Pacifism");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -737,7 +707,7 @@ fn observer_return_republishes_suspended_brainstorm_hand_choice() {
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(pacifism))
+        .apply_scenario_command(2, &choose_trigger_object(pacifism))
         .expect("target P1's Pacifism");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -967,7 +937,7 @@ fn non_aura_observer_return_republishes_suspended_library_search() {
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(returned_creature))
+        .apply_scenario_command(2, &choose_trigger_object(returned_creature))
         .expect("target P1's Grizzly Bears");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -1149,7 +1119,7 @@ fn observer_return_republishes_suspended_looting_discard_choice() {
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(pacifism))
+        .apply_scenario_command(2, &choose_trigger_object(pacifism))
         .expect("target P1's Pacifism");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -1370,20 +1340,13 @@ fn ordinary_return_runs_through_battlefield_entry_replacements() {
 
 #[test]
 fn returning_aura_with_no_legal_recipient_stays_in_exile() {
-    let decks = Some(vec![
-        deck_with("plains", &["banishing_light"]),
-        deck_with("forest", &["broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10904,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["banishing_light"]),
+            deck_with("forest", &["broken_wings"]),
+        ]),
+    );
     let first_creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let second_creature = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");
     let aura = inject_permanent_on_battlefield(&mut engine, 1, "capture_sphere");
@@ -1405,7 +1368,7 @@ fn returning_aura_with_no_legal_recipient_stays_in_exile() {
         .expect("cast Banishing Light");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(aura))
+        .apply_scenario_command(0, &choose_trigger_object(aura))
         .expect("target Aura");
     resolve_entire_stack_two_player(&mut engine);
 
@@ -1435,20 +1398,13 @@ fn returning_aura_with_no_legal_recipient_stays_in_exile() {
 
 #[test]
 fn returning_player_aura_uses_the_typed_player_choice_surface() {
-    let decks = Some(vec![
-        deck_with("plains", &["banishing_light"]),
-        deck_with("forest", &["broken_wings"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10905,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["banishing_light"]),
+            deck_with("forest", &["broken_wings"]),
+        ]),
+    );
     let aura = inject_permanent_on_battlefield(&mut engine, 1, "curse_of_disturbance");
     engine.state.objects.get_mut(&aura).unwrap().attached_to =
         Some(tricerules_core::AttachmentRecipient::Player(0));
@@ -1468,7 +1424,7 @@ fn returning_player_aura_uses_the_typed_player_choice_surface() {
         .expect("cast Banishing Light");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(aura))
+        .apply_scenario_command(0, &choose_trigger_object(aura))
         .expect("target player Aura");
     resolve_entire_stack_two_player(&mut engine);
 
@@ -1508,23 +1464,16 @@ fn returning_player_aura_uses_the_typed_player_choice_surface() {
 
 #[test]
 fn two_sources_destroyed_together_return_both_linked_cards() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["banishing_light", "banishing_light", "tranquility"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         10906,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["banishing_light", "banishing_light", "tranquility"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let first_target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let second_target = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");
 
@@ -1545,7 +1494,7 @@ fn two_sources_destroyed_together_return_both_linked_cards() {
             .expect("cast Banishing Light");
         pass_both_players(&mut engine);
         engine
-            .apply_scenario_command(0, &choose_trigger_target(target))
+            .apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose linked target");
         resolve_entire_stack_two_player(&mut engine);
     }
@@ -1658,7 +1607,7 @@ fn observer_restore_rebuilds_program_permanent_choice_after_candidate_owner_conc
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(returned_creature))
+        .apply_scenario_command(2, &choose_trigger_object(returned_creature))
         .expect("Banishing Light targets P1's creature");
     pass_priority_round(&mut engine);
     assert_eq!(
@@ -1931,7 +1880,7 @@ fn observer_restore_rebuilds_behold_choice_after_candidate_owner_concedes() {
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(returned_creature))
+        .apply_scenario_command(2, &choose_trigger_object(returned_creature))
         .expect("Banishing Light targets P1's creature");
     pass_priority_round(&mut engine);
     assert_eq!(

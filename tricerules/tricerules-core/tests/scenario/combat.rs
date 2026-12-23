@@ -3,15 +3,7 @@ use crate::helpers::*;
 
 #[test]
 fn two_player_passes_empty_stack_advances_toward_combat() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        99,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(99, None);
     assert_eq!(e.state.turn_step, tricerules_core::TurnStep::Upkeep);
     e.apply_scenario_command(0, &pass()).expect("p0");
     e.apply_scenario_command(1, &pass()).expect("p1");
@@ -23,36 +15,29 @@ fn two_player_passes_empty_stack_advances_toward_combat() {
 fn declare_attackers_handoff_emits_defender_priority() {
     // Defender needs an eligible blocker so the engine enters DeclareBlockers with
     // the defender holding priority (rather than auto-declaring empty blockers).
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         66,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
     // Put one creature and two forests on battlefield for attacker.
     for card in ["forest", "forest", "grizzly_bears"] {
         let idx = hand_index_for_card(&e, 0, card);
@@ -122,16 +107,7 @@ fn declare_attackers_handoff_emits_defender_priority() {
 #[test]
 fn no_attackers_skip_to_end_combat_emits_active_priority() {
     // No creatures on battlefield → BeginCombat auto-skips to EndCombat.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        67,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(67, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     e.apply_scenario_command(0, &pass())
@@ -161,36 +137,29 @@ fn no_attackers_skip_to_end_combat_emits_active_priority() {
 
 #[test]
 fn blockers_to_combat_damage_emits_priority_stop() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         68,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
     for card in ["forest", "grizzly_bears"] {
         let idx = hand_index_for_card(&e, 0, card);
         let oid = e.state.players[0].hand.remove(idx);
@@ -238,36 +207,29 @@ fn blockers_to_combat_damage_emits_priority_stop() {
 
 #[test]
 fn duplicate_attacker_ids_are_rejected() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+        ]),
+    );
     for card in ["forest", "grizzly_bears"] {
         let idx = hand_index_for_card(&e, 0, card);
         let oid = e.state.players[0].hand.remove(idx);
@@ -294,36 +256,29 @@ fn duplicate_attacker_ids_are_rejected() {
 
 #[test]
 fn same_blocker_cannot_block_two_attackers() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         202,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     for card in ["forest", "forest", "grizzly_bears", "grizzly_bears"] {
         let idx = hand_index_for_card(&e, 0, card);
@@ -397,16 +352,7 @@ fn same_blocker_cannot_block_two_attackers() {
 
 #[test]
 fn declare_attackers_emits_attackers_declared_event() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        505,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(505, None);
     let bears = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let b = e
         .apply_scenario_command(0, &declare_attackers(vec![bears]))
@@ -426,16 +372,7 @@ fn declare_attackers_emits_attackers_declared_event() {
 
 #[test]
 fn preview_declare_attackers_is_rejected_by_engine() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        508,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(508, None);
     let idx_before = e.state.command_index;
     let cmd = RuledCommand {
         cmd: Some(Cmd::PreviewDeclareAttackers(PreviewDeclareAttackers {
@@ -451,16 +388,7 @@ fn preview_declare_attackers_is_rejected_by_engine() {
 
 #[test]
 fn preview_declare_blockers_is_rejected_by_engine() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        507,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(507, None);
     let idx_before = e.state.command_index;
     let cmd = RuledCommand {
         cmd: Some(Cmd::PreviewDeclareBlockers(PreviewDeclareBlockers {
@@ -479,36 +407,29 @@ fn preview_declare_blockers_is_rejected_by_engine() {
 
 #[test]
 fn declare_blockers_emits_blockers_declared_event() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "grizzly_bears".into(),
-        ],
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "grizzly_bears".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         506,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "grizzly_bears".into(),
+            ],
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "grizzly_bears".into(),
+            ],
+        ]),
+    );
     let atk = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blk = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![atk]))
@@ -535,16 +456,7 @@ fn declare_blockers_emits_blockers_declared_event() {
 
 #[test]
 fn unblocked_combat_damage_emits_life_changed() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        606,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(606, None);
     let bears_a = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let bears_b = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![bears_a, bears_b]))
@@ -569,36 +481,29 @@ fn unblocked_combat_damage_emits_life_changed() {
 
 #[test]
 fn blocked_combat_kills_blocker_and_emits_permanent_moved() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         707,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // Defender needs a creature on the battlefield to block. Put a 2/2 too -> mutual destruction.
     let blocker = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -649,36 +554,29 @@ fn full_combat_2v1_trade_and_life_loss() {
     // Active player attacks with both. Defender blocks attacker_a only.
     // Outcome: attacker_a + blocker trade (both move to graveyard); attacker_b
     // hits the defender for 2 unblocked damage.
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         808,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let attacker_a = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let attacker_b = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -807,36 +705,29 @@ fn full_combat_2v1_trade_and_life_loss() {
 
 #[test]
 fn giant_growth_changes_combat_outcome() {
-    let decks = Some(vec![
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "giant_growth".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "forest".into(),
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         902,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "giant_growth".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "forest".into(),
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let p0_bear = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let p1_bear = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -925,16 +816,7 @@ fn giant_growth_changes_combat_outcome() {
 
 #[test]
 fn cannot_cast_spell_until_attackers_declared() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9200,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9200, None);
     let _bear = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     while !e.state.players[0]
         .hand
@@ -988,16 +870,7 @@ fn cannot_cast_spell_until_attackers_declared() {
 
 #[test]
 fn cannot_cast_spell_until_blockers_declared() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9300,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9300, None);
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     // Inject an eligible blocker for the defender so the engine prompts them in DeclareBlockers.
     inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
@@ -1289,20 +1162,13 @@ fn two_blockers_insufficient_power_kills_only_first_in_order() {
 #[test]
 fn single_blocker_no_damage_order_needed() {
     // Regression: single blocker must not trigger damage_assignment_needed; combat proceeds normally.
-    let decks = Some(vec![
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         903,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = put_creature_on_battlefield(&mut e, 1, "grizzly_bears");
 
@@ -1360,20 +1226,13 @@ fn assign_combat_damage_rejects_sum_mismatch() {
 #[test]
 fn assign_combat_damage_accepts_split_with_two_nonlethal_hits() {
     // Two 2/2 blockers vs 2-power attacker: 1+1 is allowed (no lethal-first requirement).
-    let decks = Some(vec![
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         911,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 1, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -1462,20 +1321,13 @@ fn assign_combat_damage_rejects_sum_exceeds_power() {
 fn assign_combat_damage_three_blockers_split_one_each() {
     // 3-power attacker (Balduvian Barbarians, 3/2) blocked by three 2/2 grizzly bears.
     // Split 1+1+1: every blocker takes 1 (survives); attacker takes 2+2+2=6 → dies.
-    let decks = Some(vec![
-        std::iter::repeat_n("balduvian_barbarians".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         915,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("balduvian_barbarians".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "balduvian_barbarians");
     ensure_in_hand(&mut e, 1, "grizzly_bears");
     let attacker = put_creature_on_battlefield(&mut e, 0, "balduvian_barbarians");
@@ -1565,20 +1417,13 @@ fn assign_combat_damage_two_multi_blocked_attackers_requires_both() {
     // Two grizzly_bears (2/2) attackers, each blocked by two coral_merfolk (2/1).
     // Engine must hold damage resolution until BOTH attackers receive assignments,
     // and resolution should only fire on the second assign call.
-    let decks = Some(vec![
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("coral_merfolk".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         916,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("coral_merfolk".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 1, "coral_merfolk");
     let atk1 = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -1670,16 +1515,7 @@ fn assign_combat_damage_two_multi_blocked_attackers_requires_both() {
 fn begin_combat_skips_when_no_eligible_attackers() {
     // Default deck has no creatures on the battlefield.
     // BeginCombat must auto-skip directly to EndCombat.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4001, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     e.apply_scenario_command(0, &pass())
@@ -1700,16 +1536,7 @@ fn begin_combat_skips_when_no_eligible_attackers() {
 
 #[test]
 fn begin_combat_skips_when_all_creatures_summoning_sick() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4002, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     // Inject a summoning-sick creature (cannot attack).
@@ -1730,16 +1557,7 @@ fn begin_combat_skips_when_all_creatures_summoning_sick() {
 
 #[test]
 fn begin_combat_skips_when_all_creatures_tapped() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4003, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     // Inject a tapped creature (cannot attack).
@@ -1760,16 +1578,7 @@ fn begin_combat_skips_when_all_creatures_tapped() {
 
 #[test]
 fn begin_combat_enters_declare_attackers_when_eligible_attacker_exists() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4004, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -1788,16 +1597,7 @@ fn begin_combat_enters_declare_attackers_when_eligible_attacker_exists() {
 fn declare_attackers_skips_blockers_when_no_eligible_blockers() {
     // Active player has an attacker; defending player has no creatures.
     // After both pass priority in DeclareAttackers, engine auto-declares empty blockers.
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(4005, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin_combat");
     let bears = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -1884,16 +1684,7 @@ fn issue_464_combat_damage_records_the_source_incarnation() {
 
 #[test]
 fn cannot_add_mana_while_declaring_attackers() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4010,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4010, None);
     // Priority is locked until the active player declares attackers, so a mana ability (a
     // tapped land) cannot be activated yet (CR 605.3a; the engine rejects it).
     let land = inject_permanent_on_battlefield(&mut e, 0, "mountain");
@@ -1913,16 +1704,7 @@ fn cannot_add_mana_while_declaring_attackers() {
 
 #[test]
 fn declared_attackers_keep_mana_until_declare_attackers_step_ends() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4012,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4012, None);
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
 
     // Model mana produced inside a legal declaration-payment window. Declare attackers does not
@@ -1950,16 +1732,7 @@ fn declared_attackers_keep_mana_until_declare_attackers_step_ends() {
 
 #[test]
 fn propaganda_tax_is_cumulative_for_each_creature_attacking_a_player() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4022,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4022, None);
     let first_attacker = e.state.players[0].battlefield[0];
     let second_attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -1980,16 +1753,7 @@ fn propaganda_tax_is_cumulative_for_each_creature_attacking_a_player() {
 
 #[test]
 fn propaganda_does_not_tax_a_creature_attacking_its_controllers_planeswalker() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4023,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4023, None);
     let attacker = e.state.players[0].battlefield[0];
     let planeswalker = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -2108,16 +1872,7 @@ fn propaganda_tax_uses_each_directly_attacked_player_in_multiplayer() {
 
 #[test]
 fn propaganda_attack_declaration_waits_for_attack_tax_payment() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4013,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4013, None);
     let attacker = e.state.players[0].battlefield[0];
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
 
@@ -2242,16 +1997,7 @@ fn propaganda_attack_declaration_waits_for_attack_tax_payment() {
 
 #[test]
 fn propaganda_rejects_stale_or_wrong_payer_commits_without_spending_mana() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4029,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4029, None);
     let attacker = e.state.players[0].battlefield[0];
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
     e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -2344,16 +2090,7 @@ fn propaganda_rejects_stale_or_wrong_payer_commits_without_spending_mana() {
 
 #[test]
 fn propaganda_commit_omits_an_attacker_that_left_and_returned_during_payment() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4030,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4030, None);
     let attacker = e.state.players[0].battlefield[0];
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -2430,16 +2167,7 @@ fn propaganda_commit_omits_an_attacker_that_left_and_returned_during_payment() {
 #[test]
 fn propaganda_attack_payment_commands_replay_identically() {
     fn prepared() -> (GameEngine, u32, [u32; 3]) {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
-            4031,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("new");
-        advance_to_declare_attackers(&mut e);
+        let mut e = engine_at_attack(4031, None);
         let attacker = e.state.players[0].battlefield[0];
         let forests = [
             inject_permanent_on_battlefield(&mut e, 0, "forest"),
@@ -2674,16 +2402,7 @@ fn grant_lifelink(engine: &mut GameEngine, source: u32) {
 
 #[test]
 fn propaganda_reapply_does_not_collect_a_newly_restored_death_observer() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4026,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4026, None);
     let attacker = e.state.players[0].battlefield[0];
     let observer = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let later_source = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -2732,16 +2451,7 @@ fn propaganda_reapply_does_not_collect_a_newly_restored_death_observer() {
 
 #[test]
 fn propaganda_reapply_preserves_event_time_lifelink_triggers() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4028,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4028, None);
     let attacker = e.state.players[0].battlefield[0];
     let petal = inject_permanent_on_battlefield(&mut e, 0, "lotus_petal");
     let talisman = inject_permanent_on_battlefield(&mut e, 0, "talisman_of_impulse");
@@ -2827,16 +2537,7 @@ fn propaganda_reapply_preserves_event_time_lifelink_triggers() {
 
 #[test]
 fn propaganda_attack_tap_reserves_once_per_turn_trigger_before_payment_mana_abilities() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4025,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4025, None);
     let attacker = e.state.players[0].battlefield[0];
     let mana_creature = inject_creature_on_battlefield(&mut e, 0, "llanowar_elves");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -2930,16 +2631,7 @@ fn propaganda_payer_concession_clears_pending_attack_for_survivors() {
 
 #[test]
 fn propaganda_mana_receipt_reports_later_spend_dependency() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4020,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4020, None);
     let attacker = e.state.players[0].battlefield[0];
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let capital_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
@@ -3006,16 +2698,7 @@ fn propaganda_mana_receipt_reports_later_spend_dependency() {
 
 #[test]
 fn propaganda_background_mana_is_attributed_before_receipt_mana() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4021,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4021, None);
     let attacker = e.state.players[0].battlefield[0];
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let capital_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
@@ -3080,16 +2763,7 @@ fn propaganda_background_mana_is_attributed_before_receipt_mana() {
 
 #[test]
 fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4032,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4032, None);
     let attacker = e.state.players[0].battlefield[0];
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let first_city = inject_permanent_on_battlefield(&mut e, 0, "capital_city");
@@ -3230,16 +2904,7 @@ fn propaganda_rebases_mana_lineage_after_undoing_an_intermediate_receipt() {
 
 #[test]
 fn propaganda_attack_payment_allows_and_undoes_mana_ability() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4014,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4014, None);
     let attacker = e.state.players[0].battlefield[0];
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -3293,16 +2958,7 @@ fn propaganda_attack_payment_allows_and_undoes_mana_ability() {
 
 #[test]
 fn propaganda_undoes_earlier_cost_triggering_mana_ability_and_keeps_later_float() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4016,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4016, None);
     let attacker = e.state.players[0].battlefield[0];
     let petal = inject_permanent_on_battlefield(&mut e, 0, "lotus_petal");
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
@@ -3376,16 +3032,7 @@ fn propaganda_undoes_earlier_cost_triggering_mana_ability_and_keeps_later_float(
 
 #[test]
 fn propaganda_undoes_earlier_sacrifice_mana_ability_and_keeps_later_sacrifice_activation() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4017,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4017, None);
     let attacker = e.state.players[0].battlefield[0];
     let first_petal = inject_permanent_on_battlefield(&mut e, 0, "lotus_petal");
     let later_petal = inject_permanent_on_battlefield(&mut e, 0, "lotus_petal");
@@ -3464,16 +3111,7 @@ fn propaganda_undoes_earlier_sacrifice_mana_ability_and_keeps_later_sacrifice_ac
 
 #[test]
 fn propaganda_undo_preserves_later_mana_ability_damage_prevention_result() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4018,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4018, None);
     let attacker = e.state.players[0].battlefield[0];
     let first_coast = inject_permanent_on_battlefield(&mut e, 0, "yavimaya_coast");
     let later_coast = inject_permanent_on_battlefield(&mut e, 0, "yavimaya_coast");
@@ -3555,16 +3193,7 @@ fn propaganda_undo_preserves_later_mana_ability_damage_prevention_result() {
 
 #[test]
 fn propaganda_undo_reuses_later_prevention_choice_and_finite_shield_receipt() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4019,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4019, None);
     let attacker = e.state.players[0].battlefield[0];
     let first_coast = inject_permanent_on_battlefield(&mut e, 0, "yavimaya_coast");
     let later_coast = inject_permanent_on_battlefield(&mut e, 0, "yavimaya_coast");
@@ -3718,16 +3347,7 @@ fn propaganda_undo_reuses_later_prevention_choice_and_finite_shield_receipt() {
 
 #[test]
 fn propaganda_cancellation_reverses_attack_tap_but_keeps_mana_ability() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4015,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4015, None);
     let attacker = e.state.players[0].battlefield[0];
     let mana_creature = inject_creature_on_battlefield(&mut e, 0, "llanowar_elves");
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -3792,16 +3412,7 @@ fn propaganda_cancellation_reverses_attack_tap_but_keeps_mana_ability() {
 
 #[test]
 fn cannot_add_mana_while_declaring_blockers() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        4011,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(4011, None);
     let attacker = put_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -3842,16 +3453,7 @@ fn cannot_add_mana_while_declaring_blockers() {
 /// "First Strike Damage" pass-priority button label.
 #[test]
 fn zone_view_signals_first_strike_step_pending() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_006,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_006, None);
     let goblin = inject_creature_with_stats(&mut e, 0, "goblin_striker", 1, 1);
 
     let b = e
@@ -3876,16 +3478,7 @@ fn zone_view_signals_first_strike_step_pending() {
 /// "First Strike Damage" up until the substep actually resolves.
 #[test]
 fn zone_view_signals_pending_after_blockers_declared() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_007, None);
     let goblin = inject_creature_with_stats(&mut e, 0, "goblin_striker", 1, 1);
     let corpse = inject_creature_with_stats(&mut e, 1, "walking_corpse", 2, 2);
 
@@ -3940,16 +3533,7 @@ fn zone_view_signals_pending_after_blockers_declared() {
 /// CR 510.4: when no FS/DS creature is in combat, `first_strike_step_pending` is never true.
 #[test]
 fn zone_view_does_not_signal_pending_for_vanilla_combat() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        11_008,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(11_008, None);
     let bears = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let b = e
         .apply_scenario_command(0, &declare_attackers(vec![bears]))
@@ -3972,36 +3556,29 @@ fn zone_view_does_not_signal_pending_for_vanilla_combat() {
 /// against a declared attacker and illegal against a creature not in combat.
 #[test]
 fn divine_verdict_targets_only_combatants() {
-    let decks = Some(vec![
-        vec![
-            "divine_verdict".into(),
-            "plains".into(),
-            "plains".into(),
-            "plains".into(),
-            "plains".into(),
-            "plains".into(),
-            "plains".into(),
-        ],
-        vec![
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "divine_verdict".into(),
+                "plains".into(),
+                "plains".into(),
+                "plains".into(),
+                "plains".into(),
+                "plains".into(),
+                "plains".into(),
+            ],
+            vec![
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -4080,16 +3657,7 @@ fn divine_verdict_targets_only_combatants() {
 /// Happy path: a must-attack creature (Crazed Goblin) declared as an attacker is accepted.
 #[test]
 fn must_attack_creature_declared_as_attacker_is_legal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5500,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5500, None);
     // Inject a must-attack creature (mirrors Crazed Goblin — attacks each combat if able).
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
@@ -4105,16 +3673,7 @@ fn must_attack_creature_declared_as_attacker_is_legal() {
 /// Illegal path: omitting a must-attack creature when it could legally attack returns Illegal.
 #[test]
 fn must_attack_creature_omitted_from_attackers_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5501,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5501, None);
     // Inject a must-attack creature.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
@@ -4132,16 +3691,7 @@ fn must_attack_creature_omitted_from_attackers_is_illegal() {
 /// requirement when every legal attack edge requires that payment.
 #[test]
 fn must_attack_creature_with_only_taxed_attack_edge_may_skip() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5505,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5505, None);
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
     inject_permanent_on_battlefield(&mut e, 1, "propaganda");
@@ -4154,16 +3704,7 @@ fn must_attack_creature_with_only_taxed_attack_edge_may_skip() {
 /// CR 508.1d "if able": a must-attack creature that is summoning-sick is NOT required to attack.
 #[test]
 fn must_attack_creature_summoning_sick_may_skip() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5502,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5502, None);
     // Inject a must-attack creature that is summoning-sick — it is not a legal attacker.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
@@ -4177,16 +3718,7 @@ fn must_attack_creature_summoning_sick_may_skip() {
 /// CR 508.1d "if able": a must-attack creature that is tapped cannot legally attack, so skip is OK.
 #[test]
 fn must_attack_creature_tapped_may_skip() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5503,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5503, None);
     // Inject a must-attack creature that is tapped — it is not a legal attacker.
     let goblin = inject_creature_on_battlefield(&mut e, 0, "crazed_goblin");
     require_attack(&mut e, goblin);
@@ -4198,16 +3730,7 @@ fn must_attack_creature_tapped_may_skip() {
 /// CR 509.1c: a must-block creature that omits a legal block returns Illegal.
 #[test]
 fn must_block_creature_omitted_from_blockers_is_illegal() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5504,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5504, None);
     // The grizzly_bears from advance_to_declare_attackers is the attacker.
     let attacker = battlefield_object_for_card(&e, 0, "grizzly_bears");
     // Inject a must-block creature on the defender's side.
@@ -4235,16 +3758,7 @@ fn must_block_creature_omitted_from_blockers_is_illegal() {
 /// client can gate its confirm-attackers control identically to the engine's set_attackers check.
 #[test]
 fn legal_actions_surface_required_attacker_to_active_player() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5510,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(5510, None);
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     // An eligible ordinary attacker so BeginCombat enters DeclareAttackers.
@@ -4278,16 +3792,7 @@ fn legal_actions_surface_required_attacker_to_active_player() {
 /// client can gate its confirm-blockers control identically to the engine's set_blockers check.
 #[test]
 fn legal_actions_surface_required_blocker_to_defender() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        5511,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(5511, None);
     let attacker = battlefield_object_for_card(&e, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     require_block(&mut e, blocker);
@@ -4413,15 +3918,7 @@ fn prevented_lifelink_blocker_damage_gains_no_life() {
 /// change is that reaching it costs a rejected command instead of taking down the sidecar task.
 #[test]
 fn no_defending_player_once_the_opponent_has_lost() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        70,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(70, None);
     assert_eq!(
         e.state.sole_defending_player_id(),
         Some(1),

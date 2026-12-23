@@ -17,33 +17,14 @@ use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 
 fn engine(seed: u64, _own: &[&str], _opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -58,7 +39,7 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
 }
 
 fn cast_entry_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -121,84 +102,10 @@ fn pay_life_cases() -> [LifeRegenerateCase; 3] {
 }
 
 #[test]
-fn q142_pay_life_regenerate_canary_deepwood_ghoul_pays_two_and_survives_destruction() {
-    let case = &pay_life_cases()[0];
-    let mut e = engine(142_010_001, &[case.id], &[]);
-    let creature = cast_creature(&mut e, case.id, gift(&case.mana));
-    assert_eq!(
-        (e.effective_power(creature), e.effective_toughness(creature)),
-        (Some(case.power), Some(case.toughness)),
-        "printed body"
-    );
-    assert!(!e.effective_has_keyword(creature, Keyword::Flying));
-
-    e.apply_scenario_command(0, &activate_ability_for(&e, creature, 0, vec![]))
-        .expect("activate the printed life-cost regeneration");
-    pass_both_players(&mut e);
-    assert_eq!(
-        e.state.players[0].life,
-        20 - case.life as i32,
-        "exactly two life is paid"
-    );
-    assert_eq!(
-        e.state.objects[&creature].regeneration_shields, 1,
-        "the activation creates one regeneration shield"
-    );
-    assert!(
-        !e.state.objects[&creature].tapped,
-        "creating a shield does not tap the creature"
-    );
-
-    e.state.objects.get_mut(&creature).expect("creature").damage = case.toughness;
-    pass_both_players(&mut e);
-    assert_eq!(
-        e.state.objects[&creature].zone,
-        Zone::Battlefield,
-        "the shield replaces lethal destruction"
-    );
-    assert_eq!(
-        e.state.objects[&creature].regeneration_shields, 0,
-        "the shield is consumed"
-    );
-    assert!(
-        e.state.objects[&creature].tapped,
-        "regeneration taps the creature"
-    );
-    assert_eq!(
-        e.state.objects[&creature].damage, 0,
-        "regeneration removes the marked damage"
-    );
-}
-
-#[test]
-fn q142_pay_life_regenerate_canary_hardest_marrow_bats_pays_four_and_keeps_flying() {
-    let case = &pay_life_cases()[1];
-    let mut e = engine(142_010_002, &[case.id], &[]);
-    let creature = cast_creature(&mut e, case.id, gift(&case.mana));
-    assert_eq!(
-        (e.effective_power(creature), e.effective_toughness(creature)),
-        (Some(case.power), Some(case.toughness)),
-        "printed 4/1 body"
-    );
-    assert!(
-        e.effective_has_keyword(creature, Keyword::Flying),
-        "printed flying"
-    );
-    e.apply_scenario_command(0, &activate_ability_for(&e, creature, 0, vec![]))
-        .expect("activate the printed life-cost regeneration");
-    pass_both_players(&mut e);
-    assert_eq!(e.state.players[0].life, 16, "exactly four life is paid");
-    assert_eq!(
-        e.state.objects[&creature].regeneration_shields, 1,
-        "the activation creates one regeneration shield"
-    );
-}
-
-#[test]
 fn q142_pay_life_regenerate_cards_pay_their_printed_life_and_keep_their_keywords() {
     for (index, case) in pay_life_cases().into_iter().enumerate() {
         let mut e = engine(142_011_000 + index as u64, &[case.id], &[]);
-        let creature = cast_creature(&mut e, case.id, gift(&case.mana));
+        let creature = cast_creature(&mut e, case.id, case.mana);
         assert_eq!(
             (e.effective_power(creature), e.effective_toughness(creature)),
             (Some(case.power), Some(case.toughness)),
@@ -263,7 +170,7 @@ fn q142_pay_life_regenerate_cards_pay_their_printed_life_and_keep_their_keywords
 fn q142_pay_life_regenerate_cards_reject_a_payment_below_the_printed_amount() {
     for case in pay_life_cases().into_iter().filter(|case| case.life > 1) {
         let mut e = engine(142_012_000 + case.life as u64, &[case.id], &[]);
-        let creature = cast_creature(&mut e, case.id, gift(&case.mana));
+        let creature = cast_creature(&mut e, case.id, case.mana);
         e.state.players[0].life = case.life as i32 - 1;
         let before = e.state.players[0].life;
         assert!(
@@ -350,7 +257,7 @@ fn q142_etb_sacrifice_canary_accursed_centaur_sacrifices_a_chosen_creature() {
     let case = &entry_sacrifice_cases()[0];
     let mut e = engine(142_020_001, &[case.id], &[]);
     let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let slot = cast_entry_creature(&mut e, case.id, gift(&case.mana));
+    let slot = cast_entry_creature(&mut e, case.id, case.mana);
     assert_eq!(
         (e.effective_power(slot), e.effective_toughness(slot)),
         (Some(case.power), Some(case.toughness)),
@@ -379,7 +286,7 @@ fn q142_etb_sacrifice_canary_hardest_kjeldoran_dead_sacrifices_then_regenerates(
     let case = &entry_sacrifice_cases()[1];
     let mut e = engine(142_020_002, &[case.id], &[]);
     let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let slot = cast_entry_creature(&mut e, case.id, gift(&case.mana));
+    let slot = cast_entry_creature(&mut e, case.id, case.mana);
     choose_sacrifice(&mut e, other);
     assert_eq!(
         e.state.objects[&other].zone,
@@ -413,7 +320,7 @@ fn q142_etb_sacrifice_canary_hardest_kjeldoran_dead_sacrifices_then_regenerates(
 fn q142_etb_sacrifice_cards_force_the_source_when_it_is_the_only_creature() {
     for (index, case) in entry_sacrifice_cases().into_iter().enumerate() {
         let mut e = engine(142_021_000 + index as u64, &[case.id], &[]);
-        let slot = cast_entry_creature(&mut e, case.id, gift(&case.mana));
+        let slot = cast_entry_creature(&mut e, case.id, case.mana);
         if e.state.pending_resolution.is_some() {
             choose_sacrifice(&mut e, slot);
         }
@@ -434,7 +341,7 @@ fn q142_etb_sacrifice_cards_keep_the_printed_regeneration_activation() {
     {
         let mut e = engine(142_022_000 + case.power as u64, &[case.id], &[]);
         let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let slot = cast_entry_creature(&mut e, case.id, gift(&case.mana));
+        let slot = cast_entry_creature(&mut e, case.id, case.mana);
         choose_sacrifice(&mut e, other);
         assert_eq!(
             e.state.objects[&other].zone,
@@ -535,7 +442,7 @@ fn cast_spell_at(
     mana: ManaGift,
     target: Vec<tricerules_proto::ruled::v1::TargetRef>,
 ) -> u32 {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target))
@@ -548,7 +455,7 @@ fn q142_damage_self_canary_char_hits_the_target_and_its_controller() {
     let case = &damage_self_cases()[0];
     let mut e = engine(142_030_001, &[case.id], &[]);
     let p1_life = e.state.players[1].life;
-    let slot = cast_spell_at(&mut e, case.id, gift(&case.mana), target_player(1));
+    let slot = cast_spell_at(&mut e, case.id, case.mana, target_player(1));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[1].life,
@@ -593,7 +500,7 @@ fn q142_damage_self_char_self_damage_is_preventable_damage_not_life_loss() {
     assert_eq!(e.state.players[0].life, 20, "Heal does not change life");
 
     let p1_life = e.state.players[1].life;
-    cast_spell_at(&mut e, case.id, gift(&case.mana), target_player(1));
+    cast_spell_at(&mut e, case.id, case.mana, target_player(1));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[1].life,
@@ -613,7 +520,7 @@ fn q142_damage_self_canary_hardest_orcish_cannonade_draws_after_its_printed_dama
     let p1_life = e.state.players[1].life;
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
-    let slot = cast_spell_at(&mut e, case.id, gift(&case.mana), target_player(1));
+    let slot = cast_spell_at(&mut e, case.id, case.mana, target_player(1));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[1].life,
@@ -650,7 +557,7 @@ fn q142_damage_self_cards_apply_their_printed_damage_and_draw_rider() {
         let p1_life = e.state.players[1].life;
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        cast_spell_at(&mut e, case.id, gift(&case.mana), target_object(target));
+        cast_spell_at(&mut e, case.id, case.mana, target_object(target));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&target].damage, case.damage,
@@ -694,7 +601,7 @@ fn q142_damage_self_cards_fizzle_entirely_when_the_only_target_is_illegal() {
         let p1_life = e.state.players[1].life;
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let slot = cast_spell_at(&mut e, case.id, gift(&case.mana), target_object(target));
+        let slot = cast_spell_at(&mut e, case.id, case.mana, target_object(target));
         e.state.players[1]
             .battlefield
             .retain(|candidate| *candidate != target);

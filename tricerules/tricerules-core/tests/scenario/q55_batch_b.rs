@@ -5,6 +5,7 @@
 //! CR 115.1a/115.3 (zero to two targets), CR 701.26 (tap), CR 701.16 (investigate),
 //! CR 502.3/611.2a (skip the next untap step), CR 702.34a-d (flashback) and CR 608.2b (an illegal
 //! sole target fizzles the spell, so no rider happens).
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,24 +15,11 @@ use tricerules_proto::ruled::v1::{
     SubmitResolutionChoice, TargetRef,
 };
 
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn choice(objects: Vec<u32>, players: Vec<i32>) -> RuledCommand {
@@ -87,22 +75,6 @@ fn bolt_at_opponent(e: &mut GameEngine) -> u32 {
     e.apply_scenario_command(0, &pass())
         .expect("active player passes");
     bolt
-}
-
-fn remove_from_stack(e: &mut GameEngine, owner: usize, object: u32) {
-    e.state.stack.retain(|item| item.id != object);
-    e.state.players[owner].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
-fn move_battlefield_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn cast_counter(e: &mut GameEngine, card: &str, mana: ManaGift, bolt: u32) -> u32 {
@@ -184,7 +156,11 @@ fn q55_b_miscast_rejects_a_creature_spell() {
         matches!(error, tricerules_core::EngineError::Illegal(_)),
         "the rejection must be a target-filter error, not missing card data: {error:?}"
     );
-    assert_eq!(pool(&e, 1), (0, 1, 0, 0, 0, 0), "rejected cast keeps {{U}}");
+    assert_eq!(
+        player_mana(&e, 1),
+        (0, 1, 0, 0, 0, 0),
+        "rejected cast keeps {{U}}"
+    );
     assert_eq!(e.state.stack.len(), 1, "only Grizzly Bears remains");
 }
 
@@ -339,71 +315,6 @@ fn q55_b_soft_counter_riders_apply_when_the_payment_is_made() {
     resolve_entire_stack_two_player(&mut offering);
     assert_eq!(offering.state.players[1].life, 21, "gain 4 then take 3");
     assert_eq!(offering.state.players[0].life, 20);
-}
-
-#[test]
-fn q55_b_soft_counters_fizzle_when_the_target_spell_left_the_stack() {
-    for (index, (id, mana)) in [
-        (
-            "miscast",
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        ),
-        (
-            "runeboggle",
-            ManaGift {
-                u: 1,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-        (
-            "stymied_hopes",
-            ManaGift {
-                u: 1,
-                c: 1,
-                ..Default::default()
-            },
-        ),
-        (
-            "offering_to_asha",
-            ManaGift {
-                w: 1,
-                u: 1,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(55_205_000 + index as u64);
-        let bolt = bolt_at_opponent(&mut e);
-        let counter = cast_counter(&mut e, id, mana, bolt);
-        let library_before = e.state.players[1].library.len();
-        // The targeted spell leaves the stack before the soft counter resolves.
-        remove_from_stack(&mut e, 0, bolt);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&counter].zone,
-            Zone::Graveyard,
-            "{id}: the fizzled counter goes to its owner's graveyard"
-        );
-        assert!(
-            e.state.pending_resolution.is_none(),
-            "{id}: no payment or scry choice follows a fizzled counter"
-        );
-        assert_eq!(
-            e.state.players[1].library.len(),
-            library_before,
-            "{id}: no draw"
-        );
-        assert_eq!(e.state.players[1].life, 20, "{id}: no life gain");
-        assert_eq!(e.state.players[0].life, 20, "{id}: no bolt damage");
-    }
 }
 
 #[test]
@@ -785,7 +696,7 @@ fn q55_b_repel_the_darkness_handles_partial_and_all_illegal_targets() {
             ),
         )
         .expect("cast with two targets");
-    move_battlefield_to_graveyard(&mut partial, 1, second);
+    move_permanent_to_graveyard(&mut partial, 1, second);
     resolve_entire_stack_two_player(&mut partial);
     assert!(partial.state.objects[&first].tapped);
     assert_eq!(partial.state.players[0].library.len(), library_before - 1);
@@ -807,7 +718,7 @@ fn q55_b_repel_the_darkness_handles_partial_and_all_illegal_targets() {
     let slot = hand_index_for_card(&sole, 0, "repel_the_darkness");
     sole.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast with one target");
-    move_battlefield_to_graveyard(&mut sole, 1, target);
+    move_permanent_to_graveyard(&mut sole, 1, target);
     resolve_entire_stack_two_player(&mut sole);
     assert_eq!(sole.state.players[0].library.len(), library_before);
 
@@ -835,8 +746,8 @@ fn q55_b_repel_the_darkness_handles_partial_and_all_illegal_targets() {
         ),
     )
     .expect("cast with two targets");
-    move_battlefield_to_graveyard(&mut both, 1, first);
-    move_battlefield_to_graveyard(&mut both, 1, second);
+    move_permanent_to_graveyard(&mut both, 1, first);
+    move_permanent_to_graveyard(&mut both, 1, second);
     resolve_entire_stack_two_player(&mut both);
     assert_eq!(both.state.players[0].library.len(), library_before);
 }

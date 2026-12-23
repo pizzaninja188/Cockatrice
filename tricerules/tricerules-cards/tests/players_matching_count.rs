@@ -1,8 +1,8 @@
 //! `CountExpression::PlayersMatching` and `PlayerPredicate::HasFewerThanController`: "for each
 //! opponent who ..." counts that share `ForPlayers`'s per-player facts. Expectations are printed
 //! Oracle values; scenario behaviour lives in tricerules-core's players_matching_count suite.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::LifeAmount;
 use tricerules_cards::primitives::{
@@ -20,70 +20,6 @@ fn opponents_matching(predicate: PlayerPredicate) -> CountExpression {
 
 fn fewer(metric: PlayerComparisonMetric) -> CountExpression {
     opponents_matching(PlayerPredicate::HasFewerThanController { metric })
-}
-
-#[test]
-fn players_matching_wojek_investigator_investigates_per_opponent_with_more_cards() {
-    let face = FaceExpectation {
-        id: "wojek_investigator",
-        name: "Wojek Investigator",
-        face_id: "wojek_investigator",
-        mana_cost: "{2}{W}",
-        types: &["Creature", "Angel", "Detective"],
-        keywords: &[Keyword::Flying, Keyword::Vigilance],
-        power_toughness: Some((2, 4)),
-    }
-    .check();
-    let [trigger] = face.triggered_abilities.as_slice() else {
-        panic!("one triggered ability");
-    };
-    assert_eq!(
-        trigger.trigger,
-        TriggerCondition::AtBeginningOfUpkeep {
-            player: CastTriggerPlayer::Controller
-        }
-    );
-    assert_eq!(
-        trigger.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert!(trigger.intervening_if.is_none(), "counted on resolution");
-    assert_eq!(
-        trigger.effect,
-        [SpellEffectKind::Investigate {
-            count: Amount::Count(opponents_matching(PlayerPredicate::HasMoreThanController {
-                metric: PlayerComparisonMetric::HandSize
-            })),
-            who: PlayerRecipient::Controller,
-        }]
-    );
-}
-
-#[test]
-fn players_matching_voice_of_many_draws_per_opponent_with_fewer_creatures() {
-    let face = FaceExpectation {
-        id: "voice_of_many",
-        name: "Voice of Many",
-        face_id: "voice_of_many",
-        mana_cost: "{2}{G}{G}",
-        types: &["Creature", "Elf", "Druid"],
-        keywords: &[],
-        power_toughness: Some((3, 3)),
-    }
-    .check();
-    let [trigger] = face.triggered_abilities.as_slice() else {
-        panic!("one triggered ability");
-    };
-    assert_eq!(trigger.trigger, TriggerCondition::WhenSelfEntersBattlefield);
-    assert_eq!(
-        trigger.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        trigger.effect.as_slice(),
-        [SpellEffectKind::Draw { count, .. }]
-            if *count == Amount::Count(fewer(PlayerComparisonMetric::CreatureCount))
-    ));
 }
 
 #[test]
@@ -209,28 +145,4 @@ fn players_matching_birth_of_the_imperium_chapters() {
     assert_eq!(token_face.colors(), [tricerules_cards::Color::White]);
     assert_eq!((token_face.power, token_face.toughness), (Some(2), Some(2)));
     assert_eq!(token_face.keywords, [Keyword::Vigilance]);
-}
-
-#[test]
-fn players_matching_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name) in [
-        ("wojek_investigator", "Wojek Investigator"),
-        ("voice_of_many", "Voice of Many"),
-        ("great_unclean_one", "Great Unclean One"),
-        ("birth_of_the_imperium", "Birth of the Imperium"),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{id}");
-        assert_eq!(fields[..4], [id, name, id, name], "{id}");
-        assert_eq!(fields[4].len(), 64, "fingerprint length for {id}");
-        assert!(
-            fields[4].chars().all(|ch| ch.is_ascii_hexdigit()),
-            "fingerprint digest for {id}"
-        );
-    }
 }

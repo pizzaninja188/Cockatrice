@@ -112,24 +112,16 @@ fn cast_vow_and_reach_choice(
 }
 
 fn issue_188_vow_copy_game(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
-        ),
-        deck_with("island", &["twincast", "dwarven_priest", "bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
+            ),
+            deck_with("island", &["twincast", "dwarven_priest", "bonesplitter"]),
+        ]),
     )
-    .expect("Vow and Twincast fixture cards validate");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_vow_and_twincast_to_copy_target_choice(engine: &mut GameEngine, target: u32) -> u32 {
@@ -308,23 +300,16 @@ fn issue_188_attachment_vocabulary_loads() {
 
 #[test]
 fn issue_188_vow_chooses_and_attaches_one_legal_equipment_to_a_dwarf() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #188 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let dwarf = relocate_to_battlefield(&mut engine, 0, "dwarven_priest", true);
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
     let resolving = cast_vow_and_reach_choice(&mut engine, dwarf);
@@ -348,23 +333,16 @@ fn issue_188_vow_chooses_and_attaches_one_legal_equipment_to_a_dwarf() {
 
 #[test]
 fn issue_188_vow_may_decline_the_equipment_choice() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let dwarf = relocate_to_battlefield(&mut engine, 0, "dwarven_priest", true);
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
 
@@ -381,23 +359,16 @@ fn issue_188_vow_may_decline_the_equipment_choice() {
 
 #[test]
 fn issue_188_vow_skips_the_equipment_choice_for_a_non_dwarf() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "grizzly_bears", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "grizzly_bears", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", true);
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
 
@@ -412,23 +383,16 @@ fn issue_188_vow_skips_the_equipment_choice_for_a_non_dwarf() {
 
 #[test]
 fn issue_188_vow_does_not_offer_equipment_that_cannot_legally_attach() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let dwarf = relocate_to_battlefield(&mut engine, 0, "dwarven_priest", true);
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
     engine.state.continuous_effects.push(ContinuousEffect {
@@ -452,23 +416,16 @@ fn issue_188_vow_does_not_offer_equipment_that_cannot_legally_attach() {
 
 #[test]
 fn issue_188_vow_rejects_the_same_equipment_object_after_it_returns_as_a_new_incarnation() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["vow_to_erebor", "dwarven_priest", "bonesplitter"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let dwarf = relocate_to_battlefield(&mut engine, 0, "dwarven_priest", true);
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
     let resolving = cast_vow_and_reach_choice(&mut engine, dwarf);
@@ -746,20 +703,13 @@ fn issue_188_twincast_vow_copy_with_no_legal_retarget_does_not_choose_a_late_sub
 
 #[test]
 fn issue_188_swordsman_shape_attaches_optional_equipment_to_required_creature() {
-    let decks = Some(vec![
-        deck_with("island", &["a.i.m._bot", "bonesplitter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["a.i.m._bot", "bonesplitter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
@@ -792,20 +742,13 @@ fn issue_188_swordsman_shape_attaches_optional_equipment_to_required_creature() 
 
 #[test]
 fn issue_188_swordsman_shape_allows_omitting_the_optional_equipment() {
-    let decks = Some(vec![
-        deck_with("island", &["a.i.m._bot", "bonesplitter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["a.i.m._bot", "bonesplitter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
@@ -835,20 +778,13 @@ fn issue_188_swordsman_shape_allows_omitting_the_optional_equipment() {
 
 #[test]
 fn issue_188_swordsman_shape_ignores_a_stale_equipment_target() {
-    let decks = Some(vec![
-        deck_with("island", &["a.i.m._bot", "bonesplitter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["a.i.m._bot", "bonesplitter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);
@@ -883,20 +819,13 @@ fn issue_188_swordsman_shape_ignores_a_stale_equipment_target() {
 
 #[test]
 fn issue_188_swordsman_shape_rechecks_attachment_protection_on_resolution() {
-    let decks = Some(vec![
-        deck_with("island", &["a.i.m._bot", "bonesplitter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         188_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["a.i.m._bot", "bonesplitter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     let equipment = relocate_to_battlefield(&mut engine, 0, "bonesplitter", false);

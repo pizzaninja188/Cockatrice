@@ -6,20 +6,10 @@ use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceCandidateSourceZone, Ch
 fn setup_passage(card_id: &str, extra_cards: &[&str]) -> (GameEngine, u32) {
     let mut specials = vec![card_id];
     specials.extend_from_slice(extra_cards);
-    let decks = Some(vec![
-        deck_with("forest", &specials),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         21200,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &specials), deck_with("island", &[])]),
+    );
     let passage = relocate_to_battlefield(&mut engine, 0, card_id, false);
     (engine, passage)
 }
@@ -231,34 +221,4 @@ fn elven_passage_cannot_activate_without_enough_life() {
         .is_err());
     assert_eq!(engine.state.objects[&passage].zone, Zone::Battlefield);
     assert!(!engine.state.objects[&passage].tapped);
-}
-
-#[test]
-fn passages_are_compiled_from_typed_programs() {
-    let registry = tricerules_cards::registry::global();
-    for card_id in ["elven_passage", "fabled_passage"] {
-        let face = registry
-            .get(card_id)
-            .unwrap_or_else(|| panic!("missing {card_id}"))
-            .primary_face();
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{card_id} has one activated ability");
-        };
-        assert!(ability.effect.is_empty(), "{card_id} uses its Program body");
-        assert!(
-            ability.program.is_some(),
-            "{card_id} has an authored Program"
-        );
-
-        let owner =
-            tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-                card_id: card_id.to_owned(),
-                face_id: face.face_id.clone(),
-                ability_path: vec![ability.ability_id.clone()],
-            });
-        assert!(
-            registry.compiled_program_for_owner(&owner).is_some(),
-            "{card_id} has a compiled Program for its exact activated ability"
-        );
-    }
 }

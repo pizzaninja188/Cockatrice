@@ -17,18 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// P0 casts `card` and passes priority to P1; returns the spell's stack id.
@@ -219,16 +211,6 @@ fn dissipate_does_not_exile_an_uncounterable_spell() {
     p1_casts_at(&mut e, "dissipate", 0, mongoose, blue(2, 1));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&mongoose].zone, Zone::Battlefield);
-}
-
-#[test]
-fn void_shatter_is_colorless() {
-    let registry = tricerules_cards::registry::global();
-    let face = registry.get("void_shatter").unwrap().primary_face();
-    assert!(
-        face.colors().is_empty(),
-        "devoid makes Void Shatter colorless"
-    );
 }
 
 #[test]

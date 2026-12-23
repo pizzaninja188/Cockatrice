@@ -2,24 +2,13 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::ManaCost;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ResolutionChoiceDecision, SubmitResolutionChoice};
 
 const AUDACIOUS_RESHAPERS: &str = "audacious_reshapers";
 
 fn game(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 #[test]
@@ -131,19 +120,6 @@ fn serialized_program_cursor(value: &serde_json::Value) -> Option<serde_json::Va
         serde_json::Value::Object(values) => values.values().find_map(serialized_program_cursor),
         _ => None,
     }
-}
-
-#[test]
-fn audacious_reshapers_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(AUDACIOUS_RESHAPERS)
-        .expect("Audacious Reshapers needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost, ManaCost::parse("{2}{R}").unwrap());
-    assert_eq!(face.types, ["Creature", "Human", "Artificer"]);
-    assert_eq!((face.power, face.toughness), (Some(3), Some(3)));
-    assert_eq!(face.activated_abilities.len(), 1);
 }
 
 #[test]

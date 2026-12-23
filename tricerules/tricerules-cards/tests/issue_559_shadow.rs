@@ -1,14 +1,12 @@
 //! Issue #559 (Thalakos Mistfolk): `Keyword::Shadow` (CR 702.28) and its first complete cards.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    CombatRestriction, CombatRole, ConditionObjectRef, EffectSubject, GameCondition,
-    InstructionKind, LibraryPlacement, ObjectFilter, ProtectionQuality, SpellEffectKind,
-    StaticAbilityDef, TargetKind,
+    EffectSubject, InstructionKind, LibraryPlacement, ObjectFilter, SpellEffectKind, TargetKind,
 };
-use tricerules_cards::{AbilityPresentation, CardFace, Color, CounterKind, Keyword};
+use tricerules_cards::{AbilityPresentation, CardFace, CounterKind, Keyword};
 
 /// (id, name, mana cost, types, power/toughness, fingerprint)
 type ShadowCard = (
@@ -140,21 +138,6 @@ fn face(id: &str) -> &'static CardFace {
     .check()
 }
 
-fn one_static(id: &str) -> &'static StaticAbilityDef {
-    let face = face(id);
-    let [ability] = face.static_abilities.as_slice() else {
-        panic!("{id}: one static ability");
-    };
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2]),
-        "{id}"
-    );
-    assert!(face.activated_abilities.is_empty(), "{id}");
-    assert!(face.triggered_abilities.is_empty(), "{id}");
-    &ability.definition
-}
-
 #[test]
 fn issue_559_shadow_keyword_round_trips_and_is_a_counter_kind() {
     assert_eq!(Keyword::Shadow.as_str(), "Shadow");
@@ -174,44 +157,6 @@ fn issue_559_shadow_keyword_round_trips_and_is_a_counter_kind() {
             .permanent_presentation_rank()
             .map(|rank| rank + 1)
     );
-}
-
-#[test]
-fn issue_559_shadow_cards_map_identity_body_and_printed_shadow() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, ..) in &CARDS {
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let face = face(id);
-        assert!(
-            face.spell_effect.is_empty() && face.targeting.is_none(),
-            "{id}"
-        );
-    }
-    for id in ["soltari_foot_soldier", "thalakos_sentry", "dauthi_marauder"] {
-        let face = face(id);
-        assert!(face.protections.is_empty(), "{id}");
-        assert!(face.static_abilities.is_empty(), "{id}");
-        assert!(face.activated_abilities.is_empty(), "{id}");
-        assert!(face.triggered_abilities.is_empty(), "{id}");
-    }
-}
-
-#[test]
-fn issue_559_soltari_monk_and_priest_map_protection_from_a_color() {
-    for (id, color) in [
-        ("soltari_monk", Color::Black),
-        ("soltari_priest", Color::Red),
-    ] {
-        let face = face(id);
-        assert_eq!(
-            face.protections,
-            vec![ProtectionQuality::Color(color)],
-            "{id}"
-        );
-        assert!(face.static_abilities.is_empty(), "{id}");
-        assert!(face.activated_abilities.is_empty(), "{id}");
-        assert!(face.triggered_abilities.is_empty(), "{id}");
-    }
 }
 
 #[test]
@@ -250,24 +195,6 @@ fn issue_559_shadow_pumps_map_one_power_for_their_mana() {
 }
 
 #[test]
-fn issue_559_dauthi_horror_maps_cant_be_blocked_by_white_creatures() {
-    assert_eq!(
-        one_static("dauthi_horror"),
-        &StaticAbilityDef::SelfCombatRestriction {
-            restriction: CombatRestriction {
-                cant_be_blocked_by: vec![ObjectFilter {
-                    kind: TargetKind::Creature,
-                    is_color: Some(Color::White),
-                    ..ObjectFilter::default()
-                }],
-                ..CombatRestriction::default()
-            },
-            condition: None,
-        }
-    );
-}
-
-#[test]
 fn issue_559_dauthi_cutthroat_maps_a_tapped_destroy_of_a_shadow_creature() {
     let face = face("dauthi_cutthroat");
     let [ability] = face.activated_abilities.as_slice() else {
@@ -293,43 +220,6 @@ fn issue_559_dauthi_cutthroat_maps_a_tapped_destroy_of_a_shadow_creature() {
     );
     assert!(face.static_abilities.is_empty());
     assert!(face.triggered_abilities.is_empty());
-}
-
-#[test]
-fn issue_559_soltari_lancer_maps_first_strike_while_attacking() {
-    let StaticAbilityDef::ConditionalSelfModifier {
-        condition,
-        keywords,
-        delta_power,
-        delta_toughness,
-        ..
-    } = one_static("soltari_lancer")
-    else {
-        panic!("a self-scoped conditional modifier");
-    };
-    assert_eq!(
-        condition,
-        &GameCondition::ObjectInCombat {
-            object: ConditionObjectRef::Source,
-            role: CombatRole::Attacking,
-        }
-    );
-    assert_eq!(keywords, &vec![Keyword::FirstStrike]);
-    assert_eq!((*delta_power, *delta_toughness), (0, 0));
-}
-
-#[test]
-fn issue_559_dauthi_slayer_maps_attacks_each_combat() {
-    assert_eq!(
-        one_static("dauthi_slayer"),
-        &StaticAbilityDef::SelfCombatRestriction {
-            restriction: CombatRestriction {
-                must_attack: true,
-                ..CombatRestriction::default()
-            },
-            condition: None,
-        }
-    );
 }
 
 #[test]
@@ -365,19 +255,4 @@ fn issue_559_thalakos_mistfolk_maps_u_put_this_creature_on_top() {
     ));
     assert!(face.static_abilities.is_empty());
     assert!(face.triggered_abilities.is_empty());
-}
-
-#[test]
-fn issue_559_shadow_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, name, _, _, _, expected) in &CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[..4], [id, name, id, name], "{id}");
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

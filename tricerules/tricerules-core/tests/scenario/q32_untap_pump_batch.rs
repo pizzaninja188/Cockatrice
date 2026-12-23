@@ -45,66 +45,23 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[]),
-        deck_with("island", &["swords_to_plowshares"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[]),
+            deck_with("island", &["swords_to_plowshares"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32, player: i32) {
-    give_mana(e, player, gift(&case.mana));
+    give_mana(e, player, case.mana);
     inject_card_into_hand(e, player as usize, case.id);
     let slot = hand_index_for_card(e, player as usize, case.id);
     e.apply_scenario_command(player, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q32_untap_pump_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(32_090_001);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.state.objects.get_mut(&bear).unwrap().tapped = true;
-    cast_at(&mut e, case, bear, 0);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(e.effective_power(bear), Some(3));
-    assert_eq!(e.effective_toughness(bear), Some(5));
-}
-
-#[test]
-fn q32_untap_pump_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(32_090_002);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.state.objects.get_mut(&bear).unwrap().tapped = true;
-    cast_at(&mut e, case, bear, 0);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(e.effective_power(bear), Some(5));
-    assert_eq!(e.effective_toughness(bear), Some(5));
 }
 
 #[test]
@@ -203,7 +160,7 @@ fn q32_untap_pump_cards_reject_a_noncreature_and_fizzle_a_stale_target() {
         let mut e = engine(32_093_000 + index as u64);
         let artifact = inject_permanent_on_battlefield(&mut e, 0, "sky_diamond");
         let artifact_life = e.state.players[1].life;
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -222,7 +179,7 @@ fn q32_untap_pump_cards_reject_a_noncreature_and_fizzle_a_stale_target() {
 
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         e.state.objects.get_mut(&bear).unwrap().tapped = true;
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))

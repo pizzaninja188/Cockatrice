@@ -4,6 +4,7 @@
 //! face-level keywords and a `protections` list. Expectations are printed Oracle values.
 //! CR 702.4 (double strike), 702.7 (first strike), 702.9 (flying) and 702.16b-f (protection:
 //! targeting, attachment, damage, blocking and Fortify) govern. No card has a pinned ruling.
+use super::helpers::{gift_for, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -72,41 +73,10 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("plains", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("plains", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
@@ -121,11 +91,11 @@ fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
 
 fn protected_spell(color: Color) -> (&'static str, ManaGift) {
     match color {
-        Color::White => ("swords_to_plowshares", mana(1, 0, 0, 0, 0, 0)),
-        Color::Blue => ("unsummon", mana(0, 1, 0, 0, 0, 0)),
-        Color::Black => ("murder", mana(0, 0, 2, 0, 0, 1)),
-        Color::Red => ("lightning_bolt", mana(0, 0, 0, 1, 0, 0)),
-        Color::Green => ("giant_growth", mana(0, 0, 0, 0, 1, 0)),
+        Color::White => ("swords_to_plowshares", mana_gift(1, 0, 0, 0, 0, 0)),
+        Color::Blue => ("unsummon", mana_gift(0, 1, 0, 0, 0, 0)),
+        Color::Black => ("murder", mana_gift(0, 0, 2, 0, 0, 1)),
+        Color::Red => ("lightning_bolt", mana_gift(0, 0, 0, 1, 0, 0)),
+        Color::Green => ("giant_growth", mana_gift(0, 0, 0, 0, 1, 0)),
     }
 }
 
@@ -137,10 +107,6 @@ fn blocker_for(color: Color) -> &'static str {
         Color::Red => "viashino_pyromancer",
         Color::Green => "grizzly_bears",
     }
-}
-
-const fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
 }
 
 fn cast_targeting(
@@ -225,8 +191,13 @@ fn q150_protection_canary_hardest_mirran_crusader_has_double_strike_and_two_prot
         assert!(e.state.stack.is_empty());
     }
 
-    cast_targeting(&mut e, "lightning_bolt", mana(0, 0, 0, 1, 0, 0), crusader)
-        .expect("red is not protected from");
+    cast_targeting(
+        &mut e,
+        "lightning_bolt",
+        mana_gift(0, 0, 0, 1, 0, 0),
+        crusader,
+    )
+    .expect("red is not protected from");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&crusader].zone, Zone::Graveyard);
 }
@@ -299,8 +270,8 @@ fn q150_protection_cards_reject_each_printed_color_spell() {
         }
 
         let (spell, gift, expectation) = match case.id {
-            "paladin_en-vec" => ("giant_growth", mana(0, 0, 0, 0, 1, 0), "green"),
-            _ => ("lightning_bolt", mana(0, 0, 0, 1, 0, 0), "red"),
+            "paladin_en-vec" => ("giant_growth", mana_gift(0, 0, 0, 0, 1, 0), "green"),
+            _ => ("lightning_bolt", mana_gift(0, 0, 0, 1, 0, 0), "red"),
         };
         let mut e = engine(150_013_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
@@ -398,7 +369,7 @@ fn q150_protection_from_creatures_rejects_a_creature_ability_but_not_a_spell() {
         .expect_err("a creature ability cannot target protection from creatures");
     assert_eq!(format!("{:?}", e.state), before);
 
-    cast_targeting(&mut e, "lightning_bolt", mana(0, 0, 0, 1, 0, 0), eesha)
+    cast_targeting(&mut e, "lightning_bolt", mana_gift(0, 0, 0, 1, 0, 0), eesha)
         .expect("a noncreature source is not protected from");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&eesha].damage, 3);

@@ -7,15 +7,13 @@
 //! the cost, CR 603.4 rechecks the intervening condition, CR 707.9b makes 1/1 part of the copy's
 //! copiable values and CR 707.10 lets a spell copy keep the announced cost. The 2024-07-26
 //! rulings pin the countered-spell, source-left, token-not-cast and enters-trigger outcomes.
+use super::helpers::{choose_trigger_object, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand,
-    SubmitResolutionChoice,
-};
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 fn offspring_selection() -> CastCostGroupSelection {
     CastCostGroupSelection {
@@ -26,17 +24,7 @@ fn offspring_selection() -> CastCostGroupSelection {
 }
 
 fn new_game(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn cast_from_hand(engine: &mut GameEngine, card_id: &str, offspring: bool) {
@@ -74,32 +62,12 @@ fn battlefield_copies(engine: &GameEngine, player: usize, card_id: &str) -> (Vec
         .partition(|oid| !engine.state.objects[oid].is_token())
 }
 
-fn choose_trigger_target(target: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(target),
-        })),
-    }
-}
-
 fn choose_trigger_target_player(player: i32) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
             decline: false,
             selected_modes: Vec::new(),
             targets: target_player(player),
-        })),
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
         })),
     }
 }
@@ -325,7 +293,7 @@ fn the_offspring_token_triggers_its_own_enters_ability() {
         .expect("order the entry triggers");
     while !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &choose_trigger_target(rabbit))
+            .apply_scenario_command(0, &choose_trigger_object(rabbit))
             .expect("target the Rabbit with its own pump");
     }
     while !engine.state.stack.is_empty() && engine.state.pending_triggers.is_empty() {
@@ -339,7 +307,7 @@ fn the_offspring_token_triggers_its_own_enters_ability() {
         panic!("expected one token Rabbit, got {tokens:?}");
     };
     engine
-        .apply_scenario_command(0, &choose_trigger_target(*token))
+        .apply_scenario_command(0, &choose_trigger_object(*token))
         .expect("target the token with its own pump");
     resolve_entire_stack_two_player(&mut engine);
 
@@ -422,12 +390,12 @@ fn finch_formation_flies_and_grants_flying_to_a_creature_you_control_until_end_o
     assert!(engine.effective_has_keyword(finch, Keyword::Flying));
     assert!(
         engine
-            .apply_scenario_command(0, &choose_trigger_target(opposing))
+            .apply_scenario_command(0, &choose_trigger_object(opposing))
             .is_err(),
         "only a creature you control is a legal target"
     );
     engine
-        .apply_scenario_command(0, &choose_trigger_target(bears))
+        .apply_scenario_command(0, &choose_trigger_object(bears))
         .expect("target Grizzly Bears");
     pass_both_players(&mut engine);
     assert!(engine.effective_has_keyword(bears, Keyword::Flying));
@@ -481,16 +449,16 @@ fn manifold_mouse_gives_a_target_mouse_double_strike_or_trample_at_your_combat()
         assert_eq!(engine.state.pending_triggers.len(), 1);
         assert!(
             engine
-                .apply_scenario_command(0, &choose_trigger_target(bears))
+                .apply_scenario_command(0, &choose_trigger_object(bears))
                 .is_err(),
             "a non-Mouse creature is not a legal target"
         );
         engine
-            .apply_scenario_command(0, &choose_trigger_target(mouse))
+            .apply_scenario_command(0, &choose_trigger_object(mouse))
             .expect("target the Mouse");
         pass_both_players(&mut engine);
         engine
-            .apply_scenario_command(0, &select_branch(branch))
+            .apply_scenario_command(0, &select_resolution_branch(branch))
             .expect("choose the keyword");
         assert!(engine.effective_has_keyword(mouse, keyword));
         assert!(!engine.effective_has_keyword(mouse, other));
@@ -505,7 +473,7 @@ fn splash_lasher_taps_and_stuns_up_to_one_target_creature() {
     let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     cast_unpaid(&mut engine, "splash_lasher");
     engine
-        .apply_scenario_command(0, &choose_trigger_target(opposing))
+        .apply_scenario_command(0, &choose_trigger_object(opposing))
         .expect("target the opposing creature");
     pass_both_players(&mut engine);
     assert!(engine.state.objects[&opposing].tapped);

@@ -12,18 +12,10 @@ use tricerules_proto::ruled::v1::BlockPair;
 const MANIFOLD_KEY: &str = "manifold_key";
 
 fn main1_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {

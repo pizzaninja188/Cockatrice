@@ -512,26 +512,6 @@ fn nautiloid_after_crewed_combat_hit(seed: u64) -> (GameEngine, u32, u32, u32, u
 }
 
 #[test]
-fn currency_converter_is_registered_with_its_exact_card_identity() {
-    let card = registry::global()
-        .get(CURRENCY_CONVERTER)
-        .expect("Currency Converter must have a complete rules definition");
-
-    assert_eq!(card.id, CURRENCY_CONVERTER);
-    assert_eq!(card.name, "Currency Converter");
-}
-
-#[test]
-fn nautiloid_ship_is_registered_with_its_exact_card_identity() {
-    let card = registry::global()
-        .get(NAUTILOID_SHIP)
-        .expect("Nautiloid Ship must have a complete rules definition");
-
-    assert_eq!(card.id, NAUTILOID_SHIP);
-    assert_eq!(card.name, "Nautiloid Ship");
-}
-
-#[test]
 fn nautiloid_ship_exiles_only_the_current_graveyard_of_its_target_player() {
     let mut engine =
         GameEngine::new(registry::global(), 20_261_109, &[0, 1], 20, None, true).expect("new game");

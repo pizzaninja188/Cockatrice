@@ -5,6 +5,7 @@
 //! * `q167-03-top-of-library-spells`: Uproot, Temporal Spring, Aura Extraction, Disempower.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{first_player_mana, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,35 +17,11 @@ use tricerules_proto::ruled::v1::{
     AbilitySourceZone, ActivateAbility, ChoiceKind, CostSelection, RuledCommand,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
-    )
-}
-
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Move both opening hands to the bottom of their owners' libraries so injected cards give exact
@@ -119,7 +96,7 @@ fn q167_canary_simplest_mardu_outrider_discards_to_cast_five_five() {
     clear_hands(&mut engine);
     let spell = inject_card_into_hand(&mut engine, 0, "mardu_outrider");
     let fodder = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 2, 0, 0, 1));
     let card_slot = hand_index_for_card(&engine, 0, "mardu_outrider");
     let fodder_slot = hand_index_for_card(&engine, 0, "grizzly_bears");
     engine
@@ -134,7 +111,7 @@ fn q167_canary_simplest_mardu_outrider_discards_to_cast_five_five() {
         "the discarded card is a cost paid before resolution"
     );
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{B}}{{B}} is consumed exactly"
     );
@@ -191,13 +168,13 @@ fn q167_canary_simplest_inferno_deals_six_to_each_creature_and_player() {
     let opp_big = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 7, 7);
     let opp_small = inject_creature_with_stats(&mut engine, 1, "savannah_lions", 6, 6);
     let spell = inject_card_into_hand(&mut engine, 0, "inferno");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 2, 0, 5));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 2, 0, 5));
     let slot = hand_index_for_card(&engine, 0, "inferno");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Inferno without targets");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{5}}{{R}}{{R}} is consumed exactly"
     );
@@ -252,13 +229,13 @@ fn q167_canary_simplest_uproot_puts_target_land_on_top() {
     clear_hands(&mut engine);
     let target = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let spell = inject_card_into_hand(&mut engine, 0, "uproot");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 3));
     let slot = hand_index_for_card(&engine, 0, "uproot");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Uproot at a land");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{3}}{{G}} is consumed exactly"
     );
@@ -300,7 +277,7 @@ fn q167_canary_hardest_honor_the_god_pharaoh_discards_draws_two_and_amasses() {
     let drawn = seed_library(&mut engine, 0, &["island", "mountain", "forest"]);
     let spell = inject_card_into_hand(&mut engine, 0, "honor_the_god-pharaoh");
     let fodder = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let card_slot = hand_index_for_card(&engine, 0, "honor_the_god-pharaoh");
     let fodder_slot = hand_index_for_card(&engine, 0, "grizzly_bears");
     engine
@@ -315,7 +292,7 @@ fn q167_canary_hardest_honor_the_god_pharaoh_discards_draws_two_and_amasses() {
         "the discarded card is a cost paid before resolution"
     );
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{2}}{{R}} is consumed exactly"
     );
@@ -379,13 +356,13 @@ fn q167_canary_hardest_bloodfire_colossus_sacrifices_and_deals_six_to_all() {
     let opp_big = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 7, 7);
     let opp_small = inject_creature_with_stats(&mut engine, 1, "savannah_lions", 6, 6);
     let spell = inject_card_into_hand(&mut engine, 0, "bloodfire_colossus");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 2, 0, 6));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 2, 0, 6));
     let slot = hand_index_for_card(&engine, 0, "bloodfire_colossus");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Bloodfire Colossus");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{6}}{{R}}{{R}} is consumed exactly"
     );
@@ -415,10 +392,10 @@ fn q167_canary_hardest_bloodfire_colossus_sacrifices_and_deals_six_to_all() {
     );
     assert!(engine.state.stack.is_empty());
 
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut engine, 0, colossus, 0, vec![]).expect("activate the sacrifice sweep");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "one red mana is consumed"
     );
@@ -457,13 +434,13 @@ fn q167_canary_hardest_aura_extraction_cycles_and_puts_enchantment_on_top() {
     clear_hands(&mut engine);
     let target = inject_permanent_on_battlefield(&mut engine, 1, "crusade");
     let spell = inject_card_into_hand(&mut engine, 0, "aura_extraction");
-    give_mana(&mut engine, 0, mana(1, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "aura_extraction");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Aura Extraction at an enchantment");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{W}} is consumed exactly"
     );
@@ -489,7 +466,7 @@ fn q167_canary_hardest_aura_extraction_cycles_and_puts_enchantment_on_top() {
     let hand_before = cycling.state.players[0].hand.len();
     let library_before = cycling.state.players[0].library.len();
     let spells_before = cycling.state.turn_history.current.spells_cast;
-    give_mana(&mut cycling, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut cycling, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let hand = hand_index_for_card(&cycling, 0, "aura_extraction");
     cycling
         .apply_scenario_command(0, &activate_hand_ability(&cycling, hand, 0))
@@ -504,7 +481,7 @@ fn q167_canary_hardest_aura_extraction_cycles_and_puts_enchantment_on_top() {
         "exactly one ability on the stack"
     );
     assert_eq!(
-        pool(&cycling),
+        first_player_mana(&cycling),
         (0, 0, 0, 0, 0, 0),
         "cycling costs exactly {{2}}"
     );
@@ -539,9 +516,9 @@ fn q167_canary_hardest_aura_extraction_cycles_and_puts_enchantment_on_top() {
 #[test]
 fn q167_discard_cost_cards_require_exactly_one_other_card() {
     for (index, (id, gift)) in [
-        ("mardu_outrider", mana(0, 0, 2, 0, 0, 1)),
-        ("honor_the_god-pharaoh", mana(0, 0, 0, 1, 0, 2)),
-        ("quarrels_end", mana(0, 0, 0, 1, 0, 2)),
+        ("mardu_outrider", mana_gift(0, 0, 2, 0, 0, 1)),
+        ("honor_the_god-pharaoh", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("quarrels_end", mana_gift(0, 0, 0, 1, 0, 2)),
     ]
     .into_iter()
     .enumerate()
@@ -555,7 +532,7 @@ fn q167_discard_cost_cards_require_exactly_one_other_card() {
         let card_slot = hand_index_for_card(&engine, 0, id);
         let bear_slot = hand_index_for_card(&engine, 0, "grizzly_bears");
         let lion_slot = hand_index_for_card(&engine, 0, "savannah_lions");
-        let before_pool = pool(&engine);
+        let before_pool = first_player_mana(&engine);
         let before_hand = engine.state.players[0].hand.len();
         let before_command = engine.state.command_index;
 
@@ -581,7 +558,11 @@ fn q167_discard_cost_cards_require_exactly_one_other_card() {
                 .is_err(),
             "{id}: exactly one card pays the single printed discard cost"
         );
-        assert_eq!(pool(&engine), before_pool, "{id}: no mana is spent");
+        assert_eq!(
+            first_player_mana(&engine),
+            before_pool,
+            "{id}: no mana is spent"
+        );
         assert_eq!(
             engine.state.players[0].hand.len(),
             before_hand,
@@ -611,7 +592,7 @@ fn q167_discard_cost_cards_require_exactly_one_other_card() {
             "{id}: the spell cannot discard itself"
         );
         assert_eq!(lone.state.objects[&only].zone, Zone::Hand);
-        assert_eq!(pool(&lone), before_pool);
+        assert_eq!(first_player_mana(&lone), before_pool);
         assert!(lone.state.stack.is_empty());
     }
 }
@@ -626,7 +607,7 @@ fn q167_honor_the_god_pharaoh_amasses_existing_and_multiple_armies() {
     let opposing_army = inject_army(&mut engine, 1, "zombie_army_b_0_0");
     inject_card_into_hand(&mut engine, 0, "honor_the_god-pharaoh");
     inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let card_slot = hand_index_for_card(&engine, 0, "honor_the_god-pharaoh");
     let fodder_slot = hand_index_for_card(&engine, 0, "grizzly_bears");
     engine
@@ -706,7 +687,7 @@ fn q167_quarrels_end_draws_two_and_creates_one_soldier() {
     let drawn = seed_library(&mut engine, 0, &["island", "mountain", "forest"]);
     let spell = inject_card_into_hand(&mut engine, 0, "quarrels_end");
     let fodder = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let card_slot = hand_index_for_card(&engine, 0, "quarrels_end");
     let fodder_slot = hand_index_for_card(&engine, 0, "grizzly_bears");
     engine
@@ -716,7 +697,7 @@ fn q167_quarrels_end_draws_two_and_creates_one_soldier() {
         )
         .expect("cast Quarrel's End discarding a card");
     assert_eq!(engine.state.objects[&fodder].zone, Zone::Graveyard);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
     assert_eq!(count_card_id_in_graveyard(&engine, 0, "quarrels_end"), 1);
@@ -781,7 +762,7 @@ fn q167_inferno_casts_at_instant_timing() {
         .apply_scenario_command(engine.state.players[1].id, &pass())
         .expect("opponent passes priority");
     inject_card_into_hand(&mut engine, 0, "inferno");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 2, 0, 5));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 2, 0, 5));
     let slot = hand_index_for_card(&engine, 0, "inferno");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -803,12 +784,12 @@ fn q167_pestilence_demon_flies_and_damages_every_creature_and_player() {
     let own = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 1, 1);
     let theirs = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 1, 1);
     inject_card_into_hand(&mut engine, 0, "pestilence_demon");
-    give_mana(&mut engine, 0, mana(0, 0, 3, 0, 0, 5));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 3, 0, 0, 5));
     let slot = hand_index_for_card(&engine, 0, "pestilence_demon");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Pestilence Demon");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut engine);
     let demon = battlefield_object_for_card(&engine, 0, "pestilence_demon");
     assert!(
@@ -832,9 +813,9 @@ fn q167_pestilence_demon_flies_and_damages_every_creature_and_player() {
     );
     assert_eq!(engine.state.objects[&demon].damage, 0);
     assert!(engine.state.stack.is_empty());
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     apply_ability(&mut engine, 0, demon, 0, vec![]).expect("activate Pestilence Demon");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert!(!engine.state.objects[&demon].tapped, "there is no tap cost");
     assert_eq!(engine.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut engine);
@@ -857,12 +838,12 @@ fn q167_thrashing_wumpus_activates_without_tap_and_damages_everything() {
     let own = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 1, 1);
     let theirs = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 1, 1);
     inject_card_into_hand(&mut engine, 0, "thrashing_wumpus");
-    give_mana(&mut engine, 0, mana(0, 0, 2, 0, 0, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 2, 0, 0, 3));
     let slot = hand_index_for_card(&engine, 0, "thrashing_wumpus");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Thrashing Wumpus");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut engine);
     let wumpus = battlefield_object_for_card(&engine, 0, "thrashing_wumpus");
     let characteristics = engine
@@ -887,7 +868,7 @@ fn q167_thrashing_wumpus_activates_without_tap_and_damages_everything() {
     assert_eq!(engine.state.players[0].life, 20);
     assert_eq!(engine.state.players[1].life, 20);
 
-    give_mana(&mut engine, 0, mana(0, 0, 3, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 3, 0, 0, 0));
     for activation in 1..=3u32 {
         apply_ability(&mut engine, 0, wumpus, 0, vec![].into_iter().collect())
             .expect("activate the no-tap damage ability");
@@ -941,12 +922,12 @@ fn q167_temporal_spring_puts_any_permanent_on_top_and_rejects_nonpermanents() {
         clear_hands(&mut engine);
         let target = inject_permanent_on_battlefield(&mut engine, 1, target_card);
         let spell = inject_card_into_hand(&mut engine, 0, "temporal_spring");
-        give_mana(&mut engine, 0, mana(0, 1, 0, 0, 1, 1));
+        give_mana(&mut engine, 0, mana_gift(0, 1, 0, 0, 1, 1));
         let slot = hand_index_for_card(&engine, 0, "temporal_spring");
         engine
             .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .unwrap_or_else(|error| panic!("Temporal Spring at {target_card}: {error:?}"));
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
             engine.state.objects[&target].zone,
@@ -964,8 +945,8 @@ fn q167_temporal_spring_puts_any_permanent_on_top_and_rejects_nonpermanents() {
     let mut engine = game(167_041_001);
     clear_hands(&mut engine);
     let card = inject_card_into_hand(&mut engine, 0, "temporal_spring");
-    give_mana(&mut engine, 0, mana(0, 1, 0, 0, 1, 1));
-    let before_pool = pool(&engine);
+    give_mana(&mut engine, 0, mana_gift(0, 1, 0, 0, 1, 1));
+    let before_pool = first_player_mana(&engine);
     let slot = hand_index_for_card(&engine, 0, "temporal_spring");
     assert!(
         engine
@@ -973,7 +954,7 @@ fn q167_temporal_spring_puts_any_permanent_on_top_and_rejects_nonpermanents() {
             .is_err(),
         "a player is not a permanent target"
     );
-    assert_eq!(pool(&engine), before_pool);
+    assert_eq!(first_player_mana(&engine), before_pool);
     assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
     assert!(engine.state.stack.is_empty());
 }
@@ -985,12 +966,12 @@ fn q167_disempower_puts_artifact_or_enchantment_on_top_and_rejects_others() {
         clear_hands(&mut engine);
         let target = inject_permanent_on_battlefield(&mut engine, 1, target_card);
         let spell = inject_card_into_hand(&mut engine, 0, "disempower");
-        give_mana(&mut engine, 0, mana(1, 0, 0, 0, 0, 1));
+        give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 0, 1));
         let slot = hand_index_for_card(&engine, 0, "disempower");
         engine
             .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .unwrap_or_else(|error| panic!("Disempower at {target_card}: {error:?}"));
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(engine.state.objects[&target].zone, Zone::Library);
         assert_eq!(
@@ -1006,8 +987,8 @@ fn q167_disempower_puts_artifact_or_enchantment_on_top_and_rejects_others() {
         clear_hands(&mut engine);
         let target = inject_permanent_on_battlefield(&mut engine, 1, target_card);
         let spell = inject_card_into_hand(&mut engine, 0, "disempower");
-        give_mana(&mut engine, 0, mana(1, 0, 0, 0, 0, 1));
-        let before_pool = pool(&engine);
+        give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 0, 1));
+        let before_pool = first_player_mana(&engine);
         let slot = hand_index_for_card(&engine, 0, "disempower");
         assert!(
             engine
@@ -1015,7 +996,7 @@ fn q167_disempower_puts_artifact_or_enchantment_on_top_and_rejects_others() {
                 .is_err(),
             "{target_card}: not an artifact or enchantment"
         );
-        assert_eq!(pool(&engine), before_pool);
+        assert_eq!(first_player_mana(&engine), before_pool);
         assert_eq!(engine.state.objects[&spell].zone, Zone::Hand);
         assert_eq!(engine.state.objects[&target].zone, Zone::Battlefield);
         assert!(engine.state.stack.is_empty());
@@ -1033,31 +1014,31 @@ fn q167_top_library_spells_use_owner_library_and_fizzle_departed_targets() {
     let cases = [
         Case {
             id: "uproot",
-            gift: mana(0, 0, 0, 0, 1, 3),
+            gift: mana_gift(0, 0, 0, 0, 1, 3),
             target: "forest",
             owner: 0,
         },
         Case {
             id: "uproot",
-            gift: mana(0, 0, 0, 0, 1, 3),
+            gift: mana_gift(0, 0, 0, 0, 1, 3),
             target: "forest",
             owner: 1,
         },
         Case {
             id: "temporal_spring",
-            gift: mana(0, 1, 0, 0, 1, 1),
+            gift: mana_gift(0, 1, 0, 0, 1, 1),
             target: "bonesplitter",
             owner: 1,
         },
         Case {
             id: "aura_extraction",
-            gift: mana(1, 0, 0, 0, 0, 1),
+            gift: mana_gift(1, 0, 0, 0, 0, 1),
             target: "crusade",
             owner: 1,
         },
         Case {
             id: "disempower",
-            gift: mana(1, 0, 0, 0, 0, 1),
+            gift: mana_gift(1, 0, 0, 0, 0, 1),
             target: "bonesplitter",
             owner: 1,
         },
@@ -1122,8 +1103,8 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
     clear_hands(&mut engine);
     let creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let uproot = inject_card_into_hand(&mut engine, 0, "uproot");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 3));
-    let before_pool = pool(&engine);
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 3));
+    let before_pool = first_player_mana(&engine);
     let slot = hand_index_for_card(&engine, 0, "uproot");
     assert!(
         engine
@@ -1131,7 +1112,7 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
             .is_err(),
         "Uproot targets only a land"
     );
-    assert_eq!(pool(&engine), before_pool);
+    assert_eq!(first_player_mana(&engine), before_pool);
     assert_eq!(engine.state.objects[&uproot].zone, Zone::Hand);
     assert_eq!(engine.state.objects[&creature].zone, Zone::Battlefield);
     assert!(engine.state.stack.is_empty());
@@ -1144,8 +1125,8 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
         clear_hands(&mut illegal);
         let target = inject_permanent_on_battlefield(&mut illegal, 1, target_card);
         let card = inject_card_into_hand(&mut illegal, 0, "aura_extraction");
-        give_mana(&mut illegal, 0, mana(1, 0, 0, 0, 0, 1));
-        let before_pool = pool(&illegal);
+        give_mana(&mut illegal, 0, mana_gift(1, 0, 0, 0, 0, 1));
+        let before_pool = first_player_mana(&illegal);
         let slot = hand_index_for_card(&illegal, 0, "aura_extraction");
         assert!(
             illegal
@@ -1153,7 +1134,7 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
                 .is_err(),
             "{target_card}: Aura Extraction targets only an enchantment"
         );
-        assert_eq!(pool(&illegal), before_pool);
+        assert_eq!(first_player_mana(&illegal), before_pool);
         assert_eq!(illegal.state.objects[&card].zone, Zone::Hand);
         assert_eq!(illegal.state.objects[&target].zone, Zone::Battlefield);
         assert!(illegal.state.stack.is_empty());
@@ -1177,7 +1158,7 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
     clear_hands(&mut cycled);
     seed_library(&mut cycled, 0, &["island", "mountain"]);
     let card = inject_card_into_hand(&mut cycled, 0, "aura_extraction");
-    give_mana(&mut cycled, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut cycled, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let hand = hand_index_for_card(&cycled, 0, "aura_extraction");
     cycled
         .apply_scenario_command(0, &activate_hand_ability(&cycled, hand, 0))
@@ -1188,8 +1169,8 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
     let hand_before = cycled.state.players[0].hand.len();
     // Fund the printed cycling cost again so the rejected activation proves the source-zone
     // restriction rather than an unpaid cost.
-    give_mana(&mut cycled, 0, mana(0, 0, 0, 0, 0, 2));
-    let funded_pool = pool(&cycled);
+    give_mana(&mut cycled, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    let funded_pool = first_player_mana(&cycled);
     assert!(
         cycled
             .apply_scenario_command(0, &hand_zone_object_ability(&cycled, card, 0))
@@ -1197,7 +1178,7 @@ fn q167_uproot_rejects_nonlands_and_aura_extraction_handles_its_paths() {
         "cycling is not available from the graveyard even when its cost is payable"
     );
     assert_eq!(
-        pool(&cycled),
+        first_player_mana(&cycled),
         funded_pool,
         "the rejected graveyard activation spends no mana"
     );

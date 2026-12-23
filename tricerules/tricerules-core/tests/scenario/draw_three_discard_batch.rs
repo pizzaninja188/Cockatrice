@@ -44,21 +44,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn seat_on_top(e: &mut GameEngine, card: &str) -> u32 {
@@ -155,35 +147,5 @@ fn draw_three_discard_batch_cards_discard_from_hand_to_graveyard() {
             "{}: the spell left hand, three were drawn, and one was discarded",
             case.id
         );
-    }
-}
-
-#[test]
-fn draw_three_discard_batch_cards_reject_cast_without_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_122_000 + index as u64, case.id);
-        ensure_in_hand(&mut e, 0, case.id);
-        let hand_before = e.state.players[0].hand.len();
-        let library_before = e.state.players[0].library.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: the cast is rejected without mana",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the rejected spell stays in hand",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library.len(),
-            library_before,
-            "{}: no draw happened",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

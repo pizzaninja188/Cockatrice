@@ -11,17 +11,10 @@ use tricerules_core::state::PendingTrigger;
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 
 fn issue_176_engine(cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         176_100,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("swamp", cards), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("swamp", cards), deck_with("forest", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn issue_176_target(oid: u32) -> Vec<TargetRef> {
@@ -497,16 +490,7 @@ fn publish_graveyard_fixture(engine: &mut GameEngine, filter: GraveyardFilter) -
 #[test]
 fn issue_198_shared_predicate_publishes_and_resolves_searches_and_graveyard_targets() {
     for search in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            198_114,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(198_114, None);
         let inject = if search {
             inject_library_card
         } else {
@@ -629,20 +613,13 @@ fn issue_198_shared_predicate_publishes_and_resolves_searches_and_graveyard_targ
 
 #[test]
 fn cards_publish_the_exact_union_of_recursive_branches_without_duplicates() {
-    let decks = Some(vec![
-        deck_with("plains", &["make_your_move", "broken_wings"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         114_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["make_your_move", "broken_wings"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let artifact = inject_permanent_on_battlefield(&mut engine, 1, "short_sword");
     let enchantment = inject_permanent_on_battlefield(&mut engine, 1, "glorious_anthem");
@@ -703,20 +680,13 @@ fn cards_publish_the_exact_union_of_recursive_branches_without_duplicates() {
 
 #[test]
 fn forged_nonmatching_target_is_rejected_before_mana_or_card_movement() {
-    let decks = Some(vec![
-        deck_with("plains", &["make_your_move"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         114_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["make_your_move"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let illegal = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_in_hand(&mut engine, 0, "make_your_move");
     give_mana(
@@ -760,20 +730,13 @@ fn forged_nonmatching_target_is_rejected_before_mana_or_card_movement() {
 
 #[test]
 fn power_branch_is_revalidated_against_current_derived_power() {
-    let decks = Some(vec![
-        deck_with("plains", &["make_your_move"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         114_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["make_your_move"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     engine
         .state
@@ -814,16 +777,7 @@ fn power_branch_is_revalidated_against_current_derived_power() {
 
 #[test]
 fn graveyard_or_and_exclusion_fixtures_publish_and_revalidate_exact_candidates() {
-    let mut say_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        114_004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("Say Its Name fixture");
-    advance_to_main1_from_game_start(&mut say_engine);
+    let mut say_engine = engine_at_main1(114_004, None);
     let creature = inject_graveyard_card(&mut say_engine, 0, "grizzly_bears");
     let land = inject_graveyard_card(&mut say_engine, 0, "forest");
     inject_graveyard_card(&mut say_engine, 0, "short_sword");
@@ -848,16 +802,7 @@ fn graveyard_or_and_exclusion_fixtures_publish_and_revalidate_exact_candidates()
     );
     assert_eq!(candidates, vec![creature, land]);
 
-    let mut messenger_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        114_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("Messenger fixture");
-    advance_to_main1_from_game_start(&mut messenger_engine);
+    let mut messenger_engine = engine_at_main1(114_005, None);
     inject_graveyard_card(&mut messenger_engine, 0, "grizzly_bears");
     inject_graveyard_card(&mut messenger_engine, 0, "forest");
     let artifact = inject_graveyard_card(&mut messenger_engine, 0, "short_sword");
@@ -901,20 +846,13 @@ fn graveyard_or_and_exclusion_fixtures_publish_and_revalidate_exact_candidates()
 
 #[test]
 fn battlefield_target_generation_is_revalidated_through_the_recursive_filter() {
-    let decks = Some(vec![
-        deck_with("forest", &["broken_wings"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         114_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["broken_wings"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "wind_drake");
     ensure_in_hand(&mut engine, 0, "broken_wings");
     give_mana(

@@ -45,14 +45,3 @@ fn vorinclex_exact_identity_body_keywords_and_static_lines_are_registered() {
         parse("ReplaceCounterPlacement((placer: Opponents, permanents: Some(()), players: Some(All), modification: HalveRoundedDown))")
     );
 }
-
-#[test]
-fn vorinclex_full_definition_is_admitted_for_ordinary_mainboard_use() {
-    let card = tricerules_cards::registry::global()
-        .get(VORINCLEX)
-        .expect("Vorinclex, Monstrous Raider must be registered");
-    assert!(
-        !card.commander_setup_only,
-        "the complete Vorinclex definition is admitted as an ordinary mainboard card"
-    );
-}

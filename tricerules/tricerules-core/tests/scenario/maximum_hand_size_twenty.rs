@@ -7,17 +7,10 @@ use tricerules_core::{state::CopiableValues, TurnStep};
 
 #[test]
 fn fixed_twenty_hand_limit_does_not_request_cleanup_discard_at_twenty() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_929,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
 
     // Give an existing permanent the test-only Toad-style static ability. The exact card RON
     // is deliberately absent until the primitive's red/green engine behavior is established.

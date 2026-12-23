@@ -59,20 +59,10 @@ fn cast_adventure(
 }
 
 fn engine(seed: u64, p0_extra: &[&str], p1_extra: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", p0_extra),
-        deck_with("forest", p1_extra),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", p0_extra), deck_with("forest", p1_extra)]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e

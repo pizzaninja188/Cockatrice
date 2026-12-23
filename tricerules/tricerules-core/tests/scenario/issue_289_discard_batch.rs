@@ -6,6 +6,7 @@
 //! Waste Not) still fires per card while "one or more cards" fires once with the committed count.
 //! CR 701.9 and CR 514.1 place cost, effect, and cleanup discards under the same semantic action
 //! boundary; CR 608.2h fixes the count when the trigger resolves from the event-time value.
+use super::helpers::activate_first_from_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -15,8 +16,7 @@ use tricerules_cards::primitives::{
 };
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{
-    dev_command, ruled_command::Cmd, AbilitySourceZone, ActivateAbility, DevCommand, DevMoveCard,
-    DevZone, RuledCommand,
+    dev_command, ruled_command::Cmd, DevCommand, DevMoveCard, DevZone, RuledCommand,
 };
 
 fn dev_move(player: i32, card_name: &str, zone: DevZone) -> RuledCommand {
@@ -59,22 +59,16 @@ fn grant_discard_batch_counter(engine: &mut GameEngine, source: u32) {
 }
 
 fn discard_batch_setup(seed: u64, source_player: usize, source_card: &str) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["mind_rot", "mind_rot", "megrim"]),
             deck_with(
                 "forest",
                 &["grizzly_bears", "grizzly_bears", "library_of_leng"],
             ),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = inject_creature_on_battlefield(&mut engine, source_player, source_card);
     grant_discard_batch_counter(&mut engine, source);
     (engine, source)
@@ -325,39 +319,15 @@ fn issue_289_counters_do_not_land_on_a_new_incarnation() {
     );
 }
 
-fn hand_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 #[test]
 fn issue_289_generated_skyray_cycling_is_one_discard_event() {
-    let decks = Some(vec![
-        deck_with("island", &["scrounging_skyray", "scrounging_skyray"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["scrounging_skyray", "scrounging_skyray"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let on_battlefield = move_ready_to_battlefield(&mut engine, 0, "scrounging_skyray");
     let in_hand = relocate_to_hand(&mut engine, 0, "scrounging_skyray");
     let drawn = inject_library_card(&mut engine, 0, "grizzly_bears");
@@ -373,7 +343,7 @@ fn issue_289_generated_skyray_cycling_is_one_discard_event() {
     );
     let hand_before = engine.state.players[0].hand.len();
     engine
-        .apply_scenario_command(0, &hand_ability(&engine, in_hand))
+        .apply_scenario_command(0, &activate_first_from_hand(&engine, in_hand))
         .expect("activate Cycling");
     assert_eq!(engine.state.objects[&in_hand].zone, Zone::Graveyard);
     assert_eq!(
@@ -417,20 +387,13 @@ fn issue_289_generated_skyray_cycling_is_one_discard_event() {
 
 #[test]
 fn issue_289_ward_discard_cost_is_one_event() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon", "grizzly_bears"]),
-        deck_with("swamp", &["spectral_snatcher"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unsummon", "grizzly_bears"]),
+            deck_with("swamp", &["spectral_snatcher"]),
+        ]),
+    );
     let observer = inject_creature_on_battlefield(&mut engine, 0, "silvercoat_lion");
     grant_discard_batch_counter(&mut engine, observer);
     let snatcher = relocate_to_battlefield(&mut engine, 1, "spectral_snatcher", false);
@@ -467,20 +430,13 @@ fn issue_289_ward_discard_cost_is_one_event() {
 
 #[test]
 fn issue_289_ward_discard_exiles_a_madness_card_and_still_counts_it() {
-    let decks = Some(vec![
-        deck_with("island", &["unsummon", "fiery_temper"]),
-        deck_with("swamp", &["spectral_snatcher"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_015,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unsummon", "fiery_temper"]),
+            deck_with("swamp", &["spectral_snatcher"]),
+        ]),
+    );
     let observer = inject_creature_on_battlefield(&mut engine, 0, "silvercoat_lion");
     grant_discard_batch_counter(&mut engine, observer);
     let snatcher = relocate_to_battlefield(&mut engine, 1, "spectral_snatcher", false);
@@ -531,28 +487,21 @@ fn issue_289_ward_discard_exiles_a_madness_card_and_still_counts_it() {
 
 #[test]
 fn issue_289_generated_mako_groups_a_two_card_instruction() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &[
-                "marauding_mako",
-                "mind_rot",
-                "grizzly_bears",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &[
+                    "marauding_mako",
+                    "mind_rot",
+                    "grizzly_bears",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let mako = move_ready_to_battlefield(&mut engine, 0, "marauding_mako");
     clear_hand(&mut engine, 0);
     let first = relocate_to_hand(&mut engine, 0, "grizzly_bears");
@@ -611,20 +560,13 @@ fn issue_289_impossible_discard_fires_no_event_and_counts_nothing() {
 
 #[test]
 fn issue_289_whole_hand_discard_is_one_event_with_every_card_counted() {
-    let decks = Some(vec![
-        deck_with("mountain", &["hearth_elemental_stoke_genius"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["hearth_elemental_stoke_genius"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let observer = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     grant_discard_batch_counter(&mut engine, observer);
     clear_hand(&mut engine, 0);
@@ -664,20 +606,13 @@ fn issue_289_whole_hand_discard_is_one_event_with_every_card_counted() {
 
 #[test]
 fn issue_289_simultaneous_multiplayer_discard_fires_once_per_player() {
-    let decks = Some(vec![
-        deck_with("swamp", &["fanatic_of_the_harrowing"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_013,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["fanatic_of_the_harrowing"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let first_observer = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let second_observer = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     grant_discard_batch_counter(&mut engine, first_observer);
@@ -748,20 +683,13 @@ fn issue_289_simultaneous_multiplayer_discard_fires_once_per_player() {
 
 #[test]
 fn issue_289_random_multi_card_discard_is_one_event() {
-    let decks = Some(vec![
-        deck_with("swamp", &["hymn_to_tourach"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         289_014,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["hymn_to_tourach"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let observer = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     grant_discard_batch_counter(&mut engine, observer);
     clear_hand(&mut engine, 1);

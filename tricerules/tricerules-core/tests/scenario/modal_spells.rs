@@ -256,36 +256,29 @@ fn modal_cast_rejects_bad_counts_duplicates_and_legacy_targets() {
 
 #[test]
 fn copied_modal_spell_retains_modes_and_mode_targets() {
-    let decks = Some(vec![
-        vec![
-            "boros_charm".into(),
-            "mountain".into(),
-            "plains".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "twincast".into(),
-            "island".into(),
-            "island".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "boros_charm".into(),
+                "mountain".into(),
+                "plains".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "twincast".into(),
+                "island".into(),
+                "island".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     fund_boros(&mut e);
     let charm = hand_index_for_card(&e, 0, "boros_charm");
     e.apply_scenario_command(0, &cast_modal_spell(charm, vec![(0, target_player(1))]))
@@ -439,37 +432,30 @@ fn cryptic_command_does_not_mass_tap_when_its_only_target_left_the_battlefield()
 
 #[test]
 fn cryptic_command_counter_and_draw_resolve_together() {
-    let decks = Some(vec![
-        vec![
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "cryptic_command".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         19010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "cryptic_command".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     give_mana(
         &mut e,
         0,

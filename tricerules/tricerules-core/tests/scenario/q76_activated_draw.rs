@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.2 makes the ability a stack-using activated
 //! ability and pays its costs, CR 118.3 requires the resources to pay them fully, and CR 121.1 draws.
 //! A tap cost can be paid only once while the permanent remains tapped.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 
 struct Case {
@@ -100,24 +101,8 @@ const CASES: [Case; 6] = [
     },
 ];
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn hand_size(e: &GameEngine) -> usize {
     e.state.players[0].hand.len()
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn activate(e: &mut GameEngine, permanent: u32) {
@@ -137,7 +122,7 @@ fn q76_activated_draw_canary_simplest_archivist_draws_for_tap_only() {
     let before = hand_size(&e);
 
     activate(&mut e, source);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "no mana cost");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "no mana cost");
     assert!(e.state.objects[&source].tapped, "the tap cost is paid");
     assert_eq!(hand_size(&e), before, "the draw waits for resolution");
     assert_eq!(e.state.stack.len(), 1);
@@ -164,9 +149,13 @@ fn q76_activated_draw_canary_hardest_tower_of_fortunes_draws_four_for_eight() {
     let mut e = semantic::main_phase(76_300_002);
     let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
     let before = hand_size(&e);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     activate(&mut e, source);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{8}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{8}} cost"
+    );
     assert!(e.state.objects[&source].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(hand_size(&e), before + 4, "exactly four cards");
@@ -186,10 +175,10 @@ fn q76_activated_draw_all_cards_use_their_printed_costs_and_counts() {
             );
         }
         let before = hand_size(&e);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         activate(&mut e, source);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -212,56 +201,6 @@ fn q76_activated_draw_all_cards_use_their_printed_costs_and_counts() {
 }
 
 #[test]
-fn q76_activated_draw_rejects_underfunded_activations_atomically() {
-    for (index, case) in CASES.iter().enumerate() {
-        if case.id == "archivist" {
-            continue; // Archivist has no mana component to underfund.
-        }
-        assert!(
-            tricerules_cards::registry::global().get(case.id).is_some(),
-            "{}: the actual card must be registered before a rejection proves anything",
-            case.id
-        );
-        let mut e = semantic::main_phase(76_302_000 + index as u64);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let before = hand_size(&e);
-        let underfunded = ManaGift {
-            w: case.mana.w.saturating_sub(1),
-            u: case.mana.u.saturating_sub(1),
-            b: case.mana.b.saturating_sub(1),
-            r: case.mana.r.saturating_sub(1),
-            g: case.mana.g.saturating_sub(1),
-            c: case.mana.c.saturating_sub(1),
-        };
-        give_mana(&mut e, 0, underfunded);
-        let funded_pool = pool(&e);
-        assert!(
-            e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                .is_err(),
-            "{}: an underfunded activation is rejected",
-            case.id
-        );
-        assert_eq!(
-            pool(&e),
-            funded_pool,
-            "{}: the rejected activation spends no mana",
-            case.id
-        );
-        assert!(
-            !e.state.objects[&source].tapped,
-            "{}: no tap cost was paid",
-            case.id
-        );
-        assert_eq!(hand_size(&e), before, "{}: no card was drawn", case.id);
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: nothing was put on the stack",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q76_activated_draw_repeatable_abilities_do_not_tap() {
     for (index, case) in CASES
         .iter()
@@ -272,7 +211,7 @@ fn q76_activated_draw_repeatable_abilities_do_not_tap() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let before = hand_size(&e);
         for _ in 0..2 {
-            give_mana(&mut e, 0, gift(&case.mana));
+            give_mana(&mut e, 0, case.mana);
             activate(&mut e, source);
             resolve_entire_stack_two_player(&mut e);
         }

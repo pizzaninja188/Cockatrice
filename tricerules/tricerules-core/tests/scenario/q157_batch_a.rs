@@ -74,18 +74,10 @@ fn flashback_command(
 }
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", own), deck_with("island", opposing)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", own), deck_with("island", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 // ── Flashback compositions ───────────────────────────────────────────────
@@ -631,31 +623,6 @@ fn q157_damage_ground_assault_and_stonefury_scale_with_your_lands() {
             "{card}: the count is read at resolution and only the caster's lands count"
         );
     }
-}
-
-#[test]
-fn q157_damage_spells_fizzle_stale_sole_targets() {
-    let mut e = main1_engine(157_020_020, &[], &[]);
-    let bears = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
-    inject_card_into_hand(&mut e, 0, "first_volley");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            r: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "first_volley");
-    e.apply_scenario_command(0, &cast_spell(slot, target(bears)))
-        .expect("cast First Volley");
-    move_permanent_to_graveyard(&mut e, 1, bears);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life, 20,
-        "the controller damage depends on the same stale creature target"
-    );
 }
 
 // ── Tap-a-creature self-pump ─────────────────────────────────────────────

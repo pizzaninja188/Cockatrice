@@ -12,6 +12,7 @@
 //! triggers), 115.1/608.2b (target and stale target), 701.9a-b (discard), 701.18/121.5 (private
 //! look, not a draw), 701.26/502.3 (tap and skipped untap step), 400.3/400.7 (zone changes),
 //! 111.1/111.4 (tokens), 611.2a/611.2c/514.2 (until-end-of-turn duration) and 701.8a (destroy).
+use super::helpers::{choose_trigger_targets, first_player_mana, mana_gift, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,30 +21,11 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, TargetRef,
-    TargetRefKind,
+    ChoiceKind, ResolutionChoiceDecision, RuledCommand, TargetRef, TargetRefKind,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(seed, None);
     for player in 0..2 {
         let mut removed: Vec<u32> = Vec::new();
         removed.append(&mut e.state.players[player].hand);
@@ -65,20 +47,6 @@ fn stock_library(e: &mut GameEngine, player: usize, count: usize) {
     }
 }
 
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn permanent_target(object_id: u32) -> Vec<TargetRef> {
     vec![TargetRef {
         object_id,
@@ -93,16 +61,6 @@ fn player_target(player_id: i32) -> Vec<TargetRef> {
         kind: TargetRefKind::Player as i32,
         ..Default::default()
     }]
-}
-
-fn choose_trigger(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn cast_from_hand(
@@ -296,10 +254,14 @@ fn q174_canary_rebound_simplest_preys_vengeance_exiles_and_recasts_free() {
         &mut e,
         0,
         "preys_vengeance",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         permanent_target(bear),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -315,7 +277,11 @@ fn q174_canary_rebound_simplest_preys_vengeance_exiles_and_recasts_free() {
     assert_eq!(e.state.stack[0].card_id, "preys_vengeance");
     let recast = accept_rebound_cast(&mut e, 0, "preys_vengeance", permanent_target(bear));
     assert_eq!(recast, card, "the same physical card is recast");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the Rebound cast is free");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the Rebound cast is free"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -341,16 +307,20 @@ fn q174_canary_rebound_simplest_preys_vengeance_exiles_and_recasts_free() {
 #[test]
 fn q174_canary_rebound_hardest_sight_beyond_sight_recasts_a_sorcery_at_upkeep() {
     let mut e = engine(174_010_002);
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "island", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "island", "forest"]);
     stock_library(&mut e, 0, 2);
     let card = cast_from_hand(
         &mut e,
         0,
         "sight_beyond_sight",
-        mana(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         vec![],
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("private top-two look");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
@@ -379,10 +349,14 @@ fn q174_canary_rebound_hardest_sight_beyond_sight_recasts_a_sorcery_at_upkeep() 
     assert_eq!(e.state.objects[&card].zone, Zone::Exile);
 
     advance_to_next_own_upkeep(&mut e, 0);
-    let top2 = seat_on_top(&mut e, 0, &["lightning_bolt", "forest"]);
+    let top2 = stack_library_top(&mut e, 0, &["lightning_bolt", "forest"]);
     let recast = accept_rebound_cast(&mut e, 0, "sight_beyond_sight", vec![]);
     assert_eq!(recast, card);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the upkeep cast is free");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the upkeep cast is free"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("second private top-two look");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
@@ -428,47 +402,47 @@ fn q174_rebound_cards_cast_at_exact_costs_and_offer_free_recast_at_next_upkeep()
     let cases = [
         ReboundCase {
             id: "staggershock",
-            payment: mana(0, 0, 0, 1, 0, 2),
+            payment: mana_gift(0, 0, 0, 1, 0, 2),
             target: "opponent_player",
         },
         ReboundCase {
             id: "ojutais_breath",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             target: "opponent_creature",
         },
         ReboundCase {
             id: "preys_vengeance",
-            payment: mana(0, 0, 0, 0, 1, 0),
+            payment: mana_gift(0, 0, 0, 0, 1, 0),
             target: "own_creature",
         },
         ReboundCase {
             id: "trumpeting_herd",
-            payment: mana(0, 0, 0, 0, 2, 2),
+            payment: mana_gift(0, 0, 0, 0, 2, 2),
             target: "none",
         },
         ReboundCase {
             id: "virulent_swipe",
-            payment: mana(0, 0, 1, 0, 0, 0),
+            payment: mana_gift(0, 0, 1, 0, 0, 0),
             target: "own_creature",
         },
         ReboundCase {
             id: "artful_maneuver",
-            payment: mana(1, 0, 0, 0, 0, 1),
+            payment: mana_gift(1, 0, 0, 0, 0, 1),
             target: "own_creature",
         },
         ReboundCase {
             id: "great_teachers_decree",
-            payment: mana(1, 0, 0, 0, 0, 3),
+            payment: mana_gift(1, 0, 0, 0, 0, 3),
             target: "none",
         },
         ReboundCase {
             id: "sight_beyond_sight",
-            payment: mana(0, 1, 0, 0, 0, 3),
+            payment: mana_gift(0, 1, 0, 0, 0, 3),
             target: "none",
         },
         ReboundCase {
             id: "void_squall",
-            payment: mana(0, 1, 0, 0, 0, 4),
+            payment: mana_gift(0, 1, 0, 0, 0, 4),
             target: "opponent_creature",
         },
     ];
@@ -476,7 +450,7 @@ fn q174_rebound_cards_cast_at_exact_costs_and_offer_free_recast_at_next_upkeep()
         let mut e = engine(174_011_000 + index as u64);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        seat_on_top(&mut e, 0, &["forest", "island", "forest", "island"]);
+        stack_library_top(&mut e, 0, &["forest", "island", "forest", "island"]);
         stock_library(&mut e, 0, 3);
         stock_library(&mut e, 1, 3);
         let targets = match case.target {
@@ -488,7 +462,7 @@ fn q174_rebound_cards_cast_at_exact_costs_and_offer_free_recast_at_next_upkeep()
         };
         let card = cast_from_hand(&mut e, 0, case.id, case.payment, targets);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -553,7 +527,7 @@ fn q174_rebound_decline_leaves_the_card_exiled_without_later_retry() {
         &mut e,
         0,
         "staggershock",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         player_target(1),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -583,14 +557,14 @@ fn q174_rebound_fizzled_spell_goes_to_graveyard_without_rebound() {
         &mut e,
         0,
         "staggershock",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         permanent_target(bear),
     );
     let bolt = cast_from_hand(
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         permanent_target(bear),
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Stack);
@@ -611,12 +585,12 @@ fn q174_rebound_fizzled_spell_goes_to_graveyard_without_rebound() {
 #[test]
 fn q174_rebound_target_spells_fizzle_without_rebound_when_target_leaves() {
     let cases = [
-        ("staggershock", mana(0, 0, 0, 1, 0, 2)),
-        ("ojutais_breath", mana(0, 1, 0, 0, 0, 2)),
-        ("preys_vengeance", mana(0, 0, 0, 0, 1, 0)),
-        ("virulent_swipe", mana(0, 0, 1, 0, 0, 0)),
-        ("artful_maneuver", mana(1, 0, 0, 0, 0, 1)),
-        ("void_squall", mana(0, 1, 0, 0, 0, 4)),
+        ("staggershock", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("ojutais_breath", mana_gift(0, 1, 0, 0, 0, 2)),
+        ("preys_vengeance", mana_gift(0, 0, 0, 0, 1, 0)),
+        ("virulent_swipe", mana_gift(0, 0, 1, 0, 0, 0)),
+        ("artful_maneuver", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("void_squall", mana_gift(0, 1, 0, 0, 0, 4)),
     ];
     for (index, (id, payment)) in cases.into_iter().enumerate() {
         let mut e = engine(174_012_100 + index as u64);
@@ -643,8 +617,8 @@ fn q174_rebound_target_spells_fizzle_without_rebound_when_target_leaves() {
 fn q174_rebound_effects_pump_expire_and_keywords() {
     // Prey's Vengeance and Artful Maneuver.
     for (index, (id, payment)) in [
-        ("preys_vengeance", mana(0, 0, 0, 0, 1, 0)),
-        ("artful_maneuver", mana(1, 0, 0, 0, 0, 1)),
+        ("preys_vengeance", mana_gift(0, 0, 0, 0, 1, 0)),
+        ("artful_maneuver", mana_gift(1, 0, 0, 0, 0, 1)),
     ]
     .into_iter()
     .enumerate()
@@ -673,7 +647,7 @@ fn q174_rebound_effects_pump_expire_and_keywords() {
         &mut e,
         0,
         "virulent_swipe",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         permanent_target(bear),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -702,7 +676,7 @@ fn q174_rebound_ojutais_breath_taps_and_skips_next_untap_from_tapped_state() {
             &mut e,
             0,
             "ojutais_breath",
-            mana(0, 1, 0, 0, 0, 2),
+            mana_gift(0, 1, 0, 0, 0, 2),
             permanent_target(bear),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -725,7 +699,7 @@ fn q174_rebound_great_teachers_decree_only_pumps_creatures_controlled_as_it_reso
         &mut e,
         0,
         "great_teachers_decree",
-        mana(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -757,7 +731,13 @@ fn q174_rebound_great_teachers_decree_only_pumps_creatures_controlled_as_it_reso
 fn q174_rebound_trumpeting_herd_creates_exactly_one_green_elephant_token() {
     let mut e = engine(174_013_300);
     let before = e.state.players[0].battlefield.clone();
-    let card = cast_from_hand(&mut e, 0, "trumpeting_herd", mana(0, 0, 0, 0, 2, 2), vec![]);
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "trumpeting_herd",
+        mana_gift(0, 0, 0, 0, 2, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Exile);
     let new_objects: Vec<u32> = e.state.players[0]
@@ -783,14 +763,18 @@ fn q174_rebound_void_squall_bounces_nonland_and_rejects_land_atomically() {
     let forest = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
     let card = inject_card_into_hand(&mut e, 0, "void_squall");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "void_squall");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, permanent_target(forest)))
             .is_err(),
         "a land is not a legal target"
     );
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 4), "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 1, 0, 0, 0, 4),
+        "rejected cast spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, vec![card]);
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(artifact)))
         .expect("cast Void Squall targeting an artifact");
@@ -814,11 +798,11 @@ fn q174_canary_affinity_simplest_into_thin_air_reduces_and_bounces_artifact() {
         &mut e,
         0,
         "into_thin_air",
-        mana(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         permanent_target(first),
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{{3}}{{U}} after two artifacts"
     );
@@ -841,31 +825,35 @@ fn q174_canary_affinity_hardest_banish_to_another_universe_counts_historic_and_e
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let card = inject_card_into_hand(&mut e, 0, "banish_to_another_universe");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "banish_to_another_universe");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("four historic permanents pay exactly {W}");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact affinity-reduced cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact affinity-reduced cost"
+    );
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger(permanent_target(own_bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(own_bear)))
             .is_err(),
         "must target a permanent an opponent controls"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger(permanent_target(land)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(land)))
             .is_err(),
         "a land is not a legal nonland permanent target"
     );
-    e.apply_scenario_command(0, &choose_trigger(permanent_target(bear)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(bear)))
         .expect("target the opponent's nonland permanent");
     resolve_entire_stack_two_player(&mut e);
     let banish = battlefield_object_for_card(&e, 0, "banish_to_another_universe");
     assert_eq!(banish, card);
     assert_eq!(e.state.objects[&bear].zone, Zone::Exile);
 
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let naturalize = inject_card_into_hand(&mut e, 0, "naturalize");
     let slot = hand_index_for_card(&e, 0, "naturalize");
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(banish)))
@@ -891,21 +879,21 @@ fn q174_affinity_historic_counts_each_permanent_once_and_keeps_colored_pips() {
     let _legend = inject_creature_on_battlefield(&mut e, 0, "kami_of_the_crescent_moon");
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "banish_to_another_universe");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "banish_to_another_universe");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "three distinct historic permanents still leave one generic to pay"
     );
-    assert_eq!(pool(&e), (1, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (1, 0, 0, 0, 0, 0));
     assert_eq!(e.state.players[0].hand, vec![card]);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("{1}{W} is payable after counting the overlap once");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger(permanent_target(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
         .expect("legal target");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Exile);
@@ -923,16 +911,16 @@ fn q174_affinity_banish_target_remains_if_source_leaves_before_trigger_resolves(
         &mut e,
         0,
         "banish_to_another_universe",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![],
     );
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger(permanent_target(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
         .expect("target the opposing creature");
     let banish = battlefield_object_for_card(&e, 0, "banish_to_another_universe");
     assert_eq!(banish, banish_card);
     // Destroy Banish while its ETB trigger is still on the stack.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let naturalize = inject_card_into_hand(&mut e, 0, "naturalize");
     let slot = hand_index_for_card(&e, 0, "naturalize");
     e.apply_scenario_command(0, &cast_spell(slot, permanent_target(banish)))
@@ -959,12 +947,12 @@ fn q174_affinity_banish_stale_target_stays_in_its_new_zone() {
         &mut e,
         0,
         "banish_to_another_universe",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![],
     );
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger(permanent_target(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
         .expect("target the opposing creature");
     move_permanent_to_graveyard(&mut e, 1, target);
     resolve_entire_stack_two_player(&mut e);
@@ -995,11 +983,11 @@ fn q174_affinity_travel_the_overworld_counts_towns_and_draws_four() {
         &mut e,
         0,
         "travel_the_overworld",
-        mana(0, 2, 0, 0, 0, 0),
+        mana_gift(0, 2, 0, 0, 0, 0),
         vec![],
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "five Towns pay exactly {{U}}{{U}}"
     );
@@ -1031,17 +1019,17 @@ fn q174_affinity_travel_the_overworld_rejects_unreduced_cost_and_ignores_opposin
     stock_library(&mut e, 0, 8);
     let library_before = e.state.players[0].library.len();
     let card = inject_card_into_hand(&mut e, 0, "travel_the_overworld");
-    give_mana(&mut e, 0, mana(0, 2, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 2, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "travel_the_overworld");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "four own Towns leave one generic; opposing Towns do not reduce it"
     );
-    assert_eq!(pool(&e), (0, 2, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 2, 0, 0, 0, 0));
     assert_eq!(e.state.players[0].hand, vec![card]);
     assert_eq!(e.state.players[0].library.len(), library_before);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("pay the remaining generic");
     resolve_entire_stack_two_player(&mut e);
@@ -1063,9 +1051,15 @@ fn q174_affinity_voyage_home_artifacts_draw_three_and_gain_three() {
     let opponent_library_before = e.state.players[1].library.len();
     let opponent_hand_before = e.state.players[1].hand.clone();
     let life_before = e.state.players[0].life;
-    let card = cast_from_hand(&mut e, 0, "voyage_home", mana(1, 1, 0, 0, 0, 0), vec![]);
+    let card = cast_from_hand(
+        &mut e,
+        0,
+        "voyage_home",
+        mana_gift(1, 1, 0, 0, 0, 0),
+        vec![],
+    );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "five own artifacts pay {{W}}{{U}}"
     );
@@ -1092,17 +1086,17 @@ fn q174_affinity_voyage_home_ignores_opponent_artifacts_and_requires_full_cost()
     stock_library(&mut e, 0, 6);
     let library_before = e.state.players[0].library.len();
     let card = inject_card_into_hand(&mut e, 0, "voyage_home");
-    give_mana(&mut e, 0, mana(1, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "voyage_home");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "opponent artifacts do not pay the generic cost"
     );
-    assert_eq!(pool(&e), (1, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (1, 1, 0, 0, 0, 0));
     assert_eq!(e.state.players[0].hand, vec![card]);
     assert_eq!(e.state.players[0].library.len(), library_before);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 5));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 5));
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("full printed cost is payable");
     resolve_entire_stack_two_player(&mut e);
@@ -1121,9 +1115,15 @@ fn q174_affinity_thought_monitor_is_a_2_2_flyer_that_draws_two() {
     let library_before = e.state.players[0].library.len();
     let opponent_library_before = e.state.players[1].library.len();
     let opponent_hand_before = e.state.players[1].hand.clone();
-    cast_from_hand(&mut e, 0, "thought_monitor", mana(0, 1, 0, 0, 0, 0), vec![]);
+    cast_from_hand(
+        &mut e,
+        0,
+        "thought_monitor",
+        mana_gift(0, 1, 0, 0, 0, 0),
+        vec![],
+    );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "six artifacts pay exactly {{U}}"
     );
@@ -1150,11 +1150,11 @@ fn q174_affinity_thought_monitor_is_a_2_2_flyer_that_draws_two() {
 #[test]
 fn q174_affinity_cards_cast_at_full_printed_cost_without_matching_permanents() {
     let cases = [
-        ("into_thin_air", mana(0, 1, 0, 0, 0, 5)),
-        ("banish_to_another_universe", mana(1, 0, 0, 0, 0, 4)),
-        ("travel_the_overworld", mana(0, 2, 0, 0, 0, 5)),
-        ("voyage_home", mana(1, 1, 0, 0, 0, 5)),
-        ("thought_monitor", mana(0, 1, 0, 0, 0, 6)),
+        ("into_thin_air", mana_gift(0, 1, 0, 0, 0, 5)),
+        ("banish_to_another_universe", mana_gift(1, 0, 0, 0, 0, 4)),
+        ("travel_the_overworld", mana_gift(0, 2, 0, 0, 0, 5)),
+        ("voyage_home", mana_gift(1, 1, 0, 0, 0, 5)),
+        ("thought_monitor", mana_gift(0, 1, 0, 0, 0, 6)),
     ];
     for (index, (id, payment)) in cases.into_iter().enumerate() {
         let mut e = engine(174_020_100 + index as u64);
@@ -1167,11 +1167,18 @@ fn q174_affinity_cards_cast_at_full_printed_cost_without_matching_permanents() {
             vec![]
         };
         let card = cast_from_hand(&mut e, 0, id, payment, targets);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: full printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: full printed cost"
+        );
         if id == "banish_to_another_universe" {
             pass_both_players(&mut e);
-            e.apply_scenario_command(0, &choose_trigger(permanent_target(opposing_creature)))
-                .expect("{id}: ETB target");
+            e.apply_scenario_command(
+                0,
+                &choose_trigger_targets(permanent_target(opposing_creature)),
+            )
+            .expect("{id}: ETB target");
         }
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -1198,11 +1205,11 @@ fn q174_affinity_cards_cast_at_full_printed_cost_without_matching_permanents() {
 #[test]
 fn q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend() {
     for (index, (id, reduced_payment)) in [
-        ("into_thin_air", mana(0, 1, 0, 0, 0, 0)),
-        ("banish_to_another_universe", mana(1, 0, 0, 0, 0, 0)),
-        ("travel_the_overworld", mana(0, 2, 0, 0, 0, 0)),
-        ("voyage_home", mana(1, 1, 0, 0, 0, 0)),
-        ("thought_monitor", mana(0, 1, 0, 0, 0, 0)),
+        ("into_thin_air", mana_gift(0, 1, 0, 0, 0, 0)),
+        ("banish_to_another_universe", mana_gift(1, 0, 0, 0, 0, 0)),
+        ("travel_the_overworld", mana_gift(0, 2, 0, 0, 0, 0)),
+        ("voyage_home", mana_gift(1, 1, 0, 0, 0, 0)),
+        ("thought_monitor", mana_gift(0, 1, 0, 0, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -1235,7 +1242,7 @@ fn q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend() 
             "{id}: opponent permanents do not reduce the generic cost"
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 reduced_payment.w,
                 reduced_payment.u,
@@ -1247,34 +1254,6 @@ fn q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend() 
         );
         assert_eq!(e.state.players[0].hand, vec![card]);
     }
-}
-
-#[test]
-fn q174_affinity_into_thin_air_fizzles_when_target_artifact_is_gone() {
-    let mut e = engine(174_022_001);
-    let _own = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let target = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-    let card = inject_card_into_hand(&mut e, 0, "into_thin_air");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 4));
-    let slot = hand_index_for_card(&e, 0, "into_thin_air");
-    assert!(
-        e.apply_scenario_command(0, &cast_spell(slot, permanent_target(bear)))
-            .is_err(),
-        "a non-artifact creature is not a legal target"
-    );
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 4), "rejected cast spends no mana");
-    assert_eq!(e.state.players[0].hand, vec![card]);
-    assert!(e.state.stack.is_empty());
-    assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
-    e.apply_scenario_command(0, &cast_spell(slot, permanent_target(target)))
-        .expect("cast targeting the opponent's artifact");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
-    move_permanent_to_graveyard(&mut e, 1, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert!(!e.state.players[1].hand.contains(&target));
 }
 
 // ============================================================================
@@ -1289,13 +1268,13 @@ fn cast_onna_with_etb_target(
 ) -> u32 {
     let card = cast_from_hand(e, 0, card_id, payment, vec![]);
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{card_id}: exact printed cast cost"
     );
     pass_both_players(e);
     assert_eq!(e.state.pending_triggers.len(), 1, "{card_id}: ETB target");
-    e.apply_scenario_command(0, &choose_trigger(target))
+    e.apply_scenario_command(0, &choose_trigger_targets(target))
         .unwrap_or_else(|error| panic!("{card_id}: ETB target: {error:?}"));
     resolve_entire_stack_two_player(e);
     card
@@ -1304,9 +1283,13 @@ fn cast_onna_with_etb_target(
 #[test]
 fn q174_canary_onnas_simplest_haru_onna_draws_and_bounces_on_spirit_cast() {
     let mut e = engine(174_030_001);
-    let drawn = seat_on_top(&mut e, 0, &["grizzly_bears", "forest"])[0];
-    let card = cast_from_hand(&mut e, 0, "haru-onna", mana(0, 0, 0, 0, 1, 3), vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    let drawn = stack_library_top(&mut e, 0, &["grizzly_bears", "forest"])[0];
+    let card = cast_from_hand(&mut e, 0, "haru-onna", mana_gift(0, 0, 0, 0, 1, 3), vec![]);
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
@@ -1321,7 +1304,13 @@ fn q174_canary_onnas_simplest_haru_onna_draws_and_bounces_on_spirit_cast() {
     );
     assert_eq!(e.state.players[0].hand, vec![drawn]);
 
-    cast_from_hand(&mut e, 0, "child_of_thorns", mana(0, 0, 0, 0, 1, 0), vec![]);
+    cast_from_hand(
+        &mut e,
+        0,
+        "child_of_thorns",
+        mana_gift(0, 0, 0, 0, 1, 0),
+        vec![],
+    );
     pass_until_choice(&mut e);
     let pending = e
         .state
@@ -1346,8 +1335,8 @@ fn q174_canary_onnas_simplest_haru_onna_draws_and_bounces_on_spirit_cast() {
 #[test]
 fn q174_canary_onnas_hardest_kiri_onna_targets_itself_when_alone() {
     let mut e = engine(174_030_002);
-    let card = cast_from_hand(&mut e, 0, "kiri-onna", mana(0, 1, 0, 0, 0, 4), vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    let card = cast_from_hand(&mut e, 0, "kiri-onna", mana_gift(0, 1, 0, 0, 0, 4), vec![]);
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
@@ -1357,11 +1346,11 @@ fn q174_canary_onnas_hardest_kiri_onna_targets_itself_when_alone() {
         "printed 2/2 body"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger(player_target(1)))
+        e.apply_scenario_command(0, &choose_trigger_targets(player_target(1)))
             .is_err(),
         "a player is not a legal creature target"
     );
-    e.apply_scenario_command(0, &choose_trigger(permanent_target(card)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(card)))
         .expect("the 2005-06-01 ruling requires targeting Kiri-Onna itself when alone");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1376,10 +1365,10 @@ fn q174_canary_onnas_hardest_kiri_onna_targets_itself_when_alone() {
 fn q174_onnas_cast_at_printed_costs_bodies_and_etb_effects() {
     // Haru-Onna
     let mut e = engine(174_031_001);
-    let drawn = seat_on_top(&mut e, 0, &["forest", "forest"])[0];
-    cast_from_hand(&mut e, 0, "haru-onna", mana(0, 0, 0, 0, 1, 3), vec![]);
+    let drawn = stack_library_top(&mut e, 0, &["forest", "forest"])[0];
+    cast_from_hand(&mut e, 0, "haru-onna", mana_gift(0, 0, 0, 0, 1, 3), vec![]);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "Haru-Onna exact printed cast cost"
     );
@@ -1395,15 +1384,21 @@ fn q174_onnas_cast_at_printed_costs_bodies_and_etb_effects() {
     let mut e = engine(174_031_002);
     let opponent_card = inject_card_into_hand(&mut e, 1, "island");
     let opponent_kept = inject_card_into_hand(&mut e, 1, "forest");
-    let _kemuri_card = cast_from_hand(&mut e, 0, "kemuri-onna", mana(0, 0, 1, 0, 0, 4), vec![]);
+    let _kemuri_card = cast_from_hand(
+        &mut e,
+        0,
+        "kemuri-onna",
+        mana_gift(0, 0, 1, 0, 0, 4),
+        vec![],
+    );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "Kemuri-Onna exact printed cast cost"
     );
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger(player_target(1)))
+    e.apply_scenario_command(0, &choose_trigger_targets(player_target(1)))
         .expect("target the opponent to discard");
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("Kemuri-Onna discard choice");
@@ -1432,7 +1427,7 @@ fn q174_onnas_cast_at_printed_costs_bodies_and_etb_effects() {
     cast_onna_with_etb_target(
         &mut e,
         "kiri-onna",
-        mana(0, 1, 0, 0, 0, 4),
+        mana_gift(0, 1, 0, 0, 0, 4),
         permanent_target(other),
     );
     let kiri = battlefield_object_for_card(&e, 0, "kiri-onna");
@@ -1449,7 +1444,7 @@ fn q174_onnas_cast_at_printed_costs_bodies_and_etb_effects() {
     cast_onna_with_etb_target(
         &mut e,
         "nikko-onna",
-        mana(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         permanent_target(enchantment),
     );
     let nikko = battlefield_object_for_card(&e, 0, "nikko-onna");
@@ -1467,7 +1462,7 @@ fn q174_onnas_cast_at_printed_costs_bodies_and_etb_effects() {
     cast_onna_with_etb_target(
         &mut e,
         "yuki-onna",
-        mana(0, 0, 0, 1, 0, 3),
+        mana_gift(0, 0, 0, 1, 0, 3),
         permanent_target(artifact),
     );
     let yuki = battlefield_object_for_card(&e, 0, "yuki-onna");
@@ -1487,17 +1482,23 @@ fn q174_onnas_etb_targets_allow_self_or_opponent_scope_and_stale_targets() {
     let own_card = inject_card_into_hand(&mut e, 0, "island");
     let own_kept = inject_card_into_hand(&mut e, 0, "forest");
     let nonplayer = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_from_hand(&mut e, 0, "kemuri-onna", mana(0, 0, 1, 0, 0, 4), vec![]);
+    cast_from_hand(
+        &mut e,
+        0,
+        "kemuri-onna",
+        mana_gift(0, 0, 1, 0, 0, 4),
+        vec![],
+    );
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger(permanent_target(nonplayer)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(nonplayer)))
             .is_err(),
         "Kemuri-Onna must target a player"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert_eq!(e.state.objects[&nonplayer].zone, Zone::Battlefield);
-    e.apply_scenario_command(0, &choose_trigger(player_target(0)))
+    e.apply_scenario_command(0, &choose_trigger_targets(player_target(0)))
         .expect("target the controller to discard");
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("own discard choice");
@@ -1518,9 +1519,9 @@ fn q174_onnas_etb_targets_allow_self_or_opponent_scope_and_stale_targets() {
     // Restricted ETB targets reject wrong kinds, and stale Kiri-Onna, Nikko-Onna and Yuki-Onna
     // targets do nothing.
     for (index, (id, payment, target_card)) in [
-        ("kiri-onna", mana(0, 1, 0, 0, 0, 4), "grizzly_bears"),
-        ("nikko-onna", mana(1, 0, 0, 0, 0, 2), "propaganda"),
-        ("yuki-onna", mana(0, 0, 0, 1, 0, 3), "sol_ring"),
+        ("kiri-onna", mana_gift(0, 1, 0, 0, 0, 4), "grizzly_bears"),
+        ("nikko-onna", mana_gift(1, 0, 0, 0, 0, 2), "propaganda"),
+        ("yuki-onna", mana_gift(0, 0, 0, 1, 0, 3), "sol_ring"),
     ]
     .into_iter()
     .enumerate()
@@ -1540,7 +1541,7 @@ fn q174_onnas_etb_targets_allow_self_or_opponent_scope_and_stale_targets() {
         let card = cast_from_hand(&mut e, 0, id, payment, vec![]);
         pass_both_players(&mut e);
         assert!(
-            e.apply_scenario_command(0, &choose_trigger(permanent_target(wrong_target)))
+            e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(wrong_target)))
                 .is_err(),
             "{id}: rejects a wrong-type target"
         );
@@ -1550,7 +1551,7 @@ fn q174_onnas_etb_targets_allow_self_or_opponent_scope_and_stale_targets() {
             Zone::Battlefield,
             "{id}"
         );
-        e.apply_scenario_command(0, &choose_trigger(permanent_target(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
             .expect("choose the target before it leaves");
         move_permanent_to_graveyard(&mut e, 1, target);
         resolve_entire_stack_two_player(&mut e);
@@ -1562,11 +1563,11 @@ fn q174_onnas_etb_targets_allow_self_or_opponent_scope_and_stale_targets() {
 #[test]
 fn q174_onnas_spirit_or_arcane_cast_returns_each_creature_optional() {
     for (index, (id, payment)) in [
-        ("haru-onna", mana(0, 0, 0, 0, 1, 3)),
-        ("kemuri-onna", mana(0, 0, 1, 0, 0, 4)),
-        ("kiri-onna", mana(0, 1, 0, 0, 0, 4)),
-        ("nikko-onna", mana(1, 0, 0, 0, 0, 2)),
-        ("yuki-onna", mana(0, 0, 0, 1, 0, 3)),
+        ("haru-onna", mana_gift(0, 0, 0, 0, 1, 3)),
+        ("kemuri-onna", mana_gift(0, 0, 1, 0, 0, 4)),
+        ("kiri-onna", mana_gift(0, 1, 0, 0, 0, 4)),
+        ("nikko-onna", mana_gift(1, 0, 0, 0, 0, 2)),
+        ("yuki-onna", mana_gift(0, 0, 0, 1, 0, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -1575,7 +1576,13 @@ fn q174_onnas_spirit_or_arcane_cast_returns_each_creature_optional() {
         let mut e = engine(174_033_000 + index as u64);
         let onna = inject_creature_on_battlefield(&mut e, 0, id);
         let _ = payment;
-        cast_from_hand(&mut e, 0, "child_of_thorns", mana(0, 0, 0, 0, 1, 0), vec![]);
+        cast_from_hand(
+            &mut e,
+            0,
+            "child_of_thorns",
+            mana_gift(0, 0, 0, 0, 1, 0),
+            vec![],
+        );
         pass_until_choice(&mut e);
         assert!(
             e.state.pending_resolution.is_some(),
@@ -1593,7 +1600,13 @@ fn q174_onnas_spirit_or_arcane_cast_returns_each_creature_optional() {
         // Declining keeps the Onna on the battlefield.
         let mut e = engine(174_033_100 + index as u64);
         let onna = inject_creature_on_battlefield(&mut e, 0, id);
-        cast_from_hand(&mut e, 0, "child_of_thorns", mana(0, 0, 0, 0, 1, 0), vec![]);
+        cast_from_hand(
+            &mut e,
+            0,
+            "child_of_thorns",
+            mana_gift(0, 0, 0, 0, 1, 0),
+            vec![],
+        );
         pass_until_choice(&mut e);
         answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::Decline);
         resolve_entire_stack_two_player(&mut e);
@@ -1615,7 +1628,7 @@ fn q174_onnas_arcane_triggers_and_other_spells_do_not() {
         &mut e,
         0,
         "rend_flesh",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         permanent_target(bear),
     );
     pass_until_choice(&mut e);
@@ -1635,7 +1648,7 @@ fn q174_onnas_arcane_triggers_and_other_spells_do_not() {
         &mut e,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         player_target(1),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1655,7 +1668,13 @@ fn q174_onnas_trigger_only_for_their_controllers_casts() {
     pass_priority_round(&mut e);
     pass_priority_round(&mut e);
     assert_eq!(e.state.turn_step, TurnStep::Main1);
-    cast_from_hand(&mut e, 1, "child_of_thorns", mana(0, 0, 0, 0, 1, 0), vec![]);
+    cast_from_hand(
+        &mut e,
+        1,
+        "child_of_thorns",
+        mana_gift(0, 0, 0, 0, 1, 0),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     assert!(
         e.state.pending_resolution.is_none(),
@@ -1668,7 +1687,13 @@ fn q174_onnas_trigger_only_for_their_controllers_casts() {
 fn q174_onnas_optional_bounce_is_a_noop_when_source_already_left() {
     let mut e = engine(174_036_001);
     let haru = inject_creature_on_battlefield(&mut e, 0, "haru-onna");
-    cast_from_hand(&mut e, 0, "child_of_thorns", mana(0, 0, 0, 0, 1, 0), vec![]);
+    cast_from_hand(
+        &mut e,
+        0,
+        "child_of_thorns",
+        mana_gift(0, 0, 0, 0, 1, 0),
+        vec![],
+    );
     pass_until_choice(&mut e);
     assert!(e.state.pending_resolution.is_some());
     move_permanent_to_graveyard(&mut e, 0, haru);

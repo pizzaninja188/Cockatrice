@@ -4,6 +4,7 @@
 //! entered-tapped replacement; CR 605.1a/605.3a-b make each targetless mana
 //! ability resolve immediately; CR 120.3a turns the printed 1 damage into 1
 //! life lost by the ability's controller; CR 118.3 requires the tap cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -46,23 +47,10 @@ const CASES: [Case; 5] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> Pool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mask(color: char) -> Pool {
@@ -108,7 +96,7 @@ fn pain_taplands_batch_cards_add_colorless_or_each_color_and_deal_one_damage() {
             .apply_scenario_command(0, &command(&colorless, source, 0, 0))
             .unwrap_or_else(|error| panic!("{} colorless: {error:?}", case.id));
         assert_eq!(
-            pool(&colorless, 0),
+            player_mana(&colorless, 0),
             (0, 0, 0, 0, 0, 1),
             "{}: one colorless mana",
             case.id
@@ -127,7 +115,7 @@ fn pain_taplands_batch_cards_add_colorless_or_each_color_and_deal_one_damage() {
             e.apply_scenario_command(0, &command(&e, source, 1, option))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 mask(color),
                 "{}: option {option} produces its printed color",
                 case.id
@@ -160,7 +148,7 @@ fn pain_taplands_batch_cards_reject_a_second_activation_while_tapped() {
             .expect_err("a tapped land cannot pay the tap cost again");
         assert_eq!(e.state.command_index, before, "{}", case.id);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 1),
             "{}: the rejected activation produces no mana",
             case.id

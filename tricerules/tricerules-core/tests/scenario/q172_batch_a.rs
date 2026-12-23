@@ -14,23 +14,16 @@
 //! resolution), 702.9a-b (flying), 702.19 (trample), 702.29a-b (cycling) and 701.21a
 //! (sacrificing as a cost).
 use super::helpers::*;
+use super::helpers::{
+    activate_first_from_hand, first_player_mana, mana_gift, put_on_library_top, put_ready,
+};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::{EngineError, TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, BlockPair, ChoiceKind, ChooseTriggerTarget, RuledCommand,
-    TargetRef, TargetRefKind,
+    BlockPair, ChoiceKind, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn clear_hands(e: &mut GameEngine) {
     for player in [0usize, 1] {
@@ -43,17 +36,10 @@ fn clear_hands(e: &mut GameEngine) {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     clear_hands(&mut e);
     e
 }
@@ -71,11 +57,6 @@ fn cast_from_hand(
     e.apply_scenario_command(player, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     card
-}
-
-fn put_ready(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    inject_card_into_hand(e, player, card_id);
-    move_ready_to_battlefield(e, player, card_id)
 }
 
 fn advance_to_main1_for(e: &mut GameEngine, player: i32) {
@@ -135,32 +116,6 @@ fn choose_trigger_target_cmd(target: TriggerTarget) -> RuledCommand {
             targets: vec![target],
         })),
     }
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object = inject_library_card(e, player, card_id);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 /// Drive an ETB-resolution program to a parked permanent choice, answering any pending
@@ -223,7 +178,7 @@ fn cast_sparkcaster_place_triggers(
     damage_placed_first: bool,
     target: TriggerTarget,
 ) -> u32 {
-    let card = cast_from_hand(e, 0, "sparkcaster", mana(0, 0, 0, 1, 1, 2), vec![]);
+    let card = cast_from_hand(e, 0, "sparkcaster", mana_gift(0, 0, 0, 1, 1, 2), vec![]);
     for _ in 0..12 {
         if e.state.pending_trigger_order.is_some() {
             break;
@@ -337,11 +292,15 @@ fn q172_canary_simplest_expendable_troops_casts_and_deals_two() {
         &mut e,
         0,
         "expendable_troops",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(e.state.objects[&troops].zone, Zone::Battlefield);
     assert_eq!(
         (e.effective_power(troops), e.effective_toughness(troops)),
@@ -366,7 +325,7 @@ fn q172_canary_simplest_expendable_troops_casts_and_deals_two() {
         Zone::Graveyard,
         "two damage kills the 2/2 attacking creature"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -376,11 +335,15 @@ fn q172_canary_hardest_divebomber_griffin_casts_and_deals_three() {
         &mut e,
         0,
         "divebomber_griffin",
-        mana(2, 0, 0, 0, 0, 3),
+        mana_gift(2, 0, 0, 0, 0, 3),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(e.state.objects[&griffin].zone, Zone::Battlefield);
     assert_eq!(
         (e.effective_power(griffin), e.effective_toughness(griffin)),
@@ -410,15 +373,29 @@ fn q172_canary_hardest_divebomber_griffin_casts_and_deals_three() {
 #[test]
 fn q172_activated_sacrifice_damage_cards_match_printed_costs_bodies_and_keywords() {
     let cases = [
-        ("divebomber_griffin", mana(2, 0, 0, 0, 0, 3), (3, 2), true),
-        ("dive_bomber", mana(1, 0, 0, 0, 0, 3), (2, 2), true),
-        ("expendable_troops", mana(1, 0, 0, 0, 0, 1), (2, 1), false),
+        (
+            "divebomber_griffin",
+            mana_gift(2, 0, 0, 0, 0, 3),
+            (3, 2),
+            true,
+        ),
+        ("dive_bomber", mana_gift(1, 0, 0, 0, 0, 3), (2, 2), true),
+        (
+            "expendable_troops",
+            mana_gift(1, 0, 0, 0, 0, 1),
+            (2, 1),
+            false,
+        ),
     ];
     for (index, (id, payment, pt, flying)) in cases.into_iter().enumerate() {
         let mut e = game(172_011_000 + index as u64);
         let card = cast_from_hand(&mut e, 0, id, payment, vec![]);
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Battlefield, "{id}");
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
@@ -593,7 +570,13 @@ fn q172_canary_simplest_horned_kavu_casts_and_returns_chosen_red_or_green() {
     let blue = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
     let colorless = inject_creature_on_battlefield(&mut e, 0, "ornithopter");
     let enemy_red = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
-    let kavu = cast_from_hand(&mut e, 0, "horned_kavu", mana(0, 0, 0, 1, 1, 0), vec![]);
+    let kavu = cast_from_hand(
+        &mut e,
+        0,
+        "horned_kavu",
+        mana_gift(0, 0, 0, 1, 1, 0),
+        vec![],
+    );
     let candidates = finish_etb_cast(
         &mut e,
         |infos| infos[0].0,
@@ -601,7 +584,11 @@ fn q172_canary_simplest_horned_kavu_casts_and_returns_chosen_red_or_green() {
         |_| green,
     )
     .expect("return choice");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     let mut sorted = candidates.clone();
     sorted.sort_unstable();
     let mut expected = vec![kavu, green, red];
@@ -637,7 +624,11 @@ fn q172_canary_hardest_sparkcaster_orders_both_entry_triggers_and_damages() {
         let bears = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let sparkcaster =
             cast_sparkcaster_place_triggers(&mut e, damage_placed_first, TriggerTarget::Player(1));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact printed cast cost"
+        );
         let candidates = finish_ordered_stack(&mut e, |candidates| {
             assert!(candidates.contains(&sparkcaster));
             assert!(candidates.contains(&bears));
@@ -687,9 +678,9 @@ fn q172_canary_hardest_sparkcaster_orders_both_entry_triggers_and_damages() {
 #[test]
 fn q172_rg_etb_return_cards_match_printed_costs_bodies_and_keywords() {
     let cases = [
-        ("horned_kavu", mana(0, 0, 0, 1, 1, 0), (3, 4), false),
-        ("sparkcaster", mana(0, 0, 0, 1, 1, 2), (5, 3), false),
-        ("shivan_wurm", mana(0, 0, 0, 1, 1, 3), (7, 7), true),
+        ("horned_kavu", mana_gift(0, 0, 0, 1, 1, 0), (3, 4), false),
+        ("sparkcaster", mana_gift(0, 0, 0, 1, 1, 2), (5, 3), false),
+        ("shivan_wurm", mana_gift(0, 0, 0, 1, 1, 3), (7, 7), true),
     ];
     for (index, (id, payment, pt, trample)) in cases.into_iter().enumerate() {
         let mut e = game(172_021_000 + index as u64);
@@ -702,7 +693,11 @@ fn q172_rg_etb_return_cards_match_printed_costs_bodies_and_keywords() {
             |_| bears,
         )
         .expect("return choice");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Battlefield, "{id}");
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
@@ -726,9 +721,9 @@ fn q172_rg_etb_return_cards_match_printed_costs_bodies_and_keywords() {
 #[test]
 fn q172_rg_etb_return_cards_filter_red_or_green_controlled_creatures() {
     for (index, (id, payment)) in [
-        ("horned_kavu", mana(0, 0, 0, 1, 1, 0)),
-        ("sparkcaster", mana(0, 0, 0, 1, 1, 2)),
-        ("shivan_wurm", mana(0, 0, 0, 1, 1, 3)),
+        ("horned_kavu", mana_gift(0, 0, 0, 1, 1, 0)),
+        ("sparkcaster", mana_gift(0, 0, 0, 1, 1, 2)),
+        ("shivan_wurm", mana_gift(0, 0, 0, 1, 1, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -769,7 +764,13 @@ fn q172_rg_etb_return_cards_filter_red_or_green_controlled_creatures() {
 
     // Choosing the source itself is legal when it is the only red or green creature you control.
     let mut solo = game(172_023_001);
-    let kavu = cast_from_hand(&mut solo, 0, "horned_kavu", mana(0, 0, 0, 1, 1, 0), vec![]);
+    let kavu = cast_from_hand(
+        &mut solo,
+        0,
+        "horned_kavu",
+        mana_gift(0, 0, 0, 1, 1, 0),
+        vec![],
+    );
     let candidates = finish_etb_cast(
         &mut solo,
         |infos| infos[0].0,
@@ -788,9 +789,9 @@ fn q172_rg_etb_return_cards_filter_red_or_green_controlled_creatures() {
 #[test]
 fn q172_rg_etb_return_resolves_without_targeting_after_source_leaves() {
     for (index, (id, payment)) in [
-        ("horned_kavu", mana(0, 0, 0, 1, 1, 0)),
-        ("sparkcaster", mana(0, 0, 0, 1, 1, 2)),
-        ("shivan_wurm", mana(0, 0, 0, 1, 1, 3)),
+        ("horned_kavu", mana_gift(0, 0, 0, 1, 1, 0)),
+        ("sparkcaster", mana_gift(0, 0, 0, 1, 1, 2)),
+        ("shivan_wurm", mana_gift(0, 0, 0, 1, 1, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -901,7 +902,7 @@ fn q172_sparkcaster_damage_trigger_targets_player_or_planeswalker_and_rejects_cr
         &mut reject,
         0,
         "sparkcaster",
-        mana(0, 0, 0, 1, 1, 2),
+        mana_gift(0, 0, 0, 1, 1, 2),
         vec![],
     );
     for _ in 0..12 {
@@ -994,48 +995,38 @@ fn q172_sparkcaster_damage_trigger_fizzles_on_stale_planeswalker_target() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn q172_canary_simplest_burning_fields_casts_and_damages_opponent() {
-    let mut e = game(172_030_001);
-    let spell = cast_from_hand(
-        &mut e,
-        0,
-        "burning_fields",
-        mana(0, 0, 0, 1, 0, 4),
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
-    assert_eq!(e.state.players[1].life, 15, "printed 5 damage");
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q172_canary_hardest_inferno_jet_deals_six_and_cycles() {
     let mut e = game(172_030_002);
     let spell = cast_from_hand(
         &mut e,
         0,
         "inferno_jet",
-        mana(0, 0, 0, 1, 0, 5),
+        mana_gift(0, 0, 0, 1, 0, 5),
         target_player(1),
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(e.state.players[1].life, 14, "printed 6 damage");
     assert_eq!(e.state.players[0].life, 20);
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
 
     let cycler = inject_card_into_hand(&mut e, 0, "inferno_jet");
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     let hand_before = e.state.players[0].hand.len();
     let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-    e.apply_scenario_command(0, &hand_ability(&e, cycler))
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, cycler))
         .expect("activate Cycling {2} from hand");
     assert_eq!(e.state.objects[&cycler].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact Cycling {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact Cycling {{2}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
     assert_eq!(e.state.players[0].hand.len(), hand_before);
@@ -1045,9 +1036,9 @@ fn q172_canary_hardest_inferno_jet_deals_six_and_cycles() {
 #[test]
 fn q172_opponent_or_planeswalker_damage_cards_match_printed_costs_and_amounts() {
     for (index, (id, payment, amount)) in [
-        ("burning_fields", mana(0, 0, 0, 1, 0, 4), 5u32),
-        ("inferno_jet", mana(0, 0, 0, 1, 0, 5), 6),
-        ("searing_flesh", mana(0, 0, 0, 1, 0, 6), 7),
+        ("burning_fields", mana_gift(0, 0, 0, 1, 0, 4), 5u32),
+        ("inferno_jet", mana_gift(0, 0, 0, 1, 0, 5), 6),
+        ("searing_flesh", mana_gift(0, 0, 0, 1, 0, 6), 7),
     ]
     .into_iter()
     .enumerate()
@@ -1055,7 +1046,11 @@ fn q172_opponent_or_planeswalker_damage_cards_match_printed_costs_and_amounts() 
         let mut e = game(172_031_000 + index as u64);
         let spell = cast_from_hand(&mut e, 0, id, payment, target_player(1));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         assert_eq!(
             e.state.players[1].life,
             20 - amount as i32,
@@ -1070,9 +1065,9 @@ fn q172_opponent_or_planeswalker_damage_cards_match_printed_costs_and_amounts() 
 #[test]
 fn q172_opponent_or_planeswalker_damage_cards_scope_planeswalkers_and_reject_self_or_creatures() {
     for (index, (id, payment, amount)) in [
-        ("burning_fields", mana(0, 0, 0, 1, 0, 4), 5u32),
-        ("inferno_jet", mana(0, 0, 0, 1, 0, 5), 6),
-        ("searing_flesh", mana(0, 0, 0, 1, 0, 6), 7),
+        ("burning_fields", mana_gift(0, 0, 0, 1, 0, 4), 5u32),
+        ("inferno_jet", mana_gift(0, 0, 0, 1, 0, 5), 6),
+        ("searing_flesh", mana_gift(0, 0, 0, 1, 0, 6), 7),
     ]
     .into_iter()
     .enumerate()
@@ -1087,7 +1082,7 @@ fn q172_opponent_or_planeswalker_damage_cards_scope_planeswalkers_and_reject_sel
             .set_counter(CounterKind::Loyalty, 12);
         let spell = cast_from_hand(&mut e, 0, id, payment, target_object(walker));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}");
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{id}");
         assert_eq!(
             e.state.objects[&walker].counter_count(CounterKind::Loyalty),
             12 - amount,
@@ -1119,13 +1114,13 @@ fn q172_opponent_or_planeswalker_damage_cards_scope_planeswalkers_and_reject_sel
         let mut self_target = game(172_034_000 + index as u64);
         let spell = inject_card_into_hand(&mut self_target, 0, id);
         give_mana(&mut self_target, 0, payment);
-        let before = pool(&self_target);
+        let before = first_player_mana(&self_target);
         let slot = hand_index_for_card(&self_target, 0, id);
         let error = self_target
             .apply_scenario_command(0, &cast_spell(slot, target_player(0)))
             .expect_err("the controller is not an opponent");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&self_target), before);
+        assert_eq!(first_player_mana(&self_target), before);
         assert_eq!(self_target.state.objects[&spell].zone, Zone::Hand);
         assert!(self_target.state.stack.is_empty());
 
@@ -1134,54 +1129,14 @@ fn q172_opponent_or_planeswalker_damage_cards_scope_planeswalkers_and_reject_sel
         let bear = inject_creature_with_stats(&mut creature_target, 1, "grizzly_bears", 2, 2);
         let spell = inject_card_into_hand(&mut creature_target, 0, id);
         give_mana(&mut creature_target, 0, payment);
-        let before = pool(&creature_target);
+        let before = first_player_mana(&creature_target);
         let slot = hand_index_for_card(&creature_target, 0, id);
         let error = creature_target
             .apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
             .expect_err("a creature is not an opponent or planeswalker");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(pool(&creature_target), before);
+        assert_eq!(first_player_mana(&creature_target), before);
         assert_eq!(creature_target.state.objects[&spell].zone, Zone::Hand);
         assert!(creature_target.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q172_opponent_or_planeswalker_damage_cards_fizzle_on_stale_planeswalker_targets() {
-    for (index, (id, name, payment)) in [
-        ("burning_fields", "Burning Fields", mana(0, 0, 0, 1, 0, 4)),
-        ("inferno_jet", "Inferno Jet", mana(0, 0, 0, 1, 0, 5)),
-        ("searing_flesh", "Searing Flesh", mana(0, 0, 0, 1, 0, 6)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = game(172_036_000 + index as u64);
-        let walker = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
-        e.state
-            .objects
-            .get_mut(&walker)
-            .expect("planeswalker")
-            .set_counter(CounterKind::Loyalty, 12);
-        let spell = inject_card_into_hand(&mut e, 0, id);
-        give_mana(&mut e, 0, payment);
-        let slot = hand_index_for_card(&e, 0, id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(walker)))
-            .expect("cast at the planeswalker");
-        move_permanent_to_graveyard(&mut e, 1, walker);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            batch.events.iter().any(|event| matches!(
-                &event.ev,
-                Some(tricerules_proto::ruled::v1::ruled_event::Ev::Log(log))
-                    if log.text.contains(name) && log.text.contains("fizzles")
-            )),
-            "{id}: the stale-target spell fizzles"
-        );
-        assert_eq!(e.state.players[0].life, 20, "{id}");
-        assert_eq!(e.state.players[1].life, 20, "{id}");
-        assert_eq!(e.state.objects[&walker].zone, Zone::Graveyard);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-        assert!(e.state.stack.is_empty());
     }
 }

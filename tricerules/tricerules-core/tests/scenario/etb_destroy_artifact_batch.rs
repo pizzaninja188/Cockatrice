@@ -76,21 +76,10 @@ fn choose_trigger_target(object_id: u32, kind: TargetRefKind) -> RuledCommand {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) {
@@ -198,34 +187,6 @@ fn etb_destroy_artifact_batch_cards_reject_nonartifact_targets() {
             e.state.objects[&artifact].zone,
             Zone::Graveyard,
             "{}: the legal artifact target is destroyed",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn etb_destroy_artifact_batch_cards_fizzle_stale_artifact_targets() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_183_000 + index as u64, case.id);
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-        cast_creature(&mut e, &case);
-        e.apply_scenario_command(
-            0,
-            &choose_trigger_target(artifact, TargetRefKind::Permanent),
-        )
-        .expect("choose the artifact");
-        e.state.players[1]
-            .battlefield
-            .retain(|oid| *oid != artifact);
-        e.state.objects.get_mut(&artifact).expect("artifact").zone = Zone::Exile;
-        e.state.players[1].exile.push(artifact);
-        *e.state.zone_change_generation.entry(artifact).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&artifact].zone,
-            Zone::Exile,
-            "{}: the stale target is not destroyed",
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}", case.id);

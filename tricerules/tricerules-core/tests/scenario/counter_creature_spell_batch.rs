@@ -25,21 +25,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, counter: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["grizzly_bears", "bonesplitter", "ornithopter"]),
-        deck_with("island", &[counter]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["grizzly_bears", "bonesplitter", "ornithopter"]),
+            deck_with("island", &[counter]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_from_hand(e: &mut GameEngine, player: usize, card: &str, mana: ManaGift) -> u32 {

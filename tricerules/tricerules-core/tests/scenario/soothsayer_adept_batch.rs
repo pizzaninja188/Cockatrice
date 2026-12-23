@@ -4,6 +4,7 @@
 //! activation and its costs; CR 121.1 draws one card; CR 701.9b makes the affected player
 //! choose the mandatory discard immediately after the draw (the saved Erratic Visionary
 //! ruling confirms no action may occur between drawing and discarding).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -52,18 +53,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn ready_creature(e: &mut GameEngine, id: &str) -> u32 {
@@ -76,23 +69,12 @@ fn ready_creature(e: &mut GameEngine, id: &str) -> u32 {
     creature
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 #[test]
 fn soothsayer_adept_batch_cards_draw_then_discard_mandatorily() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(830_000 + index as u64);
         let creature = ready_creature(&mut e, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
         let drawn_before = e.state.turn_history.current.player(0).cards_drawn;
@@ -165,7 +147,7 @@ fn soothsayer_adept_batch_cards_require_mana_and_an_untapped_creature() {
         let creature = ready_creature(&mut e, case.id);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let pool_before = mana_pool(&e);
+        let pool_before = first_player_mana(&e);
         let error = e
             .apply_scenario_command(0, &activate_ability(creature, 0, vec![]))
             .expect_err("activation requires mana");
@@ -184,9 +166,9 @@ fn soothsayer_adept_batch_cards_require_mana_and_an_untapped_creature() {
             "{}",
             case.id
         );
-        assert_eq!(mana_pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
 
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         e.apply_scenario_command(0, &activate_ability(creature, 0, vec![]))
             .expect("first activation");
         e.apply_scenario_command(0, &pass()).expect("p0 pass");
@@ -198,10 +180,10 @@ fn soothsayer_adept_batch_cards_require_mana_and_an_untapped_creature() {
         )
         .expect("discard");
 
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let hand_before = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.len();
-        let pool_before = mana_pool(&e);
+        let pool_before = first_player_mana(&e);
         let error = e
             .apply_scenario_command(0, &activate_ability(creature, 0, vec![]))
             .expect_err("the tapped creature cannot pay the tap cost again");
@@ -224,11 +206,6 @@ fn soothsayer_adept_batch_cards_require_mana_and_an_untapped_creature() {
             "{}",
             case.id
         );
-        assert_eq!(mana_pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
     }
-}
-
-fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }

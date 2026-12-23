@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1 fixes the target, CR 120.3
 //! deals damage, CR 119.3 gains life, and CR 608.2b makes an illegal target
 //! fizzle the whole spell so no life is gained.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -79,48 +80,24 @@ fn cases() -> [Case; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["grizzly_bears", ANTI_VENOM]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["grizzly_bears", ANTI_VENOM]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -207,31 +184,6 @@ fn damage_creature_lifegain_batch_cards_still_gain_life_when_damage_is_prevented
 }
 
 #[test]
-fn damage_creature_lifegain_batch_cards_fizzle_a_stale_target_without_life() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_830_000 + index as u64);
-        let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect("cast at the bear");
-        e.state.players[1].battlefield.retain(|id| *id != bear);
-        e.state.players[1].graveyard.push(bear);
-        e.state.objects.get_mut(&bear).expect("bear").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bear).or_default() += 1;
-        let life = e.state.players[0].life;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[0].life, life,
-            "{}: no life on a fizzle",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn damage_creature_lifegain_batch_cards_respect_instant_and_sorcery_timing() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(12_845_000 + index as u64);
@@ -249,8 +201,8 @@ fn damage_creature_lifegain_batch_cards_respect_instant_and_sorcery_timing() {
         e.apply_scenario_command(e.state.players[1].id, &pass())
             .expect("opponent passes priority");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         let command = cast_spell(slot, target_object(bear));
         if case.sorcery {
@@ -260,7 +212,7 @@ fn damage_creature_lifegain_batch_cards_respect_instant_and_sorcery_timing() {
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 before,
                 "{}: rejected cast spends no mana",
                 case.id
@@ -289,9 +241,9 @@ fn damage_creature_lifegain_batch_cards_reject_a_noncreature_target_without_payi
         let mut e = engine(12_840_000 + index as u64);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "accorders_shield");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
@@ -299,7 +251,12 @@ fn damage_creature_lifegain_batch_cards_reject_a_noncreature_target_without_payi
             "{}: a noncreature is not a legal target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
         assert!(!e.state.players[0].hand.is_empty(), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);

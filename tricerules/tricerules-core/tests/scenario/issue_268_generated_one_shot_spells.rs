@@ -2,50 +2,15 @@
 //! contracts. Oracle and rulings were checked 2026-09-13. CR 115, 120, 121, 400.7, 601.2c-d,
 //! 608.2b-c, 610, 611.2, 613.4c, 701.6, 701.8, and 701.9 govern these casts, target
 //! revalidation, source-relative damage, zone changes, destruction, exile, and cleanup expiry.
+use super::helpers::three_player_main1;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 fn two_player_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn three_player_main1(seed: u64) -> GameEngine {
-    // The production harness is currently M2-only, but the EachOpponent effect is seat-generic.
-    // Add a third fixture player after construction so this scenario exercises both opponents
-    // without broadening the public engine constructor contract for issue #268.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    engine
-        .state
-        .players
-        .push(tricerules_core::state::PlayerState::new(2, 20));
-    while engine.state.turn_step != TurnStep::Main1 {
-        let player = engine.state.priority_player_id();
-        engine
-            .apply_scenario_command(player, &pass())
-            .expect("advance three-player turn");
-    }
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn fund(engine: &mut GameEngine) {
@@ -344,16 +309,7 @@ fn sephiroths_intervention_destroys_then_gains_two_life() {
 
 #[test]
 fn sudden_strike_accepts_only_an_attacking_or_blocking_creature() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        268_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(268_007, None);
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     engine
         .apply_scenario_command(0, &declare_attackers(vec![attacker]))

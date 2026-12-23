@@ -8,6 +8,7 @@
 //! (a Saga enters with a lore counter), 715.3c (precombat-main lore action) and 715.4 (sacrifice
 //! after the final chapter ability leaves the stack). History of Benalia's 2018-04-27 ruling fixes
 //! the final chapter to the Knights controlled when it resolves.
+use super::helpers::resolve_stack_all_pass;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,18 +17,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ChooseTriggerTarget, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn three_player_engine(seed: u64) -> GameEngine {
@@ -54,19 +47,6 @@ fn add_lore(e: &mut GameEngine) {
     e.state.priority_idx = 0;
     e.state.passes_since_stack_change = 0;
     pass_priority_round(e);
-}
-
-/// Resolve the stack in a two- or three-player game: pass a complete priority round, then repeat
-/// until the stack is empty. A parked resolution choice stops the loop with the stack empty.
-fn resolve_stack(e: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(e);
-    }
 }
 
 fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
@@ -111,7 +91,7 @@ fn q155_saga_canary_simplest_birth_of_meletis_tutors_wall_and_gains_two() {
     let tundra = inject_library_card(&mut e, 0, "tundra");
     inject_card_into_hand(&mut e, 0, "the_birth_of_meletis");
     let saga = move_ready_to_battlefield(&mut e, 0, "the_birth_of_meletis");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
 
     assert_eq!(
         e.state.objects[&saga].counter_count(CounterKind::Lore),
@@ -151,7 +131,7 @@ fn q155_saga_canary_simplest_birth_of_meletis_tutors_wall_and_gains_two() {
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 2);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let walls = battlefield_token_oids(&e, 0, "wall_c_0_4_defender");
     assert_eq!(walls.len(), 1, "chapter II creates exactly one Wall");
     let wall = e.characteristics(walls[0]).expect("Wall characteristics");
@@ -164,7 +144,7 @@ fn q155_saga_canary_simplest_birth_of_meletis_tutors_wall_and_gains_two() {
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 3);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.players[0].life, 22, "chapter III gains exactly 2");
     assert_eq!(
         e.state.objects[&saga].zone,
@@ -187,7 +167,7 @@ fn q155_saga_canary_hardest_oath_of_the_grey_host_scopes_target_and_each_opponen
     e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
         .expect("target the first opponent");
 
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         battlefield_token_oids(&e, 0, "food").len(),
         1,
@@ -205,7 +185,7 @@ fn q155_saga_canary_hardest_oath_of_the_grey_host_scopes_target_and_each_opponen
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 2);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.players[1].life, 17, "each opponent loses 3 life");
     assert_eq!(e.state.players[2].life, 17, "each opponent loses 3 life");
     assert_eq!(e.state.players[0].life, 20, "the controller loses no life");
@@ -217,7 +197,7 @@ fn q155_saga_canary_hardest_oath_of_the_grey_host_scopes_target_and_each_opponen
 
     add_lore(&mut e);
     assert_eq!(e.state.objects[&saga].counter_count(CounterKind::Lore), 3);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let spirits = battlefield_token_oids(&e, 0, "spirit_w_1_1_flying");
     assert_eq!(
         spirits.len(),
@@ -245,14 +225,14 @@ fn q155_saga_history_of_benalia_makes_two_knights_then_pumps_only_knights() {
     let opponent_knight = inject_permanent_on_battlefield(&mut e, 1, "knight_w_2_2_vigilance");
     inject_card_into_hand(&mut e, 0, "history_of_benalia");
     let saga = move_ready_to_battlefield(&mut e, 0, "history_of_benalia");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         battlefield_token_oids(&e, 0, "knight_w_2_2_vigilance").len(),
         1,
         "chapter I creates one Knight"
     );
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let knights = battlefield_token_oids(&e, 0, "knight_w_2_2_vigilance");
     assert_eq!(knights.len(), 2, "chapter II creates the second Knight");
     for &knight in &knights {
@@ -263,7 +243,7 @@ fn q155_saga_history_of_benalia_makes_two_knights_then_pumps_only_knights() {
     }
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     for &knight in &knights {
         let c = e.characteristics(knight).expect("pumped Knight");
         assert_eq!(
@@ -293,7 +273,7 @@ fn q155_saga_origin_of_the_hulk_makes_a_citizen_and_pumps_one_creature() {
     let opponent_bears = inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "origin_of_the_hulk");
     let saga = move_ready_to_battlefield(&mut e, 0, "origin_of_the_hulk");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let citizens = battlefield_token_oids(&e, 0, "citizen_gw_1_1");
     assert_eq!(citizens.len(), 1, "chapter I creates one Citizen");
     let citizen = e
@@ -312,7 +292,7 @@ fn q155_saga_origin_of_the_hulk_makes_a_citizen_and_pumps_one_creature() {
     );
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(bears)))
         .expect("target your own creature");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         e.state.objects[&bears].counter_count(CounterKind::PlusOnePlusOne),
         2,
@@ -329,7 +309,7 @@ fn q155_saga_origin_of_the_hulk_makes_a_citizen_and_pumps_one_creature() {
     );
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(bears)))
         .expect("target your own creature");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let pumped = e.characteristics(bears).expect("pumped Bear");
     assert_eq!((pumped.power, pumped.toughness), (Some(7), Some(7)));
     assert!(pumped.keywords.contains(&Keyword::Trample));
@@ -349,7 +329,7 @@ fn q155_saga_birth_of_meletis_fails_to_find_without_a_basic_plains() {
     let forest = inject_library_card(&mut e, 0, "forest");
     inject_card_into_hand(&mut e, 0, "the_birth_of_meletis");
     let saga = move_ready_to_battlefield(&mut e, 0, "the_birth_of_meletis");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let search = e
         .state
         .pending_resolution
@@ -378,14 +358,14 @@ fn q155_saga_birth_of_meletis_fails_to_find_without_a_basic_plains() {
     );
 
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(
         battlefield_token_oids(&e, 0, "wall_c_0_4_defender").len(),
         1,
         "chapter II still resolves after the failed search"
     );
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.players[0].life, 22, "chapter III still resolves");
     assert_eq!(e.state.objects[&saga].zone, Zone::Graveyard);
 }
@@ -396,11 +376,11 @@ fn q155_saga_history_of_benalia_does_not_pump_a_later_knight() {
     let bears = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "history_of_benalia");
     let saga = move_ready_to_battlefield(&mut e, 0, "history_of_benalia");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     add_lore(&mut e);
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     assert_eq!(e.state.objects[&saga].zone, Zone::Graveyard);
 
     inject_card_into_hand(&mut e, 0, "dub");
@@ -415,7 +395,7 @@ fn q155_saga_history_of_benalia_does_not_pump_a_later_knight() {
     let slot = hand_index_for_card(&e, 0, "dub");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(bears)))
         .expect("cast Dub on the Bear");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let pumped = e.characteristics(bears).expect("Dub Bear");
     assert!(
         pumped.types.iter().any(|t| t == "Knight"),

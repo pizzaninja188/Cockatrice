@@ -1,3 +1,4 @@
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 #[cfg(feature = "authoring")]
@@ -48,12 +49,6 @@ fn parked(players: &[i32]) -> (GameEngine, u32, RuledEventBatch) {
     }
     assert!(engine.state.pending_resolution.is_some());
     (engine, source, batch)
-}
-
-fn reject_unchanged(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
 }
 
 fn advance_until(engine: &mut GameEngine, active: i32, step: TurnStep) {
@@ -366,58 +361,6 @@ fn black_vise_actual_paid_boomerang_and_recast_reset_choice() {
         zone_view_rules_annotation_labels(&mut engine, 0, source),
         ["Chosen opponent: P2"]
     );
-}
-
-#[test]
-fn black_vise_exact_single_face_and_complete_linked_damage_definition() {
-    use tricerules_cards::primitives::{
-        Amount, ConditionPlayerSet, CountExpression, PlayerRecipient, SpellEffectKind,
-        StaticAbilityDef, TriggerCondition,
-    };
-    let definition = tricerules_cards::registry::global()
-        .get("black_vise")
-        .unwrap();
-    assert_eq!(definition.name, "Black Vise");
-    assert_eq!(definition.layout, tricerules_cards::Layout::Normal);
-    assert_eq!(definition.faces_iter().count(), 1);
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{1}");
-    assert_eq!(face.types, ["Artifact"]);
-    assert!(face.colors().is_empty());
-    assert_eq!((face.power, face.toughness), (None, None));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert!(face.activated_abilities.is_empty() && face.spell_effect.is_empty());
-    let StaticAbilityDef::AsEntersChoose {
-        quality: tricerules_cards::primitives::LinkedChoiceQuality::Opponent,
-        link_id: producer,
-    } = &face.static_abilities[0].definition
-    else {
-        panic!("as-entry linked opponent producer");
-    };
-    let TriggerCondition::AtBeginningOfChosenPlayerUpkeep { link_id: consumer } =
-        &face.triggered_abilities[0].trigger
-    else {
-        panic!("chosen-player upkeep consumer");
-    };
-    assert_eq!(producer, consumer);
-    assert!(face.triggered_abilities[0].intervening_if.is_none());
-    let [SpellEffectKind::DamagePlayer {
-        amount: Amount::Count(CountExpression::Affine { constant, terms }),
-        who: PlayerRecipient::AffectedPlayer,
-    }] = face.triggered_abilities[0].effect.as_slice()
-    else {
-        panic!("resolution-time affected-player damage");
-    };
-    assert_eq!(*constant, -4);
-    assert_eq!(terms.len(), 1);
-    assert_eq!(terms[0].coefficient, 1);
-    assert!(matches!(
-        terms[0].quantity,
-        CountExpression::CardsInHand {
-            players: ConditionPlayerSet::AffectedPlayer
-        }
-    ));
 }
 
 #[test]

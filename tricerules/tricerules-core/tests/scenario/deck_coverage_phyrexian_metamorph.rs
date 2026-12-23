@@ -6,17 +6,10 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::FlexPipPayment;
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_copy(engine: &mut GameEngine, card: &str) -> u32 {
@@ -36,57 +29,6 @@ fn cast_copy(engine: &mut GameEngine, card: &str) -> u32 {
         .unwrap();
     pass_both_players(engine);
     oid
-}
-
-#[test]
-fn phyrexian_metamorph_complete_registry_identity_exists() {
-    let registry = tricerules_cards::registry::global();
-    let definition = registry
-        .get("phyrexian_metamorph")
-        .expect("complete Phyrexian Metamorph definition");
-    assert_eq!(definition.name, "Phyrexian Metamorph");
-    assert_eq!(definition.face_count(), 1);
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}{U/P}");
-    assert_eq!(
-        face.types,
-        vec!["Artifact", "Creature", "Phyrexian", "Shapeshifter"]
-    );
-    assert_eq!(face.power, Some(0));
-    assert_eq!(face.toughness, Some(0));
-    assert_eq!(face.colors(), vec![tricerules_cards::Color::Blue]);
-    assert!(face.supertypes.is_empty());
-    assert_eq!(face.static_abilities.len(), 1);
-    assert!(face.activated_abilities.is_empty() && face.triggered_abilities.is_empty());
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        tricerules_cards::AbilityPresentation::OracleLines(vec![2])
-    );
-    let tricerules_cards::primitives::StaticAbilityDef::EntersAsCopy {
-        filter,
-        artifact_in_addition,
-    } = &face.static_abilities[0].definition
-    else {
-        panic!("Metamorph entry copying");
-    };
-    assert!(*artifact_in_addition);
-    assert_eq!(
-        filter.kind,
-        tricerules_cards::primitives::TargetKind::AnyPermanent
-    );
-    assert_eq!(
-        filter.permanent_types,
-        vec![PermanentTypeFilter::Artifact, PermanentTypeFilter::Creature]
-    );
-    for card in ["clone", "mirrormade", "sculpting_steel"] {
-        assert!(matches!(
-            &registry.get(card).unwrap().primary_face().static_abilities[0].definition,
-            tricerules_cards::primitives::StaticAbilityDef::EntersAsCopy {
-                artifact_in_addition: false,
-                ..
-            }
-        ));
-    }
 }
 
 #[test]

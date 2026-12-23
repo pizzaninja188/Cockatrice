@@ -12,21 +12,13 @@ const PUT_BOUNTY: u32 = 0;
 const DESTROY_BOUNTIED: u32 = 1;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["bounty_hunter"]),
-        deck_with("forest", &["grizzly_bears", "vampire_bats"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["bounty_hunter"]),
+            deck_with("forest", &["grizzly_bears", "vampire_bats"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn untap(engine: &mut GameEngine, object: u32) {

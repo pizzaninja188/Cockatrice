@@ -7,12 +7,11 @@
 //! (CR 702.12), and investigate creates one Clue artifact token (CR 701.16a, 111.10f). A spell
 //! whose only target is illegal does not resolve (CR 608.2b), so its rider does not happen.
 use super::helpers::*;
+use super::helpers::{activate_first_from_hand, player_mana, put_on_library_top};
 
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, ChoiceKind, RuledCommand,
-};
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 struct AuraCase {
     id: &'static str,
@@ -148,33 +147,17 @@ fn rider_cases() -> [RiderCase; 2] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn finish_turn_from_current_step(e: &mut GameEngine, player: usize) {
@@ -191,71 +174,24 @@ fn finish_turn_from_current_step(e: &mut GameEngine, player: usize) {
     resolve_cleanup_discards_if_any(e);
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 fn cycle_from_hand(e: &mut GameEngine, id: &str, cost: ManaGift) {
     let card = inject_card_into_hand(e, 0, id);
-    let drawn = put_on_top(e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(e, 0, "grizzly_bears");
     let hand_before = e.state.players[0].hand.len();
     let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(e, 0, gift(&cost));
-    e.apply_scenario_command(0, &hand_ability(e, card))
+    give_mana(e, 0, cost);
+    e.apply_scenario_command(0, &activate_first_from_hand(e, card))
         .unwrap_or_else(|error| panic!("{id}: cycle: {error:?}"));
     assert_eq!(
         e.state.objects[&card].zone,
         Zone::Graveyard,
         "{id}: cycling discards self"
     );
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cycling cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cycling cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}: draws one");
     assert_eq!(e.state.players[0].hand.len(), hand_before, "{id}");
@@ -273,43 +209,6 @@ fn clue_count(e: &GameEngine, player: usize) -> usize {
 // 01-cycling-auras
 
 #[test]
-fn q72_cycling_auras_canary_simplest_sicken_applies_minus_one_minus_one_and_cycles() {
-    let case = aura_cases()
-        .into_iter()
-        .find(|case| case.id == "sicken")
-        .expect("Sicken");
-    let mut e = engine(72_100_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 2);
-    inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect("cast Sicken");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "Sicken: exact mana");
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(1), Some(1)),
-        "Sicken: -1/-1"
-    );
-    assert_eq!(
-        (
-            e.effective_power(bystander),
-            e.effective_toughness(bystander)
-        ),
-        (Some(2), Some(2)),
-        "Sicken: only the attached creature changes"
-    );
-    let aura = battlefield_object_for_card(&e, 0, case.id);
-    assert_eq!(
-        e.state.objects[&aura].attached_to,
-        Some(tricerules_core::AttachmentRecipient::Object(target))
-    );
-    cycle_from_hand(&mut e, case.id, case.cycle);
-}
-
-#[test]
 fn q72_cycling_auras_canary_hardest_improvised_armor_applies_plus_two_plus_five_and_cycles() {
     let case = aura_cases()
         .into_iter()
@@ -318,7 +217,7 @@ fn q72_cycling_auras_canary_hardest_improvised_armor_applies_plus_two_plus_five_
     let mut e = engine(72_100_002);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Improvised Armor");
@@ -338,7 +237,7 @@ fn q72_cycling_auras_apply_their_printed_static_values_and_cycle() {
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 2);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -390,7 +289,7 @@ fn q72_cycling_auras_reject_noncreature_targets_and_unfunded_cycling() {
         let mut e = engine(72_102_000 + case.mana.c as u64);
         let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
@@ -399,7 +298,7 @@ fn q72_cycling_auras_reject_noncreature_targets_and_unfunded_cycling() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 case.mana.w,
                 case.mana.u,
@@ -424,7 +323,7 @@ fn q72_cycling_auras_reject_noncreature_targets_and_unfunded_cycling() {
         );
         assert!(
             cycling
-                .apply_scenario_command(0, &hand_ability(&cycling, card))
+                .apply_scenario_command(0, &activate_first_from_hand(&cycling, card))
                 .is_err(),
             "{}: cycling needs its full printed mana",
             case.id
@@ -447,11 +346,16 @@ fn cast_combat(
     targets: Vec<tricerules_proto::ruled::v1::TargetRef>,
 ) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact mana", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact mana",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
 }
 
@@ -602,7 +506,7 @@ fn q72_cycling_combat_rejects_wrong_targets_and_unfunded_cycling() {
     let mut e = engine(72_203_001);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     inject_card_into_hand(&mut e, 0, raking.id);
-    give_mana(&mut e, 0, gift(&raking.mana));
+    give_mana(&mut e, 0, raking.mana);
     let slot = hand_index_for_card(&e, 0, raking.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
@@ -621,7 +525,7 @@ fn q72_cycling_combat_rejects_wrong_targets_and_unfunded_cycling() {
     );
     assert!(
         cycling
-            .apply_scenario_command(0, &hand_ability(&cycling, card))
+            .apply_scenario_command(0, &activate_first_from_hand(&cycling, card))
             .is_err(),
         "Raking Claws cycling needs its full {{2}}"
     );
@@ -632,12 +536,17 @@ fn q72_cycling_combat_rejects_wrong_targets_and_unfunded_cycling() {
 
 fn cast_rider(e: &mut GameEngine, case: &RiderCase, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact mana", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact mana",
+        case.id
+    );
 }
 
 #[test]
@@ -782,27 +691,6 @@ fn q72_survive_the_night_indestructible_prevents_destroy() {
 }
 
 #[test]
-fn q72_investigate_riders_fizzle_stale_targets_without_clues() {
-    for (index, case) in rider_cases().into_iter().enumerate() {
-        let mut e = engine(72_303_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-            .expect("cast rider");
-        move_to_graveyard(&mut e, 1, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(clue_count(&e, 0), 0, "{}: no Clue on fizzle", case.id);
-        assert_eq!(
-            e.state.players[1].life, 20,
-            "{}: no unrelated life change",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q72_investigate_riders_reject_noncreature_targets() {
     let chase = rider_cases()
         .into_iter()
@@ -811,91 +699,12 @@ fn q72_investigate_riders_reject_noncreature_targets() {
     let mut e = engine(72_304_001);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     inject_card_into_hand(&mut e, 0, chase.id);
-    give_mana(&mut e, 0, gift(&chase.mana));
+    give_mana(&mut e, 0, chase.mana);
     let slot = hand_index_for_card(&e, 0, chase.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
             .is_err(),
         "The Chase Is On requires a creature target"
-    );
-}
-
-#[test]
-fn q72_cycling_auras_fizzle_when_the_aura_target_leaves() {
-    let mut e = engine(72_103_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, "sicken");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "sicken");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect("cast Sicken");
-    move_to_graveyard(&mut e, 1, target);
-    let spell = e.state.stack.last().expect("Sicken on stack").id;
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&spell].zone,
-        Zone::Graveyard,
-        "the Aura is put into its owner's graveyard when its target is gone"
-    );
-    assert!(
-        battlefield_object_for_card_optional(&e, 0, "sicken").is_none(),
-        "the Aura never enters the battlefield"
-    );
-}
-
-fn battlefield_object_for_card_optional(
-    e: &GameEngine,
-    player: usize,
-    card_id: &str,
-) -> Option<u32> {
-    e.state.players[player]
-        .battlefield
-        .iter()
-        .copied()
-        .find(|oid| {
-            e.state
-                .objects
-                .get(oid)
-                .map(|object| object.card_id == card_id)
-                .unwrap_or(false)
-        })
-}
-
-#[test]
-fn q72_raking_claws_fizzles_when_the_target_leaves() {
-    let mut e = engine(72_204_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, "raking_claws");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            r: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "raking_claws");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect("cast Raking Claws");
-    move_to_graveyard(&mut e, 1, target);
-    let spell = e.state.stack.last().expect("Raking Claws on stack").id;
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&spell].zone,
-        Zone::Graveyard,
-        "Raking Claws resolves to the graveyard after its only target is gone"
-    );
-    assert!(
-        !e.effective_has_keyword(target, Keyword::DoubleStrike),
-        "no double strike is granted to a departed target"
     );
 }
 

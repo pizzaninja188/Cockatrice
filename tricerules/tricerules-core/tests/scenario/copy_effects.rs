@@ -30,27 +30,20 @@ fn copy_snapshot_does_not_require_a_registry_definition() {
 
 #[test]
 fn token_copy_and_populate_create_independent_tokens() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "cackling_counterpart",
-                "wake_the_reflections",
-                "serra_angel",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4602,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "cackling_counterpart",
+                    "wake_the_reflections",
+                    "serra_angel",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "serra_angel");
     let source = put_creature_on_battlefield(&mut engine, 0, "serra_angel");
     engine
@@ -94,28 +87,21 @@ fn token_copy_and_populate_create_independent_tokens() {
 }
 
 fn token_copy_game(card_id: &str) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                card_id,
-                "cackling_counterpart",
-                "wake_the_reflections",
-                "unsummon",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4603,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    card_id,
+                    "cackling_counterpart",
+                    "wake_the_reflections",
+                    "unsummon",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, card_id);
     let source = put_creature_on_battlefield(&mut engine, 0, card_id);
     (engine, source)
@@ -811,36 +797,29 @@ fn token_copy_target_that_leaves_before_resolution_creates_nothing() {
 }
 
 fn resolving_clone_with_source(source_card_id: &str, seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        vec![
-            "clone".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            source_card_id.into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            vec![
+                "clone".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                source_card_id.into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let source = put_creature_on_battlefield(&mut engine, 1, source_card_id);
     give_mana(
         &mut engine,
@@ -861,36 +840,29 @@ fn resolving_clone_with_source(source_card_id: &str, seed: u64) -> (GameEngine, 
 
 #[test]
 fn clone_chooses_its_copy_source_during_resolution_not_casting() {
-    let decks = Some(vec![
-        vec![
-            "clone".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "serra_angel".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         45_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            vec![
+                "clone".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "serra_angel".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let source = put_creature_on_battlefield(&mut engine, 1, "serra_angel");
     give_mana(
         &mut engine,
@@ -971,36 +943,29 @@ fn issue_175_clone_copies_the_life_gain_prohibition() {
 
 #[test]
 fn countered_clone_never_emits_a_copy_source_choice() {
-    let decks = Some(vec![
-        vec![
-            "clone".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "essence_scatter".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         45_011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            vec![
+                "clone".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "essence_scatter".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     give_mana(
         &mut engine,
         0,
@@ -1214,36 +1179,29 @@ fn stale_copy_source_is_rejected_without_clearing_the_choice() {
 
 #[test]
 fn copying_an_already_copied_clone_uses_its_layer_one_values() {
-    let decks = Some(vec![
-        vec![
-            "clone".into(),
-            "clone".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-        vec![
-            "serra_angel".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         45_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            vec![
+                "clone".into(),
+                "clone".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+            vec![
+                "serra_angel".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let angel = put_creature_on_battlefield(&mut engine, 1, "serra_angel");
 
     for source in [angel, 0] {

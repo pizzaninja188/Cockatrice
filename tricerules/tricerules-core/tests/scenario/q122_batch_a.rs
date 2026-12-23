@@ -14,6 +14,7 @@
 //! 601.2c/601.2f (target announcement and total-cost lock), 602.1a/602.2 (activation),
 //! 611.2a/613.4c/514.2 (until-end-of-turn pump), 701.6 (counter), 701.19 (regeneration), 702.9
 //! (flying) and 704.5g (lethal damage).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -69,37 +70,10 @@ fn sacrifice_cases() -> [SacrificeCase; 5] {
 }
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn sacrifice(permanent: u32) -> Vec<tricerules_proto::ruled::v1::CostSelection> {
@@ -113,7 +87,7 @@ fn cast_with_fodder(
     targets: Vec<TargetRef>,
 ) -> Result<(), tricerules_core::EngineError> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell_with_costs(hand, targets, sacrifice(fodder)))
         .map(|_| ())
@@ -128,7 +102,11 @@ fn q122_sac_cost_canary_simplest_infernal_plunge_adds_three_red() {
     let case = &sacrifice_cases()[0];
     let mut e = engine(122_010_001, &[], &[]);
     let fodder = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "empty pool before the cast");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "empty pool before the cast"
+    );
     cast_with_fodder(&mut e, case, fodder, Vec::new()).expect("cast Infernal Plunge");
     assert!(
         e.state.players[0].graveyard.contains(&fodder),
@@ -141,7 +119,7 @@ fn q122_sac_cost_canary_simplest_infernal_plunge_adds_three_red() {
     );
     pass_both_players(&mut e);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 3, 0, 0),
         "the printed three red mana is added on resolution (CR 106.1a)"
     );
@@ -180,7 +158,7 @@ fn q122_sac_cost_hardest_demon_of_catastrophes_requires_a_creature_and_lands_six
 
     let mut no_fodder = engine(122_010_003, &[], &[]);
     inject_card_into_hand(&mut no_fodder, 0, case.id);
-    give_mana(&mut no_fodder, 0, gift(&case.mana));
+    give_mana(&mut no_fodder, 0, case.mana);
     let hand = hand_index_for_card(&no_fodder, 0, case.id);
     assert!(
         no_fodder
@@ -320,7 +298,7 @@ fn q122_sac_cost_final_flare_rejects_no_sacrifice_and_an_artifact() {
     let mut e = engine(122_010_112, &["bone_saw"], &["grizzly_bears"]);
     let victim = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 6, 6);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(hand, target_object(victim)))
@@ -329,7 +307,7 @@ fn q122_sac_cost_final_flare_rejects_no_sacrifice_and_an_artifact() {
     );
 
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(
@@ -368,7 +346,7 @@ fn q122_sac_cost_exactly_one_selection_rejects_a_second_fodder() {
         let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let victim = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 6, 6);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let hand = hand_index_for_card(&e, 0, case.id);
         let targets = match case.id {
             "infernal_plunge" | "demon_of_catastrophes" => Vec::new(),
@@ -404,14 +382,14 @@ fn q122_sac_cost_infernal_plunge_mana_empties_when_the_step_ends() {
     cast_with_fodder(&mut e, case, fodder, Vec::new()).expect("cast Infernal Plunge");
     pass_both_players(&mut e);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 3, 0, 0),
         "the three red mana is retained during the current step"
     );
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "unused mana empties when the step ends (CR 500.5)"
     );
@@ -668,7 +646,7 @@ fn q122_cost_reduction_hardest_cryptic_serpent_counts_instant_and_sorcery_cards(
         "the reduction does not change the printed mana value"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the reduced {{1}}{{U}}{{U}} was paid exactly"
     );
@@ -717,7 +695,7 @@ fn q122_cost_reduction_hardest_cryptic_serpent_counts_instant_and_sorcery_cards(
         "the serpent resolved"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "only the colored {{U}}{{U}} was paid at the floor"
     );
@@ -798,7 +776,7 @@ fn q122_cost_reduction_wizards_retort_needs_a_live_wizard() {
         "the countered creature spell never entered the battlefield"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the reduced {{U}}{{U}} was paid exactly"
     );
@@ -987,7 +965,7 @@ fn q122_cost_reduction_fantastic_bounce_stale_target_fizzles_without_bounce_or_d
     );
     assert!(e.state.stack.is_empty(), "the spell left the stack");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the reduced {{1}}{{U}} stayed paid when the spell fizzled"
     );
@@ -998,20 +976,13 @@ fn q122_cost_reduction_fantastic_bounce_stale_target_fizzles_without_bounce_or_d
 // ============================================================================
 
 fn setup_block(card: &str, seed: u64, blockers: usize) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-        deck_with("forest", &[card, "grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+            deck_with("forest", &[card, "grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let attacking_bear = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = move_ready_to_battlefield(&mut e, 1, card);
     let mut block_ids: Vec<u32> = if blockers == 0 {
@@ -1061,20 +1032,13 @@ fn advance_to_next_upkeep(engine: &mut GameEngine) {
 }
 
 fn setup_attack_blocked(card: &str, seed: u64, blockers: usize) -> (GameEngine, u32, Vec<u32>) {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &[card]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, card);
     let block_ids: Vec<u32> = (0..blockers)
         .map(|_| move_ready_to_battlefield(&mut e, 1, "grizzly_bears"))
@@ -1099,20 +1063,13 @@ fn setup_attack_blocked(card: &str, seed: u64, blockers: usize) -> (GameEngine, 
 }
 
 fn setup_attack(card: &str, seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, card);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare the attacker");

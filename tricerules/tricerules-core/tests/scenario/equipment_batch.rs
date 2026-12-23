@@ -6,6 +6,7 @@
 //! restricts equip to a sorcery-speed window; and CR 608.2b fizzles an equip whose target left
 //! before resolution. Shuko's saved ruling confirms that its zero-cost equip may target its
 //! current host repeatedly.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -289,47 +290,18 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
-}
-
-/// Rebuild a fresh `ManaGift` from a case field; the shared helper type is intentionally not
-/// `Copy`, so a case that pays the same equip cost twice needs an independent gift.
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 /// Inject, cast and resolve one Equipment, returning its ObjectId.
@@ -376,7 +348,7 @@ fn equipment_batch_cards_grant_exact_printed_bonus_and_follow_reattachment() {
         let opponent_library = e.state.players[1].library.len();
         let owner_graveyard = e.state.players[0].graveyard.len();
 
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let first = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
 
@@ -399,7 +371,7 @@ fn equipment_batch_cards_grant_exact_printed_bonus_and_follow_reattachment() {
             case.id
         );
 
-        equip(&mut e, equipment, first, gift(&case.equip), case.id);
+        equip(&mut e, equipment, first, case.equip, case.id);
         assert_eq!(
             e.effective_power(first),
             Some(2 + case.power),
@@ -413,7 +385,7 @@ fn equipment_batch_cards_grant_exact_printed_bonus_and_follow_reattachment() {
             case.id
         );
 
-        equip(&mut e, equipment, second, gift(&case.equip), case.id);
+        equip(&mut e, equipment, second, case.equip, case.id);
         assert_eq!(
             e.effective_power(first),
             Some(2),
@@ -457,7 +429,7 @@ fn equipment_batch_cards_grant_exact_printed_bonus_and_follow_reattachment() {
 fn equipment_batch_cards_reject_opponent_creature_targets() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(771_000 + case_index as u64);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
 
@@ -481,15 +453,15 @@ fn equipment_batch_cards_reject_opponent_creature_targets() {
             case.id
         );
 
-        give_mana(&mut e, 0, gift(&case.equip));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.equip);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(opponent)).is_err(),
             "{}: opponent's creature is not a legal equip target",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected equip spends no mana",
             case.id
@@ -511,18 +483,18 @@ fn equipment_batch_cards_reject_opponent_creature_targets() {
 fn equipment_batch_cards_equip_only_at_sorcery_speed() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(772_000 + case_index as u64);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let host = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         end_active_turn(&mut e, 0);
-        give_mana(&mut e, 0, gift(&case.equip));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.equip);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(host)).is_err(),
             "{}: equip is illegal outside a sorcery-speed window",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected equip outside the window spends no mana",
             case.id
@@ -535,49 +507,6 @@ fn equipment_batch_cards_equip_only_at_sorcery_speed() {
         assert!(
             e.state.stack.is_empty(),
             "{}: rejected equip adds no stack object",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn equipment_batch_cards_fizzle_when_equip_target_leaves() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(774_000 + case_index as u64);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
-        let host = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.equip));
-        apply_ability(&mut e, 0, equipment, 0, target_object(host)).expect("activate equip");
-
-        // The target leaves the battlefield before the equip ability resolves (CR 608.2b).
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != host);
-        e.state.players[0].graveyard.push(host);
-        e.state.objects.get_mut(&host).expect("host").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(host).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.objects[&host].zone,
-            Zone::Graveyard,
-            "{}: the stale target remains where it moved",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&equipment].attached_to, None,
-            "{}: a fizzled equip does not attach",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&equipment].zone,
-            Zone::Battlefield,
-            "{}: the Equipment remains on the battlefield",
-            case.id
-        );
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: the equip ability has left the stack",
             case.id
         );
     }
