@@ -209,7 +209,19 @@ fn validate_layout(card: &Value) -> Result<SourceLayout, String> {
     Ok(source)
 }
 
-fn validate_face(face: &SourceFace<'_>) -> Result<(), String> {
+/// A face's own colors, or the whole card's: split, flip, Adventure and preparation records list
+/// `colors` once, beside `card_faces`. The label keeps the two apart in the draft.
+fn printed_colors<'a>(
+    card: &'a Value,
+    face: &SourceFace<'a>,
+) -> Option<(&'static str, &'a Vec<Value>)> {
+    let colors = |value: &'a Value| value.get("colors").and_then(Value::as_array);
+    colors(face.value)
+        .map(|own| ("colors", own))
+        .or_else(|| colors(card).map(|shared| ("whole-card colors", shared)))
+}
+
+fn validate_face(card: &Value, face: &SourceFace<'_>) -> Result<(), String> {
     if face.name.trim().is_empty() {
         return Err("face is missing a name".into());
     }
@@ -224,10 +236,7 @@ fn validate_face(face: &SourceFace<'_>) -> Result<(), String> {
     if str_field(face.value, "type_line").trim().is_empty() {
         return Err(format!("face {:?} is missing type_line", face.name));
     }
-    let colors = face
-        .value
-        .get("colors")
-        .and_then(Value::as_array)
+    let (_, colors) = printed_colors(card, face)
         .ok_or_else(|| format!("face {:?} is missing colors", face.name))?;
     validate_colors(face.name, "colors", colors)?;
     if let Some(indicator) = face
@@ -292,18 +301,15 @@ fn push_optional_number(output: &mut String, face: &Value, field: &str, indent: 
     }
 }
 
-fn push_source_review(output: &mut String, face: &SourceFace<'_>, indent: &str) {
-    let colors = face
-        .value
-        .get("colors")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
+fn push_source_review(output: &mut String, card: &Value, face: &SourceFace<'_>, indent: &str) {
+    let (label, colors) = printed_colors(card, face).expect("colors were validated");
+    let colors = colors
+        .iter()
         .filter_map(Value::as_str)
         .map(str::to_string)
         .collect::<Vec<_>>();
     output.push_str(&format!(
-        "{indent}// Source colors: [{}]. Confirm derived colors and any color indicator.\n",
+        "{indent}// Source {label}: [{}]. Confirm derived colors and any color indicator.\n",
         quoted_list(&colors)
     ));
     for (index, line) in normalized_lines(face.value).iter().enumerate() {
@@ -320,7 +326,13 @@ fn push_source_review(output: &mut String, face: &SourceFace<'_>, indent: &str) 
 
 /// Printed fields come only from the pinned source. Authors never type or edit them; the
 /// `identity` check rejects a card whose values differ from its source.
-fn push_face_fields(output: &mut String, face: &SourceFace<'_>, indent: &str, include_name: bool) {
+fn push_face_fields(
+    output: &mut String,
+    card: &Value,
+    face: &SourceFace<'_>,
+    indent: &str,
+    include_name: bool,
+) {
     let (supertypes, card_types, subtypes) = parse_type_line(str_field(face.value, "type_line"));
     let mut types = card_types;
     types.extend(subtypes);
@@ -354,7 +366,7 @@ fn push_face_fields(output: &mut String, face: &SourceFace<'_>, indent: &str, in
             indicator.join(", ")
         ));
     }
-    push_source_review(output, face, indent);
+    push_source_review(output, card, face, indent);
     output.push_str(&format!(
         "{indent}// MECHANICS UNRESOLVED: author typed costs, targets, conditions, abilities, effects, and legality.\n"
     ));
@@ -364,7 +376,7 @@ fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
     let SourceLayout { layout, treatment } = validate_layout(card)?;
     let faces = source_faces(card);
     for face in &faces {
-        validate_face(face)?;
+        validate_face(card, face)?;
     }
     let face_ids = faces
         .iter()
@@ -402,12 +414,12 @@ fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
         ));
     }
     match layout {
-        Layout::Normal => push_face_fields(&mut output, &faces[0], "  ", false),
+        Layout::Normal => push_face_fields(&mut output, card, &faces[0], "  ", false),
         layout => {
             output.push_str(&format!("  layout: {layout:?},\n  faces: [\n"));
             for face in &faces {
                 output.push_str("    (\n");
-                push_face_fields(&mut output, face, "      ", true);
+                push_face_fields(&mut output, card, face, "      ", true);
                 output.push_str("    ),\n");
             }
             output.push_str("  ],\n");
@@ -719,9 +731,11 @@ mod tests {
         battle["defense"] = json!("5");
         let saga = base("Trial Saga", "saga", "Enchantment — Saga");
         let mut split = base("Trial // Error", "split", "");
+        // Split-like records list colors once for the whole card, not on each face.
+        split["colors"] = json!(["R", "U"]);
         split["card_faces"] = json!([
-            {"name": "Trial", "mana_cost": "{U}", "type_line": "Instant", "colors": ["U"]},
-            {"name": "Error", "mana_cost": "{1}{R}", "type_line": "Sorcery", "colors": ["R"]}
+            {"name": "Trial", "mana_cost": "{U}", "type_line": "Instant"},
+            {"name": "Error", "mana_cost": "{1}{R}", "type_line": "Sorcery"}
         ]);
         for source in [creature, walker, battle, saga, split] {
             let draft = render(&source, "fixture").unwrap().contents;
