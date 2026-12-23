@@ -1,0 +1,96 @@
+[
+  (
+    name: "rescue skiff returns an aura and you choose what it enchants",
+    setup: [
+      Hand(card: "rescue_skiff"),
+      Graveyard(card: "pacifism"),
+      Battlefield(card: "grizzly_bears", name: "mine"),
+      Battlefield(card: "grizzly_bears", name: "theirs", player: 1),
+    ],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      TriggerTargets([Object("pacifism")]),
+      Pass,
+      Expect([InZone("pacifism", "Graveyard")]),
+      // Pacifism enchants a creature, and Rescue Skiff is not one yet.
+      Rejected(Choose(["rescue_skiff"])),
+      Choose(["theirs"]),
+      Expect([InZone("pacifism", "Battlefield"), Controller("pacifism", 0), Attached("pacifism", "theirs")]),
+    ],
+  ),
+  // Ruling 2025-07-25: with nothing legal to enchant, the Aura remains in its current zone.
+  (
+    name: "rescue skiff leaves an aura with nothing to enchant in the graveyard",
+    setup: [Hand(card: "rescue_skiff"), Graveyard(card: "pacifism")],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      TriggerTargets([Object("pacifism")]),
+      ResolveAll,
+      Expect([InZone("pacifism", "Graveyard"), InZone("rescue_skiff", "Battlefield")]),
+    ],
+  ),
+  // Ruling 2025-07-25: the returned Aura targets nothing, so hexproof does not stop it.
+  (
+    name: "rescue skiff can put an aura on an opponent's hexproof creature",
+    setup: [
+      Hand(card: "rescue_skiff"),
+      Graveyard(card: "pacifism"),
+      Battlefield(card: "gladecover_scout", player: 1),
+    ],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      TriggerTargets([Object("pacifism")]),
+      Pass,
+      Choose(["gladecover_scout"]),
+      Expect([Attached("pacifism", "gladecover_scout")]),
+    ],
+  ),
+  (
+    name: "rescue skiff returns an aura that enchants a player",
+    setup: [Hand(card: "rescue_skiff"), Graveyard(card: "curse_of_disturbance")],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      TriggerTargets([Object("curse_of_disturbance")]),
+      Pass,
+      ChoosePlayers([1]),
+      Expect([AttachedToPlayer("curse_of_disturbance", 1)]),
+    ],
+  ),
+  (
+    name: "rescue skiff returns an enchantment that is not an aura",
+    setup: [Hand(card: "rescue_skiff"), Graveyard(card: "honor_of_the_pure")],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      TriggerTargets([Object("honor_of_the_pure")]),
+      ResolveAll,
+      Expect([InZone("honor_of_the_pure", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "rescue skiff returns only a creature or enchantment card from your graveyard",
+    setup: [
+      Hand(card: "rescue_skiff"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "grizzly_bears", player: 1),
+      Battlefield(card: "storm_crow"),
+    ],
+    play: [
+      Cast(card: "rescue_skiff"),
+      Pass,
+      Rejected(TriggerTargets([Object("sol_ring")])),
+      Rejected(TriggerTargets([Object("lightning_bolt")])),
+      Rejected(TriggerTargets([Object("grizzly_bears")])),
+      Rejected(TriggerTargets([Object("storm_crow")])),
+      TriggerTargets([Object("hill_giant")]),
+      ResolveAll,
+      Expect([InZone("hill_giant", "Battlefield"), Controller("hill_giant", 0), Untapped("hill_giant")]),
+    ],
+  ),
+]

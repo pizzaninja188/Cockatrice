@@ -127,6 +127,10 @@ enum Expect {
     Counters(String, CounterKind, u32),
     Tapped(String),
     Untapped(String),
+    /// The Aura or Equipment, then the permanent it is attached to.
+    Attached(String, String),
+    /// The Aura, then the player it enchants.
+    AttachedToPlayer(String, i32),
     Controller(String, i32),
     /// How many tokens with this token ID the player controls.
     Tokens(usize, String, usize),
@@ -272,7 +276,21 @@ impl Run {
             }
             Step::Choose(names) => (self.actor(), submit_resolution_choice(self.objects(names))),
             Step::ChoosePlayers(ids) => {
-                (self.actor(), submit_resolution_player_choice(ids.clone()))
+                // An Aura that enchants a player offers its players as ordinary candidates.
+                let aura = self
+                    .engine
+                    .state
+                    .pending_resolution
+                    .as_ref()
+                    .is_some_and(|choice| {
+                        choice.presentation.choice_kind == ChoiceKind::AuraPlayer
+                    });
+                let command = if aura {
+                    submit_resolution_choice(ids.iter().map(|id| *id as u32).collect())
+                } else {
+                    submit_resolution_player_choice(ids.clone())
+                };
+                (self.actor(), command)
             }
             Step::ChooseBranch(index) => (self.actor(), select_resolution_branch(*index)),
             Step::Decline => (
@@ -415,6 +433,16 @@ impl Run {
             }
             Expect::Tapped(name) => assert!(state.objects[&self.object(name)].tapped, "{name}"),
             Expect::Untapped(name) => assert!(!state.objects[&self.object(name)].tapped, "{name}"),
+            Expect::Attached(name, host) => assert_eq!(
+                state.objects[&self.object(name)].attached_to,
+                Some(AttachmentRecipient::Object(self.object(host))),
+                "{name} is attached to {host}"
+            ),
+            Expect::AttachedToPlayer(name, player) => assert_eq!(
+                state.objects[&self.object(name)].attached_to,
+                Some(AttachmentRecipient::Player(*player)),
+                "{name} enchants player {player}"
+            ),
             Expect::Controller(name, player) => {
                 let actual = state.objects[&self.object(name)].controller;
                 assert_eq!(actual, *player, "controller of {name}");

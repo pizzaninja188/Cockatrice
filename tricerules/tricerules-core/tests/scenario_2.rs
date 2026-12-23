@@ -394,6 +394,8 @@ mod issue_308_speed;
 
 #[path = "scenario/issue_310_generated_station.rs"]
 mod issue_310_generated_station;
+#[path = "scenario/issue_312_aura_graveyard_return.rs"]
+mod issue_312_aura_graveyard_return;
 
 #[path = "scenario/issue_311_generated_station.rs"]
 mod issue_311_generated_station;

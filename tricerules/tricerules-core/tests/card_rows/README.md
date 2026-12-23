@@ -54,7 +54,8 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   `modes: [(0, [Player(1)]), (2, [])]`.
 - **Targets:** `Object("name")`, `Player(1)`, and `Group(1, Object("name"))` for a second group.
 - **Expect:** `InZone`, `Life`, `LibraryLost`, `HandChange`, `PowerToughness`, `Has`, `Lacks`,
-  `Counters`, `Tapped`, `Untapped`, `Controller`, `Tokens`, `Mana`, `StackSize`.
+  `Counters`, `Tapped`, `Untapped`, `Attached`, `AttachedToPlayer`, `Controller`, `Tokens`, `Mana`,
+  `StackSize`.
 
 The types in `tests/card_rows.rs` are the full definition; a misspelled field is an error. A row
 fails if it expects nothing, or ends with a spell or a choice still waiting.

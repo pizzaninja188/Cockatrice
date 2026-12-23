@@ -1,0 +1,61 @@
+// Oracle 112aaaf0-3301-4f79-9640-d36c75a0fb30; source checked 2026-12-23 against the pinned
+// Scryfall bulk and rulings.
+// CR 603.6a (entry trigger), 115.1d (one graveyard-card target), 303.4f/303.4g (an Aura returned
+// this way is attached to a legal choice of its new controller, or stays in the graveyard),
+// 702.184a (Station), 722.2a-b (the 10+ striation and base P/T) and 613.4c (layer 7).
+// Ruling 2025-07-25: the Aura's controller-to-be chooses and nothing is targeted.
+(
+  id: "rescue_skiff",
+  name: "Rescue Skiff",
+  face_id: "rescue_skiff",
+  mana_cost: "{5}{W}",
+  types: ["Artifact", "Spacecraft"],
+  power: 5,
+  toughness: 6,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MoveGraveyardCards(
+      filter: (card: Some((any_of: Some([
+        (card_type: Some(Creature)),
+        (card_type: Some(Enchantment)),
+      ])))),
+      destination: Battlefield(),
+    )],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [PutCounters(
+      counter: Charge,
+      count: Count(CardResultCharacteristicSum(
+        filter: (
+          source: Payment,
+          action: Tap,
+          players: Controller,
+          card_type: Some(Creature),
+        ),
+        characteristic: Power,
+      )),
+      subject: Source,
+    )],
+    timing: SorcerySpeed,
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(10)),
+      add_types: (card_types: [Creature]),
+      base_power: Some(5),
+      base_toughness: Some(6),
+      keywords: [Flying],
+    ),
+  )],
+)

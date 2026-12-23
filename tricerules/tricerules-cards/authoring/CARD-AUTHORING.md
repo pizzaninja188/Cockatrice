@@ -1171,6 +1171,11 @@ movement transaction: Commander destination choices precede position choices, an
 choices finish before the exact object moves. When two or more of one owner's cards go to the top or
 bottom of their library together, that owner then arranges them privately (CR 401.4), owners in
 APNAP order, before anything moves; opponents see which cards moved but not their order.
+
+An Aura that any effect puts onto the battlefield unattached needs no extra RON: the shared entry
+pipeline asks the player it enters under what it enchants, or leaves it in its current zone when
+nothing is legal (CR 303.4f-g). Triumphant Reckoning, Rescue Skiff and Banishing Light rely on this.
+
 `MoveGraveyardCards` to `Hand`, `LibraryTop` or `LibraryBottom` uses this same transaction, so
 Gravepurge and Bone Harvest get the arrangement and graveyard commanders get their CR 903.9b
 choice. Second-from-top and owner-choice placements remain single-object instructions. Brainstorm's

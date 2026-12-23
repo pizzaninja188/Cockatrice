@@ -284,6 +284,7 @@ fn issue_423_threshold_statics_switch_on_at_exactly_n() {
         (10, "synthesizer_labship", 9, 4, 4),
         (20, "sledge-class_seedship", 7, 4, 5),
         (40, "dawnsire,_sunstar_dreadnought", 20, 20, 20),
+        (50, "rescue_skiff", 10, 5, 6),
     ] {
         let mut engine = issue_423_engine(423_100 + offset as u64, card_id);
         let space = deploy(&mut engine, card_id);

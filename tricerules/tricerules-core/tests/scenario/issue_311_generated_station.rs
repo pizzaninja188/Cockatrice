@@ -3,16 +3,14 @@
 //! The two generated cards share the reviewed Station payment and conditional
 //! characteristic assembly from issues #309/#310. Their entry triggers cover
 //! an optional creature damage target and a resolution-time battlefield artifact
-//! count. Rescue Skiff remains blocked by issue #312 because its Aura return
-//! needs an engine-owned CR 303.4f attachment choice.
+//! count. Rescue Skiff is covered by issue #312's Aura-return scenarios.
 //!
 //! Oracle and the current Comprehensive Rules were checked 2026-09-15.  The
 //! Station payment is a sorcery-speed activated ability (CR 602.1/602.2 and
 //! 702.184a), the threshold characteristic striation is continuous (CR
 //! 721.2a-b), and the entry abilities use trigger-controller identity and
 //! resolution-time target revalidation (CR 603.2/603.3, 608.2b, 113.7a,
-//! 400.7). Rescue Skiff is intentionally not generated or exercised here;
-//! blocker #312 owns its Aura-return attachment-choice surface.
+//! 400.7).
 use super::helpers::{append_third_player, generation_of, move_battlefield_to_hand};
 use crate::helpers::ScenarioCommandExt;
 
