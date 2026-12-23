@@ -1143,7 +1143,8 @@ fn lower_alias_condition(
         GameCondition::ObjectWasDealtDamageThisTurn { object }
         | GameCondition::ObjectTapped { object, .. }
         | GameCondition::ObjectInCombat { object, .. }
-        | GameCondition::ObjectMatches { object, .. } => {
+        | GameCondition::ObjectMatches { object, .. }
+        | GameCondition::ObjectControlledBy { object, .. } => {
             lower_alias_condition_object(object, state)?;
         }
         GameCondition::Quantity { count, .. } => {
@@ -6761,6 +6762,7 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
         } => {
             filter.validate_characteristic_constraints()?;
         }
+        GameCondition::ObjectControlledBy { .. } => {}
         // Committed turn history ("if a creature died this turn", raid, descend): these read
         // only the condition controller and the turn record, never a target, event or result.
         GameCondition::ForPlayers {
@@ -6815,7 +6817,7 @@ fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
 const PROGRAM_CONDITION_UNSUPPORTED: &str = concat!(
     "If condition uses context outside the finite controller-hand/library, validated ",
     "graveyard and battlefield aggregate, relative-player turn-history, and ",
-    "TargetSchema-validated singleton-creature ChosenTarget condition set",
+    "TargetSchema-validated singleton ChosenTarget condition set",
 );
 
 fn validate_program_relative_player_set(

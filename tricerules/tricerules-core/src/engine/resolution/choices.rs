@@ -1104,28 +1104,7 @@ fn branch_draw_recipients(
             .iter()
             .find(|target| target.group_index == group_index)
             .and_then(|target| {
-                let generation = target.zone_change_generation?;
-                let current = engine
-                    .state
-                    .zone_change_generation
-                    .get(&target.object_id)
-                    .copied()
-                    .unwrap_or(0)
-                    == generation
-                    && engine
-                        .state
-                        .objects
-                        .get(&target.object_id)
-                        .is_some_and(|object| object.zone == Zone::Battlefield);
-                if current {
-                    engine.controller_of(target.object_id)
-                } else {
-                    engine
-                        .state
-                        .last_known_information
-                        .controller(&(target.object_id, generation))
-                        .copied()
-                }
+                engine.controller_at_generation(target.object_id, target.zone_change_generation?)
             })
             .into_iter()
             .collect(),

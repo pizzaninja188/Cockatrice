@@ -482,25 +482,14 @@ impl EffectCx<'_> {
                 ))
             }
         };
-        let controller_at_event = if self
+        Ok(self
             .engine
-            .object_is_current_battlefield_generation(object_id, zone_change_generation)
-        {
-            self.engine.controller_of(object_id)
-        } else {
-            self.engine
-                .state
-                .last_known_information
-                .controller(&(object_id, zone_change_generation))
-                .copied()
-        };
-        Ok(
-            controller_at_event.map(|controller_at_event| TriggerObjectRef {
+            .controller_at_generation(object_id, zone_change_generation)
+            .map(|controller_at_event| TriggerObjectRef {
                 object_id,
                 zone_change_generation,
                 controller_at_event,
-            }),
-        )
+            }))
     }
 
     fn parked_stack(&self) -> ParkedStackResolution {
@@ -1177,41 +1166,16 @@ fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
                 _ => Vec::new(),
             }
         }
-        PlayerRecipient::ControllerOfTargetGroup { group_index } => {
-            let target = cx
-                .target_receipts
-                .iter()
-                .find(|target| target.group_index == group_index);
-            target
-                .and_then(|target| {
-                    let generation = target.zone_change_generation?;
-                    let is_current = cx
-                        .engine
-                        .state
-                        .zone_change_generation
-                        .get(&target.object_id)
-                        .copied()
-                        .unwrap_or(0)
-                        == generation
-                        && cx
-                            .engine
-                            .state
-                            .objects
-                            .get(&target.object_id)
-                            .is_some_and(|object| object.zone == Zone::Battlefield);
-                    if is_current {
-                        cx.engine.controller_of(target.object_id)
-                    } else {
-                        cx.engine
-                            .state
-                            .last_known_information
-                            .controller(&(target.object_id, generation))
-                            .copied()
-                    }
-                })
-                .into_iter()
-                .collect()
-        }
+        PlayerRecipient::ControllerOfTargetGroup { group_index } => cx
+            .target_receipts
+            .iter()
+            .find(|target| target.group_index == group_index)
+            .and_then(|target| {
+                cx.engine
+                    .controller_at_generation(target.object_id, target.zone_change_generation?)
+            })
+            .into_iter()
+            .collect(),
         PlayerRecipient::DefendingPlayer => cx
             .top
             .trigger_context
@@ -1355,37 +1319,14 @@ fn source_controller(engine: &GameEngine, top: &StackItem) -> Option<PlayerId> {
 
 fn trigger_object_controller(engine: &GameEngine, top: &StackItem) -> Option<PlayerId> {
     let trigger_object = top.trigger_context.observed_object?;
-    let is_current = engine
-        .state
-        .zone_change_generation
-        .get(&trigger_object.object_id)
-        .copied()
-        .unwrap_or(0)
-        == trigger_object.zone_change_generation
-        && engine
-            .state
-            .objects
-            .get(&trigger_object.object_id)
-            .is_some_and(|object| {
-                object.zone == Zone::Battlefield && object.phase_status.is_none()
-            });
-    if is_current {
-        engine.controller_of(trigger_object.object_id)
-    } else {
-        // Control can change between the observed event and departure. CR 608.2h reads the
-        // last controller of that occurrence, never a new occurrence with the same ObjectId.
-        Some(
-            engine
-                .state
-                .last_known_information
-                .controller(&(
-                    trigger_object.object_id,
-                    trigger_object.zone_change_generation,
-                ))
-                .copied()
-                .unwrap_or(trigger_object.controller_at_event),
+    // Control can change between the observed event and departure. CR 608.2h reads the last
+    // controller of that occurrence, never a new occurrence with the same ObjectId.
+    engine
+        .controller_at_generation(
+            trigger_object.object_id,
+            trigger_object.zone_change_generation,
         )
-    }
+        .or(Some(trigger_object.controller_at_event))
 }
 
 /// Resolve a permanent-valued effect subject without turning source or attachment references

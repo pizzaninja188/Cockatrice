@@ -1702,6 +1702,19 @@ first strike, Kitesail Corsair has flying and Grasping Scoundrel gets +1/+0 thro
 also bind a chosen target; a bound object that left the battlefield, or a later incarnation of it,
 is in no combat role.
 
+### "If you controlled that permanent"
+
+`ObjectControlledBy(object: ChosenTarget(group_index: 0, target_index: 0), players: Controller)`
+asks who controls a chosen permanent as the instruction resolves: its current controller while it
+is still on the battlefield, otherwise its last-known controller (CR 608.2h). Put it in a
+`Conditional`, a Program `If` or a conditional amount after the instruction that moves the
+permanent. It does not ask whether that instruction succeeded: Kellan, Inquisitive Prodigy still
+draws for an indestructible artifact its controller controls. It is false when an optional target
+was not chosen. `players: Opponents` is "if an opponent controls that permanent". The object must be
+the single target of its group; trigger, while and static conditions reject it, because they have no
+target. `ObjectMatches` with `controller: You` is false once the permanent has left. For "[do X] this
+way", read the action's receipt instead.
+
 ### Spell-cast prohibitions
 
 "[Players] can't cast [type] spells" (CR 101.2, 601.3) is one `SpellCastProhibition(players:

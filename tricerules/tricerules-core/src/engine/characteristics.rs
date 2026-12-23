@@ -1918,7 +1918,8 @@ impl CharacteristicsEvaluator<'_> {
             | GameCondition::CastOrigin { .. }
             | GameCondition::TriggeringSpellManaSpent { .. }
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
-            | GameCondition::ObjectMatches { .. } => false,
+            | GameCondition::ObjectMatches { .. }
+            | GameCondition::ObjectControlledBy { .. } => false,
             GameCondition::Void => self.state.turn_history.current.void_holds(),
             GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn => {
                 !self

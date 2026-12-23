@@ -104,6 +104,16 @@ pub enum GameCondition {
         object: ConditionObjectRef,
         filter: Box<ObjectFilter>,
     },
+    /// Whether `object`'s controller belongs to `players`, relative to the resolving spell or
+    /// ability's controller. A permanent still on the battlefield uses its current controller; one
+    /// that left uses its last-known controller (CR 608.2h), so "if you controlled that permanent"
+    /// holds after the same effect destroyed, bounced or failed to destroy it (Kellan, Inquisitive
+    /// Prodigy and Boomerang Basics). [`Self::ObjectMatches`] instead requires a live permanent.
+    /// It reads only a chosen target, and is false when that target was never chosen.
+    ObjectControlledBy {
+        object: ConditionObjectRef,
+        players: RelativePlayerSet,
+    },
     /// Thickest in the Thicket draws at resolution if its ability controller controls at least
     /// one creature tied for greatest current battlefield creature power. Signed power is
     /// compared before any amount conversion; no creature means false.
@@ -253,6 +263,13 @@ impl GameCondition {
                     .into(),
             );
         }
+        if self.any_node_matches(|condition| matches!(condition, Self::ObjectControlledBy { .. })) {
+            return Err(
+                "ObjectControlledBy reads a target, which a trigger has not chosen when \
+                 its condition is checked"
+                    .into(),
+            );
+        }
         self.validate_cast_snapshot_reference(0)?;
         self.validate()
     }
@@ -271,6 +288,7 @@ impl GameCondition {
                     | Self::ObjectTapped { object, .. }
                     | Self::ObjectInCombat { object, .. }
                     | Self::ObjectMatches { object, .. }
+                    | Self::ObjectControlledBy { object, .. }
                     if *object != ConditionObjectRef::Source
             )
         }) {
@@ -362,6 +380,9 @@ impl GameCondition {
                 "a continuous-effect condition cannot read an object's derived characteristics \
                  through ObjectMatches; use ObjectTapped or ObjectInCombat for source status"
             }
+            Self::ObjectControlledBy { .. } => {
+                "a continuous-effect condition cannot read a chosen target's controller"
+            }
             Self::ObjectWasDealtDamageThisTurn { .. } => {
                 "a continuous-effect condition cannot read per-turn damage history"
             }
@@ -441,6 +462,18 @@ impl GameCondition {
             GameCondition::ObjectMatches { object, filter } => {
                 validate_condition_object_reference(object)?;
                 filter.validate_characteristic_constraints()
+            }
+            GameCondition::ObjectControlledBy { object, players } => {
+                validate_condition_object_reference(object)?;
+                if !matches!(object, ConditionObjectRef::ChosenTarget { .. }) {
+                    return Err("ObjectControlledBy reads only a chosen target".into());
+                }
+                match players {
+                    RelativePlayerSet::Controller | RelativePlayerSet::Opponents => Ok(()),
+                    RelativePlayerSet::All | RelativePlayerSet::TargetedPlayer { .. } => {
+                        Err("ObjectControlledBy supports only Controller or Opponents".into())
+                    }
+                }
             }
             GameCondition::Quantity { count, min, max } => {
                 count.validate_condition_quantity()?;

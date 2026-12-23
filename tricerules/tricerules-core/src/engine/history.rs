@@ -1621,6 +1621,19 @@ impl GameEngine {
                             context.controller,
                         )
                 }),
+            GameCondition::ObjectControlledBy { object, players } => self
+                .condition_object_identity(object.clone(), context)
+                .and_then(|(object_id, generation)| {
+                    self.controller_at_generation(object_id, generation)
+                })
+                .is_some_and(|controller| {
+                    relative_player_set_contains(
+                        &self.state,
+                        *players,
+                        context.controller,
+                        controller,
+                    )
+                }),
             GameCondition::ObservedObjectNameIsUnique => {
                 let Some(observed) = trigger_context.and_then(|trigger| trigger.observed_object)
                 else {
@@ -1839,6 +1852,23 @@ impl GameEngine {
             ObjectCharacteristic::Power => lki.power_toughness(&key)?.0,
             ObjectCharacteristic::Toughness => lki.power_toughness(&key)?.1,
             ObjectCharacteristic::ManaValue => lki.mana_value(&key).copied().map(i64::from),
+        }
+    }
+
+    /// CR 608.2h: who controls one exact battlefield incarnation, or who last controlled it once it
+    /// left the battlefield or phased out. `None` when no last-known information was recorded.
+    pub(super) fn controller_at_generation(
+        &self,
+        object_id: ObjectId,
+        generation: u64,
+    ) -> Option<PlayerId> {
+        if self.object_is_current_battlefield_generation(object_id, generation) {
+            self.controller_of(object_id)
+        } else {
+            self.state
+                .last_known_information
+                .controller(&(object_id, generation))
+                .copied()
         }
     }
 

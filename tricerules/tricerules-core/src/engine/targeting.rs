@@ -2077,23 +2077,7 @@ pub(super) fn target_relation_key(
         TargetRelationKey::Owner => object
             .filter(|object| current && object.zone == Zone::Graveyard)
             .map(|object| object.owner),
-        TargetRelationKey::Controller => {
-            if current
-                && object.is_some_and(|object| {
-                    object.zone == Zone::Battlefield && object.phase_status.is_none()
-                })
-            {
-                engine
-                    .characteristics(object_id)
-                    .map(|value| value.controller)
-            } else {
-                engine
-                    .state
-                    .last_known_information
-                    .controller(&(object_id, generation))
-                    .copied()
-            }
-        }
+        TargetRelationKey::Controller => engine.controller_at_generation(object_id, generation),
     }
 }
 

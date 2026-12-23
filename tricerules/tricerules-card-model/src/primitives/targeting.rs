@@ -592,7 +592,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             }
         }
         schema.validate_player_recipient_groups(effects)?;
-        schema.validate_permanent_choice_constraints(effects)?;
+        schema.validate_chosen_object_references(effects)?;
         for group in &schema.groups {
             if group.bindings.iter().any(|binding| {
                 matches!(
@@ -1114,13 +1114,11 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
         Ok(())
     }
 
-    fn validate_permanent_choice_constraints(
-        &self,
-        effects: &[SpellEffectKind],
-    ) -> Result<(), String> {
+    fn validate_chosen_object_references(&self, effects: &[SpellEffectKind]) -> Result<(), String> {
         fn visit(schema: &TargetSchema<'_, '_>, effect: &SpellEffectKind) -> Result<(), String> {
             let SpellEffectKind::ChoosePermanents { constraints, .. } = effect else {
-                if let SpellEffectKind::Conditional { effect, .. } = effect {
+                if let SpellEffectKind::Conditional { condition, effect } = effect {
+                    validate_game_condition_target_references(condition, &schema.groups)?;
                     return visit(schema, effect);
                 }
                 return Ok(());
@@ -1293,6 +1291,14 @@ fn validate_game_condition_target_references(
         } => {
             validate_singleton_creature_target_reference(groups, *group_index, *target_index, true)
         }
+        super::GameCondition::ObjectControlledBy {
+            object:
+                ConditionObjectRef::ChosenTarget {
+                    group_index,
+                    target_index,
+                },
+            ..
+        } => validate_singleton_permanent_target_reference(groups, *group_index, *target_index),
         super::GameCondition::Quantity { count, .. } => {
             validate_count_target_references(count, groups)
         }
@@ -1306,8 +1312,8 @@ fn validate_game_condition_target_references(
     }
 }
 
-/// A bound object's mana value is its derived battlefield value, or that generation's last-known
-/// battlefield value once an earlier instruction moved it (CR 608.2h), so the read needs one
+/// A bound object's mana value or controller is its current battlefield value, or that generation's
+/// last-known value once an earlier instruction moved it (CR 608.2h), so the read needs one
 /// optional-or-required singleton permanent target.
 fn validate_singleton_permanent_target_reference(
     groups: &[TargetGroupSchema<'_, '_>],

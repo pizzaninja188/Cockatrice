@@ -122,19 +122,10 @@ pub(super) fn creature_deals_damage_equal_to_power(
     else {
         return Ok(EffectOutcome::Continue);
     };
-    let source_is_same_battlefield_object = cx
+    let Some(controller) = cx
         .engine
-        .object_is_current_battlefield_generation(source, source_generation);
-    let controller = if source_is_same_battlefield_object {
-        cx.engine.controller_of(source)
-    } else {
-        cx.engine
-            .state
-            .last_known_information
-            .controller(&(source, source_generation))
-            .copied()
-    };
-    let Some(controller) = controller else {
+        .controller_at_generation(source, source_generation)
+    else {
         return Ok(EffectOutcome::Continue);
     };
     let amount = cx
@@ -142,7 +133,10 @@ pub(super) fn creature_deals_damage_equal_to_power(
         .object_power_toughness(source, source_generation)
         .0
         .clamp(0, i64::from(u32::MAX)) as u32;
-    let source_label = if source_is_same_battlefield_object {
+    let source_label = if cx
+        .engine
+        .object_is_current_battlefield_generation(source, source_generation)
+    {
         object_display_name(&cx.engine.state, cx.engine.registry, source)
     } else {
         cx.engine

@@ -794,19 +794,7 @@ impl GameEngine {
         let Some(generation) = event.source.zone_change_generation else {
             return event.source.controller;
         };
-        let current_controller = match self
-            .object_is_current_battlefield_generation(event.source.object_id, generation)
-        {
-            true => self.controller_of(event.source.object_id),
-            false => None,
-        };
-        if let Some(controller) = current_controller {
-            return controller;
-        }
-        self.state
-            .last_known_information
-            .controller(&(event.source.object_id, generation))
-            .copied()
+        self.controller_at_generation(event.source.object_id, generation)
             .unwrap_or(event.source.controller)
     }
 

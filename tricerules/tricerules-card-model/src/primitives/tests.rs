@@ -26209,3 +26209,80 @@ fn issue_293_choose_card_binds_one_optional_choice_receipt() {
         assert!(compile("\"taken\"", tail).is_err(), "{tail}");
     }
 }
+
+/// Destroy one target `filter` (up to one in the flat list), then `condition` gates a draw.
+fn controlled_target_fixture(filter: &str, condition: &str, program: bool) -> String {
+    let destroy = format!("Destroy(subject: Chosen({filter}))");
+    let (body, min, indices) = if program {
+        (
+            format!(
+                r#"spell_program: Some((
+                    body: (steps: [
+                        (id: "destroy", bind: ["destroyed"], kind: Perform({destroy})),
+                        (id: "gate", kind: If(condition: {condition},
+                            yes: (steps: [(id: "draw", kind: Perform(Draw(count: 1)))]), no: ())),
+                    ]),
+                    target_bindings: [(instruction_id: "destroy", role: Subject, target_group_index: 0)],
+                ))"#
+            ),
+            1,
+            "[]",
+        )
+    } else {
+        (
+            format!(
+                "spell_effect: [{destroy}, Conditional(condition: {condition}, effect: Draw(count: 1))]"
+            ),
+            0,
+            "[0]",
+        )
+    };
+    format!(
+        r#"(id: "controlled_target_fixture", name: "Controlled Target Fixture",
+            face_id: "controlled_target_fixture", types: ["Sorcery"], {body},
+            targeting: Some((groups: [(min: {min}, max: 1, prompt: "Choose", effect_indices: {indices})])))"#
+    )
+}
+
+#[test]
+fn issue_306_object_controlled_by_reads_one_chosen_permanent() {
+    let load = |ron: &str| crate::CardRegistry::from_chunks_and_tokens(&[ron], &[]).map(|_| ());
+    let artifact = "(kind: AnyPermanent, permanent_types: [Artifact])";
+    let target = "ChosenTarget(group_index: 0, target_index: 0)";
+    let condition = |object: &str, players: &str| {
+        format!("ObjectControlledBy(object: {object}, players: {players})")
+    };
+    for program in [false, true] {
+        for players in ["Controller", "Opponents"] {
+            let ron = controlled_target_fixture(artifact, &condition(target, players), program);
+            load(&ron).unwrap_or_else(|error| panic!("{ron}: {error:?}"));
+        }
+        for (object, players) in [
+            (target, "All"),
+            (target, "TargetedPlayer(group_index: 0, kind: Player)"),
+            ("Source", "Controller"),
+            ("TriggerObject", "Controller"),
+            ("PreviousEffectObject", "Controller"),
+        ] {
+            let ron = controlled_target_fixture(artifact, &condition(object, players), program);
+            assert!(load(&ron).is_err(), "{object} {players} program={program}");
+        }
+    }
+    for missing in [
+        "ChosenTarget(group_index: 1, target_index: 0)",
+        "ChosenTarget(group_index: 0, target_index: 1)",
+    ] {
+        for program in [false, true] {
+            let ron =
+                controlled_target_fixture(artifact, &condition(missing, "Controller"), program);
+            assert!(load(&ron).is_err(), "{missing} program={program}");
+        }
+    }
+
+    // A trigger's condition is checked before its targets exist, and a continuous effect has none.
+    let read: super::GameCondition = ron::from_str(&condition(target, "Controller")).unwrap();
+    assert!(read.validate_live().is_ok());
+    assert!(read.validate_trigger_condition().is_err());
+    assert!(read.validate_while_condition().is_err());
+    assert!(read.validate_continuous_evaluation().is_err());
+}
