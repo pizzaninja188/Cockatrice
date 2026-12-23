@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle cf09b0af-3cf1-4486-8f65-8cfd2410314a.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "deathmark",
   name: "Deathmark",

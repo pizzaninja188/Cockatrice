@@ -47,9 +47,8 @@
 
 ## Shipped card evidence
 
-- `quicksmith_genius` — definition: [Quicksmith Genius](../../../data/quicksmith_genius.ron) —
-  review map: [map](../../review-maps/quicksmith_genius.json).
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses the cited trigger/choice only.
+- `quicksmith_genius` — definition: [Quicksmith Genius](../../../data/quicksmith_genius.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses the cited trigger/choice only.
 
 ## Semantic test coverage
 
@@ -72,7 +71,6 @@
 - **Reviewed revision:** `539f6c9038c1ceec5dbf920ce86d85c70afc9cbc`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/quicksmith_genius.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/quicksmith_genius.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_quicksmith_genius.rs`
   - `tricerules/tricerules-card-model/src/primitives/abilities.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`

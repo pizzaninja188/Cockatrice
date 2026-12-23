@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle ba11a517-1dbd-4797-9f5e-46ce0f6c77c0.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 614.1c (enters tapped), CR 605 (mana abilities), CR 106.1b (any-color mana), and
 // CR 205.3 (Clue subtype) and CR 701.21 (sacrifice) with CR 118.12a (sacrifice-as-cost to draw).
 (

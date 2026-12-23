@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 5ea1d89c-8650-4373-9835-e369587020ef.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 // CR 701.30/118.8: the optional blight is an announced additional cost; when it is paid the
 // spell allows both modes instead of one (2025-11-17 rulings).
 (

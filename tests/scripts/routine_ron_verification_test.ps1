@@ -36,10 +36,9 @@ try {
         [string]::Join("`0", $names) + "`0"
     }
     $data = Join-Path $fixture 'tricerules/tricerules-cards/data'
-    $maps = Join-Path $fixture 'tricerules/tricerules-cards/authoring/review-maps'
     $scenarios = Join-Path $fixture 'tricerules/tricerules-core/tests/scenario'
     $cardsTests = Join-Path $fixture 'tricerules/tricerules-cards/tests'
-    foreach ($dir in @($data, $maps, $scenarios, $cardsTests)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    foreach ($dir in @($data, $scenarios, $cardsTests)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     [IO.File]::WriteAllText((Join-Path $fixture '.gitignore'), "build/`ntricerules/target/`nignored*.ron`n")
     [IO.File]::WriteAllText((Join-Path $data 'other.ron'), 'old card')
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests')
@@ -52,21 +51,30 @@ try {
     $baseline = Get-VerificationInputSnapshot -Repository $fixture
 
     $card = Join-Path $data 'example.ron'
-    $map = Join-Path $maps 'example.json'
-    [IO.File]::WriteAllText($card, 'new card')
-    $definition = [ordered]@{ tokens = @(); semantic_fixtures = @(
-        @{ test = 'scenario example::actual_card'; covers = 'actual behavior' },
-        @{ test = 'batch_registry::example::definition'; covers = 'card definition' }
-    ); complete_definition_review_confirmed = $true }
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $map
-    [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus actual-card assertion')
+    $cardText = '(id: "example", name: "Example")'
+    [IO.File]::WriteAllText($card, $cardText)
+    [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus an assertion on "example"')
     [IO.File]::WriteAllText((Join-Path $cardsTests 'example.rs'), 'old card tests plus assertion')
     $current = Get-VerificationInputSnapshot -Repository $fixture
     $plan = Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $current
     Assert-Workflow (@($plan.Cards).Count -eq 1 -and $plan.Cards[0] -eq 'example') 'The changed card was not selected.'
-    Assert-Workflow (@($plan.Tests).Count -eq 2) 'All referenced semantic tests must be selected.'
-    Assert-Workflow (@($plan.Tests | Where-Object { $_.Package -eq 'tricerules-core' -and $_.Target -eq 'scenario' -and $_.Name -eq 'example::actual_card' }).Count -eq 1) 'The actual-card scenario was not selected exactly.'
-    Assert-Workflow (@($plan.Tests | Where-Object { $_.Package -eq 'tricerules-cards' -and $_.Target -eq 'batch_registry' -and $_.Name -eq 'example::definition' }).Count -eq 1) 'The registry assertion was not selected exactly.'
+    # The card package runs in full, so only scenario modules are selected here.
+    Assert-Workflow (@($plan.Tests).Count -eq 1 -and $plan.Tests[0].Package -eq 'tricerules-core' -and
+        $plan.Tests[0].Target -eq 'scenario' -and $plan.Tests[0].Name -eq 'example::') 'The scenario module that names the card was not selected.'
+
+    # An unchanged module that names the card runs too; one that only names a longer ID does not.
+    [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests')
+    $other = Join-Path $scenarios 'other.rs'
+    $longer = Join-Path $scenarios 'longer.rs'
+    [IO.File]::WriteAllText($other, 'fn t() { play("example") }')
+    [IO.File]::WriteAllText($longer, 'fn t() { play("example_two") }')
+    $extended = Get-VerificationInputSnapshot -Repository $fixture
+    $plan = Get-RoutineRonPlan -Repository $fixture -Baseline ([pscustomobject]@{ Version = $extended.Version; ContextSha256 = $extended.ContextSha256
+        Files = @($extended.Files | Where-Object { $_.Path -notmatch 'data/example\.ron$' }) }) -Current $extended
+    Assert-Workflow (@($plan.Tests).Count -eq 1 -and $plan.Tests[0].Name -eq 'other::') 'An unchanged module that names the card was not selected exactly.'
+    Remove-Item -LiteralPath $other
+    Remove-Item -LiteralPath $longer
+    [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus an assertion on "example"')
 
     foreach ($path in @('tricerules/tricerules-core/src/new.rs', 'tricerules/tricerules-cards/data/tokens/token.ron',
             'tricerules/tricerules-core/tests/scenario/helpers.rs', 'tricerules/tricerules-core/tests/scenario.rs')) {
@@ -82,14 +90,11 @@ try {
     # build.rs includes ignored RON files too: they cannot disappear from the comparison.
     $ignored = Join-Path $data 'ignored_hidden.ron'
     [IO.File]::WriteAllText($ignored, 'ignored but compiled')
-    $ignoredMap = Join-Path $maps 'ignored_hidden.json'
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ignoredMap
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
     $failure = $null
     try { $null = Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } catch { $failure = $_.ToString() }
-    Assert-Workflow ($failure -match 'Ignored input change') 'Accepted ignored embedded RON with an otherwise valid review map.'
+    Assert-Workflow ($failure -match 'Ignored input change') 'Accepted ignored embedded RON.'
     Remove-Item -LiteralPath $ignored
-    Remove-Item -LiteralPath $ignoredMap
 
     # The Git inventory is identical across this simulated committed edit; comparing
     # snapshots must still notice that the verified engine bytes changed.
@@ -115,24 +120,14 @@ try {
     Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a deleted card definition.'
     [IO.File]::WriteAllText($oldCard, 'old card')
 
-    $definition.tokens = @('shared token')
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $map
+    [IO.File]::WriteAllText($card, '(id: "example", name: "Example", spell_effect: [CreateTokens(token: "shared")])')
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
-    Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a card with unvalidated shared-token dependencies.'
-    $definition.tokens = @()
-    $definition.semantic_fixtures = @(@{ test = 'batch_registry::example::definition'; covers = 'definition' })
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $map
+    Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a card with shared-token dependencies.'
+    [IO.File]::WriteAllText($card, $cardText)
+    [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus an unrelated assertion')
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
-    Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a card without an actual-card scenario.'
-    $definition.semantic_fixtures = @(@{ test = 'scenario example::actual_card'; covers = 'actual behavior' })
-    $definition.complete_definition_review_confirmed = $false
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $map
-    $candidate = Get-VerificationInputSnapshot -Repository $fixture
-    Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted unconfirmed semantic review.'
-    $definition.complete_definition_review_confirmed = $true
-    $definition.semantic_fixtures = @(@{ test = 'scenario new_module::actual_card'; covers = 'actual behavior' })
-    $definition | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $map
-    [IO.File]::WriteAllText((Join-Path $scenarios 'new_module.rs'), 'new test module')
+    Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a card that no scenario names.'
+    [IO.File]::WriteAllText((Join-Path $scenarios 'new_module.rs'), 'new test module for "example"')
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
     Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a new test module.'
 }

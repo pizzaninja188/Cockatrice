@@ -5295,7 +5295,7 @@ fn counter_destinations_parse_and_keep_ordinary_counters_unchanged() {
         unreachable!()
     };
     assert_eq!(*destination, SpellCardDestination::Graveyard);
-    // Review-map typed paths read the serde shape: a default destination is not serialized.
+    // The serialized shape is stable: a default destination is not written.
     let serialized = ron::to_string(&ordinary).expect("serialize");
     assert!(!serialized.contains("destination"), "{serialized}");
 

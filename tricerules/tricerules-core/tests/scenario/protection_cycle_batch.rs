@@ -7,7 +7,7 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{ProtectionCardType, ProtectionQuality};
-use tricerules_cards::Color;
+use tricerules_cards::{Color, CounterKind};
 
 struct Case {
     id: &'static str,
@@ -446,4 +446,43 @@ fn protection_cycle_batch_control_unprotected_blocker_takes_damage() {
         e.state.objects[&blocker].damage, 2,
         "an unprotected blocker takes the attacker's damage"
     );
+}
+
+/// Oracle: "{5}{B}, {T}: This creature deals 2 damage to target opponent or planeswalker."
+#[test]
+fn sorcerer_of_the_fang_taps_to_damage_an_opponent_or_any_planeswalker() {
+    let mut e = engine(9_129_000);
+    let sorcerer = inject_creature_on_battlefield(&mut e, 0, "sorcerer_of_the_fang");
+    let own_walker = inject_permanent_on_battlefield(&mut e, 0, "chandra,_novice_pyromancer");
+    e.state
+        .objects
+        .get_mut(&own_walker)
+        .unwrap()
+        .set_counter(CounterKind::Loyalty, 5);
+    give_mana(&mut e, 0, gift(0, 0, 2, 0, 0, 10));
+
+    assert!(
+        apply_ability(&mut e, 0, sorcerer, 0, target_player(0)).is_err(),
+        "its controller is not an opponent"
+    );
+    apply_ability(&mut e, 0, sorcerer, 0, target_object(own_walker))
+        .expect("a planeswalker needs no particular controller");
+    assert!(
+        e.state.objects[&sorcerer].tapped,
+        "tapping is part of the cost"
+    );
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(
+        e.state.objects[&own_walker].counter_count(CounterKind::Loyalty),
+        3
+    );
+
+    assert!(
+        apply_ability(&mut e, 0, sorcerer, 0, target_player(1)).is_err(),
+        "a tapped creature cannot pay the cost again"
+    );
+    e.state.objects.get_mut(&sorcerer).unwrap().tapped = false;
+    apply_ability(&mut e, 0, sorcerer, 0, target_player(1)).expect("target the opponent");
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.players[1].life, 18);
 }

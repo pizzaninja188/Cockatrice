@@ -42,7 +42,7 @@ fn new_file(path: &Path, text: &str) -> Result<(), String> {
 fn run() -> Result<Value, String> {
     let mut args = std::env::args().skip(1);
     let command = args.next().ok_or(
-        "commands: search, clone, inspect, prepare, validate-batch, queue-save, queue-check, metadata, presentation-audit, review, scaffold",
+        "commands: search, clone, inspect, prepare, validate-batch, queue-save, queue-check, identity, metadata, presentation-audit, scaffold",
     )?;
     let mut options: BTreeMap<String, Vec<String>> = BTreeMap::new();
     while let Some(flag) = args.next() {
@@ -55,6 +55,7 @@ fn run() -> Result<Value, String> {
             "queue-check" => &["entry"],
             "prepare" => &["names", "bulk", "corpus", "out", "limit"],
             "validate-batch" => &["batch"],
+            "identity" => &["input", "metadata"],
             "metadata" => &[
                 "input",
                 "metadata",
@@ -63,15 +64,6 @@ fn run() -> Result<Value, String> {
                 "refresh",
             ],
             "presentation-audit" => &["input", "metadata", "card", "check"],
-            "review" => &[
-                "input",
-                "metadata",
-                "draft",
-                "map",
-                "out",
-                "existing",
-                "preparation",
-            ],
             "scaffold" => &[
                 "input",
                 "metadata",
@@ -88,7 +80,6 @@ fn run() -> Result<Value, String> {
         let switch = match command.as_str() {
             "metadata" => matches!(key, "check" | "refresh"),
             "presentation-audit" => key == "check",
-            "review" => matches!(key, "existing" | "preparation"),
             "scaffold" => key == "inspect-existing",
             _ => false,
         };
@@ -151,6 +142,37 @@ fn run() -> Result<Value, String> {
         }
         let bundle = scaffold::stdout_bundle(&output, false)?;
         return serde_json::from_str(&bundle).map_err(|error| error.to_string());
+    }
+    if command == "identity" {
+        let bulk = options
+            .get("input")
+            .map(|v| PathBuf::from(&v[0]))
+            .unwrap_or_else(|| repo.join("oracle-cards.jsonl.gz"));
+        let metadata = options
+            .get("metadata")
+            .map(|v| PathBuf::from(&v[0]))
+            .unwrap_or_else(|| source::default_metadata_path(&bulk));
+        let provenance = source::load_provenance(&bulk, &metadata)?;
+        // Current files, never the embedded snapshot: a card can be fixed and rechecked at once.
+        let registry = load_registry(&data, &[])?;
+        let report = identity::check(&registry, &identity::load_sources(&bulk, &registry)?);
+        if !report.mismatches.is_empty() {
+            let lines = report
+                .mismatches
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>();
+            return Err(format!(
+                "{}\ncard identity check failed: {} mismatches in {} cards compared",
+                lines.join("\n"),
+                lines.len(),
+                report.checked
+            ));
+        }
+        return Ok(
+            json!({"cards_compared":report.checked,"mismatches":0,"provenance":provenance,
+            "meaning":"Printed fields equal the pinned Oracle records; abilities are not checked"}),
+        );
     }
     if command == "metadata" {
         let check = options.contains_key("check");
@@ -227,40 +249,6 @@ fn run() -> Result<Value, String> {
             json!({"report":report,"problems":problems,"provenance":provenance,
             "semantic_approval":false}),
         );
-    }
-    if command == "review" {
-        let bulk = options
-            .get("input")
-            .map(|v| PathBuf::from(&v[0]))
-            .unwrap_or_else(|| repo.join("oracle-cards.jsonl.gz"));
-        let metadata = options
-            .get("metadata")
-            .map(|v| PathBuf::from(&v[0]))
-            .unwrap_or_else(|| source::default_metadata_path(&bulk));
-        let provenance = source::load_provenance(&bulk, &metadata)?;
-        let mut cards = Vec::new();
-        source::for_each_gzipped_jsonl(&bulk, |card| {
-            cards.push(card);
-            true
-        })?;
-        let draft = Path::new(required(&options, "draft")?);
-        let map = Path::new(required(&options, "map")?);
-        let output = options.get("out").map(|v| Path::new(&v[0]));
-        let existing = options.contains_key("existing");
-        let packet = if options.contains_key("preparation") {
-            if !existing {
-                return Err("--preparation requires --existing".into());
-            }
-            review::run_preparation(cards, draft, map, output, &provenance, existing)?
-        } else {
-            review::run(cards, draft, map, output, &provenance, existing)?
-        };
-        if output.is_some() {
-            return Ok(
-                json!({"reviewed":map,"output":output,"meaning":"Review packet written; this does not establish semantic approval"}),
-            );
-        }
-        return serde_json::from_str(&packet).map_err(|error| error.to_string());
     }
     if command == "inspect" {
         let draft = fs::read_to_string(required(&options, "draft")?).map_err(|e| e.to_string())?;
@@ -389,7 +377,7 @@ fn run() -> Result<Value, String> {
         {
             return Err("draft output must be outside embedded data".into());
         }
-        let (draft, map) = clone_draft(
+        let draft = clone_draft(
             &fs::read_to_string(path).map_err(|e| e.to_string())?,
             source,
         )?;
@@ -397,10 +385,6 @@ fn run() -> Result<Value, String> {
         // A new directory prevents overwriting a user's edited draft or partial prior output.
         fs::create_dir(&out).map_err(|e| e.to_string())?;
         new_file(&out.join(format!("{new_stem}.draft.ron")), &draft)?;
-        new_file(
-            &out.join(format!("{new_stem}.json")),
-            &serde_json::to_string_pretty(&map).unwrap(),
-        )?;
         new_file(
             &out.join("source.json"),
             &serde_json::to_string_pretty(source).unwrap(),
@@ -421,7 +405,7 @@ fn run() -> Result<Value, String> {
             .filter(|f| from_source[**f] != source[**f])
             .map(|f| json!({"field":f,"from":from_source[*f],"to":source[*f]}))
             .collect();
-        let report = json!({"copy_from":path,"copy_sha256":hash_file(path)?,"source_bulk_sha256":hash_file(&bulk)?,"source_differences":differences,"review_required":["all copied mechanics, self references and presentation mappings","current rulings and complete-card readiness","independently authored scenario expectations"],"rulings_uri":source["rulings_uri"],"copy_test_references":read_map(&package,id)?});
+        let report = json!({"copy_from":path,"copy_sha256":hash_file(path)?,"source_bulk_sha256":hash_file(&bulk)?,"source_differences":differences,"review_required":["all copied mechanics, self references and presentation mappings","current rulings and complete-card readiness","independently authored scenario expectations"],"rulings_uri":source["rulings_uri"]});
         new_file(
             &out.join("differences.json"),
             &serde_json::to_string_pretty(&report).unwrap(),
@@ -472,7 +456,7 @@ fn run() -> Result<Value, String> {
         if score <= 0.0 {
             continue;
         }
-        results.push((score,json!({"id":card.id,"name":card.name,"path":paths[&card.id],"score":score,"typed_similarity":typed_score,"oracle_similarity":oracle_score,"features":structure,"oracle_text":oracle,"review_map":read_map(&package,&card.id)?})));
+        results.push((score,json!({"id":card.id,"name":card.name,"path":paths[&card.id],"score":score,"typed_similarity":typed_score,"oracle_similarity":oracle_score,"features":structure,"oracle_text":oracle})));
     }
     results.sort_by(|a, b| {
         b.0.total_cmp(&a.0)
@@ -487,15 +471,6 @@ fn run() -> Result<Value, String> {
     Ok(
         json!({"advisory_only":true,"matches":results.into_iter().take(limit).map(|(_,v)|v).collect::<Vec<_>>()}),
     )
-}
-fn read_map(package: &Path, id: &str) -> Result<Value, String> {
-    let path = package
-        .join("authoring/review-maps")
-        .join(format!("{}.json", tricerules_cards::portable_file_stem(id)));
-    if !path.exists() {
-        return Ok(Value::Null);
-    }
-    serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 fn main() {
     match run() {

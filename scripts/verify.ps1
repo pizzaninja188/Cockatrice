@@ -140,6 +140,12 @@ function Get-FullVerificationSteps {
         foreach ($format in @(Get-RustFormatChecks -Repository $repo)) {
             Add-VerificationStep $format.Label $format.Executable $format.Args $rust
         }
+        if ($CheckCardData) {
+            # Off by default in Cargo, so the plain workspace test run never executes these.
+            Add-VerificationStep 'Card authoring tests' 'cargo' @(
+                'test', '-p', 'tricerules-cards', '--features', 'authoring', '--lib', 'authoring'
+            ) $rust
+        }
         Add-VerificationStep 'Rust Clippy' 'cargo' @('clippy', '--all-targets', '--', '-D', 'warnings') $rust
         Add-VerificationStep 'Rust tests' 'cargo' @('test') $rust -Environment @{ TRICERULES_CONFORMANCE_WORKERS = $conformanceWorkers }
     }
@@ -274,8 +280,8 @@ try {
                 Add-VerificationStep 'Card registry tests' 'cargo' @('test', '-p', 'tricerules-cards') $rust
                 Add-VerificationStep 'Card conformance tests' 'cargo' @('test', '-p', 'tricerules-core', '--test', 'conformance') $rust -Environment @{ TRICERULES_CONFORMANCE_WORKERS = $conformanceWorkers }
                 foreach ($test in $plan.Tests) {
-                    Add-VerificationStep "Card semantic test: $($test.Target)::$($test.Name)" 'cargo' @(
-                        'test', '--quiet', '-p', $test.Package, '--test', $test.Target, $test.Name, '--', '--exact'
+                    Add-VerificationStep "Card scenario module: $($test.Target)::$($test.Name)" 'cargo' @(
+                        'test', '--quiet', '-p', $test.Package, '--test', $test.Target, $test.Name
                     ) $rust $false $true
                 }
             }
@@ -318,8 +324,8 @@ try {
                 }
             }
         }
-        if ($step.Exact -and $result.ExitCode -eq 0 -and -not (Select-String -LiteralPath $result.LogPath -Quiet -Pattern 'test result: ok\. 1 passed; 0 failed; 0 ignored;')) {
-            Add-Content -LiteralPath $result.LogPath -Value 'Expected exactly one executed, non-ignored semantic test.'
+        if ($step.Exact -and $result.ExitCode -eq 0 -and -not (Select-String -LiteralPath $result.LogPath -Quiet -Pattern 'test result: ok\. [1-9]\d* passed; 0 failed; 0 ignored;')) {
+            Add-Content -LiteralPath $result.LogPath -Value 'Expected at least one executed test and no ignored test.'
             $result.ExitCode = 1
             $result.ShowLog = $true
             $result.Summary = "FAIL [$($step.Label)] exit 1 - log: $($result.LogPath)"

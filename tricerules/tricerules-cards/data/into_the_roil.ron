@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle c2898bbd-82a4-4d26-b6ee-169b0ebe71b4.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#294);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#294).
 (
   id: "into_the_roil",
   name: "Into the Roil",

@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle d437ecc2-2fd3-4ad3-b23e-217f55e58dae.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 (
   id: "eaten_alive",
   name: "Eaten Alive",

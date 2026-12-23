@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 97b2fb8b-0c69-4ed2-b2d0-8a780f9b5b97.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 508.3 (attack trigger) and CR 611.2c/613.4c (until-end-of-turn team P/T).
 (
   id: "dauntless_veteran",

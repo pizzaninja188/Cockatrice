@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 2c2ef1ed-2f93-48c5-bf86-e46318599aeb; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/mechan_assembler.json.
 (
   id: "mechan_assembler",
   name: "Mechan Assembler",

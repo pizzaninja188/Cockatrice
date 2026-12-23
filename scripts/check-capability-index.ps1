@@ -343,14 +343,12 @@ try {
         }
 
         $shippedSection = [string] $sections['Shipped card evidence']
-        $cardPattern = '(?ms)^\s*-\s+`(?<id>[a-z0-9_]+)`\s+\u2014\s+definition:\s*\[(?<name>[^\]]+)\]\((?<definition>[^)]+)\)\s+\u2014\s+review\s+map:\s*\[[^\]]+\]\((?<map>[^)]+)\)'
+        $cardPattern = '(?ms)^\s*-\s+`(?<id>[a-z0-9_]+)`\s+\u2014\s+definition:\s*\[(?<name>[^\]]+)\]\((?<definition>[^)]+)\)'
         $cardRecords = [regex]::Matches($shippedSection, $cardPattern)
-        if ($cardRecords.Count -eq 0) { Add-CheckError $entryName 'No shipped card ID with linked definition and review map was found.' }
-        $linkedMapTests = New-Object 'System.Collections.Generic.List[string]'
+        if ($cardRecords.Count -eq 0) { Add-CheckError $entryName 'No shipped card ID with linked definition was found.' }
         foreach ($card in $cardRecords) {
             $cardId = $card.Groups['id'].Value
             $definition = Resolve-MarkdownTarget $card.Groups['definition'].Value $entryName $entryFile.DirectoryName
-            $map = Resolve-MarkdownTarget $card.Groups['map'].Value $entryName $entryFile.DirectoryName
             if ($null -ne $definition) {
                 Add-CitedPath $citedPaths $definition.RepositoryPath
                 $ronText = [IO.File]::ReadAllText($definition.FullPath)
@@ -366,20 +364,6 @@ try {
                     Add-CheckError $entryName "Linked card name '$($card.Groups['name'].Value)' disagrees with RON name '$($nameMatch.Groups['name'].Value)'."
                 }
             }
-            if ($null -ne $map) {
-                Add-CitedPath $citedPaths $map.RepositoryPath
-                $mapStem = [IO.Path]::GetFileNameWithoutExtension($map.FullPath)
-                if ($mapStem -cne $cardId) { Add-CheckError $entryName "Review map filename '$mapStem' does not match card ID '$cardId'." }
-                try {
-                    $mapObject = [IO.File]::ReadAllText($map.FullPath) | ConvertFrom-Json
-                    foreach ($fixture in @($mapObject.semantic_fixtures)) {
-                        if (-not [string]::IsNullOrWhiteSpace([string] $fixture.test)) {
-                            $null = $linkedMapTests.Add([string] $fixture.test)
-                        }
-                    }
-                }
-                catch { Add-CheckError $entryName "Linked review map is not valid JSON: $($map.RepositoryPath)" }
-            }
         }
 
         $semanticSection = [string] $sections['Semantic test coverage']
@@ -393,9 +377,6 @@ try {
             if ($identity -cnotmatch '^scenario\s+[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)+$' -and
                 $identity -cnotmatch '^[A-Za-z0-9_]+::[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*$') {
                 Add-CheckError $entryName "Unsupported semantic test identity '$identity'."
-            }
-            if (-not ($linkedMapTests.ToArray() -ccontains $identity)) {
-                Add-CheckError $entryName "Semantic test '$identity' is absent from every linked review map."
             }
             $anchorParts = $anchor.Split('#', 2)
             $resolvedTest = Resolve-RepositoryFile $anchorParts[0] $entryName 'Semantic test source path'

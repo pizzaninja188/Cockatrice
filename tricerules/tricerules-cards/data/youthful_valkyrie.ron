@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a with CR 603.6d (a permanent-entry watcher excluding the source itself).
 (
   id: "youthful_valkyrie",

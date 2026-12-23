@@ -43,14 +43,6 @@ exit 0
     }
     @{ packages = $formatPackages } | ConvertTo-Json -Depth 8 |
         Set-Content -LiteralPath (Join-Path $root 'format-metadata.json')
-    Set-Content -LiteralPath (Join-Path $root 'scripts/check-card-evidence.ps1') -Value @'
-param([string] $OracleBulk, [switch] $Preparation, [string] $MapListJson, [string] $MapListFile)
-if (-not (Test-Path -LiteralPath $OracleBulk)) { exit 13 }
-if (Test-Path -LiteralPath (Join-Path $PSScriptRoot '../bad-evidence')) { Write-Output 'invalid evidence reference'; exit 13 }
-if ($MapListFile) { [IO.File]::WriteAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'selected-map-list.json'), (Get-Content -LiteralPath $MapListFile -Raw)) }
-Write-Output 'fixture evidence check'
-exit 0
-'@
     Set-Content -LiteralPath (Join-Path $root 'oracle-cards.jsonl.gz') -Value 'fixture'
     Set-Content -LiteralPath (Join-Path $root 'oracle-cards.jsonl.gz.meta.json') -Value '{}'
     Set-Content -LiteralPath (Join-Path $root 'cards.xml') -Value '<fixture/>'
@@ -86,12 +78,16 @@ if ($tool -eq 'cargo') {
         Get-Content -LiteralPath (Join-Path $root 'format-metadata.json') -Raw
         exit 0
     }
-    if ($arguments -contains '--exact') {
+    if ($arguments -contains '--exact' -or $arguments -contains 'example::') {
         if (Test-Path -LiteralPath (Join-Path $root 'zero-tests')) {
             Write-Output 'test result: ok. 0 passed; 0 failed; 0 ignored;'
         } else { Write-Output 'test result: ok. 1 passed; 0 failed; 0 ignored;' }
     }
     if ($joined -match '--bin card-author ') {
+        if ($arguments -contains 'identity' -and (Test-Path -LiteralPath (Join-Path $root 'bad-identity'))) {
+            Write-Output 'fixture_card: face 0 power: authored 2, source 3'
+            exit 14
+        }
         if ($arguments -contains 'metadata') {
             if ($arguments -contains '--check') {
                 if ([IO.File]::ReadAllText((Join-Path $root 'fingerprint')) -ne 'canonical') { Write-Output 'fingerprint drift'; exit 9 }

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 1f5b7f4c-a3d2-4472-80f5-8504562fc7fd.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "brave-kin_duo",
   name: "Brave-Kin Duo",

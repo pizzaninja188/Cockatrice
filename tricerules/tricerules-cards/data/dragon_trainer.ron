@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 328a0691-9453-4f2d-a9c3-5c69da252d20.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "dragon_trainer",
   name: "Dragon Trainer",

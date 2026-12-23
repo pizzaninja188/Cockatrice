@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 1b9ec782-0ba1-41f1-bc39-d3302494ecb3.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // 2024-11-08 rulings: Food is an artifact type; a Food token is created only if the spell
 // resolves, which requires its target creature to remain legal (CR 608.2b).
 (

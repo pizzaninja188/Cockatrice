@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle c8c3a293-ae6d-4c52-be2d-2d4b6a8edb66.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "overprotect",
   name: "Overprotect",

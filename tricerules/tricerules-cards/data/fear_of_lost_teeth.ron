@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 3724cc42-1bbd-4a11-8469-ab8492ddba52.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "fear_of_lost_teeth",
   name: "Fear of Lost Teeth",

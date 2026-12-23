@@ -3,7 +3,7 @@
   name: "Viashino Pyromancer",
   face_id: "viashino_pyromancer",
   mana_cost: "{1}{R}",
-  types: ["Creature", "Viashino", "Wizard"],
+  types: ["Creature", "Lizard", "Wizard"],
   power: 2,
   toughness: 1,
   triggered_abilities: [(

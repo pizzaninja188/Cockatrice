@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 181965fb-e685-4b1f-9bd6-3a33bed933b2.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 701.8 (destroy), CR 301.5/702.6 (Equipment and equip), and
 // CR 613.4c (attached P/T modification).
 (

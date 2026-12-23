@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 7c89ef4d-b375-4644-ac8b-034effdbe98c.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "eclipsed_elf",
   name: "Eclipsed Elf",

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-23 against pinned Scryfall oracle 6557813b-4ee7-4881-a37c-10c8ea097360.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.10 (haste) and CR 603.6a/603.6d (an exclude-self permanent-entry watcher). The counter and
 // the until-end-of-turn haste both apply to the entering creature.
 (

@@ -40,10 +40,8 @@
 
 ## Shipped card evidence
 
-- `mind_stone` — definition: [Mind Stone](../../../data/mind_stone.ron) — review map:
-  [map](../../review-maps/mind_stone.json).
-- `scavenger_grounds` — definition: [Scavenger Grounds](../../../data/scavenger_grounds.ron) —
-  review map: [map](../../review-maps/scavenger_grounds.json).
+- `mind_stone` — definition: [Mind Stone](../../../data/mind_stone.ron).
+- `scavenger_grounds` — definition: [Scavenger Grounds](../../../data/scavenger_grounds.ron).
 - **Whole-card readiness:** `Unassessed` in this index pass. Both linked maps record prior complete-definition review; this entry assesses only the mana ability.
 
 ## Semantic test coverage
@@ -66,8 +64,6 @@
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/mind_stone.ron`
   - `tricerules/tricerules-cards/data/scavenger_grounds.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/mind_stone.json`
-  - `tricerules/tricerules-cards/authoring/review-maps/scavenger_grounds.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_mind_stone.rs`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_scavenger_grounds.rs`
   - `tricerules/tricerules-card-model/src/primitives/costs.rs`

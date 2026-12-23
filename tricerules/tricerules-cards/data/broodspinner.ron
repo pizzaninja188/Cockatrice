@@ -2,8 +2,7 @@
 // (oracle-cards.jsonl.gz). Scryfall rulings were unreachable (HTTP 403); behavior follows CR.
 // CR 702.17 (reach), 603.6a and 701.25 (entry surveil), 602.2 and 118.3 (sacrifice is paid
 // before the ability resolves, so this card counts itself), 205.2a and 608.2h (card types
-// among graveyard cards counted at resolution) and 111.1 (tokens). Reviewed direct-RON mapping:
-// authoring/review-maps/broodspinner.json.
+// among graveyard cards counted at resolution) and 111.1 (tokens).
 (
   id: "broodspinner",
   name: "Broodspinner",

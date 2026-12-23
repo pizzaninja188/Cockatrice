@@ -31,7 +31,7 @@ Use the band that fits the mechanics, not a count target. Group by stable typed 
 DELIVER
 For each family:
 1. Canary the simplest card end to end; prove focused red, then focused green. Then canary the hardest card.
-2. Replicate the remaining cards. Each card: exact source/rulings, RON, review map, actual-card scenario with independent expectations, exact counts/destinations/player scope/privacy/stale-target paths.
+2. Replicate the remaining cards. Each card: exact source/rulings, RON whose printed fields come from `card-author clone` or `scaffold` (never typed), actual-card scenario with independent expectations, exact counts/destinations/player scope/privacy/stale-target paths.
 3. Run focused tests. Freeze the family; obtain independent read-only review (see REVIEW). Fix material findings; delta review only changed semantics or evidence.
 4. Refresh metadata once; inspect the diff; keep unrelated fingerprint drift out of semantic scope.
 5. Stage only reviewed paths/hunks, and under `build/campaign` only the tracked state files; inspect the staged diff; commit the family locally.
@@ -45,17 +45,17 @@ If a family introduces a new typed contract or shared-test change, gate it indiv
 POLICY
 - Scope: Commander-legal. No cards outside Commander legality.
 - Ready: exact Oracle/rulings; supported layout; every clause maps to existing typed support; choices/targets/costs/timing checked; presentation mapped; no open dependency.
-- Done: RON, complete map, actual-card tests with independent expectations, independent review approval, gate exit 0. No partial admission.
+- Done: RON, actual-card tests with independent expectations, independent review approval, gate exit 0. No partial admission.
 - Blocked: eject the card or family; record Oracle ID, missing contract, closest support and blocker in `build/campaign/blocked.tsv`; continue. Do not implement engine changes.
 
 ISSUES
 If a new engine blocker appears, dedupe against open and closed issues, then file one capability-level issue with exact Oracle IDs, the missing contract and acceptance. Link it in `blocked.tsv`. Leave existing blocked rows unchanged; do not file per-card issues or implement engine changes.
 
 PARALLELISM
-- One write lane. While a family is in review or a batch is in the gate, prepare the next family read-only: sources/rulings, analogue search, shallow triage, packet and canaries. Write only under `build/campaign/next`; do not touch data/, maps, tests, fingerprints or CARDS.md; do not run Cargo during the gate.
+- One write lane. While a family is in review or a batch is in the gate, prepare the next family read-only: sources/rulings, analogue search, shallow triage, packet and canaries. Write only under `build/campaign/next`; do not touch data/, tests, fingerprints or CARDS.md; do not run Cargo during the gate.
 - Up to 3 read-only triage workers; no writes, Cargo/tests/builds, metadata refresh, issues or Git.
 - Reviewers may review different frozen families concurrently; bundles frozen and hash-verified, inspection only.
-- Serialize data/, maps, shared tests, fingerprints, refresh, Cargo builds, the gate and Git. Focused tests only in separate worktrees/target dirs; one final gate at a time.
+- Serialize data/, shared tests, fingerprints, refresh, Cargo builds, the gate and Git. Focused tests only in separate worktrees/target dirs; one final gate at a time.
 
 BUILD RESOURCES
 This host has four CPUs and also runs the editor, OpenChamber and a Minecraft server. Never run an unbounded Cargo or test command.

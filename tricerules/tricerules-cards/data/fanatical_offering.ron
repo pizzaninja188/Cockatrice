@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle 3e5402bf-ce7b-4c23-9333-0acdcf349caf.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 (
   id: "fanatical_offering",
   name: "Fanatical Offering",

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 60ad7aaa-8ce6-4449-8e8d-4ccf925010db.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.73 (changeling as a characteristic-defining ability), CR 603.6c (dies trigger), and
 // CR 601.2/118.9: the fetched ruling and the primitive's contract confirm the exiled card may be
 // played until the end of the controller's next turn.

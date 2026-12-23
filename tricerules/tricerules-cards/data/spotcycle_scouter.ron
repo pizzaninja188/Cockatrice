@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 0f1ada92-538b-40cb-9bf3-5c415f5325e6.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 701.22 (scry), and CR 702.122 (crew). Crew adds the
 // creature card type until end of turn without changing the Vehicle's base characteristics.
 (

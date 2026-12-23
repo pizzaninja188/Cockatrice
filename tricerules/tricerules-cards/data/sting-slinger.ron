@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 945a4a4d-fdfd-4c39-9975-5b22d17a4e70.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // Blight 1 (CR 701.68) is paid by putting a -1/-1 counter on a creature the controller controls.
 (
   id: "sting-slinger",

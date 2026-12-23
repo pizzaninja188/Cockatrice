@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 748003fd-84c5-4c99-b146-d7d382eef64d.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 119.3 (life gain), and CR 701.22 (scry).
 (
   id: "holy_cow",

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle dda4b515-49c0-43fe-9f6a-36defa326bb1.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "maalfeld_twins",
   name: "Maalfeld Twins",

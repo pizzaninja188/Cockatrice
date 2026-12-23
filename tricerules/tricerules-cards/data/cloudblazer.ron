@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle f84d1291-1f82-4b67-a26e-b79624b4ce1d.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.9 (flying), CR 603.6a (entry trigger), CR 119.3 (life gain), and CR 121.1 (draw).
 (
   id: "cloudblazer",

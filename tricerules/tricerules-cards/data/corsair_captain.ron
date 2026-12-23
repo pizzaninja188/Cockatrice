@@ -1,5 +1,4 @@
 // Oracle and ruling checked 2026-09-22 against pinned Scryfall oracle a7ec13c6-7ade-433a-b5a2-047854eef486.
-// Reviewed direct-RON mapping: authoring/review-maps/corsair_captain.json.
 // The anthem is continuously reevaluated, including when Corsair Captain leaves.
 (
   id: "corsair_captain",

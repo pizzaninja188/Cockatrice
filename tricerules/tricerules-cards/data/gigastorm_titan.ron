@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle ef06e10c-553b-45b8-abf0-1d2e87c22128.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 601.2f: a conditional generic reduction locked while determining the total cost; the
 // current spell is not yet recorded as cast, so the condition reads prior casts this turn.
 (

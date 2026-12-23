@@ -47,9 +47,9 @@ verification evidence. Do not substitute Oracle Tagger classifications for readi
 ### Find implemented analogues
 
 Routine authoring defaults to copying and adapting the closest shipped card or ability, preferably
-a complete matching composition, with its map and relevant test assertions. Keep its valid
+a complete matching composition, with its relevant test assertions. Keep its valid
 representation; copying does not require converting primitive lists to Programs or the reverse.
-Search local definitions, review maps and tests by card name, effect, cost or target shape. When
+Search local definitions and tests by card name, effect, cost or target shape. When
 the analogue is not obvious, use [Scryfall](https://scryfall.com/) Oracle-text searches or
 [Scryfall Tagger](https://tagger.scryfall.com/) functional categories to discover candidates, then
 match those candidates against the implemented registry. Search across formats for examples;
@@ -60,8 +60,8 @@ Inspect the analogue's exact typed definition and the assertions in its cited te
 the relevant structure. Compare every face and clause, costs, targets and player scope, quantities,
 timing, choices, identity, tokens and presentation requirements against the new card's Oracle and
 rulings. Tag membership, similar wording, a registry entry or a nearby test name is a discovery
-lead, not proof that these details match. The direct-RON review packet's ranked nearby definitions
-are another navigation aid, not mechanical-equivalence evidence.
+lead, not proof that these details match. `card-author search` and `prepare` rank nearby
+definitions as another navigation aid, not mechanical-equivalence evidence.
 
 Keep routine preflight concise: **copy from; differences; reused evidence; distinguishing tests;
 remaining gaps**, once in the existing task/batch record. Reuse supplied exact source, analogue,
@@ -420,16 +420,14 @@ unavailable, so `Otherwise` places the counter (CR 101.2, 101.3, 118.3, 614.17b;
 reasoned application, not a card-specific ruling). This is not a general rule that every card that does not actually draw
 selects `Otherwise`: an available draw with an empty library is still attempted and commits the
 library-loss state, and an Abundance replacement suspends/resumes the started draw without
-re-running `Choose` or counting as an actual card draw. See the [Trade Route Envoy review
-map](review-maps/trade_route_envoy.json) for its line mapping and executed fixtures.
+re-running `Choose` or counting as an actual card draw.
 
 A spell Program also admits the resultless
 `ExileTopWithPlayPermission` leaf only as `player: Controller`, `count: 1`, and
 `count_by_cast_cost: None`, with either `duration` (the default until-the-end-of-your-next-turn
 window, or `ThisTurn` as on Heroes for Hire). It uses the existing permission operation, keeps ordinary costs and
 timing for playing the exiled card, and creates no permission when the library is empty. Impossible
-Inferno uses this profile in its Delirium arm; its exact source mapping and executed fixtures are in
-the [review map](review-maps/impossible_inferno.json). Burning Curiosity and Clockwork
+Inferno uses this profile in its Delirium arm. Burning Curiosity and Clockwork
 Percussionist remain effect-list consumers of the same operation. Other Program recipients,
 counts, cast-cost conditionals, and ability contexts remain unsupported. Spell-face and modal-spell
 programs limit draw/discard recipients to `Controller`. Triggered ability programs may also use
@@ -620,7 +618,7 @@ A cohort is `Battlefield(<BattlefieldPermanentFilter>)`, `Graveyard(owners, filt
 `DistinctCardTypes`, `Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
 shorthand whenever one fits — `BattlefieldPermanents(filter)` (Count), `BattlefieldMaximum(filter,
 characteristic)`, `BattlefieldPowerSum(filter)` (Sum(Power)) and `GraveyardCards(owners, filter,
-aggregate)` — and they serialize back unchanged, so review-map typed paths keep those names. Spell
+aggregate)` — and they serialize back unchanged, so established definitions keep those names. Spell
 `Cohort(..)` only for a shape no shorthand covers, such as Ambitious Dragonborn's "greatest power
 among creatures you control and creature cards in your graveyard":
 `Cohort(cohort: Union([Battlefield((controllers: Controller, matching: (kind: Creature))),
@@ -1036,8 +1034,7 @@ type-setting. It is admitted in Spell and Ability Programs, including modal mode
 its captured generation (CR 400.7); an empty result returns nothing, the movement layer keeps an
 exiled token out (CR 111.8), and Exile is never searched for a substitute. A legacy effect list
 cannot use this reference. Momentary Blink, Ephemerate, Cloudshift, Go Ninja Go, Settle Beyond
-Reality, Teleportation Circle and Restoration Angel use it; the
-[Momentary Blink review map](review-maps/momentary_blink.json) indexes the shared evidence.
+Reality, Teleportation Circle and Restoration Angel use it.
 
 `may: true` gates only a legacy effect list. A triggered ability with an authored Program, or with
 modal mode Programs, is rejected if it sets `may`, because resolution would never offer the choice.
@@ -1077,9 +1074,7 @@ its cursor across Clone's entry-copy choice. `ReturnTriggeredCard`
 also serves Abnormal Endurance's legacy graveyard return, but that different operation shape remains
 on its existing legacy path. The exact-object Exile result above remains distinct from the
 typed target-controller delayed child described below. Keep Koya's exact trigger, target filter, and
-target bounds in its card definition and ordinary targeting validation. The actual definition,
-generic ExiledObject compiler boundary, completed-empty versus fizzled execution, and commander
-choice are indexed by the [Koya review map](review-maps/koya,_death_from_above.json).
+target bounds in its card definition and ordinary targeting validation.
 
 `CounterTargetSpell` may bind one optional `TargetedSpellController` result in a finite spell Program
 when both payment fields are `None` and the instruction has an explicit `Spell` target binding.
@@ -1328,8 +1323,7 @@ multi-target schemas, linked Exile, and mismatched or missing bindings remain un
 spell-Program analogues for binding a chosen Subject to a target group; neither broadens this
 history-condition profile. Sold Out is the current use of the history query, so keep this admission
 narrow until another card has a reviewed mechanics case. Its direct `CreateTokens` rider retains the
-ordinary token-operation admission. See the [Sold Out review map](review-maps/sold_out.json) for the
-source-line mapping and semantic evidence references.
+ordinary token-operation admission.
 
 `bind` names an operation's typed result. `input: Some("name")` consumes an earlier in-scope
 result: untap requires a permanent selection; library-top placement requires an ordered hand
@@ -1370,9 +1364,7 @@ is refreshed, and when an answer is validated. A prior Hideaway viewer's private
 never grants a delegated chooser access; registry admission rejects a Hideaway producer for the
 matching mandatory Program consumer.
 
-The handwritten [Currency Converter definition](../data/currency_converter.ron) and
-[review map](review-maps/currency_converter.json) pin its three Oracle lines to the actual-card
-scenario coverage. The first triggered-ability owner, `discard_to_exile`, uses a separate finite
+In the handwritten [Currency Converter definition](../data/currency_converter.ron), the first triggered-ability owner, `discard_to_exile`, uses a separate finite
 Program profile: the discard trigger supplies its exact captured event object to one optional,
 free Controller `Choose`; its sole `EffectsApplicable` branch performs only linked
 `Exile(TriggerObject, "exiled_cards")`, and its `Otherwise` block is empty. The compiled
@@ -1401,8 +1393,7 @@ identifies the newly linked event incarnation so the return skips only that obje
 also records a private optional-cost departure policy for this profile; although the choice has no
 separate `ResolutionCost`, a departed Controller has not paid the optional action cost and takes
 `Otherwise` under CR 800.4f (an inference from that rule). Ordinary non-cost Program choices
-continue to delegate under CR 800.4g. Mimic Vat's compiler and scenario evidence is indexed by its
-[review map](review-maps/mimic_vat.json).
+continue to delegate under CR 800.4g.
 
 The begun mandatory choice keeps its original ability-controller attribution and
 Program cursor through the narrow active/saved departure path for this profile. When that ability
@@ -1642,8 +1633,7 @@ counter-prohibited permanent creates the Spirit without a prompt. Endure 0 does 
 single `spirit_w_x_x` token, sized by `CreateTokens.power_toughness` (CR 111.4), so there is no
 per-size Spirit token. `TriggerObject` endure needs a trigger that observes a permanent entering or
 leaving the battlefield. `Endure` is ability-only; it cannot consume or bind results, and its leaves
-take the reserved ids `<id>_counters` and `<id>_spirit`. Review maps point at
-`.../program/body/steps/N/kind/Endure`. The reviewed owners are the issue #142/#459 cards and the
+take the reserved ids `<id>_counters` and `<id>_spirit`. The reviewed owners are the issue #142/#459 cards and the
 six issue #347 cards in `tests/issue_347_endure_cohort.rs`.
 
 "Pay X life" in an activation cost is `PayXLife`, beside a `Mana` cost that contains `{X}`
@@ -1696,7 +1686,6 @@ checked live each time the rule is queried. Layer-dependent conditions (`AnthemP
 pipeline evaluates them in CR 613.8 order. The registry rejects a wrapper condition on them. Entry
 (`EntersTapped`), "unless" (`SelfDoesntUntapDuringUntapStepUnless`) and restriction
 (`SelfCombatRestriction`) predicates are not "as long as" conditions and also stay on the variant.
-Review-map typed paths point at `/faces/N/static_abilities/M/condition`.
 
 A layered variant's condition is checked whenever characteristics are derived, with only the
 static's own source to bind. The registry therefore rejects, at any `AllOf`/`AnyOf` depth, the
@@ -2310,8 +2299,8 @@ path.
 ### Token and state-marker display prerequisites
 
 `CreateTokenBatch(tokens: [...])` creates one of each distinct registered token simultaneously
-for the resolving controller (Triplicate Titan, Bestial Menace). It requires at least two IDs;
-declare every member in the review map's token dependencies. Separate `CreateTokens` instructions
+for the resolving controller (Triplicate Titan, Bestial Menace). It requires at least two IDs.
+Separate `CreateTokens` instructions
 retain their separate event boundaries. Before entry commits, timestamp-order candidates carry
 complete recipient-private token characteristics; the image picker keeps readable variant labels
 when the external token artwork is unavailable. Public `TokenCreated` supplies physical identity
@@ -2864,7 +2853,7 @@ Inspection prints normalized numbered Oracle lines, fingerprints, node mappings,
 exceptions, and unresolved fallback nodes. Suggestions are advisory; the command never changes
 mappings. Review the exact Oracle record and current rulings before accepting a mapping.
 
-`scripts/update-card-data.ps1 -Mode Check` verifies the full direct-RON review-map evidence,
+`scripts/update-card-data.ps1 -Mode Check` runs the [identity check](#card-identity-check) and verifies
 source metadata and SHA, presentation audit, fingerprints and fragment offsets, and the card checklist without
 changing tracked files. Presentation exceptions need a specific reason. Do not use `Fallback`
 to avoid checking line numbers; it is an explicit presentation choice, not a TODO marker. When
@@ -2892,34 +2881,37 @@ implemented match without emitting a replacement.
 
 Scaffolds carry source identity, faces, printed characteristics, normalized numbered Oracle
 lines, candidate ability and choice IDs, presentation prompts, and a research checklist. They
-leave all mechanics unresolved. Confirm every field and ID, remove both unresolved sentinels only
+leave all mechanics unresolved. Never type or edit a printed field: name, layout, mana cost, types,
+power, toughness, loyalty, defense and color indicator come from the pinned file through `scaffold`
+or `clone`, and the [identity check](#card-identity-check) rejects a different value. Confirm the
+mechanics and IDs, remove both unresolved sentinels only
 after the complete definition and presentation have been reviewed, then save the authored file as
 `.ron` under `data/`. A scaffold is never evidence that the card is implemented.
 
-### Review direct-RON drafts
-
-Keep incomplete drafts outside `data/`. A version-1 JSON review map selects one pinned source
-identity with `oracle_id` or `exact_name`, covers every normalized Oracle line exactly once with
-typed paths or a nonblank unresolved reason, lists referenced token IDs and semantic fixtures, and
-records full-definition review. The tool does not infer mappings. Primitive references are
-optional navigation hints; omit routine inventories already evident in the typed definition.
+### Card identity check
 
 ```powershell
-./scripts/card-author.ps1 review --draft build/direct-ron/my_card.ron --map build/direct-ron/my_card.review.json --out build/direct-ron/my_card.packet.json
+./scripts/card-author.ps1 identity
 ```
 
-Review verifies the pinned bulk SHA, exact Oracle identity and face layout, production registry
-validation, token namespace, registry collisions, complete source-span coverage, typed paths, and
-safe no-overwrite output. A packet is structural review evidence only; it never proves mechanical
-equivalence or grants semantic approval. The author and an independent reviewer must check Oracle
-text and current rulings, then run the planned semantic evidence.
+The check compares every card file under `data/` with its record in the pinned Scryfall file: name,
+card ID, layout, face count, and for each face the name, mana cost, supertypes, types, power,
+toughness, loyalty, defense and color indicator. It reads the files on disk, loads the source once,
+prints every mismatch and exits nonzero on any. Card data Check runs it first. No card is exempt:
 
-For already registered definitions, `card-author review --existing` permits inspect-only review;
-it never replaces the checked-in RON or stable IDs. The checked-in Divination and Elvish Visionary
-maps are examples. Promotion remains an explicit authored-card change: save reviewed RON under
-`data/`, preserve stable IDs, refresh and inspect source fingerprints and `CARDS.md`, add
-registry and applicable semantic/presentation evidence, then run the applicable final card-data gate.
-Refresh changes metadata and the checklist only; it never rewrites card RON.
+- A card with no source record, or with several records of the same name and no `oracle_id`, is a
+  mismatch.
+- A source value without a number (`*`, `1+*`, `X`) needs the authored field to be absent. Power and
+  toughness also need a characteristic-defining ability on that face.
+- Token templates are not cards and have no pinned record. The check does not cover them.
+
+It checks printed fields only. It says nothing about whether the abilities are right: the author and
+an independent reviewer must still check Oracle text and current rulings against actual-card tests.
+
+Keep incomplete drafts outside `data/`. To promote one, save the reviewed RON under `data/`, preserve
+stable IDs, refresh and inspect source fingerprints and `CARDS.md`, add the applicable tests, then run
+the applicable final card-data gate. Refresh changes metadata and the checklist only; it never
+rewrites card RON.
 
 ### Preflight and blocker lane
 
@@ -3002,8 +2994,7 @@ tests for generated metadata, clerical edits, or illegal targeting of an untarge
 Use `scripts/card-author.ps1` for discovery and clerical preparation. It reads current RON through
 the runtime validator, builds structural search features in memory, and searches the local pinned
 Oracle bulk when requested. There is no hand-maintained feature catalogue to update. Output is
-readable JSON with paths, structural features, source text when loaded, and existing review-map
-test references. Scores are advisory; they do not prove complete support or replace rulings.
+readable JSON with paths, structural features and source text when loaded. Scores are advisory; they do not prove complete support or replace rulings.
 
 ```powershell
 # Structural analogues for an implemented card (actual effect/target/cost trees).
@@ -3017,14 +3008,13 @@ test references. Scores are advisory; they do not prove complete support or repl
 ```
 
 Clone updates identity and printed characteristics from the SHA-verified local source, preserves
-the analogue's typed mechanics, and emits `.draft.ron`, an **unconfirmed** review map, `source.json`
-and `differences.json`. The report includes source-field differences, copied-file hash and existing
-test references. No semantic expectations or approval are copied. Both unresolved sentinels prevent
+the analogue's typed mechanics, and emits `.draft.ron`, `source.json` and `differences.json`. The
+report includes source-field differences and the copied-file hash. No semantic expectations or approval are copied. Both unresolved sentinels prevent
 normal validation until the author finishes mechanics and presentation. Review self-references,
 costs, targets and all changed clauses; inherited presentation mappings may be wrong for the new
 Oracle lines. Never interpret copying as approval. Output collisions and embedded-data destinations
-are rejected. The initial clone path supports normal single-face cards with numeric printed stats;
-use existing scaffold/manual authoring for other layouts, variable stats and color indicators.
+are rejected. Clone supports every single-face card; use scaffold for multi-face layouts. A printed
+value such as `*` is left out with a comment, because an ability has to define it.
 Search itself includes multi-face definitions. `--bulk` selects a different already-local snapshot;
 it must have matching adjacent metadata and does not download or update anything.
 
@@ -3065,7 +3055,7 @@ or any production startup path. The harness does not prove client presentation o
 New token definitions and replacements for already-implemented IDs are outside this initial overlay
 path; use normal authoring/testing for those cases.
 
-After review, promote the finished RON/map, add its independently reviewed rows to the checked-in
+After review, promote the finished RON, add its independently reviewed rows to the checked-in
 matrix (or dedicated scenarios), and run preparation plus the applicable embedded Rust/CardData
 final gate. A draft-only pass never substitutes for that gate or independent semantic review.
 
@@ -3098,10 +3088,8 @@ guessing missing mechanics, broadening admissions or waiving verification.
 #### Short path for reuse-only batches
 
 Use the [routine reuse-first execution path](../../../docs/AUTHORING-WORKFLOW.md#routine-cards-reuse-first).
-The exact map/reference requirements below remain authoritative. Routine batches need no separate
-issue, narrative dossier, optional index upkeep or pre-review generated packet. Keep one map per
-handwritten card; optional primitive inventories/empty token arrays may be omitted. Successful new
-conformance cases require no manual baseline rows. Investigate exceptions rather than accepting them.
+Routine batches need no separate issue, narrative dossier, optional index upkeep or pre-review
+generated packet. Do not add a tracking file per card. Successful new conformance cases require no manual baseline rows. Investigate exceptions rather than accepting them.
 
 For pure reuse, unchanged protocol, client presentation and interaction paths need no repeated
 GUI demonstration solely because a new card was added. Trace those surfaces and state N/A with a
@@ -3129,14 +3117,7 @@ compositions or cross-component changes) and for deferred blockers. Reuse existi
 do not create retrospective issues for completed routine batches. Capability links and historical
 delivered-card mentions are not duplicate ownership. Lack of an issue is not proof of blockage.
 
-`scripts/check-card-evidence.ps1` validates all checked-in review maps against canonical handwritten
-definitions and the pinned source. Map filenames equal the canonical RON filename stem,
-`portable_file_stem(id)`.
-The checker uses directory-mode `--review-existing` to load and deduplicate the corpus once for
-the entire batch, with packets written outside data. Checked-in maps must be fully resolved and
-confirmed; review output remains evidence, never proof of mechanical equivalence.
-Semantic references use `scenario module::test` for tricerules-core or `suite::module::test`
-for tricerules-cards. Card registry tests share five explicit Cargo suites under `tests/suites/`:
+Card registry tests share five explicit Cargo suites under `tests/suites/`:
 `deck_registry`, `generated_registry`, `batch_registry`, `mechanic_registry`, and
 `standard_registry`. Add a new test source to exactly one suite with a `#[path]` module;
 the suite-membership regression rejects omitted or duplicated sources. Keep card assertions
@@ -3145,10 +3126,7 @@ Load shared helpers once in the suite harness; cases import `crate::common` rath
 declaring `mod common` repeatedly inside the same executable.
 For example, run one exact registry regression with
 `cargo test -p tricerules-cards --test deck_registry deck_coverage_duplicant::duplicant_has_its_exact_printed_identity -- --exact`.
-The gate resolves exact Cargo identifiers and rejects missing or ignored
-tests. Canonical CardData Check includes it. Listing is not proof of execution: the applicable final
-gate must pass on the same content, and review must confirm the cases exercise the named cards and
-clauses. Draft packets may still describe planned fixtures before tests exist.
+Review must confirm the cases exercise the named cards and clauses.
 
 Use the current campaign model/effort policy for implementation and independent review. Run formatting and focused lint before freezing the patch.
 Resolve blocking defects and missing required evidence before the final gate. Optional polish
@@ -3160,7 +3138,7 @@ early only when failures, changed contracts or concrete unresolved risks justify
 required final checks; a later delivery request alone does not invalidate passing evidence.
 
 The root owns all command execution that can write artifacts, including tests, builds, Cargo,
-formatting, verification, generators, metadata checks and review packets. Independent reviewers
+formatting, verification, generators and metadata checks. Independent reviewers
 inspect the frozen patch and existing evidence using the [reviewer contract](../../../docs/CARD-REVIEW.md).
 They request missing commands from the root rather than rerunning gates themselves. Independence
 means independent semantic judgment; it does not require duplicate test execution.
@@ -3188,7 +3166,7 @@ behavior from production RON. Keep routine authoring separate from new engine pr
 - [ ] Exact Oracle data and `rulings_uri` were fetched; relevant official CR text was verified.
 - [ ] The lowest complete implementation tier was used.
 - [ ] Whole-card, face, ability, mode, and choice identities are correct and stable.
-- [ ] Mana cost, type line, faces, and printed numeric characteristics match the source.
+- [ ] Printed fields came from `scaffold` or `clone` and the identity check passes.
 - [ ] Mechanics are typed and engine-authoritative; no legality is encoded in presentation.
 - [ ] Every ability and choice-bearing child has stable identity and presentation.
 - [ ] Every `OracleLines` mapping matches the correct face's normalized current lines.

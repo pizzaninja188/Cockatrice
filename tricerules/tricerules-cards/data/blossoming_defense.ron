@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 5a851367-1c4a-4cc9-a9c3-3d2775986b4c.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "blossoming_defense",
   name: "Blossoming Defense",

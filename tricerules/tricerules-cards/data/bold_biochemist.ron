@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 45ddfa35-7b3c-4916-b231-dc721b7b56d9.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // Power-up: the ability can be activated only once per object and costs its mana cost less when
 // the source entered this turn.
 (

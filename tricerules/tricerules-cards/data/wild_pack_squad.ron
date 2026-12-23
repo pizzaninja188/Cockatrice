@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 294b2aa7-cb46-46bd-8241-69b26d73aa2d.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "wild_pack_squad",
   name: "Wild Pack Squad",

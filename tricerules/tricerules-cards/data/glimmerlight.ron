@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 8fd88b98-9899-4bc0-a4b7-7ef6fba36dfd.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 111.1 (Glimmer token, an enchantment creature),
 // CR 301.5/702.6 (Equipment and equip), and CR 613.4c (attached P/T modification).
 (

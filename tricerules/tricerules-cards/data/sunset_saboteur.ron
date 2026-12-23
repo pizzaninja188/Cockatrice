@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle c3731735-2b78-4a15-bff4-4d8559401f68.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#430);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#430).
 (
   id: "sunset_saboteur",
   name: "Sunset Saboteur",

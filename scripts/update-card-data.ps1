@@ -38,7 +38,7 @@ function Invoke-CardTool {
 }
 
 function Test-CanonicalCardData {
-    $code = Invoke-CardTool 'Direct-RON evidence check' 'check-card-evidence.ps1' @('-OracleBulk', $OracleBulk)
+    $code = Invoke-CardTool 'Card identity check' 'card-author.ps1' @('identity', '--input', $OracleBulk)
     if ($code -ne 0) { return $code }
     $code = Invoke-CardTool 'Source metadata and presentation check' 'card-author.ps1' @(
         'metadata', '--input', $OracleBulk, '--check'

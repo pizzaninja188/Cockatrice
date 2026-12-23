@@ -6,7 +6,6 @@
   face_id: "lumbering_worldwagon",
   mana_cost: "{2}{G}",
   types: ["Artifact", "Vehicle"],
-  power: 0,
   toughness: 4,
   characteristic_defining_abilities: [(
     ability_id: "characteristic_01",

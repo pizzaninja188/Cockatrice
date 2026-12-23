@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle ebcd198e-7fbd-46e0-a6d9-ff499e541978.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // 2025-11-17 ruling: if the target is illegal at resolution the whole spell does not resolve,
 // so no Treasure token is created (CR 608.2b).
 (

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 0a56a33b-033f-4398-8dc1-e531be059710.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 120.3 (damage), and CR 609.2: the entry damage only targets a
 // creature an opponent controls that was already dealt damage this turn.
 (

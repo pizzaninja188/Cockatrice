@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 324d2aa8-6dea-4b0d-898d-1e52ed187565.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "acolyte_of_aclazotz",
   name: "Acolyte of Aclazotz",

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 9cc3b91b-ad70-4b01-b718-fda3819f84d0.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "eclipsed_boggart",
   name: "Eclipsed Boggart",

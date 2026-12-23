@@ -10,7 +10,6 @@ param(
     [string] $OracleBulk,
     [string] $CardsXml,
     [string] $FocusedTests,
-    [string[]] $ReviewMapPath,
     [ValidateRange(0, 192)] [int] $Workers = 0
 )
 $ErrorActionPreference = 'Stop'
@@ -49,20 +48,6 @@ try {
         # An exact filter that silently matches nothing must not authorize refresh.
         if ($check.Exact) { Assert-ExactTestResult -Label $check.Label -LogPath $result.LogPath }
     }
-    # Full evidence structure and executable references, without claiming semantic approval.
-    $evidenceArgs = @('-NoProfile', '-File', (Join-Path $repo 'scripts/check-card-evidence.ps1'), '-Preparation')
-    if ($OracleBulk) {
-        $evidenceBulk = $OracleBulk
-        if (-not [IO.Path]::IsPathRooted($evidenceBulk)) { $evidenceBulk = Join-Path $repo $evidenceBulk }
-        $evidenceArgs += @('-OracleBulk', $evidenceBulk)
-    }
-    if ($ReviewMapPath) {
-        $mapListPath = Join-Path $logs 'selected-review-maps.json'
-        [IO.File]::WriteAllText($mapListPath, (ConvertTo-Json -InputObject @($ReviewMapPath) -Compress))
-        $evidenceArgs += @('-MapListFile', $mapListPath)
-    }
-    & $powerShellHost @evidenceArgs
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $arguments = @('-Mode', 'Refresh')
     if ($OracleBulk) { $arguments += @('-OracleBulk', $OracleBulk) }
     if ($CardsXml) { $arguments += @('-CardsXml', $CardsXml) }

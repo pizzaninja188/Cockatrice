@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 38eabfea-5ea5-4baa-8ad6-7a7cb00e1fed.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // 2023-09-01 ruling: the spell may be cast with no target just to create a Food token; if a
 // target is chosen and becomes illegal at resolution, the spell does not resolve (CR 608.2b).
 (

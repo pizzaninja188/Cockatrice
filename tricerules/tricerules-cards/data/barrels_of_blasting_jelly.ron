@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle c6cd520c-106b-4ee5-bc02-6c5fbdbc78dd.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 605/106.1b (any-color mana once each turn) and CR 120.3/701.8: the activation sacrifices
 // the source and it deals 5 damage to a targeted creature.
 (

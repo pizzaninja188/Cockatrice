@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle fa123b21-518a-4f1d-9629-c44576d45f21.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 605/106.1b (any-color mana ability), and CR 702.122 (crew).
 // Crew adds only the creature type until end of turn.
 (

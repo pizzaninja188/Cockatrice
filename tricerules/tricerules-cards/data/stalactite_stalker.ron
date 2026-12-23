@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle c8c28807-8abf-4f91-81f3-1d7d9e856c25.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 702.110 (menace), CR 603.4/700.11 (descend as an intervening-if), CR 513.1/603.2b (the
 // end-step trigger), CR 122.1 (+1/+1 counter), CR 701.21 (sacrifice cost), and CR 608.2h (the
 // power-scaled -X/-X reads the Stalker's last-known power).

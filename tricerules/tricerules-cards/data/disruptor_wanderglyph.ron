@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 81dda1a8-72ac-4e69-8367-4f72c445197c.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "disruptor_wanderglyph",
   name: "Disruptor Wanderglyph",

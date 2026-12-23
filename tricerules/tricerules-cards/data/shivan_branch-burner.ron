@@ -47,7 +47,6 @@
   power: 4,
   toughness: 4,
   // The printed reminder puts Convoke on line 1 and "Flying, haste" on line 2. The keyword order in
-  // this list is arbitrary for rules purposes; the review map binds line 1 to `keywords/2` and
-  // line 2 to `keywords/0`,`keywords/1`. Do not "tidy" this order into a map mismatch.
+  // this list is arbitrary for rules purposes.
   keywords: [Flying, Haste, Convoke],
 )

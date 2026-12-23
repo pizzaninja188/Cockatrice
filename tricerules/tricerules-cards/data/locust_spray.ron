@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle f9dce026-2653-4793-b949-357b08a936ea.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 115.1a (targeted creature), CR 611.2c/613.4c (until-end-of-turn P/T), and CR 702.29
 // (cycling is a hand-zone activated ability that discards this card as a cost).
 (

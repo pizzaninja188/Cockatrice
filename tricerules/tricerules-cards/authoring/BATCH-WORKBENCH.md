@@ -15,13 +15,13 @@ Write exact Oracle names, one per line, then:
 
 Use `--bulk` for an existing local bulk with matching adjacent metadata. Preparation loads the
 source and live on-disk registry once for the whole batch. It preserves exact source records/all
-faces, numbered Oracle lines, registered status, ranked analogue paths/hashes, source differences,
-and existing review-map references. Similarity is advisory. All routes start `unassessed`.
+faces, numbered Oracle lines, registered status, ranked analogue paths/hashes and source
+differences. Similarity is advisory. All routes start `unassessed`.
 The optional corpus must contain exactly one matching Oracle ID/canonical-name row per candidate;
 this check preserves the corpus's existing provenance limitations, not deck-section proof.
 Output directories must be new and outside embedded data.
 
-Freshness fingerprints sources, corpus, packet, selected analogue definitions/maps, engine/schema,
+Freshness fingerprints sources, corpus, packet, selected analogue definitions, engine/schema,
 fixture helpers and lockfile. Unrelated card additions do not invalidate an unchanged analogue.
 Missing/changed inputs invalidate preparation. Recheck live ownership separately before selection;
 an old issue snapshot or `registered: true` does not establish complete-card support.
@@ -50,29 +50,14 @@ record after reassessment; saves refuse overwrite. `ready` is a routing claim, n
 Check this queue before selecting new work, then recheck current registry and live ownership.
 Do not repeatedly investigate a fresh blocked/held identity to avoid an unresolved policy question.
 
-## Generate evidence scaffolds from typed definitions
+## Prepare before review
 
-```powershell
-./scripts/card-author.ps1 inspect --draft build/draft.ron
-# Save the JSON result as build/typed.json; source.json is the exact saved card API record.
-./scripts/authoring-batch.ps1 map-scaffold --typed build/typed.json --source build/source.json `
-  --test "scenario module::actual_card_test" --out build/map-scaffold
-```
-
-The new directory contains `review-map.json` and a hashed `typed-paths.json` catalogue. Recursive
-OracleLines mappings include nested granted abilities; unmapped clauses stay explicitly unresolved.
-Token references include CreateTokens/CreateAttackingTokens and every CreateTokenBatch member.
-Primitive references and independently asserted coverage descriptions still need manual review.
-The map always starts unconfirmed, including when every line has an explicit presentation pointer.
-Neither copying OracleLines nor a successful structural inspection proves mechanical equivalence.
-Scaffolds cannot be emitted into embedded data and refuse to overwrite existing outputs.
-
-Use `prepare-card-batch.ps1 -FocusedTests ... -ReviewMapPath ...` before freezing review. The optional
+Use `prepare-card-batch.ps1 -FocusedTests ...` before freezing review. The optional
 focused-test file is an array of exact `{package,target,test,features?}` entries. Test both default
 and authoring feature configurations when conditional helper code changes. Resolve structural
 findings before review, then run one final gate on the stable compatible batch and deliver it.
 Do not add another card after final verification while delivery is pending; prepare the next queue
-read-only, or resolve the blocker. The final gate always checks the complete corpus and approval.
+read-only, or resolve the blocker. The final gate always checks the complete corpus.
 
 ## More reusable, independently expected rows
 
@@ -157,7 +142,6 @@ Write an assessment JSON alongside your drafts. Paths resolve relative to the as
     "route": "reuse_only",
     "differences": "Copied from X; quantity differs; remaining ability covered separately.",
     "rulings": "rulings.json",
-    "review_map": "new_card.json",
     "unresolved": [],
     "clauses": [{"face": 0, "line": 1, "row_indices": [0], "tests": []}],
     "interactions": {
@@ -179,8 +163,7 @@ Write an assessment JSON alongside your drafts. Paths resolve relative to the as
 Face numbers are zero-based; source line numbers are one-based. Each line needs a mapping to
 one or more zero-based row indices for this card or dedicated tests. Dedicated references contain
 `package`, `target`, `test` (full registered name) and `source` (Rust file). The early check confirms
-the function exists in that source; final CardData still confirms exact registered, non-ignored
-references. Rulings must be a saved list response, including `data: []` when none exist. Record all
+the function exists in that source. Rulings must be a saved list response, including `data: []` when none exist. Record all
 additional sources/tokens/fixtures under `dependencies`.
 
 ```powershell
@@ -189,8 +172,7 @@ additional sources/tokens/fixtures under `dependencies`.
 ```
 
 Preflight requires the assessed identities to equal the validated draft set, exact source names,
-complete nonoverlapping map coverage, resolvable typed pointers, every source clause mapped to
-evidence, and every interaction addressed. It refuses `engine_capability`/`unresolved` routes.
+every source clause mapped to evidence, and every interaction addressed. It refuses `engine_capability`/`unresolved` routes.
 `new_composition` is allowed after explicit assessment and distinguishing tests. Readiness is
 human-declared; explanatory prose is not machine-proven semantics. The output always records
 `semantic_approval: false`. Source/rulings verification and independent review remain mandatory.
@@ -199,7 +181,7 @@ human-declared; explanatory prose is not machine-proven semantics. The output al
 
 ```powershell
 ./scripts/authoring-batch.ps1 doctor --minimum-free-gib 8
-./scripts/authoring-batch.ps1 freeze --path tricerules/tricerules-cards/data/new_card.ron --path tricerules/tricerules-cards/authoring/review-maps/new_card.json --evidence build/my-drafts/preflight.json --evidence build/my-drafts/focused.log --out build/my-review
+./scripts/authoring-batch.ps1 freeze --path tricerules/tricerules-cards/data/new_card.ron --evidence build/my-drafts/preflight.json --evidence build/my-drafts/focused.log --out build/my-review
 ./scripts/authoring-batch.ps1 check --manifest build/my-review/manifest.json
 ./scripts/authoring-batch.ps1 phase --name focused --out build/my-timing -- powershell.exe -NoProfile -File scripts/test-card-drafts.ps1 -BatchPath build/my-drafts/batch.json
 ./scripts/authoring-batch.ps1 timing --directory build/my-timing
@@ -220,7 +202,7 @@ code, full output and its hash. Failure output is printed in full; failed attemp
 totals. Summed commands can overlap and exclude investigation/review/dispatch time. Report those
 separately and never label command time as model cost or active authoring effort.
 
-After semantic review, promote the completed RON/map and independently reviewed rows/dedicated
+After semantic review, promote the completed RON and independently reviewed rows/dedicated
 scenarios. Run metadata preparation once, inspect it, then the full `verify.ps1 -Side Rust -CardData`
 (or Both when contracts require it). Keep focused lint/format and cheap structural checks before
 review/full gates. Reuse unchanged valid delivery evidence; preserve all required acceptance.

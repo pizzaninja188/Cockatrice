@@ -39,11 +39,9 @@
 
 ## Shipped card evidence
 
-- `prized_statue` — definition: [Prized Statue](../../../data/prized_statue.ron) — review map:
-  [map](../../review-maps/prized_statue.json).
-- Token definition: [Treasure](../../../data/tokens/treasure.ron); the review map records the token
-  identity used by both effects.
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses only the two token triggers.
+- `prized_statue` — definition: [Prized Statue](../../../data/prized_statue.ron).
+- Token definition: [Treasure](../../../data/tokens/treasure.ron), used by both effects.
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses only the two token triggers.
 
 ## Semantic test coverage
 
@@ -63,7 +61,6 @@
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/prized_statue.ron`
   - `tricerules/tricerules-cards/data/tokens/treasure.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/prized_statue.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_prized_statue.rs`
   - `tricerules/tricerules-card-model/src/primitives/abilities.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`

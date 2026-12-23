@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle bb8c6dd2-1abe-4eb2-be1f-b0c078e5f257; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/turtle_blimp.json.
 (
   id: "turtle_blimp",
   name: "Turtle Blimp",

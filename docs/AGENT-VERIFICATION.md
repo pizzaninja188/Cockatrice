@@ -167,8 +167,10 @@ removing the worktree itself.
 Every selection runs `git diff --check` immediately after the environment preflight, so cheap checks fail before the long Rust test step. Preview prints argument arrays and working
 directories without running commands or creating artifacts.
 With `-CardData`, the complete read-only card check follows preflight and the diff check, before the full suites.
-It rejects invalid evidence/presentation metadata and generated-data drift early; its own
-referenced-target compilation/listing still runs. The selected final tests and lint run afterward.
+It compares every card's printed fields with the pinned Scryfall file, then rejects invalid
+presentation metadata and generated-data drift. It compiles only the authoring tool, so a wrong value
+fails in seconds. The selected final tests and lint run afterward, including the authoring tests
+(`--features authoring`), which the plain workspace test run does not build.
 Do not add a second routine standalone Check before this final gate.
 
 Each run retains logs and `summary.json` in a unique directory under `build/verification-logs`.
@@ -211,7 +213,7 @@ to delete.
 
 Use this only after the normal source/rulings research, intended red/green, independent frozen
 semantic review, and required acceptance decisions. The reviewer must establish that each card
-uses existing admitted semantics and that its reviewed fixtures exercise the actual card and all
+uses existing admitted semantics and that its tests exercise the actual card and all
 relevant clauses and illegal paths. A reused finite Program can qualify; a new capability or
 changed engine, schema, generator, shared test infrastructure, protocol, relay or client contract
 requires the normal full affected-side gate. The file check cannot decide these semantic facts or
@@ -237,19 +239,20 @@ run, missing/modified baseline artifacts, or a changed environment reject the na
 full gate and record a new baseline when needed. Baselines are local to the same checkout and
 environment. Preview does not support baseline recording or routine selection.
 
-Eligible changes are restricted to existing or added handwritten top-level `data/*.ron`, their
-matching reviewed maps, checklist/presentation tracking files, and existing leaf scenario or card
-test modules referenced by those maps. A new test module that needs harness registration, changes
-to shared helpers/fixtures/harnesses, deletions, generated or multiface RON, tokens or a map with
-token dependencies require the full gate. Every changed card needs a confirmed map with at least
-one actual-card `scenario` reference. Ignored changed inputs are rejected. These restrictions are
+Eligible changes are restricted to existing or added handwritten top-level `data/*.ron`,
+checklist/presentation tracking files, and existing leaf scenario or card test modules. A new test
+module that needs harness registration, changes to shared helpers/fixtures/harnesses, deletions,
+generated or multiface RON, token definitions or a card that creates tokens require the full gate.
+Every changed card's ID must appear as a string in at least one existing scenario module, and the
+gate runs every scenario module that names a changed card, plus every changed scenario module.
+Ignored changed inputs are rejected. These restrictions are
 deliberately conservative; an unsupported case does not become eligible by omitting evidence.
 
 The gate retains environment preflight, complete CardData Check, dependency-boundary validation,
-the entire card-package test suite, the entire core conformance target, every exact semantic test
-referenced by every changed card, workspace Clippy, all package formatting checks, and diff check.
-An exact semantic selection must execute one non-ignored test. It omits unrelated workspace test
-execution, not the source review or card evidence. Keep full Rust/CardData regression coverage in
+the entire card-package test suite, the entire core conformance target, every scenario module
+selected above, workspace Clippy, all package formatting checks, and diff check. Each selected
+module must execute at least one test and ignore none. It omits unrelated workspace test
+execution, not the source review or card data check. Keep full Rust/CardData regression coverage in
 CI or scheduled runs; the narrow gate does not replace it. The normal full gate remains the default.
 
 Card registry regressions share five explicit integration-test suites in
@@ -258,31 +261,26 @@ each suite shares one executable and global registry initialization. Use `--test
 with a `deck_coverage_duplicant::` filter, for example, during focused iteration. The Standard
 suite includes a membership regression that requires every top-level card test source to belong
 to exactly one harness. New source files must be registered there; `autotests = false` prevents
-Cargo from also compiling each module as a separate executable. Review maps cite the real
-`suite::module::test` identity, and the evidence gate still builds and lists exact Cargo artifacts.
+Cargo from also compiling each module as a separate executable.
 
 For handwritten card additions, run the batch preparation command after focused semantic green.
 It checks formatting, canonical IDs, generic registry conformance, optional exact actual-card
-tests, authoring-feature lint, and evidence structure/test references before refreshing metadata.
+tests and authoring-feature lint before refreshing metadata.
 It stops on failure (including an empty exact test selection) and retains the command logs:
 
 ```powershell
 ./scripts/prepare-card-batch.ps1
 # Optional focused.json is an array of {package,target,test,features?}; tests use exact names.
-./scripts/prepare-card-batch.ps1 -FocusedTests build/batch/focused.json `
-  -ReviewMapPath tricerules/tricerules-cards/authoring/review-maps/example.json
+./scripts/prepare-card-batch.ps1 -FocusedTests build/batch/focused.json
 # Review the prepared diff and obtain independent semantic approval, then:
 ./scripts/verify.ps1 -Side Rust -CardData
 ```
 
 Preparation honors ambient/default Cargo jobs and test threads (`-Workers 1..192` overrides), and
 restores the caller's environment afterward. It accepts the same local `-OracleBulk` and `-CardsXml`
-overrides as Refresh. It checks formatting without editing code, runs specified scenarios, and
-checks unconfirmed maps structurally through inspect-only packets; this does not approve maps or replace
-the final gate. When the exact prechecks already passed on unchanged content, use the underlying
-`update-card-data.ps1 -Mode Refresh` directly rather than repeating them. Preparation's
-optional map subset is never accepted by the final evidence gate, which checks every map and
-requires independent review confirmation. Freeze a compatible ready batch after preparation and
+overrides as Refresh. It checks formatting without editing code and runs specified scenarios; this
+does not replace the final gate. When the exact prechecks already passed on unchanged content, use the underlying
+`update-card-data.ps1 -Mode Refresh` directly rather than repeating them. Freeze a compatible ready batch after preparation and
 review it together; run one final affected-side gate on the stable combined batch. Additions to an
 already verified batch invalidate its evidence, so deliver it before starting the next increment.
 
@@ -343,17 +341,15 @@ $env:CMAKE_BUILD_PARALLEL_LEVEL = '4'
 $env:CTEST_PARALLEL_LEVEL = '4'
 ```
 
-Check is the default update mode. It first validates checked-in direct-RON maps and exact non-ignored
-test references with `scripts/check-card-evidence.ps1`. The checker builds referenced test targets
-once per package using Cargo JSON artifacts, then lists normal and ignored tests directly from
-those exact executables. It never searches for old binaries or persists a test inventory cache;
-missing or ambiguous artifacts and failed listings fail the gate. Listing is not execution evidence;
-the applicable final gate must also pass on the same content. It checks source metadata, bulk SHA and
+Check is the default update mode. It first runs `card-author identity`, which compares every card file
+with the pinned Scryfall file (see the
+[authoring reference](../tricerules/tricerules-cards/authoring/CARD-AUTHORING.md#card-identity-check)).
+It then checks source metadata, bulk SHA and
 presentation fingerprints through `card-author`, then validates a temporary checklist and compares
 it with `tricerules/CARDS.md`, ignoring only CRLF/LF differences. It writes only build artifacts.
 Refresh updates presentation fingerprints, validates and replaces `CARDS.md`, and never rewrites
 card RON.
-Refresh is preparation only: it does not repeat Check or validate semantic evidence. Review its
+Refresh is preparation only: it does not repeat Check. Review its
 diff and run the final gate, which includes the full Check regardless of refresh mode. Do not
 also run a standalone Check routinely. Neither command stages files or downloads sources.
 
@@ -373,8 +369,6 @@ powershell.exe -NoProfile -File tests/scripts/generator_wrapper_test.ps1
 powershell.exe -NoProfile -File tests/scripts/card_data_wrapper_test.ps1
 powershell.exe -NoProfile -File tests/scripts/update_card_data_test.ps1
 powershell.exe -NoProfile -File tests/scripts/prepare_card_batch_test.ps1
-powershell.exe -NoProfile -File tests/scripts/card_evidence_test.ps1
-powershell.exe -NoProfile -File tests/scripts/card_evidence_workflow_test.ps1
 powershell.exe -NoProfile -File tests/scripts/verify_workflow_test.ps1
 powershell.exe -NoProfile -File tests/scripts/routine_ron_verification_test.ps1
 powershell.exe -NoProfile -File tests/scripts/routine_ron_workflow_test.ps1

@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 72c6174c-fa2c-4ff2-b76e-eb6e890e97c9.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "fateful_discovery",
   name: "Fateful Discovery",

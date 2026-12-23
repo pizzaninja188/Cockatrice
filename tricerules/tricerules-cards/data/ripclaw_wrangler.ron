@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 6b2ffdb8-3681-4d64-ac03-8c860082e60e.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger), CR 701.9 (discard by each opponent in APNAP order), and
 // CR 702.122 (crew). The entry trigger is untargeted.
 (

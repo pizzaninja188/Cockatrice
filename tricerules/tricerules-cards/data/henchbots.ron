@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle 1f097c91-6c2e-410f-8c8f-c021f39491af.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 603.6a (entry trigger) and CR 610.3/CR 608.2b: the exiled card returns to the
 // battlefield under its owner's control when the source leaves; if the source has already
 // left, the target is no longer exiled. A token exiled this way ceases to exist.

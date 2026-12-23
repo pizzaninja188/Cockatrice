@@ -1,6 +1,5 @@
 // Oracle and rulings checked 2026-09-20 against pinned Scryfall oracle bfb3d862-d92d-4a4f-9a22-671b55d954fd.
-// Handwritten typed definition promoted through the reviewed direct-RON path (#338);
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
+// Handwritten typed definition (#338).
 // The 2024-09-20 ruling confirms the exile replacement lasts for the rest of the turn, not only
 // for damage dealt by this spell.
 (

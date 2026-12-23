@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 72dc807b-35fb-4d69-ae4c-04eed0646170.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // CR 507.1 and CR 603.2b (the beginning-of-combat step trigger resolves before attackers are
 // declared and fires in each combat phase). The pump is optional and targeted.
 (

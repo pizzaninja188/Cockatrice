@@ -39,7 +39,7 @@ pub fn slugify(name: &str) -> String {
 /// Characters that cannot appear in a portable (Windows/NTFS) file name component.
 pub const RESERVED_FILE_NAME_CHARS: [char; 9] = ['"', ':', '?', '*', '<', '>', '|', '\\', '/'];
 
-/// Derives the portable file stem for a card id's RON definition and review map: the id with
+/// Derives the portable file stem for a card id's RON definition: the id with
 /// [`RESERVED_FILE_NAME_CHARS`] dropped. Ids keep those characters (`id == slugify(name)`), so
 /// `Kongming, "Sleeping Dragon"` has id `kongming,_"sleeping_dragon"` but lives in
 /// `kongming,_sleeping_dragon.ron`, and `Circle of Protection: Red` lives in

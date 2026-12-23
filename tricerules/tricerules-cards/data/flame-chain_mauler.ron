@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle d6eef6a7-0cf4-4ee8-90e0-727a283c3be9.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "flame-chain_mauler",
   name: "Flame-Chain Mauler",

@@ -1,4 +1,4 @@
-//! Issue #557: the five Preparation cards admitted once the review-map validator classified
+//! Issue #557: the five Preparation cards admitted once the source check classified
 //! Scryfall's `prepare` layout. Each inset spell reuses the reviewed single-face definition of the
 //! same effect, so the registry test compares against that analogue instead of restating it.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.

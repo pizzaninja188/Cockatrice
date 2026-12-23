@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle db649e15-24ca-4fd8-9f0b-f1df28c9c57d.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 // "When this creature enters or dies" is two independent triggered abilities that share one
 // printed Oracle line, so both map to OracleLines([1]).
 (

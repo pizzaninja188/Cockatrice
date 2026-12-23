@@ -4,7 +4,8 @@
   name: "Vial Smasher, Gleeful Grenadier",
   face_id: "vial_smasher_gleeful_grenadier",
   mana_cost: "{B}{R}",
-  types: ["Legendary", "Creature", "Goblin", "Mercenary"],
+  supertypes: ["Legendary"],
+  types: ["Creature", "Goblin", "Mercenary"],
   power: 3,
   toughness: 2,
   triggered_abilities: [(

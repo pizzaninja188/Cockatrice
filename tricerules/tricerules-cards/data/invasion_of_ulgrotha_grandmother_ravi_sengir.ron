@@ -25,6 +25,7 @@
       mana_cost: "",
       supertypes: ["Legendary"],
       types: ["Creature", "Human", "Wizard"],
+      color_indicator: Some([Black]),
       power: 3,
       toughness: 3,
       keywords: [Flying],

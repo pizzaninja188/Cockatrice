@@ -13,11 +13,12 @@ try {
     Assert-Workflow (@($environmentSummary.Steps | Select-Object -Skip 1 | Where-Object Status -ne 'NotRun').Count -eq 0) 'Preflight failure did not stop every later gate.'
     Remove-WorkflowFixture $fixture
     $fixture = New-WorkflowFixture
-    # Invalid card evidence must stop before the full Rust suite or C++ work.
-    Set-Content -LiteralPath (Join-Path $fixture 'bad-evidence') -Value 'invalid'
+    # A card that differs from its pinned source must stop before the full Rust suite or C++ work.
+    Set-Content -LiteralPath (Join-Path $fixture 'bad-identity') -Value 'invalid'
     $earlyFailure = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Both', '-CardData')
-    Assert-Workflow ($earlyFailure.ExitCode -eq 13) 'Card evidence failure code was lost.'
-    Assert-Workflow (@(Read-WorkflowTrace $fixture | Where-Object Tool -ne 'git').Count -eq 0) 'Expensive gates ran before invalid card evidence was rejected.'
+    Assert-Workflow ($earlyFailure.ExitCode -eq 14) 'Card identity failure code was lost.'
+    $earlyTrace = @(Read-WorkflowTrace $fixture | Where-Object Tool -ne 'git')
+    Assert-Workflow ($earlyTrace.Count -eq 1 -and $earlyTrace[0].Arguments -contains 'identity') 'Expensive gates ran before a wrong printed field was rejected.'
     $earlySummary = Get-ChildItem -LiteralPath (Join-Path $fixture 'build/verification-logs') -Filter summary.json -Recurse |
         ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json }
     Assert-Workflow ($earlySummary.Steps[1].Label -eq 'Git diff check' -and $earlySummary.Steps[1].Status -eq 'Pass') 'Diff check did not follow preflight.'
@@ -25,12 +26,13 @@ try {
     foreach ($step in $earlySummary.Steps | Select-Object -Skip 3) {
         Assert-Workflow ($step.Status -eq 'NotRun') 'Failed card gate did not stop verification.'
     }
-    Remove-Item -LiteralPath (Join-Path $fixture 'bad-evidence')
+    Remove-Item -LiteralPath (Join-Path $fixture 'bad-identity')
+    Remove-Item -LiteralPath (Join-Path $fixture 'trace.jsonl')
     [IO.File]::WriteAllText((Join-Path $fixture 'fingerprint'), 'drift')
     $earlyFailure = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData')
     Assert-Workflow ($earlyFailure.ExitCode -eq 9) 'Generated-data drift failure code was lost.'
     $earlyTrace = @(Read-WorkflowTrace $fixture | Where-Object Tool -ne 'git')
-    Assert-Workflow ($earlyTrace.Count -eq 1 -and $earlyTrace[0].Arguments -contains 'card-author' -and $earlyTrace[0].Arguments -contains 'metadata' -and $earlyTrace[0].Arguments -contains '--check') 'Full suites ran before source metadata or fingerprint drift was rejected.'
+    Assert-Workflow ($earlyTrace.Count -eq 2 -and $earlyTrace[1].Arguments -contains 'card-author' -and $earlyTrace[1].Arguments -contains 'metadata' -and $earlyTrace[1].Arguments -contains '--check') 'Full suites ran before source metadata or fingerprint drift was rejected.'
     Remove-WorkflowFixture $fixture
     $fixture = New-WorkflowFixture
     $nested = Join-Path $fixture 'nested directory'
@@ -44,7 +46,7 @@ try {
     $previewLabels = @([regex]::Matches($result.Output, '(?m)^\[([^\]]+)\] cwd:') | ForEach-Object { $_.Groups[1].Value })
     $expectedLabels = @('Verification environment', 'Git diff check', 'Card data', 'Card data dependency boundary') +
         @('tricerules-proto', 'tricerules-core', 'tricerules-card-model', 'tricerules-cards', 'tricerules-server' | ForEach-Object { "Rust formatting ($_)" }) +
-        @('Rust Clippy', 'Rust tests', "$platform Ninja build", 'C++ tests')
+        @('Card authoring tests', 'Rust Clippy', 'Rust tests', "$platform Ninja build", 'C++ tests')
     Assert-Workflow (($previewLabels -join '|') -eq ($expectedLabels -join '|')) "Preview gate order was not fail-fast: $($previewLabels -join ', ')"
     Assert-Workflow ($result.Output -match 'Child environment: TRICERULES_CONFORMANCE_WORKERS=[^\r\n]+') 'Preview omitted the conformance worker setting.'
 
@@ -83,17 +85,17 @@ try {
     foreach ($package in @('tricerules-proto', 'tricerules-core', 'tricerules-card-model', 'tricerules-cards', 'tricerules-server')) {
         Assert-Workflow (@($formatCalls | Where-Object { ($_.Arguments -join ' ') -match $package }).Count -eq 1) "Formatting did not cover exactly one $package package."
     }
-    # Card data runs two card-author/checklist cargo commands; the boundary fixture is a plain echo.
-    Assert-Workflow (($trace.Tool -join ',') -eq 'git,cargo,cargo,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,cargo,build,ctest') "Wrong combined gate order: $($trace.Tool -join ',')"
-    foreach ($call in $trace[3..14]) {
+    # Card data runs three card-author/checklist cargo commands; the boundary fixture is a plain echo.
+    Assert-Workflow (($trace.Tool -join ',') -eq 'git,cargo,cargo,cargo,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,rustfmt,cargo,cargo,cargo,build,ctest') "Wrong combined gate order: $($trace.Tool -join ',')"
+    foreach ($call in $trace[4..16]) {
         Assert-Workflow ($call.Cwd -eq (Join-Path $fixture 'tricerules')) 'Rust command ran outside tricerules.'
     }
-    Assert-Workflow ($trace[16].RequireE2E -eq '1') 'CTest did not require E2E prerequisites.'
+    Assert-Workflow ($trace[18].RequireE2E -eq '1') 'CTest did not require E2E prerequisites.'
     if (-not $workflowWindows) {
-        Assert-Workflow ($trace[16].Qpa -eq 'offscreen') 'Linux CTest did not use offscreen Qt.'
-        Assert-Workflow ($trace[16].Arguments -contains 'build/linux-ninja-all') 'Linux CTest selected the Windows build tree.'
+        Assert-Workflow ($trace[18].Qpa -eq 'offscreen') 'Linux CTest did not use offscreen Qt.'
+        Assert-Workflow ($trace[18].Arguments -contains 'build/linux-ninja-all') 'Linux CTest selected the Windows build tree.'
     }
-    Assert-Workflow ($trace[16].Arguments -contains '--no-tests=error') 'CTest could accept an empty suite.'
+    Assert-Workflow ($trace[18].Arguments -contains '--no-tests=error') 'CTest could accept an empty suite.'
     $expectedWorkers = if ($env:TRICERULES_CONFORMANCE_WORKERS) { $env:TRICERULES_CONFORMANCE_WORKERS } else { [string][Math]::Max(1, [int][Math]::Floor([Environment]::ProcessorCount / 2)) }
     $rustTests = @($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments.Count -eq 1 -and $_.Arguments[0] -eq 'test' })
     Assert-Workflow ($rustTests.Count -eq 1 -and [string]$rustTests[0].ConformanceWorkers -eq $expectedWorkers) 'Rust tests did not receive the bounded conformance worker setting.'
@@ -101,7 +103,7 @@ try {
     Assert-Workflow ($summaries.Count -eq 1) 'Combined run did not save one summary.'
     $summary = Get-Content -LiteralPath $summaries[0].FullName -Raw | ConvertFrom-Json
     Assert-Workflow ($summary.ExitCode -eq 0 -and $summary.Status -eq 'Pass') 'Summary did not report success.'
-    Assert-Workflow ($summary.Steps.Count -eq 13) 'Summary omitted a gate.'
+    Assert-Workflow ($summary.Steps.Count -eq 14) 'Summary omitted a gate.'
     foreach ($step in $summary.Steps) {
         Assert-Workflow ($step.Status -eq 'Pass' -and $step.ExitCode -eq 0) 'Summary reported a successful gate incorrectly.'
         Assert-Workflow (Test-Path -LiteralPath $step.LogPath) 'Summary points to a missing log.'

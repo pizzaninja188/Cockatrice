@@ -43,9 +43,8 @@
 
 ## Shipped card evidence
 
-- `scavenger_grounds` — definition: [Scavenger Grounds](../../../data/scavenger_grounds.ron) —
-  review map: [map](../../review-maps/scavenger_grounds.json).
-- **Whole-card readiness:** `Unassessed` in this index pass. The linked map records prior complete-definition review; this entry assesses only the graveyard-exile activation.
+- `scavenger_grounds` — definition: [Scavenger Grounds](../../../data/scavenger_grounds.ron).
+- **Whole-card readiness:** `Unassessed` in this index pass. This entry assesses only the graveyard-exile activation.
 
 ## Semantic test coverage
 
@@ -69,7 +68,6 @@
 - **Reviewed revision:** `34bb8f7ccaee20e69ae3d0c90dde65edaf23f76b`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/scavenger_grounds.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/scavenger_grounds.json`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_scavenger_grounds.rs`
   - `tricerules/tricerules-card-model/src/primitives/abilities.rs`
   - `tricerules/tricerules-card-model/src/primitives/costs.rs`

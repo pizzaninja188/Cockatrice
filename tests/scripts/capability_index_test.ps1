@@ -53,7 +53,7 @@ function Get-CapabilityEntryText {
 
 ## Shipped card evidence
 
-- `demo_card` __DASH__ definition: [Demo Card](../../../data/demo_card.ron) __DASH__ review map: [map](../../review-maps/demo_card.json).
+- `demo_card` __DASH__ definition: [Demo Card](../../../data/demo_card.ron).
 - **Whole-card readiness:** `Unassessed` for `demo_card`.
 
 ## Semantic test coverage
@@ -71,7 +71,6 @@ function Get-CapabilityEntryText {
 - **Reviewed revision:** `__REVISION__`.
 - **Reviewed paths:**
   - `tricerules/tricerules-cards/data/demo_card.ron`
-  - `tricerules/tricerules-cards/authoring/review-maps/demo_card.json`
   - `tricerules/tricerules-core/tests/scenario/demo_target.rs`
   - `tricerules/tricerules-cards/src/primitives/demo.rs`
   - `tricerules/tricerules-cards/src/primitives/demo_aux.rs`
@@ -95,13 +94,6 @@ It must never be read as a catalogue entry.
     id: "demo_card",
     name: "Demo Card",
 )
-'@
-    Write-CapabilityText (Join-Path $root 'tricerules/tricerules-cards/authoring/review-maps/demo_card.json') @'
-{
-  "semantic_fixtures": [
-    { "test": "scenario demo_target::returns_the_card", "covers": "the exact card returns to hand" }
-  ]
-}
 '@
     Write-CapabilityText (Join-Path $root 'tricerules/tricerules-cards/src/primitives/demo.rs') @'
 pub enum DemoEffect { ReturnOneCard }
@@ -180,7 +172,6 @@ function New-FreshnessFixture {
     try {
         $reviewedPaths = @(
             'tricerules/tricerules-cards/data/demo_card.ron',
-            'tricerules/tricerules-cards/authoring/review-maps/demo_card.json',
             'tricerules/tricerules-core/tests/scenario/demo_target.rs',
             'tricerules/tricerules-cards/src/primitives/demo.rs',
             'tricerules/tricerules-cards/src/primitives/demo_aux.rs',
@@ -289,11 +280,6 @@ Assert-CapabilityRejects 'a card ID that disagrees with its linked definition' {
     $path = Join-Path $root 'tricerules/tricerules-cards/data/demo_card.ron'
     $text = [IO.File]::ReadAllText($path).Replace('id: "demo_card"', 'id: "different_card"')
     Write-CapabilityText $path $text
-}
-Assert-CapabilityRejects 'a semantic test absent from its linked review map' {
-    param($root)
-    $path = Join-Path $root 'tricerules/tricerules-cards/authoring/review-maps/demo_card.json'
-    Write-CapabilityText $path '{ "semantic_fixtures": [] }'
 }
 Assert-CapabilityRejects 'a semantic test absent from its source file' {
     param($root)

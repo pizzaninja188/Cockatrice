@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::{
     canonical_face_id, normalize_name, parse_type_line, source_faces, source_layout, str_field,
-    SourceFace,
+    SourceFace, SourceLayout,
 };
 use crate::{external_oracle_lines, portable_file_stem, slugify, Layout};
 
@@ -195,14 +195,10 @@ fn source_slug_index(cards: &BTreeMap<String, Value>) -> BTreeMap<String, BTreeS
     index
 }
 
-/// Scaffolds emit face skeletons only, so every multi-face [`Layout`] is supported generically.
-/// Single-face treatments (Saga, Class, Case, Prototype) are rejected: their chapters, levels,
-/// case conditions and prototype characteristics need fields the skeleton cannot propose.
-fn validate_layout(card: &Value) -> Result<Layout, String> {
+/// Scaffolds emit face skeletons only, so every supported source layout works generically: the
+/// printed fields come from the source, and everything else stays unresolved.
+fn validate_layout(card: &Value) -> Result<SourceLayout, String> {
     let source = source_layout(card)?;
-    if let Some(treatment) = source.treatment {
-        return Err(format!("unsupported single-face treatment {treatment:?}"));
-    }
     let faces = source_faces(card);
     match source.layout {
         Layout::Normal if faces.len() == 1 => {}
@@ -210,7 +206,7 @@ fn validate_layout(card: &Value) -> Result<Layout, String> {
         _ if faces.len() == 2 => {}
         _ => return Err("supported multiface layouts require exactly two faces".into()),
     }
-    Ok(source.layout)
+    Ok(source)
 }
 
 fn validate_face(face: &SourceFace<'_>) -> Result<(), String> {
@@ -291,7 +287,7 @@ fn push_optional_number(output: &mut String, face: &Value, field: &str, indent: 
     match parsed {
         Some(value) => output.push_str(&format!("{indent}{field}: {value},\n")),
         None => output.push_str(&format!(
-            "{indent}// Source {field}: {value}; TODO represent this non-integer characteristic manually.\n"
+            "{indent}// Source {field}: {value}. Leave {field} out and author the ability that defines it.\n"
         )),
     }
 }
@@ -322,6 +318,8 @@ fn push_source_review(output: &mut String, face: &SourceFace<'_>, indent: &str) 
     }
 }
 
+/// Printed fields come only from the pinned source. Authors never type or edit them; the
+/// `identity` check rejects a card whose values differ from its source.
 fn push_face_fields(output: &mut String, face: &SourceFace<'_>, indent: &str, include_name: bool) {
     let (supertypes, card_types, subtypes) = parse_type_line(str_field(face.value, "type_line"));
     let mut types = card_types;
@@ -363,7 +361,7 @@ fn push_face_fields(output: &mut String, face: &SourceFace<'_>, indent: &str, in
 }
 
 fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
-    let layout = validate_layout(card)?;
+    let SourceLayout { layout, treatment } = validate_layout(card)?;
     let faces = source_faces(card);
     for face in &faces {
         validate_face(face)?;
@@ -398,6 +396,11 @@ fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
     let mut output = format!(
         "// INCOMPLETE AUTHORING SCAFFOLD; not registry-loadable until every TODO and sentinel is resolved.\n// Source: {provenance}\n// Oracle ID: {oracle_id:?}\n// Scryfall ID: {scryfall_id:?}\n// Scryfall: {scryfall_uri:?}\n// Rulings: {rulings_uri:?}\n(\n  id: {id:?},\n  name: {name:?},\n"
     );
+    if let Some(treatment) = treatment {
+        output.push_str(&format!(
+            "  // {treatment:?} frame: author its chapters, levels, conditions or alternative characteristics as typed face fields.\n"
+        ));
+    }
     match layout {
         Layout::Normal => push_face_fields(&mut output, &faces[0], "  ", false),
         layout => {
@@ -697,6 +700,49 @@ mod tests {
             .any(|line| line.contains("draw a card")));
     }
 
+    /// Every printed field comes out of the scaffold already equal to its source, so an author has
+    /// no reason to type one.
+    #[test]
+    fn scaffolded_printed_fields_pass_the_identity_check_untouched() {
+        let base = |name: &str, layout: &str, type_line: &str| {
+            json!({"name": name, "layout": layout, "oracle_id": name, "id": name,
+                "scryfall_uri": "https://example.invalid", "rulings_uri": "https://example.invalid",
+                "mana_cost": "{2}{G}", "type_line": type_line, "colors": ["G"], "oracle_text": ""})
+        };
+        let mut creature = base("Trial Beast", "normal", "Legendary Creature — Beast");
+        creature["power"] = json!("-1");
+        creature["toughness"] = json!("4");
+        creature["color_indicator"] = json!(["R", "G"]);
+        let mut walker = base("Trial Walker", "normal", "Legendary Planeswalker — Trial");
+        walker["loyalty"] = json!("4");
+        let mut battle = base("Trial Siege", "normal", "Battle — Siege");
+        battle["defense"] = json!("5");
+        let saga = base("Trial Saga", "saga", "Enchantment — Saga");
+        let mut split = base("Trial // Error", "split", "");
+        split["card_faces"] = json!([
+            {"name": "Trial", "mana_cost": "{U}", "type_line": "Instant", "colors": ["U"]},
+            {"name": "Error", "mana_cost": "{1}{R}", "type_line": "Sorcery", "colors": ["R"]}
+        ]);
+        for source in [creature, walker, battle, saga, split] {
+            let draft = render(&source, "fixture").unwrap().contents;
+            let resolved = draft
+                .lines()
+                .filter(|line| !line.contains("_unresolved: true"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let registry = crate::registry::from_authoring_draft(&resolved)
+                .unwrap_or_else(|error| panic!("{error}\n{draft}"));
+            let definition = registry.get(&slugify(str_field(&source, "name"))).unwrap();
+            assert_eq!(crate::authoring::identity::compare(definition, &source), []);
+        }
+        let mut variable = base("Trial Star", "normal", "Creature — Beast");
+        variable["power"] = json!("*");
+        variable["toughness"] = json!("1+*");
+        let draft = render(&variable, "fixture").unwrap().contents;
+        assert!(draft.contains("// Source power: \"*\""), "{draft}");
+        assert!(!draft.contains("\n  power:") && !draft.contains("\n  toughness:"));
+    }
+
     #[test]
     fn every_multiface_layout_scaffolds_with_stable_face_identity() {
         let layouts = [
@@ -721,7 +767,7 @@ mod tests {
                 "Creature — Bear Wizard",
                 "Sorcery",
             ),
-            ("room", "Room", "Enchantment — Room", "Enchantment — Room"),
+            ("split", "Room", "Enchantment — Room", "Enchantment — Room"),
             (
                 "flip",
                 "Flip",
@@ -905,14 +951,14 @@ mod tests {
                 face("Shared", "Land", ""),
             ],
         );
-        let saga = card(
-            "saga",
-            "oracle-saga",
-            "Unsupported Saga",
+        let leveler = card(
+            "leveler",
+            "oracle-leveler",
+            "Unsupported Leveler",
             vec![face(
-                "Unsupported Saga",
-                "Enchantment — Saga",
-                "I — Draw a card.",
+                "Unsupported Leveler",
+                "Creature — Human",
+                "Level up {1}",
             )],
         );
         let existing = ExistingCards {
@@ -920,8 +966,8 @@ mod tests {
             names: HashSet::new(),
         };
         let output = build(
-            vec![saga, shared_b, alpha, shared_a],
-            Selection::Batch("Missing\nShared\nAlpha\nUnsupported Saga\n"),
+            vec![leveler, shared_b, alpha, shared_a],
+            Selection::Batch("Missing\nShared\nAlpha\nUnsupported Leveler\n"),
             &existing,
             "fixture",
             false,
@@ -933,8 +979,8 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .any(|entry| entry["requested_name"] == "Unsupported Saga"
-                && entry["reason"] == "unsupported single-face treatment Saga"));
+            .any(|entry| entry["requested_name"] == "Unsupported Leveler"
+                && entry["reason"] == "unsupported source layout \"leveler\""));
         assert_eq!(manifest["ambiguous"].as_array().unwrap().len(), 1);
         assert_eq!(manifest["already_implemented"].as_array().unwrap().len(), 1);
         assert!(output.files.is_empty());

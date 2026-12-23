@@ -1,5 +1,4 @@
 // Oracle and rulings checked 2026-09-22 against pinned Scryfall oracle 58acd6b2-730c-4472-a34a-f2784977aca8; no card-specific rulings.
-// Reviewed direct-RON mapping: authoring/review-maps/dori,_bearer_of_friends.json.
 (
   id: "dori,_bearer_of_friends",
   name: "Dori, Bearer of Friends",

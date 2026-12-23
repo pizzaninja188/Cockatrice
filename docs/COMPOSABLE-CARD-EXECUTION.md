@@ -10,7 +10,7 @@ card-support inventory, authoring syntax reference, or manual-test backlog.
 | System ownership, identity and privacy | [Architecture](ARCHITECTURE.md) |
 | Implementation workflow and evidence | [Authoring workflow](AUTHORING-WORKFLOW.md), [verification guide](AGENT-VERIFICATION.md) |
 | Client payment and choice behavior | [Ruled client reference](../cockatrice/src/game/ruled/README.md) |
-| Card-specific sources and semantic assertions | [Review maps](../tricerules/tricerules-cards/authoring/review-maps/) and the referenced tests |
+| Card-specific semantic assertions | The card's scenario and registry tests |
 | Outstanding work and delivery history | GitHub Issues and Git history |
 
 ## Outcome and boundaries
@@ -180,7 +180,7 @@ Generation matches reviewed grammar and consumes complete relevant clauses; it d
 arbitrary prose or evaluate game state. Reject ambiguous, unsupported or partially consumed input.
 Preserve stable owner IDs, hygienic local bindings, source/ruling provenance and semantic assertions.
 
-Use the existing authoring reference and review maps rather than adding another capability list
+Use the existing authoring reference rather than adding another capability list
 here. Retire a legacy family only after its real callers move and its behavior is covered; preserve
 shared transaction owners with remaining callers. Compiler acceptance alone is not complete-card
 support or semantic approval.

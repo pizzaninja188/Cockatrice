@@ -1,6 +1,4 @@
 // Oracle and rulings checked 2026-09-21 against pinned Scryfall oracle b162ccf8-e0c2-46ae-84e7-dff2b6fceec1.
-// Handwritten typed definition promoted through the reviewed direct-RON path;
-// review map and packet evidence live under authoring/review-maps and build/direct-ron.
 (
   id: "lightless_evangel",
   name: "Lightless Evangel",
