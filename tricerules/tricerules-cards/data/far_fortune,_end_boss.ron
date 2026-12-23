@@ -1,0 +1,31 @@
+// Oracle 8b9734c1-7185-40f6-8582-9f87109e3a09; source checked 2026-12-22 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.179a-f, 702.178 (max speed), 614.1a and 616.1 (damage replacement), 508.1m.
+(
+  id: "far_fortune,_end_boss",
+  name: "Far Fortune, End Boss",
+  face_id: "far_fortune_end_boss",
+  mana_cost: "{2}{B}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Mercenary"],
+  power: 4,
+  toughness: 5,
+  keywords: [StartYourEngines],
+  static_abilities: [(
+    ability_id: "max_speed",
+    presentation: OracleLines([3]),
+    condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)),
+    definition: ModifyDamage(
+      sources: SourceYouControl,
+      recipients: OpponentOrTheirPermanent,
+      modification: Plus(1),
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "attack_damage",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(),
+    effect: [DamagePlayer(amount: 1, who: EachOpponent)],
+  )],
+)

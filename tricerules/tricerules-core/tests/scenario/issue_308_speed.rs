@@ -1145,3 +1145,623 @@ fn issue_308_starting_column_makes_any_color_then_loots_at_max_speed() {
     assert_eq!(options.len(), 5);
     assert!(zone_view_ability_flags(&mut engine, 0, column)[0]);
 }
+
+// ---------------------------------------------------------------------------
+// The cards that needed shared primitives: damage plus one, count-scaled mana, "this combat"
+// requirements, casting from the graveyard, searching for X cards and copying your own spells
+// ---------------------------------------------------------------------------
+
+const FAR_FORTUNE: &str = "far_fortune,_end_boss";
+const LIGHTWHEEL: &str = "lightwheel_enhancements";
+
+#[test]
+fn issue_308_far_fortune_adds_one_only_to_damage_from_your_sources_to_opponents() {
+    let mut engine = new_engine(308_501);
+    enter(&mut engine, FAR_FORTUNE);
+    let theirs = put(&mut engine, 1, "colossal_dreadmaw");
+    let yours = put(&mut engine, 0, "colossal_dreadmaw");
+
+    set_speed(&mut engine, 0, 3);
+    cast(&mut engine, 0, "lightning_bolt", target_object(theirs));
+    assert_eq!(engine.state.objects[&theirs].damage, 3, "below max speed");
+
+    set_speed(&mut engine, 0, 4);
+    cast(&mut engine, 0, "lightning_bolt", target_object(yours));
+    assert_eq!(engine.state.objects[&yours].damage, 3, "your own permanent");
+    bolt(&mut engine, 0, 0);
+    assert_eq!(life(&engine, 0), 17, "yourself");
+    bolt(&mut engine, 0, 1);
+    assert_eq!(life(&engine, 1), 16, "a spell is a source you control");
+    let theirs = put(&mut engine, 1, "colossal_dreadmaw");
+    cast(&mut engine, 0, "lightning_bolt", target_object(theirs));
+    assert_eq!(engine.state.objects[&theirs].damage, 4);
+
+    let source = battlefield_object_for_card(&engine, 0, FAR_FORTUNE);
+    move_permanent_to_graveyard(&mut engine, 0, source);
+    bolt(&mut engine, 0, 1);
+    assert_eq!(life(&engine, 1), 13, "it stops when Far Fortune leaves");
+}
+
+#[test]
+fn issue_308_far_fortune_never_helps_an_opponents_source() {
+    let mut engine = new_engine(308_502);
+    enter(&mut engine, FAR_FORTUNE);
+    set_speed(&mut engine, 0, 4);
+    set_speed(&mut engine, 1, 4);
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("P1 receives priority");
+    pass_once(&mut engine);
+    advance_to(&mut engine, 1, TurnStep::Main1);
+    let before = life(&engine, 0);
+    bolt(&mut engine, 1, 0);
+    assert_eq!(life(&engine, 0), before - 3);
+    let before = life(&engine, 1);
+    bolt(&mut engine, 1, 1);
+    assert_eq!(life(&engine, 1), before - 3);
+}
+
+#[test]
+fn issue_308_far_fortune_attack_trigger_hits_each_opponent_for_one_more_at_max_speed() {
+    let mut engine = engine_with(308_503, &[0, 1, 2]);
+    // Seats after the caster also pass, so resolve through the whole table.
+    announce(&mut engine, 0, FAR_FORTUNE, vec![]);
+    for _ in 0..3 {
+        let player = engine.state.priority_player_id();
+        engine.apply_scenario_command(player, &pass()).unwrap();
+    }
+    let source = battlefield_object_for_card(&engine, 0, FAR_FORTUNE);
+    engine
+        .state
+        .objects
+        .get_mut(&source)
+        .unwrap()
+        .summoning_sick = false;
+    set_speed(&mut engine, 0, 4);
+    advance_within_turn(&mut engine, TurnStep::DeclareAttackers);
+    let attack = engine.initial_response_batch().legal_by_player[&0]
+        .legal_attack_assignments
+        .iter()
+        .find(|assignment| assignment.attacker_object_id == source)
+        .cloned()
+        .expect("Far Fortune may attack");
+    let attack = RuledCommand {
+        cmd: Some(Cmd::DeclareAttackers(rv1::DeclareAttackers {
+            assignments: vec![attack],
+        })),
+    };
+    engine.apply_scenario_command(0, &attack).expect("attack");
+    assert_eq!(engine.state.stack.len(), 1);
+    for _ in 0..3 {
+        let player = engine.state.priority_player_id();
+        engine.apply_scenario_command(player, &pass()).unwrap();
+    }
+    assert_eq!((life(&engine, 1), life(&engine, 2)), (18, 18));
+    assert_eq!(life(&engine, 0), 20);
+}
+
+#[test]
+fn issue_308_far_fortune_adds_one_after_trample_damage_is_divided() {
+    let mut engine = new_engine(308_504);
+    enter(&mut engine, FAR_FORTUNE);
+    set_speed(&mut engine, 0, 4);
+    let trampler = put(&mut engine, 0, "colossal_dreadmaw");
+    let blocker = put(&mut engine, 1, "trained_armodon");
+    let object = engine.state.objects.get_mut(&trampler).unwrap();
+    object.summoning_sick = false;
+    advance_within_turn(&mut engine, TurnStep::DeclareAttackers);
+    engine
+        .apply_scenario_command(0, &declare_attackers(vec![trampler]))
+        .expect("attack");
+    resolve_all(&mut engine);
+    assert_eq!(life(&engine, 1), 18, "the attack trigger's 1 plus 1");
+    advance_within_turn(&mut engine, TurnStep::DeclareBlockers);
+    engine
+        .apply_scenario_command(
+            1,
+            &declare_blockers(vec![rv1::BlockPair {
+                attacker_id: trampler,
+                blocker_id: blocker,
+            }]),
+        )
+        .expect("block");
+    for _ in 0..8 {
+        if engine.state.turn_step != TurnStep::DeclareBlockers {
+            break;
+        }
+        if engine.state.combat.as_ref().is_some_and(|combat| {
+            combat.damage_assignment_needed && combat.assign_combat_damage_phase
+        }) {
+            break;
+        }
+        pass_once(&mut engine);
+    }
+    let short = assign_combat_damage_cmd_with_player(trampler, vec![(blocker, 2)], 4);
+    assert!(
+        engine.apply_scenario_command(0, &short).is_err(),
+        "the added 1 does not count toward lethal damage"
+    );
+    let command = assign_combat_damage_cmd_with_player(trampler, vec![(blocker, 3)], 3);
+    engine
+        .apply_scenario_command(0, &command)
+        .expect("assign trample damage");
+    assert_eq!(life(&engine, 1), 14, "3 trampling over plus 1");
+    assert_eq!(engine.state.objects[&blocker].zone, Zone::Graveyard);
+    assert_eq!(
+        engine.state.objects[&trampler].damage, 3,
+        "the blocker's own damage is unchanged"
+    );
+}
+
+#[test]
+fn issue_308_the_damaged_player_orders_far_fortune_with_a_damage_doubler() {
+    for (seed, plus_first, dealt) in [(308_505, true, 8), (308_506, false, 7)] {
+        let mut engine = new_engine(seed);
+        enter(&mut engine, FAR_FORTUNE);
+        enter(&mut engine, "gratuitous_violence");
+        set_speed(&mut engine, 0, 4);
+        announce(&mut engine, 0, "nebula_dragon", vec![]);
+        pass_priority_round(&mut engine);
+        engine
+            .apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
+            .expect("three damage to P1");
+        let batch = pass_both_players_with_batch(&mut engine);
+        let choice = find_resolution_choice(&batch).expect("two replacements need an order");
+        assert_eq!(
+            choice.deciding_player_id, 1,
+            "the affected player (CR 616.1)"
+        );
+        let wanted = if plus_first {
+            "Add 1 to this damage"
+        } else {
+            "Double this damage"
+        };
+        let option = choice
+            .replacement_options
+            .iter()
+            .find(|option| option.effect_summary.contains(wanted))
+            .unwrap_or_else(|| panic!("{:?}", choice.replacement_options))
+            .application_id;
+        engine
+            .apply_scenario_command(1, &submit_resolution_choice(vec![option]))
+            .expect("choose the first replacement");
+        assert_eq!(life(&engine, 1), 20 - dealt);
+    }
+}
+
+#[test]
+fn issue_308_far_fortune_adds_nothing_to_fully_prevented_damage() {
+    let mut engine = new_engine(308_507);
+    let source = enter(&mut engine, FAR_FORTUNE);
+    engine
+        .state
+        .objects
+        .get_mut(&source)
+        .unwrap()
+        .summoning_sick = false;
+    set_speed(&mut engine, 0, 4);
+    cast(&mut engine, 0, "holy_day", vec![]);
+    advance_within_turn(&mut engine, TurnStep::DeclareAttackers);
+    engine
+        .apply_scenario_command(0, &declare_attackers(vec![source]))
+        .expect("attack");
+    resolve_all(&mut engine);
+    assert_eq!(life(&engine, 1), 18, "the attack trigger's 1 plus 1");
+    // P1 orders the prevention first, so there is no damage left to add to.
+    let choice = (0..8)
+        .find_map(|_| {
+            let priority = engine.state.priority_player_id();
+            let batch = engine
+                .apply_scenario_command(priority, &pass())
+                .expect("pass");
+            find_resolution_choice(&batch)
+        })
+        .expect("prevention and the increase");
+    assert_eq!(choice.deciding_player_id, 1);
+    let prevention = choice
+        .replacement_options
+        .iter()
+        .find(|option| !option.effect_summary.contains("Add 1"))
+        .expect("the prevention is offered")
+        .application_id;
+    engine
+        .apply_scenario_command(1, &submit_resolution_choice(vec![prevention]))
+        .expect("prevent first");
+    advance_within_turn(&mut engine, TurnStep::EndStep);
+    assert_eq!(life(&engine, 1), 18, "only the attack trigger's damage");
+}
+
+fn cast_from_graveyard(
+    engine: &mut GameEngine,
+    player: i32,
+    object: u32,
+    targets: Vec<TargetRef>,
+) -> bool {
+    grant_pool(engine, player as usize);
+    let generation = generation_of(engine, object);
+    let command = RuledCommand {
+        cmd: Some(Cmd::CastSpell(rv1::CastSpell {
+            cast_method: rv1::CastMethod::Normal as i32,
+            source: Some(graveyard_cast_source(object, generation)),
+            targets,
+            ..Default::default()
+        })),
+    };
+    engine.apply_scenario_command(player, &command).is_ok()
+}
+
+fn graveyard_casts_offered(
+    engine: &mut GameEngine,
+    player: i32,
+    object: u32,
+) -> Vec<(i32, String)> {
+    engine.initial_response_batch().legal_by_player[&player]
+        .zone_cast_actions
+        .iter()
+        .filter(|action| action.object_id == object)
+        .map(|action| (action.cast_method, action.cost.clone()))
+        .collect()
+}
+
+#[test]
+fn issue_308_lightwheel_is_cast_from_the_graveyard_only_at_max_speed() {
+    let mut engine = new_engine(308_510);
+    let bears = put(&mut engine, 0, "grizzly_bears");
+    let aura = inject_graveyard_card(&mut engine, 0, LIGHTWHEEL);
+    let ordinary = inject_graveyard_card(&mut engine, 0, "holy_strength");
+
+    for speed in [None, Some(3)] {
+        engine.state.players[0].speed = speed;
+        assert!(graveyard_casts_offered(&mut engine, 0, aura).is_empty());
+        assert!(!cast_from_graveyard(
+            &mut engine,
+            0,
+            aura,
+            target_object(bears)
+        ));
+    }
+    set_speed(&mut engine, 0, 4);
+    grant_pool(&mut engine, 0);
+    assert_eq!(
+        graveyard_casts_offered(&mut engine, 0, aura),
+        [(rv1::CastMethod::Normal as i32, "{W}".to_string())]
+    );
+    assert!(graveyard_casts_offered(&mut engine, 0, ordinary).is_empty());
+    assert!(
+        !cast_from_graveyard(&mut engine, 0, ordinary, target_object(bears)),
+        "max speed gives nothing to other cards"
+    );
+
+    assert!(cast_from_graveyard(
+        &mut engine,
+        0,
+        aura,
+        target_object(bears)
+    ));
+    set_speed(&mut engine, 0, 3);
+    pass_priority_round(&mut engine);
+    assert_eq!(engine.state.objects[&aura].zone, Zone::Battlefield);
+    assert_eq!(engine.effective_power(bears), Some(3));
+    assert_eq!(engine.effective_toughness(bears), Some(3));
+    assert!(engine
+        .characteristics(bears)
+        .unwrap()
+        .has_keyword(Keyword::Vigilance));
+
+    // Nothing exiles it: it goes back to the graveyard and can be cast again.
+    set_speed(&mut engine, 0, 4);
+    cast(&mut engine, 0, "lightning_bolt", target_object(bears));
+    assert_eq!(engine.state.objects[&aura].zone, Zone::Graveyard);
+    let bears = put(&mut engine, 0, "grizzly_bears");
+    assert!(cast_from_graveyard(
+        &mut engine,
+        0,
+        aura,
+        target_object(bears)
+    ));
+}
+
+#[test]
+fn issue_308_lightwheel_reads_its_owners_speed_and_keeps_sorcery_timing() {
+    let mut engine = new_engine(308_511);
+    let bears = put(&mut engine, 0, "grizzly_bears");
+    let theirs = inject_graveyard_card(&mut engine, 1, LIGHTWHEEL);
+    let yours = inject_graveyard_card(&mut engine, 0, LIGHTWHEEL);
+    set_speed(&mut engine, 0, 4);
+    assert!(
+        !cast_from_graveyard(&mut engine, 0, theirs, target_object(bears)),
+        "it is not in your graveyard"
+    );
+    announce(&mut engine, 0, "lightning_bolt", target_player(1));
+    assert!(
+        !cast_from_graveyard(&mut engine, 0, yours, target_object(bears)),
+        "an Aura spell without flash needs an empty stack"
+    );
+}
+
+#[test]
+fn issue_308_howlsquad_heavy_counts_your_goblins_for_mana_at_max_speed() {
+    let mut engine = new_engine(308_520);
+    let heavy = enter(&mut engine, "howlsquad_heavy");
+    let goblin = put(&mut engine, 0, "goblin_chieftain");
+    put(&mut engine, 0, "grizzly_bears");
+    put(&mut engine, 1, "goblin_chieftain");
+    engine
+        .state
+        .objects
+        .get_mut(&goblin)
+        .unwrap()
+        .summoning_sick = true;
+    assert!(engine
+        .characteristics(goblin)
+        .unwrap()
+        .has_keyword(Keyword::Haste));
+    engine.state.objects.get_mut(&heavy).unwrap().summoning_sick = false;
+    set_speed(&mut engine, 0, 3);
+    assert!(apply_ability(&mut engine, 0, heavy, 0, vec![]).is_err());
+    set_speed(&mut engine, 0, 4);
+    engine.state.players[0].mana_pool.clear();
+    apply_ability(&mut engine, 0, heavy, 0, vec![]).expect("tap for mana");
+    assert_eq!(engine.state.players[0].mana_pool.ordinary_mut().red, 2);
+    assert!(engine.state.stack.is_empty(), "a mana ability");
+}
+
+fn goblin_tokens(engine: &GameEngine) -> Vec<u32> {
+    engine.state.players[0]
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| engine.state.objects[id].is_token())
+        .collect()
+}
+
+#[test]
+fn issue_308_every_goblin_howlsquad_heavy_creates_must_attack_that_combat_only() {
+    let mut engine = new_engine(308_521);
+    let heavy = enter(&mut engine, "howlsquad_heavy");
+    enter(&mut engine, "parallel_lives");
+    let bears = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    advance_within_turn(&mut engine, TurnStep::BeginCombat);
+    assert_eq!(engine.state.stack.len(), 1);
+    resolve_all(&mut engine);
+    let first = goblin_tokens(&engine);
+    assert_eq!(first.len(), 2, "Parallel Lives doubles the token");
+    advance_within_turn(&mut engine, TurnStep::DeclareAttackers);
+    for short in [vec![], vec![first[0]], vec![first[1], bears]] {
+        assert!(engine
+            .apply_scenario_command(0, &declare_attackers(short))
+            .is_err());
+    }
+    engine
+        .apply_scenario_command(0, &declare_attackers(first.clone()))
+        .expect("both tokens attack; nothing else has to");
+    advance_within_turn(&mut engine, TurnStep::Main2);
+
+    // A second combat makes two more tokens, and only those have to attack in it.
+    move_permanent_to_graveyard_by_card(&mut engine, "parallel_lives");
+    cast(&mut engine, 0, "seize_the_day", target_object(first[0]));
+    advance_within_turn(&mut engine, TurnStep::BeginCombat);
+    resolve_all(&mut engine);
+    let second: Vec<u32> = goblin_tokens(&engine)
+        .into_iter()
+        .filter(|id| !first.contains(id))
+        .collect();
+    assert_eq!(second.len(), 1);
+    advance_within_turn(&mut engine, TurnStep::DeclareAttackers);
+    assert!(
+        !engine.state.objects[&first[0]].tapped,
+        "able to attack again"
+    );
+    assert!(engine
+        .apply_scenario_command(0, &declare_attackers(vec![]))
+        .is_err());
+    engine
+        .apply_scenario_command(0, &declare_attackers(second))
+        .expect("the first combat's token is free");
+    assert_eq!(engine.state.objects[&heavy].zone, Zone::Battlefield);
+}
+
+fn move_permanent_to_graveyard_by_card(engine: &mut GameEngine, card: &str) {
+    let object = battlefield_object_for_card(engine, 0, card);
+    move_permanent_to_graveyard(engine, 0, object);
+}
+
+#[test]
+fn issue_308_point_the_way_finds_up_to_your_speed_in_basic_lands() {
+    for (seed, speed, found) in [
+        (308_530, Some(4), 4),
+        (308_531, Some(4), 1),
+        (308_532, Some(2), 2),
+        (308_533, Some(1), 0),
+        (308_534, None, 0),
+    ] {
+        let mut engine = new_engine(seed);
+        let source = enter(&mut engine, "point_the_way");
+        let library = engine.state.players[0].library.len();
+        let before = engine.state.players[0].battlefield.len();
+        assert!(activate(&mut engine, source, 0, vec![], vec![]));
+        assert_eq!(engine.state.objects[&source].zone, Zone::Graveyard);
+        // X is read as the ability resolves.
+        engine.state.players[0].speed = speed;
+        let batch = pass_both_players_with_batch(&mut engine);
+        let choice = find_resolution_choice(&batch).expect("a search is offered");
+        let most = speed.unwrap_or(0);
+        assert_eq!((choice.min, choice.max), (0, most));
+        let lands: Vec<u32> = choice.candidate_object_ids.clone();
+        if lands.len() > most as usize {
+            assert!(engine
+                .apply_scenario_command(
+                    0,
+                    &submit_resolution_choice(lands[..=most as usize].to_vec())
+                )
+                .is_err());
+        }
+        let chosen = lands[..found].to_vec();
+        engine
+            .apply_scenario_command(0, &submit_resolution_choice(chosen.clone()))
+            .expect("find the lands");
+        resolve_all(&mut engine);
+        for land in &chosen {
+            assert_eq!(engine.state.objects[land].zone, Zone::Battlefield);
+            assert!(engine.state.objects[land].tapped);
+        }
+        assert_eq!(
+            engine.state.players[0].battlefield.len(),
+            before - 1 + found
+        );
+        assert_eq!(engine.state.players[0].library.len(), library - found);
+    }
+}
+
+/// Activate Slick Imitator's copy ability on a spell and resolve only that ability.
+fn imitate(engine: &mut GameEngine, imitator: u32, spell: u32) -> RuledEventBatch {
+    assert!(activate(engine, imitator, 0, target_object(spell), vec![]));
+    assert_eq!(engine.state.objects[&imitator].zone, Zone::Graveyard);
+    pass_both_players_with_batch(engine)
+}
+
+fn top_spell(engine: &GameEngine) -> u32 {
+    engine.state.stack.last().expect("a spell on the stack").id
+}
+
+#[test]
+fn issue_308_slick_imitator_copies_only_your_spells_at_max_speed_with_new_targets() {
+    let mut engine = new_engine(308_540);
+    let imitator = enter(&mut engine, "slick_imitator");
+    let bears = put(&mut engine, 1, "grizzly_bears");
+    announce(&mut engine, 0, "lightning_bolt", target_player(1));
+    let yours = top_spell(&engine);
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("P1 receives priority");
+    announce(&mut engine, 1, "lightning_bolt", target_player(0));
+    let theirs = top_spell(&engine);
+    engine
+        .apply_scenario_command(1, &pass())
+        .expect("P0 receives priority");
+    set_speed(&mut engine, 0, 3);
+    assert!(!activate(
+        &mut engine,
+        imitator,
+        0,
+        target_object(yours),
+        vec![]
+    ));
+    set_speed(&mut engine, 0, 4);
+    assert!(
+        !activate(&mut engine, imitator, 0, target_object(theirs), vec![]),
+        "target spell you control"
+    );
+    let batch = imitate(&mut engine, imitator, yours);
+    let choice = find_resolution_choice(&batch).expect("new targets for the copy");
+    assert_eq!(choice.deciding_player_id, 0);
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![bears]))
+        .expect("the copy may target the creature");
+    resolve_all(&mut engine);
+    assert_eq!(
+        engine.state.objects[&bears].zone,
+        Zone::Graveyard,
+        "the copy"
+    );
+    assert_eq!(life(&engine, 1), 17, "the original keeps its target");
+    assert_eq!(life(&engine, 0), 17);
+}
+
+#[test]
+fn issue_308_slick_imitator_turns_a_copied_creature_spell_into_a_token() {
+    let mut engine = new_engine(308_541);
+    let imitator = enter(&mut engine, "slick_imitator");
+    set_speed(&mut engine, 0, 4);
+    announce(&mut engine, 0, "trained_armodon", vec![]);
+    let original = top_spell(&engine);
+    imitate(&mut engine, imitator, original);
+    let copy = top_spell(&engine);
+    assert_ne!(copy, original);
+    let batch = pass_both_players_with_batch(&mut engine);
+    let [token] = token_created_events(&batch)[..] else {
+        panic!("the copy becomes one token");
+    };
+    assert_eq!(token.object_id, copy);
+    assert_eq!(token.identity.as_ref().unwrap().name, "Trained Armodon");
+    assert!(engine.state.objects[&copy].is_token());
+    assert_eq!(engine.effective_power(copy), Some(3));
+    assert_eq!(engine.state.objects[&original].zone, Zone::Stack);
+    resolve_all(&mut engine);
+    assert_eq!(engine.state.objects[&original].zone, Zone::Battlefield);
+    assert!(!engine.state.objects[&original].is_token());
+}
+
+#[test]
+fn issue_308_slick_imitator_copies_an_aura_onto_a_new_creature() {
+    let mut engine = new_engine(308_542);
+    let imitator = enter(&mut engine, "slick_imitator");
+    let first = put(&mut engine, 0, "grizzly_bears");
+    let second = put(&mut engine, 0, "trained_armodon");
+    set_speed(&mut engine, 0, 4);
+    announce(&mut engine, 0, LIGHTWHEEL, target_object(first));
+    let original = top_spell(&engine);
+    let batch = imitate(&mut engine, imitator, original);
+    let choice = find_resolution_choice(&batch).expect("a new target for the copy");
+    assert!(choice.candidate_object_ids.contains(&second));
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![second]))
+        .expect("enchant the other creature");
+    let copy = top_spell(&engine);
+    resolve_all(&mut engine);
+    assert!(engine.state.objects[&copy].is_token());
+    assert_eq!(
+        engine.state.objects[&copy].attached_to,
+        Some(tricerules_core::AttachmentRecipient::Object(second))
+    );
+    assert_eq!(
+        engine.state.objects[&original].attached_to,
+        Some(tricerules_core::AttachmentRecipient::Object(first))
+    );
+    assert_eq!(engine.effective_power(second), Some(4));
+    assert_eq!(engine.effective_power(first), Some(3));
+}
+
+#[test]
+fn issue_308_a_copied_face_down_spell_stays_an_unnamed_two_two_and_reveals_nothing() {
+    let mut engine = new_engine(308_543);
+    let imitator = enter(&mut engine, "slick_imitator");
+    set_speed(&mut engine, 0, 4);
+    inject_card_into_hand(&mut engine, 0, "alley_assailant");
+    grant_pool(&mut engine, 0);
+    let slot = hand_index_for_card(&engine, 0, "alley_assailant");
+    let disguised = RuledCommand {
+        cmd: Some(Cmd::CastSpell(rv1::CastSpell {
+            cast_method: rv1::CastMethod::Disguise as i32,
+            source: Some(hand_cast_source(slot)),
+            ..Default::default()
+        })),
+    };
+    engine
+        .apply_scenario_command(0, &disguised)
+        .expect("cast face down");
+    let original = top_spell(&engine);
+    let copied = imitate(&mut engine, imitator, original);
+    let copy = top_spell(&engine);
+    let resolved = pass_both_players_with_batch(&mut engine);
+    for batch in [&copied, &resolved] {
+        let public = format!("{:?}", batch.events).to_lowercase();
+        assert!(!public.contains("assailant"), "{public}");
+    }
+    let [token] = token_created_events(&resolved)[..] else {
+        panic!("the copy becomes one token");
+    };
+    assert_eq!(token.object_id, copy);
+    let characteristics = engine.characteristics(copy).expect("a token");
+    assert!(characteristics.names.iter().all(String::is_empty));
+    assert!(characteristics.colors.is_empty());
+    assert_eq!(engine.effective_power(copy), Some(2));
+    assert_eq!(engine.effective_toughness(copy), Some(2));
+    // The face-down characteristics Disguise lists include ward {2} (CR 702.168a).
+    resolve_all(&mut engine);
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("P1 receives priority");
+    announce(&mut engine, 1, "lightning_bolt", target_object(copy));
+    assert_eq!(engine.state.stack.len(), 2, "ward triggers");
+}

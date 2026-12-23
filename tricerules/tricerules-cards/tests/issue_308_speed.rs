@@ -346,3 +346,73 @@ fn issue_308_fingerprints_match_the_pinned_oracle_text() {
         assert_eq!(fields[4].len(), 64, "fingerprint length for {id}");
     }
 }
+
+fn draft_error(face: &str) -> Option<String> {
+    let card = format!(r#"(id: "draft", name: "Draft", face_id: "draft", {face})"#);
+    tricerules_cards::registry::from_authoring_draft(&card)
+        .err()
+        .map(|error| error.to_string())
+}
+
+/// The primitives added for the last five cards accept their printed shape and reject the ones
+/// the engine could not carry out.
+#[test]
+fn issue_308_new_primitives_reject_shapes_without_a_runtime_meaning() {
+    let static_card = |types: &str, definition: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: [{types}], static_abilities: [(
+                ability_id: "static_01", presentation: Fallback, definition: {definition})]"#
+        )
+    };
+    let modify = |modification: &str| {
+        static_card(
+            r#""Enchantment""#,
+            &format!("ModifyDamage(sources: SourceYouControl, modification: {modification})"),
+        )
+    };
+    let mana = |count: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: ["Artifact"], activated_abilities: [(
+                ability_id: "activated_01", presentation: Fallback, costs: [Tap],
+                effect: [ProduceManaForEach(count: {count}, options: [(r: 1)])])]"#
+        )
+    };
+    let copy = |controller: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: ["Instant"],
+                spell_effect: [CopyTargetSpell(spell_filter: (controller: {controller}))]"#
+        )
+    };
+    let must_attack = |steps: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: ["Enchantment"], triggered_abilities: [(
+                ability_id: "triggered_01", presentation: Fallback, trigger: AtBeginningOfCombat(),
+                program: Some((body: (steps: [{steps}]))))]"#
+        )
+    };
+    let restriction = r#"kind: Perform(ApplyCombatRestriction(
+        scope: CreatedTokens, restriction: (must_attack: true), duration: UntilEndOfCombat))"#;
+    let tokens = r#"(id: "make", bind: ["made"], kind: Perform(CreateTokens(token: "goblin_r_1_1", count: 1)))"#;
+
+    for (accepted, rejected) in [
+        (modify("Plus(1)"), modify("Plus(0)")),
+        (
+            static_card(r#""Enchantment""#, "MayCastSelfFromGraveyard"),
+            static_card(r#""Land""#, "MayCastSelfFromGraveyard"),
+        ),
+        (
+            mana("SourceCounterCount(counter: Charge)"),
+            mana("CreatureDeathsThisTurn"),
+        ),
+        (copy("You"), copy("DefendingPlayer")),
+        (
+            must_attack(&format!(
+                r#"{tokens}, (id: "go", input: Some("made"), {restriction})"#
+            )),
+            must_attack(&format!(r#"{tokens}, (id: "go", {restriction})"#)),
+        ),
+    ] {
+        assert_eq!(draft_error(&accepted), None, "{accepted}");
+        assert!(draft_error(&rejected).is_some(), "{rejected}");
+    }
+}

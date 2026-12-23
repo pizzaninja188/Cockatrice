@@ -778,6 +778,9 @@ Two additional leaves are restricted to ability-owned Programs: `Sacrifice` may 
 `restriction: (cant_be_blocked: true)`; every other restriction field must remain at its default.
 Spell Programs also admit a nonempty validated `ApplyCombatRestriction` on a chosen target whose
 every terminal filter is `Creature`, bound as `Target` to one required single-target group.
+"That token attacks this combat if able" is `scope: CreatedTokens` with
+`restriction: (must_attack: true)` and `duration: UntilEndOfCombat`, in a step whose `input` is the
+slot the `CreateTokens` step bound; it covers every token made and no later combat (Howlsquad Heavy).
 Source sacrifice remains resultless for existing uses such as Command Bridge. When bound, the
 ability Program exposes the existing `CardResultCohort` type with action `Sacrifice`, recipient
 `Controller`, and cardinality 0..1. Its admitted consumer is an explicit input to a
@@ -1845,7 +1848,10 @@ Use `StackSpellFilter` for counter/copy spell targets. `card_type`, `is_color`, 
 mana-value bounds combine with AND. `any_of` follows the pure-OR validation of `ObjectFilter`:
 at least two distinct terminal predicates and no leaf fields on an OR node. Annul and Get Out
 use type alternatives; Flashfreeze uses red/green color alternatives. Stack colors use the
-selected face and applicable current color effects, including for spell copies.
+selected face and applicable current color effects, including for spell copies. `controller: You`
+is "spell you control" (Slick Imitator), read against the player whose spell or ability uses the
+filter. A copied permanent spell becomes a token (CR 707.10f), and a copied face-down spell stays
+an unnamed 2/2 that shows nothing about the card.
 
 `ObjectFilter.owner: You` means the effect controller owns the permanent, independently of
 `controller`. The default `Any` preserves unrestricted ownership. Get Out combines `owner: You`
@@ -2214,9 +2220,23 @@ takes any such amount as `Amount(...)`: The Speed Demon's `LoseLife(amount:
 Amount(Count(ControllerSpeed)))`. "Unless you have max speed" on a restriction is
 `Quantity(count: ControllerSpeed, max: Some(3))` (Hazoret).
 
-Reducing a player's speed (Spikeshell Harrier), a search for up to your speed in cards (Point the
-Way) and a max speed permission to cast the card from the graveyard (Lightwheel Enhancements) are
-not supported yet.
+The shared pieces its last cards use work outside max speed too:
+
+- `ModifyDamage(sources, recipients, modification)` is the static "deals double that damage" or
+  "deals that much damage plus N" replacement. `sources` is `AnySource`, `SourceYouControl` or
+  `CreatureYouControl`; `recipients` is `Any` (the default) or `OpponentOrTheirPermanent`;
+  `modification` is `Double` (Gratuitous Violence) or `Plus(n)` (Far Fortune, End Boss). The
+  affected player orders several (CR 616.1), and the change comes after damage is divided.
+- `MayCastSelfFromGraveyard` is "you may cast this card from your graveyard": an ordinary cast for
+  its mana cost at its ordinary timing, and nothing exiles the spell (Lightwheel Enhancements).
+- `ProduceManaForEach(count, options)` makes the chosen one-mana option once per `count`, which is
+  a counter on the source (Everflowing Chalice) or a public count (Howlsquad Heavy's Goblins). Its
+  only cost is `[Tap]`.
+- `SearchLibrary(count: ...)` takes any `Amount` in an effect list; a Program search still needs a
+  fixed count. "Up to X, where X is your speed" is `Count(ControllerSpeed)` (Point the Way), and a
+  kicked search is `CastCost(...)` (Grow from the Ashes).
+
+Reducing a player's speed (Spikeshell Harrier) is not supported yet.
 
 ### Untap-symbol and untap costs
 

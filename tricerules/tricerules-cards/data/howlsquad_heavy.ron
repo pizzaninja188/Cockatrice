@@ -1,0 +1,45 @@
+// Oracle cd45a29f-73bc-435c-9d50-09a4ecaa77be; source checked 2026-12-22 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.179a-f, 702.178 (max speed), 508.1d (attacks if able), 511.3 (this combat), 605.1a (mana ability).
+(
+  id: "howlsquad_heavy",
+  name: "Howlsquad Heavy",
+  face_id: "howlsquad_heavy",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Goblin", "Mercenary"],
+  power: 2,
+  toughness: 3,
+  keywords: [StartYourEngines],
+  static_abilities: [(
+    ability_id: "goblins_haste",
+    presentation: OracleLines([2]),
+    definition: AnthemKeyword(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_subtypes: ["Goblin"])),
+      keyword: Haste,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "combat_goblin",
+    presentation: OracleLines([3]),
+    trigger: AtBeginningOfCombat(),
+    program: Some((body: (steps: [
+      (id: "create_goblin", bind: ["goblins"], kind: Perform(CreateTokens(token: "goblin_r_1_1", count: 1))),
+      (id: "must_attack", input: Some("goblins"), kind: Perform(ApplyCombatRestriction(
+        scope: CreatedTokens,
+        restriction: (must_attack: true),
+        duration: UntilEndOfCombat,
+      ))),
+    ]))),
+  )],
+  activated_abilities: [(
+    ability_id: "max_speed",
+    presentation: OracleLines([4]),
+    costs: [Tap],
+    conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    effect: [ProduceManaForEach(
+      count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Goblin"]))),
+      options: [(r: 1)],
+    )],
+  )],
+)

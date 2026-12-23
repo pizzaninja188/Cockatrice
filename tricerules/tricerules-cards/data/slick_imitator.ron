@@ -1,0 +1,21 @@
+// Oracle 5482ddb1-7f7d-492a-aa3d-67c037062cc3; source checked 2026-12-22 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.179a-f, 702.178 (max speed), 707.10, 707.10c, 707.10f, 707.2 (copying a spell).
+(
+  id: "slick_imitator",
+  name: "Slick Imitator",
+  face_id: "slick_imitator",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Ooze"],
+  power: 1,
+  toughness: 3,
+  keywords: [StartYourEngines],
+  activated_abilities: [(
+    ability_id: "max_speed",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}"), SacrificeSelf],
+    conditions: [ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasMaxSpeed)],
+    effect: [CopyTargetSpell(spell_filter: (controller: You))],
+  )],
+)

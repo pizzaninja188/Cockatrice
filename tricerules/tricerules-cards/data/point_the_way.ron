@@ -1,0 +1,22 @@
+// Oracle 0ffe9c8b-e0cb-4a29-bc14-649dbec5d1f3; source checked 2026-12-22 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and pinned
+// rulings SHA-256 84f4c793e6d4f1256206b915da007111e1a445fe7cad99147802086454e8a95d.
+// CR 702.179a-f (speed; no speed is 0), 701.23 (search).
+(
+  id: "point_the_way",
+  name: "Point the Way",
+  face_id: "point_the_way",
+  mana_cost: "{G}",
+  types: ["Enchantment"],
+  keywords: [StartYourEngines],
+  activated_abilities: [(
+    ability_id: "find_lands",
+    presentation: OracleLines([2]),
+    costs: [Mana("{3}{G}"), SacrificeSelf],
+    effect: [SearchLibrary(
+      count: Count(ControllerSpeed),
+      filter: Some((card_type: Some(BasicLand))),
+      destination: Battlefield(tapped: true),
+    )],
+  )],
+)
