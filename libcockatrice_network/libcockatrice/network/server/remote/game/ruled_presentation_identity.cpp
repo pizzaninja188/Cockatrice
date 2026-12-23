@@ -123,7 +123,11 @@ bool supportedSchema()
         // Mayhem (CR 702.187) adds CAST_METHOD_MAYHEM, an enum value only. The cast reuses the existing
         // graveyard CastSource and its generation pairing; which cards were discarded this turn stays
         // engine state and never reaches the wire, so it adds no object or player identity.
-        const QByteArray expected("a11527107c2ab248bf8f09c282023018185f720040ee68a98aa4ca4783039abd");
+        // Bargain (CR 702.166) adds LegalCastCostOption.generic_cost_reduction, a mana amount, and
+        // LegalTargetGroup.required_cast_cost, whose RequiredTargetGroupCost holds an existing
+        // LinkedCastCostOption (cost group and option positions) and a target count. All of it is
+        // per-player like the enclosing offer and adds no object or player identity.
+        const QByteArray expected("37446d3cf9a35e149961a290c3c779fcc06637b45e40591a5d93eb6a38235265");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

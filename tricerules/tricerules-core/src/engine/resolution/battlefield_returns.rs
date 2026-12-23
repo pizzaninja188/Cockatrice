@@ -141,6 +141,31 @@ pub(super) fn begin_owner_zone_move(
         destination,
         library_owners,
         stack_departure,
+        battlefield_candidates: Vec::new(),
+    };
+    match start_owner_zone_move(cx.engine, request, cx.events)? {
+        CohortMoveProgress::Committed(_) => Ok(EffectOutcome::Continue),
+        CohortMoveProgress::Parked => Ok(EffectOutcome::Suspended),
+    }
+}
+
+/// An owner-zone move whose controller may put one of `battlefield_candidates` onto the battlefield
+/// instead, in the same event.
+pub(super) fn begin_owner_zone_move_with_battlefield_choice(
+    cx: &mut EffectCx<'_>,
+    object_ids: Vec<ObjectId>,
+    destination: OwnerZoneDestination,
+    battlefield_candidates: Vec<ObjectId>,
+) -> Result<EffectOutcome, EngineError> {
+    let request = OwnerZoneMove {
+        stack: cx.parked_stack(),
+        completion: OperationResults::default(),
+        spell_label: cx.spell_label.to_owned(),
+        object_ids,
+        destination,
+        library_owners: Vec::new(),
+        stack_departure: StackDeparture::Removed,
+        battlefield_candidates,
     };
     match start_owner_zone_move(cx.engine, request, cx.events)? {
         CohortMoveProgress::Committed(_) => Ok(EffectOutcome::Continue),
@@ -159,6 +184,7 @@ pub(super) struct OwnerZoneMove {
     pub(super) destination: OwnerZoneDestination,
     pub(super) library_owners: Vec<PlayerId>,
     pub(super) stack_departure: StackDeparture,
+    pub(super) battlefield_candidates: Vec<ObjectId>,
 }
 
 pub(super) fn start_owner_zone_move(
@@ -174,6 +200,7 @@ pub(super) fn start_owner_zone_move(
         destination,
         mut library_owners,
         stack_departure,
+        battlefield_candidates,
     } = request;
     // Top and bottom cohorts are arranged by each owner under CR 401.4 before they commit. The
     // second-from-top and owner-choice placements still name one object per instruction.
@@ -274,6 +301,8 @@ pub(super) fn start_owner_zone_move(
         library_orders: Vec::new(),
         removed_cohort_ids: Vec::new(),
         stack_departure,
+        battlefield_candidates,
+        battlefield_card: None,
         stage: None,
         completion,
     };
@@ -361,6 +390,64 @@ fn publish_order_choice(
             unique_names: false,
             prompt,
             choice_kind: rv1::ChoiceKind::SimultaneousEntryOrder,
+        },
+        ResolutionContinuation::BattlefieldCohortMove {
+            pending: Box::new(plan),
+        },
+    ));
+}
+
+/// Offer the public cards one of which may enter the battlefield instead of moving as the
+/// instruction says. The controller may choose none.
+fn publish_battlefield_card_choice(
+    engine: &mut GameEngine,
+    mut plan: PendingBattlefieldCohortMove,
+    candidates: Vec<ObjectId>,
+    events: &mut Vec<rv1::RuledEvent>,
+) {
+    let chooser = plan.stack.item.controller;
+    let prompt = format!(
+        "P{chooser}: you may put one of these cards onto the battlefield instead of into your {} ({}).",
+        plan.destination.label(),
+        plan.spell_label
+    );
+    plan.stage = Some(PendingBattlefieldCohortMoveStage::ChoosingBattlefieldCard {
+        chooser,
+        candidates: candidates.clone(),
+    });
+    let (candidate_card_ids, candidate_names) = super::candidate_identities(engine, &candidates);
+    events.push(rv1::RuledEvent {
+        ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
+            rv1::ResolutionChoiceRequired {
+                deciding_player_id: chooser,
+                source_object_id: plan.stack.item.id,
+                prompt_text: prompt.clone(),
+                choice_kind: rv1::ChoiceKind::GraveyardCards as i32,
+                candidate_object_ids: candidates.clone(),
+                candidate_card_ids,
+                candidate_names,
+                min: 0,
+                max: 1,
+                candidate_source_zones: vec![
+                    rv1::ChoiceCandidateSourceZone::Graveyard as i32;
+                    candidates.len()
+                ],
+                ..Default::default()
+            },
+        )),
+    });
+    events.push(super::super::events::ev_log(prompt.clone()));
+    engine.state.pending_resolution = Some(PendingResolution::new_choice(
+        chooser,
+        PendingResolutionPresentation {
+            source_object_id: plan.stack.item.id,
+            candidates,
+            min: 0,
+            max: 1,
+            ordered: false,
+            unique_names: false,
+            prompt,
+            choice_kind: rv1::ChoiceKind::GraveyardCards,
         },
         ResolutionContinuation::BattlefieldCohortMove {
             pending: Box::new(plan),
@@ -613,6 +700,11 @@ fn advance_cohort_move(
         ));
     }
     plan.stage = None;
+    if !plan.battlefield_candidates.is_empty() {
+        let candidates = std::mem::take(&mut plan.battlefield_candidates);
+        publish_battlefield_card_choice(engine, plan.clone(), candidates, events);
+        return Ok(CohortMoveProgress::Parked);
+    }
     loop {
         while plan
             .ordered_commanders
@@ -723,6 +815,9 @@ fn advance_cohort_move(
         publish_library_order_choice(engine, plan.clone(), owner, candidates, events);
         return Ok(CohortMoveProgress::Parked);
     }
+    if let Some(card) = plan.battlefield_card {
+        return commit_with_battlefield_card(engine, plan, card, events);
+    }
     commit_owner_zone_cohort(
         engine,
         events,
@@ -737,6 +832,54 @@ fn advance_cohort_move(
         },
     )?;
     Ok(CohortMoveProgress::Committed(Box::new(plan.stack.clone())))
+}
+
+/// The chosen card enters the battlefield and the rest of the cohort moves in one event. Entry
+/// choices such as copying or a counter order may park the batch before anything moves.
+fn commit_with_battlefield_card(
+    engine: &mut GameEngine,
+    plan: &PendingBattlefieldCohortMove,
+    card: BattlefieldCohortMember,
+    events: &mut Vec<rv1::RuledEvent>,
+) -> Result<CohortMoveProgress, EngineError> {
+    if !ref_is_current(engine, &card) {
+        return Err(EngineError::ProgramInvariant(
+            "the card chosen for the battlefield changed before its move",
+        ));
+    }
+    let moves = plan
+        .cohort
+        .iter()
+        .map(|member| {
+            let zone = plan
+                .commander_destinations
+                .iter()
+                .find_map(|(object_id, zone)| (*object_id == member.object_id).then_some(*zone))
+                .unwrap_or(plan.destination.zone());
+            (*member, zone)
+        })
+        .collect();
+    let entry = BattlefieldEntryEvent {
+        deciding_player: card.owner,
+        ..BattlefieldEntryEvent::new(
+            card.object_id,
+            plan.stack.item.controller,
+            engine.player_life_snapshot(),
+        )
+    };
+    Ok(
+        match engine.begin_zone_entry_batch(
+            plan.stack.clone(),
+            vec![entry],
+            card.origin,
+            &plan.spell_label,
+            Some(crate::state::ZoneEntryCompletion::OwnerZoneMoves { moves }),
+            events,
+        )? {
+            Some(stack) => CohortMoveProgress::Committed(Box::new(stack)),
+            None => CohortMoveProgress::Parked,
+        },
+    )
 }
 
 /// The settled inputs of one owner-zone move batch.
@@ -1049,6 +1192,39 @@ impl GameEngine {
             )];
             return self.continue_owner_zone_move(plan, backup, events);
         }
+        if let Some(PendingBattlefieldCohortMoveStage::ChoosingBattlefieldCard {
+            chooser,
+            candidates,
+        }) = plan.stage.clone()
+        {
+            if chooser != pending.deciding_player
+                || chosen.len() > 1
+                || chosen
+                    .iter()
+                    .any(|object_id| !candidates.contains(object_id))
+                || !cohort_is_current(self, &plan.cohort)
+            {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::Illegal(
+                    "the choice of a card for the battlefield is stale or invalid",
+                ));
+            }
+            if let Some(&object_id) = chosen.first() {
+                let index = plan
+                    .cohort
+                    .iter()
+                    .position(|card| card.object_id == object_id)
+                    .ok_or(EngineError::ProgramInvariant(
+                        "the card chosen for the battlefield is not in its cohort",
+                    ))?;
+                plan.battlefield_card = Some(plan.cohort.remove(index));
+                // CR 903.9b replaces only a move to a hand or library.
+                for (_, commanders) in &mut plan.commander_groups {
+                    commanders.retain(|id| *id != object_id);
+                }
+            }
+            return self.continue_owner_zone_move(plan, backup, Vec::new());
+        }
         let Some(PendingBattlefieldCohortMoveStage::OrderingCommanders { owner, candidates }) =
             plan.stage.clone()
         else {
@@ -1270,6 +1446,9 @@ impl GameEngine {
         ))?;
         let mut removed_objects = departed_objects.clone();
         removed_objects.extend(stranded_objects.iter().copied());
+        plan.battlefield_card = plan
+            .battlefield_card
+            .filter(|card| !removed_objects.contains(&card.object_id));
         let before = plan.cohort.len();
         let removed_refs = plan
             .cohort
@@ -1345,6 +1524,14 @@ impl GameEngine {
             }
             PendingBattlefieldCohortMoveStage::ChoosingCommanderDestination { .. }
             | PendingBattlefieldCohortMoveStage::ChoosingLibraryPlacement { .. } => None,
+            // Offer the surviving candidates again; the commit no longer names a departed card.
+            PendingBattlefieldCohortMoveStage::ChoosingBattlefieldCard { candidates, .. } => {
+                plan.battlefield_candidates = candidates
+                    .into_iter()
+                    .filter(|object_id| plan.cohort.iter().any(|card| card.object_id == *object_id))
+                    .collect();
+                None
+            }
             // advance_cohort_move recomputes the owner's surviving group: it reprompts for two or
             // more cards and otherwise continues to the next owner or the commit.
             PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement { .. } => None,
@@ -1432,7 +1619,7 @@ fn republish_current_choice(
             }
             publish_library_order_choice(engine, plan, owner, candidates, events);
         }
-        None => {
+        Some(PendingBattlefieldCohortMoveStage::ChoosingBattlefieldCard { .. }) | None => {
             return Err(EngineError::ProgramInvariant(
                 "battlefield cohort move cannot republish an advancing plan",
             ));

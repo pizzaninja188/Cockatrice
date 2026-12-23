@@ -1339,7 +1339,7 @@ void RuledPaymentUi::continuePendingSpellAfterCastCostGroups()
         return;
     }
     RuledClientState *const geh = actions->player->getGame()->getGameEventHandler()->ruled();
-    if (actions->pendingRuledSpellCast.waitingForTarget) {
+    if (actions->pendingRuledSpellCast.waitingForTarget && actions->ruledPendingCast->enterActiveTargetGroup(*geh)) {
         const auto activeGroup = currentRuledSpellTargetGroup(actions->pendingRuledSpellCast, *geh);
         const QString effectText = ruledPendingSpellTargetPrompt(actions->pendingRuledSpellCast, *geh);
         emit actions->ruledSpellTargetingChanged(true, effectText);
@@ -2600,14 +2600,14 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
     }
     const int localPlayerId = actions->player->getPlayerInfo()->getId();
     qint64 increases = 0;
-    qint64 targetedReductions = 0;
+    qint64 reductions = ruledChosenCastCostGenericReduction(actions->pendingRuledSpellCast);
     if (actions->pendingRuledSpellCast.selectedModes.isEmpty()) {
         const auto data =
             state->spellTargetData(actions->pendingRuledSpellCast.handIndex, actions->pendingRuledSpellCast.faceIndex,
                                    actions->pendingRuledSpellCast.source);
         increases += ruledTargetingCostForSelection(data, actions->pendingRuledSpellCast.selectedTargetOidsByGroup,
                                                     actions->pendingRuledSpellCast.selectedTargetOids, localPlayerId);
-        targetedReductions +=
+        reductions +=
             ruledTargetedCostReductionForSelection(data, actions->pendingRuledSpellCast.selectedTargetOidsByGroup,
                                                    actions->pendingRuledSpellCast.selectedTargetOids, localPlayerId);
         if (data.isDamageTargets && data.extraManaPerTarget > 0) {
@@ -2616,7 +2616,7 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
         }
     } else {
         increases += ruledModalSpellTargetingCost(actions->pendingRuledSpellCast, localPlayerId);
-        targetedReductions += ruledModalSpellTargetedCostReduction(actions->pendingRuledSpellCast, localPlayerId);
+        reductions += ruledModalSpellTargetedCostReduction(actions->pendingRuledSpellCast, localPlayerId);
         for (const auto &mode : actions->pendingRuledSpellCast.selectedModes) {
             if (mode.targets.isDamageTargets && mode.targets.extraManaPerTarget > 0) {
                 increases +=
@@ -2631,7 +2631,7 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
                     })) {
         if (!actions->ruledPendingCast->finalizeRepeatedCastManaCost(
                 increases, static_cast<qint64>(actions->pendingRuledSpellCast.genericCostReduction) +
-                               actions->pendingRuledSpellCast.castCostGenericReduction + targetedReductions)) {
+                               actions->pendingRuledSpellCast.castCostGenericReduction + reductions)) {
             state->emitLocalLog(RuledPlayerActions::tr("The combined cost exceeds the supported numeric range."));
             cancelPendingRuledSpellCast();
         }
@@ -2640,7 +2640,7 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
     const int reducedGeneric =
         ruledFinalGenericCost(actions->pendingRuledSpellCast.remainingCost.value(QChar('X'), 0), increases,
                               actions->pendingRuledSpellCast.genericCostReduction +
-                                  actions->pendingRuledSpellCast.castCostGenericReduction + targetedReductions);
+                                  actions->pendingRuledSpellCast.castCostGenericReduction + reductions);
     if (reducedGeneric == 0) {
         actions->pendingRuledSpellCast.remainingCost.remove(QChar('X'));
     } else {

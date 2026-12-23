@@ -873,6 +873,25 @@ impl GameEngine {
         self.eligible_restricted_mana_for_purpose(player_idx, ManaSpendPurpose::AttackCost)
     }
 
+    /// Reduction one cast-cost option gives its own spell once announced (CR 601.2f).
+    pub(super) fn cast_cost_option_generic_reduction(
+        modifiers: &[SpellCostModifier],
+        group_id: &tricerules_card_model::ChoiceId,
+        option_id: &tricerules_card_model::ChoiceId,
+    ) -> u32 {
+        modifiers
+            .iter()
+            .filter_map(|modifier| match modifier {
+                SpellCostModifier::CastCostGenericReduction { amount, option }
+                    if option.group_id == *group_id && option.option_id == *option_id =>
+                {
+                    Some(*amount)
+                }
+                _ => None,
+            })
+            .fold(0, u32::saturating_add)
+    }
+
     pub(super) fn spell_generic_reduction(
         &self,
         player: PlayerId,
@@ -913,7 +932,9 @@ impl GameEngine {
                     self.battlefield_aggregate_value(filter, *aggregate, context)
                         .saturating_mul(*amount_per_match),
                 ),
-                SpellCostModifier::TargetMatchGenericReduction { .. } => total,
+                // Added separately from the announced targets and cast-cost options.
+                SpellCostModifier::TargetMatchGenericReduction { .. }
+                | SpellCostModifier::CastCostGenericReduction { .. } => total,
             });
 
         let mut sources = self

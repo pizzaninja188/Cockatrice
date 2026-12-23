@@ -332,6 +332,27 @@ void RuledPendingCast::loadCurrentTargetGroup(const RuledClientState &state)
     spell.selectedTargetDamages = spell.selectedTargetDamagesByGroup.value(spell.activeTargetGroupPosition);
 }
 
+bool RuledPendingCast::enterActiveTargetGroup(const RuledClientState &state)
+{
+    const auto data = currentRuledSpellTargetData(spell, state);
+    const int current = spell.activeTargetGroupPosition;
+    if (!data.has_value() || current < 0 || current >= data->groups.size() ||
+        !data->groups.at(current).requiredCastCost) {
+        return true;
+    }
+    for (int position = current; position < data->groups.size(); ++position) {
+        if (ruledTargetGroupIsWithheld(data->groups.at(position))) {
+            continue;
+        }
+        spell.activeTargetGroupPosition = position;
+        loadCurrentTargetGroup(state);
+        return true;
+    }
+    spell.activeTargetGroupPosition = -1;
+    spell.waitingForTarget = false;
+    return false;
+}
+
 bool RuledPendingCast::storeCurrentTargetGroupAndAdvance(const RuledClientState &state)
 {
     const int current = spell.activeTargetGroupPosition;
@@ -348,10 +369,14 @@ bool RuledPendingCast::storeCurrentTargetGroupAndAdvance(const RuledClientState 
     spell.selectedTargetOidsByGroup[current] = spell.selectedTargetOids;
     spell.selectedTargetDamagesByGroup[current] = spell.selectedTargetDamages;
 
-    if (current + 1 >= data->groups.size()) {
+    int next = current + 1;
+    while (next < data->groups.size() && ruledTargetGroupIsWithheld(data->groups.at(next))) {
+        ++next;
+    }
+    if (next >= data->groups.size()) {
         return false;
     }
-    spell.activeTargetGroupPosition = current + 1;
+    spell.activeTargetGroupPosition = next;
     loadCurrentTargetGroup(state);
     spell.waitingForTarget = true;
     return true;

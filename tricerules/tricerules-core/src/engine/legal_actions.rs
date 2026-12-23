@@ -1739,6 +1739,11 @@ fn legal_spell_cost_choices(
                             option.presentation(),
                             option.fallback_label(),
                         )),
+                        generic_cost_reduction: GameEngine::cast_cost_option_generic_reduction(
+                            &face.cost_modifiers,
+                            &group.group_id,
+                            option.option_id(),
+                        ),
                         ..Default::default()
                     };
                     match option {
@@ -1960,10 +1965,66 @@ fn legal_spell_cost_choices(
             }
         })
         .collect();
-    rv1::LegalCostChoices {
+    let mut legal = rv1::LegalCostChoices {
         non_mana_costs_payable,
         choices,
         cast_cost_groups: legal_cast_cost_groups,
+    };
+    withhold_cast_costs_without_targets(eng, player, source, card_id, face, &mut legal);
+    legal
+}
+
+/// CR 601.2c: a cost that gives its spell a target can't be chosen while no legal target exists.
+/// Brave the Wilds can't be bargained by a player who controls no land.
+fn withhold_cast_costs_without_targets(
+    eng: &GameEngine,
+    player: PlayerId,
+    oid: ObjectId,
+    card_id: &str,
+    face: &CardFace,
+    costs: &mut rv1::LegalCostChoices,
+) {
+    let Some(targeting) = face.targeting.as_ref().filter(|targeting| {
+        targeting
+            .groups
+            .iter()
+            .any(|g| g.required_cast_cost().is_some())
+    }) else {
+        return;
+    };
+    let face_index = eng
+        .registry
+        .get(card_id)
+        .and_then(|card| card.faces_iter().position(|f| f.face_id == face.face_id))
+        .unwrap_or(0);
+    let targets = compute_spell_targets_with_program(
+        eng,
+        player,
+        &TargetSourceIdentity::spell_face(eng, oid, face_index, player),
+        &face.spell_effect,
+        Some(targeting),
+        &face.cost_modifiers,
+        face_program(eng, card_id, &face.face_id),
+    );
+    for (authored, legal) in targeting.groups.iter().zip(targets.groups) {
+        let Some(condition) = authored.required_cast_cost() else {
+            continue;
+        };
+        if super::targeting::legal_target_group_has_minimum(&rv1::LegalTargetGroup {
+            min: authored.min,
+            ..legal
+        }) {
+            continue;
+        }
+        let link = CastCostOptionRef {
+            group_id: condition.group_id.clone(),
+            option_id: condition.option_id.clone(),
+        };
+        if let Some((option, _)) = legal_cast_cost_link(face, costs, &link) {
+            costs.cast_cost_groups[option.group_index as usize].options
+                [option.option_index as usize]
+                .selectable = false;
+        }
     }
 }
 
@@ -2170,6 +2231,13 @@ fn apply_cast_cost_target_requirements(
         else {
             continue;
         };
+        let Some(without_cost) = &expansion.without_cost else {
+            group.required_cast_cost = linked.map(|(option, _)| rv1::RequiredTargetGroupCost {
+                option: Some(option),
+                min: authored_group.min,
+            });
+            continue;
+        };
         let affected = group
             .valid_permanent_ids
             .iter()
@@ -2177,7 +2245,7 @@ fn apply_cast_cost_target_requirements(
             .filter(|oid| {
                 !target_filter_legal_at_resolution(
                     eng,
-                    &expansion.without_cost,
+                    without_cost,
                     *oid,
                     player,
                     source,

@@ -1799,6 +1799,11 @@ pub(crate) enum PendingBattlefieldCohortMoveStage {
         owner: PlayerId,
         candidates: Vec<ObjectId>,
     },
+    /// The controller may name one of these public cards to enter the battlefield instead.
+    ChoosingBattlefieldCard {
+        chooser: PlayerId,
+        candidates: Vec<ObjectId>,
+    },
     ChoosingCommanderDestination {
         owner: PlayerId,
         object_id: ObjectId,
@@ -1842,6 +1847,10 @@ pub(crate) struct PendingBattlefieldCohortMove {
     pub removed_cohort_ids: Vec<ObjectId>,
     /// How a Stack-origin member leaves the stack when the batch commits.
     pub stack_departure: StackDeparture,
+    /// Cards one of which may enter the battlefield instead, until that choice is offered.
+    pub battlefield_candidates: Vec<ObjectId>,
+    /// The chosen card. It has left `cohort`, and enters in the same event the cohort moves.
+    pub battlefield_card: Option<BattlefieldCohortMember>,
     /// `None` while the internal cursor advances; set only while a choice is parked.
     pub stage: Option<PendingBattlefieldCohortMoveStage>,
     /// The Program result this instruction publishes once its batch commits. Most owner-zone moves
@@ -2224,6 +2233,7 @@ pub enum PendingLibraryLookStage {
         filter: CardTypeFilter,
         max_selected: u32,
         remainder: LibraryLookRemainderPolicy,
+        reveal: bool,
     },
     /// Thassa's Oracle retains the devotion value captured when its trigger began resolving.
     ThassaOracle {
@@ -2771,6 +2781,12 @@ pub enum SpecialCastCompletion {
         library_owner: PlayerId,
         found: Option<TriggerObjectRef>,
         cohort: Vec<TriggerObjectRef>,
+    },
+    /// One card a search exiled face down. Uncast, it goes to its owner's hand, and its identity
+    /// stays private to that player throughout.
+    FaceDownSearchCard {
+        library_owner: PlayerId,
+        exiled: TriggerObjectRef,
     },
 }
 
@@ -3867,6 +3883,11 @@ pub(crate) enum ZoneEntryCompletion {
         departure: TriggerObjectRef,
         incoming: TriggerObjectRef,
         player: PlayerId,
+    },
+    /// Cards from the entering card's origin that move to a hand or the command zone in the same
+    /// event (Back for Seconds).
+    OwnerZoneMoves {
+        moves: Vec<(BattlefieldCohortMember, Zone)>,
     },
     LibrarySearch(LibrarySearchCompletion),
     ChaosWarpRevealedTop {

@@ -961,6 +961,16 @@ message LegalTargetGroup {
   // Engine-authored relation among chosen targets ("from a single graveyard", "controlled by
   // different players", Goblin Welder's "that player's graveyard"). Absent means no relation.
   TargetRelationConstraint relation = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Present when the spell has these targets only if this cast-cost option is chosen ("If this
+  // spell was bargained, target land you control ..."). `min` above is then 0; without the option
+  // the group takes no targets, and with it the group takes at least the minimum given here.
+  RequiredTargetGroupCost required_cast_cost = 17
+      [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+}
+
+message RequiredTargetGroupCost {
+  LinkedCastCostOption option = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  uint32 min = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // Consumers compare the opaque keys only; they must not derive owner or controller themselves.
@@ -1319,6 +1329,8 @@ message LegalCastCostOption {
   optional uint32 maximum_repetitions = 15 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Players a Gift option may promise its gift to: the caster's current opponents, in APNAP order.
   repeated uint32 valid_player_ids = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Generic mana this spell costs less once the option is chosen ("costs {2} less if it's bargained").
+  uint32 generic_cost_reduction = 17 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message LegalCastCostGroup {

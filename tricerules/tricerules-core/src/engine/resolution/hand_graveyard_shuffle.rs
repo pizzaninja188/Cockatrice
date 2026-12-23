@@ -70,6 +70,7 @@ fn move_cards(
     start_owner_zone_move(
         engine,
         OwnerZoneMove {
+            battlefield_candidates: Vec::new(),
             completion: OperationResults::from_value(crate::state::ProgramValue::PlayerCohort(
                 players.clone(),
             )),

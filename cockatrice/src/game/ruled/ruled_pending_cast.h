@@ -1097,6 +1097,55 @@ ruledCastCostOptionAlreadySelected(const PendingRuledSpellCast &spell, int group
                        });
 }
 
+/// Generic mana the chosen options take off the spell's cost ("costs {2} less if it's bargained").
+[[nodiscard]] inline qint64 ruledChosenCastCostGenericReduction(const PendingRuledSpellCast &spell)
+{
+    qint64 total = 0;
+    for (const auto &group : spell.castCostGroups) {
+        for (const auto &option : group.options) {
+            if (ruledCastCostOptionAlreadySelected(spell, group.groupIndex, option.optionIndex)) {
+                total += option.genericCostReduction;
+            }
+        }
+    }
+    return total;
+}
+
+/// True for a group the spell doesn't have because the cost option that adds it isn't chosen.
+[[nodiscard]] inline bool ruledTargetGroupIsWithheld(const RuledTargetGroupData &group)
+{
+    return group.requiredCastCost.has_value() && group.maxTargets == 0;
+}
+
+/// Settle each target group that depends on a cast-cost option against the options chosen so far.
+inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, const PendingRuledSpellCast &spell)
+{
+    bool changed = false;
+    for (auto &group : data.groups) {
+        if (!group.requiredCastCost) {
+            continue;
+        }
+        changed = true;
+        if (ruledCastCostOptionAlreadySelected(spell, group.requiredCastCost->costGroupIndex,
+                                               group.requiredCastCost->costOptionIndex)) {
+            group.minTargets = group.requiredCastCost->minTargets;
+            continue;
+        }
+        group.minTargets = 0;
+        group.maxTargets = 0;
+        group.validPermanentIds.clear();
+        group.validPermanentGenerations.clear();
+        group.validStackIds.clear();
+        group.validGraveyardIds.clear();
+        group.canTargetSelf = false;
+        group.canTargetOpponent = false;
+    }
+    if (changed) {
+        // The flat fields mirror the first group.
+        static_cast<RuledTargetGroupData &>(data) = data.groups.first();
+    }
+}
+
 [[nodiscard]] inline bool ruledCastCostGroupCanConfirm(const PendingRuledSpellCast &spell,
                                                        const RuledCastCostGroup &group)
 {
@@ -1416,7 +1465,9 @@ inline void ruledAccumulateTargetedCostReductions(const RuledSpellTargetData &da
                                           spell.selectedModes.at(spell.activeModePosition).modeIndex, spell.source,
                                           spell.castMethod, spell.castingPermissionId, spell.prototyped);
     }
-    return state.spellTargetData(spell.handIndex, spell.faceIndex, spell.source);
+    auto data = state.spellTargetData(spell.handIndex, spell.faceIndex, spell.source);
+    ruledResolveConditionalTargetGroups(data, spell);
+    return data;
 }
 
 [[nodiscard]] inline std::optional<RuledTargetGroupData>
@@ -1807,7 +1858,8 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
 
     if (spell.valid) {
         if (spell.selectedModes.isEmpty()) {
-            const auto data = state.spellTargetData(spell.handIndex, spell.faceIndex, spell.source);
+            auto data = state.spellTargetData(spell.handIndex, spell.faceIndex, spell.source);
+            ruledResolveConditionalTargetGroups(data, spell);
             while (spell.selectedTargetOidsByGroup.size() < data.groups.size()) {
                 spell.selectedTargetOidsByGroup.append(QVector<quint32>{});
             }
@@ -2208,6 +2260,9 @@ public:
     bool isPlayerSelectedAsPendingAbilityTarget(int playerId) const;
     bool isCastCostPermanentSelected(quint32 oid) const;
     void loadCurrentTargetGroup(const RuledClientState &state);
+    /// Skip target groups whose cost option wasn't chosen. Returns false when no group is left,
+    /// which ends targeting. Call once the cast costs are settled.
+    bool enterActiveTargetGroup(const RuledClientState &state);
     bool storeCurrentTargetGroupAndAdvance(const RuledClientState &state);
     bool storeCurrentModalTargetsAndAdvance(const RuledClientState &state);
 

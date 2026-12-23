@@ -614,12 +614,16 @@ impl GameEngine {
                 library_owner,
                 found,
                 cohort,
-            } => (*library_owner, *found, cohort, Zone::Hand),
+            } => (*library_owner, *found, cohort.as_slice(), Zone::Hand),
             SpecialCastCompletion::Cascade {
                 library_owner,
                 found,
                 cohort,
-            } => (*library_owner, *found, cohort, Zone::Library),
+            } => (*library_owner, *found, cohort.as_slice(), Zone::Library),
+            SpecialCastCompletion::FaceDownSearchCard {
+                library_owner,
+                exiled,
+            } => (*library_owner, Some(*exiled), [].as_slice(), Zone::Hand),
             SpecialCastCompletion::ResumeStack => return Ok(false),
         };
 
@@ -792,7 +796,10 @@ impl GameEngine {
             } => {
                 let library_owner = match &completion {
                     SpecialCastCompletion::Discover { library_owner, .. }
-                    | SpecialCastCompletion::Cascade { library_owner, .. } => *library_owner,
+                    | SpecialCastCompletion::Cascade { library_owner, .. }
+                    | SpecialCastCompletion::FaceDownSearchCard { library_owner, .. } => {
+                        *library_owner
+                    }
                     SpecialCastCompletion::ResumeStack => {
                         self.state.pending_resolution = Some(pending);
                         return Ok(false);
@@ -876,7 +883,9 @@ impl GameEngine {
             return Ok(false);
         };
         let (commander, destination) = destinations[commander_choice_index];
-        let name = object_display_name(&self.state, self.registry, commander.object_id);
+        let name = self.special_cast_cleanup_card_name(commander.object_id);
+        // A face-down card stays hidden unless it actually reaches the command zone.
+        let concealed = matches!(completion, SpecialCastCompletion::FaceDownSearchCard { .. });
         let destination_label = match destination {
             Zone::Hand => "their hand",
             Zone::Library => "the bottom of their library",
@@ -915,7 +924,11 @@ impl GameEngine {
             self.special_cast_commander_choice_event()
                 .expect("special-cast commander prompt was installed"),
         );
-        events.push(ev_log(prompt));
+        events.push(if concealed {
+            ev_log_private(prompt, library_owner)
+        } else {
+            ev_log(prompt)
+        });
         Ok(true)
     }
 
@@ -962,6 +975,17 @@ impl GameEngine {
         })
     }
 
+    /// The card's own name, even while it is exiled face down. A log or prompt using it for a
+    /// face-down card must be private to the player who may look at that card.
+    fn special_cast_cleanup_card_name(&self, object_id: ObjectId) -> String {
+        self.state
+            .objects
+            .get(&object_id)
+            .and_then(|object| self.registry.get(&object.card_id))
+            .map(|definition| definition.name.clone())
+            .unwrap_or_else(|| object_display_name(&self.state, self.registry, object_id))
+    }
+
     fn apply_special_cast_cleanup(
         &mut self,
         library_owner: PlayerId,
@@ -974,6 +998,7 @@ impl GameEngine {
         let (found, effect_label) = match completion {
             SpecialCastCompletion::Discover { found, .. } => (*found, "Discover"),
             SpecialCastCompletion::Cascade { found, .. } => (*found, "Cascade"),
+            SpecialCastCompletion::FaceDownSearchCard { exiled, .. } => (Some(*exiled), "Hand"),
             SpecialCastCompletion::ResumeStack => return Ok(()),
         };
         let live_destinations = destinations
@@ -990,7 +1015,7 @@ impl GameEngine {
         let mut bottom = Vec::new();
         for (reference, intended_destination) in live_destinations {
             let object_id = reference.object_id;
-            let name = object_display_name(&self.state, self.registry, object_id);
+            let name = self.special_cast_cleanup_card_name(object_id);
             let destination = if command_zone_objects.contains(&object_id) {
                 Zone::Command
             } else {
@@ -1019,6 +1044,15 @@ impl GameEngine {
                 events.push(ev_log(format!(
                     "P{library_owner} moves {name} to the command zone instead of its {effect_label} destination."
                 )));
+            } else if matches!(completion, SpecialCastCompletion::FaceDownSearchCard { .. }) {
+                events.push(ev_log_private(
+                    format!("P{library_owner} puts {name} into their hand."),
+                    library_owner,
+                ));
+                events.push(ev_log_hidden_from(
+                    format!("P{library_owner} puts the exiled card into their hand."),
+                    library_owner,
+                ));
             } else if !cast_committed && found.is_some_and(|found| found.object_id == object_id) {
                 let description = match destination {
                     Zone::Hand => format!("puts {name} into their hand after declining Discover"),

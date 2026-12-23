@@ -30,6 +30,7 @@ fn deploy_the_gatewatch_complete_definition_and_identity_are_exact() {
             filter: CardTypeFilter::Planeswalker,
             max_selected: 2,
             remainder: LibraryLookRemainderPolicy::RandomBottom,
+            reveal: false,
         }]
     );
     face.spell_effect[0]

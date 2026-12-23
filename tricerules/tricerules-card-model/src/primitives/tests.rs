@@ -5053,7 +5053,7 @@ fn activated_modal_shape_rejects_unsupported_owners_and_cost_contexts() {
                         option_id: crate::ChoiceId::new("cast_cost_option").unwrap(),
                         expected_selected: true,
                     },
-                    without_cost: crate::primitives::ObjectFilter::default(),
+                    without_cost: Some(crate::primitives::ObjectFilter::default()),
                 }),
             }],
         });
@@ -5737,6 +5737,7 @@ fn library_look_choose_battlefield_requires_bounded_permanent_selection() {
         filter,
         max_selected,
         remainder,
+        reveal: false,
     };
     assert!(effect(
         1,
@@ -23807,7 +23808,7 @@ mod combustible_gearhulk_program_compiler_tests {
                     option_id: crate::ChoiceId::new("cost_option").unwrap(),
                     expected_selected: true,
                 },
-                without_cost: ObjectFilter::default(),
+                without_cost: Some(ObjectFilter::default()),
             });
 
         let cases = [

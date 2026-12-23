@@ -176,6 +176,7 @@ fn issue_168_reanimation_group_waits_for_all_replacement_choices() {
             destination: GraveyardDestination::Battlefield { tapped: false },
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            one_to_battlefield: None,
         },
         SpellEffectKind::GainLife {
             amount: Amount::Fixed(1),

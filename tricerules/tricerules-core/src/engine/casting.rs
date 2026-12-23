@@ -186,6 +186,27 @@ fn command_satisfies_cast_cost_condition(
     selected == condition.expected_selected
 }
 
+/// "Costs {2} less to cast if it's bargained": the reductions the announced options give. The
+/// selections themselves are validated by `prepare_spell_costs`.
+fn announced_cast_cost_generic_reduction(
+    selections: &[rv1::CastCostGroupSelection],
+    groups: &[CastCostGroupDef],
+    modifiers: &[tricerules_card_model::SpellCostModifier],
+) -> u32 {
+    selections
+        .iter()
+        .filter_map(|selection| {
+            let group = groups.get(selection.group_index as usize)?;
+            let option = group.options.get(selection.option_index as usize)?;
+            Some(GameEngine::cast_cost_option_generic_reduction(
+                modifiers,
+                &group.group_id,
+                option.option_id(),
+            ))
+        })
+        .fold(0, u32::saturating_add)
+}
+
 fn validate_cast_cost_target_expansions(
     engine: &GameEngine,
     caster: PlayerId,
@@ -202,7 +223,23 @@ fn validate_cast_cost_target_expansions(
         let Some(expansion) = &group.cast_cost_expansion else {
             continue;
         };
-        if command_satisfies_cast_cost_condition(selections, groups, &expansion.condition) {
+        let cost_chosen =
+            command_satisfies_cast_cost_condition(selections, groups, &expansion.condition);
+        let Some(without_cost) = &expansion.without_cost else {
+            let count = targets
+                .iter()
+                .filter(|target| target.group_index == group_index as u32)
+                .count() as u32;
+            if cost_chosen && !(group.min..=group.max).contains(&count)
+                || !cost_chosen && count != 0
+            {
+                return Err(EngineError::Illegal(
+                    "target count does not match its linked cast cost option",
+                ));
+            }
+            continue;
+        };
+        if cost_chosen {
             continue;
         }
         for target in targets
@@ -218,7 +255,7 @@ fn validate_cast_cost_target_expansions(
             if !names_permanent
                 || !target_filter_legal_at_resolution(
                     engine,
-                    &expansion.without_cost,
+                    without_cost,
                     target.object_id,
                     caster,
                     source,
@@ -1882,6 +1919,11 @@ impl GameEngine {
                 &target_source,
                 &public_targets,
                 &cost_modifiers,
+            ))
+            .saturating_add(announced_cast_cost_generic_reduction(
+                cast_cost_group_selections,
+                &cast_cost_groups,
+                &characteristic_face.cost_modifiers,
             ));
         let payment_plan = self.prepare_spell_costs(
             player,

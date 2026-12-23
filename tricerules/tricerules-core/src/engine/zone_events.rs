@@ -281,6 +281,24 @@ impl GameEngine {
                 return false;
             }
         }
+        if let Some(crate::state::ZoneEntryCompletion::OwnerZoneMoves { moves }) = &batch.completion
+        {
+            if moves.iter().any(|(card, _)| {
+                self.state
+                    .objects
+                    .get(&card.object_id)
+                    .is_none_or(|object| object.zone != card.origin || object.owner != card.owner)
+                    || self
+                        .state
+                        .zone_change_generation
+                        .get(&card.object_id)
+                        .copied()
+                        .unwrap_or(0)
+                        != card.zone_change_generation
+            }) {
+                return false;
+            }
+        }
         if let Some(crate::state::ZoneEntryCompletion::ChaosWarpRevealedTop {
             library_owner,
             object_id,
@@ -546,6 +564,39 @@ impl GameEngine {
                 if entry.attached_to == Some(AttachmentRecipient::Object(departure.object_id)) {
                     entry.attached_to = None;
                 }
+            }
+        }
+        if let Some(crate::state::ZoneEntryCompletion::OwnerZoneMoves { moves }) = &completion {
+            for entry in &batch.ready {
+                self.validate_battlefield_entry_commit(entry)?;
+            }
+            for (card, zone) in moves {
+                let name = events::object_display_name(&self.state, self.registry, card.object_id);
+                let (destination, place) = if *zone == Zone::Command {
+                    (
+                        rv1::permanent_moved::Destination::Command,
+                        "the command zone",
+                    )
+                } else {
+                    (rv1::permanent_moved::Destination::Hand, "its owner's hand")
+                };
+                resolution::move_object_to_zone(
+                    &mut self.state,
+                    self.registry,
+                    card.object_id,
+                    *zone,
+                    None,
+                )?;
+                events.push(permanent_moved_event(
+                    &self.state,
+                    card.object_id,
+                    card.owner,
+                    destination,
+                ));
+                events.push(events::ev_log(format!(
+                    "{} returns {name} to {place}.",
+                    batch.spell_label
+                )));
             }
         }
         for entry in batch.ready {

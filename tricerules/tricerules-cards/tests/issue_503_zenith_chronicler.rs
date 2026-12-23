@@ -141,10 +141,9 @@ fn caster_complement_context_validation_descends_wrappers_programs_and_modal_mod
         .validate(EffectContext::Spell)
         .unwrap_err()
         .contains("triggering-spell context"));
-    assert!(
-        wrapped.validate(EffectContext::Ability).is_err(),
-        "Draw remains unsupported under ConditionalCastCost"
-    );
+    wrapped
+        .validate(EffectContext::Ability)
+        .expect("ConditionalCastCost accepts every instruction Conditional does, Draw included");
 }
 
 #[test]

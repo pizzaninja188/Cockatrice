@@ -55,6 +55,7 @@ fn issue_425_decoy_ploy_returns_only_the_printed_subtype() {
         assert_eq!(
             mode.effects,
             [SpellEffectKind::MoveGraveyardCards {
+                one_to_battlefield: None,
                 filter: GraveyardFilter {
                     card: Some(ZoneCardFilter {
                         required_subtypes: vec![subtype.into()],

@@ -1227,6 +1227,7 @@ ResolutionContinuation::SpecialCast {
         }
 
         let mut ev = vec![];
+        let mut found_exiled = crate::state::OperationResults::default();
 
         if destination == SearchDestination::KeepInLibrary {
             if stack.program().is_none() || !searched_library || shuffle || reveal {
@@ -1521,6 +1522,61 @@ ResolutionContinuation::SpecialCast {
                         ev,
                     );
                 }
+                SearchDestination::ExileFaceDown => {
+                    let oid = chosen[0];
+                    let owner = self.state.objects[&oid].owner;
+                    let card_name = object_display_name(&self.state, self.registry, oid);
+                    // Zone observers can name the object during the move, so the presentation
+                    // boundary goes before their events.
+                    let mut move_events = Vec::new();
+                    self.commit_observed_zone_move(oid, Zone::Exile, None, &mut move_events)?;
+                    let generation = self
+                        .state
+                        .zone_change_generation
+                        .get(&oid)
+                        .copied()
+                        .unwrap_or(0);
+                    ev.push(super::super::events::ev_presentation_identity_break(
+                        oid, generation,
+                    ));
+                    ev.extend(move_events);
+                    if let Some(object) = self
+                        .state
+                        .objects
+                        .get_mut(&oid)
+                        .filter(|object| object.zone == Zone::Exile)
+                    {
+                        object.face_down = true;
+                        found_exiled.set(crate::state::ProgramValue::ExiledObject(Some(
+                            TriggerObjectRef {
+                                object_id: oid,
+                                zone_change_generation: generation,
+                                controller_at_event: controller,
+                            },
+                        )));
+                    }
+                    ev.push(ev_log_private(
+                        format!("P{controller} exiles {card_name} face down."),
+                        controller,
+                    ));
+                    ev.push(ev_log_hidden_from(
+                        format!("P{controller} exiles a card face down."),
+                        controller,
+                    ));
+                    ev.push(permanent_moved_event(
+                        &self.state,
+                        oid,
+                        owner,
+                        rv1::permanent_moved::Destination::Exile,
+                    ));
+                    if shuffle {
+                        crate::engine::shuffle_player_library_for_current_command(
+                            &mut self.state,
+                            controller,
+                        );
+                        ev.push(ev_log(format!("P{controller} shuffles their library.")));
+                    }
+                }
                 SearchDestination::KeepInLibrary => {
                     return Err(EngineError::ProgramInvariant(
                         "retained library search escaped its program result path",
@@ -1537,6 +1593,9 @@ ResolutionContinuation::SpecialCast {
                 }],
                 &mut ev,
             );
+        }
+        if destination == SearchDestination::ExileFaceDown {
+            return self.resume_parked_stack_with_completion(stack, found_exiled, ev);
         }
         if is_resultless_program_search(&stack) || self.is_typed_resultful_library_search(&stack) {
             return {

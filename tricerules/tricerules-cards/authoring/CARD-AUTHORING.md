@@ -2713,6 +2713,27 @@ cast_cost_expansion: Some((
 all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 ```
 
+Omit `without_cost` when the spell has the target only if the option is chosen ("If this spell was
+bargained, target land you control becomes ...", Brave the Wilds). The group then takes no targets
+without the option, takes its authored `min` to `max` with it, and the option can't be chosen while
+the group has no legal target (CR 601.2c). Modal spells don't support this form.
+
+Bargain (CR 702.166) is one optional `SacrificePermanent` option with `kind: Bargain`. Besides
+`ConditionalCastCost` and `CastCost` amounts, its text can use:
+
+- `cost_modifiers: [CastCostGenericReduction(amount: 2, option: (group_id: "bargain", option_id:
+  "bargain"))]` for "costs {2} less to cast if it's bargained" (Hamlet Glutton, Johann's Stopgap).
+- `MoveGraveyardCards(destination: Hand, one_to_battlefield: Some((condition: ..., max_mana_value:
+  4)))` for "you may put one of those cards onto the battlefield instead" (Back for Seconds). All the
+  cards leave the graveyard in one event.
+- `SearchLibrary(destination: ExileFaceDown, ...)` directly followed by
+  `CastExiledSearchCardOrPutInHand(condition: ..., max_mana_value: 4)` (Beseech the Mirror). The two
+  require each other. Only the searching player learns the card, and the cast is offered even when it
+  isn't possible, so the offer itself reveals nothing.
+- `LookChooseToHand(..., bottom_order: Unmoved)` or `LookChooseBattlefield(..., remainder:
+  KeepPosition, reveal: true)`, then `ShuffleLibrary()`, when the cards not chosen stay in a library
+  that is then shuffled (Thunderous Debut).
+
 A permanent's own trigger that asks whether its spell paid a cost ("if it was bargained", "if its
 offspring cost was paid") uses `SelfCastCostPaid` as the trigger's `intervening_if`. When a cast
 spell becomes a permanent, the engine copies that spell's cast-cost receipts into a ledger keyed by

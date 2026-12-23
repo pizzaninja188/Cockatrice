@@ -255,6 +255,11 @@ QJsonValue value(const RuledTargetGroupData &v)
     result.insert("maxTargets", value(v.maxTargets));
     result.insert("promptText", value(v.promptText));
     result.insert("distinctFromGroupIndices", value(v.distinctFromGroupIndices));
+    if (v.requiredCastCost) {
+        result.insert("requiredCastCost", QJsonObject{{"costGroupIndex", value(v.requiredCastCost->costGroupIndex)},
+                                                      {"costOptionIndex", value(v.requiredCastCost->costOptionIndex)},
+                                                      {"minTargets", value(v.requiredCastCost->minTargets)}});
+    }
     if (v.relation) {
         QJsonObject relation;
         relation.insert("mode", static_cast<int>(v.relation->mode));
@@ -401,6 +406,7 @@ QJsonValue value(const RuledCastCostOption &v)
     result.insert("label", value(v.label));
     result.insert("kind", value(v.kind));
     result.insert("additionalManaCost", value(v.additionalManaCost));
+    result.insert("genericCostReduction", value(v.genericCostReduction));
     result.insert("maximumRepetitions", value(v.maximumRepetitions));
     result.insert("validHandIndices", value(v.validHandIndices));
     result.insert("validPlayerIds", value(v.validPlayerIds));

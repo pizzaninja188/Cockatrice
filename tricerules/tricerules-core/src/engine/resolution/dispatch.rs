@@ -135,6 +135,9 @@ pub(super) fn execute_effect(
         SpellEffectKind::RevealUntilArtifact => zones::reveal_until_artifact(cx)?,
         effect @ SpellEffectKind::Discover { .. } => zones::discover(cx, effect)?,
         effect @ SpellEffectKind::Cascade { .. } => zones::cascade(cx, effect)?,
+        effect @ SpellEffectKind::CastExiledSearchCardOrPutInHand { .. } => {
+            zones::cast_exiled_search_card_or_put_in_hand(cx, effect)?
+        }
         effect @ SpellEffectKind::Explore { .. } => zones::explore(cx, effect)?,
         effect @ SpellEffectKind::Connive { .. } => connive::connive(cx, effect)?,
         SpellEffectKind::ManifestDread => zones::manifest_dread(cx)?,
@@ -143,7 +146,8 @@ pub(super) fn execute_effect(
             filter,
             max_selected,
             remainder,
-        } => zones::look_choose_battlefield(cx, count, filter, max_selected, remainder)?,
+            reveal,
+        } => zones::look_choose_battlefield(cx, count, filter, max_selected, remainder, reveal)?,
         effect @ SpellEffectKind::LookTopCardOptionalToHand { .. } => {
             zones::look_top_card_optional_to_hand(cx, effect)?
         }

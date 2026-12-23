@@ -185,6 +185,15 @@ struct RuledTargetRelationData
     QVector<int> relatedGroupIndices;
 };
 
+/// The cast-cost option that gives a spell one of its target groups (Brave the Wilds' bargain).
+struct RuledRequiredTargetCost
+{
+    int costGroupIndex = -1;
+    int costOptionIndex = -1;
+    /// Targets the group needs once the option is chosen.
+    int minTargets = 0;
+};
+
 struct RuledTargetGroupData
 {
     int groupIndex = 0;
@@ -201,6 +210,8 @@ struct RuledTargetGroupData
     /// Absent means no relation; present with no key for a candidate means it cannot be chosen.
     std::optional<RuledTargetRelationData> relation;
     bool chosenByOpponent = false;
+    /// Present when the spell has these targets only if this option is chosen.
+    std::optional<RuledRequiredTargetCost> requiredCastCost;
     /// Presence identifies a target group whose legal objects depend on announced X.
     bool hasXTargetChoices = false;
     QVector<RuledXTargetChoiceData> xTargetChoices;
@@ -501,6 +512,8 @@ struct RuledCastCostOption
     qint64 aggregateMinimum = 0;
     RuledObjectContributionKind contributionKind = RuledObjectContributionKind::Unspecified;
     bool selectable = false;
+    /// Generic mana the spell costs less once this option is chosen.
+    int genericCostReduction = 0;
     std::optional<quint32> maximumRepetitions;
     /// Engine-published opponents a Gift option may name, in APNAP order.
     QVector<quint32> validPlayerIds;

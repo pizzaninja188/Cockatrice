@@ -2,13 +2,13 @@ use crate::card_def::{CardDefinition, CardFace, Layout, RawCardDefinition};
 use crate::presentation_visit::{visit_face_presentations, PresentationSubject};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
-    CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef,
+    CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef, CastCostOptionRef,
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
     DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, LinkedChoiceQuality,
     MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, PermanentEventFilter,
     ProgramCastPaymentProfile, ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet,
-    SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController, TargetKind, TargetSchema,
-    TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
+    SpellCostModifier, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
+    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1062,6 +1062,19 @@ fn validate_cast_cost_condition(
     groups: &[CastCostGroupDef],
     condition: &CastCostReceiptCondition,
 ) -> Result<(), String> {
+    validate_cast_cost_option(
+        groups,
+        &CastCostOptionRef {
+            group_id: condition.group_id.clone(),
+            option_id: condition.option_id.clone(),
+        },
+    )
+}
+
+fn validate_cast_cost_option(
+    groups: &[CastCostGroupDef],
+    condition: &CastCostOptionRef,
+) -> Result<(), String> {
     let group = groups
         .iter()
         .find(|group| group.group_id == condition.group_id)
@@ -1087,6 +1100,13 @@ fn validate_effect_cast_cost_conditions(
         SpellEffectKind::ConditionalCastCost { condition, effect } => {
             validate_cast_cost_condition(groups, condition)?;
             validate_effect_cast_cost_conditions(groups, effect)
+        }
+        SpellEffectKind::MoveGraveyardCards {
+            one_to_battlefield: Some(alternative),
+            ..
+        } => validate_cast_cost_condition(groups, &alternative.condition),
+        SpellEffectKind::CastExiledSearchCardOrPutInHand { condition, .. } => {
+            validate_cast_cost_condition(groups, condition)
         }
         SpellEffectKind::CounterTargetSpell {
             unless_controller_pays_by_cast_cost: Some(conditional),
@@ -4077,6 +4097,11 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             .iter()
             .filter_map(|group| group.cast_cost_expansion.as_ref())
         {
+            if expansion.without_cost.is_none() && face.modal_spell.is_some() {
+                return Err(
+                    "a modal spell cannot have a target group that needs its cast cost".into(),
+                );
+            }
             if !expansion.condition.expected_selected {
                 return Err(
                     "cast-cost target expansion must require its linked option to be selected"
@@ -4542,6 +4567,14 @@ impl CardRegistry {
                             id: card.id.clone(),
                             reason,
                         })?;
+                    if let SpellCostModifier::CastCostGenericReduction { option, .. } = modifier {
+                        validate_cast_cost_option(&face.cast_cost_groups, option).map_err(
+                            |reason| RegistryError::InvalidCard {
+                                id: card.id.clone(),
+                                reason,
+                            },
+                        )?;
+                    }
                 }
                 if let Some(condition) = &face.instant_speed_cast_cost {
                     if !condition.expected_selected {

@@ -679,7 +679,8 @@ impl GameEngine {
                 | ResolutionContinuation::SpecialCast {
                     completion:
                         crate::state::SpecialCastCompletion::Discover { .. }
-                        | crate::state::SpecialCastCompletion::Cascade { .. },
+                        | crate::state::SpecialCastCompletion::Cascade { .. }
+                        | crate::state::SpecialCastCompletion::FaceDownSearchCard { .. },
                     ..
                 } => {
                     // The owner may leave while a library special-cast choice is parked. Retain

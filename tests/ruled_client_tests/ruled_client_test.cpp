@@ -10868,6 +10868,83 @@ TEST_F(RuledClientTest, ParsesRawCostReductionAndTargetApplications)
     EXPECT_EQ(parsed.targetedCostReductionApplications.first().qualifyingTargets.first().oid, 30u);
 }
 
+// "Costs {2} less if it's bargained" and "if it was bargained, target land ...": the offer says
+// what the option changes, and the pending cast applies it only once the option is chosen.
+TEST_F(RuledClientTest, ChosenCastCostOptionReducesTheCostAndAddsItsTargetGroup)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    auto *cast = addHandAction(actions, ruled::v1::HAND_ACTION_CAST_SPELL, 4, "Test Spell", 0, true, "{5}{G}");
+    auto *costGroup = cast->mutable_cost_choices()->add_cast_cost_groups();
+    costGroup->set_max(1);
+    auto *option = costGroup->add_options();
+    option->set_kind(ruled::v1::CAST_COST_OPTION_KIND_SACRIFICE_PERMANENT);
+    option->set_selectable(true);
+    option->set_generic_cost_reduction(2);
+    auto &targets = (*actions.mutable_valid_targets_by_hand_slot())[quint32(4) << 8];
+    auto *always = targets.add_groups();
+    always->set_min(1);
+    always->set_max(1);
+    always->add_valid_permanent_ids(20);
+    auto *conditional = targets.add_groups();
+    conditional->set_group_index(1);
+    conditional->set_max(1);
+    conditional->add_valid_permanent_ids(30);
+    conditional->mutable_required_cast_cost()->mutable_option();
+    conditional->mutable_required_cast_cost()->set_min(1);
+    apply(batch);
+
+    const auto begin = [&](RuledPendingCast &pending, bool chosen) -> PendingRuledSpellCast & {
+        auto &spell = pending.beginSpell();
+        spell.handIndex = 4;
+        spell.faceIndex = 0;
+        spell.source = RuledCastSource::Hand;
+        spell.castCostGroups = state->spellCostData(4, 0).castCostGroups;
+        spell.waitingForTarget = true;
+        if (chosen) {
+            RuledPendingCastCostSelection selection;
+            selection.groupIndex = 0;
+            selection.optionIndex = 0;
+            spell.castCostSelections.append(selection);
+        }
+        return spell;
+    };
+    PendingActivatedAbility ability;
+    {
+        RuledPendingCast pending;
+        auto &spell = begin(pending, false);
+        EXPECT_EQ(ruledChosenCastCostGenericReduction(spell), 0);
+        spell.activeTargetGroupPosition = 0;
+        EXPECT_TRUE(pending.enterActiveTargetGroup(*state));
+        spell.selectedTargetOids = {20};
+        EXPECT_FALSE(pending.storeCurrentTargetGroupAndAdvance(*state)) << "the second group isn't offered";
+        spell.waitingForTarget = false;
+        EXPECT_FALSE(reconcileRuledPendingTargets(spell, ability, *state, kLocalPlayer));
+        EXPECT_FALSE(spell.waitingForTarget);
+
+        // A spell whose only group is conditional has nothing left to target.
+        spell.activeTargetGroupPosition = 1;
+        spell.waitingForTarget = true;
+        EXPECT_FALSE(pending.enterActiveTargetGroup(*state));
+        EXPECT_FALSE(spell.waitingForTarget);
+    }
+    {
+        RuledPendingCast pending;
+        auto &spell = begin(pending, true);
+        EXPECT_EQ(ruledChosenCastCostGenericReduction(spell), 2);
+        spell.activeTargetGroupPosition = 0;
+        spell.selectedTargetOids = {20};
+        EXPECT_TRUE(pending.storeCurrentTargetGroupAndAdvance(*state));
+        EXPECT_EQ(spell.activeTargetGroupPosition, 1);
+        EXPECT_EQ(spell.minTargets, 1);
+        EXPECT_EQ(spell.maxTargets, 1);
+        const auto group = currentRuledSpellTargetGroup(spell, *state);
+        ASSERT_TRUE(group.has_value());
+        EXPECT_TRUE(group->validPermanentIds.contains(30));
+        EXPECT_TRUE(pending.enterActiveTargetGroup(*state));
+    }
+}
+
 // CR 608.2b: a target that changes zones becomes a new object, so the arrow endpoint recorded when
 // the target was chosen is never revised. Without the write-once latch, an oid that enters the
 // graveyard map after its permanent dies re-resolves to the graveyard pile and the arrow points

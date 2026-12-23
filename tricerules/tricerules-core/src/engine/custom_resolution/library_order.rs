@@ -485,6 +485,7 @@ impl GameEngine {
             filter,
             max_selected,
             remainder,
+            reveal,
         } = &stage
         {
             let ResolutionContinuation::LibraryLook { candidates, .. } = &pending.continuation
@@ -520,6 +521,15 @@ impl GameEngine {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal(
                     "stale battlefield-look top or eligibility",
+                ));
+            }
+            if *reveal && !chosen.is_empty() {
+                ev.extend(super::super::reveals::reveal_cards(
+                    &self.state,
+                    self.registry,
+                    chosen,
+                    stack.item.id,
+                    &object_display_name(&self.state, self.registry, stack.item.id),
                 ));
             }
             let entries = chosen
@@ -642,6 +652,14 @@ impl GameEngine {
         else {
             unreachable!("keep-position remainder returned above")
         };
+
+        if bottom_order == LibraryBottomOrder::Unmoved {
+            return self.resume_parked_stack_with_completion(
+                stack,
+                OperationResults::default(),
+                ev,
+            );
+        }
 
         if bottom_order == LibraryBottomOrder::Random {
             shuffle_object_ids_for_current_command(&self.state, controller, &mut remaining);
@@ -776,6 +794,7 @@ mod library_look_choose_battlefield_tests {
                     max_selected: 2,
                     remainder:
                         tricerules_card_model::primitives::LibraryLookRemainderPolicy::RandomBottom,
+                    reveal: false,
                 },
                 tail,
             ];
@@ -814,6 +833,7 @@ mod library_look_choose_battlefield_tests {
                         max_selected: 2,
                         remainder:
                             tricerules_card_model::primitives::LibraryLookRemainderPolicy::RandomBottom,
+                        reveal: false,
                     },
                     candidates: looked.iter().map(|&oid| (oid, 0)).collect(),
                 },
@@ -985,6 +1005,7 @@ mod library_look_choose_battlefield_tests {
                     max_selected: 1,
                     remainder:
                         tricerules_card_model::primitives::LibraryLookRemainderPolicy::KeepPosition,
+                    reveal: false,
                 },
                 tail,
             ];
@@ -1023,6 +1044,7 @@ mod library_look_choose_battlefield_tests {
                         max_selected: 1,
                         remainder:
                             tricerules_card_model::primitives::LibraryLookRemainderPolicy::KeepPosition,
+                        reveal: false,
                     },
                     candidates: vec![(forest, 0)],
                 },
@@ -1122,6 +1144,7 @@ mod library_look_choose_battlefield_tests {
                     max_selected: 1,
                     remainder:
                         tricerules_card_model::primitives::LibraryLookRemainderPolicy::KeepPosition,
+                    reveal: false,
                 },
                 candidates: Vec::new(),
             },

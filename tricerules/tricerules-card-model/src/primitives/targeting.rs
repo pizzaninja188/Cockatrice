@@ -272,7 +272,57 @@ impl TargetChooser {
 #[serde(deny_unknown_fields)]
 pub struct CastCostTargetExpansion {
     pub condition: CastCostReceiptCondition,
-    pub without_cost: ObjectFilter,
+    /// The targets legal without the cost. Omit it for a group that exists only when the cost is
+    /// chosen, as in "If this spell was bargained, target land you control becomes..." (Brave the
+    /// Wilds): without the cost the spell has no such target (CR 601.2c).
+    #[serde(default)]
+    pub without_cost: Option<ObjectFilter>,
+}
+
+impl TargetGroupDef {
+    /// The cast-cost condition of a group that has targets only when that cost is chosen.
+    pub fn required_cast_cost(&self) -> Option<&CastCostReceiptCondition> {
+        self.cast_cost_expansion
+            .as_ref()
+            .filter(|expansion| expansion.without_cost.is_none())
+            .map(|expansion| &expansion.condition)
+    }
+
+    /// The minimum that holds whatever costs were chosen. The announcement enforces the authored
+    /// range of a group that needs its cast cost.
+    fn unconditional_min(&self) -> u32 {
+        if self.required_cast_cost().is_some() {
+            0
+        } else {
+            self.min
+        }
+    }
+
+    /// Checks shared by flat and program target groups; `referenced` counts the effects or roles
+    /// this group supplies.
+    fn validate_cast_cost_expansion(&self, referenced: usize) -> Result<(), String> {
+        let Some(expansion) = &self.cast_cost_expansion else {
+            return Ok(());
+        };
+        let Some(without_cost) = &expansion.without_cost else {
+            return if self.relation.is_some()
+                || !self.distinct_from.is_empty()
+                || self.for_each_opponent
+                || self.chooser != TargetChooser::Controller
+            {
+                Err("a target group that needs its cast cost must be chosen by the caster and unrelated to other targets".into())
+            } else {
+                Ok(())
+            };
+        };
+        if referenced != 1 {
+            return Err(
+                "cast-cost target expansion requires exactly one referenced effect or role".into(),
+            );
+        }
+        without_cost.validate_target_constraints()?;
+        without_cost.reject_trigger_object_exclusion()
+    }
 }
 
 /// One semantic target role declared by an effect. Runtime legality consumes this vocabulary for
@@ -401,16 +451,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 if group.min > group.max || group.max == 0 {
                     return Err("target group requires min <= max and max > 0".into());
                 }
-                if let Some(expansion) = &group.cast_cost_expansion {
-                    if group.effect_indices.len() != 1 {
-                        return Err(
-                            "cast-cost target expansion requires exactly one referenced effect"
-                                .into(),
-                        );
-                    }
-                    expansion.without_cost.validate_target_constraints()?;
-                    expansion.without_cost.reject_trigger_object_exclusion()?;
-                }
+                group.validate_cast_cost_expansion(group.effect_indices.len())?;
                 if group.effect_indices.is_empty() {
                     return Err("target group must reference at least one effect".into());
                 }
@@ -452,7 +493,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 }
                 groups.push(TargetGroupSchema {
                     chooser: group.chooser,
-                    min: group.min,
+                    min: group.unconditional_min(),
                     max: group.max,
                     prompt: target_group_prompt(
                         &targeting.groups,
@@ -870,15 +911,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     );
                 }
             }
-            if let Some(expansion) = &group.cast_cost_expansion {
-                if group_program_bindings.len() != 1 {
-                    return Err(
-                        "cast-cost target expansion requires exactly one referenced role".into(),
-                    );
-                }
-                expansion.without_cost.validate_target_constraints()?;
-                expansion.without_cost.reject_trigger_object_exclusion()?;
-            }
+            group.validate_cast_cost_expansion(group_program_bindings.len())?;
 
             let mut bindings = Vec::new();
             for binding in group_program_bindings {
@@ -940,7 +973,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             }
             groups.push(TargetGroupSchema {
                 chooser: group.chooser,
-                min: group.min,
+                min: group.unconditional_min(),
                 max: group.max,
                 prompt: target_group_prompt(&targeting.groups, &bindings, group_index, false)?,
                 distinct_from: Cow::Borrowed(group.distinct_from.as_slice()),
@@ -3693,6 +3726,7 @@ mod tests {
             destination: GraveyardDestination::Hand,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            one_to_battlefield: None,
         };
         assert!(matches!(
             permanent.target_roles().as_slice(),
@@ -3775,6 +3809,7 @@ mod tests {
             destination: GraveyardDestination::Exile,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            one_to_battlefield: None,
         }];
         let same_graveyard = TargetingDef {
             groups: vec![TargetGroupDef {
@@ -3853,6 +3888,7 @@ mod tests {
             destination: GraveyardDestination::Exile,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            one_to_battlefield: None,
         }];
         assert!(
             TargetSchema::compile(&graveyard, Some(&targeting(group(2, 2)))).is_err(),
@@ -3887,6 +3923,7 @@ mod tests {
                 destination: GraveyardDestination::Exile,
                 linked_exile_id: None,
                 entry_modifiers: Vec::new(),
+                one_to_battlefield: None,
             },
         ];
         let group = |effect, relation| TargetGroupDef {

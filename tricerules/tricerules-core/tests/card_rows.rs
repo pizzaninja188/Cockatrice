@@ -11,6 +11,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::state::BlockingChoice;
+use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,6 +72,9 @@ struct Cast {
     targets: Vec<Target>,
     #[serde(default)]
     modes: Vec<(u32, Vec<Target>)>,
+    /// Chosen optional costs: the cost group, its option, and the permanents that pay it.
+    #[serde(default)]
+    costs: Vec<(u32, u32, Vec<String>)>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -182,6 +186,13 @@ impl Run {
             place.card
         );
         let object = inject(&mut self.engine, place.player, &place.card);
+        let loyalty = tricerules_cards::registry::global()
+            .get(&place.card)
+            .and_then(|definition| definition.primary_face().loyalty);
+        if let (Setup::Battlefield(_), Some(loyalty)) = (setup, loyalty) {
+            let permanent = self.engine.state.objects.get_mut(&object).unwrap();
+            permanent.set_counter(CounterKind::Loyalty, loyalty);
+        }
         let name = place.name.as_ref().unwrap_or(&place.card);
         assert!(
             self.names.insert(name.clone(), object).is_none(),
@@ -215,6 +226,25 @@ impl Run {
         targets.iter().map(|target| self.target(target)).collect()
     }
 
+    fn cast_costs(&self, costs: &[(u32, u32, Vec<String>)]) -> Vec<CastCostGroupSelection> {
+        let generations = &self.engine.state.zone_change_generation;
+        let reference = |object_id| CostObjectRef {
+            object_id,
+            zone_change_generation: generations.get(&object_id).copied().unwrap_or(0),
+        };
+        costs
+            .iter()
+            .map(|(group_index, option_index, paid)| CastCostGroupSelection {
+                group_index: *group_index,
+                option_index: *option_index,
+                battlefield_objects: (!paid.is_empty()).then(|| CostObjectRefs {
+                    objects: self.objects(paid).into_iter().map(reference).collect(),
+                }),
+                ..Default::default()
+            })
+            .collect()
+    }
+
     /// The player a pending choice waits for, or whoever has priority.
     fn actor(&self) -> i32 {
         let state = &self.engine.state;
@@ -244,7 +274,7 @@ impl Run {
                     card.primary_face().mana_cost.to_string()
                 };
                 let mana = mana_from(&cast.mana.clone().unwrap_or_else(printed));
-                let command = if cast.modes.is_empty() {
+                let mut command = if cast.modes.is_empty() {
                     cast_spell_x(slot, self.targets(&cast.targets), cast.x)
                 } else {
                     assert!(
@@ -254,6 +284,9 @@ impl Run {
                     let modes = cast.modes.iter();
                     cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect())
                 };
+                if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
+                    spell.cast_cost_group_selections = self.cast_costs(&cast.costs);
+                }
                 let player = player.id;
                 give_mana(&mut self.engine, player, mana);
                 (player, command)

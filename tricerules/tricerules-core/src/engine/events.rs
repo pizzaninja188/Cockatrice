@@ -704,6 +704,37 @@ impl GameEngine {
                 (object.card_id.clone(), object.owner),
             );
         }
+        // A search that exiled its card face down lets only that player look at it while it is
+        // offered.
+        if let Some(ResolutionContinuation::SpecialCast {
+            exiled,
+            completion:
+                crate::state::SpecialCastCompletion::FaceDownSearchCard { library_owner, .. },
+            ..
+        }) = self
+            .state
+            .pending_resolution
+            .as_ref()
+            .map(|pending| &pending.continuation)
+        {
+            if let Some(object) = self.state.objects.get(&exiled.object_id).filter(|object| {
+                *library_owner == p.id
+                    && object.zone == Zone::Exile
+                    && object.face_down
+                    && self
+                        .state
+                        .zone_change_generation
+                        .get(&exiled.object_id)
+                        .copied()
+                        .unwrap_or(0)
+                        == exiled.zone_change_generation
+            }) {
+                private_hideaway_exiles.insert(
+                    (exiled.object_id, exiled.zone_change_generation),
+                    (object.card_id.clone(), object.owner),
+                );
+            }
+        }
         rv1::RuledPerPlayerView {
             player_id: p.id,
             public_hand: self.has_active_zur_weirding().then(|| rv1::PublicHandView {

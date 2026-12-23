@@ -4207,6 +4207,7 @@ pub(super) fn move_graveyard_cards(
         destination,
         linked_exile_id,
         entry_modifiers,
+        one_to_battlefield,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -4290,12 +4291,32 @@ pub(super) fn move_graveyard_cards(
         }
         GraveyardDestination::Battlefield { .. } | GraveyardDestination::Exile => unreachable!(),
     };
-    super::battlefield_returns::begin_owner_zone_move(
+    let battlefield_candidates = one_to_battlefield
+        .filter(|alternative| cx.top.cast_cost_condition_matches(&alternative.condition))
+        .map(|alternative| ZoneCardFilter {
+            max_mana_value: Some(alternative.max_mana_value),
+            ..Default::default()
+        })
+        .map(|filter| {
+            targets
+                .iter()
+                .copied()
+                .filter(|oid| {
+                    zone_card_matches_filter(
+                        &cx.engine.state,
+                        cx.engine.registry,
+                        *oid,
+                        Some(&filter),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    super::battlefield_returns::begin_owner_zone_move_with_battlefield_choice(
         cx,
         targets,
         destination,
-        Vec::new(),
-        crate::state::StackDeparture::Removed,
+        battlefield_candidates,
     )
 }
 
@@ -5535,6 +5556,74 @@ fn resolve_library_cast_offer(
     Ok(EffectOutcome::Suspended)
 }
 
+/// Offer the card the preceding search exiled face down, then put it into its owner's hand if it
+/// isn't cast. The offer is made even when the card can't be cast, because skipping it would tell
+/// the other players something about a card only the controller may look at.
+pub(super) fn cast_exiled_search_card_or_put_in_hand(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::CastExiledSearchCardOrPutInHand {
+        condition,
+        max_mana_value,
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let Some(exiled) = cx.previous_effect_result.object_refs().first().copied() else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let controller = cx.controller;
+    let completion = SpecialCastCompletion::FaceDownSearchCard {
+        library_owner: controller,
+        exiled,
+    };
+    let stack = cx.parked_stack();
+    if !cx.top.cast_cost_condition_matches(&condition) {
+        let suspended =
+            cx.engine
+                .finish_special_cast_completion(&completion, false, stack, cx.events)?;
+        return Ok(if suspended {
+            EffectOutcome::Suspended
+        } else {
+            EffectOutcome::Continue
+        });
+    }
+    let prompt = "Cast the exiled card without paying its mana cost?".to_string();
+    cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
+        controller,
+        PendingResolutionPresentation {
+            source_object_id: stack.item.id,
+            candidates: vec![exiled.object_id],
+            min: 0,
+            max: 1,
+            ordered: false,
+            prompt: prompt.clone(),
+            choice_kind: rv1::ChoiceKind::SpecialCast,
+            unique_names: false,
+        },
+        ResolutionContinuation::SpecialCast {
+            stack,
+            exiled,
+            face_index: 0,
+            method: SpellCastMethod::Permission,
+            cost: ManaCost::default(),
+            undo_history_start: cx.engine.state.undoable_mana_abilities.len(),
+            permission_scope: Some(ExilePlayPermissionScope::CastCard),
+            return_source_to_owner_hand_if_cast: false,
+            max_face_mana_value: Some(max_mana_value),
+            completion,
+        },
+    ));
+    cx.events.push(
+        cx.engine
+            .resolution_payment_choice_event()
+            .expect("exiled search card offer"),
+    );
+    cx.events.push(ev_log(prompt));
+    Ok(EffectOutcome::Suspended)
+}
+
 /// Rebound's delayed trigger offers only the exact Exile incarnation captured when its resolving
 /// spell left the stack. A later zone incarnation with the same physical object id is not a
 /// substitute for that receipt.
@@ -6543,6 +6632,7 @@ pub(super) fn look_choose_battlefield(
     card_type: tricerules_card_model::primitives::CardTypeFilter,
     max_selected: u32,
     remainder: tricerules_card_model::primitives::LibraryLookRemainderPolicy,
+    reveal: bool,
 ) -> Result<EffectOutcome, EngineError> {
     let filter = ZoneCardFilter {
         card_type: Some(card_type),
@@ -6573,12 +6663,13 @@ pub(super) fn look_choose_battlefield(
         cx.controller,
         presentation,
         ResolutionContinuation::LibraryLook {
-            stack: ParkedStackResolution::dedicated(cx.top.clone()),
+            stack: cx.parked_stack(),
             candidates: super::super::library_choices::capture(cx.engine, &looked),
             stage: PendingLibraryLookStage::ChooseBattlefield {
                 filter: card_type,
                 max_selected,
                 remainder,
+                reveal,
             },
         },
     ));

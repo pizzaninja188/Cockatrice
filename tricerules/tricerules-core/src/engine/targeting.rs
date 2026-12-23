@@ -2587,6 +2587,7 @@ fn compute_targets_with_context(
                 valid_permanent_targets: Vec::new(),
                 distinct_from_group_indices: group.distinct_from.to_vec(),
                 relation: None,
+                required_cast_cost: None,
                 x_target_choices,
             }
         })

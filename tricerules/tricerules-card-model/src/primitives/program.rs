@@ -2480,6 +2480,20 @@ impl Compiler<'_> {
                         );
                     }
                     let validated = compile_operation(self, instruction, effect, &names, &steps)?;
+                    // CR 607.2i: an amount set by a cast cost reads this spell's own cost choice.
+                    for amount in effect.amounts().filter_map(Amount::cast_cost_amount) {
+                        let condition = &amount.condition;
+                        if !self
+                            .cast_cost_options
+                            .get(&condition.group_id)
+                            .is_some_and(|options| options.contains(&condition.option_id))
+                        {
+                            return Err(format!(
+                                "instruction '{}' amount references an unknown owning cast-cost option",
+                                instruction.id
+                            ));
+                        }
+                    }
                     self.required_inputs.extend(validated.required_inputs);
                     (
                         validated.input,
@@ -4535,6 +4549,7 @@ fn compile_operation(
                 destination: GraveyardDestination::Exile,
                 linked_exile_id,
                 entry_modifiers,
+                one_to_battlefield: None,
             } if context == EffectContext::Ability => {
                 let (group_index, group_max) = ability_graveyard_exile_target_group(
                     &instruction.id,
@@ -4581,6 +4596,7 @@ fn compile_operation(
                 destination: GraveyardDestination::Battlefield { tapped: false },
                 linked_exile_id: None,
                 entry_modifiers,
+                one_to_battlefield: None,
             } if context == EffectContext::Ability => {
                 let (group_index, group_max) = ability_graveyard_battlefield_target_group(
                     &instruction.id,
@@ -5522,7 +5538,9 @@ fn compile_operation(
             }
             SpellEffectKind::DamageTarget { amount, target } => {
                 effect.validate(context)?;
-                validate_program_amount(amount)?;
+                if !matches!(amount, Amount::CastCost(_)) {
+                    validate_program_amount(amount)?;
+                }
                 match amount {
                     Amount::Fixed(_) => {}
                     Amount::X if context == EffectContext::Spell => {}
@@ -5530,9 +5548,11 @@ fn compile_operation(
                     // greatest power among creatures you control. Typed Program-input counts
                     // need an explicit binding and stay rejected here.
                     Amount::Count(count) if *count != CountExpression::ProgramInputCount => {}
+                    // Torch the Tower: 3 damage instead of 2 if the spell was bargained.
+                    Amount::CastCost(_) if context == EffectContext::Spell => {}
                     _ => {
                         return Err(
-                            "DamageTarget amount must be fixed, a live count, or X on a resolving spell"
+                            "DamageTarget amount must be fixed, a live count, or X or a cast cost on a resolving spell"
                                 .into(),
                         )
                     }

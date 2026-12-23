@@ -975,6 +975,12 @@ pub enum SpellCostModifier {
         #[serde(default)]
         aggregate: super::CohortAggregate,
     },
+    /// "This spell costs {N} less to cast if it's bargained" (Hamlet Glutton, Ice Out): reduce the
+    /// generic cost when the caster announced this cast-cost option (CR 601.2b, 601.2f).
+    CastCostGenericReduction {
+        amount: u32,
+        option: CastCostOptionRef,
+    },
 }
 
 /// One modifier applied while determining an activated ability's mana cost (CR 602.2b).
@@ -1039,6 +1045,12 @@ impl SpellCostModifier {
                     return Err("battlefield-count generic cost reduction counts permanents or their distinct names".into());
                 }
                 filter.validate()
+            }
+            Self::CastCostGenericReduction { amount, option } => {
+                if *amount == 0 {
+                    return Err("cast-cost generic cost reduction must be nonzero".into());
+                }
+                option.validate()
             }
         }
     }

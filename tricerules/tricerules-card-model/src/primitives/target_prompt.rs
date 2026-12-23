@@ -646,8 +646,12 @@ fn constrained_prompt(
         "Choose {}",
         selection(phrase, quantity, plural, group_index, earlier_distinct)
     );
-    if let Some(expansion) = &group.cast_cost_expansion {
-        let restricted = battlefield(&expansion.without_cost, plural, group.chooser, false, false)?;
+    if let Some(without_cost) = group
+        .cast_cost_expansion
+        .as_ref()
+        .and_then(|expansion| expansion.without_cost.as_ref())
+    {
+        let restricted = battlefield(without_cost, plural, group.chooser, false, false)?;
         let restricted = selection(restricted, quantity, plural, group_index, earlier_distinct);
         text.push_str(&format!(
             ". Without the additional cost, choose {restricted}."

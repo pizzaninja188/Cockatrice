@@ -934,6 +934,16 @@ impl SpellCardDestination {
 
 /// How cards left over from a bounded library look are placed on the bottom.
 ///
+/// While the cast-cost condition holds, the controller may put one of the moving cards with at most
+/// this mana value onto the battlefield instead. The choice is made on resolution, and every card
+/// still leaves its zone in one event (Back for Seconds).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OneToBattlefieldInstead {
+    pub condition: CastCostReceiptCondition,
+    pub max_mana_value: u32,
+}
+
 /// Brightwood Tracker uses `Random`; Commune with Nature uses `Chosen`. `Random` randomizes only
 /// the looked-at cohort, not the complete library, so it is deliberately distinct from
 /// [`LibraryPlacement::Shuffle`].
@@ -941,6 +951,9 @@ impl SpellCardDestination {
 pub enum LibraryBottomOrder {
     Random,
     Chosen,
+    /// Leave the other cards where they are because the next instruction shuffles the library
+    /// (Thunderous Debut).
+    Unmoved,
 }
 
 /// How unselected cards from a private battlefield look remain in their library.
@@ -1810,6 +1823,9 @@ pub enum SpellEffectKind {
         filter: CardTypeFilter,
         max_selected: u32,
         remainder: LibraryLookRemainderPolicy,
+        /// The chosen cards are revealed before they enter (Thunderous Debut).
+        #[serde(default)]
+        reveal: bool,
     },
     /// Look privately at exactly the top library card. If it matches `filter`, its controller
     /// may reveal that card and put it into their hand; otherwise it remains in its current
@@ -2405,6 +2421,13 @@ pub enum SpellEffectKind {
     Cascade {
         source_mana_value: u32,
     },
+    /// Beseech the Mirror: if `condition` holds, the controller may cast the card the preceding
+    /// search exiled face down, without paying its mana cost, as a spell with mana value at most
+    /// `max_mana_value` (CR 608.2g). A card that isn't cast this way goes to its owner's hand.
+    CastExiledSearchCardOrPutInHand {
+        condition: CastCostReceiptCondition,
+        max_mana_value: u32,
+    },
     /// Return a battlefield permanent to its owner's hand. A chosen subject uses the normal
     /// targeting contract (Unsummon, Boomerang); a source-bound subject is untargeted and keeps
     /// CR 400.7 generation identity (Wingspan Stride).
@@ -2451,6 +2474,10 @@ pub enum SpellEffectKind {
         /// Phyrexia adds Phyrexian to the returned permanent; omitted for other destinations.
         #[serde(default)]
         entry_modifiers: Vec<ResolvingPermanentModifier>,
+        /// "You may put one of those cards ... onto the battlefield instead of putting it into
+        /// your hand" (Back for Seconds). Requires the hand destination.
+        #[serde(default)]
+        one_to_battlefield: Option<OneToBattlefieldInstead>,
     },
     /// CR 611.2a: each targeted graveyard card gains a keyword until end of turn. The grant belongs
     /// to that exact card object, so any zone change ends it (CR 400.7). The Flashback instant and
@@ -3472,6 +3499,9 @@ pub enum SearchDestination {
     BattlefieldTappedThenHand,
     /// Retain the exact selected objects in the searched library for a later typed instruction.
     KeepInLibrary,
+    /// The card is exiled face down, visible only to the searching player, for the
+    /// [`SpellEffectKind::CastExiledSearchCardOrPutInHand`] that must follow (Beseech the Mirror).
+    ExileFaceDown,
 }
 
 /// Fixed bounds for a typed retained library search. The maximum must equal its search count.
@@ -4259,19 +4289,23 @@ impl SpellEffectKind {
         )
     }
 
-    /// Cast-receipt conditionals retain their separately bounded instruction vocabulary.
+    /// Cast-receipt conditionals accept every instruction `Conditional` does, and these.
     pub fn supports_cast_cost_conditional_instruction(&self) -> bool {
-        matches!(
-            self,
-            SpellEffectKind::PumpTarget { .. }
-                | SpellEffectKind::GainLife { .. }
-                // Nocturnal Hunger: "If the gift wasn't promised, you lose 2 life."
-                | SpellEffectKind::LoseLife { .. }
-                | SpellEffectKind::Destroy { .. }
-                | SpellEffectKind::DestroyPreventingRegeneration { .. }
-                | SpellEffectKind::DamageTarget { .. }
-                | SpellEffectKind::GrantKeywords { .. }
-        )
+        self.supports_conditional_instruction()
+            || matches!(
+                self,
+                SpellEffectKind::PumpTarget { .. }
+                    | SpellEffectKind::GainLife { .. }
+                    // Nocturnal Hunger: "If the gift wasn't promised, you lose 2 life."
+                    | SpellEffectKind::LoseLife { .. }
+                    | SpellEffectKind::DamageTarget { .. }
+                    // Rowan's Grim Search: "look at the top four cards", some back on top.
+                    | SpellEffectKind::LibraryPartition { .. }
+                    // Thunderous Debut: "put the revealed cards onto the battlefield."
+                    | SpellEffectKind::LookChooseBattlefield { .. }
+                    // Brave the Wilds: "target land you control becomes a 3/3 Elemental".
+                    | SpellEffectKind::ApplyPermanentModifier { .. }
+            )
     }
 
     pub(crate) fn targeted_mass_scope(&self) -> Option<(u32, TargetKind)> {
@@ -5371,6 +5405,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileTopWithPlayPermission { .. }
             | SpellEffectKind::Discover { .. }
             | SpellEffectKind::Cascade { .. }
+            | SpellEffectKind::CastExiledSearchCardOrPutInHand { .. }
             | SpellEffectKind::Mill { .. }
             | SpellEffectKind::WinGameIf { .. }
             | SpellEffectKind::ThassaOracle
@@ -5717,6 +5752,30 @@ impl SpellEffectKind {
         }
         for effect in effects {
             effect.validate_direct_capability_nesting()?;
+        }
+        for (index, effect) in effects.iter().enumerate() {
+            let exiles_found_card = |effect: &Self| {
+                matches!(
+                    effect,
+                    Self::SearchLibrary {
+                        destination: SearchDestination::ExileFaceDown,
+                        ..
+                    }
+                )
+            };
+            let casts_found_card =
+                |effect: &Self| matches!(effect, Self::CastExiledSearchCardOrPutInHand { .. });
+            if (exiles_found_card(effect) && !effects.get(index + 1).is_some_and(casts_found_card))
+                || (casts_found_card(effect)
+                    && !index
+                        .checked_sub(1)
+                        .is_some_and(|previous| exiles_found_card(&effects[previous])))
+            {
+                return Err(
+                    "a face-down exile search and CastExiledSearchCardOrPutInHand require each other, in that order"
+                        .into(),
+                );
+            }
         }
         if effects.iter().any(Self::contains_chain_veil_permission)
             && effects != [Self::GrantChainVeilLoyaltyPermission]
@@ -6207,7 +6266,6 @@ impl SpellEffectKind {
                 | Self::RevealCohort
                 | Self::ChooseCohortPartition { .. }
                 | Self::MoveCohortPartition { .. }
-                | Self::ShuffleLibrary { .. }
                 | Self::SearchLibrary {
                     selection_constraint: Some(SearchSelectionConstraint::DifferentNames),
                     ..
@@ -6231,6 +6289,10 @@ impl SpellEffectKind {
             );
         }
         match self {
+            // Shuffling reads no earlier result, so a flat list may end with it (Thunderous Debut).
+            Self::ShuffleLibrary { who } if *who != PlayerRecipient::Controller => {
+                return Err("ShuffleLibrary shuffles its controller's library".into())
+            }
             Self::PutPermanentFromHand { up_to_count, .. } if !(1..=7).contains(up_to_count) => {
                 return Err("PutPermanentFromHand up_to_count must be in 1..=7".into())
             }
@@ -6626,9 +6688,23 @@ impl SpellEffectKind {
             destination,
             linked_exile_id,
             entry_modifiers,
+            one_to_battlefield,
         } = self
         {
             filter.validate()?;
+            if one_to_battlefield.is_some()
+                && (*destination != GraveyardDestination::Hand
+                    || context != EffectContext::Spell
+                    || !filter
+                        .card
+                        .as_ref()
+                        .is_some_and(|card| card.proves_permanent_cards()))
+            {
+                return Err(
+                    "MoveGraveyardCards.one_to_battlefield requires a spell returning permanent cards to hand"
+                        .into(),
+                );
+            }
             if !entry_modifiers.is_empty()
                 && !matches!(destination, GraveyardDestination::Battlefield { .. })
             {
@@ -7166,7 +7242,8 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_cast_cost_conditional_instruction() {
                     return Err(
-                        "ConditionalCastCost currently supports PumpTarget, GainLife, LoseLife, Destroy, DamageTarget, and GrantKeywords effects".into(),
+                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, and ApplyPermanentModifier"
+                            .into(),
                     );
                 }
                 effect.validate(context)?;
@@ -8545,6 +8622,24 @@ impl SpellEffectKind {
                 }
                 if let Some(conditional) = conditional_destination {
                     conditional.condition.validate_without_self_entry_spell()?;
+                }
+                if *destination == SearchDestination::ExileFaceDown
+                    && (*who != PlayerRecipient::Controller
+                        || *optional
+                        || *count != Amount::Fixed(1)
+                        || !slots.is_empty()
+                        || !matches!(zones, SearchZoneSelection::Fixed(zones) if zones == &[CardSearchZone::Library])
+                        || conditional_destination.is_some())
+                {
+                    return Err(
+                        "ExileFaceDown requires the controller's mandatory one-card library search"
+                            .into(),
+                    );
+                }
+                if conditional_destination.as_ref().is_some_and(|conditional| {
+                    conditional.destination == SearchDestination::ExileFaceDown
+                }) {
+                    return Err("ExileFaceDown cannot be a conditional destination".into());
                 }
                 if *destination == SearchDestination::BattlefieldTappedThenHand
                     && (*count != Amount::Fixed(2)
