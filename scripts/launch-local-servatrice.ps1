@@ -1,1 +1,0 @@
-.\build\windows-ninja-all\servatrice\servatrice.exe --config ".\servatrice-local.ini" --log-to-console
