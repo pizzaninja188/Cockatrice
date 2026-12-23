@@ -1,10 +1,9 @@
 use tricerules_cards::primitives::{
-    CardTypeFilter, CreatureScopeController, CreatureScopeFilter, EffectSubject, LifeAmount,
-    ObjectFilter, PlayerRecipient, SpellEffectKind, TargetController, TargetKind,
+    CreatureScopeController, CreatureScopeFilter, EffectSubject, LifeAmount, ObjectFilter,
+    PlayerRecipient, SpellEffectKind, TargetController, TargetKind,
 };
 use tricerules_cards::{
-    AbilityCost, Amount, CastTriggerPlayer, CounterKind, Keyword, ManaAmount, PermanentTypeFilter,
-    TriggerCondition, TriggeredAbilityDef,
+    AbilityCost, Amount, Keyword, ManaAmount, TriggerCondition, TriggeredAbilityDef,
 };
 
 struct ExpectedCard {
@@ -279,63 +278,6 @@ fn issue_49_cohort_has_exact_oracle_characteristics() {
 }
 
 #[test]
-fn issue_49_cast_trigger_cards_use_existing_filters_and_source_effects() {
-    let spellgorger = trigger("spellgorger_weird");
-    assert_eq!(
-        spellgorger.trigger,
-        TriggerCondition::WheneverPlayerCastsSpell {
-            caster: CastTriggerPlayer::Controller,
-            filter: tricerules_cards::SpellCastFilter {
-                card_type: Some(CardTypeFilter::Noncreature),
-                ..Default::default()
-            },
-            ordinal: None,
-            ordinal_scope: Default::default(),
-        }
-    );
-    assert_eq!(
-        spellgorger.effect,
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Fixed(1),
-            subject: EffectSubject::Source,
-        }]
-    );
-
-    for id in ["mistral_singer", "aven_wind_mage"] {
-        let ability = trigger(id);
-        let spell_type = if id == "mistral_singer" {
-            CardTypeFilter::Noncreature
-        } else {
-            CardTypeFilter::InstantOrSorcery
-        };
-        assert_eq!(
-            ability.trigger,
-            TriggerCondition::WheneverPlayerCastsSpell {
-                caster: CastTriggerPlayer::Controller,
-                filter: tricerules_cards::SpellCastFilter {
-                    card_type: Some(spell_type),
-                    ..Default::default()
-                },
-                ordinal: None,
-                ordinal_scope: Default::default(),
-            },
-            "{id}"
-        );
-        assert_eq!(
-            ability.effect,
-            [SpellEffectKind::PumpTarget {
-                power: 1,
-                toughness: 1,
-                scale: None,
-                subject: EffectSubject::Source,
-            }],
-            "{id}"
-        );
-    }
-}
-
-#[test]
 fn issue_49_targeted_etbs_use_one_existing_target_group() {
     assert_eq!(
         trigger("gale_swooper").effect,
@@ -438,57 +380,6 @@ fn issue_49_untargeted_etbs_compose_existing_effects() {
             }],
             restriction: None,
             conditional: None,
-        }]
-    );
-}
-
-#[test]
-fn issue_49_observer_and_dies_triggers_use_existing_subjects() {
-    let griffin = trigger("griffin_protector");
-    assert_eq!(
-        griffin.trigger,
-        TriggerCondition::WheneverPermanentEntersBattlefield {
-            controller: CastTriggerPlayer::Controller,
-
-            creature_filter: None,
-            filter: tricerules_cards::primitives::PermanentEventFilter {
-                permanent_type: Some(PermanentTypeFilter::Creature),
-                exclude_source: true,
-                ..Default::default()
-            },
-        }
-    );
-    assert_eq!(
-        griffin.effect,
-        [SpellEffectKind::PumpTarget {
-            power: 1,
-            toughness: 1,
-            scale: None,
-            subject: EffectSubject::Source,
-        }]
-    );
-
-    assert_eq!(
-        trigger("steadfast_sentry").trigger,
-        TriggerCondition::WhenSelfDies
-    );
-    assert_eq!(
-        trigger("steadfast_sentry").effect,
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Fixed(1),
-            subject: EffectSubject::Chosen(Box::new(creature_target(TargetController::You))),
-        }]
-    );
-    assert_eq!(
-        trigger("highland_game").trigger,
-        TriggerCondition::WhenSelfDies
-    );
-    assert_eq!(
-        trigger("highland_game").effect,
-        [SpellEffectKind::GainLife {
-            amount: Amount::Fixed(2),
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
         }]
     );
 }

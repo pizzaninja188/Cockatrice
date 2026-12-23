@@ -6,34 +6,6 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{dev_command::Dev, DevCommand, DevMoveCard, DevZone};
 
 #[test]
-fn issue_187_cards_are_registered_with_complete_authored_modes() {
-    let registry = tricerules_cards::registry::global();
-    let mind = registry
-        .get("mind_transfer_protocol")
-        .expect("Mind Transfer Protocol is registered");
-    assert_eq!(mind.primary_face().spell_effect.len(), 3);
-
-    let quandrix = registry
-        .get("quandrix_charm")
-        .expect("Quandrix Charm is registered");
-    assert_eq!(
-        quandrix
-            .primary_face()
-            .modal_spell
-            .as_ref()
-            .expect("Quandrix Charm is modal")
-            .modes
-            .len(),
-        3
-    );
-
-    let galion = registry
-        .get("galion,_elvenkings_butler")
-        .expect("Galion is registered");
-    assert_eq!(galion.primary_face().triggered_abilities.len(), 1);
-}
-
-#[test]
 fn issue_187_mind_transfer_animates_an_artifact_sets_base_pt_and_draws() {
     let mut engine = GameEngine::new(
         tricerules_cards::registry::global(),

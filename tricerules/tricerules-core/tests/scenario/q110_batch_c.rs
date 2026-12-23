@@ -18,19 +18,6 @@ use tricerules_proto::ruled::v1::BlockPair;
 struct Case {
     id: &'static str,
     mana: ManaGift,
-    body: (u32, u32),
-    /// The shape of the single printed activation.
-    activation: Activation,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Activation {
-    /// `{1}: Add one mana of any color. Activate only once each turn.`
-    AnyColorManaOncePerTurn,
-    /// `{3}, {T}: Target creature can't be blocked this turn.`
-    MakeTargetUnblockable,
-    /// `{T}: Target creature gains haste until end of turn.`
-    GrantHaste,
 }
 
 fn cases() -> [Case; 3] {
@@ -41,8 +28,6 @@ fn cases() -> [Case; 3] {
                 c: 1,
                 ..Default::default()
             },
-            body: (0, 3),
-            activation: Activation::AnyColorManaOncePerTurn,
         },
         Case {
             id: "suspicious_bookcase",
@@ -50,8 +35,6 @@ fn cases() -> [Case; 3] {
                 c: 3,
                 ..Default::default()
             },
-            body: (0, 4),
-            activation: Activation::MakeTargetUnblockable,
         },
         Case {
             id: "battle_rampart",
@@ -59,8 +42,6 @@ fn cases() -> [Case; 3] {
                 c: 0,
                 ..Default::default()
             },
-            body: (1, 3),
-            activation: Activation::GrantHaste,
         },
     ]
 }
@@ -88,42 +69,6 @@ fn advance_main1_to_declare_attackers(e: &mut GameEngine) {
     e.apply_scenario_command(1, &pass())
         .expect("defending player passes");
     assert_eq!(e.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-#[test]
-fn q110_defender_activations_print_defender_and_one_activation() {
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("{}: registered", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.keywords,
-            [tricerules_cards::Keyword::Defender],
-            "{}: the printed static keyword",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            (Some(case.body.0 as i32), Some(case.body.1 as i32)),
-            "{}: printed body",
-            case.id
-        );
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{}: exactly one activated ability", case.id);
-        };
-        assert_eq!(
-            ability.source_zone,
-            tricerules_cards::primitives::AbilitySourceZone::Battlefield,
-            "{}: the activation is a battlefield ability",
-            case.id
-        );
-        assert!(
-            face.static_abilities.is_empty(),
-            "{}: Defender is a printed keyword, not an authored static",
-            case.id
-        );
-    }
 }
 
 #[test]
@@ -433,95 +378,4 @@ fn q110_defender_activations_shire_scarecrow_limit_resets_on_the_next_turn() {
     give_mana(&mut e, 0, case.mana);
     apply_ability(&mut e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("the printed limit resets on the next turn: {error:?}"));
-}
-
-#[test]
-fn q110_defender_activations_shapes_are_three_distinct_printed_abilities() {
-    // The three activations are deliberately three shapes; a future change that collapsed them into
-    // "three cards with an ability" must fail.
-    let expected = [
-        (Activation::AnyColorManaOncePerTurn, "activated_01"),
-        (Activation::MakeTargetUnblockable, "activated_01"),
-        (Activation::GrantHaste, "activated_01"),
-    ];
-    let mut mana_abilities = 0;
-    let mut restrictions = 0;
-    let mut grants = 0;
-    for (case, (shape, ability_id)) in cases().iter().zip(expected) {
-        assert_eq!(case.activation, shape, "{}", case.id);
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("{}: registered", case.id));
-        let ability = definition
-            .primary_face()
-            .activated_abilities
-            .first()
-            .expect("one activation");
-        assert_eq!(ability.ability_id.as_str(), ability_id, "{}", case.id);
-        match shape {
-            Activation::AnyColorManaOncePerTurn => {
-                mana_abilities += 1;
-                assert!(matches!(
-                    ability.effect.as_slice(),
-                    [tricerules_cards::SpellEffectKind::ProduceMana { .. }]
-                ));
-                assert!(
-                    ability.activation_limit.is_some(),
-                    "{}: the printed once-per-turn limit",
-                    case.id
-                );
-                assert!(
-                    ability.targeting.is_none(),
-                    "{}: the mana ability takes no target",
-                    case.id
-                );
-            }
-            Activation::MakeTargetUnblockable => {
-                restrictions += 1;
-                assert!(matches!(
-                    ability.effect.as_slice(),
-                    [tricerules_cards::SpellEffectKind::ApplyCombatRestriction { .. }]
-                ));
-                assert!(ability.activation_limit.is_none(), "{}", case.id);
-                assert!(ability.targeting.is_some(), "{}", case.id);
-            }
-            Activation::GrantHaste => {
-                grants += 1;
-                assert!(matches!(
-                    ability.effect.as_slice(),
-                    [tricerules_cards::SpellEffectKind::GrantKeywords { .. }]
-                ));
-                assert!(ability.activation_limit.is_none(), "{}", case.id);
-                assert!(ability.targeting.is_some(), "{}", case.id);
-            }
-        }
-    }
-    assert_eq!(
-        (mana_abilities, restrictions, grants),
-        (1, 1, 1),
-        "one mana ability, one combat restriction and one keyword grant"
-    );
-    // The Bookcase's restriction is the same one Manifold Key ships; the Rampart's activation is a
-    // tap-only cost, so its two cards must not be interchangeable.
-    let rampart_costs = &tricerules_cards::registry::global()
-        .get("battle_rampart")
-        .expect("registered")
-        .primary_face()
-        .activated_abilities[0]
-        .costs;
-    assert_eq!(
-        rampart_costs,
-        &[tricerules_cards::primitives::AbilityCost::Tap]
-    );
-    let bookcase_costs = &tricerules_cards::registry::global()
-        .get("suspicious_bookcase")
-        .expect("registered")
-        .primary_face()
-        .activated_abilities[0]
-        .costs;
-    assert_eq!(
-        bookcase_costs.len(),
-        2,
-        "the Bookcase prints both a mana cost and a tap cost"
-    );
 }

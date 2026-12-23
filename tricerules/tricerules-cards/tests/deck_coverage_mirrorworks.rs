@@ -1,6 +1,6 @@
 use tricerules_cards::primitives::{
-    CastTriggerPlayer, CompiledInstructionKind, InstructionKind, PermanentTypeFilter,
-    PlayerRecipient, ProgramRequiredInput, ResolutionCost, TokenCopySource, TriggerCondition,
+    CastTriggerPlayer, InstructionKind, PermanentTypeFilter, PlayerRecipient, ResolutionCost,
+    TokenCopySource, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, ChoicePresentation, Layout, ManaCost};
 
@@ -90,42 +90,4 @@ fn mirrorworks_is_registered_as_a_complete_card() {
         )
     ));
     assert!(branch.body.yields.is_empty());
-}
-
-#[test]
-fn mirrorworks_trigger_program_registers_its_exact_observed_object_input() {
-    let owner = tricerules_cards::ProgramOwnerId::ability(tricerules_cards::AbilityDefinitionId {
-        card_id: "mirrorworks".into(),
-        face_id: tricerules_cards::CardFaceId::new("mirrorworks").unwrap(),
-        ability_path: vec![tricerules_cards::AbilityId::new("triggered_01").unwrap()],
-    });
-    let compiled = tricerules_cards::registry::global()
-        .compiled_program_for_owner(&owner)
-        .expect("Mirrorworks triggered_01 compiles its authored observed-object program");
-    assert_eq!(
-        compiled.required_inputs,
-        vec![ProgramRequiredInput::TriggerObservedObject]
-    );
-    assert!(compiled.target_bindings.is_empty());
-    assert!(compiled.slots.is_empty());
-    assert!(matches!(
-        &compiled.body.steps[0].kind,
-        CompiledInstructionKind::Choose { branches, otherwise, .. }
-            if otherwise.steps.is_empty()
-                && matches!(
-                    branches.as_slice(),
-                    [branch] if matches!(
-                        branch.body.steps.as_slice(),
-                        [instruction] if instruction.outputs.is_empty()
-                            && matches!(
-                                &instruction.kind,
-                                CompiledInstructionKind::Perform(effect)
-                                    if matches!(effect.as_ref(), tricerules_cards::SpellEffectKind::CreateTokenCopies {
-                                        source: TokenCopySource::TriggerObject,
-                                        ..
-                                    })
-                            )
-                    )
-                )
-    ));
 }

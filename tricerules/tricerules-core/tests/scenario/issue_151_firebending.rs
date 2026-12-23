@@ -1,6 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{ActivationLimit, ContinuousEffectKind, EffectDuration};
+use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
 use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep};
 
 fn red_mana(engine: &GameEngine, player: usize) -> (u32, u32) {
@@ -230,19 +230,4 @@ fn same_seed_and_commands_replay_the_same_firebending_state() {
     }
 
     assert_eq!(replay(), replay());
-}
-
-#[test]
-fn rough_rhino_cavalry_authors_firebending_and_a_per_object_exhaust_limit() {
-    let face = tricerules_cards::registry::global()
-        .get("rough_rhino_cavalry")
-        .expect("Rough Rhino Cavalry definition")
-        .primary_face();
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(
-        face.activated_abilities[0].activation_limit,
-        Some(ActivationLimit::PerObject { max_activations: 1 })
-    );
-    assert_eq!(face.activated_abilities[0].effect.len(), 2);
 }

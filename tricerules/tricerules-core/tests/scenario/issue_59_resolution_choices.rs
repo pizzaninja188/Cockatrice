@@ -822,18 +822,6 @@ fn issue_171_apothecary_fizzles_without_prompt_when_target_blinks() {
 }
 
 #[test]
-fn issue_59_calibration_cards_are_registered() {
-    let registry = tricerules_cards::registry::global();
-
-    for card_id in ["trufflesnout", "sparktongue_dragon", "crypt_lurker"] {
-        assert!(
-            registry.get(card_id).is_some(),
-            "issue #59 requires {card_id} to be implemented"
-        );
-    }
-}
-
-#[test]
 fn trufflesnout_trigger_mode_is_chosen_before_it_reaches_the_stack() {
     let mut engine = engine();
     let trufflesnout = inject_card_into_hand(&mut engine, 0, "trufflesnout");

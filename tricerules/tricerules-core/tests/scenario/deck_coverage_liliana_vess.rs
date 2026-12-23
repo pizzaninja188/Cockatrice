@@ -6,33 +6,6 @@ use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind, RuledCommand};
 
 const LILIANA: &str = "liliana_vess";
 
-#[test]
-fn liliana_vess_has_its_exact_printed_identity_and_three_loyalty_abilities() {
-    use tricerules_cards::primitives::AbilityCost;
-
-    let card = tricerules_cards::registry::global()
-        .get(LILIANA)
-        .expect("Liliana Vess needs a complete ruled definition");
-    assert_eq!(card.name, "Liliana Vess");
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}{B}{B}");
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Planeswalker", "Liliana"]);
-    assert_eq!(face.loyalty, Some(5));
-    assert_eq!(face.activated_abilities.len(), 3);
-    let loyalty_costs = face
-        .activated_abilities
-        .iter()
-        .map(|ability| match ability.costs.as_slice() {
-            [AbilityCost::Loyalty(amount)] => *amount,
-            costs => panic!("expected one loyalty cost, found {costs:?}"),
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(loyalty_costs, [1, -2, -8]);
-}
-
 fn engine_with_players(seed: u64, player_ids: &[i32]) -> GameEngine {
     let deck = deck_with("swamp", &[LILIANA]);
     let decks = Some(vec![deck; player_ids.len()]);

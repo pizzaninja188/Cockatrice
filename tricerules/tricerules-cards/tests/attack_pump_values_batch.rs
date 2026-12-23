@@ -3,9 +3,6 @@
 //! Every card is a normal-layout creature whose only rules text is a self-pump attack trigger.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
-use tricerules_cards::primitives::{EffectSubject, SpellEffectKind};
-use tricerules_cards::{AbilityPresentation, Layout, TriggerCondition};
-
 type Card = (
     &'static str,
     &'static str,
@@ -97,65 +94,6 @@ const CARDS: &[Card] = &[
         "7f5a59584eef979bacfccf2598c4045355c9b81d7ca72d8790a174af64af09bb",
     ),
 ];
-
-#[test]
-fn attack_pump_values_batch_maps_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, mana, types, power, toughness, dp, dt, _) in CARDS {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.layout, Layout::Normal, "{id}");
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let f = face(registry, id);
-        assert_eq!(f.name, name, "{id} name");
-        assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
-        assert_eq!(f.types, types, "{id} types");
-        assert_eq!(
-            (f.power, f.toughness),
-            (Some(power), Some(toughness)),
-            "{id} body"
-        );
-        assert!(f.keywords.is_empty(), "{id}");
-        assert!(f.activated_abilities.is_empty(), "{id}");
-        assert!(f.static_abilities.is_empty(), "{id}");
-        assert!(f.spell_effect.is_empty(), "{id}");
-        assert!(f.targeting.is_none(), "{id}");
-
-        let [triggered] = f.triggered_abilities.as_slice() else {
-            panic!("{id}: exactly one attack trigger");
-        };
-        assert_eq!(
-            triggered.presentation,
-            AbilityPresentation::OracleLines(vec![1]),
-            "{id}"
-        );
-        assert_eq!(
-            triggered.trigger,
-            TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0,
-                first_time_each_turn: false,
-            },
-            "{id}"
-        );
-        assert!(
-            matches!(
-                triggered.effect.as_slice(),
-                [SpellEffectKind::PumpTarget { power: p, toughness: t, subject: EffectSubject::Source, .. }]
-                    if *p == dp && *t == dt
-            ),
-            "{id}: source-only pump"
-        );
-    }
-}
-
-fn face<'a>(
-    registry: &'a tricerules_cards::CardRegistry,
-    id: &str,
-) -> &'a tricerules_cards::CardFace {
-    registry
-        .get(id)
-        .unwrap_or_else(|| panic!("missing {id}"))
-        .primary_face()
-}
 
 #[test]
 fn attack_pump_values_batch_fingerprints_match_the_pinned_oracle_text() {

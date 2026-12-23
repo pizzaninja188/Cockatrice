@@ -994,50 +994,6 @@ fn q123_modal_shredded_sails_cycles_for_two_and_draws_one() {
     );
 }
 
-#[test]
-fn q123_modal_members_offer_their_printed_mode_bounds() {
-    let registry = tricerules_cards::registry::global();
-    for (id, max_modes) in [
-        ("artistic_refusal", 2),
-        ("run_ashore", 2),
-        ("shredded_sails", 1),
-    ] {
-        let face = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("{id}: missing definition"))
-            .primary_face();
-        let modal = face
-            .modal_spell
-            .as_ref()
-            .unwrap_or_else(|| panic!("{id}: one printed modal ability"));
-        assert_eq!(
-            (modal.min_modes, modal.max_modes),
-            (1, max_modes),
-            "{id}: printed mode bound"
-        );
-        assert_eq!(
-            modal.modes.len(),
-            2,
-            "{id}: exactly two printed bullet modes"
-        );
-        for (index, mode) in modal.modes.iter().enumerate() {
-            assert!(
-                !mode.effects.is_empty() || mode.program.is_some(),
-                "{id}: mode {index} has a resolution body"
-            );
-        }
-    }
-    let sails = registry
-        .get("shredded_sails")
-        .expect("Shredded Sails")
-        .primary_face();
-    assert_eq!(
-        sails.activated_abilities.len(),
-        1,
-        "Shredded Sails prints one cycling ability"
-    );
-}
-
 // ============================================================================
 // Family 03: resource doubling
 // ============================================================================

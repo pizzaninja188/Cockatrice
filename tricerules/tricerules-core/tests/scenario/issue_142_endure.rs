@@ -188,22 +188,6 @@ fn zombie_endure_reanimation_engine(seed: u64) -> GameEngine {
 }
 
 #[test]
-fn issue_142_endure_cards_are_registered() {
-    let registry = tricerules_cards::registry::global();
-
-    for card_id in [
-        "kin-tree_nurturer",
-        "dusyut_earthcarver",
-        "sandskitter_outrider",
-    ] {
-        assert!(
-            registry.get(card_id).is_some(),
-            "issue #142 requires {card_id} to be implemented"
-        );
-    }
-}
-
-#[test]
 fn endure_one_two_and_three_offer_both_branches_and_apply_the_choice() {
     for (seed, card_id, amount) in [
         (142_001, "kin-tree_nurturer", 1),

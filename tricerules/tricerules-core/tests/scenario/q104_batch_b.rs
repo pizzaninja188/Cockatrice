@@ -512,68 +512,6 @@ fn q104_discard_additional_each_card_maps_the_printed_additional_cost() {
 }
 
 #[test]
-fn q104_discard_additional_payloads_are_the_printed_ones() {
-    let registry = tricerules_cards::registry::global();
-    let wild = registry
-        .get("wild_guess")
-        .expect("wild_guess")
-        .primary_face();
-    assert_eq!(
-        wild.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: tricerules_cards::primitives::Amount::Fixed(2)
-        }],
-        "Wild Guess prints exactly 'Draw two cards.'"
-    );
-    assert!(wild.targeting.is_none(), "Wild Guess takes no target");
-
-    let waste = registry
-        .get("waste_away")
-        .expect("waste_away")
-        .primary_face();
-    assert_eq!(
-        waste.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::PumpTarget {
-            power: -5,
-            toughness: -5,
-            scale: None,
-            subject: tricerules_cards::primitives::EffectSubject::default(),
-        }],
-        "Waste Away prints the asymmetric -5/-5"
-    );
-    let targeting = waste.targeting.as_ref().expect("the printed target");
-    assert_eq!(targeting.groups.len(), 1);
-    assert_eq!(
-        (targeting.groups[0].min, targeting.groups[0].max),
-        (1, 1),
-        "exactly one mandatory creature target"
-    );
-
-    let electric = registry
-        .get("electric_revelation")
-        .expect("electric_revelation")
-        .primary_face();
-    assert_eq!(
-        electric.spell_effect,
-        [tricerules_cards::primitives::SpellEffectKind::Draw {
-            who: tricerules_cards::primitives::PlayerRecipient::Controller,
-            count: tricerules_cards::primitives::Amount::Fixed(2)
-        }],
-        "Electric Revelation prints exactly 'Draw two cards.'"
-    );
-    assert_eq!(
-        electric.flashback_cost,
-        Some(tricerules_cards::ManaCost::parse("{3}{R}").expect("printed cost")),
-        "the printed flashback cost is exactly three generic and one red"
-    );
-    assert!(
-        electric.targeting.is_none(),
-        "Electric Revelation takes no target"
-    );
-}
-
-#[test]
 fn q104_discard_additional_wild_guess_and_electric_revelation_differ_only_by_flashback() {
     // The two draw-two members print identical cast text; the only difference is the face-level
     // flashback alternative cost. A future merge into one definition would lose one printed card.

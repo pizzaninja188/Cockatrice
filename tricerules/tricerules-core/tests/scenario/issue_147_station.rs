@@ -1,6 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration, StaticAbilityDef};
+use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{
@@ -76,33 +76,6 @@ fn station_engine(seed: u64) -> (GameEngine, u32, u32) {
     let crew = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     engine.state.objects.get_mut(&crew).unwrap().summoning_sick = true;
     (engine, station, crew)
-}
-
-#[test]
-fn issue_147_cards_are_registered_with_exact_station_and_modal_shapes() {
-    let registry = tricerules_cards::registry::global();
-    let sweeper = registry
-        .get("wurmwall_sweeper")
-        .expect("Wurmwall Sweeper is registered")
-        .primary_face();
-    assert_eq!(sweeper.triggered_abilities.len(), 1);
-    assert_eq!(sweeper.activated_abilities.len(), 1);
-    assert_eq!(sweeper.static_abilities.len(), 1);
-    assert_eq!((sweeper.power, sweeper.toughness), (Some(2), Some(2)));
-    assert!(matches!(
-        sweeper.static_abilities[0].definition,
-        StaticAbilityDef::ConditionalSelfModifier {
-            base_power: Some(2),
-            base_toughness: Some(2),
-            ..
-        }
-    ));
-
-    let drill = registry
-        .get("drill_too_deep")
-        .expect("Drill Too Deep is registered")
-        .primary_face();
-    assert_eq!(drill.modal_spell.as_ref().unwrap().modes.len(), 2);
 }
 
 #[test]

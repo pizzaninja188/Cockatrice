@@ -7,7 +7,6 @@ struct Card {
     name: &'static str,
     mana_cost: &'static str,
     pump: (i32, i32),
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -16,21 +15,18 @@ const CARDS: &[Card] = &[
         name: "Gerrard's Command",
         mana_cost: "{G}{W}",
         pump: (3, 3),
-        fingerprint: "bd12481096625489fa742dd4c413cc068308a3d1c8353998f0b41e10df7d3880",
     },
     Card {
         id: "inspirit",
         name: "Inspirit",
         mana_cost: "{2}{W}",
         pump: (2, 4),
-        fingerprint: "49452a2c4b544f4ca69aadfe48a388f6775e6abf1d5afe51a06dc7e29a010745",
     },
     Card {
         id: "ornamental_courage",
         name: "Ornamental Courage",
         mana_cost: "{G}",
         pump: (1, 3),
-        fingerprint: "ba63e4e2f50dc1be88cfb65d54c6f13a98132cb6b8fe302849b2158c15e9224c",
     },
 ];
 
@@ -72,25 +68,5 @@ fn q32_untap_pump_batch_maps_definitions() {
         assert_eq!(targeting.groups[0].min, 1);
         assert_eq!(targeting.groups[0].max, 1);
         assert_eq!(targeting.groups[0].effect_indices, [0, 1]);
-    }
-}
-
-#[test]
-fn q32_untap_pump_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}", card.id);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
-        );
     }
 }

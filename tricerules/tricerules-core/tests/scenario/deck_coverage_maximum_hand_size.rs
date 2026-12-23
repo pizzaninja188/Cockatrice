@@ -357,21 +357,3 @@ fn toad_self_attack_win_uses_all_counter_kinds_or_resolution_time_hand_count() {
         assert_eq!(engine.state.winner(), Some(0));
     }
 }
-
-#[test]
-fn maximum_hand_cohort_registry_preserves_exact_faces_and_clauses() {
-    for (card_id, face_id, static_count, trigger_count, activated_count) in [
-        ("folio_of_fancies", "folio_of_fancies", 1, 0, 2),
-        ("triskaidekaphile", "triskaidekaphile", 1, 1, 1),
-        ("twenty-toed_toad", "twenty_toed_toad", 1, 2, 0),
-    ] {
-        let card = tricerules_cards::registry::global()
-            .get(card_id)
-            .expect("exact card registered");
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), face_id);
-        assert_eq!(face.static_abilities.len(), static_count);
-        assert_eq!(face.triggered_abilities.len(), trigger_count);
-        assert_eq!(face.activated_abilities.len(), activated_count);
-    }
-}

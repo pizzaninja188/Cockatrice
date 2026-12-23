@@ -309,26 +309,3 @@ fn deck_coverage_slobad_can_target_an_opponents_artifact() {
     );
     assert!(engine.effective_has_keyword(opponent_artifact, Keyword::Indestructible));
 }
-
-#[test]
-fn deck_coverage_sacrifice_artifact_cards_have_exact_registry_faces() {
-    let registry = tricerules_cards::registry::global();
-    let core = registry.get("phyrexias_core").expect("Core is registered");
-    assert_eq!(core.name, "Phyrexia's Core");
-    assert_eq!(core.primary_face().name, "Phyrexia's Core");
-    assert_eq!(core.primary_face().types, ["Land"]);
-    assert_eq!(core.primary_face().activated_abilities.len(), 2);
-
-    let slobad = registry
-        .get("slobad,_goblin_tinkerer")
-        .expect("Slobad is registered");
-    let face = slobad.primary_face();
-    assert_eq!(face.name, "Slobad, Goblin Tinkerer");
-    assert_eq!(
-        face.mana_cost,
-        tricerules_cards::ManaCost::parse("{1}{R}").unwrap()
-    );
-    assert_eq!(face.power, Some(1));
-    assert_eq!(face.toughness, Some(2));
-    assert_eq!(face.activated_abilities.len(), 1);
-}

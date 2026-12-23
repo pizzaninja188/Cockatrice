@@ -2,8 +2,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{CardTypeFilter, SpellEffectKind};
-use tricerules_cards::ManaCost;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_event::Ev, StackResolveDestination};
 
@@ -20,37 +18,6 @@ fn ascend_engine(seed: u64) -> GameEngine {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     engine
-}
-
-#[test]
-fn ascend_from_avernus_registers_its_exact_card_identity() {
-    let face = tricerules_cards::registry::global()
-        .get("ascend_from_avernus")
-        .expect("complete Ascend from Avernus definition")
-        .primary_face();
-
-    assert_eq!(face.mana_cost, ManaCost::parse("{X}{W}{W}{W}").unwrap());
-    assert_eq!(face.types, vec!["Sorcery".to_string()]);
-    assert_eq!(face.spell_effect.len(), 2);
-    let SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueXOrLess { filter } =
-        &face.spell_effect[0]
-    else {
-        panic!("the first instruction returns the X-bounded permanent cohort");
-    };
-    let branches = filter
-        .any_of
-        .as_ref()
-        .expect("Creature or Planeswalker filter");
-    assert_eq!(branches.len(), 2);
-    assert_eq!(branches[0].card_type, Some(CardTypeFilter::Creature));
-    assert_eq!(branches[1].card_type, Some(CardTypeFilter::Planeswalker));
-    for card_id in ["grizzly_bears", "jace_beleren"] {
-        let candidate = tricerules_cards::registry::global()
-            .get(card_id)
-            .expect("candidate card");
-        assert!(candidate.matches_zone_card_filter(filter));
-    }
-    assert_eq!(face.spell_effect[1], SpellEffectKind::ExileResolvingSpell);
 }
 
 #[test]

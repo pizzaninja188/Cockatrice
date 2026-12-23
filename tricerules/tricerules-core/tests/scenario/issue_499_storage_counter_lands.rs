@@ -10,9 +10,7 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::StaticAbilityDef;
-use tricerules_cards::{
-    AbilityCost, AbilitySourceZone, Color, CounterKind, Layout, ManaCost, SpellEffectKind,
-};
+use tricerules_cards::{Color, CounterKind};
 use tricerules_core::state::CopiableValues;
 use tricerules_core::GameEngine;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
@@ -27,7 +25,6 @@ type ManaPool = (u32, u32, u32, u32, u32, u32);
 struct StorageLand {
     id: &'static str,
     name: &'static str,
-    oracle_id: &'static str,
     first_color: Color,
     second_color: Color,
 }
@@ -36,21 +33,18 @@ const STORAGE_LANDS: [StorageLand; 3] = [
     StorageLand {
         id: "dreadship_reef",
         name: "Dreadship Reef",
-        oracle_id: "130a8cf5-1354-4d17-91c8-c073642eb3db",
         first_color: Color::Blue,
         second_color: Color::Black,
     },
     StorageLand {
         id: "calciform_pools",
         name: "Calciform Pools",
-        oracle_id: "2031bc31-81cc-407a-8615-29832f586bbc",
         first_color: Color::White,
         second_color: Color::Blue,
     },
     StorageLand {
         id: "saltcrusted_steppe",
         name: "Saltcrusted Steppe",
-        oracle_id: "021e4165-2f02-4bd4-86ca-cb7bf4c9e23d",
         first_color: Color::Green,
         second_color: Color::White,
     },
@@ -160,78 +154,6 @@ fn install_static_fixture(engine: &mut GameEngine, source: u32, definition: Stat
         room_faces: None,
         display_name,
     });
-}
-
-#[test]
-fn issue_499_registers_complete_typed_storage_counter_lands() {
-    let registry = tricerules_cards::registry::global();
-    for card_data in STORAGE_LANDS {
-        assert_eq!(
-            card_data.oracle_id.len(),
-            36,
-            "exact Oracle identity constant"
-        );
-        let card = registry
-            .get(card_data.id)
-            .unwrap_or_else(|| panic!("missing complete definition for {}", card_data.name));
-        assert_eq!(card.id, card_data.id);
-        assert_eq!(card.name, card_data.name);
-        assert_eq!(card.layout, Layout::Normal);
-        assert_eq!(card.face_count(), 1);
-
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), card_data.id);
-        assert_eq!(face.name, card_data.name);
-        assert!(face.mana_cost.is_empty());
-        assert_eq!(face.types, vec!["Land".to_string()]);
-        assert!(face.colors().is_empty());
-        assert_eq!(face.activated_abilities.len(), 3);
-
-        let colorless = &face.activated_abilities[0];
-        assert_eq!(colorless.source_zone, AbilitySourceZone::Battlefield);
-        assert_eq!(colorless.costs, vec![AbilityCost::Tap]);
-        assert!(colorless.is_mana_ability());
-        assert_eq!(
-            colorless.mana_options().unwrap(),
-            &[tricerules_cards::ManaAmount {
-                c: 1,
-                ..Default::default()
-            }]
-        );
-
-        let add_storage = &face.activated_abilities[1];
-        assert_eq!(
-            add_storage.costs,
-            vec![
-                AbilityCost::Mana(ManaCost::parse("{1}").unwrap()),
-                AbilityCost::Tap,
-            ]
-        );
-        assert!(matches!(
-            add_storage.effect.as_slice(),
-            [SpellEffectKind::PutCounters {
-                subject: tricerules_cards::primitives::EffectSubject::Source,
-                counter: CounterKind::Storage,
-                count: tricerules_cards::Amount::Fixed(1),
-            }]
-        ));
-        assert!(!add_storage.is_mana_ability());
-
-        let x_mana = &face.activated_abilities[2];
-        assert_eq!(
-            x_mana.costs,
-            vec![
-                AbilityCost::Mana(ManaCost::parse("{1}").unwrap()),
-                AbilityCost::RemoveXStorageCountersFromSource,
-            ]
-        );
-        assert_eq!(
-            x_mana.storage_counter_split_mana(),
-            Some((card_data.first_color, card_data.second_color))
-        );
-        assert!(x_mana.mana_options().is_none());
-        assert!(x_mana.is_mana_ability());
-    }
 }
 
 #[test]

@@ -1,8 +1,8 @@
 //! Issue #357: `StaticAbilityDef::ReplaceCounterPlacement` and its first new complete cards:
 //! Loading Zone, Hardened Scales, Branching Evolution, Corpsejack Menace, Winding Constrictor and
 //! Optimization Annex.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::StaticAbilityDef;
 use tricerules_cards::{AbilityPresentation, CardFace};
@@ -190,31 +190,5 @@ fn issue_357_registry_rejects_unscoped_or_targeted_counter_replacements() {
             .unwrap_or_else(|| panic!("{body} must be rejected"))
             .to_string();
         assert!(error.contains(reason), "{body}: {error}");
-    }
-}
-
-#[test]
-fn issue_357_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name) in [
-        ("loading_zone", "Loading Zone"),
-        ("hardened_scales", "Hardened Scales"),
-        ("branching_evolution", "Branching Evolution"),
-        ("corpsejack_menace", "Corpsejack Menace"),
-        ("winding_constrictor", "Winding Constrictor"),
-        ("optimization_annex", "Optimization Annex"),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{id}");
-        assert_eq!(fields[..4], [id, name, id, name], "{id}");
-        assert_eq!(fields[4].len(), 64, "fingerprint length for {id}");
-        assert!(
-            fields[4].chars().all(|ch| ch.is_ascii_hexdigit()),
-            "fingerprint digest for {id}"
-        );
     }
 }

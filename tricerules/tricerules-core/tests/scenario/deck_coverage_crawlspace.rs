@@ -331,33 +331,6 @@ fn crawlspace_inactive_face_down_or_removed_source_has_no_limit() {
 }
 
 #[test]
-fn crawlspace_exact_identity_and_presentation_cover_the_complete_card() {
-    let definition = tricerules_cards::registry::global()
-        .get("crawlspace")
-        .unwrap();
-    assert_eq!(definition.name, "Crawlspace");
-    assert_eq!(definition.layout, tricerules_cards::Layout::Normal);
-    assert_eq!(definition.faces_iter().count(), 1);
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}");
-    assert_eq!(face.types, ["Artifact"]);
-    assert!(face.colors().is_empty());
-    assert_eq!((face.power, face.toughness), (None, None));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].definition,
-        StaticAbilityDef::LimitAttackers {
-            maximum: 2,
-            affected: AttackLimitAffected::AttackingController,
-        }
-    );
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        tricerules_cards::AbilityPresentation::OracleLines(vec![1])
-    );
-}
-
-#[test]
 fn attack_limit_zero_filters_edges_and_requirements_without_creating_a_deadlock() {
     let (mut engine, source, attackers) = fixture(50414, &[0, 1]);
     for attacker in &attackers[..3] {

@@ -6,7 +6,6 @@ struct Card {
     id: &'static str,
     name: &'static str,
     color: char,
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -14,31 +13,26 @@ const CARDS: &[Card] = &[
         id: "eye_of_ramos",
         name: "Eye of Ramos",
         color: 'u',
-        fingerprint: "d6767096e8c02a9ad5f86b8910afbc7f1f47f56272f7c47586f114b2f44c11ec",
     },
     Card {
         id: "heart_of_ramos",
         name: "Heart of Ramos",
         color: 'r',
-        fingerprint: "2824f9043b4f181d315f453413bc0268938711945352eeeaf9e99e1e69508abd",
     },
     Card {
         id: "horn_of_ramos",
         name: "Horn of Ramos",
         color: 'g',
-        fingerprint: "a17cffe392e3711ab1f4e7f73ea840d544ca967f0bfe01353efcc9fae90ca712",
     },
     Card {
         id: "skull_of_ramos",
         name: "Skull of Ramos",
         color: 'b',
-        fingerprint: "6777d03311409bed4220f4987b6ea96690b3ae4bc5b1f4fff48b046afc4b1958",
     },
     Card {
         id: "tooth_of_ramos",
         name: "Tooth of Ramos",
         color: 'w',
-        fingerprint: "4669cd494f26b502c5f6f2ac34cfa1e9ba5c627a1f90e042910371e628b4a75c",
     },
 ];
 
@@ -103,25 +97,5 @@ fn q32_ramos_artifacts_batch_maps_definitions() {
                 card.id
             );
         }
-    }
-}
-
-#[test]
-fn q32_ramos_artifacts_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}", card.id);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
-        );
     }
 }

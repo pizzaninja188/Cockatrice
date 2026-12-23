@@ -3125,7 +3125,7 @@ in their existing source modules rather than adding another executable per card.
 Load shared helpers once in the suite harness; cases import `crate::common` rather than
 declaring `mod common` repeatedly inside the same executable.
 For example, run one exact registry regression with
-`cargo test -p tricerules-cards --test deck_registry deck_coverage_duplicant::duplicant_has_its_exact_printed_identity -- --exact`.
+`cargo test -p tricerules-cards --test deck_registry deck_coverage_mimic_vat::mimic_vat_typed_copy_batch_checks_consumer_input_and_result_type -- --exact`.
 Review must confirm the cases exercise the named cards and clauses.
 
 Use the current campaign model/effort policy for implementation and independent review. Run formatting and focused lint before freezing the patch.

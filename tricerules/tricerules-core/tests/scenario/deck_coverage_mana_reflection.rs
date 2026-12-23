@@ -13,8 +13,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::StaticAbilityDef;
-use tricerules_cards::{AbilityPresentation, Color, Keyword, Layout};
+use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
@@ -79,43 +78,6 @@ fn main_with_mana_reflections(seed: u64, copies: u32) -> (GameEngine, Vec<u32>) 
         .map(|_| cast_mana_reflection(&mut engine))
         .collect();
     (engine, sources)
-}
-
-#[test]
-fn mana_reflection_has_the_reviewed_identity_characteristics_and_static_multiplier() {
-    let card = tricerules_cards::registry::global()
-        .get("mana_reflection")
-        .expect("Mana Reflection is registered");
-    assert_eq!(card.id, "mana_reflection");
-    assert_eq!(card.name, "Mana Reflection");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "mana_reflection");
-    assert_eq!(face.name, "Mana Reflection");
-    assert_eq!(face.mana_cost.to_string(), "{4}{G}{G}");
-    assert_eq!(face.types, vec!["Enchantment".to_string()]);
-    assert_eq!(face.colors(), vec![Color::Green]);
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert!(
-        face.activated_abilities.is_empty(),
-        "the enchantment has no mana ability of its own"
-    );
-    assert_eq!(face.static_abilities.len(), 1);
-    let ability = &face.static_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "static_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    match &ability.definition {
-        StaticAbilityDef::MultiplyManaFromTappedPermanents { multiplier } => {
-            assert_eq!(*multiplier, 2);
-        }
-        other => panic!("unexpected static ability: {other:?}"),
-    }
 }
 
 #[test]

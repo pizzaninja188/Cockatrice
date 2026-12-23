@@ -3,7 +3,7 @@ use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use prost::Message;
 use tricerules_cards::primitives::*;
-use tricerules_cards::{AbilityPresentation, ControllerReference, Layout};
+use tricerules_cards::ControllerReference;
 use tricerules_core::{AffectedScope, AttachmentRecipient, ContinuousEffect, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{dev_command, ruled_event::Ev, DevCommand, DevMoveCard, DevZone};
 
@@ -197,39 +197,6 @@ fn change_control(engine: &mut GameEngine, object: u32, controller: i32) {
         duration: EffectDuration::Indefinite,
         timestamp: engine.state.command_index,
     });
-}
-
-#[test]
-fn lavabrink_floodgates_has_its_complete_single_face() {
-    let card = tricerules_cards::registry::global()
-        .get(FLOODGATES)
-        .expect("exact Lavabrink Floodgates card is registered");
-
-    assert_eq!(card.name, "Lavabrink Floodgates");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}{R}");
-    assert_eq!(face.types, ["Artifact"]);
-    assert_eq!(face.power, None);
-    assert_eq!(face.toughness, None);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(
-        face.activated_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        face.triggered_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        face.triggered_abilities[0].trigger,
-        TriggerCondition::AtBeginningOfUpkeep {
-            player: CastTriggerPlayer::AnyPlayer
-        }
-    );
-    assert_eq!(CounterKind::Doom.label(), "doom");
 }
 
 #[test]

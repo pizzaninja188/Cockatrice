@@ -1,7 +1,6 @@
 //! Reviewed actual-card reuse of cast/upkeep triggers and resolving amounts.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{AbilityPresentation, Color, Layout};
 use tricerules_core::{TurnStep, Zone};
 
 fn pass_all_players(engine: &mut GameEngine) {
@@ -23,49 +22,6 @@ fn set_hand_size(engine: &mut GameEngine, player: usize, count: usize) {
     }
     while engine.state.players[player].hand.len() < count {
         inject_card_into_hand(engine, player, "forest");
-    }
-}
-
-#[test]
-fn exact_characteristics_and_presentation() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, cost, types, colors) in [
-        (
-            "forced_fruition",
-            "Forced Fruition",
-            "{4}{U}{U}",
-            vec!["Enchantment"],
-            vec![Color::Blue],
-        ),
-        (
-            "ivory_tower",
-            "Ivory Tower",
-            "{1}",
-            vec!["Artifact"],
-            vec![],
-        ),
-    ] {
-        let card = registry.get(id).expect("actual card registered");
-        assert_eq!(card.id, id);
-        assert_eq!(card.name, name);
-        assert_eq!(card.layout, Layout::Normal);
-        assert_eq!(card.face_count(), 1);
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), id);
-        assert_eq!(face.name, name);
-        assert_eq!(face.mana_cost.to_string(), cost);
-        assert_eq!(face.types, types);
-        assert_eq!(face.colors(), colors);
-        assert_eq!(face.power, None);
-        assert_eq!(face.toughness, None);
-        assert!(face.keywords.is_empty());
-        assert!(face.static_abilities.is_empty());
-        assert!(face.activated_abilities.is_empty());
-        assert_eq!(face.triggered_abilities.len(), 1);
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            AbilityPresentation::OracleLines(vec![1])
-        );
     }
 }
 

@@ -9,7 +9,6 @@ struct Card {
     id: &'static str,
     name: &'static str,
     color: char,
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -17,31 +16,26 @@ const CARDS: &[Card] = &[
         id: "the_dross_pits",
         name: "The Dross Pits",
         color: 'b',
-        fingerprint: "24d51a755eff7deecf62dbad7cd50a91717a0069c0fc980f103a099fc9a5031c",
     },
     Card {
         id: "the_fair_basilica",
         name: "The Fair Basilica",
         color: 'w',
-        fingerprint: "68ca917867e79ee7a6814e787d995f8c787de77b3ee4a5a2ef0d5532b4df61ee",
     },
     Card {
         id: "the_hunter_maze",
         name: "The Hunter Maze",
         color: 'g',
-        fingerprint: "f169b3c99047d4e0b4c7c498479c278728dcff3e934606186259f9041d1e79ab",
     },
     Card {
         id: "the_surgical_bay",
         name: "The Surgical Bay",
         color: 'u',
-        fingerprint: "080609cd1348e5a8a68c2e89e8b9907a61bd05c053942ce649da4df7e73c71a5",
     },
     Card {
         id: "the_autonomous_furnace",
         name: "The Autonomous Furnace",
         color: 'r',
-        fingerprint: "a8f7f03b41ef420ea11b5ad6b4ce2393dd6aef679a99a03071afeaeddd14347d",
     },
 ];
 
@@ -111,25 +105,5 @@ fn q31_sphere_lands_batch_maps_definitions() {
                 count: Amount::Fixed(1),
             }]
         ));
-    }
-}
-
-#[test]
-fn q31_sphere_lands_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
-        );
     }
 }

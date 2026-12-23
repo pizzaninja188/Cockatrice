@@ -88,7 +88,6 @@
   - `tricerules/tricerules-cards/data/voltaic_key.ron`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_voltaic_key.rs`
   - `tricerules/tricerules-cards/data/clock_of_omens.ron`
-  - `tricerules/tricerules-cards/tests/deck_coverage_clock_of_omens.rs`
   - `tricerules/tricerules-core/tests/scenario/deck_coverage_clock_of_omens.rs`
   - `tricerules/tricerules-card-model/src/primitives/costs.rs`
   - `tricerules/tricerules-card-model/src/primitives/effects.rs`

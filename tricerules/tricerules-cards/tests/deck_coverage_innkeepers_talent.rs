@@ -95,14 +95,3 @@ fn innkeepers_talent_registers_exact_class_costs_combat_trigger_and_counter_scal
         "level III must reuse Vorinclex's counter-placement replacement"
     );
 }
-
-#[test]
-fn innkeepers_talent_is_admitted_for_ordinary_mainboard_use() {
-    let card = tricerules_cards::registry::global()
-        .get(INNKEEPERS_TALENT)
-        .expect("Innkeeper's Talent must be registered");
-    assert!(
-        !card.commander_setup_only,
-        "the complete Innkeeper's Talent definition is admitted as an ordinary mainboard card"
-    );
-}

@@ -1,9 +1,5 @@
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
-use tricerules_cards::primitives::{
-    Amount, CountExpression, DiscardQuantity, InstructionKind, LibraryDrawReplacement,
-    PlayerRecipient, ProgramBoundResultAggregation, SpellEffectKind, StaticAbilityDef,
-};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, SubmitResolutionChoice};
 
@@ -95,76 +91,6 @@ fn choose_branch(
             },
         )
         .expect("choose resolution branch")
-}
-
-#[test]
-fn flux_has_its_complete_oracle_effect_sequence() {
-    let face = tricerules_cards::registry::global()
-        .get("flux")
-        .expect("Flux is admitted as a complete card")
-        .primary_face();
-
-    assert_eq!(face.name, "Flux");
-    assert_eq!(face.types, ["Sorcery"]);
-    assert!(face.spell_effect.is_empty());
-    let steps = &face
-        .spell_program
-        .as_ref()
-        .expect("Flux uses its typed ordered spell Program")
-        .body
-        .steps;
-    assert_eq!(steps.len(), 3);
-    assert!(matches!(
-        &steps[0].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::Discard {
-                who: PlayerRecipient::EachPlayer,
-                quantity: DiscardQuantity::AnyNumber,
-            })
-    ));
-    assert_eq!(steps[0].bind, ["discarded"]);
-    assert_eq!(steps[1].input.as_deref(), Some("discarded"));
-    assert!(matches!(
-        &steps[1].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::Draw {
-                who: PlayerRecipient::EachPlayer,
-                count: Amount::Count(CountExpression::BoundCardResultCount {
-                    aggregation: ProgramBoundResultAggregation::ForAffectedPlayer,
-                    card_type: None,
-                }),
-            })
-    ));
-    assert!(steps[2].input.is_none());
-    assert!(matches!(
-        &steps[2].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::Draw {
-                who: PlayerRecipient::Controller,
-                count: Amount::Fixed(1),
-            })
-    ));
-}
-
-#[test]
-fn abundance_has_its_complete_draw_replacement() {
-    let face = tricerules_cards::registry::global()
-        .get("abundance")
-        .expect("Abundance is admitted as a complete card")
-        .primary_face();
-
-    assert_eq!(face.name, "Abundance");
-    assert_eq!(face.types, ["Enchantment"]);
-    assert!(matches!(
-        face.static_abilities.as_slice(),
-        [ability]
-            if matches!(
-                ability.definition,
-                StaticAbilityDef::ReplaceControllerDrawWithLibraryChoice {
-                    kind: LibraryDrawReplacement::RevealUntilLandOrNonland,
-                }
-            )
-    ));
 }
 
 #[test]

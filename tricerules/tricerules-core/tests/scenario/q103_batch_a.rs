@@ -17,8 +17,6 @@ use tricerules_proto::ruled::v1::TargetRef;
 
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
     /// Printed mana cost as a pool gift.
     mana: ManaGift,
 }
@@ -27,8 +25,6 @@ fn cases() -> [Case; 4] {
     [
         Case {
             id: "subtle_strike",
-            // {1}{B}
-            mana_value: 2,
             mana: ManaGift {
                 b: 1,
                 c: 1,
@@ -37,8 +33,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "winterflame",
-            // {1}{U}{R}
-            mana_value: 3,
             mana: ManaGift {
                 u: 1,
                 r: 1,
@@ -48,8 +42,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "artful_takedown",
-            // {2}{U}{B}
-            mana_value: 4,
             mana: ManaGift {
                 u: 1,
                 b: 1,
@@ -59,8 +51,6 @@ fn cases() -> [Case; 4] {
         },
         Case {
             id: "crush_contraband",
-            // {3}{W}
-            mana_value: 4,
             mana: ManaGift {
                 w: 1,
                 c: 3,
@@ -168,68 +158,6 @@ fn q103_modal_one_or_both_canary_subtle_strike_can_shrink_and_grow_the_same_crea
         (Some(2), Some(2)),
         "both printed modes are visible on the effective characteristics"
     );
-}
-
-#[test]
-fn q103_modal_one_or_both_each_member_offers_exactly_its_two_printed_modes() {
-    // CR 700.2: the modal spell chooses one or both, never more and never none.
-    let registry = tricerules_cards::registry::global();
-    for case in cases() {
-        let face = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id))
-            .primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        let modal = face
-            .modal_spell
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}: one printed modal ability", case.id));
-        assert_eq!(
-            (modal.min_modes, modal.max_modes),
-            (1, 2),
-            "{}: the printed wording is 'choose one or both'",
-            case.id
-        );
-        assert_eq!(
-            modal.modes.len(),
-            2,
-            "{}: exactly two printed bullet modes",
-            case.id
-        );
-        for (index, mode) in modal.modes.iter().enumerate() {
-            assert!(
-                !mode.effects.is_empty() || mode.program.is_some(),
-                "{}: mode {index} has a resolution body",
-                case.id
-            );
-            let targeting = mode
-                .targeting
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}: mode {index} prints a target", case.id));
-            assert_eq!(
-                targeting.groups.len(),
-                1,
-                "{}: mode {index} owns exactly one target group",
-                case.id
-            );
-            assert_eq!(
-                (targeting.groups[0].min, targeting.groups[0].max),
-                (1, 1),
-                "{}: mode {index} takes exactly one target",
-                case.id
-            );
-        }
-        assert!(
-            face.activated_abilities.is_empty(),
-            "{}: an instant has no activated ability",
-            case.id
-        );
-    }
 }
 
 #[test]

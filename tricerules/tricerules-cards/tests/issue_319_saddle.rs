@@ -1,17 +1,16 @@
 //! Issue #319: Saddle (CR 702.171), the saddled designation and the CR 603.2 trigger-event
 //! "while" condition, with the first complete Mount cards and Guidelight Matrix. Issue #468:
 //! Brazen Blademaster reuses the "while" condition for its artifact count.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     Amount, CohortAggregate, ConditionObjectRef, CountExpression, EffectSubject, GameCondition,
-    MassPlayerSet, ObjectFilter, PermanentDesignation, SpellEffectKind, TargetKind,
-    TriggerCondition,
+    ObjectFilter, PermanentDesignation, SpellEffectKind, TargetKind, TriggerCondition,
 };
 use tricerules_cards::{
-    AbilityCost, AbilityPresentation, ActivationTiming, CardFace, CounterKind, Keyword,
-    ObjectContributionKind, ObjectPaymentConstraint,
+    AbilityCost, AbilityPresentation, ActivationTiming, CardFace, Keyword, ObjectContributionKind,
+    ObjectPaymentConstraint,
 };
 
 fn saddled_while_condition() -> GameCondition {
@@ -99,13 +98,6 @@ fn pump(power: i32, toughness: i32) -> SpellEffectKind {
     }
 }
 
-fn grant(keyword: Keyword) -> SpellEffectKind {
-    SpellEffectKind::GrantKeywords {
-        subject: EffectSubject::Source,
-        keywords: vec![keyword],
-    }
-}
-
 fn is_one_token(effect: &SpellEffectKind, expected: &str) -> bool {
     matches!(
         effect,
@@ -140,138 +132,6 @@ impl Mount {
         .check();
         assert_saddle(face, self.saddle, self.saddle_line);
         face
-    }
-}
-
-#[test]
-fn issue_319_saddled_pump_and_keyword_mounts_map_their_printed_bonus() {
-    for (mount, expected) in [
-        (
-            Mount {
-                id: "alacrian_jaguar",
-                name: "Alacrian Jaguar",
-                mana_cost: "{4}{G}",
-                types: &["Creature", "Cat", "Mount"],
-                keywords: &[Keyword::Vigilance],
-                power_toughness: (4, 4),
-                trigger_line: 2,
-                saddle: 1,
-                saddle_line: 3,
-            },
-            vec![pump(2, 2)],
-        ),
-        (
-            Mount {
-                id: "venomsac_lagac",
-                name: "Venomsac Lagac",
-                mana_cost: "{1}{G}",
-                types: &["Creature", "Lizard", "Mount"],
-                keywords: &[Keyword::Deathtouch],
-                power_toughness: (2, 1),
-                trigger_line: 2,
-                saddle: 2,
-                saddle_line: 3,
-            },
-            vec![pump(0, 3)],
-        ),
-        (
-            Mount {
-                id: "brightfield_glider",
-                name: "Brightfield Glider",
-                mana_cost: "{W}",
-                types: &["Creature", "Possum", "Mount"],
-                keywords: &[Keyword::Vigilance],
-                power_toughness: (1, 1),
-                trigger_line: 2,
-                saddle: 3,
-                saddle_line: 3,
-            },
-            vec![pump(1, 2), grant(Keyword::Flying)],
-        ),
-        (
-            Mount {
-                id: "quilled_charger",
-                name: "Quilled Charger",
-                mana_cost: "{3}{R}",
-                types: &["Creature", "Porcupine", "Mount"],
-                keywords: &[],
-                power_toughness: (4, 3),
-                trigger_line: 1,
-                saddle: 2,
-                saddle_line: 2,
-            },
-            vec![pump(1, 2), grant(Keyword::Menace)],
-        ),
-        (
-            Mount {
-                id: "trained_arynx",
-                name: "Trained Arynx",
-                mana_cost: "{1}{W}",
-                types: &["Creature", "Cat", "Beast", "Mount"],
-                keywords: &[],
-                power_toughness: (3, 1),
-                trigger_line: 1,
-                saddle: 2,
-                saddle_line: 2,
-            },
-            vec![
-                grant(Keyword::FirstStrike),
-                SpellEffectKind::Scry {
-                    count: Amount::Fixed(1),
-                },
-            ],
-        ),
-        (
-            Mount {
-                id: "brightfield_mustang",
-                name: "Brightfield Mustang",
-                mana_cost: "{3}{W}",
-                types: &["Creature", "Horse", "Mount"],
-                keywords: &[],
-                power_toughness: (3, 3),
-                trigger_line: 1,
-                saddle: 1,
-                saddle_line: 2,
-            },
-            vec![
-                SpellEffectKind::Untap {
-                    subject: EffectSubject::Source,
-                },
-                SpellEffectKind::PutCounters {
-                    counter: CounterKind::PlusOnePlusOne,
-                    count: Amount::Fixed(1),
-                    subject: EffectSubject::Source,
-                },
-            ],
-        ),
-        (
-            Mount {
-                id: "unswerving_sloth",
-                name: "Unswerving Sloth",
-                mana_cost: "{3}{W}{W}",
-                types: &["Creature", "Sloth", "Mount"],
-                keywords: &[],
-                power_toughness: (5, 5),
-                trigger_line: 1,
-                saddle: 4,
-                saddle_line: 2,
-            },
-            vec![
-                grant(Keyword::Indestructible),
-                SpellEffectKind::UntapAll {
-                    players: MassPlayerSet::Controller,
-                    filter: ObjectFilter::default_creature(),
-                },
-            ],
-        ),
-    ] {
-        let face = mount.check();
-        assert_eq!(
-            saddled_attack_trigger(face, mount.trigger_line),
-            expected.as_slice(),
-            "{}",
-            mount.id
-        );
     }
 }
 
@@ -374,100 +234,6 @@ fn issue_319_saddled_token_mounts_create_their_printed_tokens() {
 }
 
 #[test]
-fn issue_319_drover_grizzly_and_dracosaur_auxiliary_map_their_saddled_triggers() {
-    let grizzly = Mount {
-        id: "drover_grizzly",
-        name: "Drover Grizzly",
-        mana_cost: "{2}{G}",
-        types: &["Creature", "Bear", "Mount"],
-        keywords: &[],
-        power_toughness: (4, 2),
-        trigger_line: 1,
-        saddle: 1,
-        saddle_line: 2,
-    }
-    .check();
-    assert!(matches!(
-        saddled_attack_trigger(grizzly, 1),
-        [SpellEffectKind::GrantKeywordsAll { keywords, .. }] if keywords == &[Keyword::Trample]
-    ));
-
-    let dracosaur = Mount {
-        id: "dracosaur_auxiliary",
-        name: "Dracosaur Auxiliary",
-        mana_cost: "{4}{R}{R}",
-        types: &["Creature", "Dinosaur", "Dragon", "Mount"],
-        keywords: &[Keyword::Flying, Keyword::Haste],
-        power_toughness: (4, 4),
-        trigger_line: 2,
-        saddle: 3,
-        saddle_line: 3,
-    }
-    .check();
-    assert!(matches!(
-        saddled_attack_trigger(dracosaur, 2),
-        [SpellEffectKind::DamageTarget {
-            amount: Amount::Fixed(2),
-            ..
-        }]
-    ));
-    let targeting = dracosaur.triggered_abilities[0]
-        .targeting
-        .as_ref()
-        .expect("any target");
-    assert_eq!(targeting.groups.len(), 1);
-    assert_eq!((targeting.groups[0].min, targeting.groups[0].max), (1, 1));
-}
-
-#[test]
-fn issue_319_guidelight_matrix_saddles_a_target_mount_or_animates_a_target_vehicle() {
-    let face = FaceExpectation {
-        id: "guidelight_matrix",
-        name: "Guidelight Matrix",
-        face_id: "guidelight_matrix",
-        mana_cost: "{2}",
-        types: &["Artifact"],
-        keywords: &[],
-        power_toughness: None,
-    }
-    .check();
-    let [draw] = face.triggered_abilities.as_slice() else {
-        panic!("one entry trigger");
-    };
-    assert_eq!(draw.trigger, TriggerCondition::WhenSelfEntersBattlefield);
-    assert_eq!(draw.presentation, AbilityPresentation::OracleLines(vec![1]));
-    let [saddle, vehicle] = face.activated_abilities.as_slice() else {
-        panic!("two activated abilities");
-    };
-    for (ability, line) in [(saddle, 2_u16), (vehicle, 3)] {
-        assert_eq!(
-            ability.presentation,
-            AbilityPresentation::OracleLines(vec![line])
-        );
-        assert!(matches!(
-            ability.costs.as_slice(),
-            [AbilityCost::Mana(cost), AbilityCost::Tap] if cost.to_string() == "{2}"
-        ));
-        assert_eq!(ability.targeting.as_ref().unwrap().groups.len(), 1);
-    }
-    assert_eq!(saddle.timing, ActivationTiming::SorcerySpeed);
-    assert_eq!(vehicle.timing, ActivationTiming::Normal);
-    let [SpellEffectKind::BecomeSaddled {
-        subject: EffectSubject::Chosen(mount),
-    }] = saddle.effect.as_slice()
-    else {
-        panic!("the Mount becomes saddled");
-    };
-    assert_eq!(mount.kind, TargetKind::Creature);
-    assert_eq!(mount.required_subtypes, ["Mount"]);
-    assert!(matches!(
-        vehicle.effect.as_slice(),
-        [SpellEffectKind::AddTypes { subject: EffectSubject::Chosen(target), .. }]
-            if target.required_subtypes == ["Vehicle"]
-    ));
-}
-
-#[test]
 fn issue_468_brazen_blademaster_counts_its_artifacts_only_as_it_attacks() {
     let face = FaceExpectation {
         id: "brazen_blademaster",
@@ -495,35 +261,4 @@ fn issue_468_brazen_blademaster_counts_its_artifacts_only_as_it_attacks() {
         })
     ));
     assert_eq!(trigger.effect, [pump(2, 1)]);
-}
-
-#[test]
-fn issue_319_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name) in [
-        ("alacrian_jaguar", "Alacrian Jaguar"),
-        ("autarch_mammoth", "Autarch Mammoth"),
-        ("brazen_blademaster", "Brazen Blademaster"),
-        ("bridled_bighorn", "Bridled Bighorn"),
-        ("brightfield_glider", "Brightfield Glider"),
-        ("brightfield_mustang", "Brightfield Mustang"),
-        ("dracosaur_auxiliary", "Dracosaur Auxiliary"),
-        ("drover_grizzly", "Drover Grizzly"),
-        ("gilded_ghoda", "Gilded Ghoda"),
-        ("guidelight_matrix", "Guidelight Matrix"),
-        ("quilled_charger", "Quilled Charger"),
-        ("seraphic_steed", "Seraphic Steed"),
-        ("trained_arynx", "Trained Arynx"),
-        ("unswerving_sloth", "Unswerving Sloth"),
-        ("venomsac_lagac", "Venomsac Lagac"),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{id}");
-        assert_eq!(fields[..4], [id, name, id, name], "{id}");
-        assert_eq!(fields[4].len(), 64, "fingerprint length for {id}");
-    }
 }

@@ -18,40 +18,6 @@ fn game(seed: u64) -> GameEngine {
 }
 
 #[test]
-fn exact_characteristics_and_ability_counts() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, cost, types, power, toughness, abilities) in [
-        (
-            "terrain_generator",
-            "Terrain Generator",
-            "",
-            vec!["Land"],
-            None,
-            None,
-            2,
-        ),
-        (
-            "trash_for_treasure",
-            "Trash for Treasure",
-            "{2}{R}",
-            vec!["Sorcery"],
-            None,
-            None,
-            0,
-        ),
-    ] {
-        let card = registry.get(id).expect("exact card registered");
-        assert_eq!(card.name, name);
-        assert_eq!(card.face_count(), 1);
-        let face = card.primary_face();
-        assert_eq!(face.mana_cost.to_string(), cost);
-        assert_eq!(face.types, types);
-        assert_eq!((face.power, face.toughness), (power, toughness));
-        assert_eq!(face.activated_abilities.len(), abilities);
-    }
-}
-
-#[test]
 fn terrain_puts_only_own_basic_hand_land_tapped_or_declines_without_land_play_or_shuffle() {
     for choose in [false, true] {
         let mut engine = game(202609330);

@@ -7,7 +7,6 @@ struct Card {
     name: &'static str,
     mana: &'static str,
     body: (i32, i32),
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -16,21 +15,18 @@ const CARDS: &[Card] = &[
         name: "Accorder Paladin",
         mana: "{1}{W}",
         body: (3, 1),
-        fingerprint: "77abaff7c9ae487b4665831b039b513a7cb50ba96e860165cdd7a9cbdeb34619",
     },
     Card {
         id: "goblin_wardriver",
         name: "Goblin Wardriver",
         mana: "{R}{R}",
         body: (2, 2),
-        fingerprint: "77abaff7c9ae487b4665831b039b513a7cb50ba96e860165cdd7a9cbdeb34619",
     },
     Card {
         id: "loxodon_partisan",
         name: "Loxodon Partisan",
         mana: "{4}{W}",
         body: (3, 4),
-        fingerprint: "77abaff7c9ae487b4665831b039b513a7cb50ba96e860165cdd7a9cbdeb34619",
     },
 ];
 
@@ -85,26 +81,6 @@ fn q31_battle_cry_batch_maps_definitions() {
                 }),
                 ..CreatureScopeFilter::default()
             }
-        );
-    }
-}
-
-#[test]
-fn q31_battle_cry_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap();
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
         );
     }
 }

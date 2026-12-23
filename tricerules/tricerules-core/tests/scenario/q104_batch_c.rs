@@ -21,8 +21,6 @@ struct Case {
     id: &'static str,
     /// Printed mana cost as an exact pool gift.
     cost: ManaGift,
-    /// Printed mana value.
-    mana_value: u32,
     /// Printed body.
     power: u32,
     toughness: u32,
@@ -38,7 +36,6 @@ fn cases() -> [Case; 3] {
                 c: 3,
                 ..Default::default()
             },
-            mana_value: 4,
             power: 2,
             toughness: 2,
         },
@@ -50,7 +47,6 @@ fn cases() -> [Case; 3] {
                 c: 5,
                 ..Default::default()
             },
-            mana_value: 6,
             power: 3,
             toughness: 5,
         },
@@ -62,7 +58,6 @@ fn cases() -> [Case; 3] {
                 c: 2,
                 ..Default::default()
             },
-            mana_value: 3,
             power: 1,
             toughness: 2,
         },
@@ -285,65 +280,6 @@ fn q104_etb_modal_canary_hooded_assassin_destroys_a_creature_damaged_this_turn()
         e.state.objects[&bystander].damage, 0,
         "the bystander is not damaged either"
     );
-}
-
-#[test]
-fn q104_etb_modal_each_card_offers_exactly_its_two_printed_modes() {
-    let registry = tricerules_cards::registry::global();
-    for case in cases() {
-        let face = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id))
-            .primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        assert_eq!(
-            face.power,
-            Some(case.power as i32),
-            "{}: printed power",
-            case.id
-        );
-        assert_eq!(
-            face.toughness,
-            Some(case.toughness as i32),
-            "{}: printed toughness",
-            case.id
-        );
-        assert_eq!(
-            face.triggered_abilities.len(),
-            1,
-            "{}: one printed entry trigger",
-            case.id
-        );
-        let trigger = &face.triggered_abilities[0];
-        let modal = trigger.modal.as_ref().expect("{}: printed choose one");
-        assert_eq!(
-            (modal.min_modes, modal.max_modes),
-            (1, 1),
-            "{}: CR 700.2b choose exactly one mode",
-            case.id
-        );
-        assert_eq!(
-            modal.modes.len(),
-            2,
-            "{}: exactly two printed bullets",
-            case.id
-        );
-        assert!(
-            modal.modes.iter().all(|mode| mode.program.is_none()),
-            "{}: each mode is a legacy single-effect body",
-            case.id
-        );
-        assert!(
-            modal.modes.iter().all(|mode| mode.effects.len() == 1),
-            "{}: each mode prints exactly one effect",
-            case.id
-        );
-    }
 }
 
 #[test]

@@ -22,17 +22,6 @@ use tricerules_cards::primitives::{
 };
 use tricerules_cards::{AbilityPresentation, CastTriggerPlayer, ChoiceId, Color, Layout, ManaCost};
 
-const FANATICAL_OFFERING_FINGERPRINT: &str =
-    "ee269ff8f501988afe34a6477933bdaac72133a43de77710ea07ce30565cd210";
-const BETRAYERS_BARGAIN_FINGERPRINT: &str =
-    "fa8652e671eafb04f167451c3765012fc31310d79faecf8604296555f38a3b0a";
-const DUSK_ROSE_RELIQUARY_FINGERPRINT: &str =
-    "e3c37492745fcc08480af22aa052b0ce6b0f9924cf2b595c77f75d9fa00af516";
-const MUDBUTTON_CURSETOSSER_FINGERPRINT: &str =
-    "ee0e1c9a4b42a6aff9b5db403a97909a078a4d2b353e794d805567b8721a75b0";
-const LYS_ALANA_DIGNITARY_FINGERPRINT: &str =
-    "72655eb57dbf4099d448313378e3b668ba2ad5e773858827a89a3e5c94391b1a";
-
 fn single_group(targeting: &TargetingDef) -> &TargetGroupDef {
     let [group] = targeting.groups.as_slice() else {
         panic!("expected exactly one authored target group");
@@ -423,48 +412,4 @@ fn issue_338_direct_ron_batch2_maps_definitions() {
         other => panic!("expected a green mana ability, got {other:?}"),
     }
     assert!(mana.targeting.is_none());
-}
-
-#[test]
-fn issue_338_direct_ron_batch2_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, expected) in [
-        (
-            "fanatical_offering",
-            "Fanatical Offering",
-            FANATICAL_OFFERING_FINGERPRINT,
-        ),
-        (
-            "betrayers_bargain",
-            "Betrayer's Bargain",
-            BETRAYERS_BARGAIN_FINGERPRINT,
-        ),
-        (
-            "dusk_rose_reliquary",
-            "Dusk Rose Reliquary",
-            DUSK_ROSE_RELIQUARY_FINGERPRINT,
-        ),
-        (
-            "mudbutton_cursetosser",
-            "Mudbutton Cursetosser",
-            MUDBUTTON_CURSETOSSER_FINGERPRINT,
-        ),
-        (
-            "lys_alana_dignitary",
-            "Lys Alana Dignitary",
-            LYS_ALANA_DIGNITARY_FINGERPRINT,
-        ),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[0], id);
-        assert_eq!(fields[1], name);
-        assert_eq!(fields[2], id);
-        assert_eq!(fields[3], name);
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

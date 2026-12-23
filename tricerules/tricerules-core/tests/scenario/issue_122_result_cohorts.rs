@@ -1044,20 +1044,6 @@ fn gerrards_verdict_library_replacement_survives_the_caster_conceding() {
 }
 
 #[test]
-fn gerrards_verdict_uses_its_compiled_target_bound_program_owner() {
-    let owner = tricerules_card_model::ProgramOwnerId::face(
-        "gerrards_verdict",
-        tricerules_card_model::CardFaceId::new("gerrard_s_verdict").unwrap(),
-    );
-    assert!(
-        tricerules_cards::registry::global()
-            .compiled_program_for_owner(&owner)
-            .is_some(),
-        "the actual Oracle spell face resolves through its target-bound Program"
-    );
-}
-
-#[test]
 fn gerrards_verdict_counts_the_exact_discarded_land_cohort_after_resume() {
     let (mut one_land, chosen) = cast_gerrards_verdict(&["forest", "grizzly_bears"], 12_203);
     one_land

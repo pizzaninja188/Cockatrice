@@ -13,7 +13,6 @@
 //! the asserted shapes.
 
 use crate::common;
-
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     ActivatedCostModifier, ActivationLimit, EffectSubject, GameCondition, PermanentEventFilter,

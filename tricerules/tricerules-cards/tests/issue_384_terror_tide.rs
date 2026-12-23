@@ -8,7 +8,7 @@ use tricerules_cards::primitives::{
     Cohort, CohortAggregate, CountExpression, CreatureScopeFilter, EffectContext,
     PowerToughnessCharacteristic, PtScale, PtScaleBasis, RelativePlayerSet,
 };
-use tricerules_cards::{Amount, CardRegistry, Layout, SpellEffectKind};
+use tricerules_cards::{Amount, CardRegistry, SpellEffectKind};
 
 fn permanent_card_count() -> Amount {
     Amount::Count(CountExpression::Cohort {
@@ -31,27 +31,6 @@ fn scaled_pump_all(basis: PtScaleBasis, per_unit: i32) -> SpellEffectKind {
             toughness_per_unit: per_unit,
         }),
     }
-}
-
-#[test]
-fn issue_384_terror_tide_is_one_scaled_all_creature_shrink() {
-    let registry = tricerules_cards::registry::global();
-    let definition = registry.get("terror_tide").expect("Terror Tide");
-    assert_eq!(definition.name, "Terror Tide");
-    assert_eq!(registry.id_for_name("Terror Tide"), Some("terror_tide"));
-    assert_eq!(definition.layout, Layout::Normal);
-    assert_eq!(definition.face_count(), 1);
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{2}{B}{B}");
-    assert_eq!(face.types, ["Sorcery"]);
-    assert_eq!(
-        face.spell_effect,
-        [scaled_pump_all(
-            PtScaleBasis::Amount(permanent_card_count()),
-            -1
-        )]
-    );
-    assert!(face.targeting.is_none(), "Terror Tide is untargeted");
 }
 
 #[test]

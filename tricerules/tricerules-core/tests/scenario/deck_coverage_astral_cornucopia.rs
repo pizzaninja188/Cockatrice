@@ -7,11 +7,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{EntersWithCountersAffected, StaticAbilityDef};
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CounterKind, Layout, ManaAmount,
-    SpellEffectKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
@@ -104,89 +100,6 @@ fn activate_with_mana_option(engine: &GameEngine, source: u32, option: u32) -> R
     };
     activation.mana_option_index = option;
     command
-}
-
-#[test]
-fn astral_cornucopia_registers_exact_identity_and_typed_abilities() {
-    let card = tricerules_cards::registry::global()
-        .get("astral_cornucopia")
-        .expect("reviewed Astral Cornucopia definition");
-    assert_eq!(card.id, "astral_cornucopia");
-    assert_eq!(card.name, "Astral Cornucopia");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "astral_cornucopia");
-    assert_eq!(face.name, "Astral Cornucopia");
-    assert_eq!(face.mana_cost.to_string(), "{X}{X}{X}");
-    assert_eq!(face.types, vec!["Artifact".to_string()]);
-    assert!(face.colors().is_empty(), "the face is colorless");
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-
-    let entry = &face.static_abilities[0];
-    assert_eq!(entry.ability_id.as_str(), "static_01");
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    match &entry.definition {
-        StaticAbilityDef::EntersWithCounters {
-            affected: EntersWithCountersAffected::Self_,
-            counter,
-            amount,
-            cast_cost_condition,
-            ..
-        } => {
-            assert_eq!(*counter, CounterKind::Charge);
-            assert_eq!(amount, &Amount::X);
-            assert!(cast_cost_condition.is_none());
-        }
-        other => panic!("unexpected entry replacement: {other:?}"),
-    }
-
-    let ability = &face.activated_abilities[0];
-    assert_eq!(ability.ability_id.as_str(), "activated_01");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(ability.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(ability.costs, vec![AbilityCost::Tap]);
-    match ability.effect.as_slice() {
-        [SpellEffectKind::ProduceManaPerSourceCounter { counter, options }] => {
-            assert_eq!(*counter, CounterKind::Charge);
-            assert_eq!(
-                options.as_slice(),
-                &[
-                    ManaAmount {
-                        w: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        u: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        b: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        r: 1,
-                        ..Default::default()
-                    },
-                    ManaAmount {
-                        g: 1,
-                        ..Default::default()
-                    },
-                ]
-            );
-        }
-        other => panic!("unexpected mana ability effect: {other:?}"),
-    }
 }
 
 #[test]

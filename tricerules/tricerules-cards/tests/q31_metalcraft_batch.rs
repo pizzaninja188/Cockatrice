@@ -8,7 +8,6 @@ struct Card {
     mana: &'static str,
     types: &'static [&'static str],
     body: (i32, i32),
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -18,7 +17,6 @@ const CARDS: &[Card] = &[
         mana: "{W}",
         types: &["Creature", "Human", "Soldier"],
         body: (1, 1),
-        fingerprint: "130300829ff3d63494dd7acec639b835b025f9ddebc25584abc39fd796b9b8c3",
     },
     Card {
         id: "carapace_forger",
@@ -26,7 +24,6 @@ const CARDS: &[Card] = &[
         mana: "{1}{G}",
         types: &["Creature", "Elf", "Artificer"],
         body: (2, 2),
-        fingerprint: "130300829ff3d63494dd7acec639b835b025f9ddebc25584abc39fd796b9b8c3",
     },
     Card {
         id: "chrome_steed",
@@ -34,7 +31,6 @@ const CARDS: &[Card] = &[
         mana: "{4}",
         types: &["Artifact", "Creature", "Horse"],
         body: (2, 2),
-        fingerprint: "130300829ff3d63494dd7acec639b835b025f9ddebc25584abc39fd796b9b8c3",
     },
     Card {
         id: "ghalmas_warden",
@@ -42,7 +38,6 @@ const CARDS: &[Card] = &[
         mana: "{3}{W}",
         types: &["Creature", "Elephant", "Soldier"],
         body: (2, 4),
-        fingerprint: "130300829ff3d63494dd7acec639b835b025f9ddebc25584abc39fd796b9b8c3",
     },
     Card {
         id: "razorfield_rhino",
@@ -50,7 +45,6 @@ const CARDS: &[Card] = &[
         mana: "{6}",
         types: &["Artifact", "Creature", "Rhino"],
         body: (4, 4),
-        fingerprint: "130300829ff3d63494dd7acec639b835b025f9ddebc25584abc39fd796b9b8c3",
     },
 ];
 
@@ -106,26 +100,6 @@ fn q31_metalcraft_batch_maps_definitions() {
         assert!(
             filter.matching.permanent_types
                 == [tricerules_cards::primitives::PermanentTypeFilter::Artifact]
-        );
-    }
-}
-
-#[test]
-fn q31_metalcraft_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
         );
     }
 }

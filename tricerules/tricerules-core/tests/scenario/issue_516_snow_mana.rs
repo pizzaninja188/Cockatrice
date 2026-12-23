@@ -34,26 +34,6 @@ fn tap_for_black(e: &mut GameEngine, land: u32) {
 }
 
 #[test]
-fn snow_cards_print_the_snow_supertype_and_an_s_cost() {
-    let registry = tricerules_cards::registry::global();
-    for (id, mana_value) in [("rimebound_dead", 1), ("chilling_shade", 3)] {
-        let face = registry.get(id).expect(id).primary_face();
-        assert_eq!(face.supertypes, ["Snow"], "{id}");
-        assert_eq!(face.mana_cost.mana_value(), mana_value, "{id}");
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{id}: one activated ability");
-        };
-        assert_eq!(
-            ability.costs,
-            [tricerules_cards::primitives::AbilityCost::Mana(
-                tricerules_cards::ManaCost::parse("{S}").unwrap()
-            )],
-            "{id}"
-        );
-    }
-}
-
-#[test]
 fn rimebound_dead_regenerates_with_mana_from_a_snow_source() {
     let mut e = engine(516_001);
     let dead = inject_permanent_on_battlefield(&mut e, 0, "rimebound_dead");

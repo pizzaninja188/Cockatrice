@@ -1,6 +1,6 @@
 //! Issue #305: the reviewed mappings of the two Mayhem {1}{R} cards.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{Color, SpellEffectKind, TargetKind};
 use tricerules_cards::Amount;

@@ -2,11 +2,7 @@
 
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{
-    AbilityCost, Amount, Color, CountExpression, CounterKind, InstructionKind, Keyword, LifeAmount,
-    PermanentTypeFilter, PlayerLifeAggregate, PlayerRecipient, RelativePlayerSet, SpellEffectKind,
-    TargetKind,
-};
+use tricerules_cards::primitives::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ruled_event::Ev, ChoiceKind, DevCommand, DevMoveCard, DevZone,
@@ -234,108 +230,6 @@ fn dev_move(
             )),
         })),
     }
-}
-
-#[test]
-fn sorin_grim_nemesis_has_exact_identity_and_three_abilities() {
-    let card = tricerules_cards::registry::global()
-        .get(SORIN)
-        .expect("Sorin, Grim Nemesis must have a complete ruled definition");
-    assert_eq!(card.name, "Sorin, Grim Nemesis");
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{4}{W}{B}");
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Planeswalker", "Sorin"]);
-    assert_eq!(face.loyalty, Some(6));
-    assert_eq!(face.activated_abilities.len(), 3);
-
-    let plus_one = &face.activated_abilities[0];
-    assert_eq!(plus_one.ability_id.as_str(), "activated_01");
-    assert_eq!(plus_one.costs, [AbilityCost::Loyalty(1)]);
-    assert!(plus_one.effect.is_empty());
-    let plus_program = plus_one
-        .program
-        .as_ref()
-        .expect("+1 uses its typed receipt program");
-    assert_eq!(plus_program.body.steps.len(), 2);
-    assert_eq!(plus_program.body.steps[0].bind, ["revealed_card"]);
-    assert!(matches!(
-        &plus_program.body.steps[0].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::RevealTopCardToHand)
-    ));
-    assert_eq!(
-        plus_program.body.steps[1].input.as_deref(),
-        Some("revealed_card")
-    );
-    assert!(matches!(
-        &plus_program.body.steps[1].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::LoseLife {
-                amount: LifeAmount::RevealedCardManaValue,
-                who: PlayerRecipient::EachOpponent,
-            })
-    ));
-
-    let minus_x = &face.activated_abilities[1];
-    assert_eq!(minus_x.ability_id.as_str(), "activated_02");
-    assert_eq!(minus_x.costs, [AbilityCost::LoyaltyX]);
-    assert!(
-        minus_x.program.is_none(),
-        "-X uses the reviewed primitive effect-list tier"
-    );
-    assert!(matches!(
-        minus_x.effect.as_slice(),
-        [
-            SpellEffectKind::DamageTarget { amount: Amount::X, target },
-            SpellEffectKind::GainLife { amount: Amount::X, who: PlayerRecipient::Controller },
-        ] if target.kind == TargetKind::AnyPermanent
-            && target.permanent_types == [PermanentTypeFilter::Creature, PermanentTypeFilter::Planeswalker]
-    ));
-    let target_group = &minus_x
-        .targeting
-        .as_ref()
-        .expect("-X has one target group")
-        .groups[0];
-    assert_eq!(target_group.min, 1);
-    assert_eq!(target_group.max, 1);
-    assert_eq!(target_group.effect_indices, [0]);
-
-    let minus_nine = &face.activated_abilities[2];
-    assert_eq!(minus_nine.ability_id.as_str(), "activated_03");
-    assert_eq!(minus_nine.costs, [AbilityCost::Loyalty(-9)]);
-    assert!(minus_nine.effect.is_empty());
-    let ultimate_program = minus_nine
-        .program
-        .as_ref()
-        .expect("-9 uses its resolving life-count program");
-    assert_eq!(ultimate_program.body.steps.len(), 1);
-    assert!(matches!(
-        &ultimate_program.body.steps[0].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::CreateTokens {
-                token,
-                count: Amount::Count(CountExpression::PlayerLifeAggregate {
-                    players: RelativePlayerSet::All,
-                    aggregate: PlayerLifeAggregate::Maximum,
-                }),
-                who: PlayerRecipient::Controller,
-                ..
-            } if token == VAMPIRE_KNIGHT)
-    ));
-
-    let token = tricerules_cards::registry::global()
-        .get(VAMPIRE_KNIGHT)
-        .expect("Sorin's exact token definition is registered");
-    let token_face = token.primary_face();
-    assert_eq!(token_face.name, "Vampire Knight");
-    assert_eq!(token_face.types, ["Creature", "Vampire", "Knight"]);
-    assert_eq!(token_face.colors(), [Color::Black]);
-    assert_eq!(token_face.power, Some(1));
-    assert_eq!(token_face.toughness, Some(1));
-    assert_eq!(token_face.keywords, [Keyword::Lifelink]);
 }
 
 #[test]

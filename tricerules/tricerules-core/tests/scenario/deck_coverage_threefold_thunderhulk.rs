@@ -3,7 +3,6 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::*;
-use tricerules_cards::{AbilityPresentation, Layout, PermanentTypeFilter};
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, RuledCommand};
 
@@ -117,86 +116,6 @@ fn ready_attack(engine: &mut GameEngine, source: u32) {
     );
     semantic::accepted(engine, 0, &declare_attackers(vec![source]));
     assert_eq!(engine.state.stack.len(), 1, "one attack trigger");
-}
-
-#[test]
-fn threefold_thunderhulk_registers_exact_identity_and_all_clauses() {
-    let card = tricerules_cards::registry::global()
-        .get("threefold_thunderhulk")
-        .expect("complete Threefold Thunderhulk definition");
-    assert_eq!(card.name, "Threefold Thunderhulk");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{7}");
-    assert_eq!(face.types, ["Artifact", "Creature", "Gnome"]);
-    assert!(face.colors().is_empty());
-    assert_eq!(face.power, Some(0));
-    assert_eq!(face.toughness, Some(0));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 2);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        face.static_abilities[0].definition,
-        StaticAbilityDef::EntersWithCounters {
-            affected: EntersWithCountersAffected::Self_,
-            counter: CounterKind::PlusOnePlusOne,
-            amount: Amount::Fixed(3),
-            cast_cost_condition: None
-        }
-    ));
-    assert_eq!(
-        face.triggered_abilities[0].trigger,
-        TriggerCondition::WhenSelfEntersBattlefield
-    );
-    assert_eq!(
-        face.triggered_abilities[1].trigger,
-        TriggerCondition::WheneverSelfAttacks {
-            minimum_other_attackers: 0,
-            first_time_each_turn: false,
-        }
-    );
-    for trigger in &face.triggered_abilities {
-        assert_eq!(
-            trigger.presentation,
-            AbilityPresentation::OracleLines(vec![2])
-        );
-        assert!(trigger.targeting.is_none());
-        assert!(
-            matches!(trigger.effect.as_slice(), [SpellEffectKind::CreateTokens { token, count: Amount::Count(tricerules_card_model::primitives::CountExpression::ObjectCharacteristic { object: tricerules_card_model::primitives::ConditionObjectRef::Source, characteristic: tricerules_card_model::primitives::ObjectCharacteristic::Power }), .. }] if token == "gnome_c_1_1")
-        );
-    }
-    let ability = &face.activated_abilities[0];
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    assert_eq!(ability.timing, ActivationTiming::Normal);
-    assert_eq!(ability.source_zone, AbilitySourceZone::Battlefield);
-    assert!(ability.targeting.is_none());
-    let [AbilityCost::Mana(mana), AbilityCost::SacrificePermanent { filter, count }] =
-        ability.costs.as_slice()
-    else {
-        panic!("mana and another-artifact sacrifice costs")
-    };
-    assert_eq!(*count, 1);
-    assert_eq!(mana.to_string(), "{2}");
-    assert_eq!(filter.kind, TargetKind::AnyPermanent);
-    assert_eq!(filter.controller, TargetController::You);
-    assert_eq!(filter.permanent_types, [PermanentTypeFilter::Artifact]);
-    assert_eq!(filter.excluded_objects, [TargetObjectExclusion::Source]);
-    assert!(matches!(
-        ability.effect.as_slice(),
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::PlusOnePlusOne,
-            count: Amount::Fixed(1),
-            subject: EffectSubject::Source
-        }]
-    ));
 }
 
 #[test]

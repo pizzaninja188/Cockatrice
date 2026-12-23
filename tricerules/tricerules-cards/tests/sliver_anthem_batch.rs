@@ -3,9 +3,6 @@
 //! Every card is a normal-layout Sliver whose only rules text is a symmetric anthem for all Sliver creatures.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
-use tricerules_cards::primitives::StaticAbilityDef;
-use tricerules_cards::{AbilityPresentation, Layout};
-
 type Card = (
     &'static str,
     &'static str,
@@ -89,59 +86,6 @@ const CARDS: &[Card] = &[
         "54d24978e00b6df1ef9069470488bab70575428f5f9aa251bf0866bc8210cc5d",
     ),
 ];
-
-#[test]
-fn sliver_anthem_batch_maps_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, mana, power, toughness, dp, dt, _) in CARDS {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.layout, Layout::Normal, "{id}");
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let f = face(registry, id);
-        assert_eq!(f.name, name, "{id} name");
-        assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
-        assert_eq!(f.types, ["Creature", "Sliver"], "{id} types");
-        assert_eq!(
-            (f.power, f.toughness),
-            (Some(power), Some(toughness)),
-            "{id} body"
-        );
-        assert!(f.keywords.is_empty(), "{id}");
-        assert!(f.activated_abilities.is_empty(), "{id}");
-        assert!(f.triggered_abilities.is_empty(), "{id}");
-
-        let [ability] = f.static_abilities.as_slice() else {
-            panic!("{id}: exactly one anthem");
-        };
-        assert_eq!(
-            ability.presentation,
-            AbilityPresentation::OracleLines(vec![1]),
-            "{id}"
-        );
-        assert!(
-            matches!(
-                &ability.definition,
-                StaticAbilityDef::AnthemPt { filter, delta_power: p, delta_toughness: t, .. }
-                    if filter.matching.required_subtypes == ["Sliver"]
-                        && filter.controller.is_none()
-                        && !filter.exclude_self
-                        && *p == dp
-                        && *t == dt
-            ),
-            "{id}: all-Sliver anthem"
-        );
-    }
-}
-
-fn face<'a>(
-    registry: &'a tricerules_cards::CardRegistry,
-    id: &str,
-) -> &'a tricerules_cards::CardFace {
-    registry
-        .get(id)
-        .unwrap_or_else(|| panic!("missing {id}"))
-        .primary_face()
-}
 
 #[test]
 fn sliver_anthem_batch_fingerprints_match_the_pinned_oracle_text() {

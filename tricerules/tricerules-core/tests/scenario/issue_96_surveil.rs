@@ -3,7 +3,7 @@ use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
 use tricerules_cards::primitives::{
-    CastTriggerPlayer, ContinuousEffectKind, EffectDuration, SpellEffectKind, TriggerCondition,
+    CastTriggerPlayer, ContinuousEffectKind, EffectDuration, TriggerCondition,
 };
 use tricerules_core::{AffectedScope, ContinuousEffect, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{permanent_moved, ChoiceKind};
@@ -573,36 +573,4 @@ fn issue_96_surveillance_creatures_surveil_when_they_attack() {
             .expect("keep the surveilled card on top");
         assert_eq!(e.state.players[0].library.front(), Some(&top));
     }
-}
-
-#[test]
-fn issue_96_registers_the_complete_surveil_card_cohort() {
-    let registry = tricerules_cards::registry::global();
-    for card_id in [
-        "wary_thespian",
-        "wary_watchdog",
-        "appendage_amalgam",
-        "fear_of_surveillance",
-        "cruel_truths",
-        "gutless_plunderer",
-    ] {
-        assert!(registry.get(card_id).is_some(), "missing {card_id}");
-    }
-
-    let cruel = registry
-        .get("cruel_truths")
-        .expect("Cruel Truths")
-        .primary_face();
-    assert!(matches!(
-        cruel.spell_effect.first(),
-        Some(SpellEffectKind::LibraryPartition { count: 2, .. })
-    ));
-    let plunderer = registry
-        .get("gutless_plunderer")
-        .expect("Gutless Plunderer")
-        .primary_face();
-    assert!(matches!(
-        plunderer.triggered_abilities[0].effect.first(),
-        Some(SpellEffectKind::LibraryPartition { count: 3, .. })
-    ));
 }

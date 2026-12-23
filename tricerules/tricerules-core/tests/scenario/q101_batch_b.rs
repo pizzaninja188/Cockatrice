@@ -470,29 +470,6 @@ fn q101_affinity_payloads_two_artifacts_pay_the_reduced_printed_total() {
 }
 
 #[test]
-fn q101_affinity_payloads_keep_their_printed_mana_value() {
-    // CR 202.3: the reduction never changes the printed mana value.
-    for case in cases().iter() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.generic
-                + case.colored_only.w
-                + case.colored_only.u
-                + case.colored_only.b
-                + case.colored_only.r
-                + case.colored_only.g
-                + case.colored_only.c,
-            "{}: printed mana value",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q101_affinity_payloads_lens_flare_needs_an_attacking_or_blocking_creature() {
     // The printed combat-role restriction (CR 115.1a and 509.1b) rejects a plain battlefield
     // creature at targeting time and spends nothing.

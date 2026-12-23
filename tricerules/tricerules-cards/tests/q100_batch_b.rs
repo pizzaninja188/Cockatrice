@@ -19,7 +19,6 @@ struct ExpectedCard {
     mana_value: u32,
     /// Printed rider, described by the shape the test re-derives from the definition.
     rider: ExpectedRider,
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -36,7 +35,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{2}{B}{B}",
         mana_value: 4,
         rider: ExpectedRider::None,
-        oracle_text_sha256: "e759f75c52513ff4702fecc196ac14e3c579969a34c8470c7f44ded97a3560bd",
     },
     ExpectedCard {
         id: "razakeths_rite",
@@ -44,7 +42,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{3}{B}{B}",
         mana_value: 5,
         rider: ExpectedRider::Cycling,
-        oracle_text_sha256: "225e00369219bef91f0099ab856f4137d394a7166f50238a8cd53c674ad5ec9d",
     },
     ExpectedCard {
         id: "diabolic_intent",
@@ -52,7 +49,6 @@ const CARDS: &[ExpectedCard] = &[
         mana_cost: "{1}{B}",
         mana_value: 2,
         rider: ExpectedRider::SacrificeCreature,
-        oracle_text_sha256: "8b3882e50101d0f0d683f243fc68c4422ca3a2bd030e14975ed53791c2b4d3f9",
     },
 ];
 
@@ -248,23 +244,4 @@ fn q100_batch_b_maps_definitions() {
         CARDS.len(),
         "every rider shape is represented"
     );
-}
-
-#[test]
-fn q100_batch_b_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
-        );
-    }
 }

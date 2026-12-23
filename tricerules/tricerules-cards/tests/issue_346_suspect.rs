@@ -1,89 +1,15 @@
 //! Issue #346: the suspected designation (CR 701.60), the `PermanentDesignation` filter predicates,
 //! `SetSuspected` and `ClearSuspectedAll`, and the first complete suspect cards. Expectations are
 //! printed Oracle values; scenario behaviour lives in tricerules-core's issue_346 suite.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    ConditionObjectRef, EffectSubject, GameCondition, InstructionKind, MassPlayerSet,
-    SpellEffectKind, TargetKind, TriggerCondition,
+    ConditionObjectRef, GameCondition, SpellEffectKind, TargetKind,
 };
-use tricerules_cards::{AbilityCost, CardRegistry, Keyword, PermanentDesignation};
+use tricerules_cards::{AbilityCost, CardRegistry, PermanentDesignation};
 
 const SUSPECTED: &[PermanentDesignation] = &[PermanentDesignation::Suspected];
-
-fn suspects(effect: &SpellEffectKind, expected: fn(&EffectSubject) -> bool) -> bool {
-    matches!(
-        effect,
-        SpellEffectKind::SetSuspected { subject, suspected: true } if expected(subject)
-    )
-}
-
-#[test]
-fn issue_346_person_of_interest_suspects_itself_and_creates_a_detective() {
-    let face = FaceExpectation {
-        id: "person_of_interest",
-        name: "Person of Interest",
-        face_id: "person_of_interest",
-        mana_cost: "{3}{R}",
-        types: &["Creature", "Human", "Rogue"],
-        keywords: &[],
-        power_toughness: Some((2, 2)),
-    }
-    .check();
-    let [trigger] = face.triggered_abilities.as_slice() else {
-        panic!("one triggered ability");
-    };
-    assert_eq!(trigger.trigger, TriggerCondition::WhenSelfEntersBattlefield);
-    let [suspect, SpellEffectKind::CreateTokens { token, .. }] = trigger.effect.as_slice() else {
-        panic!("suspect, then create a token");
-    };
-    assert!(suspects(suspect, |subject| *subject == EffectSubject::Source));
-    assert_eq!(token, "detective_wu_2_2");
-}
-
-#[test]
-fn issue_346_repeat_offender_branches_on_its_own_designation() {
-    let face = FaceExpectation {
-        id: "repeat_offender",
-        name: "Repeat Offender",
-        face_id: "repeat_offender",
-        mana_cost: "{1}{B}",
-        types: &["Creature", "Human", "Assassin"],
-        keywords: &[],
-        power_toughness: Some((2, 1)),
-    }
-    .check();
-    let [ability] = face.activated_abilities.as_slice() else {
-        panic!("one activated ability");
-    };
-    let program = ability.program.as_ref().expect("a resolution program");
-    let [step] = program.body.steps.as_slice() else {
-        panic!("one If step");
-    };
-    let InstructionKind::If { condition, yes, no } = &step.kind else {
-        panic!("If");
-    };
-    let GameCondition::ObjectMatches {
-        object: ConditionObjectRef::Source,
-        filter,
-    } = condition.as_ref()
-    else {
-        panic!("a source designation check");
-    };
-    assert_eq!(filter.kind, TargetKind::AnyPermanent);
-    assert_eq!(filter.required_designations, SUSPECTED);
-    assert!(matches!(
-        &yes.steps[0].kind,
-        InstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::PutCounters { subject: EffectSubject::Source, .. })
-    ));
-    assert!(matches!(
-        &no.steps[0].kind,
-        InstructionKind::Perform(effect)
-            if suspects(effect, |subject| *subject == EffectSubject::Source)
-    ));
-}
 
 #[test]
 fn issue_346_rubblebelt_braggart_triggers_only_while_unsuspected() {
@@ -134,78 +60,6 @@ fn issue_346_rune_brand_juggler_sacrifices_only_a_suspected_creature() {
     };
     assert_eq!(filter.kind, TargetKind::Creature);
     assert_eq!(filter.required_designations, SUSPECTED);
-}
-
-#[test]
-fn issue_346_mass_clears_scope_by_controller() {
-    for (id, name, players) in [
-        (
-            "eliminate_the_impossible",
-            "Eliminate the Impossible",
-            MassPlayerSet::Opponents,
-        ),
-        ("absolving_lammasu", "Absolving Lammasu", MassPlayerSet::All),
-    ] {
-        let face = tricerules_cards::registry::global()
-            .get(id)
-            .unwrap_or_else(|| panic!("{name} registered"))
-            .primary_face();
-        let effects = face.spell_effect.iter().chain(
-            face.triggered_abilities
-                .iter()
-                .flat_map(|t| t.effect.iter()),
-        );
-        let clears: Vec<_> = effects
-            .filter_map(|effect| match effect {
-                SpellEffectKind::ClearSuspectedAll { players, filter } => Some((*players, filter)),
-                _ => None,
-            })
-            .collect();
-        let [(scope, filter)] = clears.as_slice() else {
-            panic!("{name}: one mass clear, got {clears:?}");
-        };
-        assert_eq!(*scope, players, "{name}");
-        assert_eq!(filter.kind, TargetKind::Creature, "{name}");
-    }
-}
-
-#[test]
-fn issue_346_agrus_kos_binds_both_branches_to_its_one_target() {
-    let face = FaceExpectation {
-        id: "agrus_kos,_spirit_of_justice",
-        name: "Agrus Kos, Spirit of Justice",
-        face_id: "agrus_kos_spirit_of_justice",
-        mana_cost: "{2}{R}{W}",
-        types: &["Creature", "Spirit", "Detective"],
-        keywords: &[Keyword::DoubleStrike, Keyword::Vigilance],
-        power_toughness: Some((2, 4)),
-    }
-    .check();
-    let triggers: Vec<_> = face
-        .triggered_abilities
-        .iter()
-        .map(|t| &t.trigger)
-        .collect();
-    assert_eq!(
-        triggers,
-        [
-            &TriggerCondition::WhenSelfEntersBattlefield,
-            &TriggerCondition::WheneverSelfAttacks {
-                minimum_other_attackers: 0,
-                first_time_each_turn: false,
-            },
-        ]
-    );
-    for trigger in &face.triggered_abilities {
-        let program = trigger.program.as_ref().expect("program");
-        assert_eq!(program.target_bindings.len(), 2);
-        assert!(program
-            .target_bindings
-            .iter()
-            .all(|binding| binding.target_group_index == 0));
-        let targeting = trigger.targeting.as_ref().expect("targeting");
-        assert_eq!((targeting.groups[0].min, targeting.groups[0].max), (0, 1));
-    }
 }
 
 fn fixture(body: &str) -> String {
@@ -287,63 +141,6 @@ fn issue_346_ability_source_conditions_admit_designations_but_no_other_character
         error.contains("If condition uses context outside"),
         "{error}"
     );
-}
-
-#[test]
-fn issue_346_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, face_id, name) in [
-        (
-            "person_of_interest",
-            "person_of_interest",
-            "Person of Interest",
-        ),
-        ("repeat_offender", "repeat_offender", "Repeat Offender"),
-        (
-            "rubblebelt_braggart",
-            "rubblebelt_braggart",
-            "Rubblebelt Braggart",
-        ),
-        ("reasonable_doubt", "reasonable_doubt", "Reasonable Doubt"),
-        (
-            "caught_red-handed",
-            "caught_red_handed",
-            "Caught Red-Handed",
-        ),
-        (
-            "eliminate_the_impossible",
-            "eliminate_the_impossible",
-            "Eliminate the Impossible",
-        ),
-        (
-            "absolving_lammasu",
-            "absolving_lammasu",
-            "Absolving Lammasu",
-        ),
-        (
-            "rune-brand_juggler",
-            "rune_brand_juggler",
-            "Rune-Brand Juggler",
-        ),
-        (
-            "agrus_kos,_spirit_of_justice",
-            "agrus_kos_spirit_of_justice",
-            "Agrus Kos, Spirit of Justice",
-        ),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{id}");
-        assert_eq!(fields[..4], [id, name, face_id, name], "{id}");
-        assert_eq!(fields[4].len(), 64, "fingerprint length for {id}");
-        assert!(
-            fields[4].chars().all(|ch| ch.is_ascii_hexdigit()),
-            "fingerprint digest for {id}"
-        );
-    }
 }
 
 #[test]

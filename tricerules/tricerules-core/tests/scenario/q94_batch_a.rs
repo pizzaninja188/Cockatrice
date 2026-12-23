@@ -208,31 +208,6 @@ fn q94_unblockable_cards_are_unblockable_and_restrict_only_themselves() {
     }
 }
 
-#[test]
-fn q94_unblockable_cards_keep_their_printed_keyword_lines() {
-    // Invisible Stalker prints Hexproof, Storm Fleet Sprinter prints Haste, and
-    // Azorius Knight-Arbiter prints Vigilance. Those are independent typed lines and
-    // must survive alongside the restriction.
-    let registry = tricerules_cards::registry::global();
-    for (id, keyword) in [
-        ("storm_fleet_sprinter", "Haste"),
-        ("invisible_stalker", "Hexproof"),
-        ("azorius_knight-arbiter", "Vigilance"),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert!(
-            labels.contains(&keyword),
-            "{id}: prints {keyword}, got {labels:?}"
-        );
-        assert_eq!(labels.len(), 1, "{id}: exactly one printed keyword");
-    }
-}
-
 // ── 02 must-attack creatures ─────────────────────────────────────────────
 
 struct MustAttack {
@@ -408,25 +383,6 @@ fn q94_must_attack_cards_apply_the_printed_body_and_allow_skip_when_unable() {
     );
     e.apply_scenario_command(0, &declare_attackers(vec![hasty]))
         .expect("the hasty creature still attacks");
-}
-
-#[test]
-fn q94_must_attack_cards_keep_their_printed_keyword_lines() {
-    let registry = tricerules_cards::registry::global();
-    for (id, keyword) in [
-        ("urborg_drake", "Flying"),
-        ("utvara_scalper", "Flying"),
-        ("reckless_brute", "Haste"),
-        ("riot_piker", "First strike"),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert_eq!(labels, vec![keyword], "{id}: printed keyword");
-    }
 }
 
 // ── 03 uncounterable creatures ───────────────────────────────────────────
@@ -642,28 +598,6 @@ fn q94_uncounterable_cards_all_resolve_through_a_counter_attempt() {
             "{}: printed body",
             case.id
         );
-    }
-}
-
-#[test]
-fn q94_uncounterable_cards_keep_their_printed_keywords() {
-    let registry = tricerules_cards::registry::global();
-    for (id, keywords) in [
-        ("skylasher", vec!["Reach", "Flash"]),
-        ("carnage_tyrant", vec!["Trample", "Hexproof"]),
-        ("great_sable_stag", vec![]),
-        (
-            "hit-monkey",
-            vec!["Reach", "Vigilance", "Deathtouch", "Hexproof", "Haste"],
-        ),
-    ] {
-        let face = registry.get(id).expect(id).primary_face();
-        let labels: Vec<_> = face
-            .keywords
-            .iter()
-            .map(|keyword| keyword.as_str())
-            .collect();
-        assert_eq!(labels, keywords, "{id}: printed keyword lines");
     }
 }
 

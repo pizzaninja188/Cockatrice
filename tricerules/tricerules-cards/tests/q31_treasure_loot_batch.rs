@@ -7,7 +7,6 @@ struct Card {
     name: &'static str,
     mana: &'static str,
     types: &'static [&'static str],
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -16,21 +15,18 @@ const CARDS: &[Card] = &[
         name: "Big Score",
         mana: "{3}{R}",
         types: &["Instant"],
-        fingerprint: "7d087de48ce4863f061067e510e87d87975201efc82260e61fab1a38b56cfaf7",
     },
     Card {
         id: "pirates_pillage",
         name: "Pirate's Pillage",
         mana: "{3}{R}",
         types: &["Sorcery"],
-        fingerprint: "7d087de48ce4863f061067e510e87d87975201efc82260e61fab1a38b56cfaf7",
     },
     Card {
         id: "unexpected_windfall",
         name: "Unexpected Windfall",
         mana: "{2}{R}{R}",
         types: &["Instant"],
-        fingerprint: "7d087de48ce4863f061067e510e87d87975201efc82260e61fab1a38b56cfaf7",
     },
 ];
 
@@ -67,25 +63,5 @@ fn q31_treasure_loot_batch_maps_definitions() {
             panic!("{}: draw two and two Treasures", card.id);
         };
         assert_eq!(token.as_str(), "treasure");
-    }
-}
-
-#[test]
-fn q31_treasure_loot_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap();
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
-            card.id
-        );
     }
 }

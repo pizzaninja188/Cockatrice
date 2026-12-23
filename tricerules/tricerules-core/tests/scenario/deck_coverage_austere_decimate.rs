@@ -33,68 +33,6 @@ fn target_in_group(group_index: u32, object_id: u32) -> TargetRef {
 }
 
 #[test]
-fn both_card_definitions_have_exact_identity_and_choice_shapes() {
-    let registry = tricerules_cards::registry::global();
-
-    assert_eq!(
-        registry.id_for_name("Austere Command"),
-        Some("austere_command")
-    );
-    let austere = registry
-        .get("austere_command")
-        .expect("Austere Command definition");
-    let austere_face = &austere.faces[0];
-    assert_eq!(austere_face.mana_cost.to_string(), "{4}{W}{W}");
-    assert_eq!(
-        austere_face
-            .types
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["Sorcery"]
-    );
-    let modal = austere_face.modal_spell.as_ref().expect("choose two modes");
-    assert_eq!((modal.min_modes, modal.max_modes), (2, 2));
-    assert_eq!(modal.modes.len(), 4);
-    assert_eq!(
-        modal
-            .modes
-            .iter()
-            .map(|mode| mode.mode_id.as_str())
-            .collect::<Vec<_>>(),
-        [
-            "artifacts",
-            "enchantments",
-            "creatures_mv_3_or_less",
-            "creatures_mv_4_or_greater"
-        ]
-    );
-
-    assert_eq!(registry.id_for_name("Decimate"), Some("decimate"));
-    let decimate = registry.get("decimate").expect("Decimate definition");
-    let decimate_face = &decimate.faces[0];
-    assert_eq!(decimate_face.mana_cost.to_string(), "{2}{R}{G}");
-    assert_eq!(
-        decimate_face
-            .types
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["Sorcery"]
-    );
-    assert_eq!(decimate_face.spell_effect.len(), 4);
-    assert_eq!(
-        decimate_face
-            .targeting
-            .as_ref()
-            .expect("four required target groups")
-            .groups
-            .len(),
-        4
-    );
-}
-
-#[test]
 fn austere_command_destroys_artifacts_and_creatures_with_mana_value_three_or_less() {
     let mut engine = engine(940_101);
     let card = inject_card_into_hand(&mut engine, 0, "austere_command");

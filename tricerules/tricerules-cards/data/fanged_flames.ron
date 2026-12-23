@@ -8,7 +8,7 @@
 // (Obliterating Bolt, a card with the identical disjunctive shape).
 // Six pinned 2024-06-07 rulings:
 //   "A card with devoid is just colorless ..." / "Devoid works in all zones ..." -> EXERCISED by the
-//    face-level colorless assertion in the other two members and in this card's registry test.
+//    face-level colorless assertion in the other two members.
 //   "The replacement effect of Fanged Flames will exile the target creature or planeswalker if it
 //    would die this turn for any reason, not just due to lethal damage."
 //   -> EXERCISED: `q102_devoid_exile_fanged_flames_exiles_a_creature_that_dies_to_its_own_trigger`

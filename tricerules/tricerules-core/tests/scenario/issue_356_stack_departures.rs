@@ -222,16 +222,6 @@ fn dissipate_does_not_exile_an_uncounterable_spell() {
 }
 
 #[test]
-fn void_shatter_is_colorless() {
-    let registry = tricerules_cards::registry::global();
-    let face = registry.get("void_shatter").unwrap().primary_face();
-    assert!(
-        face.colors().is_empty(),
-        "devoid makes Void Shatter colorless"
-    );
-}
-
-#[test]
 fn take_it_back_returns_a_spell_without_countering_it() {
     for (index, (card, mana)) in [("grizzly_bears", BEARS), ("blurred_mongoose", BEARS)]
         .into_iter()

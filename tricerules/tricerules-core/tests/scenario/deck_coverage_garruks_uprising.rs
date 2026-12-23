@@ -86,24 +86,6 @@ fn advance_to_main(engine: &mut GameEngine, player: i32) {
 }
 
 #[test]
-fn exact_characteristics_and_three_printed_clauses() {
-    let card = tricerules_cards::registry::global()
-        .get("garruks_uprising")
-        .expect("Garruk's Uprising registered");
-    assert_eq!(card.name, "Garruk's Uprising");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{2}{G}");
-    assert_eq!(face.types, ["Enchantment"]);
-    assert_eq!(face.triggered_abilities.len(), 2);
-    assert_eq!(face.static_abilities.len(), 1);
-    assert!(face.triggered_abilities[0].intervening_if.is_some());
-    assert!(face.triggered_abilities[1].intervening_if.is_none());
-    assert!(!face.triggered_abilities[0].may);
-    assert!(!face.triggered_abilities[1].may);
-}
-
-#[test]
 fn entry_draw_checks_current_controlled_power_twice_and_draws_only_once() {
     for mode in 0..7 {
         let mut engine = game();

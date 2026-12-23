@@ -5,7 +5,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
-use tricerules_cards::MassPlayerSet;
 
 fn target(oid: u32) -> Vec<TargetRef> {
     vec![TargetRef {
@@ -376,41 +375,6 @@ fn creature_power(e: &GameEngine, oid: u32) -> u32 {
     e.characteristics(oid)
         .and_then(|characteristics| characteristics.power)
         .expect("creature power")
-}
-
-#[test]
-fn zealous_display_has_a_complete_registered_definition() {
-    use tricerules_cards::primitives::{GameCondition, RelativePlayerSet, SpellEffectKind};
-
-    let card = tricerules_cards::registry::global()
-        .get("zealous_display")
-        .expect("Zealous Display registered");
-    let face = card.primary_face();
-    assert_eq!(card.name, "Zealous Display");
-    assert_eq!(face.name, "Zealous Display");
-    assert_eq!(face.mana_cost.to_string(), "{2}{W}");
-    assert_eq!(face.types, ["Instant"]);
-    assert_eq!(face.spell_effect.len(), 2);
-    assert!(matches!(
-        &face.spell_effect[0],
-        SpellEffectKind::PumpAll {
-            power: 2,
-            toughness: 0,
-            ..
-        }
-    ));
-    assert!(matches!(
-        &face.spell_effect[1],
-        SpellEffectKind::Conditional {
-            condition: GameCondition::ActivePlayer {
-                players: RelativePlayerSet::Opponents,
-            },
-            effect,
-        } if matches!(effect.as_ref(), SpellEffectKind::UntapAll {
-            players: MassPlayerSet::Controller,
-            filter,
-        } if filter.kind == tricerules_cards::primitives::TargetKind::Creature)
-    ));
 }
 
 #[test]

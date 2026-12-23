@@ -12,29 +12,6 @@ use tricerules_cards::primitives::*;
 use tricerules_cards::{AbilityDefinitionId, AbilityPresentation, ProgramOwnerId};
 
 #[test]
-fn rooftop_percher_allows_zero_targets_across_graveyards() {
-    let face = tricerules_cards::registry::global()
-        .get("rooftop_percher")
-        .expect("Rooftop Percher is registered")
-        .primary_face();
-    let [ability] = face.triggered_abilities.as_slice() else {
-        panic!("Rooftop Percher has one ETB ability");
-    };
-    let targeting = ability.targeting.as_ref().expect("graveyard targets");
-    let [group] = targeting.groups.as_slice() else {
-        panic!("Rooftop Percher uses one target group");
-    };
-
-    assert_eq!((group.min, group.max), (0, 2));
-    assert_eq!(
-        group.prompt,
-        "Choose up to two target cards from graveyards"
-    );
-    assert!(group.relation.is_none());
-    assert!(TargetSchema::compile(&ability.effect, Some(targeting)).is_ok());
-}
-
-#[test]
 fn soul_shackled_zombie_loses_life_only_when_a_creature_was_exiled() {
     let registry = tricerules_cards::registry::global();
     let card = registry

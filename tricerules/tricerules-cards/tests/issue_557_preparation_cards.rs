@@ -21,7 +21,6 @@ struct Face {
     mana: &'static str,
     types: &'static [&'static str],
     body: Option<(i32, i32)>,
-    fingerprint: &'static str,
 }
 
 const fn face(
@@ -30,7 +29,6 @@ const fn face(
     mana: &'static str,
     types: &'static [&'static str],
     body: Option<(i32, i32)>,
-    fingerprint: &'static str,
 ) -> Face {
     Face {
         face_id,
@@ -38,12 +36,8 @@ const fn face(
         mana,
         types,
         body,
-        fingerprint,
     }
 }
-
-/// Every vanilla "This creature enters prepared." face shares one normalized Oracle fingerprint.
-const ENTERS_PREPARED: &str = "bbef1b929d4d72006818a6d2bbea155f466a5393a5584a27be21f4e264ecd81d";
 
 const CARDS: &[Card] = &[
     Card {
@@ -55,7 +49,6 @@ const CARDS: &[Card] = &[
             "{1}{R}",
             &["Creature", "Goblin", "Sorcerer"],
             Some((2, 2)),
-            ENTERS_PREPARED,
         ),
         keywords: &[],
         enters_prepared_line: 1,
@@ -65,7 +58,6 @@ const CARDS: &[Card] = &[
             "{R}",
             &["Sorcery"],
             None,
-            "cf72521f213abfa7c31b69847f23afdf4dbdd82fca410b5c607b6afbcd3b22c2",
         ),
     },
     Card {
@@ -77,18 +69,10 @@ const CARDS: &[Card] = &[
             "{1}{U}",
             &["Creature", "Merfolk", "Wizard"],
             Some((2, 1)),
-            ENTERS_PREPARED,
         ),
         keywords: &[],
         enters_prepared_line: 1,
-        inset: face(
-            "vibrant_idea",
-            "Vibrant Idea",
-            "{4}{U}",
-            &["Sorcery"],
-            None,
-            "6fad500ac8bcb7545b9c91657704f68beb07f6b12e264edff0d07f3de3be9f36",
-        ),
+        inset: face("vibrant_idea", "Vibrant Idea", "{4}{U}", &["Sorcery"], None),
     },
     Card {
         id: "honorbound_page_forums_favor",
@@ -99,18 +83,10 @@ const CARDS: &[Card] = &[
             "{3}{W}",
             &["Creature", "Cat", "Cleric"],
             Some((3, 3)),
-            "a96d88cd0f4a3c9f8dba6eb44ace08d0e10137a19e87ab6591f523e609b0db33",
         ),
         keywords: &[Keyword::FirstStrike],
         enters_prepared_line: 2,
-        inset: face(
-            "forums_favor",
-            "Forum's Favor",
-            "{W}",
-            &["Sorcery"],
-            None,
-            "28faacc0bb92e33c7d122dd9987bd38c4fc4588e388743dde1f81b3346a0426a",
-        ),
+        inset: face("forums_favor", "Forum's Favor", "{W}", &["Sorcery"], None),
     },
     Card {
         id: "cheerful_osteomancer_raise_dead",
@@ -121,18 +97,10 @@ const CARDS: &[Card] = &[
             "{3}{B}",
             &["Creature", "Orc", "Warlock"],
             Some((4, 2)),
-            ENTERS_PREPARED,
         ),
         keywords: &[],
         enters_prepared_line: 1,
-        inset: face(
-            "raise_dead",
-            "Raise Dead",
-            "{B}",
-            &["Sorcery"],
-            None,
-            "b852587da41bbcd0e1ac6d868a2110319303b1b1af2333b70f603cd6f0ac3812",
-        ),
+        inset: face("raise_dead", "Raise Dead", "{B}", &["Sorcery"], None),
     },
     Card {
         id: "studious_first-year_rampant_growth",
@@ -143,7 +111,6 @@ const CARDS: &[Card] = &[
             "{G}",
             &["Creature", "Bear", "Wizard"],
             Some((1, 1)),
-            ENTERS_PREPARED,
         ),
         keywords: &[],
         enters_prepared_line: 1,
@@ -153,7 +120,6 @@ const CARDS: &[Card] = &[
             "{1}{G}",
             &["Sorcery"],
             None,
-            "59e6972a275d4ffb6e1bcbb0c3196bf8a8dfff2824625294f36275347eb6cda4",
         ),
     },
 ];
@@ -282,21 +248,4 @@ fn issue_557_inset_spells_reuse_their_reviewed_single_face_definitions() {
         ron(&blessing.targeting),
         "one shared target"
     );
-}
-
-#[test]
-fn issue_557_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        for face in [&card.creature, &card.inset] {
-            let row = format!(
-                "{}\t{}\t{}\t{}\t{}",
-                card.id, card.name, face.face_id, face.name, face.fingerprint
-            );
-            assert!(
-                fingerprints.lines().any(|line| line == row),
-                "missing pinned fingerprint row {row:?}"
-            );
-        }
-    }
 }

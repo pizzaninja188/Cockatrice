@@ -19,7 +19,6 @@ struct ExpectedCard {
     toughness: i32,
     types: &'static [&'static str],
     rider: ExpectedRider,
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -39,7 +38,6 @@ const CARDS: &[ExpectedCard] = &[
         toughness: 2,
         types: &["Creature", "Imp"],
         rider: ExpectedRider::Madness { cost: "{B}" },
-        oracle_text_sha256: "1806c51aafd9c2a30d1ca899ec05ca797980e45c7423a1349f09aaf7ea4f1e32",
     },
     ExpectedCard {
         id: "shivan_branch-burner",
@@ -50,7 +48,6 @@ const CARDS: &[ExpectedCard] = &[
         toughness: 4,
         types: &["Creature", "Dragon"],
         rider: ExpectedRider::Convoke,
-        oracle_text_sha256: "5a7d4cadb061a117e009bd5ba2ee03376519450da5f5d1335cc79118269cbfee",
     },
     ExpectedCard {
         id: "stormchaser_mage",
@@ -62,7 +59,6 @@ const CARDS: &[ExpectedCard] = &[
         // The card's printed type line is "Creature — Human Wizard".
         types: &["Creature", "Human", "Wizard"],
         rider: ExpectedRider::Prowess,
-        oracle_text_sha256: "f20e09ca47e96974c7ed373b6b7ffe4f3e8c97bd95ff7fb9ad0a57e89ce3c5c5",
     },
 ];
 
@@ -264,23 +260,4 @@ fn q98_flying_haste_shares_the_pair_and_differs_only_in_the_rider() {
         .map(|expected| expected.id)
         .collect();
     assert_eq!(with_prowess, ["stormchaser_mage"]);
-}
-
-#[test]
-fn q98_flying_haste_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
-        );
-    }
 }

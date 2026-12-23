@@ -7,7 +7,6 @@ struct Card {
     name: &'static str,
     single: char,
     pair: [char; 2],
-    fingerprint: &'static str,
 }
 
 const CARDS: &[Card] = &[
@@ -16,35 +15,30 @@ const CARDS: &[Card] = &[
         name: "An-Havva Township",
         single: 'g',
         pair: ['r', 'w'],
-        fingerprint: "ec234e9aa0c57e822607be56decdc3cf5b23b9edccd5a6f8d6a3aa44da86793d",
     },
     Card {
         id: "aysen_abbey",
         name: "Aysen Abbey",
         single: 'w',
         pair: ['g', 'u'],
-        fingerprint: "ea2ce9f9e2c845278f3c055b7dbd737d4e5252db614c11ac6ff6e81be1b42fc4",
     },
     Card {
         id: "castle_sengir",
         name: "Castle Sengir",
         single: 'b',
         pair: ['u', 'r'],
-        fingerprint: "4971153a5fea6ff9dd50383ea042ac61ed4b697ba94f9fb6f6309350cd13f543",
     },
     Card {
         id: "koskun_keep",
         name: "Koskun Keep",
         single: 'r',
         pair: ['b', 'g'],
-        fingerprint: "d505a7f4cdbe3ce9ca132cdc79b9091513c5efeca8585ed2263f0f8bb7e6c43a",
     },
     Card {
         id: "wizards_school",
         name: "Wizards' School",
         single: 'u',
         pair: ['w', 'b'],
-        fingerprint: "89f4fd8897824e7492e0708506efdcc1c84a3eff71f0a2ebad9f57687f5ac84c",
     },
 ];
 
@@ -129,26 +123,6 @@ fn q32_elder_lands_batch_maps_definitions() {
                         && amounts(&options[1]) == mask(card.pair[1])
             ),
             "{}: two-color option",
-            card.id
-        );
-    }
-}
-
-#[test]
-fn q32_elder_lands_batch_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for card in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{}\t", card.id)))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {}", card.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}", card.id);
-        assert_eq!(fields[0], card.id);
-        assert_eq!(fields[1], card.name);
-        assert_eq!(
-            fields[4], card.fingerprint,
-            "fingerprint drift for {}",
             card.id
         );
     }

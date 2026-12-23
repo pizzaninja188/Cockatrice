@@ -26,7 +26,7 @@
 //   6. "Tapping an untapped creature that's attacking or blocking to convoke a spell won't cause
 //      that creature to stop attacking or blocking." -> N/A: this is a sorcery, cast in a main
 //      phase with no combat state.
-// Convoke does not change the printed mana value; the registry test asserts it stays 7.
+// Convoke does not change the printed mana value; `card-author identity` checks the cost.
 (
   id: "overwhelm",
   name: "Overwhelm",

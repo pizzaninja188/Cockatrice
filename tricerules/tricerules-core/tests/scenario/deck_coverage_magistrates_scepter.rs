@@ -1,9 +1,6 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, Amount, CounterKind, Layout, ManaCost,
-    SpellEffectKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, dev_command, ruled_command::Cmd, ChooseTriggerTarget,
@@ -124,77 +121,6 @@ fn move_scepter_to_graveyard(engine: &mut GameEngine, owner: i32) {
             },
         )
         .expect("move the activated source through the engine");
-}
-
-#[test]
-fn magistrates_scepter_complete_registry_identity_exists() {
-    let registry = tricerules_cards::registry::global();
-    assert_eq!(
-        registry.id_for_name("Magistrate's Scepter"),
-        Some(MAGISTRATES_SCEPTER)
-    );
-    let card = registry
-        .get(MAGISTRATES_SCEPTER)
-        .expect("complete Magistrate's Scepter definition");
-    assert_eq!(card.id, MAGISTRATES_SCEPTER);
-    assert_eq!(card.name, "Magistrate's Scepter");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-    assert!(!card.commander_setup_only);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), MAGISTRATES_SCEPTER);
-    assert_eq!(face.mana_cost, ManaCost::parse("{3}").unwrap());
-    assert_eq!(face.types, ["Artifact"]);
-    assert!(face.supertypes.is_empty());
-    assert!(face.colors().is_empty());
-    assert!(face.power.is_none() && face.toughness.is_none());
-    let [charge, extra_turn] = face.activated_abilities.as_slice() else {
-        panic!("Scepter has exactly its charge-counter and extra-turn abilities");
-    };
-
-    assert_eq!(charge.ability_id.as_str(), "activated_01");
-    assert_eq!(
-        charge.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(charge.source_zone, AbilitySourceZone::Battlefield);
-    assert!(matches!(
-        charge.costs.as_slice(),
-        [AbilityCost::Mana(cost), AbilityCost::Tap] if cost == &ManaCost::parse("{4}").unwrap()
-    ));
-    assert_eq!(
-        charge.effect,
-        [SpellEffectKind::PutCounters {
-            counter: CounterKind::Charge,
-            count: Amount::Fixed(1),
-            subject: tricerules_cards::primitives::EffectSubject::Source,
-        }]
-    );
-    assert!(charge.targeting.is_none());
-
-    assert_eq!(extra_turn.ability_id.as_str(), "activated_02");
-    assert_eq!(
-        extra_turn.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(extra_turn.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(
-        extra_turn.costs,
-        [
-            AbilityCost::Tap,
-            AbilityCost::RemoveCounters {
-                counter: Some(CounterKind::Charge),
-                count: 3,
-                payment_source: Default::default(),
-            },
-        ]
-    );
-    assert_eq!(
-        extra_turn.effect,
-        [SpellEffectKind::TakeExtraTurns { count: 1 }]
-    );
-    assert!(extra_turn.targeting.is_none());
 }
 
 #[test]

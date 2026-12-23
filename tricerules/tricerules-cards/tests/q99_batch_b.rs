@@ -22,7 +22,6 @@ struct ExpectedCard {
     amount: u32,
     /// Printed sacrifice filter, as a description the test re-derives from the definition.
     filter: ExpectedFilter,
-    oracle_text_sha256: &'static str,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -41,7 +40,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 3,
         filter: ExpectedFilter::Creature,
-        oracle_text_sha256: "219079a5fe898f292b27f448210260c074278a6ba44ab49a7b5865c49cecf176",
     },
     ExpectedCard {
         id: "reckless_abandon",
@@ -51,7 +49,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Sorcery"],
         amount: 4,
         filter: ExpectedFilter::Creature,
-        oracle_text_sha256: "e2ad63c67c8e44c4b443ca745a8c1a963136044d9a6ad09dbaca16c7c9e23ddc",
     },
     ExpectedCard {
         id: "shrapnel_blast",
@@ -61,7 +58,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 5,
         filter: ExpectedFilter::Artifact,
-        oracle_text_sha256: "509d978675d97f6db02ec127736043f7f3598d3f68dff738aba0cbde70b6fb22",
     },
     ExpectedCard {
         id: "improvised_club",
@@ -71,7 +67,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 4,
         filter: ExpectedFilter::ArtifactOrCreature,
-        oracle_text_sha256: "6adf7d124651b01b665b54f5f2909197b54f0cea0ae3bf921cb66bea0d9351f6",
     },
     ExpectedCard {
         id: "artillerize",
@@ -81,7 +76,6 @@ const CARDS: &[ExpectedCard] = &[
         types: &["Instant"],
         amount: 5,
         filter: ExpectedFilter::ArtifactOrCreature,
-        oracle_text_sha256: "2ad6cbb1733fda3e0cbd85651fb178965ebec9545002d24a8c5eb04ca9eb47e8",
     },
 ];
 
@@ -215,25 +209,6 @@ fn q99_sacrifice_damage_maps_definitions_and_their_shared_payload() {
         assert!(
             CARDS.iter().any(|expected| expected.filter == filter),
             "the family covers the {filter:?} filter leg"
-        );
-    }
-}
-
-#[test]
-fn q99_sacrifice_damage_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for expected in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| !line.starts_with('#') && line.split('\t').next() == Some(expected.id))
-            .unwrap_or_else(|| panic!("{}: missing fingerprint row", expected.id));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "{}: fingerprint row shape", expected.id);
-        assert_eq!(fields[1], expected.name, "{}: row name", expected.id);
-        assert_eq!(
-            fields[4], expected.oracle_text_sha256,
-            "{}: pinned normalized Oracle text fingerprint",
-            expected.id
         );
     }
 }

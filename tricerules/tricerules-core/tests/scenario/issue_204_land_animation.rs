@@ -120,17 +120,6 @@ fn move_same_object_through_hand(engine: &mut GameEngine, player: usize, oid: u3
 }
 
 #[test]
-fn land_self_animation_cards_are_registered() {
-    let registry = tricerules_cards::registry::global();
-    for card_id in ["restless_reef", "soulstone_sanctuary"] {
-        assert!(
-            registry.get(card_id).is_some(),
-            "issue #204 card {card_id} must be registered"
-        );
-    }
-}
-
-#[test]
 fn firdoch_core_becomes_a_temporary_four_four_artifact_creature() {
     let mut engine = engine_with_card(204_010, "firdoch_core");
     let core = move_ready_to_battlefield(&mut engine, 0, "firdoch_core");

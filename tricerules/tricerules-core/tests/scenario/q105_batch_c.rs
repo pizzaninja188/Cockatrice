@@ -18,13 +18,9 @@ use tricerules_core::Zone;
 /// One cohort member: printed id, mana value and cost gift, plus the printed payload shape.
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
     /// Printed mana cost as a pool gift.
     mana: ManaGift,
     payload: Payload,
-    /// True when the printed timing is sorcery.
-    sorcery: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,63 +41,48 @@ fn cases() -> [Case; 5] {
     [
         Case {
             id: "healing_hands",
-            // {2}{W}
-            mana_value: 3,
             mana: ManaGift {
                 w: 1,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::GainsLife(4),
-            sorcery: true,
         },
         Case {
             id: "recover",
-            // {2}{B}
-            mana_value: 3,
             mana: ManaGift {
                 b: 1,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::RecoverCreatureCard,
-            sorcery: true,
         },
         Case {
             id: "leave_in_the_dust",
-            // {3}{U}
-            mana_value: 4,
             mana: ManaGift {
                 u: 1,
                 c: 3,
                 ..Default::default()
             },
             payload: Payload::BounceNonlandPermanent,
-            sorcery: false,
         },
         Case {
             id: "true_loves_kiss",
-            // {2}{W}{W}
-            mana_value: 4,
             mana: ManaGift {
                 w: 2,
                 c: 2,
                 ..Default::default()
             },
             payload: Payload::ExileArtifactOrEnchantment,
-            sorcery: false,
         },
         Case {
             id: "urborg_uprising",
-            // {4}{B}
-            mana_value: 5,
             mana: ManaGift {
                 b: 1,
                 c: 4,
                 ..Default::default()
             },
             payload: Payload::RecoverUpToTwoCreatureCards,
-            sorcery: true,
         },
     ]
 }
@@ -538,57 +519,4 @@ fn q105_payload_then_draw_urborg_uprising_returns_its_chosen_target_of_two_avail
         library_before - 1,
         "a legal one-target cast draws"
     );
-}
-
-#[test]
-fn q105_payload_then_draw_each_member_has_its_printed_mana_value_and_timing() {
-    // The printed mana value and card type are unchanged by the composition.
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        let is_sorcery = face.types.iter().any(|t| t == "Sorcery");
-        assert_eq!(
-            is_sorcery, case.sorcery,
-            "{}: printed card type timing",
-            case.id
-        );
-        assert_eq!(
-            face.spell_effect.len(),
-            2,
-            "{}: exactly two printed effects (payload then draw)",
-            case.id
-        );
-        assert!(
-            matches!(
-                face.spell_effect.last(),
-                Some(tricerules_cards::primitives::SpellEffectKind::Draw { .. })
-            ),
-            "{}: the second printed effect is the draw",
-            case.id
-        );
-        let targeting = face
-            .targeting
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}: the payload takes a target", case.id));
-        assert_eq!(
-            targeting.groups.len(),
-            1,
-            "{}: one targeting group",
-            case.id
-        );
-        assert_eq!(
-            targeting.groups[0].effect_indices,
-            vec![0],
-            "{}: the targeting group names only the payload effect",
-            case.id
-        );
-    }
 }

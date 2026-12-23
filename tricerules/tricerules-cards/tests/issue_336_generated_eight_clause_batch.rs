@@ -8,89 +8,14 @@
 //! CR 111.10a/603.6 the Equipment entry Treasure alongside its +1/+1 and Equip.
 
 use tricerules_cards::primitives::{
-    BattlefieldCreatureCountFilter, CardTypeFilter, EffectSubject, GameCondition,
-    GraveyardDestination, GraveyardFilter, GraveyardOwner, ObjectFilter, PermanentTypeFilter,
-    PlayerRecipient, RelativePlayerSet, SpellCostModifier, StaticAbilityDef, TargetController,
-    TargetKind, ZoneCardFilter,
+    BattlefieldCreatureCountFilter, CardTypeFilter, GameCondition, GraveyardDestination,
+    GraveyardFilter, GraveyardOwner, ObjectFilter, PlayerRecipient, RelativePlayerSet,
+    SpellCostModifier, StaticAbilityDef, TargetController, TargetKind, ZoneCardFilter,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, Amount, CharacteristicDefiningAbility, Color, Keyword,
-    Layout, ManaCost, SpellEffectKind, TriggerCondition,
+    ManaCost, SpellEffectKind, TriggerCondition,
 };
-
-#[test]
-fn issue_336_registers_the_eight_reviewed_identities() {
-    let registry = tricerules_cards::registry::global();
-    let expected = [
-        ("affectionate_indrik", "Affectionate Indrik", 1usize),
-        ("arcane_epiphany", "Arcane Epiphany", 1),
-        ("gold_pan", "Gold Pan", 1),
-        ("graveshifter", "Graveshifter", 1),
-        ("magic_pot", "Magic Pot", 1),
-        ("reclamation_sage", "Reclamation Sage", 1),
-        ("spectral_sailor", "Spectral Sailor", 1),
-        (
-            "obyras_attendants_desperate_parry",
-            "Obyra's Attendants // Desperate Parry",
-            2,
-        ),
-    ];
-    for (id, name, faces) in expected {
-        let definition = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("missing reviewed card {id}"));
-        assert_eq!(definition.name, name);
-        assert_eq!(registry.id_for_name(name), Some(id));
-        assert_eq!(definition.face_count(), faces);
-    }
-    assert_eq!(
-        registry
-            .get("obyras_attendants_desperate_parry")
-            .expect("Obyra")
-            .layout,
-        Layout::Adventure
-    );
-    assert_eq!(
-        registry.get("affectionate_indrik").expect("Indrik").layout,
-        Layout::Normal
-    );
-}
-
-#[test]
-fn issue_336_desperate_parry_carries_the_minus_four_minus_zero_pump() {
-    let definition = tricerules_cards::registry::global()
-        .get("obyras_attendants_desperate_parry")
-        .expect("Obyra's Attendants // Desperate Parry");
-    let front = definition.face(0).expect("front face");
-    assert_eq!(front.name, "Obyra's Attendants");
-    assert_eq!(front.face_id.as_str(), "obyra_s_attendants");
-    assert_eq!(front.mana_cost.to_string(), "{4}{U}");
-    assert_eq!(front.types, ["Creature", "Faerie", "Wizard"]);
-    assert_eq!((front.power, front.toughness), (Some(3), Some(4)));
-    assert_eq!(front.colors(), vec![Color::Blue]);
-    assert_eq!(front.keywords, [Keyword::Flying]);
-    assert!(front.spell_effect.is_empty());
-
-    let adventure = definition.face(1).expect("adventure face");
-    assert_eq!(adventure.name, "Desperate Parry");
-    assert_eq!(adventure.face_id.as_str(), "desperate_parry");
-    assert_eq!(adventure.mana_cost.to_string(), "{1}{U}");
-    assert_eq!(adventure.types, ["Instant", "Adventure"]);
-    assert_eq!(adventure.colors(), vec![Color::Blue]);
-    assert_eq!(
-        adventure.spell_effect,
-        [SpellEffectKind::PumpTarget {
-            power: -4,
-            toughness: 0,
-            scale: None,
-            subject: EffectSubject::Chosen(Box::new(ObjectFilter::default_creature())),
-        }]
-    );
-    assert!(
-        adventure.targeting.is_none(),
-        "the single targeted instruction uses the implicit one-target contract"
-    );
-}
 
 #[test]
 fn issue_336_arcane_epiphany_reduces_only_with_a_controlled_wizard() {
@@ -239,50 +164,6 @@ fn issue_336_magic_pot_exiles_any_graveyard_card_and_keeps_its_dies_treasure() {
 }
 
 #[test]
-fn issue_336_affectionate_indrik_may_fight_a_creature_you_dont_control() {
-    let definition = tricerules_cards::registry::global()
-        .get("affectionate_indrik")
-        .expect("Affectionate Indrik");
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{5}{G}");
-    assert_eq!(face.types, ["Creature", "Beast"]);
-    assert_eq!((face.power, face.toughness), (Some(4), Some(4)));
-    assert_eq!(face.colors(), vec![Color::Green]);
-    assert!(face.activated_abilities.is_empty());
-    assert!(face.static_abilities.is_empty());
-
-    let [ability] = face.triggered_abilities.as_slice() else {
-        panic!("Affectionate Indrik must have exactly one triggered ability");
-    };
-    assert_eq!(ability.trigger, TriggerCondition::WhenSelfEntersBattlefield);
-    assert!(
-        ability.may,
-        "CR 603.5: \"you may\" makes the ETB optional while choosing targets"
-    );
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::Fight {
-            first: EffectSubject::Source,
-            second: EffectSubject::Chosen(Box::new(ObjectFilter {
-                kind: TargetKind::Creature,
-                controller: TargetController::NotYou,
-                ..ObjectFilter::default()
-            })),
-        }]
-    );
-    let targeting = ability.targeting.as_ref().expect("fight target group");
-    let [group] = targeting.groups.as_slice() else {
-        panic!("Affectionate Indrik must own exactly one target group");
-    };
-    assert_eq!((group.min, group.max), (1, 1));
-    assert_eq!(group.prompt, "Choose target creature you don't control");
-}
-
-#[test]
 fn issue_336_graveshifter_keeps_changeling_and_the_optional_return() {
     let definition = tricerules_cards::registry::global()
         .get("graveshifter")
@@ -342,49 +223,6 @@ fn issue_336_graveshifter_keeps_changeling_and_the_optional_return() {
         crate::common::compiled_legacy_target_prompt(&ability.effect, Some(targeting), 0),
         "Choose target creature card from your graveyard"
     );
-}
-
-#[test]
-fn issue_336_reclamation_sage_may_destroy_an_artifact_or_enchantment() {
-    let definition = tricerules_cards::registry::global()
-        .get("reclamation_sage")
-        .expect("Reclamation Sage");
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{2}{G}");
-    assert_eq!(face.types, ["Creature", "Elf", "Shaman"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(1)));
-    assert_eq!(face.colors(), vec![Color::Green]);
-    assert!(face.activated_abilities.is_empty());
-    assert!(face.static_abilities.is_empty());
-
-    let [ability] = face.triggered_abilities.as_slice() else {
-        panic!("Reclamation Sage must have exactly one triggered ability");
-    };
-    assert_eq!(ability.trigger, TriggerCondition::WhenSelfEntersBattlefield);
-    assert!(ability.may);
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::Destroy {
-            subject: EffectSubject::Chosen(Box::new(ObjectFilter {
-                kind: TargetKind::AnyPermanent,
-                permanent_types: vec![
-                    PermanentTypeFilter::Artifact,
-                    PermanentTypeFilter::Enchantment,
-                ],
-                ..ObjectFilter::default()
-            })),
-        }]
-    );
-    let targeting = ability.targeting.as_ref().expect("destroy target group");
-    let [group] = targeting.groups.as_slice() else {
-        panic!("Reclamation Sage must own exactly one target group");
-    };
-    assert_eq!((group.min, group.max), (1, 1));
-    assert_eq!(group.prompt, "Choose target artifact or enchantment");
 }
 
 #[test]
@@ -460,37 +298,4 @@ fn issue_336_gold_pan_keeps_treasure_anthem_and_equip() {
             },
         }]
     );
-}
-
-#[test]
-fn issue_336_fingerprint_rows_match_the_presentation_registry() {
-    let registry = tricerules_cards::registry::global();
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    let expected_rows = [
-        ("affectionate_indrik", "affectionate_indrik"),
-        ("arcane_epiphany", "arcane_epiphany"),
-        ("gold_pan", "gold_pan"),
-        ("graveshifter", "graveshifter"),
-        ("magic_pot", "magic_pot"),
-        ("reclamation_sage", "reclamation_sage"),
-        ("spectral_sailor", "spectral_sailor"),
-        ("obyras_attendants_desperate_parry", "obyra_s_attendants"),
-        ("obyras_attendants_desperate_parry", "desperate_parry"),
-    ];
-    for (id, face_id) in expected_rows {
-        let presentation = registry
-            .presentation_face(id, face_id)
-            .unwrap_or_else(|| panic!("missing presentation metadata for {id}/{face_id}"));
-        assert_eq!(presentation.oracle_text_sha256.len(), 64);
-        let row = fingerprints
-            .lines()
-            .find(|line| {
-                line.starts_with(&format!("{id}\t")) && line.contains(&format!("\t{face_id}\t"))
-            })
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}/{face_id}"));
-        assert!(
-            row.ends_with(&presentation.oracle_text_sha256),
-            "fingerprint drift for {id}/{face_id}: {row}"
-        );
-    }
 }

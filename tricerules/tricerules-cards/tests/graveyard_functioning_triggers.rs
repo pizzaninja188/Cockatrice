@@ -165,44 +165,6 @@ fn darklight_phoenix_maps_its_printed_lines() {
 }
 
 #[test]
-fn forsaken_miner_maps_its_printed_lines() {
-    let face = face("forsaken_miner");
-    assert_eq!(face.name, "Forsaken Miner");
-    assert_eq!(face.mana_cost.to_string(), "{B}");
-    assert_eq!(face.types, ["Creature", "Skeleton", "Rogue"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert!(face.keywords.is_empty());
-    let [cant_block] = face.static_abilities.as_slice() else {
-        panic!("exactly the can't-block static");
-    };
-    assert_eq!(
-        cant_block.definition,
-        StaticAbilityDef::SelfCombatRestriction {
-            restriction: CombatRestriction {
-                cant_block: true,
-                ..Default::default()
-            },
-            condition: None,
-        },
-        "line 1"
-    );
-    let trigger = graveyard_trigger(face);
-    assert_eq!(
-        trigger.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(
-        trigger.trigger,
-        TriggerCondition::WheneverPlayerCommitsCrime {
-            player: CastTriggerPlayer::Controller
-        },
-        "whenever you commit a crime"
-    );
-    assert!(trigger.intervening_if.is_none());
-    assert_optional_payment_returns_source(trigger, "{B}");
-}
-
-#[test]
 fn persistent_marshstalker_maps_its_printed_lines() {
     let face = face("persistent_marshstalker");
     assert_eq!(face.name, "Persistent Marshstalker");

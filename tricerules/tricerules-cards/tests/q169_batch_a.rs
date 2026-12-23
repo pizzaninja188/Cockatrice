@@ -9,22 +9,12 @@
 //! Every expected value is printed data from the pinned bulk or the printed Oracle text, never a
 //! value read back from the definition under test.
 use tricerules_cards::primitives::{
-    AdditionalCost, Amount, CardTypeFilter, CastTriggerPlayer, CreatureScopeController,
-    EffectSubject, PermanentTypeFilter, SpellEffectKind, TargetController, TargetKind,
-    TargetingSourceFilter, TriggerCondition,
+    Amount, CastTriggerPlayer, CreatureScopeController, SpellEffectKind, TargetingSourceFilter,
+    TriggerCondition,
 };
 use tricerules_cards::{
     registry, AbilityPresentation, CardDefinition, CardFace, Color, Keyword, Layout, ManaCost,
 };
-
-fn fingerprint_rows(id: &str) -> Vec<Vec<&'static str>> {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    fingerprints
-        .lines()
-        .filter(|line| !line.starts_with('#') && line.split('\t').next() == Some(id))
-        .map(|line| line.split('\t').collect())
-        .collect()
-}
 
 fn definition(id: &str) -> &'static CardDefinition {
     registry::global()
@@ -48,7 +38,6 @@ struct NormalIdentity {
     types: &'static [&'static str],
     power: Option<i32>,
     toughness: Option<i32>,
-    fingerprint: &'static str,
 }
 
 const NORMALS: &[NormalIdentity] = &[
@@ -64,7 +53,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Enchantment", "Creature", "Human", "Soldier"],
         power: Some(2),
         toughness: Some(2),
-        fingerprint: "e22f25765b72f8454ec444af4b201d6fc6b70385973847271a8c70af1eaf9d43",
     },
     NormalIdentity {
         id: "hero_of_the_winds",
@@ -78,7 +66,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Soldier"],
         power: Some(1),
         toughness: Some(4),
-        fingerprint: "f8c77613efe2be19b99ab8bf54bf8a6fb48c0ecd8ef4166b1daea951a223cc7c",
     },
     NormalIdentity {
         id: "hero_of_the_pride",
@@ -92,7 +79,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Cat", "Soldier"],
         power: Some(2),
         toughness: Some(2),
-        fingerprint: "57379725d4b6c36a18abf7cc27c616383a826055a69b6837029e36f1c5299c42",
     },
     NormalIdentity {
         id: "hero_of_the_games",
@@ -106,7 +92,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Soldier"],
         power: Some(3),
         toughness: Some(2),
-        fingerprint: "57379725d4b6c36a18abf7cc27c616383a826055a69b6837029e36f1c5299c42",
     },
     NormalIdentity {
         id: "strongarm_monk",
@@ -120,7 +105,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Monk"],
         power: Some(3),
         toughness: Some(3),
-        fingerprint: "ce7b82269b73c6df70ba72fdbef5a6b144abe5adf69b961effd1a9bf7efe3a1e",
     },
     NormalIdentity {
         id: "soulblade_djinn",
@@ -134,7 +118,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Djinn"],
         power: Some(4),
         toughness: Some(3),
-        fingerprint: "c0cbc1dfb38008e1186fa369db170e45b84684dd31d2e46cca63b18ff41584f8",
     },
     NormalIdentity {
         id: "winter,_team_player",
@@ -148,7 +131,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Creature", "Human", "Warrior"],
         power: Some(3),
         toughness: Some(3),
-        fingerprint: "3e7e6a4139dbba6d513922271c7e7aaaa3b9bf47e3b45d413c8acbd11f102b92",
     },
     NormalIdentity {
         id: "raze",
@@ -162,7 +144,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Sorcery"],
         power: None,
         toughness: None,
-        fingerprint: "937469879e0276700166e84d514ed2c53c485312dd29707b927cb3d223031e01",
     },
     NormalIdentity {
         id: "magma_rift",
@@ -176,7 +157,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Sorcery"],
         power: None,
         toughness: None,
-        fingerprint: "1bbab4da7218ff242fbe41ff18e8fcdb52d8eb5e14ddec72b457120e169c86f2",
     },
     NormalIdentity {
         id: "shard_volley",
@@ -190,7 +170,6 @@ const NORMALS: &[NormalIdentity] = &[
         types: &["Instant"],
         power: None,
         toughness: None,
-        fingerprint: "f80ed4f599ea20878d9faa68eb58c72a3d17178b499e8140520e2212ccd9b78e",
     },
 ];
 
@@ -241,13 +220,6 @@ fn assert_identity(case: &NormalIdentity) {
         "{}: registry resolves printed name to canonical id",
         case.id
     );
-}
-
-#[test]
-fn q169_batch_identities_match_the_pinned_bulk() {
-    for case in NORMALS {
-        assert_identity(case);
-    }
 }
 
 #[test]
@@ -378,187 +350,5 @@ fn q169_heroic_target_team_pump_matches_printed_shape() {
         } else {
             assert_eq!(f.triggered_abilities.len(), 1, "{}", case.id);
         }
-    }
-}
-
-#[test]
-fn q169_noncreature_cast_team_pump_matches_printed_shape() {
-    struct Case {
-        id: &'static str,
-        line: u16,
-        keywords: &'static [Keyword],
-        delta: (i32, i32),
-    }
-    let cases = [
-        Case {
-            id: "strongarm_monk",
-            line: 1,
-            keywords: &[],
-            delta: (1, 1),
-        },
-        Case {
-            id: "soulblade_djinn",
-            line: 2,
-            keywords: &[Keyword::Flying],
-            delta: (1, 1),
-        },
-        Case {
-            id: "winter,_team_player",
-            line: 2,
-            keywords: &[Keyword::Convoke],
-            delta: (1, 0),
-        },
-    ];
-    for case in cases {
-        let identity = NORMALS
-            .iter()
-            .find(|normal| normal.id == case.id)
-            .unwrap_or_else(|| panic!("{}: identity", case.id));
-        assert_identity(identity);
-        let f = face(case.id);
-        assert_eq!(f.keywords, case.keywords, "{}: printed keywords", case.id);
-        assert!(f.spell_effect.is_empty(), "{}", case.id);
-        assert!(f.activated_abilities.is_empty(), "{}", case.id);
-        assert!(f.static_abilities.is_empty(), "{}", case.id);
-        assert!(f.targeting.is_none(), "{}", case.id);
-        let [trigger] = f.triggered_abilities.as_slice() else {
-            panic!("{}: one trigger", case.id);
-        };
-        assert_eq!(trigger.ability_id.as_str(), "triggered_01", "{}", case.id);
-        assert_eq!(
-            trigger.presentation,
-            AbilityPresentation::OracleLines(vec![case.line]),
-            "{}: trigger line",
-            case.id
-        );
-        match &trigger.trigger {
-            TriggerCondition::WheneverPlayerCastsSpell {
-                caster,
-                filter,
-                ordinal,
-                ..
-            } => {
-                assert_eq!(*caster, CastTriggerPlayer::Controller, "{}", case.id);
-                assert!(ordinal.is_none(), "{}", case.id);
-                assert_eq!(
-                    filter.card_type,
-                    Some(CardTypeFilter::Noncreature),
-                    "{}",
-                    case.id
-                );
-                assert!(filter.any_of.is_none(), "{}", case.id);
-                assert!(filter.is_color.is_none(), "{}", case.id);
-                assert!(!filter.is_multicolored, "{}", case.id);
-                assert!(filter.targeted_permanent_type.is_none(), "{}", case.id);
-                assert!(filter.required_subtypes.is_empty(), "{}", case.id);
-                assert!(filter.min_mana_value.is_none(), "{}", case.id);
-                assert!(filter.max_mana_value.is_none(), "{}", case.id);
-                assert!(filter.origin.is_none(), "{}", case.id);
-            }
-            other => panic!(
-                "{}: expected noncreature cast trigger, got {other:?}",
-                case.id
-            ),
-        }
-        assert!(trigger.targeting.is_none(), "{}", case.id);
-        let [SpellEffectKind::PumpAll {
-            filter,
-            power,
-            toughness,
-            scale: None,
-        }] = trigger.effect.as_slice()
-        else {
-            panic!("{}: one team pump", case.id);
-        };
-        assert_eq!(
-            (*power, *toughness),
-            case.delta,
-            "{}: printed pump",
-            case.id
-        );
-        assert_eq!(
-            filter.controller,
-            Some(CreatureScopeController::YouControl),
-            "{}: controlled creatures",
-            case.id
-        );
-        assert!(!filter.exclude_self, "{}: includes the source", case.id);
-    }
-}
-
-#[test]
-fn q169_sacrifice_land_spells_match_printed_shape() {
-    for case in &NORMALS[7..10] {
-        assert_identity(case);
-        let f = face(case.id);
-        assert!(f.keywords.is_empty(), "{}", case.id);
-        assert!(f.triggered_abilities.is_empty(), "{}", case.id);
-        assert!(f.activated_abilities.is_empty(), "{}", case.id);
-        assert!(f.static_abilities.is_empty(), "{}", case.id);
-        let [AdditionalCost::SacrificePermanent { filter }] = f.additional_costs.as_slice() else {
-            panic!("{}: exactly one additional land sacrifice", case.id);
-        };
-        assert_eq!(filter.kind, TargetKind::AnyPermanent, "{}", case.id);
-        assert_eq!(filter.controller, TargetController::You, "{}", case.id);
-        assert_eq!(
-            filter.permanent_types,
-            [PermanentTypeFilter::Land],
-            "{}",
-            case.id
-        );
-        assert!(filter.any_of.is_none(), "{}", case.id);
-    }
-
-    let raze = face("raze");
-    assert!(matches!(
-        raze.spell_effect.as_slice(),
-        [SpellEffectKind::Destroy {
-            subject: EffectSubject::Chosen(filter),
-        }] if filter.kind == TargetKind::AnyPermanent
-            && filter.permanent_types == [PermanentTypeFilter::Land]
-    ));
-    let targeting = raze.targeting.as_ref().expect("Raze: one target group");
-    let [group] = targeting.groups.as_slice() else {
-        panic!("Raze: one target group");
-    };
-    assert_eq!((group.min, group.max), (1, 1));
-    assert_eq!(group.effect_indices, [0]);
-
-    let rift = face("magma_rift");
-    assert!(matches!(
-        rift.spell_effect.as_slice(),
-        [SpellEffectKind::DamageTarget {
-            amount: Amount::Fixed(5),
-            target,
-        }] if target.kind == TargetKind::Creature
-    ));
-    assert!(rift.targeting.is_none());
-
-    let volley = face("shard_volley");
-    assert!(matches!(
-        volley.spell_effect.as_slice(),
-        [SpellEffectKind::DamageTarget {
-            amount: Amount::Fixed(3),
-            target,
-        }] if target.kind == TargetKind::AnyTarget
-    ));
-    assert!(volley.targeting.is_none());
-}
-
-#[test]
-fn q169_cards_fingerprint_match_pinned_oracle_text() {
-    for case in NORMALS {
-        let rows = fingerprint_rows(case.id);
-        assert_eq!(rows.len(), 1, "{}: one fingerprint row", case.id);
-        let row = &rows[0];
-        assert_eq!(row.len(), 5, "{}: fingerprint row shape", case.id);
-        assert_eq!(row[1], case.name, "{}: fingerprint name", case.id);
-        assert_eq!(row[2], case.face_id, "{}: fingerprint face id", case.id);
-        assert_eq!(row[3], case.name, "{}: fingerprint face name", case.id);
-        assert_eq!(
-            row[4], case.fingerprint,
-            "{}: pinned normalized Oracle text fingerprint",
-            case.id
-        );
     }
 }

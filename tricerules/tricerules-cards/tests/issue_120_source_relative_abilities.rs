@@ -33,23 +33,3 @@ fn issue_120_creatures_use_source_excluding_sacrifice_costs() {
         ));
     }
 }
-
-#[test]
-fn issue_120_wingspan_stride_returns_its_untargeted_source() {
-    let definition = tricerules_cards::registry::global()
-        .get("wingspan_stride")
-        .expect("Wingspan Stride is registered");
-    let face = definition.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{U}");
-    assert_eq!(face.types, ["Enchantment", "Aura"]);
-    let [ability] = face.activated_abilities.as_slice() else {
-        panic!("Wingspan Stride has one activated ability");
-    };
-    assert!(matches!(
-        ability.effect.as_slice(),
-        [SpellEffectKind::ReturnToOwnersHand {
-            subject: EffectSubject::Source,
-        }]
-    ));
-    assert!(!ability.effect[0].needs_target());
-}

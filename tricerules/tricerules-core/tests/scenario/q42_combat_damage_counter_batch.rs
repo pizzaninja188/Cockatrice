@@ -10,7 +10,6 @@ struct Case {
     id: &'static str,
     body: (u32, u32),
     keyword: Option<Keyword>,
-    line: u16,
 }
 
 fn cases() -> [Case; 5] {
@@ -19,31 +18,26 @@ fn cases() -> [Case; 5] {
             id: "stromkirk_patrol",
             body: (4, 3),
             keyword: None,
-            line: 1,
         },
         Case {
             id: "erdwal_ripper",
             body: (2, 1),
             keyword: Some(Keyword::Haste),
-            line: 2,
         },
         Case {
             id: "slith_ascendant",
             body: (1, 1),
             keyword: Some(Keyword::Flying),
-            line: 2,
         },
         Case {
             id: "slith_firewalker",
             body: (1, 1),
             keyword: Some(Keyword::Haste),
-            line: 2,
         },
         Case {
             id: "slith_predator",
             body: (1, 1),
             keyword: Some(Keyword::Trample),
-            line: 2,
         },
     ]
 }
@@ -178,29 +172,6 @@ fn q42_combat_damage_counter_cards_add_one_counter_and_publish_their_keyword() {
             e.effective_toughness(attacker),
             Some(case.body.1 + 1),
             "{}: the counter pumps toughness",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q42_combat_damage_counter_cards_use_the_combat_damage_trigger() {
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.triggered_abilities.len(), 1, "{}", case.id);
-        assert_eq!(
-            face.triggered_abilities[0].trigger,
-            tricerules_cards::primitives::TriggerCondition::WheneverSelfDealsCombatDamageToPlayer,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            tricerules_cards::AbilityPresentation::OracleLines(vec![case.line]),
-            "{}",
             case.id
         );
     }

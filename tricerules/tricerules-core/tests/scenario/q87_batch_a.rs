@@ -7,7 +7,7 @@
 //! CR 510.1-510.2/603.2/122.1 for the combat-damage counter, and CR 613.4c/611.3a for the
 //! layer-7c counted self pump.
 use super::helpers::*;
-use tricerules_cards::primitives::{CounterKind, Keyword, TriggerCondition};
+use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ChoiceKind;
 
@@ -348,7 +348,6 @@ struct CounterCase {
     body: (u32, u32),
     keyword: Option<Keyword>,
     must_attack: bool,
-    line: u16,
 }
 
 fn counter_cases() -> [CounterCase; 4] {
@@ -358,28 +357,24 @@ fn counter_cases() -> [CounterCase; 4] {
             body: (2, 1),
             keyword: None,
             must_attack: true,
-            line: 2,
         },
         CounterCase {
             id: "bloodmad_vampire",
             body: (4, 1),
             keyword: None,
             must_attack: false,
-            line: 1,
         },
         CounterCase {
             id: "heirs_of_stromkirk",
             body: (2, 2),
             keyword: Some(Keyword::Intimidate),
             must_attack: false,
-            line: 2,
         },
         CounterCase {
             id: "markov_blademaster",
             body: (1, 1),
             keyword: Some(Keyword::DoubleStrike),
             must_attack: false,
-            line: 2,
         },
     ]
 }
@@ -518,29 +513,6 @@ fn q87_combat_counter_cards_add_one_counter_and_publish_their_rider() {
             e.state.objects[&attacker].counter_count(CounterKind::PlusOnePlusOne),
             1,
             "{}: the first combat-damage step's counter",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q87_combat_counter_cards_use_the_combat_damage_trigger() {
-    for case in counter_cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.triggered_abilities.len(), 1, "{}", case.id);
-        assert_eq!(
-            face.triggered_abilities[0].trigger,
-            TriggerCondition::WheneverSelfDealsCombatDamageToPlayer,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            tricerules_cards::AbilityPresentation::OracleLines(vec![case.line]),
-            "{}",
             case.id
         );
     }

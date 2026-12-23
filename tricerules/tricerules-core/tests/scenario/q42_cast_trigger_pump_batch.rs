@@ -14,7 +14,6 @@ struct Case {
     pump_power: i32,
     pump_toughness: i32,
     keyword: Option<Keyword>,
-    line: u16,
 }
 
 fn cases() -> [Case; 5] {
@@ -25,7 +24,6 @@ fn cases() -> [Case; 5] {
             pump_power: 3,
             pump_toughness: 0,
             keyword: Some(Keyword::Flying),
-            line: 2,
         },
         Case {
             id: "fire_urchin",
@@ -33,7 +31,6 @@ fn cases() -> [Case; 5] {
             pump_power: 1,
             pump_toughness: 0,
             keyword: Some(Keyword::Trample),
-            line: 2,
         },
         Case {
             id: "festival_crasher",
@@ -41,7 +38,6 @@ fn cases() -> [Case; 5] {
             pump_power: 2,
             pump_toughness: 0,
             keyword: None,
-            line: 1,
         },
         Case {
             id: "wee_dragonauts",
@@ -49,7 +45,6 @@ fn cases() -> [Case; 5] {
             pump_power: 2,
             pump_toughness: 0,
             keyword: Some(Keyword::Flying),
-            line: 2,
         },
         Case {
             id: "kiln_fiend",
@@ -57,7 +52,6 @@ fn cases() -> [Case; 5] {
             pump_power: 3,
             pump_toughness: 0,
             keyword: None,
-            line: 1,
         },
     ]
 }
@@ -196,23 +190,6 @@ fn q42_cast_trigger_pump_cards_ignore_creature_casts_and_opponents() {
             e.effective_power(source),
             Some(case.body.0),
             "{}: an opponent's instant does not trigger",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q42_cast_trigger_pump_cards_have_the_printed_presentation_line() {
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.triggered_abilities.len(), 1, "{}", case.id);
-        assert_eq!(
-            face.triggered_abilities[0].presentation,
-            tricerules_cards::AbilityPresentation::OracleLines(vec![case.line]),
-            "{}",
             case.id
         );
     }

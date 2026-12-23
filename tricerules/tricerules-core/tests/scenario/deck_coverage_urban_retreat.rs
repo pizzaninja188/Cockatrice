@@ -2,72 +2,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::{EntersTappedAffected, StaticAbilityDef};
-use tricerules_cards::{
-    AbilityCost, AbilitySourceZone, Layout, ManaAmount, ManaCost, SpellEffectKind,
-};
 use tricerules_proto::ruled::v1 as rv1;
-
-#[test]
-fn urban_retreat_registers_its_complete_printed_identity() {
-    let card = tricerules_cards::registry::global()
-        .get("urban_retreat")
-        .expect("complete Urban Retreat definition");
-    assert_eq!(card.id, "urban_retreat");
-    assert_eq!(card.name, "Urban Retreat");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.types, vec!["Land".to_string()]);
-    assert_eq!(face.activated_abilities.len(), 2);
-    let mana = &face.activated_abilities[0];
-    assert!(!mana.intrinsic_land_mana);
-    assert_eq!(mana.costs, vec![AbilityCost::Tap]);
-    assert_eq!(
-        mana.effect,
-        vec![SpellEffectKind::ProduceMana {
-            options: vec![
-                ManaAmount {
-                    g: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    w: 1,
-                    ..Default::default()
-                },
-                ManaAmount {
-                    u: 1,
-                    ..Default::default()
-                },
-            ],
-            commander_color_identity: false,
-            restriction: None,
-            conditional: None,
-        }]
-    );
-    let put_onto_battlefield = &face.activated_abilities[1];
-    assert_eq!(put_onto_battlefield.source_zone, AbilitySourceZone::Hand);
-    assert!(put_onto_battlefield.requires_sorcery_speed());
-    assert_eq!(
-        put_onto_battlefield.costs,
-        vec![
-            AbilityCost::Mana(ManaCost::parse("{2}").unwrap()),
-            AbilityCost::ReturnTappedCreature,
-        ]
-    );
-    assert_eq!(
-        put_onto_battlefield.effect,
-        vec![SpellEffectKind::PutAbilitySourceOntoBattlefield]
-    );
-    assert!(matches!(
-        &face.static_abilities[0].definition,
-        StaticAbilityDef::EntersTapped {
-            affected: EntersTappedAffected::Self_,
-            ..
-        }
-    ));
-}
 
 #[test]
 fn urban_retreat_stages_from_hand_before_tapping_its_mana_creature_cost_candidate() {

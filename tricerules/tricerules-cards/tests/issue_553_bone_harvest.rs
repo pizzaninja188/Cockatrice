@@ -56,23 +56,3 @@ fn issue_553_bone_harvest_maps_its_graveyard_move_and_next_upkeep_draw() {
     assert_eq!((group.min, group.max), (0, u32::MAX));
     assert_eq!(group.effect_indices, [0]);
 }
-
-#[test]
-fn issue_553_bone_harvest_fingerprint_matches_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    let row = fingerprints
-        .lines()
-        .find(|line| line.starts_with("bone_harvest\t"))
-        .expect("Bone Harvest fingerprint row");
-    let fields: Vec<&str> = row.split('\t').collect();
-    assert_eq!(
-        fields,
-        [
-            "bone_harvest",
-            "Bone Harvest",
-            "bone_harvest",
-            "Bone Harvest",
-            "c39afd0fd79e35bec4fc2ea3305185238ee5d755d5aa4e47c30a441589215995",
-        ]
-    );
-}

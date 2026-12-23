@@ -3,11 +3,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
-use tricerules_cards::primitives::{AbilityCost, CompiledInstructionKind, EffectSubject};
-use tricerules_cards::{
-    AbilityDefinitionId, AbilityPresentation, Cardinality, Keyword, ProgramOwnerId, ResultType,
-    SpellEffectKind,
-};
+use tricerules_cards::Keyword;
 use tricerules_core::{AttachmentRecipient, Zone};
 use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind, RuledEventBatch};
 
@@ -68,61 +64,6 @@ fn reach_manifest_choice(engine: &mut GameEngine) -> RuledEventBatch {
     engine
         .apply_scenario_command(second, &pass())
         .expect("resolve trigger")
-}
-
-#[test]
-fn equipment_manifest_dread_recipes_have_exact_registry_semantics() {
-    let registry = tricerules_cards::registry::global();
-    for (id, equip_cost) in [
-        ("conductive_machete", "{4}"),
-        ("cursed_windbreaker", "{3}"),
-        ("killers_mask", "{2}"),
-    ] {
-        let face = registry.get(id).expect("registered card").primary_face();
-        let trigger = &face.triggered_abilities[0];
-        assert_eq!(
-            trigger.presentation,
-            AbilityPresentation::OracleLines(vec![1])
-        );
-        assert!(trigger.effect.is_empty());
-        let program = trigger
-            .program
-            .as_ref()
-            .expect("Manifest Dread's exact attachment tail is an authored Program");
-        assert_eq!(program.body.steps.len(), 2);
-        let owner = ProgramOwnerId::ability(AbilityDefinitionId {
-            card_id: id.to_owned(),
-            face_id: face.face_id.clone(),
-            ability_path: vec![trigger.ability_id.clone()],
-        });
-        let compiled = registry
-            .compiled_program_for_owner(&owner)
-            .expect("the exact card-face ability owner compiles");
-        assert_eq!(compiled.body.steps.len(), 2);
-        let manifest_output = compiled.body.steps[0].outputs[0];
-        assert_eq!(
-            compiled.slot(manifest_output).unwrap().result_type,
-            ResultType::ManifestedPermanent {
-                cardinality: Cardinality {
-                    min: 0,
-                    max: Some(1),
-                },
-            }
-        );
-        assert_eq!(compiled.body.steps[1].input, Some(manifest_output));
-        assert!(matches!(
-            &compiled.body.steps[1].kind,
-            CompiledInstructionKind::Perform(effect)
-                if **effect == SpellEffectKind::AttachEquipment {
-                    equipment: EffectSubject::Source,
-                    creature: EffectSubject::PreviousEffectObject,
-                }
-        ));
-        let AbilityCost::Mana(cost) = &face.activated_abilities[0].costs[0] else {
-            panic!("mana equip cost")
-        };
-        assert_eq!(cost.to_string(), equip_cost);
-    }
 }
 
 #[test]

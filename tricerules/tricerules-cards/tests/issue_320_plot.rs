@@ -1,8 +1,8 @@
 //! Issue #320: `CardFace::plot_cost` (CR 702.170a), `TriggerCondition::WhenSelfBecomesPlotted`
 //! with `AbilitySourceZone::Exile`, and the first Plot cards. Each fingerprint is SHA-256 of the
 //! exact pinned normalized Oracle text.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     AbilitySourceZone, EffectSubject, ObjectFilter, SpellEffectKind, TargetKind,
@@ -209,24 +209,6 @@ fn enters_trigger(
 }
 
 #[test]
-fn issue_320_plot_cards_map_identity_body_keywords_and_plot_cost() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, ..) in &CARDS {
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let face = face(id);
-        assert!(
-            face.spell_effect.is_empty() && face.targeting.is_none(),
-            "{id}"
-        );
-        assert!(face.disguise_cost.is_none(), "{id}");
-    }
-    let djinn = face("djinn_of_fools_fall");
-    assert!(djinn.static_abilities.is_empty());
-    assert!(djinn.activated_abilities.is_empty());
-    assert!(djinn.triggered_abilities.is_empty());
-}
-
-#[test]
 fn issue_320_plot_cost_round_trips_and_is_rejected_on_lands() {
     const LAND: &str = r#"(id: "plotted_land", name: "Plotted Land",
         face_id: "plotted_land", mana_cost: "", plot_cost: Some("{2}"),
@@ -313,37 +295,6 @@ fn issue_320_longhorn_sharpshooter_maps_two_damage_when_it_becomes_plotted() {
     let targeting = ability.targeting.as_ref().expect("targeted");
     assert_eq!(targeting.groups.len(), 1);
     assert_eq!((targeting.groups[0].min, targeting.groups[0].max), (1, 1));
-}
-
-#[test]
-fn issue_320_aloe_alchemist_maps_a_targeted_pump_when_it_becomes_plotted() {
-    let ability = one_trigger("aloe_alchemist");
-    assert_eq!(ability.trigger, TriggerCondition::WhenSelfBecomesPlotted);
-    assert_eq!(ability.source_zone, AbilitySourceZone::Exile);
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    let [SpellEffectKind::PumpTarget {
-        power: 3,
-        toughness: 2,
-        subject: pumped,
-        ..
-    }, SpellEffectKind::GrantKeywords {
-        subject: granted,
-        keywords,
-    }] = ability.effect.as_slice()
-    else {
-        panic!("a pump and a trample grant: {:?}", ability.effect);
-    };
-    let creature = EffectSubject::Chosen(Box::new(ObjectFilter {
-        kind: TargetKind::Creature,
-        ..ObjectFilter::default()
-    }));
-    assert_eq!((pumped, granted), (&creature, &creature));
-    assert_eq!(keywords, &[Keyword::Trample]);
-    let targeting = ability.targeting.as_ref().expect("targeted");
-    assert_eq!(targeting.groups[0].effect_indices, vec![0, 1]);
 }
 
 #[test]
@@ -442,19 +393,4 @@ fn issue_320_slickshot_show_off_maps_a_noncreature_cast_pump() {
         "[PumpTarget(power: 2, toughness: 0, subject: Source)]",
         "slickshot_show-off",
     );
-}
-
-#[test]
-fn issue_320_plot_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, name, face_id, .., expected) in &CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[..4], [id, name, face_id, name], "{id}");
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

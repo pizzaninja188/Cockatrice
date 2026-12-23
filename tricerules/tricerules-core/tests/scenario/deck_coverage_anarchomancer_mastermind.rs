@@ -1,7 +1,6 @@
 //! Exact-card cost reductions and opponent draw ordinals.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::{AbilityPresentation, Keyword, Layout};
 use tricerules_core::TurnStep;
 
 fn pass_round(engine: &mut GameEngine) {
@@ -11,47 +10,6 @@ fn pass_round(engine: &mut GameEngine) {
             .apply_scenario_command(engine.state.priority_player_id(), &pass())
             .unwrap();
     }
-}
-
-#[test]
-fn exact_characteristics_and_presentation() {
-    let registry = tricerules_cards::registry::global();
-    let goblin = registry
-        .get("goblin_anarchomancer")
-        .expect("registered Goblin");
-    assert_eq!(goblin.name, "Goblin Anarchomancer");
-    assert_eq!(goblin.layout, Layout::Normal);
-    assert_eq!(goblin.face_count(), 1);
-    let face = goblin.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{R}{G}");
-    assert_eq!(face.types, ["Creature", "Goblin", "Shaman"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(2)));
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(
-        face.static_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    let faerie = registry
-        .get("faerie_mastermind")
-        .expect("registered Faerie");
-    assert_eq!(faerie.name, "Faerie Mastermind");
-    assert_eq!(faerie.layout, Layout::Normal);
-    assert_eq!(faerie.face_count(), 1);
-    let face = faerie.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{1}{U}");
-    assert_eq!(face.types, ["Creature", "Faerie", "Rogue"]);
-    assert_eq!((face.power, face.toughness), (Some(2), Some(1)));
-    assert_eq!(face.keywords, [Keyword::Flash, Keyword::Flying]);
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert_eq!(
-        face.triggered_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![3])
-    );
-    assert_eq!(
-        face.activated_abilities[0].presentation,
-        AbilityPresentation::OracleLines(vec![4])
-    );
 }
 
 fn reduction(engine: &mut GameEngine, player: usize, card: &str) -> u32 {

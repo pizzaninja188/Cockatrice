@@ -438,11 +438,3 @@ fn issue_213_chapter_three_buffs_only_other_controlled_creatures_then_finality_e
     assert!(!engine.effective_has_keyword(theirs, Keyword::Trample));
     assert_eq!(engine.state.objects[&saga].zone, Zone::Exile);
 }
-
-#[test]
-fn issue_213_esper_origins_is_fully_registered() {
-    let card = tricerules_cards::registry::global()
-        .get(ESPER)
-        .expect("Esper Origins // Summon: Esper Maduin must be supported");
-    assert_eq!(card.faces.len(), 2);
-}

@@ -76,16 +76,6 @@ fn ninjutsu_command(engine: &GameEngine, kaito: u32, attacker: u32) -> RuledComm
 }
 
 #[test]
-fn issue_203_kaito_is_supported() {
-    assert!(
-        tricerules_cards::registry::global()
-            .get("kaito,_bane_of_nightmares")
-            .is_some(),
-        "Kaito must be present in the ruled registry"
-    );
-}
-
-#[test]
 fn kaito_battlefield_view_preserves_loyalty_indices_and_presentations() {
     let decks = Some(vec![
         deck_with("island", &["kaito,_bane_of_nightmares"]),

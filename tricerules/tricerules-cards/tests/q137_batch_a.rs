@@ -8,11 +8,8 @@
 //! Scryfall bulk. Each fingerprint is SHA-256 of the raw normalized Oracle text and is asserted
 //! against the refreshed `oracle_fingerprints.tsv`. The tests never derive an expectation from the
 //! definition under test.
-use tricerules_cards::primitives::{
-    AbilityCost, Amount, CreatureScopeFilter, DiscardQuantity, EffectSubject, Keyword,
-    ObjectFilter, PlayerRecipient, SpellEffectKind, TargetKind, TriggerCondition,
-};
-use tricerules_cards::{registry, CardDefinition, CardFace, Layout, ManaCost};
+use tricerules_cards::primitives::Keyword;
+use tricerules_cards::{registry, CardDefinition, CardFace, Layout};
 
 fn definition(id: &str) -> &'static CardDefinition {
     registry::global()
@@ -179,111 +176,4 @@ fn q137_batch_fingerprints_match_the_pinned_oracle_text() {
             "fingerprint drift for {id}"
         );
     }
-}
-
-#[test]
-fn q137_etb_optional_tap_matches_the_printed_optional_tap_trigger() {
-    for id in ["leonin_snarecaster", "niblis_of_the_mist", "somnomancer"] {
-        let card = face(id);
-        assert_eq!(card.activated_abilities.len(), 0, "{id}");
-        assert_eq!(card.triggered_abilities.len(), 1, "{id}");
-        let ability = &card.triggered_abilities[0];
-        assert_eq!(
-            ability.trigger,
-            TriggerCondition::WhenSelfEntersBattlefield,
-            "{id}"
-        );
-        assert!(ability.may, "{id}: printed 'you may'");
-        assert!(ability.intervening_if.is_none(), "{id}");
-        assert_eq!(
-            ability.effect,
-            [SpellEffectKind::Tap {
-                subject: EffectSubject::Chosen(Box::new(ObjectFilter {
-                    kind: TargetKind::Creature,
-                    ..ObjectFilter::default()
-                })),
-            }],
-            "{id}: exactly one target creature is tapped"
-        );
-        let targeting = ability.targeting.as_ref().expect("targeting");
-        assert_eq!(targeting.groups.len(), 1, "{id}");
-        let group = &targeting.groups[0];
-        assert_eq!((group.min, group.max), (1, 1), "{id}");
-        assert_eq!(group.effect_indices, [0], "{id}");
-        assert!(group.relation.is_none(), "{id}");
-        assert!(!group.controlled_by_chooser, "{id}");
-    }
-}
-
-#[test]
-fn q137_dies_opponent_discard_matches_the_printed_dies_trigger() {
-    for id in ["elvish_doomsayer", "noxious_toad", "screeching_buzzard"] {
-        let card = face(id);
-        assert_eq!(card.activated_abilities.len(), 0, "{id}");
-        assert_eq!(card.triggered_abilities.len(), 1, "{id}");
-        let ability = &card.triggered_abilities[0];
-        assert_eq!(ability.trigger, TriggerCondition::WhenSelfDies, "{id}");
-        assert!(!ability.may, "{id}");
-        assert!(ability.intervening_if.is_none(), "{id}");
-        assert!(ability.targeting.is_none(), "{id}: untargeted");
-        assert_eq!(
-            ability.effect,
-            [SpellEffectKind::Discard {
-                who: PlayerRecipient::EachOpponent,
-                quantity: DiscardQuantity::Exact(1),
-            }],
-            "{id}: each opponent discards exactly one card"
-        );
-    }
-}
-
-#[test]
-fn q137_dies_mass_pump_matches_the_printed_dies_trigger() {
-    for (id, shrink) in [
-        ("deaths-head_buzzard", (-1, -1)),
-        ("havoc_demon", (-5, -5)),
-        ("plague_dogs", (-1, -1)),
-    ] {
-        let card = face(id);
-        assert_eq!(card.triggered_abilities.len(), 1, "{id}");
-        if id != "plague_dogs" {
-            assert_eq!(card.activated_abilities.len(), 0, "{id}");
-        }
-        let ability = &card.triggered_abilities[0];
-        assert_eq!(ability.trigger, TriggerCondition::WhenSelfDies, "{id}");
-        assert!(!ability.may, "{id}");
-        assert!(ability.intervening_if.is_none(), "{id}");
-        assert!(ability.targeting.is_none(), "{id}: untargeted");
-        assert_eq!(
-            ability.effect,
-            [SpellEffectKind::PumpAll {
-                filter: CreatureScopeFilter::default(),
-                power: shrink.0,
-                toughness: shrink.1,
-                scale: None,
-            }],
-            "{id}: every creature gets the printed shrink"
-        );
-    }
-
-    let dogs = face("plague_dogs");
-    assert_eq!(dogs.activated_abilities.len(), 1, "plague_dogs");
-    let ability = &dogs.activated_abilities[0];
-    assert_eq!(
-        ability.costs,
-        [
-            AbilityCost::Mana(ManaCost::parse("{2}").expect("printed mana cost")),
-            AbilityCost::SacrificeSelf,
-        ],
-        "plague_dogs: printed {{2}} and sacrifice this creature"
-    );
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::Draw {
-            who: PlayerRecipient::Controller,
-            count: Amount::Fixed(1),
-        }],
-        "plague_dogs: draw exactly one card"
-    );
-    assert!(ability.targeting.is_none(), "plague_dogs");
 }

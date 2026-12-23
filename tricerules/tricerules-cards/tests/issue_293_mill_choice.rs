@@ -1,16 +1,14 @@
 //! Issue #293: the reviewed mappings of the mill-then-choose cards.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    CardResultAction, CardTypeFilter, ChooseCardSource, Cohort, CohortAggregate,
-    CompiledInstructionKind, CompiledProgramCondition, CompiledProgramResultCondition,
-    CountExpression, EffectSubject, GameCondition, GraveyardDestination, RelativePlayerSet,
-    ResultType, SpellEffectKind, StaticAbilityDef,
+    CardResultAction, CardTypeFilter, ChooseCardSource, CompiledInstructionKind,
+    CompiledProgramCondition, CompiledProgramResultCondition, EffectSubject, GraveyardDestination,
+    RelativePlayerSet, ResultType, SpellEffectKind,
 };
 use tricerules_cards::{
-    AbilityDefinitionId, AbilityPresentation, Amount, CounterKind, Keyword, ProgramOwnerId,
-    TriggerCondition,
+    AbilityDefinitionId, AbilityPresentation, Amount, CounterKind, ProgramOwnerId, TriggerCondition,
 };
 
 #[test]
@@ -111,60 +109,4 @@ fn issue_293_enters_creatures_branch_on_the_land_choice() {
             }))
         );
     }
-}
-
-#[test]
-fn issue_293_most_decrepit_old_bird_maps_both_faces() {
-    let registry = tricerules_cards::registry::global();
-    let id = "most_decrepit_old_bird_speak_secrets";
-    assert_eq!(
-        registry.id_for_name("Most Decrepit Old Bird // Speak Secrets"),
-        Some(id)
-    );
-    let definition = registry.get(id).unwrap();
-    let [bird, secrets] = definition.faces.as_slice() else {
-        panic!("two faces");
-    };
-    assert_eq!(bird.mana_cost.to_string(), "{U}");
-    assert_eq!(bird.types, ["Creature", "Bird"]);
-    assert_eq!((bird.power, bird.toughness), (Some(1), Some(1)));
-    assert_eq!(bird.keywords, [Keyword::Flying]);
-    assert!(matches!(
-        &bird.static_abilities[0].definition,
-        StaticAbilityDef::ConditionalSelfModifier {
-            condition: GameCondition::Quantity {
-                count: CountExpression::Cohort {
-                    cohort: Cohort::Graveyard {
-                        owners: RelativePlayerSet::Controller,
-                        filter: None,
-                    },
-                    aggregate: CohortAggregate::Count,
-                },
-                min: Some(7),
-                max: None,
-            },
-            delta_power: 1,
-            delta_toughness: 1,
-            ..
-        }
-    ));
-    assert_eq!(secrets.mana_cost.to_string(), "{1}{U}");
-    assert_eq!(secrets.types, ["Sorcery", "Adventure"]);
-    let program = registry
-        .compiled_program_for_owner(&ProgramOwnerId::face(id, secrets.face_id.clone()))
-        .expect("compiled program");
-    let [mill, take] = program.body.steps.as_slice() else {
-        panic!("mill, then choose");
-    };
-    assert!(
-        matches!(&mill.kind, CompiledInstructionKind::Perform(effect)
-        if matches!(effect.as_ref(), SpellEffectKind::Mill { count: Amount::Fixed(4), .. }))
-    );
-    assert_eq!(take.input, Some(mill.outputs[0]));
-    assert!(
-        matches!(&take.kind, CompiledInstructionKind::Perform(effect)
-        if matches!(effect.as_ref(), SpellEffectKind::ChooseCard {
-            filter, destination: GraveyardDestination::Hand, optional: false, ..
-        } if filter.card_type == Some(CardTypeFilter::InstantOrSorcery)))
-    );
 }

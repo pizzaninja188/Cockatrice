@@ -241,16 +241,3 @@ fn q42_regenerate_self_cards_reject_activation_without_the_printed_mana() {
         );
     }
 }
-
-#[test]
-fn q42_regenerate_self_cards_offer_no_other_activated_ability() {
-    for case in cases() {
-        let definition = tricerules_cards::registry::global()
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        let face = definition.primary_face();
-        assert_eq!(face.activated_abilities.len(), 1, "{}", case.id);
-        assert_eq!(face.triggered_abilities.len(), 0, "{}", case.id);
-        assert_eq!(face.static_abilities.len(), 0, "{}", case.id);
-    }
-}

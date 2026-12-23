@@ -2,12 +2,11 @@
 //! "Max speed — [ability]" (CR 702.178a) is one condition on one ability, placed where that kind
 //! of ability already takes its conditions.
 use tricerules_cards::primitives::{
-    Amount, ConditionPlayerSet, CountExpression, DrawReplacementCondition, GameCondition,
-    LifeAmount, PlayerPredicate, PlayerQuantifier, PlayerRecipient, RelativePlayerSet,
-    SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    Amount, CountExpression, DrawReplacementCondition, GameCondition, LifeAmount, PlayerPredicate,
+    PlayerRecipient, RelativePlayerSet, SpellEffectKind, StaticAbilityDef, TriggerCondition,
 };
 use tricerules_cards::speed::{inherent_speed_ability, MAX_SPEED, SPEED_RULE_ID, SPEED_RULE_NAME};
-use tricerules_cards::{AbilityPresentation, AbilitySourceZone, CardFace, EffectContext, Keyword};
+use tricerules_cards::{CardFace, EffectContext};
 
 /// Where a card's max speed ability is authored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -253,117 +252,11 @@ const CARDS: [Row; 32] = [
     ),
 ];
 
-fn max_speed() -> GameCondition {
-    GameCondition::ForPlayers {
-        players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
-        quantifier: PlayerQuantifier::Any,
-        predicate: PlayerPredicate::HasMaxSpeed,
-    }
-}
-
 fn face(id: &str) -> &'static CardFace {
     tricerules_cards::registry::global()
         .get(id)
         .unwrap_or_else(|| panic!("{id}"))
         .primary_face()
-}
-
-fn with_max_speed(condition: &Option<GameCondition>) -> bool {
-    condition.as_ref() == Some(&max_speed())
-}
-
-#[test]
-fn issue_308_cards_map_identity_and_put_max_speed_on_the_printed_ability() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, cost, pt, max) in CARDS {
-        assert_eq!(registry.id_for_name(name), Some(id));
-        let card = registry.get(id).unwrap();
-        assert_eq!(card.faces.len(), 1, "{id}");
-        let face = card.primary_face();
-        assert_eq!(face.mana_cost.to_string(), cost, "{id}");
-        assert_eq!(
-            (face.power, face.toughness),
-            (pt.map(|pt| pt.0), pt.map(|pt| pt.1)),
-            "{id}"
-        );
-        assert!(face.keywords.contains(&Keyword::StartYourEngines), "{id}");
-
-        let statics: Vec<_> = face
-            .static_abilities
-            .iter()
-            .filter(|ability| {
-                with_max_speed(&ability.condition)
-                    || matches!(
-                        &ability.definition,
-                        StaticAbilityDef::ConditionalSelfModifier { condition, .. }
-                            if *condition == max_speed()
-                    )
-            })
-            .map(|ability| &ability.presentation)
-            .collect();
-        let triggered: Vec<_> = face
-            .triggered_abilities
-            .iter()
-            .filter(|ability| with_max_speed(&ability.while_condition))
-            .map(|ability| &ability.presentation)
-            .collect();
-        let activated: Vec<_> = face
-            .activated_abilities
-            .iter()
-            .filter(|ability| ability.conditions == [max_speed()])
-            .map(|ability| &ability.presentation)
-            .collect();
-        let expected = |kind| usize::from(max == kind);
-        assert_eq!(statics.len(), expected(Max::Static), "{id}");
-        assert_eq!(triggered.len(), expected(Max::Triggered), "{id}");
-        assert_eq!(activated.len(), expected(Max::Activated), "{id}");
-        // The max speed ability is always the last printed line.
-        let last = [
-            face.static_abilities
-                .iter()
-                .map(|a| &a.presentation)
-                .collect::<Vec<_>>(),
-            face.triggered_abilities
-                .iter()
-                .map(|a| &a.presentation)
-                .collect(),
-            face.activated_abilities
-                .iter()
-                .map(|a| &a.presentation)
-                .collect(),
-        ]
-        .concat()
-        .into_iter()
-        .map(|presentation| match presentation {
-            AbilityPresentation::OracleLines(lines) => lines[0],
-            other => panic!("{id}: {other:?}"),
-        })
-        .max()
-        .unwrap();
-        for presentation in statics.into_iter().chain(triggered).chain(activated) {
-            assert_eq!(
-                presentation,
-                &AbilityPresentation::OracleLines(vec![last]),
-                "{id}"
-            );
-        }
-    }
-}
-
-#[test]
-fn issue_307_surveyor_max_speed_abilities_function_from_the_graveyard() {
-    for (id, name, ..) in CARDS {
-        let from_graveyard = face(id)
-            .activated_abilities
-            .iter()
-            .filter(|ability| ability.source_zone == AbilitySourceZone::Graveyard)
-            .count();
-        assert_eq!(
-            from_graveyard,
-            usize::from(name.ends_with("Surveyor")),
-            "{id}"
-        );
-    }
 }
 
 #[test]

@@ -8,66 +8,7 @@ use tricerules_cards::primitives::{
     EffectSubject, InstructionKind, LibraryPartitionKind, LibraryPlacement, PlayerRecipient,
     ProgramResultCondition, SpellEffectKind,
 };
-use tricerules_cards::{CardRegistry, Keyword, Layout};
-
-type Card = (
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static [&'static str],
-    Option<(i32, i32)>,
-    &'static [Keyword],
-    &'static str,
-);
-
-/// (id, name, mana cost, types, body, keywords, fingerprint)
-const CARDS: &[Card] = &[
-    (
-        "senseis_divining_top",
-        "Sensei's Divining Top",
-        "{1}",
-        &["Artifact"],
-        None,
-        &[],
-        "3e5449eb60878e31d3c192f6975ab1fcdfcd92d020d467e797a509cb2c7dcb02",
-    ),
-    (
-        "wayward_soul",
-        "Wayward Soul",
-        "{2}{U}{U}",
-        &["Creature", "Spirit"],
-        Some((3, 2)),
-        &[Keyword::Flying],
-        "10100eb15f5b36378a688fc32cf48df98590af7896bd38d9557c90b88e43a201",
-    ),
-    (
-        "fencer_clique",
-        "Fencer Clique",
-        "{2}{U}{U}",
-        &["Creature", "Faerie", "Soldier"],
-        Some((3, 2)),
-        &[Keyword::Flying],
-        "10100eb15f5b36378a688fc32cf48df98590af7896bd38d9557c90b88e43a201",
-    ),
-    (
-        "shivan_wumpus",
-        "Shivan Wumpus",
-        "{3}{R}",
-        &["Creature", "Beast"],
-        Some((6, 6)),
-        &[Keyword::Trample],
-        "eed8abb8e4fa9f4f7c12cd36105e941e1fdd81b37dcec4c88c37f11c928bb631",
-    ),
-    (
-        "argothian_wurm",
-        "Argothian Wurm",
-        "{3}{G}",
-        &["Creature", "Wurm"],
-        Some((6, 6)),
-        &[Keyword::Trample],
-        "eed8abb8e4fa9f4f7c12cd36105e941e1fdd81b37dcec4c88c37f11c928bb631",
-    ),
-];
+use tricerules_cards::CardRegistry;
 
 fn is_source_top(kind: &InstructionKind) -> bool {
     matches!(
@@ -81,34 +22,6 @@ fn is_source_top(kind: &InstructionKind) -> bool {
                 }
             )
     )
-}
-
-#[test]
-fn issue_559_maps_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for &(id, name, mana, types, body, keywords, _) in CARDS {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.layout, Layout::Normal, "{id}");
-        assert_eq!(registry.id_for_name(name), Some(id), "{id}");
-        let f = definition.primary_face();
-        assert_eq!(f.face_id.as_str(), id, "{id} face id");
-        assert_eq!(f.name, name, "{id} name");
-        assert_eq!(f.mana_cost.to_string(), mana, "{id} mana cost");
-        assert_eq!(
-            f.types.iter().map(String::as_str).collect::<Vec<_>>(),
-            types,
-            "{id} types"
-        );
-        assert!(f.supertypes.is_empty(), "{id}");
-        assert_eq!(
-            f.power.zip(f.toughness),
-            body,
-            "{id} printed power/toughness"
-        );
-        assert_eq!(f.keywords, keywords, "{id} keywords");
-        assert!(f.spell_effect.is_empty() && f.targeting.is_none(), "{id}");
-        assert!(f.static_abilities.is_empty(), "{id}");
-    }
 }
 
 #[test]
@@ -308,21 +221,4 @@ fn issue_559_choose_and_sacrifice_serializes_optional_only_when_set() {
     let round_trip: SpellEffectKind =
         ron::from_str(&ron::to_string(&optional).unwrap()).expect("round trip");
     assert_eq!(round_trip, optional);
-}
-
-#[test]
-fn issue_559_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for &(id, name, _, _, _, _, expected) in CARDS {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[0], id);
-        assert_eq!(fields[1], name);
-        assert_eq!(fields[2], id);
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

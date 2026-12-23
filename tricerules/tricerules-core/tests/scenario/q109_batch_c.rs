@@ -385,19 +385,3 @@ fn q109_during_your_turn_skilled_battlecarver_pump_is_exact() {
         "the until-end-of-turn pump expired and the off-turn base is 2"
     );
 }
-
-#[test]
-fn q109_during_your_turn_skophos_reaver_madness_static_is_printed() {
-    // The +2/+0 half is covered above; the madness static is asserted structurally by the registry
-    // test and proven end-to-end by the shared madness fixture. Here we assert the two abilities are
-    // separate entries so a definition that merged them into one would fail.
-    let definition = tricerules_cards::registry::global()
-        .get("skophos_reaver")
-        .expect("registered");
-    let face = definition.primary_face();
-    assert_eq!(
-        face.static_abilities.len(),
-        2,
-        "the during-your-turn modifier and madness are independent static entries"
-    );
-}

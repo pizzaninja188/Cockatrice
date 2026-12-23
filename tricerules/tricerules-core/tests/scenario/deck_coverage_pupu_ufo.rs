@@ -6,9 +6,7 @@ use tricerules_cards::primitives::{
     Amount, BattlefieldPermanentFilter, Cohort, CohortAggregate, ContinuousEffectKind,
     CountExpression, RelativePlayerSet, SpellEffectKind,
 };
-use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, CounterKind, Keyword, Layout, ManaCost,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 
 fn pupu_engine(seed: u64) -> GameEngine {
@@ -39,71 +37,6 @@ fn pupu_engine_with_basic(seed: u64, basic: &str) -> GameEngine {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     engine
-}
-
-#[test]
-fn pupu_ufo_registers_its_complete_printed_identity() {
-    let card = tricerules_cards::registry::global()
-        .get("pupu_ufo")
-        .expect("complete PuPu UFO definition");
-    assert_eq!(card.id, "pupu_ufo");
-    assert_eq!(card.name, "PuPu UFO");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), "pupu_ufo");
-    assert_eq!(face.mana_cost.to_string(), "{2}");
-    assert_eq!(
-        face.types,
-        vec![
-            "Artifact".to_string(),
-            "Creature".to_string(),
-            "Construct".to_string(),
-            "Alien".to_string()
-        ]
-    );
-    assert_eq!(face.power, Some(0));
-    assert_eq!(face.toughness, Some(4));
-    assert_eq!(face.keywords, vec![Keyword::Flying]);
-
-    assert_eq!(face.activated_abilities.len(), 2);
-    let put_land = &face.activated_abilities[0];
-    assert_eq!(put_land.ability_id.as_str(), "put_land_from_hand");
-    assert_eq!(
-        put_land.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert_eq!(put_land.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(put_land.costs, vec![AbilityCost::Tap]);
-
-    let town_power = &face.activated_abilities[1];
-    assert_eq!(town_power.ability_id.as_str(), "set_power_to_towns");
-    assert_eq!(
-        town_power.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(town_power.source_zone, AbilitySourceZone::Battlefield);
-    assert_eq!(
-        town_power.costs,
-        vec![AbilityCost::Mana(ManaCost::parse("{3}").unwrap())]
-    );
-    let [SpellEffectKind::SetSourceBasePower {
-        amount:
-            Amount::Count(CountExpression::Cohort {
-                cohort: Cohort::Battlefield(filter),
-                aggregate: CohortAggregate::Count,
-            }),
-    }] = town_power.effect.as_slice()
-    else {
-        panic!("PuPu UFO must use the shared battlefield count as its amount");
-    };
-    assert_eq!(filter.controllers, RelativePlayerSet::Controller);
-    assert!(
-        filter.matching.permanent_types
-            == [tricerules_card_model::primitives::PermanentTypeFilter::Land]
-    );
-    assert_eq!(filter.matching.required_subtypes, vec!["Town".to_string()]);
 }
 
 #[test]

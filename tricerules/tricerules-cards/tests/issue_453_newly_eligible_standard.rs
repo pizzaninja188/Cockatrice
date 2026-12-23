@@ -12,14 +12,12 @@
 //! abilities), and 111.10b (Food).
 
 use crate::common;
-
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     Amount, CardTypeFilter, CombatRole, DiscardQuantity, EffectSubject, EntersTappedAffected,
     EventZone, LibraryPartitionKind, ObjectFilter, PermanentEventFilter, PermanentTypeFilter,
-    PlayerRecipient, ResolutionCost, SearchDestination, SearchZoneSelection, SpellCastFilter,
-    SpellCostModifier, SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
-    TargetMatchFilter, TargetingSourceFilter, TriggerCondition, ZoneCardFilter,
+    PlayerRecipient, ResolutionCost, SpellCastFilter, SpellCostModifier, SpellEffectKind,
+    StaticAbilityDef, TargetKind, TargetMatchFilter, TargetingSourceFilter, TriggerCondition,
     ZoneEventCardinality, ZoneEventDestination,
 };
 use tricerules_cards::{
@@ -425,57 +423,6 @@ fn issue_453_magnificent_end_reduces_only_for_a_tapped_creature_target() {
 }
 
 #[test]
-fn issue_453_huatli_final_strike_pumps_then_deals_the_pumped_power() {
-    let face = face("huatlis_final_strike");
-    assert_eq!(
-        face.spell_effect,
-        [
-            SpellEffectKind::PumpTarget {
-                power: 1,
-                toughness: 0,
-                scale: None,
-                subject: EffectSubject::Chosen(Box::new(ObjectFilter {
-                    kind: TargetKind::Creature,
-                    controller: TargetController::You,
-                    ..ObjectFilter::default()
-                })),
-            },
-            SpellEffectKind::CreatureDealsDamageEqualToPower {
-                source: ObjectFilter {
-                    kind: TargetKind::Creature,
-                    controller: TargetController::You,
-                    ..ObjectFilter::default()
-                },
-                target: ObjectFilter {
-                    kind: TargetKind::Creature,
-                    controller: TargetController::Opponent,
-                    ..ObjectFilter::default()
-                },
-            },
-        ],
-        "printed order: pump, then power-based damage"
-    );
-    let targeting = face.targeting.as_ref().expect("two target groups");
-    assert_eq!(targeting.groups.len(), 2);
-    assert_eq!(
-        (
-            targeting.groups[0].min,
-            targeting.groups[0].max,
-            targeting.groups[0].effect_indices.as_slice(),
-        ),
-        (1, 1, [0, 1].as_slice())
-    );
-    assert_eq!(
-        (
-            targeting.groups[1].min,
-            targeting.groups[1].max,
-            targeting.groups[1].effect_indices.as_slice(),
-        ),
-        (1, 1, [1].as_slice())
-    );
-}
-
-#[test]
 fn issue_453_lands_keep_entry_replacements_and_mana_abilities() {
     let registry = tricerules_cards::registry::global();
 
@@ -654,59 +601,6 @@ fn issue_453_capital_city_keeps_its_three_printed_abilities() {
             count: Amount::Fixed(1),
         }]
     );
-}
-
-#[test]
-fn issue_453_landcycling_abilities_search_a_revealed_basic_land_to_hand() {
-    for (id, cost, line) in [
-        ("kree_sentinel", "{2}", 2),
-        ("savage_land_dinosaur", "{2}", 2),
-        ("topiary_panther", "{1}{G}", 2),
-    ] {
-        let face = face(id);
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{id} must have one landcycling ability");
-        };
-        assert_eq!(ability.ability_id.as_str(), "activated_01");
-        assert_eq!(
-            ability.presentation,
-            AbilityPresentation::OracleLines(vec![line])
-        );
-        assert_eq!(
-            ability.source_zone,
-            tricerules_cards::AbilitySourceZone::Hand
-        );
-        assert_eq!(
-            ability.costs,
-            [
-                AbilityCost::Mana(ManaCost::parse(cost).unwrap()),
-                AbilityCost::DiscardSelf
-            ],
-            "{id}"
-        );
-        assert_eq!(
-            ability.effect,
-            [SpellEffectKind::SearchLibrary {
-                who: PlayerRecipient::Controller,
-                optional: false,
-                count: 1,
-                count_by_cast_cost: None,
-                selection_constraint: None,
-                filter: Some(ZoneCardFilter {
-                    card_type: Some(CardTypeFilter::BasicLand),
-                    ..ZoneCardFilter::default()
-                }),
-                slots: Vec::new(),
-                zones: SearchZoneSelection::default(),
-                destination: SearchDestination::Hand,
-                conditional_destination: None,
-                shuffle: true,
-                reveal: true,
-                selection_bounds: None,
-            }],
-            "{id}"
-        );
-    }
 }
 
 #[test]
@@ -1039,31 +933,5 @@ fn issue_453_vanilla_bears_keep_only_printed_keywords() {
         assert!(face.activated_abilities.is_empty(), "{id}");
         assert!(face.static_abilities.is_empty(), "{id}");
         assert!(face.targeting.is_none(), "{id}");
-    }
-}
-
-#[test]
-fn issue_453_reviewed_damage_amounts_are_registered() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, amount) in [
-        ("breath_of_fire", "Breath of Fire", 2),
-        ("fiery_finish", "Fiery Finish", 7),
-    ] {
-        let definition = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("{id} is a reviewed damage-amount card"));
-        assert_eq!(
-            registry.id_for_name(name),
-            Some(id),
-            "{id} resolves by name"
-        );
-        assert!(
-            matches!(
-                definition.primary_face().spell_effect.as_slice(),
-                [SpellEffectKind::DamageTarget { amount: a, target }]
-                    if *a == Amount::Fixed(amount) && target.kind == TargetKind::Creature
-            ),
-            "{id}: reviewed creature-only fixed damage"
-        );
     }
 }

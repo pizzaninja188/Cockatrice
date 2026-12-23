@@ -2,7 +2,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::ManaCost;
 use tricerules_core::state::GameOutcome;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, SubmitResolutionChoice};
@@ -82,18 +81,6 @@ fn choose_cards(cards: Vec<u32>) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-#[test]
-fn thassa_oracle_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(THASSAS_ORACLE)
-        .expect("Thassa's Oracle needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost, ManaCost::parse("{U}{U}").unwrap());
-    assert_eq!(face.types, ["Creature", "Merfolk", "Wizard"]);
-    assert_eq!(face.triggered_abilities.len(), 1);
 }
 
 fn resolve_nonwinning_library_choice(seed: u64, choose_one: bool) -> Vec<u32> {

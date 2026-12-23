@@ -5,53 +5,6 @@
 use tricerules_cards::primitives::{
     CreatureScopeController, MassPlayerSet, SpellEffectKind, TargetKind,
 };
-use tricerules_cards::AbilityPresentation;
-
-#[test]
-fn issue_444_complete_commands_have_exact_four_mode_presentation() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, face_id, mana, subtype) in [
-        (
-            "syggs_command",
-            "Sygg's Command",
-            "sygg_s_command",
-            "{1}{W}{U}",
-            "Merfolk",
-        ),
-        (
-            "trystans_command",
-            "Trystan's Command",
-            "trystan_s_command",
-            "{4}{B}{G}",
-            "Elf",
-        ),
-    ] {
-        let card = registry.get(id).expect("complete Command registered");
-        assert_eq!(card.name, name);
-        assert_eq!(registry.id_for_name(name), Some(id));
-        let face = card.primary_face();
-        assert_eq!(face.face_id.as_str(), face_id);
-        assert_eq!(face.mana_cost.to_string(), mana);
-        assert_eq!(
-            face.types.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["Kindred", "Sorcery", subtype]
-        );
-        assert!(face.spell_effect.is_empty() && face.targeting.is_none());
-        let modal = face.modal_spell.as_ref().expect("modal spell");
-        assert_eq!(
-            (modal.min_modes, modal.max_modes, modal.modes.len()),
-            (2, 2, 4)
-        );
-        for (index, mode) in modal.modes.iter().enumerate() {
-            assert_eq!(mode.mode_id.as_str(), format!("mode_{:02}", index + 1));
-            assert_eq!(
-                mode.presentation,
-                AbilityPresentation::OracleLines(vec![index as u16 + 2])
-            );
-        }
-    }
-    assert!(registry.get("grubs_command").is_none());
-}
 
 #[test]
 fn issue_444_mass_modes_bind_one_player_and_keep_ordered_instructions() {

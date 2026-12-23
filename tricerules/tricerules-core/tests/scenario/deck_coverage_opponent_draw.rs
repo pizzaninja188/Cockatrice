@@ -6,7 +6,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{Color, CounterKind, Keyword, Layout};
+use tricerules_cards::CounterKind;
 use tricerules_core::TurnStep;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
@@ -882,72 +882,4 @@ fn minds_eye_keeps_its_payment_choice_when_narset_would_prevent_the_draw() {
     assert_eq!(engine.state.turn_history.current.player(0).cards_drawn, 1);
     assert_eq!(engine.state.stack.len(), 1);
     assert!(engine.state.pending_resolution.is_none());
-}
-
-#[test]
-fn opponent_draw_cards_have_reviewed_registry_identity_and_printed_characteristics() {
-    let registry = tricerules_cards::registry::global();
-
-    let crawler = registry
-        .get("scrawling_crawler")
-        .expect("Scrawling Crawler is registered");
-    assert_eq!(crawler.id, "scrawling_crawler");
-    assert_eq!(crawler.name, "Scrawling Crawler");
-    assert_eq!(crawler.layout, Layout::Normal);
-    assert_eq!(crawler.face_count(), 1);
-    let face = crawler.primary_face();
-    assert_eq!(face.face_id.as_str(), "scrawling_crawler");
-    assert_eq!(face.name, "Scrawling Crawler");
-    assert_eq!(face.mana_cost.to_string(), "{3}");
-    assert_eq!(
-        face.types,
-        vec![
-            "Artifact".to_string(),
-            "Creature".to_string(),
-            "Phyrexian".to_string(),
-            "Construct".to_string(),
-        ]
-    );
-    assert!(face.colors().is_empty());
-    assert_eq!(face.power, Some(3));
-    assert_eq!(face.toughness, Some(2));
-    assert!(face.keywords.is_empty());
-    assert_eq!(face.triggered_abilities.len(), 2);
-
-    let sphinx = registry
-        .get("consecrated_sphinx")
-        .expect("Consecrated Sphinx is registered");
-    assert_eq!(sphinx.id, "consecrated_sphinx");
-    assert_eq!(sphinx.name, "Consecrated Sphinx");
-    assert_eq!(sphinx.layout, Layout::Normal);
-    assert_eq!(sphinx.face_count(), 1);
-    let face = sphinx.primary_face();
-    assert_eq!(face.face_id.as_str(), "consecrated_sphinx");
-    assert_eq!(face.name, "Consecrated Sphinx");
-    assert_eq!(face.mana_cost.to_string(), "{4}{U}{U}");
-    assert_eq!(
-        face.types,
-        vec!["Creature".to_string(), "Sphinx".to_string()]
-    );
-    assert_eq!(face.colors(), vec![Color::Blue]);
-    assert_eq!(face.power, Some(4));
-    assert_eq!(face.toughness, Some(6));
-    assert_eq!(face.keywords, vec![Keyword::Flying]);
-    assert_eq!(face.triggered_abilities.len(), 1);
-
-    let minds_eye = registry.get("minds_eye").expect("Mind's Eye is registered");
-    assert_eq!(minds_eye.id, "minds_eye");
-    assert_eq!(minds_eye.name, "Mind's Eye");
-    assert_eq!(minds_eye.layout, Layout::Normal);
-    assert_eq!(minds_eye.face_count(), 1);
-    let face = minds_eye.primary_face();
-    assert_eq!(face.face_id.as_str(), "minds_eye");
-    assert_eq!(face.name, "Mind's Eye");
-    assert_eq!(face.mana_cost.to_string(), "{5}");
-    assert_eq!(face.types, vec!["Artifact".to_string()]);
-    assert!(face.colors().is_empty());
-    assert!(face.power.is_none());
-    assert!(face.toughness.is_none());
-    assert!(face.keywords.is_empty());
-    assert_eq!(face.triggered_abilities.len(), 1);
 }

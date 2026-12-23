@@ -16,31 +16,18 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
 struct Case {
     id: &'static str,
-    /// Printed mana value.
-    mana_value: u32,
-    /// Printed body, or `None` for a noncreature artifact.
-    body: Option<(i32, i32)>,
 }
 
 fn cases() -> [Case; 3] {
     [
         Case {
             id: "signpost_scarecrow",
-            // {4}
-            mana_value: 4,
-            body: Some((2, 4)),
         },
         Case {
             id: "energy_refractor",
-            // {2}
-            mana_value: 2,
-            body: None,
         },
         Case {
             id: "crossroads_candleguide",
-            // {4}
-            mana_value: 4,
-            body: Some((3, 4)),
         },
     ]
 }
@@ -118,29 +105,6 @@ fn q103_any_color_rocks_canary_energy_refractor_offers_all_five_colors() {
         assert!(
             !e.state.objects[&source].tapped,
             "the printed cost is only {{2}}, so the source stays untapped"
-        );
-    }
-}
-
-#[test]
-fn q103_any_color_rocks_members_print_their_body_and_mana_value() {
-    let registry = tricerules_cards::registry::global();
-    for case in cases() {
-        let face = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id))
-            .primary_face();
-        assert_eq!(
-            face.mana_cost.mana_value(),
-            case.mana_value,
-            "{}: printed mana value",
-            case.id
-        );
-        assert_eq!(
-            (face.power, face.toughness),
-            case.body.map_or((None, None), |(p, t)| (Some(p), Some(t))),
-            "{}: printed body",
-            case.id
         );
     }
 }

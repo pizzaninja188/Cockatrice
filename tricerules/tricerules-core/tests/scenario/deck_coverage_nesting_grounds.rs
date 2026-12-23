@@ -5,10 +5,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{
-    primitives::{AbilityCost, ActivationTiming, SpellEffectKind, TargetChooser},
-    CounterKind,
-};
+use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command::Cmd, DevCommand, DevMoveCard, DevZone, ResolutionChoiceDecision,
@@ -68,48 +65,6 @@ fn pass_until_choice(engine: &mut GameEngine) -> ResolutionChoiceRequired {
         }
     }
     panic!("ability should pause for a counter-kind choice");
-}
-
-#[test]
-fn nesting_grounds_registers_its_complete_two_ability_land_definition() {
-    let definition = tricerules_cards::registry::global()
-        .get(NESTING_GROUNDS)
-        .expect("the exact Nesting Grounds definition is registered");
-    assert_eq!(definition.name, "Nesting Grounds");
-    assert_eq!(definition.faces.len(), 1);
-    let face = &definition.faces[0];
-    assert_eq!(face.name, "Nesting Grounds");
-    assert_eq!(face.types, vec!["Land"]);
-    assert_eq!(face.activated_abilities.len(), 2);
-
-    let mana_ability = &face.activated_abilities[0];
-    assert!(matches!(mana_ability.costs.as_slice(), [AbilityCost::Tap]));
-    assert!(matches!(
-        mana_ability.effect.as_slice(),
-        [SpellEffectKind::ProduceMana { options, .. }] if options.len() == 1
-    ));
-
-    let counter_move = &face.activated_abilities[1];
-    assert!(matches!(
-        counter_move.costs.as_slice(),
-        [AbilityCost::Mana(_), AbilityCost::Tap]
-    ));
-    assert!(matches!(
-        counter_move.effect.as_slice(),
-        [SpellEffectKind::MoveOneCounterBetweenTargets]
-    ));
-    assert_eq!(counter_move.timing, ActivationTiming::SorcerySpeed);
-    let groups = &counter_move
-        .targeting
-        .as_ref()
-        .expect("two target groups")
-        .groups;
-    assert_eq!(groups.len(), 2);
-    assert!(groups.iter().all(|group| {
-        group.min == 1 && group.max == 1 && group.chooser == TargetChooser::Controller
-    }));
-    assert_eq!(groups[0].distinct_from, vec![1]);
-    assert_eq!(groups[1].distinct_from, vec![0]);
 }
 
 fn resolve_without_counter_choice(engine: &mut GameEngine) {

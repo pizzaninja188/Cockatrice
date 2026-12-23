@@ -1,7 +1,7 @@
 //! Actual Liliana, Dreadhorde General clauses and ordered type-choice resolution.
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{AbilityCost, CounterKind};
+use tricerules_cards::primitives::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind};
 
@@ -73,32 +73,6 @@ fn resolve_until_idle(engine: &mut GameEngine) {
         engine.state.stack.len(),
         engine.state.pending_resolution
     );
-}
-
-#[test]
-fn liliana_dreadhorde_general_has_exact_identity_and_four_clauses() {
-    let card = tricerules_cards::registry::global()
-        .get(LILIANA)
-        .expect("Liliana, Dreadhorde General needs a complete ruled definition");
-    assert_eq!(card.name, "Liliana, Dreadhorde General");
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{4}{B}{B}");
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Planeswalker", "Liliana"]);
-    assert_eq!(face.loyalty, Some(6));
-    assert_eq!(face.triggered_abilities.len(), 1);
-    assert_eq!(face.activated_abilities.len(), 3);
-    let loyalty_costs = face
-        .activated_abilities
-        .iter()
-        .map(|ability| match ability.costs.as_slice() {
-            [AbilityCost::Loyalty(amount)] => *amount,
-            costs => panic!("expected one loyalty cost, found {costs:?}"),
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(loyalty_costs, [1, -4, -9]);
 }
 
 #[test]

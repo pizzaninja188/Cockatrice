@@ -1,7 +1,7 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::AbilityCost;
-use tricerules_cards::{registry, CounterKind, Layout, ManaCost};
+use tricerules_cards::{registry, CounterKind};
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command::Cmd, ChoiceKind, ChooseTriggerTarget, DevCommand, DevMoveCard,
@@ -315,30 +315,6 @@ fn cast_jace_beleren(engine: &mut GameEngine, player: i32) -> u32 {
     pass_both_players(engine);
     assert_eq!(engine.state.objects[&source].zone, Zone::Battlefield);
     source
-}
-
-#[test]
-fn ichormoon_complete_registry_identity_exists() {
-    let registry = registry::global();
-    assert_eq!(
-        registry.id_for_name("Ichormoon Gauntlet"),
-        Some(ICHORMOON_GAUNTLET)
-    );
-    let card = registry
-        .get(ICHORMOON_GAUNTLET)
-        .expect("complete Ichormoon Gauntlet definition");
-    assert_eq!(card.id, ICHORMOON_GAUNTLET);
-    assert_eq!(card.name, "Ichormoon Gauntlet");
-    assert_eq!(card.layout, Layout::Normal);
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.face_id.as_str(), ICHORMOON_GAUNTLET);
-    assert_eq!(face.mana_cost, ManaCost::parse("{2}{U}").unwrap());
-    assert_eq!(face.types, ["Artifact"]);
-    assert!(face.activated_abilities.is_empty());
-    assert_eq!(face.static_abilities.len(), 1);
-    assert_eq!(face.triggered_abilities.len(), 1);
 }
 
 #[test]

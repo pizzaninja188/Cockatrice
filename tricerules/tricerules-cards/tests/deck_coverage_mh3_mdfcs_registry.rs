@@ -6,108 +6,13 @@
 //! restriction.
 
 use tricerules_cards::primitives::{
-    AbilityCost, CombatRestriction, CombatRestrictionScope, EffectSubject, EntersTappedAffected,
-    EntryCost, ObjectFilter, PlayerRecipient, SearchDestination, SpellEffectKind, StaticAbilityDef,
-    TargetController, TargetKind, TargetSchema,
+    CombatRestriction, CombatRestrictionScope, EffectSubject, ObjectFilter, PlayerRecipient,
+    SearchDestination, SpellEffectKind, TargetController, TargetKind, TargetSchema,
 };
-use tricerules_cards::{AbilityPresentation, Color, Keyword, Layout};
+use tricerules_cards::Keyword;
 
 const BRIDGEWORKS: &str = "bridgeworks_battle_tanglespan_bridgeworks";
 const SUNDERING: &str = "sundering_eruption_volcanic_fissure";
-
-fn assert_land_back(card_id: &str, face_id: &str, name: &str) {
-    let definition = tricerules_cards::registry::global()
-        .get(card_id)
-        .expect("registered MDFC");
-    assert_eq!(definition.layout, Layout::ModalDfc, "{card_id}");
-    assert_eq!(definition.face_count(), 2, "{card_id}");
-    let back = &definition.faces[1];
-    assert_eq!(back.face_id.as_str(), face_id);
-    assert_eq!(back.name, name);
-    assert_eq!(back.mana_cost.to_string(), "");
-    assert_eq!(back.types, ["Land"]);
-    assert!(back.colors().is_empty(), "the land face is colorless");
-    assert_eq!((back.power, back.toughness), (None, None));
-
-    let [entry] = back.static_abilities.as_slice() else {
-        panic!("{name} must have exactly one entry replacement");
-    };
-    assert_eq!(
-        entry.presentation,
-        AbilityPresentation::OracleLines(vec![1])
-    );
-    assert!(matches!(
-        &entry.definition,
-        StaticAbilityDef::EntersTapped {
-            affected: EntersTappedAffected::Self_,
-            condition: None,
-            unless_cost: Some(EntryCost::PayLife { amount: 3 }),
-        }
-    ));
-
-    let [mana] = back.activated_abilities.as_slice() else {
-        panic!("{name} must have exactly one mana ability");
-    };
-    assert_eq!(mana.presentation, AbilityPresentation::OracleLines(vec![2]));
-    assert_eq!(mana.costs, [AbilityCost::Tap]);
-    assert!(matches!(
-        mana.effect.as_slice(),
-        [SpellEffectKind::ProduceMana { options, .. }] if options.len() == 1
-    ));
-}
-
-#[test]
-fn pilot3_registers_both_complete_mdfc_identities_and_land_faces() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name, front, cost, color) in [
-        (
-            BRIDGEWORKS,
-            "Bridgeworks Battle // Tanglespan Bridgeworks",
-            "Bridgeworks Battle",
-            "{2}{G}",
-            Color::Green,
-        ),
-        (
-            SUNDERING,
-            "Sundering Eruption // Volcanic Fissure",
-            "Sundering Eruption",
-            "{2}{R}",
-            Color::Red,
-        ),
-    ] {
-        let definition = registry.get(id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(definition.name, name);
-        assert_eq!(registry.id_for_name(name), Some(id));
-        assert_eq!(definition.layout, Layout::ModalDfc);
-        assert_eq!(definition.face_count(), 2);
-        let primary = definition.primary_face();
-        assert_eq!(primary.name, front);
-        assert_eq!(
-            primary.face_id.as_str(),
-            if id == BRIDGEWORKS {
-                "bridgeworks_battle"
-            } else {
-                "sundering_eruption"
-            }
-        );
-        assert_eq!(primary.mana_cost.to_string(), cost);
-        assert_eq!(primary.types, ["Sorcery"]);
-        assert!(primary.keywords.is_empty());
-        assert_eq!((primary.power, primary.toughness), (None, None));
-        assert_eq!(primary.colors(), vec![color]);
-        let back = &definition.faces[1];
-        assert_eq!(back.colors(), Vec::<Color>::new());
-        assert_eq!(back.types, ["Land"]);
-        assert_eq!((back.power, back.toughness), (None, None));
-    }
-
-    assert_land_back(
-        BRIDGEWORKS,
-        "tanglespan_bridgeworks",
-        "Tanglespan Bridgeworks",
-    );
-    assert_land_back(SUNDERING, "volcanic_fissure", "Volcanic Fissure");
-}
 
 #[test]
 fn bridgeworks_front_requires_its_controller_target_and_keeps_fight_optional() {

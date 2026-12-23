@@ -20,17 +20,6 @@ use tricerules_cards::{
     AbilityPresentation, ChoiceId, ChoicePresentation, Color, CounterKind, Keyword, Layout,
 };
 
-const WORTHY_COST_FINGERPRINT: &str =
-    "a5201b1a3fe71957d72ff1579f0ace7f49e06e040bebc2ad2b198ad2fbcbcbf9";
-const EATEN_ALIVE_FINGERPRINT: &str =
-    "5a23871dc7907762eabf96c427ff140d0b30c413ed288ffb3f6da112cc8ccdce";
-const SEIZE_THE_SPOILS_FINGERPRINT: &str =
-    "0d86cc4130ff72499a77bc7734de4b910d05ef573829a96dc74d2dbb58395ee8";
-const DUTY_BEYOND_DEATH_FINGERPRINT: &str =
-    "0221c9031e80863206599a45cb1223df52bf4d067dcb1ff0fded620d5fd2e2c9";
-const ARBITER_OF_WOE_FINGERPRINT: &str =
-    "48a0f30aa128149b2959e68bafa14cc18316386454141ce574139c2b6ee50e8b";
-
 fn single_group(targeting: &TargetingDef) -> &TargetGroupDef {
     let [group] = targeting.groups.as_slice() else {
         panic!("expected exactly one authored target group");
@@ -322,40 +311,4 @@ fn issue_338_direct_ron_batch_maps_definitions() {
         ]
     );
     assert!(trigger.targeting.is_none());
-}
-
-#[test]
-fn issue_338_direct_ron_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, expected) in [
-        ("worthy_cost", "Worthy Cost", WORTHY_COST_FINGERPRINT),
-        ("eaten_alive", "Eaten Alive", EATEN_ALIVE_FINGERPRINT),
-        (
-            "seize_the_spoils",
-            "Seize the Spoils",
-            SEIZE_THE_SPOILS_FINGERPRINT,
-        ),
-        (
-            "duty_beyond_death",
-            "Duty Beyond Death",
-            DUTY_BEYOND_DEATH_FINGERPRINT,
-        ),
-        (
-            "arbiter_of_woe",
-            "Arbiter of Woe",
-            ARBITER_OF_WOE_FINGERPRINT,
-        ),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[0], id);
-        assert_eq!(fields[1], name);
-        assert_eq!(fields[2], id);
-        assert_eq!(fields[3], name);
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

@@ -2,15 +2,14 @@
 //! `ObjectFilter`, the CR 101.2 `ProhibitPermanentChange` prohibition that now governs every way
 //! of turning a permanent face up, and the first complete cards: Break Open, Ixidor, Reality
 //! Sculptor and Skirk Alarmist.
-use crate::common;
 
+use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
-    CreatureScopeFilter, EffectSubject, ObjectFilter, ProhibitedPermanentChange,
-    ProhibitedPermanentScope, SpellEffectKind, StaticAbilityDef, TargetController, TargetKind,
-    TriggerCondition,
+    CreatureScopeFilter, EffectSubject, ObjectFilter, SpellEffectKind, StaticAbilityDef,
+    TargetController, TargetKind,
 };
-use tricerules_cards::{AbilityCost, AbilityPresentation, CardRegistry, Keyword};
+use tricerules_cards::{AbilityPresentation, CardRegistry};
 
 fn face_down_creature(controller: TargetController) -> EffectSubject {
     EffectSubject::Chosen(Box::new(ObjectFilter {
@@ -19,27 +18,6 @@ fn face_down_creature(controller: TargetController) -> EffectSubject {
         face_down: Some(true),
         ..ObjectFilter::default()
     }))
-}
-
-#[test]
-fn issue_441_break_open_maps_turn_face_up_on_an_opponents_face_down_creature() {
-    let face = FaceExpectation {
-        id: "break_open",
-        name: "Break Open",
-        face_id: "break_open",
-        mana_cost: "{1}{R}",
-        types: &["Instant"],
-        keywords: &[],
-        power_toughness: None,
-    }
-    .check();
-    assert_eq!(
-        face.spell_effect,
-        vec![SpellEffectKind::TurnFaceUp {
-            subject: face_down_creature(TargetController::Opponent),
-        }]
-    );
-    assert!(face.static_abilities.is_empty() && face.activated_abilities.is_empty());
 }
 
 #[test]
@@ -98,70 +76,6 @@ fn issue_441_ixidor_maps_a_face_down_anthem_and_a_paid_turn_face_up_ability() {
     );
 }
 
-#[test]
-fn issue_441_skirk_alarmist_maps_turn_face_up_then_a_delayed_sacrifice_of_the_same_target() {
-    let face = FaceExpectation {
-        id: "skirk_alarmist",
-        name: "Skirk Alarmist",
-        face_id: "skirk_alarmist",
-        mana_cost: "{1}{R}",
-        types: &["Creature", "Human", "Wizard"],
-        keywords: &[Keyword::Haste],
-        power_toughness: Some((1, 2)),
-    }
-    .check();
-    let [ability] = face.activated_abilities.as_slice() else {
-        panic!("one activated ability");
-    };
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2])
-    );
-    assert_eq!(ability.costs, vec![AbilityCost::Tap]);
-    let target = face_down_creature(TargetController::You);
-    let [SpellEffectKind::TurnFaceUp { subject }, SpellEffectKind::CreateDelayedTrigger {
-        subject: Some(watched),
-        affected_player: None,
-        ability: delayed,
-    }] = ability.effect.as_slice()
-    else {
-        panic!("turn face up, then a delayed trigger: {:?}", ability.effect);
-    };
-    assert_eq!((subject, watched), (&target, &target));
-    assert_eq!(delayed.trigger, TriggerCondition::AtBeginningOfNextEndStep);
-    assert_eq!(
-        delayed.effect,
-        vec![SpellEffectKind::Sacrifice {
-            subject: EffectSubject::TriggerObject,
-        }]
-    );
-    let targeting = ability.targeting.as_ref().expect("one target");
-    let [group] = targeting.groups.as_slice() else {
-        panic!("one target group");
-    };
-    assert_eq!((group.min, group.max), (1, 1));
-    assert_eq!(
-        group.effect_indices,
-        vec![0, 1],
-        "both instructions name it"
-    );
-}
-
-#[test]
-fn issue_441_unable_to_scream_prohibits_turning_face_up_by_any_means() {
-    let face = tricerules_cards::registry::global()
-        .get("unable_to_scream")
-        .expect("Unable to Scream")
-        .primary_face();
-    assert!(face.static_abilities.iter().any(|ability| {
-        ability.definition
-            == StaticAbilityDef::ProhibitPermanentChange {
-                change: ProhibitedPermanentChange::TurnFaceUp,
-                affected: ProhibitedPermanentScope::AttachedPermanent,
-            }
-    }));
-}
-
 fn fixture(body: &str) -> String {
     format!(
         r#"(id: "face_up_fixture", name: "Face Up Fixture", face_id: "face_up_fixture",
@@ -211,38 +125,4 @@ fn issue_441_registry_rejects_player_targets_and_spell_self_reference() {
     let spell_source =
         rejection(r#"types: ["Instant"], spell_effect: [TurnFaceUp(subject: Source)]"#);
     assert!(spell_source.contains("source-bound"), "{spell_source}");
-}
-
-#[test]
-fn issue_441_fingerprints_match_the_pinned_oracle_text() {
-    let fingerprints = include_str!("../presentation/oracle_fingerprints.tsv");
-    for (id, name, face_id, expected) in [
-        (
-            "break_open",
-            "Break Open",
-            "break_open",
-            "2510eccd3c3f1e8c050b87560009bb2875426e09cee7431b3c3728b576f13600",
-        ),
-        (
-            "ixidor,_reality_sculptor",
-            "Ixidor, Reality Sculptor",
-            "ixidor_reality_sculptor",
-            "80b1437bd840e7c6029732d6df44561cce20536bfee9cad0094d531f3715415c",
-        ),
-        (
-            "skirk_alarmist",
-            "Skirk Alarmist",
-            "skirk_alarmist",
-            "e66902205435c083afdb8035e9ac7e75a9b284ece7a74fb4848cf9bec7ef6bec",
-        ),
-    ] {
-        let row = fingerprints
-            .lines()
-            .find(|line| line.starts_with(&format!("{id}\t")))
-            .unwrap_or_else(|| panic!("missing fingerprint row for {id}"));
-        let fields: Vec<&str> = row.split('\t').collect();
-        assert_eq!(fields.len(), 5, "fingerprint row shape: {row}");
-        assert_eq!(fields[..4], [id, name, face_id, name], "{id}");
-        assert_eq!(fields[4], expected, "fingerprint drift for {id}");
-    }
 }

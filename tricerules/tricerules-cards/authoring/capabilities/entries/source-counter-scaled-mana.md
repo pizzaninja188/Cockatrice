@@ -72,8 +72,6 @@
 
 ## Semantic test coverage
 
-- `scenario deck_coverage_astral_cornucopia::astral_cornucopia_registers_exact_identity_and_typed_abilities` —
-  `tricerules/tricerules-core/tests/scenario/deck_coverage_astral_cornucopia.rs#astral_cornucopia_registers_exact_identity_and_typed_abilities` — `Exercised`: exact Oracle card shape, X cost, Charge-counter entry replacement, tap cost, and five one-mana options.
 - `scenario deck_coverage_astral_cornucopia::astral_cornucopia_casts_x_zero_one_two_and_enters_with_chosen_charge` —
   `tricerules/tricerules-core/tests/scenario/deck_coverage_astral_cornucopia.rs#astral_cornucopia_casts_x_zero_one_two_and_enters_with_chosen_charge` — `Exercised`: X=0/1/2 pays 0/3/6 generic mana and enters with the corresponding Charge count.
 - `scenario deck_coverage_astral_cornucopia::astral_cornucopia_outputs_two_mana_in_each_chosen_color_without_stack` —

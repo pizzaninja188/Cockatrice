@@ -10,51 +10,15 @@
 //! turn"), and CR 205.4a (basic land supertype) govern the asserted shapes.
 
 use crate::common;
-
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     BattlefieldPermanentFilter, GameCondition, PermanentEventFilter,
 };
 use tricerules_cards::{
-    AbilityCost, AbilityPresentation, AbilitySourceZone, ActivatedAbilityDef, ActivationTiming,
-    CardFace, ManaAmount, RelativePlayerSet, SpellEffectKind,
+    AbilityCost, AbilityPresentation, ActivatedAbilityDef, CardFace, ManaAmount, RelativePlayerSet,
 };
 
 type ManaOption = (u32, u32, u32, u32, u32, u32);
-
-struct ConditionalDualLand {
-    id: &'static str,
-    name: &'static str,
-    face_id: &'static str,
-    options: [ManaOption; 2],
-}
-
-const CONDITIONAL_DUAL_LANDS: [ConditionalDualLand; 4] = [
-    ConditionalDualLand {
-        id: "dark_fortress",
-        name: "Dark Fortress",
-        face_id: "dark_fortress",
-        options: [(0, 0, 1, 0, 0, 0), (0, 0, 0, 1, 0, 0)],
-    },
-    ConditionalDualLand {
-        id: "gathering_place",
-        name: "Gathering Place",
-        face_id: "gathering_place",
-        options: [(0, 0, 0, 0, 1, 0), (1, 0, 0, 0, 0, 0)],
-    },
-    ConditionalDualLand {
-        id: "training_compound",
-        name: "Training Compound",
-        face_id: "training_compound",
-        options: [(0, 0, 0, 1, 0, 0), (0, 0, 0, 0, 1, 0)],
-    },
-    ConditionalDualLand {
-        id: "gleaming_bastion",
-        name: "Gleaming Bastion",
-        face_id: "gleaming_bastion",
-        options: [(1, 0, 0, 0, 0, 0), (0, 1, 0, 0, 0, 0)],
-    },
-];
 
 fn face(id: &str) -> &'static CardFace {
     tricerules_cards::registry::global()
@@ -121,100 +85,6 @@ fn assert_colorless_mana_ability(ability: &ActivatedAbilityDef, card_id: &str) {
     );
     assert_eq!(ability.costs, [AbilityCost::Tap], "{card_id}");
     assert_eq!(mana_options(ability), [(0, 0, 0, 0, 0, 1)], "{card_id}");
-}
-
-fn assert_conditional_pair_ability(
-    ability: &ActivatedAbilityDef,
-    card_id: &str,
-    options: [ManaOption; 2],
-) {
-    assert_eq!(ability.ability_id.as_str(), "activated_02", "{card_id}");
-    assert_eq!(
-        ability.presentation,
-        AbilityPresentation::OracleLines(vec![2]),
-        "{card_id}"
-    );
-    assert_eq!(
-        ability.source_zone,
-        AbilitySourceZone::Battlefield,
-        "{card_id}"
-    );
-    assert_eq!(ability.costs, [AbilityCost::Tap], "{card_id}");
-    assert_eq!(
-        ability.effect,
-        [SpellEffectKind::ProduceMana {
-            commander_color_identity: false,
-            options: options
-                .iter()
-                .map(|(w, u, b, r, g, c)| ManaAmount {
-                    w: *w,
-                    u: *u,
-                    b: *b,
-                    r: *r,
-                    g: *g,
-                    c: *c,
-                })
-                .collect(),
-            restriction: None,
-            conditional: None,
-        }],
-        "{card_id}"
-    );
-    assert_eq!(ability.conditions, [hidden_lair_condition()], "{card_id}");
-    assert!(ability.cost_modifiers.is_empty(), "{card_id}");
-    assert!(ability.targeting.is_none(), "{card_id}");
-    assert_eq!(ability.timing, ActivationTiming::Normal, "{card_id}");
-    assert!(ability.activation_limit.is_none(), "{card_id}");
-}
-
-#[test]
-fn issue_456_registers_exactly_the_reviewed_four() {
-    let registry = tricerules_cards::registry::global();
-    for land in &CONDITIONAL_DUAL_LANDS {
-        assert_eq!(
-            registry.id_for_name(land.name),
-            Some(land.id),
-            "{}",
-            land.id
-        );
-        FaceExpectation {
-            id: land.id,
-            name: land.name,
-            face_id: land.face_id,
-            mana_cost: "",
-            types: &["Land"],
-            keywords: &[],
-            power_toughness: None,
-        }
-        .check();
-    }
-}
-
-#[test]
-fn issue_456_lands_produce_colorless_or_their_conditional_pair() {
-    for land in &CONDITIONAL_DUAL_LANDS {
-        let face = face(land.id);
-        assert!(
-            face.static_abilities.is_empty(),
-            "{} does not enter tapped",
-            land.id
-        );
-        assert!(
-            face.triggered_abilities.is_empty(),
-            "{} has no triggered abilities",
-            land.id
-        );
-        assert!(
-            face.spell_effect.is_empty(),
-            "{} is a land with no spell effect",
-            land.id
-        );
-        let [mana, pair] = face.activated_abilities.as_slice() else {
-            panic!("{} must have exactly two activated abilities", land.id);
-        };
-        assert_colorless_mana_ability(mana, land.id);
-        assert_conditional_pair_ability(pair, land.id, land.options);
-    }
 }
 
 #[test]

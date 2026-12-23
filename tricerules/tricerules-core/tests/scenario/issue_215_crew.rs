@@ -8,9 +8,7 @@ use super::helpers::*;
 use tricerules_cards::primitives::{
     ContinuousEffectKind, EffectDuration, PermanentTypeFilter, TypeLineAddition,
 };
-use tricerules_cards::{
-    AbilityCost, CharacteristicDefiningAbility, ObjectContributionKind, ObjectPaymentConstraint,
-};
+use tricerules_cards::CharacteristicDefiningAbility;
 use tricerules_core::state::{AffectedScope, ContinuousEffect};
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, dev_command, ruled_command::Cmd, ChoiceKind, CostChoiceKind,
@@ -104,38 +102,6 @@ fn resolve_top_to_choice(engine: &mut GameEngine) -> tricerules_proto::ruled::v1
         .unwrap();
     engine.apply_scenario_command(first, &pass()).unwrap();
     engine.apply_scenario_command(second, &pass()).unwrap()
-}
-
-#[test]
-fn issue_215_worldwagon_has_exact_cda_crew_and_trigger_shapes() {
-    let face = tricerules_cards::registry::global()
-        .get("lumbering_worldwagon")
-        .expect("Lumbering Worldwagon is registered")
-        .primary_face();
-    assert_eq!(face.types, ["Artifact", "Vehicle"]);
-    assert_eq!((face.power, face.toughness), (None, Some(4)));
-    assert_eq!(face.characteristic_defining_abilities.len(), 1);
-    assert!(matches!(
-        &face.characteristic_defining_abilities[0].definition,
-        CharacteristicDefiningAbility::CountScaledPowerToughness {
-            power_per_match: 1,
-            toughness_per_match: 0,
-            ..
-        }
-    ));
-    assert_eq!(face.triggered_abilities.len(), 2);
-    assert_eq!(face.activated_abilities.len(), 1);
-    assert!(matches!(
-        &face.activated_abilities[0].costs[0],
-        AbilityCost::TapPermanents {
-            constraint: ObjectPaymentConstraint::AggregateMinimum {
-                minimum: 4,
-                contribution: ObjectContributionKind::CurrentPower,
-            },
-            exclude_source: true,
-            ..
-        }
-    ));
 }
 
 #[test]

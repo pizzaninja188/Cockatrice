@@ -13,7 +13,6 @@
 //! 701.16 (discard), and 602.5 (announced cost receipts) govern the asserted shapes.
 
 use crate::common;
-
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     BeholdCriterion, CastCostGroupDef, CastCostOptionDef, ManaCostChoiceKind, ObjectCastCostKind,

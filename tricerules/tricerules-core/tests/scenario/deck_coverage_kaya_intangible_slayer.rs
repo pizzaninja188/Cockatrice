@@ -2,7 +2,7 @@
 
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::primitives::{AbilityCost, CounterKind, Keyword};
+use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ruled_event::Ev, ChoiceKind, DevCommand, DevMoveCard, DevZone,
@@ -156,45 +156,6 @@ fn dev_move(player_id: i32, zone: DevZone, card_name: &str) -> RuledCommand {
             )),
         })),
     }
-}
-
-#[test]
-fn kaya_intangible_slayer_has_exact_identity_and_three_abilities() {
-    let card = tricerules_cards::registry::global()
-        .get(KAYA)
-        .expect("Kaya, Intangible Slayer must have a complete ruled definition");
-    assert_eq!(card.name, "Kaya, Intangible Slayer");
-    assert_eq!(card.face_count(), 1);
-
-    let face = card.primary_face();
-    assert_eq!(face.mana_cost.to_string(), "{3}{W}{W}{B}{B}");
-    assert_eq!(face.supertypes, ["Legendary"]);
-    assert_eq!(face.types, ["Planeswalker", "Kaya"]);
-    assert_eq!(face.loyalty, Some(6));
-    assert_eq!(face.keywords, [Keyword::Hexproof]);
-    assert_eq!(face.activated_abilities.len(), 3);
-    let loyalty_costs = face
-        .activated_abilities
-        .iter()
-        .map(|ability| match ability.costs.as_slice() {
-            [AbilityCost::Loyalty(amount)] => *amount,
-            costs => panic!("expected one loyalty cost, found {costs:?}"),
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(loyalty_costs, [2, 0, -3]);
-    assert_eq!(face.activated_abilities[0].effect.len(), 2);
-    assert_eq!(face.activated_abilities[1].effect.len(), 2);
-    assert_eq!(face.activated_abilities[2].effect.len(), 1);
-
-    let target_groups = &face.activated_abilities[2]
-        .targeting
-        .as_ref()
-        .expect("the -3 has target legality")
-        .groups;
-    assert_eq!(target_groups.len(), 1);
-    assert_eq!(target_groups[0].min, 1);
-    assert_eq!(target_groups[0].max, 1);
-    assert_eq!(target_groups[0].effect_indices, [0]);
 }
 
 #[test]

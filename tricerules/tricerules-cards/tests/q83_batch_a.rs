@@ -7,247 +7,40 @@
 //! refresh, so their values are asserted only through the shared fingerprint rows.
 
 use tricerules_cards::primitives::{
-    AbilityCost, Amount, EffectSubject, HandCardChooser, LifeAmount, PlayerRecipient,
-    ProtectionQuality, SpellEffectKind, TargetKind,
+    Amount, EffectSubject, LifeAmount, PlayerRecipient, ProtectionQuality, SpellEffectKind,
 };
-use tricerules_cards::{
-    AbilityPresentation, ActivationTiming, Color, CounterKind, Keyword, Layout,
-};
+use tricerules_cards::{AbilityPresentation, Color, CounterKind, Keyword, Layout};
 
 // ── 01 artifact death draw ─────────────────────────────────────────────────
 
 struct ImplementCase {
     id: &'static str,
-    name: &'static str,
-    mana: &'static str,
-    activation: &'static str,
-    body: ImplementBody,
-    timing: ActivationTiming,
     fingerprint: &'static str,
-}
-
-#[derive(Clone, Copy)]
-enum ImplementBody {
-    DamagePlayer,
-    Draw,
-    Counter,
-    GainLife(u32),
-    DiscardPlayer,
 }
 
 fn implement_cases() -> [ImplementCase; 5] {
     [
         ImplementCase {
             id: "implement_of_combustion",
-            name: "Implement of Combustion",
-            mana: "{1}",
-            activation: "{R}",
-            body: ImplementBody::DamagePlayer,
-            timing: ActivationTiming::Normal,
             fingerprint: "1d290816e80a85496935760068a5968286c8c673416c6e761ca1ed846e4076d6",
         },
         ImplementCase {
             id: "implement_of_examination",
-            name: "Implement of Examination",
-            mana: "{3}",
-            activation: "{U}",
-            body: ImplementBody::Draw,
-            timing: ActivationTiming::Normal,
             fingerprint: "34bc4eb8e2d79e5181265b12d5b4323b5b6f91e5fdbf53edf46d4b75e4d4ce9d",
         },
         ImplementCase {
             id: "implement_of_ferocity",
-            name: "Implement of Ferocity",
-            mana: "{1}",
-            activation: "{G}",
-            body: ImplementBody::Counter,
-            timing: ActivationTiming::SorcerySpeed,
             fingerprint: "652de619d1f494afa93e9b25ee4eb7d6b63ff2149d551709bb720e206be86a23",
         },
         ImplementCase {
             id: "implement_of_improvement",
-            name: "Implement of Improvement",
-            mana: "{1}",
-            activation: "{W}",
-            body: ImplementBody::GainLife(2),
-            timing: ActivationTiming::Normal,
             fingerprint: "00b6772e899ec699504974b326ea6c3fa3c5d768f22781993305988e2dd391d5",
         },
         ImplementCase {
             id: "implement_of_malice",
-            name: "Implement of Malice",
-            mana: "{2}",
-            activation: "{B}",
-            body: ImplementBody::DiscardPlayer,
-            timing: ActivationTiming::SorcerySpeed,
             fingerprint: "7df34dd544256b7fd196ef5ec556819e89265f16e94cad968fedfb66d6ce53b4",
         },
     ]
-}
-
-#[test]
-fn q83_artifact_death_draw_map_definitions() {
-    let registry = tricerules_cards::registry::global();
-    for case in implement_cases() {
-        let definition = registry
-            .get(case.id)
-            .unwrap_or_else(|| panic!("missing {}", case.id));
-        assert_eq!(definition.layout, Layout::Normal, "{}", case.id);
-        assert_eq!(definition.name, case.name, "{}", case.id);
-        assert_eq!(
-            registry.id_for_name(case.name),
-            Some(case.id),
-            "{}",
-            case.id
-        );
-        let face = definition.primary_face();
-        assert_eq!(face.face_id.as_str(), case.id, "{} face id", case.id);
-        assert_eq!(face.mana_cost.to_string(), case.mana, "{} mana", case.id);
-        assert_eq!(face.types, ["Artifact"], "{} types", case.id);
-        assert!(face.keywords.is_empty(), "{}", case.id);
-        assert!(face.protections.is_empty(), "{}", case.id);
-        assert!(face.spell_effect.is_empty(), "{}", case.id);
-        assert!(face.static_abilities.is_empty(), "{}", case.id);
-
-        let [ability] = face.activated_abilities.as_slice() else {
-            panic!("{}: one activated ability", case.id);
-        };
-        assert_eq!(ability.ability_id.as_str(), "activated_01", "{}", case.id);
-        assert_eq!(
-            ability.presentation,
-            AbilityPresentation::OracleLines(vec![1]),
-            "{}",
-            case.id
-        );
-        assert_eq!(ability.timing, case.timing, "{} timing", case.id);
-        assert!(
-            matches!(
-                ability.costs.as_slice(),
-                [AbilityCost::Mana(mana), AbilityCost::SacrificeSelf]
-                    if mana.to_string() == case.activation
-            ),
-            "{}: {:?}",
-            case.id,
-            ability.costs
-        );
-        match case.body {
-            ImplementBody::Draw => assert!(
-                matches!(
-                    ability.effect.as_slice(),
-                    [SpellEffectKind::Draw {
-                        count: Amount::Fixed(1),
-                        ..
-                    }]
-                ),
-                "{}: draw one",
-                case.id
-            ),
-            ImplementBody::GainLife(amount) => assert!(
-                matches!(
-                    ability.effect.as_slice(),
-                    [SpellEffectKind::GainLife {
-                        amount: Amount::Fixed(value),
-                        ..
-                    }] if *value == amount
-                ),
-                "{}: gain life",
-                case.id
-            ),
-            ImplementBody::DamagePlayer => {
-                let [SpellEffectKind::DamageTarget { amount, target }] = ability.effect.as_slice()
-                else {
-                    panic!("{}: damage effect", case.id);
-                };
-                assert!(matches!(amount, Amount::Fixed(1)), "{}", case.id);
-                assert!(
-                    target.any_of.as_ref().is_some_and(|branches| {
-                        branches.len() == 2
-                            && branches
-                                .iter()
-                                .any(|branch| branch.kind == TargetKind::AnyPlayer)
-                            && branches.iter().any(|branch| {
-                                branch.kind == TargetKind::AnyPermanent
-                                    && branch.permanent_types
-                                        == [tricerules_cards::PermanentTypeFilter::Planeswalker]
-                            })
-                    }),
-                    "{}: player-or-planeswalker branches",
-                    case.id
-                );
-                assert_eq!(
-                    ability.targeting.as_ref().expect("targeting").groups.len(),
-                    1,
-                    "{}",
-                    case.id
-                );
-            }
-            ImplementBody::Counter => {
-                let [SpellEffectKind::PutCounters {
-                    counter: CounterKind::PlusOnePlusOne,
-                    count: Amount::Fixed(1),
-                    subject: EffectSubject::Chosen(filter),
-                }] = ability.effect.as_slice()
-                else {
-                    panic!("{}: one +1/+1 counter on the chosen creature", case.id);
-                };
-                assert_eq!(filter.kind, TargetKind::Creature, "{}", case.id);
-                assert_eq!(
-                    ability.targeting.as_ref().expect("targeting").groups.len(),
-                    1,
-                    "{}",
-                    case.id
-                );
-            }
-            ImplementBody::DiscardPlayer => {
-                let [SpellEffectKind::ChooseHandCards {
-                    count: 1,
-                    target,
-                    chooser,
-                    ..
-                }] = ability.effect.as_slice()
-                else {
-                    panic!("{}: discard one chosen by its owner", case.id);
-                };
-                assert_eq!(target.kind, TargetKind::AnyPlayer, "{}", case.id);
-                assert_eq!(*chooser, HandCardChooser::AffectedPlayer, "{}", case.id);
-                assert_eq!(
-                    ability.targeting.as_ref().expect("targeting").groups.len(),
-                    1,
-                    "{}",
-                    case.id
-                );
-            }
-        }
-
-        let [trigger] = face.triggered_abilities.as_slice() else {
-            panic!("{}: one death trigger", case.id);
-        };
-        assert_eq!(trigger.ability_id.as_str(), "triggered_01", "{}", case.id);
-        assert_eq!(
-            trigger.presentation,
-            AbilityPresentation::OracleLines(vec![2]),
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            trigger.trigger,
-            tricerules_cards::TriggerCondition::WhenSelfDies,
-            "{}",
-            case.id
-        );
-        assert!(
-            matches!(
-                trigger.effect.as_slice(),
-                [SpellEffectKind::Draw {
-                    count: Amount::Fixed(1),
-                    ..
-                }]
-            ),
-            "{}: death draw",
-            case.id
-        );
-        assert!(trigger.targeting.is_none(), "{}", case.id);
-    }
 }
 
 // ── 02 entry life loss ─────────────────────────────────────────────────────

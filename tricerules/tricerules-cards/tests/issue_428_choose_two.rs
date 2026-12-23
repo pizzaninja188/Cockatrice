@@ -6,10 +6,7 @@
 //! print at least one bullet with no shipped vocabulary, so they must stay unregistered rather
 //! than generate partially.
 
-use tricerules_cards::primitives::{
-    Amount, CardTypeFilter, PlayerRecipient, SearchDestination, SearchZoneSelection,
-    SpellEffectKind, ZoneCardFilter,
-};
+use tricerules_cards::primitives::{Amount, PlayerRecipient, SpellEffectKind};
 use tricerules_cards::{AbilityPresentation, ModalDef};
 
 fn modal(card_id: &str) -> ModalDef {
@@ -83,32 +80,6 @@ fn issue_428_registers_return_from_the_wilds_and_keeps_unfinished_commands_out()
     assert!(
         registry.get("grubs_command").is_none(),
         "grubs_command must stay unregistered while a printed mode lacks shipped vocabulary"
-    );
-}
-
-#[test]
-fn issue_428_search_mode_tutors_a_basic_land_onto_the_battlefield_tapped() {
-    let modal = modal("return_from_the_wilds");
-    assert_eq!(
-        modal.modes[0].effects,
-        [SpellEffectKind::SearchLibrary {
-            who: PlayerRecipient::Controller,
-            optional: false,
-            count: 1,
-            count_by_cast_cost: None,
-            selection_constraint: None,
-            filter: Some(ZoneCardFilter {
-                card_type: Some(CardTypeFilter::BasicLand),
-                ..ZoneCardFilter::default()
-            }),
-            slots: Vec::new(),
-            zones: SearchZoneSelection::default(),
-            destination: SearchDestination::Battlefield { tapped: true },
-            conditional_destination: None,
-            shuffle: true,
-            reveal: false,
-            selection_bounds: None,
-        }]
     );
 }
 

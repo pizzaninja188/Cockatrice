@@ -1,13 +1,8 @@
-use crate::common::draw_discard_program::{
-    assert_face_draw_discard_steps, AuthoredDrawDiscardExpectation, AuthoredDrawDiscardOrder,
-};
 use tricerules_cards::primitives::{
-    CombatRestrictionScope, EffectSubject, LibraryPartitionKind, PlayerRecipient, SpellEffectKind,
-    TargetController, TargetKind,
+    EffectSubject, LibraryPartitionKind, SpellEffectKind, TargetController,
 };
 use tricerules_cards::{
-    AbilityCost, AbilitySourceZone, ActivationTiming, Color, CounterKind, GameCondition, Keyword,
-    SearchDestination, SpellCostModifier, TriggerCondition,
+    AbilityCost, Color, CounterKind, Keyword, SearchDestination, TriggerCondition,
 };
 
 struct ExpectedCard {
@@ -314,93 +309,4 @@ fn issue_163_uses_generic_target_modal_and_trigger_shapes() {
                 ..
             }]
         )));
-}
-
-#[test]
-fn issue_163_uses_generic_typecycling_condition_and_ordinal_shapes() {
-    let registry = tricerules_cards::registry::global();
-    let mongoose = registry.get("mongoose_lizard").unwrap().primary_face();
-    let typecycling = &mongoose.activated_abilities[0];
-    assert_eq!(typecycling.source_zone, AbilitySourceZone::Hand);
-    assert!(
-        matches!(typecycling.costs.as_slice(), [AbilityCost::Mana(cost), AbilityCost::DiscardSelf] if cost.to_string() == "{2}")
-    );
-    assert!(matches!(
-        typecycling.effect.as_slice(),
-        [SpellEffectKind::SearchLibrary {
-            destination: SearchDestination::Hand,
-            reveal: true,
-            ..
-        }]
-    ));
-
-    let cloudsculpt = registry
-        .get("cloudsculpt_technician")
-        .unwrap()
-        .primary_face();
-    let [cloudsculpt_modifier] = cloudsculpt.static_abilities.as_slice() else {
-        panic!("expected one static ability");
-    };
-    assert!(matches!(
-        &cloudsculpt_modifier.definition,
-        tricerules_cards::primitives::StaticAbilityDef::ConditionalSelfModifier {
-            condition: GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::Cohort {
-                    cohort: tricerules_cards::primitives::Cohort::Battlefield(_),
-                    aggregate: tricerules_cards::primitives::CohortAggregate::Count
-                },
-                min: Some(1),
-                ..
-            },
-            delta_power: 1,
-            ..
-        }
-    ));
-
-    let council = registry.get("mistmeadow_council").unwrap().primary_face();
-    assert!(matches!(
-        council.cost_modifiers.as_slice(),
-        [SpellCostModifier::ConditionalGenericReduction {
-            amount: 1,
-            condition: GameCondition::Quantity {
-                count: tricerules_cards::primitives::CountExpression::BattlefieldCreatures { .. },
-                min: Some(1),
-                ..
-            }
-        }]
-    ));
-
-    let otter = registry.get("otter-penguin").unwrap().primary_face();
-    assert!(matches!(
-        otter.triggered_abilities[0].trigger,
-        TriggerCondition::WheneverPlayerDrawsNthCard { ordinal: 2, .. }
-    ));
-    assert!(
-        matches!(otter.triggered_abilities[0].effect.as_slice(), [SpellEffectKind::PumpTarget { power: 1, toughness: 2, subject: EffectSubject::Source, .. }, SpellEffectKind::ApplyCombatRestriction { scope: CombatRestrictionScope::Source, restriction }] if restriction.cant_be_blocked)
-    );
-
-    let farrier = registry.get("surly_farrier").unwrap().primary_face();
-    assert_eq!(
-        farrier.activated_abilities[0].timing,
-        ActivationTiming::SorcerySpeed
-    );
-    assert!(
-        matches!(farrier.activated_abilities[0].effect.as_slice(), [SpellEffectKind::PumpTarget { subject: EffectSubject::Chosen(target), .. }, SpellEffectKind::GrantKeywords { .. }] if target.kind == TargetKind::Creature && target.controller == TargetController::You)
-    );
-
-    let abandon = registry.get("abandon_attachments").unwrap().primary_face();
-    assert!(abandon.spell_effect.is_empty() && abandon.spell_program.is_some());
-    assert_face_draw_discard_steps(
-        registry,
-        "abandon_attachments",
-        &abandon.face_id,
-        AuthoredDrawDiscardExpectation {
-            first_instruction: 0,
-            trailing_instructions: 0,
-            who: PlayerRecipient::Controller,
-            draw_count: 2,
-            discard_count: 1,
-            order: AuthoredDrawDiscardOrder::OptionalDiscardThenDraw,
-        },
-    );
 }

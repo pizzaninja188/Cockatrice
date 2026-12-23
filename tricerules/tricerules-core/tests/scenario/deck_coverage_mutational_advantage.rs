@@ -2,8 +2,7 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::primitives::SpellEffectKind;
-use tricerules_cards::{CounterKind, Keyword, ManaCost};
+use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::state::DamagePreventionScope;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, SubmitResolutionChoice};
@@ -34,23 +33,6 @@ fn set_fixture_controller(engine: &mut GameEngine, object_id: u32, from: usize, 
         .expect("fixture permanent");
     object.base_controller = controller;
     object.controller = controller;
-}
-
-#[test]
-fn mutational_advantage_has_a_complete_card_definition() {
-    let card = tricerules_cards::registry::global()
-        .get(MUTATIONAL_ADVANTAGE)
-        .expect("Mutational Advantage needs a complete definition");
-    assert_eq!(card.face_count(), 1);
-    let face = card.primary_face();
-    assert_eq!(face.types, ["Instant"]);
-    assert_eq!(face.mana_cost, ManaCost::parse("{1}{G}{U}").unwrap());
-    assert_eq!(face.spell_effect.len(), 2);
-    assert_eq!(
-        face.spell_effect[0],
-        SpellEffectKind::ProtectAllPermanentsYouControlWithCounters
-    );
-    assert_eq!(face.spell_effect[1], SpellEffectKind::Proliferate);
 }
 
 #[test]
