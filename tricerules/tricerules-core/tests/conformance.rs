@@ -7,6 +7,7 @@ use helpers::authoring_actions as offers;
 use ruled_command::Cmd;
 use ruled_event::Ev;
 use std::sync::{Mutex, OnceLock};
+use tricerules_core::state::{ManaCounts, ManaProvenance};
 use tricerules_core::GameEngine;
 use tricerules_proto::ruled::v1::*;
 
@@ -770,6 +771,64 @@ impl Outcome {
         }
     }
 }
+/// The mana a command spends is exactly enough: one less of any kind is rejected and changes
+/// nothing. This stands in for a per-card "cannot be cast without its mana" scenario.
+fn exact_payment(e: &GameEngine, actor: i32, command: &RuledCommand) -> Result<(), String> {
+    let pool = |e: &GameEngine| {
+        let index = e.state.player_idx(actor).unwrap();
+        e.state.players[index].mana_pool.clone()
+    };
+    let with_pool = |mana: &[(ManaProvenance, ManaCounts)]| {
+        let mut e = e.clone();
+        let index = e.state.player_idx(actor).unwrap();
+        let pool = &mut e.state.players[index].mana_pool;
+        pool.clear();
+        for (provenance, amount) in mana {
+            pool.add(*provenance, *amount);
+        }
+        e
+    };
+    let mut paid = e.clone();
+    if paid.apply_command(actor, command).is_err() {
+        return Ok(()); // `evaluate` reports it.
+    }
+    let left = pool(&paid);
+    let spent: Vec<_> = pool(e)
+        .by_provenance()
+        .into_iter()
+        .filter_map(|(provenance, before)| {
+            let amount = before.checked_sub(left.available(provenance))?;
+            (!amount.is_empty()).then_some((provenance, amount))
+        })
+        .collect();
+    // Free, or a mana ability that spends and refills the pool in one step.
+    if spent.is_empty() {
+        return Ok(());
+    }
+    with_pool(&spent)
+        .apply_command(actor, command)
+        .map_err(|error| format!("rejected with the exact mana {spent:?}: {error}"))?;
+    for bucket in 0..spent.len() {
+        for color in 0..6 {
+            let mut short = spent.clone();
+            let mut amounts = short[bucket].1.as_array();
+            if amounts[color] == 0 {
+                continue;
+            }
+            amounts[color] -= 1;
+            short[bucket].1 = ManaCounts::from_array(amounts);
+            let mut e = with_pool(&short);
+            let before = e.diagnostic_snapshot().unwrap();
+            if e.apply_command(actor, command).is_ok() {
+                return Err(format!("accepted with only {short:?}"));
+            }
+            if e.diagnostic_snapshot().unwrap() != before {
+                return Err("a rejected payment changed the game".into());
+            }
+        }
+    }
+    Ok(())
+}
 fn exercise(case: &Case) -> Result<(), String> {
     match evaluate(case)? {
         Outcome::Exercised => Ok(()),
@@ -804,6 +863,7 @@ fn evaluate(case: &Case) -> Result<Outcome, String> {
                 "stale intentional exclusion {key}: profile {profile:?} prepares it"
             ));
         }
+        exact_payment(&e, actor, &command).map_err(|error| format!("{key}: {error}"))?;
         let result =
             apply(&mut e, actor, &command).and_then(|batch| drain(&mut e, batch, COMMAND_BUDGET));
         integrity::assert_zone_integrity(&e, baseline, &case.key());
@@ -1000,14 +1060,14 @@ fn primevals_glorious_rebirth_has_a_qualified_nonempty_return_fixture() {
 
 #[test]
 fn registry_execution_matches_reviewed_baseline() {
-    let mut rows = vec![];
+    let (mut rows, mut failures) = (vec![], vec![]);
     for (case, result) in strict_results() {
-        let outcome = result
-            .as_ref()
-            .unwrap_or_else(|err| panic!("{err}"))
-            .label();
-        rows.push(format!("{}\t{outcome}", case.key()));
+        match result {
+            Ok(outcome) => rows.push(format!("{}\t{}", case.key(), outcome.label())),
+            Err(error) => failures.push(error.as_str()),
+        }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
     let actual = rows.join("\n") + "\n";
     let expected = include_str!("conformance/baseline.tsv").replace("\r\n", "\n");
     compare_baseline(&actual, &expected).unwrap_or_else(|err| panic!("{err}"));

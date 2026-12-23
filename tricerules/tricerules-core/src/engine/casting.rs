@@ -256,6 +256,7 @@ pub(in crate::engine) struct PreparedSpellCast {
 pub(in crate::engine) struct PendingSpellCastInternal {
     pub(in crate::engine) prepared: PreparedSpellCast,
     original_object: GameObject,
+    original_last_known: Option<crate::state::LastKnownObject>,
     /// Exact Kaya parent occurrence and the prompt accepted before child reservation.
     legendary_parent: Option<(ObjectId, u64, u64)>,
     restored_permissions: Vec<(usize, ActiveExilePlayPermission)>,
@@ -667,6 +668,10 @@ impl GameEngine {
         .ok_or(EngineError::Illegal("spell source position is unavailable"))?;
         let original_generation_entry = self.state.zone_change_generation.get(&oid).copied();
         let original_generation = original_generation_entry.unwrap_or(0);
+        let original_last_known = self
+            .state
+            .last_known_information
+            .incarnation(&(oid, original_generation));
         let stack_generation = original_generation.saturating_add(1);
         let public_targets = prepared.public_targets.clone();
         let stack_targets = public_targets
@@ -766,6 +771,7 @@ impl GameEngine {
         });
         self.pending_spell_cast_internal = Some(PendingSpellCastInternal {
             prepared,
+            original_last_known,
             original_object: object,
             legendary_parent,
             restored_permissions,
@@ -1032,6 +1038,10 @@ impl GameEngine {
             }
         }
         self.state.objects.insert(oid, internal.original_object);
+        self.state.last_known_information.restore_incarnation(
+            (oid, state.original_zone_change_generation),
+            internal.original_last_known,
+        );
         if state.original_zone_change_generation_present {
             self.state
                 .zone_change_generation

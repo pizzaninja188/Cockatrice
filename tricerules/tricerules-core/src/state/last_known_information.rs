@@ -5,7 +5,7 @@ use tricerules_card_model::{Color, CounterKind, Keyword};
 /// Facts may be recorded independently. In particular, a known empty collection or unknown
 /// power/toughness is different from a fact that has never been captured.
 #[derive(serde::Serialize, Debug, Clone, Default)]
-struct LastKnownObject {
+pub(crate) struct LastKnownObject {
     tapped: Option<bool>,
     keywords: Option<Vec<Keyword>>,
     colors: Option<Vec<Color>>,
@@ -61,6 +61,22 @@ where
 }
 
 impl LastKnownInformation {
+    /// Everything recorded about one incarnation, for a spell proposal that may be reversed.
+    pub(crate) fn incarnation(&self, key: &(ObjectId, u64)) -> Option<LastKnownObject> {
+        self.objects.get(key).cloned()
+    }
+
+    pub(crate) fn restore_incarnation(
+        &mut self,
+        key: (ObjectId, u64),
+        value: Option<LastKnownObject>,
+    ) {
+        match value {
+            Some(value) => self.objects.insert(key, value),
+            None => self.objects.remove(&key),
+        };
+    }
+
     pub fn latest_tapped(&self, object_id: &ObjectId) -> Option<&bool> {
         self.latest_tapped.get(object_id)
     }
