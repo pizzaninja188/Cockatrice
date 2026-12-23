@@ -1,7 +1,8 @@
 You are continuing the ruled-card implementation campaign in /home/ubuntu/Cockatrice on branch `card-campaign`. Act as campaign controller and sole writer. Read AGENTS.md, docs/AUTHORING-WORKFLOW.md, tricerules/AGENTS.md; consult CARD-AUTHORING.md for each family.
 
 START BY READING LIVE STATE — do not trust counts in this prompt.
-- Read `build/campaign/status.tsv`, `build/campaign/blocked.tsv`, `build/campaign/queue-exclusions.txt`, the most recent `build/campaign/queue-v*/selection.md` and `cards.tsv`, and the most recent `build/campaign/next/HANDOFF-*.md`.
+- Read `build/campaign/status.tsv`, `build/campaign/blocked.tsv` and `build/campaign/queue-exclusions.txt`. If this host has them, also read the most recent `build/campaign/queue-v*/selection.md` and `cards.tsv`, and the most recent `build/campaign/next/HANDOFF-*.md`.
+- Git tracks only `status.tsv`, `blocked.tsv`, `queue-exclusions.txt` and this prompt under `build/campaign`. Everything else there (queues, families, packets, handoffs, review bundles, scans, scripts, logs) is local scratch: never commit it, and never use `git add -f`. Older `status.tsv` rows name `family.md` files that are now only in Git history.
 - Every family marked verified is delivered and pushed through the current `card-campaign` head. Reuse evidence; do not re-gate.
 - `blocked.tsv` is authoritative. Read the current rows and their issue links before selecting; do not retry any listed Oracle ID or implement engine changes. Master periodically fixes blockers: after a rebase, re-check rows whose issue is closed and clear the ones whose cards now ship.
 - Worktree must be clean at start. Stay on `card-campaign`; no switch/rebase/amend/force-push. Do not merge master unless explicitly instructed.
@@ -33,12 +34,12 @@ For each family:
 2. Replicate the remaining cards. Each card: exact source/rulings, RON, review map, actual-card scenario with independent expectations, exact counts/destinations/player scope/privacy/stale-target paths.
 3. Run focused tests. Freeze the family; obtain independent read-only review (see REVIEW). Fix material findings; delta review only changed semantics or evidence.
 4. Refresh metadata once; inspect the diff; keep unrelated fingerprint drift out of semantic scope.
-5. Stage only reviewed paths/hunks; inspect the staged diff; commit the family locally.
+5. Stage only reviewed paths/hunks, and under `build/campaign` only the tracked state files; inspect the staged diff; commit the family locally.
 6. Do not push until the batch gate passes.
 
 VERIFICATION BATCHES
 Run a cheap per-family preflight: focused tests, formatting, Clippy or focused lint, registry/CardData identity, `git diff --check`.
-Then run the full gate once per batch of 2–3 families. After a batch gate passes, push all families in that batch to `origin/card-campaign` and verify the remote SHA. Record the same batch-gate summary for each family in `status.tsv` and its `family.md`, with a note naming the batch and covered families.
+Then run the full gate once per batch of 2–3 families. After a batch gate passes, push all families in that batch to `origin/card-campaign` and verify the remote SHA. Record the same batch-gate summary for each family in `status.tsv` and its local `family.md`, with a note naming the batch and covered families.
 If a family introduces a new typed contract or shared-test change, gate it individually instead. If a batch gate fails twice, stop rerunning the combined gate: split the batch and diagnose the failing family. Do not push an ungated batch.
 
 POLICY

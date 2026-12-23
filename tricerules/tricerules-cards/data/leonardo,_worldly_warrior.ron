@@ -8,7 +8,7 @@
 //      mana-value assertion (Ethersworn Sphinx canary) proves the derived mana value does not move.
 //   2. "This card has received an update to its Oracle text. Specifically, its first ability is now
 //      affinity for creatures."  -> CONFIRMED: the pinned 2026-11-26 bulk prints "Affinity for
-//      creatures", and the pinned bulk identity check in queue-v96/prepare.py matches both pins.
+//      creatures".
 // The type line is `Legendary Creature - Mutant Ninja Turtle`: four subtypes, which the registry
 // test asserts in order.
 (

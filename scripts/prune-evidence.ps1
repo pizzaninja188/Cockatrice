@@ -4,8 +4,8 @@
 .DESCRIPTION
     Scans build/campaign and build/verification-logs for items whose newest write is older than
     -Days. Completed verify-* runs keep summary.json; incomplete runs, routine-inputs.json
-    baselines, linked paths and .zip archives are retained. Files tracked by git (delivery
-    records force-added under the ignored build directory) are never removed; only their untracked
+    baselines, linked paths and .zip archives are retained. Files tracked by git (the campaign
+    state files under the ignored build directory) are never removed; only their untracked
     neighbours are pruned. If the build root is inside a checkout whose tracked files git cannot
     list, nothing is pruned. The script is a dry run unless -Apply is supplied. -Days 0 disables
     retention.
@@ -35,8 +35,8 @@ if ($Days -eq 0) {
 
 $cutoff = [DateTime]::UtcNow.AddDays(-$Days)
 
-# Delivery evidence is committed with `git add -f` under the ignored build directory. Age alone
-# must never delete it, so collect the tracked paths below the build root first.
+# A few campaign state files are tracked under the ignored build directory. Age alone
+# must never delete them, so collect the tracked paths below the build root first.
 function Get-TrackedPaths {
     param([string] $Root)
     $tracked = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)

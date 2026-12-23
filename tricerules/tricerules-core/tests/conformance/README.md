@@ -164,5 +164,4 @@ Zone assertions count physical cards, including parked stack spells. They don't 
 
 This keeps the old useful invariant without keeping its old claim.
 
-No production rules, protocol, relay, Qt, freeform or card-data behavior changes here. Full
-completion verification is `scripts/verify.ps1 -Side Rust`. Manual UI checks are N/A.
+Full completion verification is `scripts/verify.ps1 -Side Rust`.

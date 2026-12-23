@@ -2,7 +2,7 @@
 //!
 //! Every identity prints exactly one `As an additional cost to cast this spell, ...` instruction
 //! in the pinned Scryfall snapshot `27bf3214-1271-490b-bdfe-c0be6c23d02e`; exact-name records and
-//! `rulings_uri` responses were fetched 2026-09-20 into `build/campaign/scryfall-batch338/`. The
+//! `rulings_uri` responses were fetched 2026-09-20. The
 //! returned rulings were reviewed and do not change these assertions (Bogslither's Embrace:
 //! all -1/-1 counters on one creature and no blight without a creature; Corrupted Conviction:
 //! exactly one creature; Guardian of the Great Door: any four untapped artifacts/creatures/lands;

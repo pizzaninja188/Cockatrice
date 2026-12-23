@@ -186,7 +186,7 @@ not permission to omit a required gate. Diagnose unrelated baseline drift before
 Archive a closed report, capture directory, or verification run with
 `scripts/archive-evidence.py`. Select one item within `build/campaign` or
 `build/verification-logs`. Keep active checkpoints and any paths
-still needed by a live review in place. The tool rejects recorded routine baselines
+still needed by a live review in place. Archives and evidence stay local; never commit them. The tool rejects recorded routine baselines
 and verification runs without a completed summary.
 
 ```powershell

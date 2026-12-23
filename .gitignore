@@ -37,3 +37,19 @@ oracle-cards.jsonl.gz
 oracle-cards.jsonl.gz.meta.json
 oracle-tags.jsonl.gz
 oracle-tags.jsonl.gz.meta.json
+
+# Agent and campaign working files. Everything under build/ is already ignored by build*
+# above; never `git add -f` progress notes, handoffs, evidence logs, frozen bundles or
+# one-off scripts. Only the campaign state files already tracked in build/campaign stay.
+HANDOFF*.md
+handoff*.md
+*.patch.diff
+*.patch.sha256
+__pycache__/
+*.pyc
+
+# Editor-specific agent rules. AGENTS.md is the only source of agent guidance.
+.cursor/
+
+# Dated card-coverage snapshots
+card-coverage-calibration-*

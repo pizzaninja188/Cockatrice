@@ -104,5 +104,3 @@ run `./build/linux-ninja-all/servatrice/servatrice --config /path/to/servatrice.
 Choose bind address, authentication and access rules deliberately before allowing
 remote clients. The normal `scripts/launch-ruled-game.ps1 -Dev` remains the Windows
 two-client GUI launcher.
-
-No MTG rules surface area.
