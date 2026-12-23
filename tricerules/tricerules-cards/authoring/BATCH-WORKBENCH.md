@@ -82,7 +82,7 @@ Existing draw/destruction rows remain supported. New families are deliberately l
 Pump/mill/recovery use optional `ability_index`; omission means a spell. Mana is `[W,U,B,R,G,C]`.
 Pump expects final `power`/`toughness` of the 2/2 target, not deltas. Keywords use the existing
 enum spelling, e.g. `"Trample"`. Recovery requires `target` and `sacrifice_source`. Other choices,
-variable X, recipients, durations, layouts and compositions need dedicated scenarios. A row proves
+variable X, recipients, durations, layouts and compositions need card rows or dedicated scenarios. A row proves
 only its asserted surface; it never establishes complete support for another ability on the card.
 
 ## Shared setup and engine-offered activations
@@ -162,8 +162,10 @@ Write an assessment JSON alongside your drafts. Paths resolve relative to the as
 
 Face numbers are zero-based; source line numbers are one-based. Each line needs a mapping to
 one or more zero-based row indices for this card or dedicated tests. Dedicated references contain
-`package`, `target`, `test` (full registered name) and `source` (Rust file). The early check confirms
-the function exists in that source. Rulings must be a saved list response, including `data: []` when none exist. Record all
+`package`, `target`, `test` (full registered name) and `source` (Rust file). For a
+[card row](../../tricerules-core/tests/card_rows/README.md), give only `card_row` (its name) and
+`source` (its `.ron` file). The early check confirms the function or row exists in that source, and
+that the row names the card. Rulings must be a saved list response, including `data: []` when none exist. Record all
 additional sources/tokens/fixtures under `dependencies`.
 
 ```powershell

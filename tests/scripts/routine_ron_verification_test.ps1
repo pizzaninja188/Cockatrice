@@ -131,6 +131,12 @@ try {
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus an unrelated assertion')
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
     Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a card that no scenario names.'
+    $rows = Join-Path $fixture 'tricerules/tricerules-core/tests/card_rows'
+    New-Item -ItemType Directory -Force -Path $rows | Out-Null
+    [IO.File]::WriteAllText((Join-Path $rows 'new.ron'), '[(name: "draws", setup: [Hand(card: "example")])]')
+    $candidate = Get-VerificationInputSnapshot -Repository $fixture
+    $plan = Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate
+    Assert-Workflow (@($plan.Tests | Where-Object { $_.Target -eq 'card_rows' -and $_.Name -eq 'card_rows' }).Count -eq 1) 'A new card row that names the card was not selected.'
     [IO.File]::WriteAllText((Join-Path $scenarios 'new_module.rs'), 'new test module for "example"')
     $candidate = Get-VerificationInputSnapshot -Repository $fixture
     Assert-Rejected { Get-RoutineRonPlan -Repository $fixture -Baseline $baseline -Current $candidate } 'Accepted a new test module.'

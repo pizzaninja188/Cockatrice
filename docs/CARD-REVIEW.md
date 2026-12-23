@@ -33,7 +33,7 @@ This verdict does not approve the future code or replace frozen implementation r
 You are an independent inspection-only reviewer. Inspect the frozen scope and its actual evidence.
 Verify patch identity before drawing conclusions; report a mismatch rather than reviewing a moving
 worktree. Trace Oracle semantics through the actual definitions, validators, consumers and tests.
-Check that tests exercise the named cards and assert independently reviewed outcomes, including
+Check that tests (card rows count as tests) exercise the named cards and assert independently reviewed outcomes, including
 applicable illegal paths, player scope, identity, timing and hidden-information behavior.
 
 Allowed operations: read existing files and logs, search source, inspect Git status/diffs/history,

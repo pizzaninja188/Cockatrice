@@ -31,7 +31,7 @@ Use the band that fits the mechanics, not a count target. Group by stable typed 
 DELIVER
 For each family:
 1. Canary the simplest card end to end; prove focused red, then focused green. Then canary the hardest card.
-2. Replicate the remaining cards. Each card: exact source/rulings, RON whose printed fields come from `card-author clone` or `scaffold` (never typed), actual-card scenario with independent expectations, exact counts/destinations/player scope/privacy/stale-target paths.
+2. Replicate the remaining cards. Each card: exact source/rulings, RON whose printed fields come from `card-author clone` or `scaffold` (never typed), a card row (`tricerules/tricerules-core/tests/card_rows/README.md`) with independent expectations. Write a Rust scenario only where that README asks for one: a new ability shape or combination, or an untested ruling or interaction. Do not test per card what already runs for every card (too little mana, printed fields). Cover exact counts/destinations/player scope/privacy/stale-target paths.
 3. Run focused tests. Freeze the family; obtain independent read-only review (see REVIEW). Fix material findings; delta review only changed semantics or evidence.
 4. Refresh metadata once; inspect the diff; keep unrelated fingerprint drift out of semantic scope.
 5. Stage only reviewed paths/hunks, and under `build/campaign` only the tracked state files; inspect the staged diff; commit the family locally.
@@ -45,7 +45,7 @@ If a family introduces a new typed contract or shared-test change, gate it indiv
 POLICY
 - Scope: Commander-legal. No cards outside Commander legality.
 - Ready: exact Oracle/rulings; supported layout; every clause maps to existing typed support; choices/targets/costs/timing checked; presentation mapped; no open dependency.
-- Done: RON, actual-card tests with independent expectations, independent review approval, gate exit 0. No partial admission.
+- Done: RON, card rows or actual-card scenarios with independent expectations, independent review approval, gate exit 0. No partial admission.
 - Blocked: eject the card or family; record Oracle ID, missing contract, closest support and blocker in `build/campaign/blocked.tsv`; continue. Do not implement engine changes.
 
 ISSUES

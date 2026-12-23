@@ -38,8 +38,9 @@ incomplete and retain review sentinels until reviewed.
 2. Adapt the definition, preserving its valid primitive-list or Program form unless the new
    semantics require a change. Let `clone` or `scaffold`
    fill the printed fields; never type them. Check quantities, costs, player/target scope,
-   ordering, choices, tokens, presentation and source comments. Reuse shared actual-card scenarios
-   with independent expected outcomes; add focused coverage for differences and prove intended red
+   ordering, choices, tokens, presentation and source comments. Add a
+   [card row](../tricerules/tricerules-core/tests/card_rows/README.md) with independent expected
+   outcomes, and a Rust scenario only where that README asks for one; prove intended red
    before implementation, then green. Every clause and relevant illegal path still needs asserted
    execution evidence for the new card. Read related APIs only where the analogue/tests leave a gap;
    do not audit unrelated cards, reload whole API files or migrate an analogue as preparation.

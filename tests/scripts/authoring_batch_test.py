@@ -53,6 +53,18 @@ class BatchTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.validate_assessments(self.packet, [self.card], self.rows, self.root)
 
+    def test_readiness_accepts_a_card_row_only_when_it_names_the_card(self):
+        (self.root / "rows.ron").write_text(
+            '[(name: "a", setup: [Hand(card: "other", name: "x")], play: []),\n'
+            '(name: "b", seed: 2, play: [Expect([InZone("trial", "Hand")])])]')
+        evidence = {"card_row": "b", "source": "rows.ron"}
+        self.card["clauses"][0].update(row_indices=[], tests=[evidence])
+        module.validate_assessments(self.packet, [self.card], self.rows, self.root)
+        for wrong in ("a", "x", "missing"):
+            evidence["card_row"] = wrong
+            with self.assertRaises(ValueError):
+                module.validate_assessments(self.packet, [self.card], self.rows, self.root)
+
     def test_readiness_rejects_duplicate_clause_mappings(self):
         self.card["clauses"] *= 2
         with self.assertRaises(ValueError):

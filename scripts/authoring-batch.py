@@ -79,6 +79,13 @@ def candidate_status(entry):
             "meaning": "Selection aid only; recheck current registry, ownership, source and complete-card readiness before execution."}
 
 
+def card_row(text, name):
+    """The text of one row of a tests/card_rows file, from its name to the next row's."""
+    parts = re.split(r'\bname:\s*("(?:[^"\\]|\\.)*")(?=,\s*(?:seed|setup|play):)', text)
+    rows = dict(zip(parts[1::2], parts[2::2]))
+    return rows.get(json.dumps(name, ensure_ascii=False))
+
+
 def validate_assessments(packet, cards, rows, parent):
     identities = {card["id"]: card for card in packet["cards"]}
     seen = set()
@@ -116,6 +123,12 @@ def validate_assessments(packet, cards, rows, parent):
                     raise ValueError(f"{identity}: row does not exercise this card")
             for test in tests:
                 source = located(parent, test["source"])
+                if "card_row" in test:
+                    row = card_row(source.read_text(encoding="utf-8"), test["card_row"])
+                    if row is None or f'"{identity}"' not in row:
+                        raise ValueError(f"{identity}: card row missing, or it does not name this card")
+                    dependencies.append(source)
+                    continue
                 name = test["test"].split("::")[-1]
                 if not test.get("target") or not test.get("package") or not re.search(r"\bfn\s+" + re.escape(name) + r"\s*\(", source.read_text(encoding="utf-8")):
                     raise ValueError(f"{identity}: dedicated test source/reference missing")

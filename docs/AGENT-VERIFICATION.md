@@ -240,11 +240,13 @@ full gate and record a new baseline when needed. Baselines are local to the same
 environment. Preview does not support baseline recording or routine selection.
 
 Eligible changes are restricted to existing or added handwritten top-level `data/*.ron`,
-checklist/presentation tracking files, and existing leaf scenario or card test modules. A new test
+checklist/presentation tracking files, new or existing `card_rows/*.ron` files, and existing leaf
+scenario or card test modules. A new test
 module that needs harness registration, changes to shared helpers/fixtures/harnesses, deletions,
 generated or multiface RON, token definitions or a card that creates tokens require the full gate.
-Every changed card's ID must appear as a string in at least one existing scenario module, and the
-gate runs every scenario module that names a changed card, plus every changed scenario module.
+Every changed card's ID must appear as a string in a card row or an existing scenario module. The
+gate runs every scenario module that names a changed card, plus every changed scenario module, and
+all card rows if a row file changed or names a changed card.
 Ignored changed inputs are rejected. These restrictions are
 deliberately conservative; an unsupported case does not become eligible by omitting evidence.
 
