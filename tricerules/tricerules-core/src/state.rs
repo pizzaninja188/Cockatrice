@@ -2631,7 +2631,7 @@ pub enum ResolutionContinuation {
         entering_zone: Zone,
         entering_generation: u64,
     },
-    /// CR 303.4f: select a legal recipient after an entry-copy choice reveals an Aura.
+    /// CR 303.4f: the player an unattached Aura enters under chooses what it enchants.
     EntryAuraRecipient {
         stack: ParkedStackResolution,
     },
@@ -2687,10 +2687,6 @@ pub enum ResolutionContinuation {
     /// This carries event-time source identity without manufacturing a stack item to resume.
     ManaAbilityDamageReplacement {
         resolution: Box<ManaAbilityResolution>,
-    },
-    AuraReturn {
-        stack: Option<ParkedStackResolution>,
-        exiled: TriggerObjectRef,
     },
     BattleProtector {
         stack: ParkedStackResolution,
@@ -2996,8 +2992,7 @@ impl ResolutionContinuation {
                 EntryCounterReplacementResume::Single { stack, .. } => Some(stack),
                 EntryCounterReplacementResume::Batch { stack, .. } => stack.as_ref(),
             },
-            Self::AuraReturn { stack, .. }
-            | Self::SimultaneousEntryOrder { stack, .. }
+            Self::SimultaneousEntryOrder { stack, .. }
             | Self::MassSacrificeGraveyardOrder { stack, .. } => stack.as_ref(),
             Self::ManaAbilityDamageReplacement { .. }
             | Self::CombatDamageReplacement { .. }
@@ -3077,8 +3072,7 @@ impl ResolutionContinuation {
                 EntryCounterReplacementResume::Single { stack, .. } => Some(stack),
                 EntryCounterReplacementResume::Batch { stack, .. } => stack.as_mut(),
             },
-            Self::AuraReturn { stack, .. }
-            | Self::SimultaneousEntryOrder { stack, .. }
+            Self::SimultaneousEntryOrder { stack, .. }
             | Self::MassSacrificeGraveyardOrder { stack, .. } => stack.as_mut(),
             Self::ManaAbilityDamageReplacement { .. }
             | Self::CombatDamageReplacement { .. }
@@ -3789,7 +3783,6 @@ pub(crate) struct ObserverReturnEntry {
     pub event: BattlefieldEntryEvent,
     pub owner: PlayerId,
     pub label: String,
-    pub attached_to: Option<AttachmentRecipient>,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -3920,7 +3913,6 @@ pub(crate) enum BattlefieldEntryCompletion {
     ObserverReturn {
         owner: PlayerId,
         object_label: String,
-        attached_to: Option<AttachmentRecipient>,
         resume_original_stack: bool,
     },
     LibrarySearch {

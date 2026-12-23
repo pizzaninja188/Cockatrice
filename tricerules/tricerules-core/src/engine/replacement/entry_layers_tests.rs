@@ -267,7 +267,7 @@ fn skipped_manifest_dread_order_prompt_for_players(
         library_refs: library_refs.to_vec(),
     };
     let completed = engine
-        .finish_entry_copy_without_recipient(stack, skipped_entry, completion, Vec::new())
+        .finish_skipped_battlefield_entry(stack, skipped_entry, completion, Vec::new())
         .expect("complete skipped Manifest Dread entry");
     (engine, looked_at, library_refs, completed)
 }
@@ -383,7 +383,7 @@ fn manifest_dread_one_card_skipped_completion_moves_only_its_exact_current_ref()
         .unwrap()
         .face_down = true;
     let completed = engine
-        .finish_entry_copy_without_recipient(
+        .finish_skipped_battlefield_entry(
             stack,
             skipped_entry,
             BattlefieldEntryCompletion::ManifestDread {
@@ -547,7 +547,7 @@ fn manifest_dread_skipped_commander_resumes_none_tail_before_903_9a_choice() {
     let skipped_entry = event(&engine, commander);
     engine.state.objects.get_mut(&commander).unwrap().face_down = true;
     let completed = engine
-        .finish_entry_copy_without_recipient(
+        .finish_skipped_battlefield_entry(
             stack,
             skipped_entry,
             BattlefieldEntryCompletion::ManifestDread {
@@ -2082,7 +2082,6 @@ fn entry_reveal_pair_internal_token_attachment_retains_ready_and_remaining_recei
             event: observer_event,
             owner: 0,
             label: "structural observer fixture".into(),
-            attached_to: None,
         }],
         remaining: Default::default(),
         resume_stack: None,

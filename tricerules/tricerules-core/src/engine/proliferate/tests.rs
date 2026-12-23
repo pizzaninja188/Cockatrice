@@ -454,6 +454,41 @@ fn queue_saved_pacifism_return(
     }
 }
 
+/// The active choice is the Aura's own entry, with no resolving effect to resume after it.
+fn assert_independent_aura_choice(engine: &GameEngine, aura: ObjectId, generation: u64) {
+    assert!(matches!(
+        &engine
+            .state
+            .pending_resolution
+            .as_ref()
+            .unwrap()
+            .continuation,
+        ResolutionContinuation::EntryAuraRecipient { .. }
+    ));
+    let Some(PendingReplacementEvent::BattlefieldEntry(entry)) =
+        &engine.state.pending_replacement_event
+    else {
+        panic!("the Aura choice keeps its entry event");
+    };
+    assert!(matches!(
+        entry.completion,
+        crate::state::BattlefieldEntryCompletion::ObserverReturn {
+            resume_original_stack: false,
+            ..
+        }
+    ));
+    assert_eq!(entry.event.object_id, aura);
+    assert_eq!(
+        entry
+            .event
+            .pending_aura_recipient
+            .as_ref()
+            .unwrap()
+            .entering_zone_generation,
+        generation
+    );
+}
+
 fn find_published_choice(
     batch: &ruled_v1::RuledEventBatch,
     choice_kind: ruled_v1::ChoiceKind,
@@ -1458,19 +1493,10 @@ fn saved_program_proliferate_keeps_first_receipt_when_actor_concedes_under_obser
         assert_eq!(
             format!("{:?}", batch.suspended_resolution.as_ref().unwrap()),
             saved_parent,
-            "the original active Program choice is held under AuraReturn"
+            "the original active Program choice is held under the Aura choice"
         );
     }
-    let aura_pending = engine.state.pending_resolution.as_ref().unwrap();
-    let ResolutionContinuation::AuraReturn {
-        stack: None,
-        exiled,
-    } = &aura_pending.continuation
-    else {
-        panic!("the independent AuraReturn has no competing resume stack");
-    };
-    assert_eq!(exiled.object_id, pacifism);
-    assert_eq!(exiled.zone_change_generation, pacifism_generation);
+    assert_independent_aura_choice(&engine, pacifism, pacifism_generation);
 
     let concede_batch = engine
         .apply_scenario_command(
@@ -1497,10 +1523,9 @@ fn saved_program_proliferate_keeps_first_receipt_when_actor_concedes_under_obser
         .pending_observer_return_batch
         .as_ref()
         .expect("the independent Aura return remains active after concession");
-    let saved = batch
-        .suspended_resolution
-        .as_ref()
-        .expect("the begun Program child and its committed first receipt survive below AuraReturn");
+    let saved = batch.suspended_resolution.as_ref().expect(
+        "the begun Program child and its committed first receipt survive below the Aura choice",
+    );
     assert_eq!(format!("{saved:?}"), saved_parent);
     let ResolutionContinuation::Proliferate {
         stack, transaction, ..
@@ -1766,15 +1791,8 @@ fn saved_program_proliferate_refreshes_departed_recipient_after_independent_obse
             saved_parent,
             "{row}: the real observer owns the exact saved Program continuation"
         );
-        let ResolutionContinuation::AuraReturn { stack: None, .. } = &engine
-            .state
-            .pending_resolution
-            .as_ref()
-            .unwrap()
-            .continuation
-        else {
-            panic!("{row}: independent Pacifism uses its actual AuraReturn choice");
-        };
+        let generation = engine.state.zone_change_generation[&pacifism];
+        assert_independent_aura_choice(&engine, pacifism, generation);
 
         let concede_batch = engine
             .apply_scenario_command(
@@ -2163,20 +2181,7 @@ fn saved_proliferate_outer_and_nested_work_survives_actor_departure_under_observ
         format!("{:?}", observer.suspended_resolution.as_ref().unwrap()),
         saved_outer
     );
-    let ResolutionContinuation::AuraReturn {
-        stack: None,
-        exiled,
-    } = &engine
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("Pacifism's return is now the active choice")
-        .continuation
-    else {
-        panic!("the independent AuraReturn has no competing resume stack");
-    };
-    assert_eq!(exiled.object_id, pacifism);
-    assert_eq!(exiled.zone_change_generation, pacifism_generation);
+    assert_independent_aura_choice(&engine, pacifism, pacifism_generation);
 
     let concede_batch = engine
         .apply_scenario_command(
@@ -2607,20 +2612,7 @@ fn saved_proliferate_outer_and_nested_work_survives_actor_departure_under_observ
         ),
         saved_counter_batch
     );
-    let ResolutionContinuation::AuraReturn {
-        stack: None,
-        exiled,
-    } = &engine
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("the Aura return now owns the active choice")
-        .continuation
-    else {
-        panic!("the independent AuraReturn has no competing resume stack");
-    };
-    assert_eq!(exiled.object_id, pacifism);
-    assert_eq!(exiled.zone_change_generation, pacifism_generation);
+    assert_independent_aura_choice(&engine, pacifism, pacifism_generation);
 
     let concede_batch = engine
         .apply_scenario_command(
@@ -3051,20 +3043,7 @@ fn saved_nested_proliferate_recipient_retirement_finishes_leaf_before_remaining_
         ),
         saved_counter_batch
     );
-    let ResolutionContinuation::AuraReturn {
-        stack: None,
-        exiled,
-    } = &engine
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("the Aura return now owns the active choice")
-        .continuation
-    else {
-        panic!("the independent AuraReturn has no competing resume stack");
-    };
-    assert_eq!(exiled.object_id, pacifism);
-    assert_eq!(exiled.zone_change_generation, pacifism_generation);
+    assert_independent_aura_choice(&engine, pacifism, pacifism_generation);
 
     let concede_batch = engine
         .apply_scenario_command(
@@ -3694,20 +3673,7 @@ fn flat_gambit_saved_row(registry: &'static CardRegistry) {
         ),
         saved_counter_batch
     );
-    let ResolutionContinuation::AuraReturn {
-        stack: None,
-        exiled,
-    } = &engine
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("the independent Aura return owns the active P2 choice")
-        .continuation
-    else {
-        panic!("the independent AuraReturn has no competing resume stack");
-    };
-    assert_eq!(exiled.object_id, pacifism);
-    assert_eq!(exiled.zone_change_generation, pacifism_generation);
+    assert_independent_aura_choice(&engine, pacifism, pacifism_generation);
 
     let concede_batch = engine
         .apply_scenario_command(

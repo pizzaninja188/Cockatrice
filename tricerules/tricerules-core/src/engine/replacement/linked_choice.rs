@@ -361,7 +361,7 @@ impl GameEngine {
             BattlefieldEntryProgress::Parked => self.transfer_entry_choice_resume(&stack),
             BattlefieldEntryProgress::Skipped(event) => {
                 events.extend(
-                    self.finish_entry_copy_without_recipient(
+                    self.finish_skipped_battlefield_entry(
                         stack,
                         *event,
                         entry.completion,

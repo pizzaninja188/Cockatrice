@@ -829,10 +829,6 @@ impl GameEngine {
                     // object before the same Program frame is refreshed and answered.
                     preserve = true;
                 }
-                ResolutionContinuation::AuraReturn { stack, .. } => {
-                    *stack = None;
-                    preserve = true;
-                }
                 ResolutionContinuation::SimultaneousEntryOrder { stack, order } => {
                     if let SimultaneousEntryBatch::Observer(batch) = &mut order.batch {
                         *stack = None;
@@ -1395,7 +1391,6 @@ impl GameEngine {
         self.refresh_damage_departure(events)?;
         self.refresh_chaos_warp_departure(events)?;
         self.refresh_entry_timestamp_departure(&departed_objects, events)?;
-        self.refresh_observer_aura_departure(events)?;
         self.refresh_single_entry_counters(events)?;
         self.refresh_participating_entry_departure(&departed_objects, events)?;
         self.refresh_entry_linked_choice_departure(&departed_objects, events)?;

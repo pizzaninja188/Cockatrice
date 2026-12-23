@@ -573,7 +573,7 @@ fn garruks_packleader_restores_departure_choice_after_nested_aura_return() {
         .state
         .pending_resolution
         .as_ref()
-        .expect("the Packleader optional trigger is restored after AuraReturn");
+        .expect("the Packleader optional trigger is restored after the Aura return");
     let ResolutionContinuation::OptionalTriggeredAbility { stack, .. } = &restored.continuation
     else {
         panic!("the exact optional trigger remains the suspended root");
@@ -590,7 +590,7 @@ fn garruks_packleader_restores_departure_choice_after_nested_aura_return() {
                 offer.deciding_player_id == restored.deciding_player
                     && offer.choice_kind() == ChoiceKind::ResolutionBranch
             }),
-        "after the valid AuraReturn, the restored optional root must have a live chooser and a published offer; got departed chooser P{} and offer={}",
+        "after the valid Aura return, the restored optional root must have a live chooser and a published offer; got departed chooser P{} and offer={}",
         restored.deciding_player,
         restored_offer.is_some()
     );

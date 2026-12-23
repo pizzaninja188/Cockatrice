@@ -1190,7 +1190,7 @@ impl GameEngine {
                 entry.event.pending_aura_recipient = None;
                 entry.event.accepted_aura_recipient = None;
             }
-            let resumed = self.finish_entry_copy_without_recipient(
+            let resumed = self.finish_entry_skipped_by_departure(
                 stack,
                 entry.event,
                 entry.completion,
@@ -1260,7 +1260,7 @@ impl GameEngine {
                 .map(|candidate| candidate.values.clone())
                 .or_else(|| self.copiable_values_for(entry.event.object_id))
                 .ok_or(EngineError::Illegal("entry Aura values missing"))?;
-            let legal = self.entry_copy_aura_candidates(
+            let legal = self.entry_aura_candidates(
                 entry.event.object_id,
                 entry.event.destination_controller,
                 &values,
@@ -1293,7 +1293,7 @@ impl GameEngine {
                 self.state.pending_replacement_event = None;
                 if retained.is_empty() {
                     events.extend(
-                        self.finish_entry_copy_without_recipient(
+                        self.finish_entry_skipped_by_departure(
                             stack,
                             entry.event,
                             entry.completion,
@@ -1303,7 +1303,7 @@ impl GameEngine {
                     );
                 } else {
                     // Keep the original incarnation receipts; refreshing cannot bind new objects.
-                    self.park_entry_copy_aura_recipient_choice(
+                    self.park_entry_aura_recipient_choice(
                         stack,
                         entry.event,
                         entry.completion,
@@ -1336,7 +1336,7 @@ impl GameEngine {
                 BattlefieldEntryProgress::Parked => self.transfer_entry_choice_resume(&stack),
                 BattlefieldEntryProgress::Skipped(event) => {
                     events.extend(
-                        self.finish_entry_copy_without_recipient(
+                        self.finish_entry_skipped_by_departure(
                             stack,
                             *event,
                             entry.completion,
@@ -1362,6 +1362,29 @@ impl GameEngine {
                 Some(PendingReplacementEvent::BattlefieldEntry(Box::new(entry)));
         }
         Ok(())
+    }
+
+    /// A concession is not a resolution, so an independent observer return it skips leaves
+    /// priority and state-based actions to the command's own settlement.
+    fn finish_entry_skipped_by_departure(
+        &mut self,
+        stack: ParkedStackResolution,
+        event: BattlefieldEntryEvent,
+        completion: BattlefieldEntryCompletion,
+        mut events: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
+        if matches!(
+            completion,
+            BattlefieldEntryCompletion::ObserverReturn {
+                resume_original_stack: false,
+                ..
+            }
+        ) {
+            self.restore_skipped_battlefield_entry(&event)?;
+            self.drain_immediate_observer_actions(None, &mut events)?;
+            return Ok(finish_with_events(self, events));
+        }
+        self.finish_skipped_battlefield_entry(stack, event, completion, events)
     }
 
     fn finish_abandoned_entry_after_departure(
@@ -1400,12 +1423,9 @@ impl GameEngine {
                     finish_with_events(self, resumed_events)
                 }
             }
-            completion => self.finish_entry_copy_without_recipient(
-                stack,
-                entry.event,
-                completion,
-                Vec::new(),
-            )?,
+            completion => {
+                self.finish_skipped_battlefield_entry(stack, entry.event, completion, Vec::new())?
+            }
         };
         Ok(batch)
     }
@@ -2038,7 +2058,7 @@ impl GameEngine {
             AttachmentRecipient::Player(pid) => pid as ObjectId,
         };
         Ok(self
-            .entry_copy_aura_candidates(
+            .entry_aura_candidates(
                 event.object_id,
                 event.destination_controller,
                 &values,
@@ -2172,9 +2192,6 @@ impl GameEngine {
             &completion,
             BattlefieldEntryCompletion::PermanentSpell {
                 attached_to: Some(_)
-            } | BattlefieldEntryCompletion::ObserverReturn {
-                attached_to: Some(_),
-                ..
             }
         );
         let prospective_copy = event.pending_copy_candidate.is_some();
@@ -2202,7 +2219,7 @@ impl GameEngine {
             return BattlefieldEntryProgress::Ready(Box::new(event));
         };
         values.face = face;
-        let recipients = self.entry_copy_aura_candidates(
+        let recipients = self.entry_aura_candidates(
             event.object_id,
             event.destination_controller,
             &values,
@@ -2240,7 +2257,7 @@ impl GameEngine {
             recipient_generations,
             copy_candidate: event.pending_copy_candidate.take(),
         });
-        self.park_entry_copy_aura_recipient_choice(
+        self.park_entry_aura_recipient_choice(
             ParkedStackResolution::dedicated(item),
             event,
             completion,
@@ -2251,9 +2268,9 @@ impl GameEngine {
         BattlefieldEntryProgress::Parked
     }
 
-    /// Evaluate legal recipients against the prospective copy's characteristics, without
-    /// exposing or committing those values while the second entry choice is pending.
-    fn entry_copy_aura_candidates(
+    /// Evaluate legal recipients against the characteristics the Aura will enter with, without
+    /// exposing or committing a prospective copy's values while this choice is pending.
+    fn entry_aura_candidates(
         &mut self,
         object_id: ObjectId,
         controller: PlayerId,
@@ -2319,7 +2336,7 @@ impl GameEngine {
         candidates
     }
 
-    fn park_entry_copy_aura_recipient_choice(
+    fn park_entry_aura_recipient_choice(
         &mut self,
         stack: ParkedStackResolution,
         event: BattlefieldEntryEvent,
@@ -2439,7 +2456,7 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn finish_entry_copy_without_recipient(
+    pub(super) fn finish_skipped_battlefield_entry(
         &mut self,
         stack: ParkedStackResolution,
         event: BattlefieldEntryEvent,
@@ -2509,12 +2526,7 @@ impl GameEngine {
                 if resume_original_stack {
                     self.resume_parked_stack(stack, events)
                 } else {
-                    self.apply_sbas(&mut events)?;
-                    if let Some(index) = self.state.player_idx(self.state.active_player_id()) {
-                        self.state.priority_idx = index;
-                    }
-                    events.push(ev_priority_changed(self));
-                    Ok(finish_with_events(self, events))
+                    self.finish_independent_observer_return(events)
                 }
             }
             BattlefieldEntryCompletion::ManifestDread {
@@ -3874,7 +3886,7 @@ impl GameEngine {
             ))?
             .clone();
         if !self.accepted_entry_aura_recipient_current(&event)? {
-            return self.finish_entry_copy_without_recipient(stack, event, completion, events);
+            return self.finish_skipped_battlefield_entry(stack, event, completion, events);
         }
         let event = if matches!(
             &completion,
@@ -4011,7 +4023,6 @@ impl GameEngine {
             BattlefieldEntryCompletion::ObserverReturn {
                 owner,
                 object_label,
-                attached_to,
                 resume_original_stack,
             } => {
                 let observer_stack = resume_original_stack.then_some(stack.clone());
@@ -4029,7 +4040,6 @@ impl GameEngine {
                         event,
                         owner,
                         label: object_label,
-                        attached_to,
                     });
                 if self.drain_immediate_observer_actions(observer_stack, &mut events)? {
                     return Ok(finish_with_events(self, events));
@@ -4037,12 +4047,7 @@ impl GameEngine {
                 if resume_original_stack {
                     self.resume_parked_stack(stack, events)
                 } else {
-                    self.apply_sbas(&mut events)?;
-                    if let Some(index) = self.state.player_idx(self.state.active_player_id()) {
-                        self.state.priority_idx = index;
-                    }
-                    events.push(ev_priority_changed(self));
-                    Ok(finish_with_events(self, events))
+                    self.finish_independent_observer_return(events)
                 }
             }
             BattlefieldEntryCompletion::LibrarySearch {
@@ -4245,7 +4250,7 @@ impl GameEngine {
                 Ok(finish_with_events(self, events))
             }
             BattlefieldEntryProgress::Skipped(event) => {
-                self.finish_entry_copy_without_recipient(stack, *event, entry.completion, events)
+                self.finish_skipped_battlefield_entry(stack, *event, entry.completion, events)
             }
             BattlefieldEntryProgress::Ready(event) => {
                 self.complete_pending_battlefield_entry(pending, *event, entry.completion, events)
@@ -4430,8 +4435,7 @@ impl GameEngine {
             };
             self.install_entry_copy_candidate(entry.event.object_id, &candidate)?;
             entry.event.pending_copy_candidate = Some(candidate);
-            if let BattlefieldEntryCompletion::PermanentSpell { attached_to }
-            | BattlefieldEntryCompletion::ObserverReturn { attached_to, .. } =
+            if let BattlefieldEntryCompletion::PermanentSpell { attached_to } =
                 &mut entry.completion
             {
                 // The target chosen to cast an Aura spell applies only if its printed Aura
@@ -4514,25 +4518,25 @@ impl GameEngine {
     ) -> Result<RuledEventBatch, EngineError> {
         let stack = match &pending.continuation {
             ResolutionContinuation::EntryAuraRecipient { stack } => stack.clone(),
-            _ => return Err(EngineError::Illegal("Aura-copy continuation missing")),
+            _ => return Err(EngineError::Illegal("Aura recipient continuation missing")),
         };
         let Some(pending_event) = self.state.pending_replacement_event.take() else {
             self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("Aura-copy recipient choice is stale"));
+            return Err(EngineError::Illegal("Aura recipient choice is stale"));
         };
         let mut entry = match pending_event {
             PendingReplacementEvent::BattlefieldEntry(entry) => *entry,
             other => {
                 self.state.pending_replacement_event = Some(other);
                 self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("Aura-copy recipient choice is stale"));
+                return Err(EngineError::Illegal("Aura recipient choice is stale"));
             }
         };
         let Some(aura_choice) = entry.event.pending_aura_recipient.take() else {
             self.state.pending_replacement_event =
                 Some(PendingReplacementEvent::BattlefieldEntry(Box::new(entry)));
             self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("Aura-copy recipient choice is stale"));
+            return Err(EngineError::Illegal("Aura recipient choice is stale"));
         };
         let filter = aura_choice.filter.clone();
         if !filter.is_player()
@@ -5560,7 +5564,6 @@ mod tests {
         entry.completion = BattlefieldEntryCompletion::ObserverReturn {
             owner: 1,
             object_label: String::new(),
-            attached_to: None,
             resume_original_stack: false,
         };
         assert!(engine
@@ -5691,7 +5694,7 @@ mod tests {
         };
         assert_eq!(entry.event.object_id, looked[0]);
         engine
-            .finish_entry_copy_without_recipient(stack, entry.event, entry.completion, Vec::new())
+            .finish_skipped_battlefield_entry(stack, entry.event, entry.completion, Vec::new())
             .unwrap();
         for _ in 0..10 {
             let Some(pending) = engine.state.pending_resolution.as_ref() else {

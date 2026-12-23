@@ -3798,40 +3798,24 @@ mod attached_subject_tests {
             )
             .expect("stage the synthetic owed Aura's Exile incarnation");
             let aura_generation = saved_engine.state.zone_change_generation[&owed_aura];
-            let aura_target = add_battlefield_object(&mut saved_engine, 2, "grizzly_bears");
-            saved_engine.state.pending_observer_return_batch =
-                Some(crate::state::PendingObserverReturnBatch {
-                    ready: Vec::new(),
-                    remaining: Default::default(),
-                    resume_stack: None,
-                    suspended_resolution: Some(original_pending.clone()),
-                    suspended_replacement_event: None,
-                });
-            saved_engine.state.pending_resolution = Some(crate::state::PendingResolution {
-                deciding_player: 2,
-                presentation: crate::state::PendingResolutionPresentation {
-                    source_object_id: owed_aura,
-                    candidates: vec![aura_target],
-                    min: 1,
-                    max: 1,
-                    ordered: false,
-                    prompt: "Synthetic owed Aura-return choice".into(),
-                    choice_kind: rv1::ChoiceKind::AuraPermanent,
-                    unique_names: false,
-                },
-                continuation: crate::state::ResolutionContinuation::AuraReturn {
-                    stack: None,
+            add_battlefield_object(&mut saved_engine, 2, "grizzly_bears");
+            saved_engine.state.pending_immediate_observer_actions.push(
+                crate::state::ImmediateObserverAction::ReturnExiledObject {
                     exiled: TriggerObjectRef {
                         object_id: owed_aura,
                         zone_change_generation: aura_generation,
                         controller_at_event: 2,
                     },
                 },
-                // The synthetic top Aura prompt was already published before this fixture's
-                // leave command; only the saved Gerrard prompt will be freshly rebuilt below.
-                resolution_prompt_id: crate::state::ResolutionPromptId::assigned(1).unwrap(),
-                resolution_prompt_semantics: None,
-            });
+            );
+            saved_engine.state.pending_resolution = Some(original_pending.clone());
+            let mut aura_events = Vec::new();
+            assert!(saved_engine
+                .drain_immediate_observer_actions(None, &mut aura_events)
+                .expect("the owed Aura asks what it enchants above the Gerrard choice"));
+            saved_engine
+                .publish_resolution_prompt_ids(&mut aura_events)
+                .expect("publish the Aura choice");
             saved_engine
                 .apply_command(
                     departed,
@@ -3851,15 +3835,15 @@ mod attached_subject_tests {
                 .state
                 .pending_observer_return_batch
                 .take()
-                .expect("the synthetic owed observer remains pending");
+                .expect("the owed observer remains pending");
             assert!(matches!(
                 saved_engine
                     .state
                     .pending_resolution
                     .take()
-                    .expect("the synthetic Aura return still has its own choice")
+                    .expect("the Aura return still has its own choice")
                     .continuation,
-                crate::state::ResolutionContinuation::AuraReturn { .. }
+                crate::state::ResolutionContinuation::EntryAuraRecipient { .. }
             ));
             let mut restored_events = Vec::new();
             assert!(saved_engine
@@ -6066,7 +6050,7 @@ mod attached_subject_tests {
                 .pending_resolution
                 .as_ref()
                 .map(|pending| &pending.continuation),
-            Some(ResolutionContinuation::AuraReturn { .. })
+            Some(ResolutionContinuation::EntryAuraRecipient { .. })
         ));
         assert!(engine.state.pending_observer_return_batch.is_some());
         engine
@@ -6150,7 +6134,7 @@ mod attached_subject_tests {
                 .pending_resolution
                 .as_ref()
                 .map(|pending| &pending.continuation),
-            Some(ResolutionContinuation::AuraReturn { .. })
+            Some(ResolutionContinuation::EntryAuraRecipient { .. })
         ));
         let restored_batch = engine
             .submit_resolution_choice(
@@ -6331,10 +6315,7 @@ mod attached_subject_tests {
             rv1::ChoiceKind::AuraPermanent
         );
         assert!(pending.presentation.candidates.contains(&creature));
-        let ResolutionContinuation::AuraReturn {
-            stack: Some(stack), ..
-        } = &pending.continuation
-        else {
+        let ResolutionContinuation::EntryAuraRecipient { stack } = &pending.continuation else {
             panic!("the Aura-return choice retains the parked Program stack");
         };
         let saved_program = stack

@@ -8574,7 +8574,7 @@ mod tests {
                 .pending_resolution
                 .as_ref()
                 .map(|pending| &pending.continuation),
-            Some(ResolutionContinuation::AuraReturn { .. })
+            Some(ResolutionContinuation::EntryAuraRecipient { .. })
         ));
         let aura_prompt = engine
             .state

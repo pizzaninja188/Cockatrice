@@ -256,7 +256,7 @@ impl GameEngine {
             event.pending_aura_recipient = None;
             event.accepted_aura_recipient = None;
             let completed =
-                self.finish_entry_copy_without_recipient(stack, event, completion, Vec::new())?;
+                self.finish_skipped_battlefield_entry(stack, event, completion, Vec::new())?;
             events.extend(completed.events);
             return Ok(true);
         }

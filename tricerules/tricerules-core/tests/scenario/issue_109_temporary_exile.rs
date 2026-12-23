@@ -2,9 +2,9 @@ use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_proto::ruled::v1::{
-    dev_command, ruled_command::Cmd, CastCostGroupSelection, CastMethod, CastSpell, ChoiceKind,
-    DevCommand, DevMoveCard, DevZone, ResolutionChoiceRequired, RuledCommand, SelectedSpellMode,
-    SubmitResolutionChoice,
+    dev_command, ruled_command::Cmd, ruled_event::Ev, CastCostGroupSelection, CastMethod,
+    CastSpell, ChoiceKind, DevCommand, DevMoveCard, DevZone, ResolutionChoiceRequired,
+    RuledCommand, SelectedSpellMode, SubmitResolutionChoice,
 };
 
 fn setup_three_player_observer_return(
@@ -365,9 +365,35 @@ fn returning_aura_owner_chooses_a_legal_permanent_to_enchant() {
         tricerules_core::Zone::Exile
     );
 
+    engine
+        .state
+        .objects
+        .get_mut(&first_creature)
+        .unwrap()
+        .face_down = true;
     let source = banishing_light_id(&engine);
     cast_broken_wings(&mut engine, source);
-    pass_both_players(&mut engine);
+    let player = engine.state.priority_player_id();
+    engine.apply_scenario_command(player, &pass()).unwrap();
+    let player = engine.state.priority_player_id();
+    let batch = engine.apply_scenario_command(player, &pass()).unwrap();
+    let offer = batch
+        .events
+        .iter()
+        .find_map(|event| match &event.ev {
+            Some(Ev::ResolutionChoiceRequired(choice)) => Some(choice),
+            _ => None,
+        })
+        .expect("the Aura choice is offered");
+    let hidden = offer
+        .candidate_object_ids
+        .iter()
+        .position(|id| *id == first_creature)
+        .expect("a face-down creature can be enchanted");
+    assert_eq!(
+        offer.candidate_card_ids[hidden], "",
+        "the offer does not name a face-down creature's card"
+    );
     let pending = engine
         .state
         .pending_resolution

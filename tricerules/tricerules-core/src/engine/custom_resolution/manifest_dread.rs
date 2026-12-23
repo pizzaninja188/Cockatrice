@@ -108,7 +108,7 @@ impl GameEngine {
             &mut events,
         )? {
             super::super::replacement::BattlefieldEntryProgress::Skipped(entry) => {
-                self.finish_entry_copy_without_recipient(stack, *entry, completion, events)
+                self.finish_skipped_battlefield_entry(stack, *entry, completion, events)
             }
             super::super::replacement::BattlefieldEntryProgress::Parked => {
                 self.transfer_entry_choice_resume(&stack);

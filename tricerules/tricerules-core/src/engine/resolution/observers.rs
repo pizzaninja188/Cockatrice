@@ -1,5 +1,6 @@
 //! Immediate paired one-shot observer returns and suspended resolution restoration.
 
+use super::super::events::{ev_priority_changed, finish_with_events};
 use super::*;
 
 impl GameEngine {
@@ -103,134 +104,6 @@ impl GameEngine {
             }
             let owner = object.owner;
             let label = object_display_name(&self.state, self.registry, exiled.object_id);
-            let aura_filter = self.effective_face(exiled.object_id).and_then(|face| {
-                face.spell_effect.iter().find_map(|effect| match effect {
-                    SpellEffectKind::AuraAttach { target } => Some(target.clone()),
-                    _ => None,
-                })
-            });
-            if let Some(filter) = aura_filter {
-                let (choice_kind, candidates) = if filter.is_player() {
-                    (
-                        rv1::ChoiceKind::AuraPlayer,
-                        self.state
-                            .players
-                            .iter()
-                            .filter(|player| !player.has_lost)
-                            .map(|player| player.id as ObjectId)
-                            .filter(|player_id| {
-                                super::super::targeting::attachment_filter_legal(
-                                    self,
-                                    &filter,
-                                    AttachmentRecipient::Player(*player_id as PlayerId),
-                                    exiled.object_id,
-                                    owner,
-                                )
-                            })
-                            .collect::<Vec<_>>(),
-                    )
-                } else {
-                    let mut candidates = self
-                        .state
-                        .objects
-                        .keys()
-                        .copied()
-                        .filter(|object_id| {
-                            super::super::targeting::attachment_filter_legal(
-                                self,
-                                &filter,
-                                AttachmentRecipient::Object(*object_id),
-                                exiled.object_id,
-                                owner,
-                            )
-                        })
-                        .collect::<Vec<_>>();
-                    candidates.sort_unstable();
-                    (rv1::ChoiceKind::AuraPermanent, candidates)
-                };
-                if candidates.is_empty() {
-                    continue;
-                }
-                // Preserve the rest of a simultaneous return cohort. The accepted choice drains
-                // it before resuming the original stack instruction.
-                self.state.pending_observer_return_batch = Some(PendingObserverReturnBatch {
-                    ready: entries,
-                    remaining: actions,
-                    resume_stack: resume_stack.clone(),
-                    suspended_resolution: suspended_resolution.clone(),
-                    suspended_replacement_event: suspended_replacement_event.clone(),
-                });
-                let prompt = format!("Choose what {label} will enchant as it returns.");
-                events.push(rv1::RuledEvent {
-                    ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
-                        rv1::ResolutionChoiceRequired {
-                            resolution_prompt_id: 0,
-                            accepted_permanent_selections: Vec::new(),
-                            candidate_token_identities: Vec::new(),
-                            candidate_player_ids: Vec::new(),
-                            deciding_player_id: owner,
-                            source_object_id: exiled.object_id,
-                            prompt_text: prompt.clone(),
-                            choice_kind: choice_kind as i32,
-                            candidate_object_ids: candidates.clone(),
-                            candidate_card_ids: candidates
-                                .iter()
-                                .map(|candidate| {
-                                    self.state
-                                        .objects
-                                        .get(candidate)
-                                        .map(|object| object.card_id.clone())
-                                        .unwrap_or_default()
-                                })
-                                .collect(),
-                            min: 1,
-                            max: 1,
-                            ordered: false,
-                            candidate_names: candidates
-                                .iter()
-                                .map(|candidate| {
-                                    self.state
-                                        .objects
-                                        .get(candidate)
-                                        .map(|_| {
-                                            object_display_name(
-                                                &self.state,
-                                                self.registry,
-                                                *candidate,
-                                            )
-                                        })
-                                        .unwrap_or_else(|| format!("P{candidate}"))
-                                })
-                                .collect(),
-                            candidate_server_card_ids: Vec::new(),
-                            unique_names: false,
-                            candidate_selectable: Vec::new(),
-                            public_reveal: None,
-                            candidate_source_zones: Vec::new(),
-                            ..Default::default()
-                        },
-                    )),
-                });
-                events.push(ev_log(prompt.clone()));
-                self.state.pending_resolution = Some(PendingResolution::new_choice(
-                    owner,
-                    PendingResolutionPresentation {
-                        source_object_id: exiled.object_id,
-                        candidates,
-                        min: 1,
-                        max: 1,
-                        ordered: false,
-                        prompt,
-                        choice_kind,
-                        unique_names: false,
-                    },
-                    ResolutionContinuation::AuraReturn {
-                        stack: resume_stack,
-                        exiled,
-                    },
-                ));
-                return Ok(true);
-            }
             let entry =
                 BattlefieldEntryEvent::new(exiled.object_id, owner, self.player_life_snapshot());
             let resume_original_stack = resume_stack.is_some();
@@ -244,7 +117,6 @@ impl GameEngine {
                 BattlefieldEntryCompletion::ObserverReturn {
                     owner,
                     object_label: label.clone(),
-                    attached_to: None,
                     resume_original_stack,
                 },
                 events,
@@ -273,7 +145,6 @@ impl GameEngine {
                         event: entry,
                         owner,
                         label,
-                        attached_to: None,
                     });
                 }
                 super::super::replacement::BattlefieldEntryProgress::Skipped(entry) => {
@@ -1029,7 +900,7 @@ impl GameEngine {
             entry.event.pending_copy_candidate = None;
             entry.event.pending_aura_recipient = None;
             entry.event.accepted_aura_recipient = None;
-            let resumed = self.finish_entry_copy_without_recipient(
+            let resumed = self.finish_skipped_battlefield_entry(
                 stack,
                 entry.event,
                 entry.completion,
@@ -1080,12 +951,8 @@ impl GameEngine {
                 self.transfer_entry_choice_resume(&stack);
             }
             super::super::replacement::BattlefieldEntryProgress::Skipped(event) => {
-                let resumed = self.finish_entry_copy_without_recipient(
-                    stack,
-                    *event,
-                    completion,
-                    Vec::new(),
-                )?;
+                let resumed =
+                    self.finish_skipped_battlefield_entry(stack, *event, completion, Vec::new())?;
                 events.extend(resumed.events);
             }
             super::super::replacement::BattlefieldEntryProgress::Ready(event) => {
@@ -1120,10 +987,7 @@ impl GameEngine {
             let object_id = entry.event.object_id;
             let chosen_x = entry.event.chosen_x;
             let entry_cause = entry.event.entry_cause.clone();
-            // Observer returns are independent one-shot effects. Entry replacement ordering is
-            // added in the Aura/choice increment; the base path still uses the canonical commit
-            // reset and static-registration machinery.
-            let recipient = entry.event.attached_to.or(entry.attached_to);
+            let recipient = entry.event.attached_to;
             let door_event = self.commit_battlefield_entry_state(entry.event, recipient)?;
             trigger_events.push(GameEvent::EntersBattlefield {
                 object_id,
@@ -1154,63 +1018,38 @@ impl GameEngine {
         Ok(())
     }
 
-    pub(in crate::engine) fn refresh_observer_aura_departure(
+    /// An observer return that interrupted no resolving effect is over: settle state-based actions,
+    /// then return priority. A player who has not yet declared blocks still declares them first.
+    pub(in crate::engine) fn finish_independent_observer_return(
         &mut self,
-        events: &mut Vec<rv1::RuledEvent>,
-    ) -> Result<(), EngineError> {
-        let Some(pending) = self.state.pending_resolution.as_ref() else {
-            return Ok(());
-        };
-        let ResolutionContinuation::AuraReturn { stack, exiled } = &pending.continuation else {
-            return Ok(());
-        };
-        let decider_live = self
-            .state
-            .player_idx(pending.deciding_player)
-            .is_some_and(|index| !self.state.players[index].has_lost);
-        let recipients_live = pending.presentation.candidates.iter().all(|oid| {
-            if pending.presentation.choice_kind == rv1::ChoiceKind::AuraPlayer {
-                self.state
-                    .player_idx(*oid as PlayerId)
-                    .is_some_and(|index| !self.state.players[index].has_lost)
+        mut events: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
+        self.apply_sbas(&mut events)?;
+        let blocks_owed = self.state.turn_step == TurnStep::DeclareBlockers
+            && self
+                .state
+                .combat
+                .as_ref()
+                .is_some_and(|combat| !combat.blockers_declared);
+        let declarer = blocks_owed
+            .then(|| self.next_blocking_player_needing_declaration())
+            .flatten()
+            .and_then(|player| self.state.player_idx(player));
+        let active = self.state.active_player_idx;
+        let next = declarer.or_else(|| {
+            if self.state.players[active].has_lost {
+                self.state.next_in_game_player_idx(active)
             } else {
-                self.state
-                    .objects
-                    .get(oid)
-                    .is_some_and(|object| object.zone == Zone::Battlefield)
+                Some(active)
             }
         });
-        if decider_live && recipients_live {
-            return Ok(());
+        if let Some(index) = next {
+            self.state.priority_idx = index;
+            // CR 117.4: passes made before this return do not count toward the new round.
+            self.state.passes_since_stack_change = 0;
         }
-        let stack = stack.clone();
-        let exiled = *exiled;
-        self.state.pending_resolution = None;
-        let batch = self
-            .state
-            .pending_observer_return_batch
-            .get_or_insert_with(|| PendingObserverReturnBatch {
-                ready: Vec::new(),
-                remaining: VecDeque::new(),
-                resume_stack: stack.clone(),
-                suspended_resolution: None,
-                suspended_replacement_event: None,
-            });
-        if decider_live {
-            // The current action was popped before parking. Refresh it through the normal
-            // chooser path without losing the ready prefix or later independent returns.
-            batch
-                .remaining
-                .push_front(ImmediateObserverAction::ReturnExiledObject { exiled });
-        }
-        let mut resumed = Vec::new();
-        if !self.drain_immediate_observer_actions(stack.clone(), &mut resumed)? {
-            if let Some(stack) = stack {
-                resumed = self.resume_parked_stack(stack, resumed)?.events;
-            }
-        }
-        events.extend(resumed);
-        Ok(())
+        events.push(ev_priority_changed(self));
+        Ok(finish_with_events(self, events))
     }
 
     pub(in crate::engine) fn observer_return_item(
