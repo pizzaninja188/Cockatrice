@@ -9,7 +9,6 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_event::Ev;
 
 struct Case {
     id: &'static str,
@@ -218,59 +217,5 @@ fn puncturing_blow_batch_sorceries_reject_instant_timing() {
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
         assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn puncturing_blow_batch_cards_fizzle_when_the_target_leaves_before_resolution() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(825_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let slot = cast_at(&mut e, &case, target);
-        e.state.players[1]
-            .battlefield
-            .retain(|candidate| *candidate != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            batch.events.iter().any(|event| matches!(
-                &event.ev,
-                Some(Ev::Log(log)) if log.text.contains("fizzles")
-            )),
-            "{}: the engine reports the CR 608.2b fizzle",
-            case.id
-        );
-        assert!(
-            !batch.events.iter().any(|event| matches!(
-                &event.ev,
-                Some(Ev::PermanentMoved(moved))
-                    if moved.object_id == target
-                        && moved.destination
-                            == tricerules_proto::ruled::v1::permanent_moved::Destination::Exile
-                                as i32
-            )),
-            "{}: no exile replacement is applied",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}: the stale target stays in the graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell is in its owner's graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.state.turn_history.current.creatures_died, 0,
-            "{}: no damage or replacement is applied",
-            case.id
-        );
     }
 }

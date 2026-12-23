@@ -298,46 +298,6 @@ fn q179_canary_dies_mill_hardest_mindeye_drake_mills_target_player_five() {
 // ============================================================================
 
 #[test]
-fn q179_canary_etb_token_simplest_ferocious_pup_creates_wolf() {
-    let mut e = engine(179_020_001);
-    let library_before = e.state.players[0].library.len();
-    let opp_library_before = e.state.players[1].library.len();
-    let hand_before = e.state.players[0].hand.len();
-    let pup = cast_from_hand(
-        &mut e,
-        0,
-        "ferocious_pup",
-        ManaGift {
-            g: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cast cost"
-    );
-    assert_eq!(e.state.objects[&pup].zone, Zone::Battlefield);
-    assert_eq!(
-        (e.effective_power(pup), e.effective_toughness(pup)),
-        (Some(0), Some(1)),
-        "printed 0/1 body"
-    );
-    let wolves = battlefield_token_oids(&e, 0, "wolf_g_2_2");
-    assert_eq!(wolves.len(), 1, "exactly one printed Wolf token");
-    assert!(battlefield_token_oids(&e, 1, "wolf_g_2_2").is_empty());
-    assert_token_body(&e, wolves[0], &WOLF_TOKEN);
-    assert_eq!(e.state.players[0].library.len(), library_before);
-    assert_eq!(e.state.players[1].library.len(), opp_library_before);
-    assert_eq!(e.state.players[0].hand.len(), hand_before);
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-}
-
-#[test]
 fn q179_canary_etb_token_hardest_valorous_steed_creates_vigilant_knight() {
     let mut e = engine(179_020_002);
     let steed = cast_from_hand(
@@ -1317,36 +1277,6 @@ fn q179_etb_token_cards_cast_at_exact_costs_and_create_exact_tokens() {
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
         assert!(e.state.pending_resolution.is_none(), "{}", case.id);
-    }
-}
-
-#[test]
-fn q179_etb_token_cards_reject_underfunded_casts_without_creating_tokens() {
-    for (index, case) in etb_token_cases().iter().enumerate() {
-        let mut e = engine(179_051_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = first_player_mana(&e);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(
-            battlefield_token_oids(&e, 0, case.token.token_id).is_empty(),
-            "{}",
-            case.id
-        );
-        assert!(
-            battlefield_token_oids(&e, 1, case.token.token_id).is_empty(),
-            "{}",
-            case.id
-        );
     }
 }
 

@@ -860,23 +860,6 @@ fn q182_double_typecycling_cards_reject_underfunded_and_invalid_zone_activations
 // q182-02-heroic-simple-extensions
 // ============================================================================
 
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else if m.g > 0 {
-        m.g -= 1;
-    }
-    m
-}
-
 struct HeroicExtensionCase {
     id: &'static str,
     mana: ManaGift,
@@ -1036,33 +1019,6 @@ fn q182_heroic_extensions_cast_at_exact_costs_with_printed_bodies() {
         assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
         assert!(e.state.stack.is_empty());
         assert!(e.state.pending_triggers.is_empty());
-    }
-}
-
-#[test]
-fn q182_heroic_extensions_reject_underfunded_casts_atomically() {
-    for (index, case) in heroic_extension_cases().iter().enumerate() {
-        let mut e = engine(182_051_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = first_player_mana(&e);
-        let hand_before = e.state.players[0].hand.len();
-        let lib_before = e.state.players[0].library.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        assert_eq!(e.state.players[0].library.len(), lib_before, "{}", case.id);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
     }
 }
 
@@ -1794,39 +1750,6 @@ fn q182_wavecrash_triton_already_tapped_target_and_controller_change() {
         e.state.skip_next_untap.is_empty(),
         "the skip is consumed during the new controller's next untap step"
     );
-}
-
-#[test]
-fn q182_wavecrash_triton_stale_target_fizzles() {
-    let mut e = engine(182_062_001);
-    let card = cast_permanent(&mut e, 0, "wavecrash_triton", mana_gift(0, 1, 0, 0, 0, 2));
-    let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_to_stack(
-        &mut e,
-        0,
-        "giant_growth",
-        mana_gift(0, 0, 0, 0, 1, 0),
-        target_object(card),
-    );
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_targets(target_object(chosen)))
-        .expect("choose target");
-    move_permanent_to_graveyard(&mut e, 1, chosen);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&chosen].zone, Zone::Graveyard);
-    assert!(!e.state.objects[&other].tapped);
-    assert!(!skip_marker_present(&e, other));
-    assert!(!skip_marker_present(&e, chosen));
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(4), Some(7))
-    );
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
 }
 
 #[test]

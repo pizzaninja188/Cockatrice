@@ -285,27 +285,6 @@ fn q115_attack_nightveil_sprite_surveils_exactly_one() {
 // ============================================================================
 
 #[test]
-fn q115_landfall_canary_jaddi_offshoot_gains_one_life() {
-    let mut e = engine(115_020_001, &["jaddi_offshoot", "forest"], &[]);
-    let source = move_ready_to_battlefield(&mut e, 0, "jaddi_offshoot");
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(0), Some(3)),
-        "printed 0/3 body"
-    );
-    move_ready_to_battlefield(&mut e, 0, "forest");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].life, 21,
-        "CR 603.6a/119.3: the landfall trigger gains exactly 1 life"
-    );
-    assert_eq!(
-        e.state.players[1].life, 20,
-        "the gain is controller-only and does not touch the opponent"
-    );
-}
-
-#[test]
 fn q115_landfall_each_member_applies_its_printed_effect() {
     for (index, (id, power, toughness)) in [
         ("brushfire_elemental", 1, 1),

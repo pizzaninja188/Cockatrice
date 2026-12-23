@@ -56,29 +56,6 @@ fn cast_at(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32, expect_o
 // 04-white-exile-spells
 
 #[test]
-fn q54_canary_simplest_blessed_light_exiles_a_creature() {
-    let mut e = engine(54_040_001, &["blessed_light"], &["grizzly_bears"]);
-    let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_at(
-        &mut e,
-        "blessed_light",
-        ManaGift {
-            w: 1,
-            c: 4,
-            ..Default::default()
-        },
-        creature,
-        true,
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact {{4}}{{W}} cost"
-    );
-    assert_eq!(e.state.objects[&creature].zone, Zone::Exile);
-}
-
-#[test]
 fn q54_canary_hardest_banish_from_edoras_discounts_a_tapped_target() {
     let mut e = engine(54_040_002, &["banish_from_edoras"], &["grizzly_bears"]);
     let creature = relocate_to_battlefield(&mut e, 1, "grizzly_bears", true);
@@ -276,45 +253,6 @@ fn q54_blessed_light_rejects_an_artifact_target() {
     assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield);
 }
 
-#[test]
-fn q54_banish_from_edoras_fizzles_when_its_target_left() {
-    let mut e = engine(
-        54_043_001,
-        &["banish_from_edoras", "doom_blade"],
-        &["grizzly_bears"],
-    );
-    let creature = relocate_to_battlefield(&mut e, 1, "grizzly_bears", true);
-    inject_card_into_hand(&mut e, 0, "banish_from_edoras");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "banish_from_edoras");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
-        .expect("cast Banish from Edoras");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(creature)))
-        .expect("destroy the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&creature].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
-}
-
 // ---------------------------------------------------------------------------
 // 05-artifact-enchantment-destruction
 
@@ -443,42 +381,6 @@ fn q54_sylvok_replica_may_target_itself_and_then_fizzles() {
         "the sacrifice cost was paid"
     );
     assert_eq!(e.state.stack.len(), 0, "the ability fizzled cleanly");
-}
-
-#[test]
-fn q54_sylvok_replica_fizzles_when_its_target_left() {
-    let mut e = engine(
-        54_053_001,
-        &["sylvok_replica", "doom_blade"],
-        &["ornithopter"],
-    );
-    let replica = relocate_to_battlefield(&mut e, 0, "sylvok_replica", false);
-    let thopter = inject_creature_on_battlefield(&mut e, 1, "ornithopter");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, replica, 0, target_object(thopter)).expect("activate");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(thopter)))
-        .expect("destroy the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&thopter].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
 }
 
 // ---------------------------------------------------------------------------

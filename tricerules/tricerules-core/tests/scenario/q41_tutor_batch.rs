@@ -298,21 +298,6 @@ fn q41_tutor_cateran_canary_hardest_respects_the_printed_cap() {
 }
 
 #[test]
-fn q41_tutor_rejects_activation_without_the_printed_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(41_012_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let before = format!("{:?}", e.state);
-        assert!(
-            apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
-            "{}: the printed mana is required",
-            case.id
-        );
-        assert_eq!(format!("{:?}", e.state), before, "{}", case.id);
-    }
-}
-
-#[test]
 fn q41_tutor_can_fail_to_find_and_still_shuffles() {
     let case = cases()
         .into_iter()

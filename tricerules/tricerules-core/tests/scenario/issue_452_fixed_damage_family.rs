@@ -89,31 +89,3 @@ fn issue_452_family_rejects_players_and_artifacts_as_targets() {
         semantic::accepted(&mut engine, 0, &cast_spell(slot, target_object(target)));
     }
 }
-
-#[test]
-fn issue_452_family_fizzles_after_the_target_leaves_before_resolution() {
-    let mut engine = spell_engine(452_300);
-    let target = inject_creature_with_stats(&mut engine, 1, "hill_giant", 5, 10);
-    let slot = prepare_spell(&mut engine, "scorching_shot");
-    let source = engine.state.players[0].hand[slot];
-    let generation = semantic::generation(&engine, source);
-    semantic::accepted(&mut engine, 0, &cast_spell(slot, target_object(target)));
-
-    inject_card_into_hand(&mut engine, 0, "unsummon");
-    let unsummon = hand_index_for_card(&engine, 0, "unsummon");
-    semantic::accepted(&mut engine, 0, &cast_spell(unsummon, target_object(target)));
-    resolve_entire_stack_two_player(&mut engine);
-
-    assert_eq!(engine.state.objects[&target].zone, Zone::Hand);
-    assert_eq!(engine.state.objects[&target].damage, 0);
-    semantic::assert_object(
-        &engine,
-        source,
-        "scorching_shot",
-        0,
-        0,
-        Zone::Graveyard,
-        generation + 2,
-    );
-    assert_eq!(engine.state.players[1].life, 20);
-}

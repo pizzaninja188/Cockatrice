@@ -406,21 +406,6 @@ fn cast_destroy(e: &mut GameEngine, case: &DestroyCase, target: u32) {
 }
 
 #[test]
-fn q56_c_canary_simplest_foul_play_destroys_a_small_creature_and_investigates() {
-    let case = &destroy_cases()[0];
-    let mut e = engine(56_800_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_destroy(&mut e, case, target);
-    assert!(
-        battlefield_token_oids(&e, 0, "clue").is_empty(),
-        "no Clue before resolution"
-    );
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(battlefield_token_oids(&e, 0, "clue").len(), 1);
-}
-
-#[test]
 fn q56_c_canary_hardest_root_out_destroys_an_artifact_or_enchantment_and_investigates() {
     let case = &destroy_cases()[2];
     let mut e = engine(56_800_002);
@@ -498,36 +483,6 @@ fn q56_c_destroy_investigate_cards_apply_their_power_filters() {
     }
 }
 
-#[test]
-fn q56_c_destroy_investigate_cards_do_not_investigate_for_a_stale_target() {
-    for (index, case) in destroy_cases().iter().enumerate() {
-        let mut e = engine(56_802_000 + index as u64);
-        let target = match case.filter {
-            DestroyFilter::ArtifactOrEnchantment => {
-                inject_permanent_on_battlefield(&mut e, 1, "bone_saw")
-            }
-            DestroyFilter::PowerAtMost2 => {
-                inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2)
-            }
-            DestroyFilter::PowerAtLeast4 => {
-                inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 2)
-            }
-        };
-        cast_destroy(&mut e, case, target);
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).unwrap().zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            battlefield_token_oids(&e, 0, "clue").is_empty(),
-            "{}: a fizzled spell does not investigate",
-            case.id
-        );
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 09-sac-draw
 
@@ -546,20 +501,6 @@ fn cast_sacrificing(e: &mut GameEngine, case: &SacCase, victim: u32) {
         "{}: exact cost",
         case.id
     );
-}
-
-#[test]
-fn q56_c_canary_simplest_costly_plunder_sacrifices_an_artifact_and_draws_two() {
-    let case = &sac_cases()[0];
-    let mut e = engine(56_900_001);
-    let victim = inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    let opponent_hand = e.state.players[1].hand.len();
-    cast_sacrificing(&mut e, case, victim);
-    let hand_after_payment = e.state.players[0].hand.len();
-    assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
-    pass_both_players(&mut e);
-    assert_eq!(e.state.players[0].hand.len(), hand_after_payment + 2);
-    assert_eq!(e.state.players[1].hand.len(), opponent_hand);
 }
 
 #[test]

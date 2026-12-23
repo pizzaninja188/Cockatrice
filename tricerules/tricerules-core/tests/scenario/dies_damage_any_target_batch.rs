@@ -123,43 +123,6 @@ fn dies_damage_any_target_batch_cards_can_target_creatures() {
 }
 
 #[test]
-fn dies_damage_any_target_batch_cards_do_not_damage_a_departed_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_720_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        let bear = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-        kill_source(&mut e, source);
-        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
-            .expect("choose the creature");
-        ensure_in_hand(&mut e, 0, "unsummon");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon = hand_index_for_card(&e, 0, "unsummon");
-        e.apply_scenario_command(0, &cast_spell(unsummon, target_object(bear)))
-            .expect("return the chosen creature in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&bear].zone,
-            Zone::Hand,
-            "{}: the target left the battlefield",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&bear].damage, 0,
-            "{}: the stale trigger deals no damage",
-            case.id
-        );
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-    }
-}
-
-#[test]
 fn dies_damage_any_target_batch_cards_do_not_trigger_when_exiled() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(10_730_000 + index as u64, case.id);

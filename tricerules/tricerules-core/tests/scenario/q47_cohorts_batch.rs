@@ -408,11 +408,6 @@ fn assert_trample_anthem(id: &str, seed: u64) {
 }
 
 #[test]
-fn q47_team_trample_canary_simplest_grants_other_creatures_trample() {
-    assert_trample_anthem("khenra_charioteer", 47_040_001);
-}
-
-#[test]
 fn q47_team_trample_canary_hardest_supports_an_ability_word() {
     assert_trample_anthem("bloodcrusher_of_khorne", 47_040_002);
 }
@@ -428,24 +423,6 @@ fn q47_team_trample_cards_share_the_printed_shape() {
 }
 
 // ── 05 basic landcycling spells ────────────────────────────────────────────
-
-#[test]
-fn q47_basic_landcycling_canary_simplest_gains_eight_life() {
-    let mut e = main1_engine(47_050_001, &["sylvan_bounty"], &[]);
-    cast_named(
-        &mut e,
-        0,
-        "sylvan_bounty",
-        ManaGift {
-            g: 1,
-            c: 5,
-            ..Default::default()
-        },
-        target_player(0),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 28);
-}
 
 #[test]
 fn q47_basic_landcycling_canary_hardest_rechecks_a_stale_damage_target() {
@@ -649,15 +626,6 @@ fn aura_ping(id: &str, seed: u64) -> (GameEngine, u32, u32) {
 }
 
 #[test]
-fn q47_pinger_aura_canary_simplest_grants_a_tap_ping() {
-    let (mut e, creature, _) = aura_ping("power_of_fire", 47_060_001);
-    e.apply_scenario_command(0, &activate_ability(creature, 1, target_player(1)))
-        .expect("activate granted ability");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[1].life, 19);
-}
-
-#[test]
 fn q47_pinger_aura_canary_hardest_restricts_the_host_and_sacrifices_itself() {
     let mut e = main1_engine(
         47_060_002,
@@ -709,32 +677,6 @@ fn q47_pinger_aura_cards_share_the_printed_shape() {
 }
 
 // ── 07 sweeper damage ──────────────────────────────────────────────────────
-
-#[test]
-fn q47_sweeper_canary_simplest_damages_every_creature() {
-    let mut e = main1_engine(
-        47_070_001,
-        &["desert_sandstorm", "grizzly_bears"],
-        &["grizzly_bears"],
-    );
-    let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 1, 1);
-    let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_named(
-        &mut e,
-        0,
-        "desert_sandstorm",
-        ManaGift {
-            r: 1,
-            c: 2,
-            ..Default::default()
-        },
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&own].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&opposing].zone, Zone::Battlefield);
-    assert_eq!(e.state.objects[&opposing].damage, 1);
-}
 
 #[test]
 fn q47_sweeper_canary_hardest_excludes_flyers() {

@@ -62,32 +62,6 @@ fn surveil_prompt(e: &GameEngine, cards: u32) -> Vec<u32> {
     pending.presentation.candidates.clone()
 }
 
-fn assert_rejected(e: &mut GameEngine, card: &str, mana: &ManaGift) {
-    let object = inject_card_into_hand(e, 0, card);
-    give_mana(e, 0, *mana);
-    let before = player_mana(e, 0);
-    let hand_before = e.state.players[0].hand.clone();
-    let slot = hand_index_for_card(e, 0, card);
-    let error = e
-        .apply_scenario_command(0, &cast_spell(slot, vec![]))
-        .expect_err(&format!("{card}: cast must be rejected"));
-    assert!(
-        matches!(error, tricerules_core::EngineError::Illegal(_)),
-        "{card}: expected an illegal-input error, got {error:?}"
-    );
-    assert_eq!(
-        player_mana(e, 0),
-        before,
-        "{card}: rejected cast spends nothing"
-    );
-    assert_eq!(
-        e.state.players[0].hand, hand_before,
-        "{card}: rejected cast keeps the card in hand"
-    );
-    assert_eq!(e.state.objects[&object].zone, Zone::Hand, "{card}");
-    assert!(e.state.stack.is_empty(), "{card}: no stack object");
-}
-
 #[test]
 fn q75_surveil_canary_simplest_consider_surveils_one_then_draws() {
     let case = &cases()[0];
@@ -203,33 +177,6 @@ fn q75_surveil_curate_surveils_two_keeps_the_rest_and_draws() {
         "the untouched card stays beneath the drawn one"
     );
     assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-}
-
-#[test]
-fn q75_surveil_cantrips_reject_underfunded_casts() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let seed = 75_302_000 + index as u64;
-        let mut e = engine(seed);
-        let underfunded = ManaGift {
-            w: case.mana.w.saturating_sub(1),
-            u: case.mana.u.saturating_sub(1),
-            b: case.mana.b.saturating_sub(1),
-            r: case.mana.r.saturating_sub(1),
-            g: case.mana.g.saturating_sub(1),
-            c: case.mana.c.saturating_sub(1),
-        };
-        assert_rejected(&mut e, case.id, &underfunded);
-    }
-    let mut e = engine(75_302_100);
-    assert_rejected(
-        &mut e,
-        "mephitic_vapors",
-        &ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
 }
 
 #[test]

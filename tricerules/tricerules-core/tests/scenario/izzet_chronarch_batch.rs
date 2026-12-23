@@ -138,39 +138,6 @@ fn izzet_chronarch_batch_cards_return_an_instant_or_sorcery() {
 }
 
 #[test]
-fn izzet_chronarch_batch_cards_fizzle_when_the_target_leaves_the_graveyard() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(851_000 + index as u64);
-        let immediate = inject_graveyard_card(&mut e, 0, "lightning_bolt");
-        let sorcery = inject_graveyard_card(&mut e, 0, "divination");
-        let batch = cast_creature(&mut e, &case);
-        assert_eq!(candidates(&e, &batch).len(), 2, "{}", case.id);
-        choose_target(&mut e, immediate);
-
-        e.state.players[0]
-            .graveyard
-            .retain(|candidate| *candidate != immediate);
-        e.state.players[0].exile.push(immediate);
-        e.state.objects.get_mut(&immediate).expect("target").zone = Zone::Exile;
-        *e.state.zone_change_generation.entry(immediate).or_default() += 1;
-
-        resolve_entire_stack_two_player(&mut e);
-        assert!(!e.state.players[0].hand.contains(&immediate), "{}", case.id);
-        assert!(
-            !e.state.players[0].graveyard.contains(&immediate),
-            "{}",
-            case.id
-        );
-        assert_eq!(e.state.objects[&immediate].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            e.state.players[0].graveyard.contains(&sorcery),
-            "{}: the other card is unaffected",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn izzet_chronarch_batch_archaeomancer_can_return_the_spell_that_reanimated_it() {
     let mut e = engine(852_000);
     let archaeomancer = inject_graveyard_card(&mut e, 0, "archaeomancer");

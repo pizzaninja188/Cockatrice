@@ -889,49 +889,6 @@ fn aura_expected_pt(case: &AuraCase, base_power: u32, base_toughness: u32) -> (u
 }
 
 #[test]
-fn q202_canary_auras_simplest_defensive_stance_changes_stats() {
-    let mut e = fresh_engine(202_020_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 1);
-    let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let aura = cast_aura(
-        &mut e,
-        "defensive_stance",
-        mana_gift(0, 1, 0, 0, 0, 0),
-        target,
-    );
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(1), Some(3)),
-        "the printed -1/+1 applies in layer 7c"
-    );
-    assert_eq!(
-        (
-            e.effective_power(bystander),
-            e.effective_toughness(bystander)
-        ),
-        (Some(2), Some(1))
-    );
-    assert_eq!(
-        (e.effective_power(opposing), e.effective_toughness(opposing)),
-        (Some(2), Some(2))
-    );
-    let characteristics = e.characteristics(target).expect("characteristics");
-    assert_eq!(characteristics.colors, vec![Color::Green]);
-    assert!(characteristics.has_type("Creature"));
-    assert!(characteristics.has_type("Bear"));
-    assert!(!characteristics.has_type("Angel"));
-    assert!(!characteristics.has_type("Giant"));
-    for keyword in [Keyword::Flying, Keyword::Reach] {
-        assert!(!e.effective_has_keyword(target, keyword));
-    }
-    assert_eq!(
-        e.state.objects[&aura].attached_to,
-        Some(AttachmentRecipient::Object(target))
-    );
-}
-
-#[test]
 fn q202_canary_auras_hardest_call_to_serve_grants_angel_flying_and_nonblack_restriction() {
     let mut rejected = fresh_engine(202_020_002);
     let black_creature = inject_creature_with_stats(&mut rejected, 0, "child_of_night", 2, 1);

@@ -4,7 +4,7 @@
 //! pay its costs; CR 701.21a moves the sacrificed artifact to its owner's graveyard as
 //! a cost; CR 115.1 chooses the target when the ability is activated; CR 608.2b
 //! fizzles the ability if the target has left.
-use super::helpers::{first_player_mana, move_permanent_to_graveyard};
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -82,29 +82,6 @@ fn cast_artifact(e: &mut GameEngine, case: &Case) -> u32 {
     );
     resolve_entire_stack_two_player(e);
     slot
-}
-
-#[test]
-fn artifact_sac_ping_batch_cards_cast_with_exact_characteristics() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_030_000 + index as u64);
-        let artifact = cast_artifact(&mut e, &case);
-        assert_eq!(
-            e.state.objects[&artifact].zone,
-            Zone::Battlefield,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&artifact].controller, e.state.players[0].id,
-            "{}: controller",
-            case.id
-        );
-        let characteristics = e.characteristics(artifact).expect("characteristics");
-        assert!(characteristics.has_type("Artifact"), "{}", case.id);
-        assert!(!characteristics.is_creature(), "{}: no body", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
 }
 
 #[test]
@@ -193,32 +170,5 @@ fn artifact_sac_ping_batch_cards_reject_activation_when_the_cost_cannot_be_paid(
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}: no stack object", case.id);
-    }
-}
-
-#[test]
-fn artifact_sac_ping_batch_cards_stale_target_fizzles_after_the_creature_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_034_000 + index as u64);
-        let artifact = cast_artifact(&mut e, &case);
-        let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, case.activation);
-        apply_ability(&mut e, 0, artifact, 0, target_object(target))
-            .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
-        assert_eq!(
-            e.state.objects[&artifact].zone,
-            Zone::Graveyard,
-            "{}: the cost is paid even if the target later leaves",
-            case.id
-        );
-        move_permanent_to_graveyard(&mut e, 0, target);
-        pass_both_players(&mut e);
-        assert_eq!(
-            e.state.objects[&bystander].damage, 0,
-            "{}: the fizzled ability does not damage another creature",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

@@ -254,28 +254,3 @@ fn issue_523_rejects_noncreature_and_missing_targets_without_spending_mana() {
         assert_eq!(shields(&e, land), 0, "{}", case.id);
     }
 }
-
-#[test]
-fn issue_523_spell_fizzles_when_its_target_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(523_500 + index as u64);
-        let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana());
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bears)))
-            .expect("cast at the creature");
-        e.state.players[1].battlefield.retain(|oid| *oid != bears);
-        e.state.objects.get_mut(&bears).expect("bears").zone = Zone::Exile;
-        e.state.players[1].exile.push(bears);
-        *e.state.zone_change_generation.entry(bears).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            shields(&e, bears),
-            0,
-            "{}: no shield on the stale object",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

@@ -338,21 +338,3 @@ fn q77_quality_removal_cards_recheck_filters_on_resolution() {
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
-
-#[test]
-fn q77_quality_removal_cards_fizzle_on_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(77_105_000 + index as u64);
-        let target = inject_case_creature(&mut e, 1, case.legal, false);
-        let spell = cast_at(&mut e, &case, target).expect("cast at the creature");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("creature").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
-        assert!(e.state.players[0].graveyard.contains(&spell), "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

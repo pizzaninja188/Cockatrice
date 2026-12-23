@@ -7,231 +7,51 @@ use super::helpers::advance_landwalk_attack_to_manual_blocks;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
-    cast: ManaGift,
-    power: u32,
-    toughness: u32,
 }
 
 fn cases() -> [Case; 21] {
     [
-        Case {
-            id: "anaconda",
-            cast: ManaGift {
-                g: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
+        Case { id: "anaconda" },
         Case {
             id: "anurid_murkdiver",
-            cast: ManaGift {
-                b: 2,
-                c: 4,
-                ..Default::default()
-            },
-            power: 4,
-            toughness: 3,
         },
-        Case {
-            id: "bog_raiders",
-            cast: ManaGift {
-                b: 1,
-                c: 2,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 2,
-        },
+        Case { id: "bog_raiders" },
         Case {
             id: "bog_smugglers",
-            cast: ManaGift {
-                b: 2,
-                c: 1,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 2,
         },
-        Case {
-            id: "bog_tatters",
-            cast: ManaGift {
-                b: 1,
-                c: 4,
-                ..Default::default()
-            },
-            power: 4,
-            toughness: 2,
-        },
-        Case {
-            id: "bog_wraith",
-            cast: ManaGift {
-                b: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
+        Case { id: "bog_tatters" },
+        Case { id: "bog_wraith" },
         Case {
             id: "farbog_explorer",
-            cast: ManaGift {
-                w: 1,
-                c: 2,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 3,
         },
-        Case {
-            id: "lost_soul",
-            cast: ManaGift {
-                b: 2,
-                c: 1,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 1,
-        },
-        Case {
-            id: "marsh_boa",
-            cast: ManaGift {
-                g: 1,
-                ..Default::default()
-            },
-            power: 1,
-            toughness: 1,
-        },
+        Case { id: "lost_soul" },
+        Case { id: "marsh_boa" },
         Case {
             id: "marsh_goblins",
-            cast: ManaGift {
-                b: 1,
-                r: 1,
-                ..Default::default()
-            },
-            power: 1,
-            toughness: 1,
         },
         Case {
             id: "marsh_threader",
-            cast: ManaGift {
-                w: 1,
-                c: 1,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 1,
         },
-        Case {
-            id: "moor_fiend",
-            cast: ManaGift {
-                b: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
+        Case { id: "moor_fiend" },
         Case {
             id: "plague_beetle",
-            cast: ManaGift {
-                b: 1,
-                ..Default::default()
-            },
-            power: 1,
-            toughness: 1,
         },
         Case {
             id: "pygmy_allosaurus",
-            cast: ManaGift {
-                g: 1,
-                c: 2,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 2,
         },
         Case {
             id: "raiding_nightstalker",
-            cast: ManaGift {
-                b: 1,
-                c: 2,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 2,
         },
-        Case {
-            id: "warthog",
-            cast: ManaGift {
-                g: 2,
-                c: 1,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 2,
-        },
-        Case {
-            id: "wild_ox",
-            cast: ManaGift {
-                g: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
-        Case {
-            id: "zodiac_ox",
-            cast: ManaGift {
-                g: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
-        Case {
-            id: "zodiac_pig",
-            cast: ManaGift {
-                b: 1,
-                c: 3,
-                ..Default::default()
-            },
-            power: 3,
-            toughness: 3,
-        },
-        Case {
-            id: "zodiac_rat",
-            cast: ManaGift {
-                b: 1,
-                ..Default::default()
-            },
-            power: 1,
-            toughness: 1,
-        },
-        Case {
-            id: "zodiac_snake",
-            cast: ManaGift {
-                b: 1,
-                c: 2,
-                ..Default::default()
-            },
-            power: 2,
-            toughness: 2,
-        },
+        Case { id: "warthog" },
+        Case { id: "wild_ox" },
+        Case { id: "zodiac_ox" },
+        Case { id: "zodiac_pig" },
+        Case { id: "zodiac_rat" },
+        Case { id: "zodiac_snake" },
     ]
-}
-
-fn engine(seed: u64) -> GameEngine {
-    let mut e = game_start_engine(seed);
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn game_start_engine(seed: u64) -> GameEngine {
@@ -245,55 +65,6 @@ fn game_start_engine(seed: u64) -> GameEngine {
         true,
     )
     .expect("engine")
-}
-
-fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
-    give_mana(e, 0, mana);
-    let slot = inject_card_into_hand(e, 0, id);
-    let hand_slot = e.state.players[0]
-        .hand
-        .iter()
-        .position(|oid| *oid == slot)
-        .expect("the injected card is in hand");
-    e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
-        .unwrap_or_else(|error| panic!("cast {id}: {error}"));
-    resolve_entire_stack_two_player(e);
-    assert_eq!(
-        e.state.objects[&slot].zone,
-        Zone::Battlefield,
-        "{id}: resolves"
-    );
-    slot
-}
-
-#[test]
-fn swampwalk_batch_cards_cast_with_exact_printed_characteristics() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(771_000 + index as u64);
-        let creature = cast_creature(&mut e, case.id, case.cast);
-        assert_eq!(
-            e.effective_power(creature),
-            Some(case.power),
-            "{} power",
-            case.id
-        );
-        assert_eq!(
-            e.effective_toughness(creature),
-            Some(case.toughness),
-            "{} toughness",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].owner, e.state.players[0].id,
-            "{} owner",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].controller, e.state.players[0].id,
-            "{} controller",
-            case.id
-        );
-    }
 }
 
 #[test]

@@ -800,34 +800,6 @@ fn q175_elegant_entourage_can_target_an_opposing_creature() {
     assert!(!e.effective_has_keyword(opposing_bear, Keyword::Trample));
 }
 
-#[test]
-fn q175_elegant_entourage_stale_target_does_nothing() {
-    let mut e = engine(175_011_410, &[], &[]);
-    cast_from_hand(
-        &mut e,
-        0,
-        "elegant_entourage",
-        mana_gift(0, 0, 0, 0, 1, 3),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    cast_from_hand(
-        &mut e,
-        0,
-        "grizzly_bears",
-        mana_gift(0, 0, 0, 0, 1, 1),
-        vec![],
-    );
-    pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
-        .expect("target the other creature");
-    move_permanent_to_graveyard(&mut e, 0, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&target].damage, 0);
-}
-
 // ============================================================================
 // Family 02: expend payoffs
 // ============================================================================

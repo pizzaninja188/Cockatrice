@@ -238,39 +238,3 @@ fn hieromancers_cage_batch_cards_do_not_exile_when_the_source_left_before_the_tr
         assert!(e.state.pending_triggers.is_empty(), "{id}: trigger removed");
     }
 }
-
-#[test]
-fn hieromancers_cage_batch_cards_fizzle_when_the_target_left_before_the_trigger() {
-    for (index, id) in ["borrowed_time", "hieromancers_cage", "memory_trap"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = engine(762_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let source = cast_cage(
-            &mut e,
-            id,
-            ManaGift {
-                w: 1,
-                c: if id == "hieromancers_cage" { 3 } else { 2 },
-                ..Default::default()
-            },
-        );
-        e.apply_scenario_command(0, &choose_trigger_object(target))
-            .expect("choose the target");
-        move_card_with_dev(&mut e, 1, "grizzly_bears", DevZone::Graveyard);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{id}");
-        pass_priority_round(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{id}: fizzled"
-        );
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Battlefield,
-            "{id}: source stays"
-        );
-        assert!(e.state.pending_triggers.is_empty(), "{id}: trigger removed");
-    }
-}

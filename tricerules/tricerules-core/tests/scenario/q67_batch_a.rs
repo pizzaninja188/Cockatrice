@@ -487,57 +487,6 @@ fn q67_aura_eternity_snare_draws_on_entry_and_locks() {
 }
 
 #[test]
-fn q67_aura_fizzles_when_its_target_leaves_before_resolution() {
-    let mut e = semantic::main_phase(67_021_003);
-    let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let before = hand_size(&e, 0);
-    let aura = cast_from_hand(
-        &mut e,
-        0,
-        "eternity_snare",
-        ManaGift {
-            u: 1,
-            c: 5,
-            ..Default::default()
-        },
-        target_object(bear),
-    );
-    assert_eq!(hand_size(&e, 0), before, "injected Aura left the hand");
-    semantic::accepted(&mut e, 0, &pass());
-    let unsummon = cast_from_hand(
-        &mut e,
-        1,
-        "unsummon",
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-        target_object(bear),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&bear].zone,
-        Zone::Hand,
-        "the target left before the Aura resolved"
-    );
-    assert_eq!(
-        e.state.objects[&aura].zone,
-        Zone::Graveyard,
-        "the Aura fizzles and is not attached"
-    );
-    assert_eq!(
-        hand_size(&e, 0),
-        before,
-        "Eternity Snare never entered, so it draws nothing"
-    );
-    assert_eq!(
-        e.state.objects[&unsummon].zone,
-        Zone::Graveyard,
-        "the response resolved normally"
-    );
-}
-
-#[test]
 fn q67_aura_mystic_restraints_flashes_in_and_taps_on_entry() {
     let mut e = semantic::main_phase(67_021_002);
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");

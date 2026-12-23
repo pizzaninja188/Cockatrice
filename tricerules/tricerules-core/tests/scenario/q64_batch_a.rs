@@ -215,29 +215,6 @@ fn q64_shrink_cards_cycle_for_two_and_draw_one() {
 // ── 02 during-your-turn first strike ───────────────────────────────────────
 
 #[test]
-fn q64_first_strike_canary_simplest_pouncing_lynx_is_conditional() {
-    let mut e = main1_engine(64_020_001);
-    let lynx = cast_named(
-        &mut e,
-        0,
-        "pouncing_lynx",
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&lynx].zone, Zone::Battlefield);
-    assert!(e.effective_has_keyword(lynx, Keyword::FirstStrike));
-    e.state.active_player_idx = 1;
-    assert!(!e.effective_has_keyword(lynx, Keyword::FirstStrike));
-    e.state.active_player_idx = 0;
-    assert!(e.effective_has_keyword(lynx, Keyword::FirstStrike));
-}
-
-#[test]
 fn q64_first_strike_canary_hardest_spartan_veteran_pumps_only_itself() {
     let mut e = main1_engine(64_020_002);
     let veteran = cast_named(

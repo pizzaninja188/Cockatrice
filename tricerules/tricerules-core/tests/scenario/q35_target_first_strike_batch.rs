@@ -66,32 +66,6 @@ fn activate(e: &mut GameEngine, case: &Case, source: u32, target: u32) {
 }
 
 #[test]
-fn q35_target_first_strike_canary_simplest() {
-    let case = &cases()[1];
-    let mut e = engine(35_040_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert!(
-        e.effective_has_keyword(target, Keyword::FirstStrike),
-        "Icatian Scout grants first strike"
-    );
-}
-
-#[test]
-fn q35_target_first_strike_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(35_040_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert!(
-        e.effective_has_keyword(target, Keyword::FirstStrike),
-        "Fyndhorn Bow grants first strike"
-    );
-}
-
-#[test]
 fn q35_target_first_strike_cards_grant_first_strike_to_the_chosen_creature_only() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_041_000 + index as u64, case.id);

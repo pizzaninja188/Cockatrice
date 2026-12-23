@@ -78,12 +78,6 @@ fn q31_turbulent_lands_canary_simplest() {
 }
 
 #[test]
-fn q31_turbulent_lands_canary_hardest() {
-    let (e, land) = play_with_opponent_lands(31_030_002, &CASES[4], 8);
-    assert!(!e.state.objects[&land].tapped, "eight opponent lands");
-}
-
-#[test]
 fn q31_turbulent_lands_enter_tapped_below_eight_opponent_lands() {
     for (index, case) in CASES.iter().enumerate() {
         for count in [0usize, 1, 7] {

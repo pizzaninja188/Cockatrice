@@ -274,43 +274,6 @@ fn madness_offer(card: &str, seed: u64) -> (GameEngine, u32) {
 // 01-cycling-card-advantage
 
 #[test]
-fn q73_cycling_canary_simplest_hieroglyphic_illumination_draws_two_and_cycles() {
-    let case = cycle_cases()
-        .into_iter()
-        .find(|case| case.id == "hieroglyphic_illumination")
-        .expect("Hieroglyphic Illumination");
-    let mut e = engine(73_100_001);
-    let spell = inject_card_into_hand(&mut e, 0, case.id);
-    let first = put_on_library_top(&mut e, 0, "grizzly_bears");
-    let second = put_on_library_top(&mut e, 0, "savannah_lions");
-    let hand_before = e.state.players[0].hand.len();
-    let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(&mut e, 0, case.mana);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-        .expect("cast Hieroglyphic Illumination");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
-    assert_eq!(
-        e.state.objects[&spell].zone,
-        Zone::Graveyard,
-        "spell resolves"
-    );
-    assert_eq!(e.state.objects[&first].zone, Zone::Hand, "first draw");
-    assert_eq!(e.state.objects[&second].zone, Zone::Hand, "second draw");
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before - 1 + 2,
-        "draw exactly two"
-    );
-    assert_eq!(
-        e.state.players[1].hand, opponent_hand,
-        "opponent does not draw"
-    );
-    cycle_from_hand(&mut e, case.id, case.cycle);
-}
-
-#[test]
 fn q73_cycling_canary_hardest_compelling_argument_mills_the_chosen_player_and_cycles() {
     let case = cycle_cases()
         .into_iter()

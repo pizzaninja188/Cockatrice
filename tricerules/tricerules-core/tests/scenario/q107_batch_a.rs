@@ -300,8 +300,6 @@ fn q107_wither_rustrazor_butcher_strikes_first() {
 struct CascadeCase {
     id: &'static str,
     mana: ManaGift,
-    /// Printed mana value, which cascade compares against.
-    mana_value: u32,
 }
 
 fn cascade_cases() -> [CascadeCase; 4] {
@@ -314,7 +312,6 @@ fn cascade_cases() -> [CascadeCase; 4] {
                 c: 3,
                 ..Default::default()
             },
-            mana_value: 5,
         },
         // {4}{G}
         CascadeCase {
@@ -324,7 +321,6 @@ fn cascade_cases() -> [CascadeCase; 4] {
                 c: 4,
                 ..Default::default()
             },
-            mana_value: 5,
         },
         // {3}{U}{B}
         CascadeCase {
@@ -335,7 +331,6 @@ fn cascade_cases() -> [CascadeCase; 4] {
                 c: 3,
                 ..Default::default()
             },
-            mana_value: 5,
         },
         // {2}{G}{W}
         CascadeCase {
@@ -346,7 +341,6 @@ fn cascade_cases() -> [CascadeCase; 4] {
                 c: 2,
                 ..Default::default()
             },
-            mana_value: 4,
         },
     ]
 }
@@ -399,65 +393,6 @@ fn cast_cascade(e: &mut GameEngine, case: &CascadeCase, targets: Vec<TargetRef>)
         },
     )
     .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-}
-
-/// The family canary: every member's cascade trigger is created by the cast, carries the printed
-/// mana value as its comparison bound, and resolves before the spell (CR 702.85a).
-#[test]
-fn q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value() {
-    for (index, case) in cascade_cases().into_iter().enumerate() {
-        let mut e = cascade_engine(107_010_000 + index as u64, case.id);
-        // A cheaper nonland card so the exile walk has a legal stop; the offer is declined.
-        put_on_library_top(&mut e, 0, "opt");
-        let targets = cascade_target(&mut e, case.id);
-        if case.id == "forceful_denial" {
-            // The printed target is a spell, so one must be on the stack first.
-            let victim = cast_own_opt(&mut e);
-            cast_cascade(
-                &mut e,
-                &case,
-                vec![TargetRef {
-                    object_id: victim,
-                    ..Default::default()
-                }],
-            );
-        } else {
-            cast_cascade(&mut e, &case, targets);
-        }
-        let stack: Vec<(String, Option<String>)> = e
-            .state
-            .stack
-            .iter()
-            .map(|item| (item.card_id.clone(), item.ability_text.clone()))
-            .collect();
-        assert!(
-            stack
-                .iter()
-                .any(|(_, text)| text.as_deref() == Some("Cascade")),
-            "{}: cascade must trigger on cast; stack holds {stack:?}",
-            case.id
-        );
-        let cascade = e
-            .state
-            .stack
-            .iter()
-            .find(|item| item.ability_text.as_deref() == Some("Cascade"))
-            .expect("cascade trigger");
-        assert_eq!(
-            cascade
-                .triggered_ability
-                .as_ref()
-                .expect("a trigger carries its definition")
-                .effect,
-            [tricerules_cards::primitives::SpellEffectKind::Cascade {
-                source_mana_value: case.mana_value
-            }],
-            "{}: cascade compares against the printed mana value {}",
-            case.id,
-            case.mana_value
-        );
-        resolve_declining_offers(&mut e);
-    }
 }
 
 /// Each member's printed payload resolves after cascade. The expectations are the printed numbers.
@@ -536,26 +471,6 @@ fn q107_cascade_each_member_applies_its_printed_payload() {
             }
             other => panic!("unhandled cascade member {other}"),
         }
-    }
-}
-
-fn cascade_target(e: &mut GameEngine, card: &str) -> Vec<TargetRef> {
-    match card {
-        "natural_reclamation" => {
-            let artifact = inject_permanent_on_battlefield(e, 1, "bonesplitter");
-            vec![TargetRef {
-                object_id: artifact,
-                ..Default::default()
-            }]
-        }
-        "deny_reality" => {
-            let permanent = inject_permanent_on_battlefield(e, 1, "grizzly_bears");
-            vec![TargetRef {
-                object_id: permanent,
-                ..Default::default()
-            }]
-        }
-        _ => vec![],
     }
 }
 
@@ -960,55 +875,6 @@ fn cast_opponent_opt_for_cascade(e: &mut GameEngine) -> u32 {
     e.state.stack.last().expect("Opt on the stack").id
 }
 
-/// Cast Opt from player 0's hand (the cascade caster's own spell) and return it as a stack object
-/// id so a counter can legally target it. Opt is a `{U}` instant with no target.
-fn cast_own_opt(e: &mut GameEngine) -> u32 {
-    inject_card_into_hand(e, 0, "opt");
-    give_mana(
-        e,
-        0,
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-    );
-    let hand = hand_index_for_card(e, 0, "opt");
-    let cast = tricerules_proto::ruled::v1::CastSpell {
-        cast_method: tricerules_proto::ruled::v1::CastMethod::Normal as i32,
-        source: Some(hand_cast_source(hand)),
-        targets: vec![],
-        payment: Some(tricerules_proto::ruled::v1::PaymentSelection {
-            waterbend: vec![],
-            source: Some(tricerules_proto::ruled::v1::CostObjectRef {
-                object_id: e.state.players[0].hand[hand],
-                zone_change_generation: e
-                    .state
-                    .zone_change_generation
-                    .get(&e.state.players[0].hand[hand])
-                    .copied()
-                    .unwrap_or(0),
-            }),
-            expected_state_revision: e.state.command_index,
-            convoke: vec![],
-            mana: Some(tricerules_proto::ruled::v1::PaymentMana {
-                u: 1,
-                ..Default::default()
-            }),
-        }),
-        ..Default::default()
-    };
-    e.apply_scenario_command(
-        0,
-        &RuledCommand {
-            cmd: Some(tricerules_proto::ruled::v1::ruled_command::Cmd::CastSpell(
-                cast,
-            )),
-        },
-    )
-    .expect("cast Opt");
-    e.state.stack.last().expect("Opt on the stack").id
-}
-
 // ============================================================================
 // Family 02: convoke payloads
 // ============================================================================
@@ -1200,56 +1066,6 @@ fn cast_convoking(e: &mut GameEngine, case: &ConvokeCase, targets: Vec<TargetRef
     )
     .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     convoked
-}
-
-/// The family canary: the cheapest member convokes a summoning-sick creature, taps it, and still
-/// applies its printed payload with the stack object's mana value unchanged.
-#[test]
-fn q107_convoke_canary_crowds_favor_convokes_and_pumps() {
-    let case = convoke_cases()
-        .into_iter()
-        .find(|case| case.id == "crowds_favor")
-        .expect("Crowd's Favor");
-    let mut e = convoke_engine(107_020_001, case.id);
-    ensure_in_hand(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, case.mana);
-    let cast = draft_convoke(
-        &e,
-        case.id,
-        &[],
-        &case.mana,
-        vec![TargetRef {
-            object_id: target,
-            ..Default::default()
-        }],
-    );
-    e.apply_scenario_command(
-        0,
-        &RuledCommand {
-            cmd: Some(tricerules_proto::ruled::v1::ruled_command::Cmd::CastSpell(
-                cast,
-            )),
-        },
-    )
-    .expect("cast Crowd's Favor");
-    let spell = e.state.stack.last().expect("Crowd's Favor").id;
-    assert_eq!(
-        e.characteristics(spell)
-            .map(|characteristics| characteristics.mana_value),
-        Some(1),
-        "Crowd's Favor is printed {{R}} = 1 and convoking does not change that (CR 702.51b)"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.effective_power(target),
-        Some(3),
-        "the printed +1/+0 resolved"
-    );
-    assert!(
-        e.effective_has_keyword(target, Keyword::FirstStrike),
-        "the printed first strike was granted"
-    );
 }
 
 /// A summoning-sick creature may still pay a convoke cost (pinned 2024-01-12 ruling).

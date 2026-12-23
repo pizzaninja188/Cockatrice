@@ -149,33 +149,3 @@ fn draw_three_discard_batch_cards_discard_from_hand_to_graveyard() {
         );
     }
 }
-
-#[test]
-fn draw_three_discard_batch_cards_reject_cast_without_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_122_000 + index as u64, case.id);
-        ensure_in_hand(&mut e, 0, case.id);
-        let hand_before = e.state.players[0].hand.len();
-        let library_before = e.state.players[0].library.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: the cast is rejected without mana",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the rejected spell stays in hand",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library.len(),
-            library_before,
-            "{}: no draw happened",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

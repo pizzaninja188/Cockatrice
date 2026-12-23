@@ -354,14 +354,6 @@ fn assert_token_spell(e: &GameEngine, case: &TokenSpell, batch: &RuledEventBatch
 }
 
 #[test]
-fn q51_token_spells_canary_simplest_call_of_the_conclave_creates_a_centaur() {
-    let case = &token_spells()[0];
-    let mut e = engine(51_010_001, "forest", &[case.id]);
-    let batch = cast_token_spell(&mut e, case);
-    assert_token_spell(&e, case, &batch);
-}
-
-#[test]
 fn q51_token_spells_canary_hardest_advent_of_the_wurm_keeps_trample() {
     let case = &token_spells()[2];
     let mut e = engine(51_010_002, "forest", &[case.id]);
@@ -837,24 +829,6 @@ fn harbingers() -> Vec<Harbinger> {
 }
 
 #[test]
-fn q51_harbingers_canary_simplest_flamekin_finds_an_elemental() {
-    let case = &harbingers()[3];
-    let mut e = engine(51_040_001, "mountain", &[case.id]);
-    let elemental = inject_library_card(&mut e, 0, "arboretum_elemental");
-    move_ready_to_battlefield(&mut e, 0, case.id);
-    let branch = reach_search(&mut e);
-    let search = e
-        .apply_scenario_command(0, &branch)
-        .expect("take the search");
-    let choice = find_resolution_choice(&search).expect("library search");
-    assert!(choice.candidate_object_ids.contains(&elemental));
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![elemental]))
-        .expect("choose the Elemental");
-    assert_eq!(e.state.objects[&elemental].zone, Zone::Library);
-    assert_eq!(e.state.players[0].library.front().copied(), Some(elemental));
-}
-
-#[test]
 fn q51_harbingers_canary_hardest_treefolk_accepts_both_branches() {
     let case = &harbingers()[5];
     for (index, chosen) in ["heartwood_treefolk", "forest"].into_iter().enumerate() {
@@ -1012,38 +986,6 @@ fn q51_auras_canary_simplest_cloak_of_mists_makes_the_creature_unblockable() {
         zone_view_rules_annotation_labels(&mut e, 1, creature),
         ["Can't be blocked"]
     );
-}
-
-#[test]
-fn q51_auras_canary_hardest_arrest_locks_attack_block_and_activation() {
-    let mut e = engine(51_050_002, "plains", &["arrest"]);
-    let creature = inject_creature_on_battlefield(&mut e, 1, "cudgel_troll");
-    cast_aura_at(
-        &mut e,
-        "arrest",
-        ManaGift {
-            w: 2,
-            c: 1,
-            ..Default::default()
-        },
-        creature,
-    );
-    let labels = zone_view_rules_annotation_labels(&mut e, 1, creature);
-    assert!(
-        labels.iter().any(|label| label == "Can't attack"),
-        "{labels:?}"
-    );
-    assert!(
-        labels.iter().any(|label| label == "Can't block"),
-        "{labels:?}"
-    );
-    assert!(
-        labels
-            .iter()
-            .any(|label| label == "Activated abilities can't be activated"),
-        "{labels:?}"
-    );
-    assert_eq!(zone_view_ability_flags(&mut e, 1, creature), [false]);
 }
 
 #[test]
@@ -1390,43 +1332,6 @@ fn q51_discard_canary_simplest_miasmic_mummy_makes_each_player_discard() {
 }
 
 #[test]
-fn q51_discard_canary_hardest_earsplitting_rats_regenerates_after_discarding() {
-    let case = &discard_cases()[2];
-    let mut e = engine(51_060_002, "swamp", &[case.id]);
-    let mine = inject_card_into_hand(&mut e, 0, "forest");
-    let theirs = inject_card_into_hand(&mut e, 1, "island");
-    let rats = cast_discard_creature(&mut e, case);
-    let first = e
-        .apply_scenario_command(0, &pass())
-        .expect("controller passes");
-    let second = e
-        .apply_scenario_command(1, &pass())
-        .expect("resolve to first choice");
-    let choice = find_resolution_choice(&first)
-        .or_else(|| find_resolution_choice(&second))
-        .expect("first discard choice");
-    assert!(choice.candidate_object_ids.contains(&mine));
-    let third = e
-        .apply_scenario_command(0, &submit_resolution_choice(vec![mine]))
-        .expect("controller discards");
-    let second_choice = find_resolution_choice(&third).expect("opponent discard choice");
-    assert!(second_choice.candidate_object_ids.contains(&theirs));
-    e.apply_scenario_command(1, &submit_resolution_choice(vec![theirs]))
-        .expect("opponent discards");
-    let spare = inject_card_into_hand(&mut e, 0, "mountain");
-    let hand_index = hand_index_for_card(&e, 0, "mountain");
-    let mut command = activate_ability_for(&e, rats, 0, vec![]);
-    if let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() {
-        activation.cost_selections = vec![hand_cost_selection(0, hand_index as u32)];
-    }
-    e.apply_scenario_command(0, &command)
-        .expect("discard to regenerate");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&spare].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&rats].regeneration_shields, 1);
-}
-
-#[test]
 fn q51_discard_cards_use_only_their_printed_cost() {
     for (index, case) in discard_cases().into_iter().enumerate() {
         let mut e = engine(51_061_000 + index as u64, "swamp", &[case.id]);
@@ -1564,18 +1469,6 @@ fn q51_attack_pumps_canary_simplest_goblin_general_pumps_goblins() {
         (e.effective_power(outsider), e.effective_toughness(outsider)),
         (Some(2), Some(2))
     );
-}
-
-#[test]
-fn q51_attack_pumps_canary_hardest_blood_chin_rager_grants_menace() {
-    let mut e = combat_engine(51_080_002, "swamp", &["blood-chin_rager"]);
-    let source = move_ready_to_battlefield(&mut e, 0, "blood-chin_rager");
-    let other_warrior = inject_creature_on_battlefield(&mut e, 0, "armored_skaab");
-    e.apply_scenario_command(0, &declare_attackers(vec![source]))
-        .expect("declare the Rager");
-    resolve_entire_stack_two_player(&mut e);
-    assert!(e.effective_has_keyword(source, Keyword::Menace));
-    assert!(e.effective_has_keyword(other_warrior, Keyword::Menace));
 }
 
 #[test]
@@ -1767,16 +1660,6 @@ fn assert_payoff(e: &mut GameEngine, effect: SpiritEffect, target: u32) {
         }
         SpiritEffect::Damage => assert_eq!(e.state.objects[&target].damage, 1),
     }
-}
-
-#[test]
-fn q51_spirit_arcane_canary_simplest_briarknit_kami_adds_a_counter() {
-    let case = &spirit_payoffs()[0];
-    let mut e = engine(51_090_001, "forest", &[case.id]);
-    enter_payoff(&mut e, case);
-    let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    cast_spirit_and_choose(&mut e, target);
-    assert_payoff(&mut e, case.effect, target);
 }
 
 #[test]

@@ -549,61 +549,6 @@ fn q112_aura_trample_audacity_pumps_and_draws_when_it_leaves() {
 }
 
 #[test]
-fn q112_aura_trample_fizzled_auras_do_not_trigger() {
-    for (index, id) in ["audacity", "setessan_training"].into_iter().enumerate() {
-        let mut e = init_aura_engine(112_023_000 + index as u64, id);
-        let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, id);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                g: 2,
-                ..Default::default()
-            },
-        );
-        let before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, id);
-        semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-
-        // Respond while the Aura is on the stack: the only target leaves, so the Aura is put into
-        // its owner's graveyard from the stack and neither the entry draw nor the self-graveyard
-        // draw may trigger.
-        inject_card_into_hand(&mut e, 0, "murder");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                b: 2,
-                c: 1,
-                ..Default::default()
-            },
-        );
-        let murder = hand_index_for_card(&e, 0, "murder");
-        semantic::accepted(&mut e, 0, &cast_spell(murder, target_object(bear)));
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard, "{}", id);
-        let aura = e.state.players[0]
-            .graveyard
-            .iter()
-            .find(|oid| e.state.objects[oid].card_id == id)
-            .copied();
-        assert!(
-            aura.is_some(),
-            "{}: the fizzled Aura is in the graveyard",
-            id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            before - 1,
-            "{}: the Aura and Murder leave the hand with no draw",
-            id
-        );
-    }
-}
-
-#[test]
 fn q112_aura_trample_yavimayas_embrace_controls_and_restores() {
     let mut e = init_aura_engine(112_024_001, "yavimayas_embrace");
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");

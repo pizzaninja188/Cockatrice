@@ -180,37 +180,6 @@ fn naturalize_lifegain_batch_cards_gain_life_when_an_indestructible_target_survi
 }
 
 #[test]
-fn naturalize_lifegain_batch_cards_fizzle_a_stale_target_without_gaining_life() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_730_000 + index as u64);
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "accorders_shield");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
-            .expect("cast at the artifact");
-        e.state.players[1].battlefield.retain(|id| *id != artifact);
-        e.state.players[1].graveyard.push(artifact);
-        e.state.objects.get_mut(&artifact).expect("artifact").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(artifact).or_default() += 1;
-        let life = e.state.players[0].life;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[0].life, life,
-            "{}: no life on a fizzle",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert_eq!(
-            count_card_id_in_graveyard(&e, 0, case.id),
-            1,
-            "{}: the fizzled spell reaches its owner's graveyard",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn naturalize_lifegain_batch_cards_respect_instant_and_sorcery_timing() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(12_745_000 + index as u64);

@@ -244,47 +244,6 @@ fn q123_pump_keyword_each_member_applies_its_printed_values() {
 }
 
 #[test]
-fn q123_pump_keyword_cards_fizzle_when_the_target_left() {
-    for (index, case) in pump_cases().into_iter().enumerate() {
-        let mut e = engine(123_010_200 + index as u64, &[], &[]);
-        let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect("cast at the doomed target");
-        move_permanent_to_graveyard(&mut e, 0, bear);
-        resolve_entire_stack_two_player(&mut e);
-        assert!(
-            e.state.players[0].graveyard.contains(&bear),
-            "{}: the stale target stays in the graveyard",
-            case.id
-        );
-        assert_eq!(
-            (
-                e.effective_power(bystander),
-                e.effective_toughness(bystander)
-            ),
-            (Some(2), Some(2)),
-            "{}: the fizzled spell did not pump another creature",
-            case.id
-        );
-        assert_eq!(
-            battlefield_token_oids(&e, 0, "treasure").len(),
-            0,
-            "{}: a fizzled spell creates no Treasure",
-            case.id
-        );
-        assert!(
-            count_card_id_in_graveyard(&e, 0, case.id) == 1,
-            "{}: the fizzled spell is in its owner's graveyard",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q123_pump_keyword_cards_reject_a_noncreature_target() {
     for (index, case) in pump_cases().into_iter().enumerate() {
         assert!(

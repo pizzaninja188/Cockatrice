@@ -121,22 +121,6 @@ fn cast_for_x(e: &mut GameEngine, case: &Case, x: u32) -> u32 {
     card
 }
 
-/// Ivy Elemental is the simplest canary: one colored pip, no printed keyword.
-#[test]
-fn q86_x_canary_ivy_elemental_enters_with_exactly_x_counters() {
-    let case = &cases()[0];
-    assert_eq!(case.id, "ivy_elemental");
-    let mut e = engine(20_880_100);
-    let source = cast_for_x(&mut e, case, 3);
-    assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(plus_one_counters(&e, source), 3, "X = 3 counters");
-    assert_eq!(
-        body(&e, source),
-        (Some(3), Some(3)),
-        "printed 0/0 plus three counters"
-    );
-}
-
 /// Worldsoul Colossus is the hardest canary: Convoke changes how the total cost is paid, but the
 /// counters still equal the chosen X (CR 601.2f + 702.51).
 #[test]

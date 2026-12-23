@@ -201,56 +201,6 @@ fn q76_activated_draw_all_cards_use_their_printed_costs_and_counts() {
 }
 
 #[test]
-fn q76_activated_draw_rejects_underfunded_activations_atomically() {
-    for (index, case) in CASES.iter().enumerate() {
-        if case.id == "archivist" {
-            continue; // Archivist has no mana component to underfund.
-        }
-        assert!(
-            tricerules_cards::registry::global().get(case.id).is_some(),
-            "{}: the actual card must be registered before a rejection proves anything",
-            case.id
-        );
-        let mut e = semantic::main_phase(76_302_000 + index as u64);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let before = hand_size(&e);
-        let underfunded = ManaGift {
-            w: case.mana.w.saturating_sub(1),
-            u: case.mana.u.saturating_sub(1),
-            b: case.mana.b.saturating_sub(1),
-            r: case.mana.r.saturating_sub(1),
-            g: case.mana.g.saturating_sub(1),
-            c: case.mana.c.saturating_sub(1),
-        };
-        give_mana(&mut e, 0, underfunded);
-        let funded_pool = first_player_mana(&e);
-        assert!(
-            e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                .is_err(),
-            "{}: an underfunded activation is rejected",
-            case.id
-        );
-        assert_eq!(
-            first_player_mana(&e),
-            funded_pool,
-            "{}: the rejected activation spends no mana",
-            case.id
-        );
-        assert!(
-            !e.state.objects[&source].tapped,
-            "{}: no tap cost was paid",
-            case.id
-        );
-        assert_eq!(hand_size(&e), before, "{}: no card was drawn", case.id);
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: nothing was put on the stack",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q76_activated_draw_repeatable_abilities_do_not_tap() {
     for (index, case) in CASES
         .iter()

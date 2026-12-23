@@ -68,13 +68,6 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn canaries() -> Vec<Case> {
-    cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "crafty_pathmage" | "goblin_tunneler"))
-        .collect()
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
     engine_at_main1(
         seed,
@@ -124,34 +117,6 @@ fn activate_unblockable(e: &mut GameEngine, source: u32, target: u32, id: &str) 
     assert!(e.state.objects[&source].tapped, "{id}: tap cost paid");
     resolve_entire_stack_two_player(e);
     assert!(e.state.stack.is_empty(), "{id}: the ability resolved");
-}
-
-#[test]
-fn unblockable_power_two_batch_canary_cards_make_a_power_two_creature_unblockable() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = combat_engine(930_000 + index as u64, case.id);
-        let helper = move_ready_to_battlefield(&mut e, 0, case.id);
-        let attacker = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-            .expect("declare the attacker");
-        activate_unblockable(&mut e, helper, attacker, case.id);
-        pass_both_players(&mut e);
-        let blocker = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        assert!(
-            matches!(
-                e.apply_scenario_command(
-                    1,
-                    &declare_blockers(vec![BlockPair {
-                        attacker_id: attacker,
-                        blocker_id: blocker
-                    }]),
-                ),
-                Err(EngineError::Illegal(_))
-            ),
-            "{}: the power-two attacker cannot be blocked",
-            case.id
-        );
-    }
 }
 
 #[test]

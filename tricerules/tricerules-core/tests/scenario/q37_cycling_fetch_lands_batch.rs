@@ -195,32 +195,6 @@ fn activate_fetch(e: &mut GameEngine, land: u32) -> Vec<u32> {
 }
 
 #[test]
-fn q37_cycling_fetch_lands_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(37_020_001, case.id);
-    ensure_in_hand(&mut e, 0, case.id);
-    let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-    let drawn = inject_library_card(&mut e, 0, "grizzly_bears");
-    e.state.players[0].library.retain(|o| *o != drawn);
-    e.state.players[0].library.push_front(drawn);
-    give_mana(&mut e, 0, case.cycling);
-    e.apply_scenario_command(0, &hand_ability(&e, card, 2))
-        .expect("activate Cycling");
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cycling cost"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&drawn].zone,
-        Zone::Hand,
-        "cycling draws one"
-    );
-}
-
-#[test]
 fn q37_cycling_fetch_lands_canary_hardest() {
     let case = &cases()[9];
     let mut e = engine(37_020_002, case.id);

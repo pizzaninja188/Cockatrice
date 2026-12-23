@@ -65,19 +65,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: i32) {
 }
 
 #[test]
-fn q38_hand_damage_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(38_020_101);
-    set_hand(&mut e, 1, 3);
-    cast_at(&mut e, case, 1);
-    assert_eq!(
-        e.state.players[1].life, 17,
-        "three cards in the targeted hand"
-    );
-    assert_eq!(e.state.players[0].life, 20, "the caster is not damaged");
-}
-
-#[test]
 fn q38_hand_damage_canary_hardest() {
     let case = &cases()[1];
     let mut e = engine(38_020_102);

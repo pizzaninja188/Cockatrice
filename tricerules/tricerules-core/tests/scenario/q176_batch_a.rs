@@ -339,40 +339,6 @@ const PROTECTION_CARDS: [(&str, ManaGift); 4] = [
 // ============================================================================
 
 #[test]
-fn q176_canary_protection_simplest_shelter_grants_chosen_protection_and_draws() {
-    let mut e = engine(176_010_001);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let top = stack_library_top(&mut e, 0, &["island", "mountain"]);
-    let card = cast_from_hand(
-        &mut e,
-        0,
-        "shelter",
-        mana_gift(1, 0, 0, 0, 0, 1),
-        permanent_target(bear),
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{1}}{{W}} cost"
-    );
-    pass_both_players(&mut e);
-    choose_protection(&mut e, 0, 0);
-    assert!(
-        protection_contains(&e, bear, Color::White),
-        "the chosen color is white"
-    );
-    assert_eq!(
-        e.state.objects[&top[0]].zone,
-        Zone::Hand,
-        "Shelter draws one card after granting protection from white"
-    );
-    assert_eq!(e.state.objects[&top[1]].zone, Zone::Library);
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert!(e.state.pending_resolution.is_none());
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q176_canary_protection_hardest_gods_willing_protects_and_scries() {
     let mut e = engine(176_010_002);
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");

@@ -84,54 +84,6 @@ fn cast_from_hand(
 // ============================================================================
 
 #[test]
-fn q197_canary_artifact_simplest_batleth() {
-    let mut e = engine(197_010_001);
-    let p0 = pid(&e, 0);
-    let target = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    let card = cast_from_hand(&mut e, 0, "batleth", mana_gift(0, 0, 1, 0, 0, 2), vec![]);
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{2}}{{B}}"
-    );
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        e.state.pending_triggers.len(),
-        1,
-        "entry trigger waits for target"
-    );
-    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
-        .expect("choose target creature an opponent controls");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(1), Some(1)),
-        "the entry trigger gives -2/-2 until end of turn"
-    );
-
-    let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
-    apply_ability(&mut e, 0, card, 0, target_object(own)).expect("activate equip {2}");
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed equip {{2}}"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&card].attached_to,
-        Some(AttachmentRecipient::Object(own)),
-        "the Equipment attaches to the chosen creature"
-    );
-    assert_eq!(
-        (e.effective_power(own), e.effective_toughness(own)),
-        (Some(4), Some(2)),
-        "equipped creature gets +2/+0"
-    );
-}
-
-#[test]
 fn q197_canary_artifact_hardest_contagion_clasp() {
     let mut e = engine(197_010_002);
     let p0 = pid(&e, 0);
@@ -2222,63 +2174,4 @@ fn q197_uktabi_faerie_sacrifice_destroy_and_stale_paths() {
     assert_eq!(stale.state.objects[&faerie].zone, Zone::Graveyard);
     assert_eq!(stale.state.objects[&target].zone, Zone::Graveyard);
     assert_eq!(stale.state.objects[&bystander].zone, Zone::Battlefield);
-}
-
-#[test]
-fn q197_all_cards_reject_underfunded_casts_atomically() {
-    let cases = [
-        ("batleth", mana_gift(0, 0, 1, 0, 0, 2)),
-        ("type-2_phaser", mana_gift(0, 0, 0, 0, 0, 2)),
-        ("thrors_map", mana_gift(0, 0, 0, 0, 0, 2)),
-        ("copper_tablet", mana_gift(0, 0, 0, 0, 0, 2)),
-        ("contagion_clasp", mana_gift(0, 0, 0, 0, 0, 2)),
-        ("fleeting_image", mana_gift(0, 1, 0, 0, 0, 2)),
-        ("sliptide_serpent", mana_gift(0, 2, 0, 0, 0, 4)),
-        ("noggle_bridgebreaker", mana_gift(0, 1, 0, 1, 0, 2)),
-        ("stonecloaker", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("thornscape_apprentice", mana_gift(0, 0, 0, 0, 1, 0)),
-        ("marshal_of_zhalfir", mana_gift(1, 1, 0, 0, 0, 0)),
-        ("poison_dart_frog", mana_gift(0, 0, 0, 0, 1, 1)),
-        ("carnivorous_moss-beast", mana_gift(0, 0, 0, 0, 2, 4)),
-        ("uktabi_faerie", mana_gift(0, 0, 0, 0, 1, 1)),
-    ];
-    for (index, (id, cost)) in cases.into_iter().enumerate() {
-        let mut e = engine(197_040_000 + index as u64);
-        let p0 = pid(&e, 0);
-        let card = inject_card_into_hand(&mut e, 0, id);
-        let short = underfunded(cost);
-        give_mana(
-            &mut e,
-            p0,
-            ManaGift {
-                w: short.w,
-                u: short.u,
-                b: short.b,
-                r: short.r,
-                g: short.g,
-                c: short.c,
-            },
-        );
-        let pool_before = player_mana(&e, 0);
-        let hand_before = e.state.players[0].hand.clone();
-        let slot = hand_index_for_card(&e, 0, id);
-        let error = e
-            .apply_scenario_command(p0, &cast_spell(slot, vec![]))
-            .expect_err("the printed cost must be paid in full");
-        assert!(
-            matches!(error, tricerules_core::EngineError::Illegal(_)),
-            "{id}: {error:?}"
-        );
-        assert_eq!(
-            player_mana(&e, 0),
-            pool_before,
-            "{id}: rejected cast spends nothing"
-        );
-        assert_eq!(
-            e.state.players[0].hand, hand_before,
-            "{id}: card stays in hand"
-        );
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
 }

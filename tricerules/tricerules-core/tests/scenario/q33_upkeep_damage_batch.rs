@@ -59,27 +59,6 @@ fn advance_to_active_player_upkeep(e: &mut GameEngine, player: i32) {
 }
 
 #[test]
-fn q33_upkeep_damage_canary_simplest() {
-    let case = &CASES[1];
-    let mut e = engine(33_010_001, case.id);
-    move_ready_to_battlefield(&mut e, 0, case.id);
-    advance_to_active_player_upkeep(&mut e, 0);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!((e.state.players[0].life, e.state.players[1].life), (19, 20));
-}
-
-#[test]
-fn q33_upkeep_damage_canary_hardest() {
-    let case = &CASES[2];
-    let mut e = engine(33_010_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert!(e.effective_has_keyword(source, tricerules_cards::Keyword::Flying));
-    advance_to_active_player_upkeep(&mut e, 0);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!((e.state.players[0].life, e.state.players[1].life), (19, 20));
-}
-
-#[test]
 fn q33_upkeep_damage_cards_damage_only_their_controller_once_per_upkeep() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(33_011_000 + index as u64, case.id);

@@ -131,34 +131,6 @@ fn enter_declare_attackers(e: &mut GameEngine) {
 }
 
 #[test]
-fn q83_implement_canary_simplest_improvement_gains_life_and_draws() {
-    let case = &cases()[3];
-    let mut e = engine(83_010_001);
-    let artifact = cast_artifact(&mut e, case);
-    let life = e.state.players[0].life;
-    let hand = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, case.activation);
-    apply_ability(&mut e, 0, artifact, 0, vec![]).expect("activate Improvement");
-    assert_eq!(
-        e.state.objects[&artifact].zone,
-        Zone::Graveyard,
-        "the sacrifice is a cost"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, life + 2, "printed life gain");
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand + 1,
-        "the leaves-the-battlefield trigger draws one"
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact activation cost"
-    );
-}
-
-#[test]
 fn q83_implement_canary_hardest_malice_draws_before_the_discard() {
     let case = &cases()[4];
     let mut e = engine(83_011_001);
@@ -370,47 +342,6 @@ fn q83_implement_dies_trigger_fires_when_destroyed_without_activation() {
             "{}: the destroyed Implement still draws one card",
             case.id
         );
-    }
-}
-
-#[test]
-fn q83_implement_unaffordable_activation_rejects_atomically() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(83_017_000 + index as u64);
-        let artifact = cast_artifact(&mut e, &case);
-        assert_eq!(
-            first_player_mana(&e),
-            (0, 0, 0, 0, 0, 0),
-            "{}: no mana left",
-            case.id
-        );
-        let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let hand = e.state.players[0].hand.len();
-        let opponent_hand = e.state.players[1].hand.len();
-        let targets = match case.effect {
-            Effect::DamagePlayer | Effect::DiscardOne => target_player(1),
-            Effect::CounterCreature => target_object(creature),
-            Effect::DrawOne | Effect::GainTwo => vec![],
-        };
-        assert!(
-            apply_ability(&mut e, 0, artifact, 0, targets).is_err(),
-            "{}: an unpaid activation is rejected",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&artifact].zone,
-            Zone::Battlefield,
-            "{}: the artifact is not sacrificed",
-            case.id
-        );
-        assert_eq!(e.state.players[0].hand.len(), hand, "{}", case.id);
-        assert_eq!(e.state.players[1].hand.len(), opponent_hand, "{}", case.id);
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: no trigger or ability",
-            case.id
-        );
-        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 

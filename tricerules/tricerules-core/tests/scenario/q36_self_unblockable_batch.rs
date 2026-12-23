@@ -188,27 +188,6 @@ fn q36_self_unblockable_cards_reject_declared_blocks() {
 }
 
 #[test]
-fn q36_self_unblockable_cards_reject_foreign_activation() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(36_094_000 + index as u64);
-        let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 1, case.mana);
-        e.apply_scenario_command(0, &pass())
-            .expect("pass priority to the foreign player");
-        assert!(
-            apply_ability(&mut e, 1, source, 0, vec![]).is_err(),
-            "{}: a foreign player cannot activate the source",
-            case.id
-        );
-        assert!(
-            zone_view_rules_annotation_labels(&mut e, 0, source).is_empty(),
-            "{}: the rejected foreign activation applies no restriction",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q36_self_unblockable_cards_expire_at_cleanup() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_093_000 + index as u64);

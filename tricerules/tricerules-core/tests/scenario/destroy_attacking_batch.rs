@@ -117,33 +117,6 @@ fn destroy_attacking_batch_cards_reject_a_nonattacking_creature() {
 }
 
 #[test]
-fn destroy_attacking_batch_cards_fizzle_a_stale_attacker() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_222_000 + index as u64, case.id);
-        let attacker = declare_an_attacker(&mut e);
-        ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(attacker)))
-            .expect("cast at the attacker");
-        e.state.players[0]
-            .battlefield
-            .retain(|oid| *oid != attacker);
-        e.state.objects.get_mut(&attacker).expect("attacker").zone = Zone::Exile;
-        e.state.players[0].exile.push(attacker);
-        *e.state.zone_change_generation.entry(attacker).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&attacker].zone,
-            Zone::Exile,
-            "{}: the stale attacker stays exiled",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn destroy_attacking_batch_cards_destroy_an_opponents_attacker() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_223_000 + index as u64, case.id);

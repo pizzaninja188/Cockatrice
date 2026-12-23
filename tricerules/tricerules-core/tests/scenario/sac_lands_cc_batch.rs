@@ -163,13 +163,6 @@ fn sac_lands_cc_batch_canary_cards_enter_tapped_and_tap_for_the_single_color() {
 }
 
 #[test]
-fn sac_lands_cc_batch_canary_cards_sacrifice_for_the_printed_pair() {
-    for case in canaries() {
-        assert_sacrifice_ability(&case);
-    }
-}
-
-#[test]
 fn sac_lands_cc_batch_cards_enter_tapped_and_reject_immediate_tap() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(853_000 + index as u64, case.id);

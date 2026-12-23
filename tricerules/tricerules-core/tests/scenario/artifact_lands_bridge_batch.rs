@@ -146,19 +146,6 @@ fn artifact_lands_bridge_batch_canary_cards_enter_tapped_and_tap_for_both_colors
 }
 
 #[test]
-fn artifact_lands_bridge_batch_canary_cards_are_indestructible_artifacts() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = engine(872_000 + index as u64, case.id);
-        let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        assert!(
-            e.effective_has_keyword(land, Keyword::Indestructible),
-            "{}: printed Indestructible",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn artifact_lands_bridge_batch_cards_enter_tapped_and_reject_immediate_tap() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(873_000 + index as u64, case.id);

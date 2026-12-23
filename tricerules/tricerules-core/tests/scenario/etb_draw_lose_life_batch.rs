@@ -59,27 +59,6 @@ fn cast_case(e: &mut GameEngine, case: &Case) {
 }
 
 #[test]
-fn etb_draw_lose_life_batch_canary_cards_draw_one_and_lose_one() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "dusk_legion_zealot" | "tithebearer_giant"))
-    {
-        let mut e = engine(11_400_000, case.id);
-        ensure_in_hand(&mut e, 0, case.id);
-        let hand_before = e.state.players[0].hand.len();
-        cast_case(&mut e, &case);
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the cast card leaves and exactly one is drawn",
-            case.id
-        );
-        assert_eq!(e.state.players[0].life, 19, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-    }
-}
-
-#[test]
 fn etb_draw_lose_life_batch_cards_scope_the_draw_and_loss_to_their_controller() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_410_000 + index as u64, case.id);

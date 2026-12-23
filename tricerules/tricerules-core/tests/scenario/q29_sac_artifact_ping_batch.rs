@@ -142,40 +142,6 @@ fn q29_sac_artifact_ping_canary_hardest() {
 }
 
 #[test]
-fn q29_sac_artifact_ping_cards_cast_with_exact_cost_and_body() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(29_011_000 + index as u64, case.id);
-        give_mana(&mut e, 0, mana_for(case.id));
-        inject_card_into_hand(&mut e, 0, case.id);
-        let hand = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(hand, vec![]))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        let pool = &e.state.players[0].mana_pool.unrestricted();
-        assert_eq!(
-            (
-                pool.white,
-                pool.blue,
-                pool.black,
-                pool.red,
-                pool.green,
-                pool.colorless
-            ),
-            (0, 0, 0, 0, 0, 0),
-            "{}: exact printed cost",
-            case.id
-        );
-        resolve_entire_stack_two_player(&mut e);
-        let source = battlefield_object_for_card(&e, 0, case.id);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.power), Some(case.toughness)),
-            "{}: printed body",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q29_sac_artifact_ping_cards_deal_exactly_two_damage() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(29_012_000 + index as u64, case.id);

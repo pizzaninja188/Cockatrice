@@ -352,15 +352,6 @@ fn q49_flash_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_t
 // ── 05 Landfall simple ─────────────────────────────────────────────────────
 
 #[test]
-fn q49_landfall_canary_simplest_kazandu_nectarpot_gains_life() {
-    let mut e = main1_engine(49_050_001, &["kazandu_nectarpot"], &[]);
-    move_ready_to_battlefield(&mut e, 0, "kazandu_nectarpot");
-    assert_eq!(e.state.players[0].life, 20);
-    play_one_land(&mut e, 0);
-    assert_eq!(e.state.players[0].life, 21);
-}
-
-#[test]
 fn q49_landfall_canary_hardest_baloth_woodcrasher_pumps_and_tramples() {
     let mut e = main1_engine(49_050_002, &["baloth_woodcrasher"], &[]);
     let baloth = move_ready_to_battlefield(&mut e, 0, "baloth_woodcrasher");
@@ -474,26 +465,6 @@ fn q49_landfall_nonland_entry_does_not_trigger() {
 }
 
 // ── 09 Becomes tapped triggers ─────────────────────────────────────────────
-
-#[test]
-fn q49_becomes_tapped_canary_simplest_spireside_infiltrator_damages_each_opponent() {
-    let mut e = main1_engine(49_090_001, &["spireside_infiltrator"], &[]);
-    let source = move_ready_to_battlefield(&mut e, 0, "spireside_infiltrator");
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(!tap_with_terashis_cry(&mut e, source, None));
-    assert!(e.state.objects[&source].tapped);
-    assert_eq!(e.state.players[1].life, 19);
-}
-
-#[test]
-fn q49_becomes_tapped_canary_hardest_goblin_medics_targets_damage() {
-    let mut e = main1_engine(49_090_002, &["goblin_medics"], &["grizzly_bears"]);
-    let source = move_ready_to_battlefield(&mut e, 0, "goblin_medics");
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    assert!(!tap_with_terashis_cry(&mut e, source, Some(target)));
-    assert!(e.state.objects[&source].tapped);
-    assert_eq!(e.state.objects[&target].damage, 1);
-}
 
 #[test]
 fn q49_becomes_tapped_cards_apply_their_printed_effect() {

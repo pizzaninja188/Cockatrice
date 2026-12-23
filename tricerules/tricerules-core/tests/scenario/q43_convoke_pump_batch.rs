@@ -156,19 +156,6 @@ fn cast_pump(e: &mut GameEngine, case: &Case, target: u32) {
 }
 
 #[test]
-fn q43_convoke_pump_canary_uses_convoke_and_pumps() {
-    let case = &cases()[0];
-    let mut e = engine(43_040_001, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_pump(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(5), Some(5)),
-        "Pack's Favor applies its printed +3/+3"
-    );
-}
-
-#[test]
 fn q43_convoke_pump_cards_apply_their_printed_values() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(43_041_000 + index as u64, case.id);

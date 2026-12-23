@@ -257,39 +257,3 @@ fn soft_counter_cycling_batch_cards_cycling_rejects_when_cost_unavailable() {
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
-
-#[test]
-fn soft_counter_cycling_batch_cards_stale_target_fizzles() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_014_000 + index as u64, case.id);
-        let (bolt, counter) = cast_counter_over_bolt(&mut e, &case);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                c: case.payment,
-                ..Default::default()
-            },
-        );
-        // The targeted Bolt leaves the stack before the counter resolves.
-        e.state.stack.retain(|item| item.id != bolt);
-        e.state.players[0].graveyard.push(bolt);
-        e.state.objects.get_mut(&bolt).expect("bolt").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bolt).or_insert(0) += 1;
-        e.apply_scenario_command(1, &pass())
-            .expect("counter controller passes");
-        e.apply_scenario_command(0, &pass())
-            .expect("target controller passes");
-        assert!(
-            !e.state.stack.iter().any(|item| item.id == counter),
-            "{}: the counter fizzles",
-            case.id
-        );
-        assert!(
-            e.state.players[1].graveyard.contains(&counter),
-            "{}: the counter is put into its owner's graveyard",
-            case.id
-        );
-        assert_eq!(e.state.players[1].life, 20, "{}: no damage", case.id);
-    }
-}

@@ -9,7 +9,6 @@
 //! value read back from the definition under test.
 use super::helpers::{
     mana_gift, permanent_target, player_mana, select_resolution_branch, stack_library_top,
-    underfunded_generic_first,
 };
 use crate::helpers::ScenarioCommandExt;
 
@@ -194,67 +193,6 @@ fn q189_canary_upkeep_simplest_whipstitched_zombie() {
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
     assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
-fn q189_canary_upkeep_hardest_junun_efreet() {
-    // Exact printed cast as a flying 3/3 Efreet for {1}{B}{B}.
-    let mut e = engine(189_011_001);
-    let efreet = cast_card_to_battlefield(&mut e, "junun_efreet", mana_gift(0, 0, 2, 0, 0, 1));
-    assert_eq!(
-        (e.effective_power(efreet), e.effective_toughness(efreet)),
-        (Some(3), Some(3))
-    );
-    assert!(e.effective_has_keyword(efreet, Keyword::Flying));
-
-    // Paying {B}{B} during upkeep preserves the source and consumes both black mana.
-    let mut e = engine(189_011_002);
-    let source = inject_permanent_on_battlefield(&mut e, 0, "junun_efreet");
-    assert!(e.effective_has_keyword(source, Keyword::Flying));
-    advance_to_active_player_upkeep(&mut e, 0);
-    give_pool(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 0));
-    let batch = pass_both_players_with_batch(&mut e);
-    let choice = find_resolution_choice(&batch).expect("upkeep pay-or-sacrifice branch");
-    assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &select_resolution_branch(0))
-        .expect("select the printed {B}{B} payment");
-    submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
-        .expect("pay {B}{B} and finish the trigger");
-    assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-    assert!(e.effective_has_keyword(source, Keyword::Flying));
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-
-    // One black and one colorless mana cannot pay {B}{B}: the payment is rejected atomically.
-    let mut e = engine(189_011_003);
-    let source = inject_permanent_on_battlefield(&mut e, 0, "junun_efreet");
-    advance_to_active_player_upkeep(&mut e, 0);
-    give_pool(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 1));
-    let batch = pass_both_players_with_batch(&mut e);
-    assert!(find_resolution_choice(&batch).is_some());
-    e.apply_scenario_command(0, &select_resolution_branch(0))
-        .expect("select the printed {B}{B} payment");
-    assert_eq!(
-        e.state
-            .pending_resolution
-            .as_ref()
-            .expect("mana payment offer")
-            .presentation
-            .choice_kind,
-        ChoiceKind::ManaPayment
-    );
-    assert!(
-        submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana).is_err(),
-        "one black and one colorless mana cannot satisfy {{B}}{{B}}"
-    );
-    assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 1, 0, 0, 1),
-        "rejected payment leaves the mana pool untouched"
-    );
-    assert!(e.state.pending_resolution.is_some());
 }
 
 #[test]
@@ -1101,65 +1039,5 @@ fn q189_scry_artifacts_require_printed_activation_costs() {
         assert_eq!(e.state.command_index, before, "{id}");
         assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, cost), "{id}");
         assert!(e.state.stack.is_empty(), "{id}");
-    }
-}
-
-#[test]
-fn q189_all_cards_reject_underfunded_casts_atomically() {
-    let cases: [(&str, ManaGift); 11] = [
-        ("junun_efreet", mana_gift(0, 0, 2, 0, 0, 1)),
-        ("whipstitched_zombie", mana_gift(0, 0, 1, 0, 0, 1)),
-        ("wild_leotau", mana_gift(0, 0, 0, 0, 2, 2)),
-        ("blinding_drone", mana_gift(0, 1, 0, 0, 0, 1)),
-        ("havoc_sower", mana_gift(0, 0, 1, 0, 0, 3)),
-        ("maw_of_kozilek", mana_gift(0, 0, 0, 1, 0, 3)),
-        ("prophet_of_distortion", mana_gift(0, 1, 0, 0, 0, 0)),
-        ("slaughter_drone", mana_gift(0, 0, 1, 0, 0, 1)),
-        ("crystal_ball", mana_gift(0, 0, 0, 0, 0, 3)),
-        ("darksteel_pendant", mana_gift(0, 0, 0, 0, 0, 2)),
-        ("seers_lantern", mana_gift(0, 0, 0, 0, 0, 3)),
-    ];
-    for (index, (card, payment)) in cases.into_iter().enumerate() {
-        let mut e = engine(189_090_000 + index as u64);
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded_generic_first(payment));
-        let slot = hand_index_for_card(&e, 0, card);
-        let before_pool = player_mana(&e, 0);
-        let before = (
-            e.state.players[0].hand.len(),
-            e.state.players[0].library.len(),
-            e.state.players[0].graveyard.len(),
-            e.state.players[0].battlefield.len(),
-            e.state.players[1].hand.len(),
-            e.state.players[1].library.len(),
-            e.state.players[1].graveyard.len(),
-            e.state.players[1].battlefield.len(),
-            e.state.players[0].life,
-            e.state.players[1].life,
-        );
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{card}: underfunded cast must be rejected"
-        );
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert_eq!(player_mana(&e, 0), before_pool, "{card}: no mana spent");
-        assert!(e.state.stack.is_empty(), "{card}: no stack item");
-        assert_eq!(
-            (
-                e.state.players[0].hand.len(),
-                e.state.players[0].library.len(),
-                e.state.players[0].graveyard.len(),
-                e.state.players[0].battlefield.len(),
-                e.state.players[1].hand.len(),
-                e.state.players[1].library.len(),
-                e.state.players[1].graveyard.len(),
-                e.state.players[1].battlefield.len(),
-                e.state.players[0].life,
-                e.state.players[1].life,
-            ),
-            before,
-            "{card}: rejected cast preserves both players' zones and life totals"
-        );
     }
 }

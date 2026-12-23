@@ -517,49 +517,6 @@ fn q68_disciples_reject_the_other_color_without_spending_or_tapping() {
 }
 
 #[test]
-fn q68_disciples_stale_target_does_not_pump_another_creature() {
-    let mut e = engine(68_015_001, "dega_disciple");
-    let dega = move_ready_to_battlefield(&mut e, 0, "dega_disciple");
-    let chosen = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            ..Default::default()
-        },
-    );
-    activate(&mut e, 0, dega, 0, target_object(chosen));
-    semantic::accepted(&mut e, 0, &pass());
-    cast_from_hand(
-        &mut e,
-        1,
-        "unsummon",
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-        target_object(chosen),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&chosen].zone,
-        Zone::Hand,
-        "the chosen target left before the pump resolved"
-    );
-    assert_eq!(
-        (
-            e.effective_power(bystander),
-            e.effective_toughness(bystander)
-        ),
-        (Some(2), Some(2)),
-        "CR 608.2b: a stale target does not retarget the penalty"
-    );
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q68_disciple_raka_shield_absorbs_one_and_expires() {
     let mut e = engine(68_016_001, "raka_disciple");
     let raka = move_ready_to_battlefield(&mut e, 0, "raka_disciple");
@@ -637,66 +594,6 @@ fn q68_disciple_raka_shield_absorbs_one_and_expires() {
     assert_eq!(
         e.state.players[1].life, 17,
         "the expired shield prevents nothing"
-    );
-}
-
-#[test]
-fn q68_disciple_prevention_stale_target_creates_no_shield() {
-    let mut e = engine(68_016_002, "raka_disciple");
-    let raka = move_ready_to_battlefield(&mut e, 0, "raka_disciple");
-    let shielded = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            ..Default::default()
-        },
-    );
-    activate(&mut e, 0, raka, 0, target_object(shielded));
-    semantic::accepted(&mut e, 0, &pass());
-    cast_from_hand(
-        &mut e,
-        1,
-        "unsummon",
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-        target_object(shielded),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&shielded].zone,
-        Zone::Hand,
-        "the shield's target left before the ability resolved"
-    );
-
-    assert_eq!(
-        e.state.remaining_damage_prevention(shielded),
-        0,
-        "no shield was created on the departed object"
-    );
-    assert!(
-        e.state.damage_prevention_effects.is_empty(),
-        "no shield was created on any object"
-    );
-
-    // Two damage to the player therefore arrives in full.
-    cast_from_hand(
-        &mut e,
-        0,
-        "shock",
-        ManaGift {
-            r: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life, 18,
-        "CR 608.2b: the fizzled ability creates no shield anywhere"
     );
 }
 

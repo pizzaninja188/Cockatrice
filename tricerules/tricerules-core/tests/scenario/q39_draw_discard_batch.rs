@@ -90,29 +90,6 @@ fn cast_named(e: &mut GameEngine, card: &Case) {
 }
 
 #[test]
-fn q39_draw_discard_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(39_040_001, case.id);
-    ensure_in_hand(&mut e, 0, case.id);
-    let hand_before = e.state.players[0].hand.len();
-    let first = seat_on_top(&mut e, "forest");
-    let second = seat_on_top(&mut e, "island");
-    cast_named(&mut e, case);
-    assert_eq!(e.state.players[0].hand.len(), hand_before + 1);
-    let pending = e
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("discard is pending");
-    assert!(pending.presentation.candidates.contains(&first));
-    assert!(pending.presentation.candidates.contains(&second));
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![first]))
-        .expect("discard a drawn card");
-    assert_eq!(e.state.objects[&first].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&second].zone, Zone::Hand);
-}
-
-#[test]
 fn q39_draw_discard_canary_hardest() {
     let case = &cases()[1];
     let mut e = engine(39_040_002, case.id);

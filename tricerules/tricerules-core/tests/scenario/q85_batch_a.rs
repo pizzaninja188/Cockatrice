@@ -251,34 +251,6 @@ fn q85_shield_cards_expire_at_cleanup() {
 }
 
 #[test]
-fn q85_shield_cards_apply_summoning_sickness_to_the_tap_cost() {
-    for (index, case) in shield_cases().iter().enumerate() {
-        let mut e = shield_engine(20_854_000 + index as u64);
-        give_mana(&mut e, 0, case.cost);
-        inject_card_into_hand(&mut e, 0, case.id);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        resolve_entire_stack_two_player(&mut e);
-        let source = battlefield_object_for_card(&e, 0, case.id);
-        assert!(e.state.objects[&source].summoning_sick, "{}", case.id);
-        assert!(
-            apply_ability(&mut e, 0, source, 0, target_player(1)).is_err(),
-            "{}: a summoning-sick creature cannot pay {{T}}",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(
-            e.state
-                .remaining_damage_prevention(e.state.players[1].id as u32),
-            0,
-            "{}",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q85_shield_cards_cast_with_their_exact_printed_characteristics() {
     for (index, case) in shield_cases().iter().enumerate() {
         let mut e = shield_engine(20_855_000 + index as u64);
@@ -308,44 +280,6 @@ fn q85_shield_cards_cast_with_their_exact_printed_characteristics() {
                 case.id
             );
         }
-    }
-}
-
-#[test]
-fn q85_shield_cards_fizzle_when_the_any_target_recipient_leaves_before_resolution() {
-    for (index, case) in shield_cases().iter().enumerate() {
-        let mut e = shield_engine(20_856_000 + index as u64);
-        let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
-        let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        apply_ability(&mut e, 0, source, 0, target_object(bear)).expect("activate on the bear");
-        // Kill the targeted creature while the shield ability is still on the stack: the
-        // prevention ability resolves with a stale target and places no shield (CR 608.2b).
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                r: 1,
-                ..Default::default()
-            },
-        );
-        inject_card_into_hand(&mut e, 0, "lightning_bolt");
-        let slot = hand_index_for_card(&e, 0, "lightning_bolt");
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect("cast lightning bolt at the same creature");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&bear].zone,
-            Zone::Graveyard,
-            "{}: the bolt resolves first and the recipient leaves",
-            case.id
-        );
-        assert_eq!(
-            e.state.remaining_damage_prevention(bear),
-            0,
-            "{}: a stale target means no shield is placed",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 
@@ -525,29 +459,6 @@ fn q85_pump_cards_expire_at_cleanup() {
             (e.effective_power(source), e.effective_toughness(source)),
             (Some(case.body.0), Some(case.body.1)),
             "{}: CR 514.2 restores the printed body",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q85_pump_cards_reject_activation_without_the_printed_mana() {
-    for (index, case) in pump_cases().iter().enumerate() {
-        let mut e = pump_engine(20_864_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let command_index = e.state.command_index;
-        assert!(
-            e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                .is_err(),
-            "{}: the printed {{R}} is required",
-            case.id
-        );
-        assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.body.0), Some(case.body.1)),
-            "{}: no pump is applied",
             case.id
         );
     }

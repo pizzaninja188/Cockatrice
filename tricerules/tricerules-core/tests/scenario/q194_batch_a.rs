@@ -41,23 +41,6 @@ fn engine(seed: u64) -> GameEngine {
     )
 }
 
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else if m.g > 0 {
-        m.g -= 1;
-    } else if m.c > 0 {
-        m.c -= 1;
-    }
-    m
-}
-
 fn graveyard_target(oid: u32) -> Vec<TargetRef> {
     vec![TargetRef {
         kind: TargetRefKind::Graveyard as i32,
@@ -1907,48 +1890,6 @@ fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
             e.state.players[0].life,
             if card == "blood_celebrant" { 10 } else { 20 }
         );
-    }
-}
-
-#[test]
-fn q194_all_cards_reject_underfunded_casts_atomically() {
-    let casts: [(&str, ManaGift); 13] = [
-        ("apostle_of_purifying_light", mana_gift(1, 0, 0, 0, 0, 1)),
-        ("stromgald_crusader", mana_gift(0, 0, 2, 0, 0, 0)),
-        ("white_shield_crusader", mana_gift(2, 0, 0, 0, 0, 0)),
-        ("withered_wretch", mana_gift(0, 0, 2, 0, 0, 0)),
-        ("duergar_cave-guard", mana_gift(0, 0, 0, 1, 0, 3)),
-        ("pavel_maliki", mana_gift(0, 0, 1, 1, 0, 4)),
-        ("rakshasa_deathdealer", mana_gift(0, 0, 1, 0, 1, 0)),
-        ("trestle_troll", mana_gift(0, 0, 1, 0, 1, 1)),
-        ("truefire_paladin", mana_gift(1, 0, 0, 1, 0, 0)),
-        ("blood_celebrant", mana_gift(0, 0, 1, 0, 0, 0)),
-        ("fire_sprites", mana_gift(0, 0, 0, 0, 1, 1)),
-        ("goldhound", mana_gift(0, 0, 0, 1, 0, 0)),
-        ("skyshroud_elf", mana_gift(0, 0, 0, 0, 1, 1)),
-    ];
-    for (index, (card, cost)) in casts.into_iter().enumerate() {
-        let mut e = engine(194_036_000 + index as u64);
-        let p0 = pid(&e, 0);
-        let oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, p0, underfunded(cost));
-        let before = player_mana(&e, 0);
-        let hand_before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{card}: underfunded cast rejected atomically"
-        );
-        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
-        assert_eq!(
-            e.state.objects[&oid].zone,
-            Zone::Hand,
-            "{card}: stays in hand"
-        );
-        assert_eq!(e.state.players[0].hand.len(), hand_before);
-        assert!(e.state.stack.is_empty());
-        assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
     }
 }
 

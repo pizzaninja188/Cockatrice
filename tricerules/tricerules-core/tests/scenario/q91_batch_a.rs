@@ -148,28 +148,6 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
 }
 
 #[test]
-fn q91_one_mana_regenerate_canary_applies_the_printed_shield() {
-    let case = one_mana_cases()
-        .into_iter()
-        .find(|case| case.id == "mire_boa")
-        .expect("Mire Boa case");
-    let mut e = regen_engine(91_010_001, case.id);
-    let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        (e.effective_power(creature), e.effective_toughness(creature)),
-        (Some(case.power), Some(case.toughness)),
-        "{}: printed body",
-        case.id
-    );
-    activate_regeneration(&mut e, creature, case.regenerate, case.id);
-    assert!(
-        !e.state.objects[&creature].tapped,
-        "placing a shield does not tap"
-    );
-    assert_eq!(e.state.objects[&creature].damage, 0);
-}
-
-#[test]
 fn q91_kathari_remnant_canary_keeps_flying_and_the_shield() {
     let case = one_mana_cases()
         .into_iter()
@@ -513,17 +491,6 @@ fn two_mana_cases() -> Vec<TwoManaCase> {
             },
         },
     ]
-}
-
-#[test]
-fn q91_two_mana_regenerate_canary_pays_generic_plus_color() {
-    let case = two_mana_cases()
-        .into_iter()
-        .find(|case| case.id == "carrion_wall")
-        .expect("Carrion Wall case");
-    let mut e = regen_engine(91_020_001, case.id);
-    let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-    activate_regeneration(&mut e, creature, case.regenerate, case.id);
 }
 
 #[test]

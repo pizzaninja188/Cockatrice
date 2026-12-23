@@ -117,32 +117,6 @@ fn hand_cycling(e: &GameEngine, source: u32) -> RuledCommand {
 }
 
 #[test]
-fn q32_crystal_cycle_canary_simplest() {
-    let case = &CASES[0];
-    let mut e = engine(32_040_001);
-    cast_crystal(&mut e, case);
-    for (option, color) in case.colors.into_iter().enumerate() {
-        let probe = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        e.apply_scenario_command(0, &mana_command(&e, probe, option as u32))
-            .expect("activate the printed color");
-        assert_eq!(player_mana(&e, 0), mask(color), "option {option}");
-        assert!(e.state.objects[&probe].tapped);
-        e.state.players[0].mana_pool = Default::default();
-    }
-}
-
-#[test]
-fn q32_crystal_cycle_canary_hardest() {
-    let case = &CASES[4];
-    let mut e = engine(32_040_002);
-    let source = cast_crystal(&mut e, case);
-    e.apply_scenario_command(0, &mana_command(&e, source, 1))
-        .expect("green");
-    assert_eq!(player_mana(&e, 0), mask('g'));
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q32_crystal_cycle_cards_offer_three_colors_and_cycle_for_two() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(32_041_000 + index as u64);

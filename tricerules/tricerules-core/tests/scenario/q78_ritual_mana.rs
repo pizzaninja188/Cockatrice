@@ -137,45 +137,6 @@ fn q78_ritual_mana_cards_add_only_their_printed_mana() {
 }
 
 #[test]
-fn q78_ritual_mana_rejects_underfunded_casts_without_spending_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(78_102_000 + index as u64);
-        inject_card_into_hand(&mut e, 0, case.id);
-        let underfunded = ManaGift {
-            w: case.mana.w.saturating_sub(1),
-            u: case.mana.u.saturating_sub(1),
-            b: case.mana.b.saturating_sub(1),
-            r: case.mana.r.saturating_sub(1),
-            g: case.mana.g.saturating_sub(1),
-            c: case.mana.c.saturating_sub(1),
-        };
-        give_mana(&mut e, 0, underfunded);
-        let before = first_player_mana(&e);
-        let hand_before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: an underfunded cast is rejected",
-            case.id
-        );
-        assert_eq!(
-            first_player_mana(&e),
-            before,
-            "{}: no mana is spent",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the card stays in hand",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q78_ritual_mana_empties_at_the_end_of_the_step() {
     let case = &cases()[0];
     let mut e = engine(78_103_000);

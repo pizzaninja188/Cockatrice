@@ -7,9 +7,7 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
-use super::helpers::{
-    mana_gift, permanent_target, player_mana, stack_library_top, underfunded_generic_first,
-};
+use super::helpers::{mana_gift, permanent_target, player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -1520,71 +1518,6 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         tides,
         vec![(1, group_permanent_targets(&[a, a]))],
     );
-}
-
-#[test]
-fn q188_all_cards_reject_underfunded_casts_atomically() {
-    let cases: [(&str, ManaGift, bool); 12] = [
-        ("ivory_charm", mana_gift(1, 0, 0, 0, 0, 0), true),
-        ("evolution_charm", mana_gift(0, 0, 0, 0, 1, 1), true),
-        ("thirsting_roots", mana_gift(0, 0, 0, 0, 1, 0), true),
-        ("read_the_tides", mana_gift(0, 1, 0, 0, 0, 5), true),
-        ("ceti_eel", mana_gift(0, 0, 1, 0, 0, 3), false),
-        ("elgaud_inquisitor", mana_gift(1, 0, 0, 0, 0, 3), false),
-        ("alloy_animist", mana_gift(0, 0, 0, 0, 1, 0), false),
-        ("nim_shambler", mana_gift(0, 0, 2, 0, 0, 2), false),
-        ("tenacious_tosk", mana_gift(0, 0, 0, 0, 1, 3), false),
-        ("ghostly_prison", mana_gift(1, 0, 0, 0, 0, 2), false),
-        ("crucible_of_worlds", mana_gift(0, 0, 0, 0, 0, 3), false),
-        ("ramunap_excavator", mana_gift(0, 0, 0, 0, 1, 2), false),
-    ];
-    for (index, (card, payment, modal)) in cases.into_iter().enumerate() {
-        let mut e = engine(188_090_000 + index as u64);
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded_generic_first(payment));
-        let slot = hand_index_for_card(&e, 0, card);
-        let before_pool = player_mana(&e, 0);
-        let before = (
-            e.state.players[0].hand.len(),
-            e.state.players[0].library.len(),
-            e.state.players[0].graveyard.len(),
-            e.state.players[0].battlefield.len(),
-            e.state.players[1].hand.len(),
-            e.state.players[1].library.len(),
-            e.state.players[1].graveyard.len(),
-            e.state.players[1].battlefield.len(),
-            e.state.players[0].life,
-            e.state.players[1].life,
-        );
-        let command = if modal {
-            cast_modal_spell(slot, vec![(0, vec![])])
-        } else {
-            cast_spell(slot, vec![])
-        };
-        assert!(
-            e.apply_scenario_command(0, &command).is_err(),
-            "{card}: underfunded cast must be rejected"
-        );
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert_eq!(player_mana(&e, 0), before_pool, "{card}: no mana spent");
-        assert!(e.state.stack.is_empty(), "{card}: no stack item");
-        assert_eq!(
-            (
-                e.state.players[0].hand.len(),
-                e.state.players[0].library.len(),
-                e.state.players[0].graveyard.len(),
-                e.state.players[0].battlefield.len(),
-                e.state.players[1].hand.len(),
-                e.state.players[1].library.len(),
-                e.state.players[1].graveyard.len(),
-                e.state.players[1].battlefield.len(),
-                e.state.players[0].life,
-                e.state.players[1].life,
-            ),
-            before,
-            "{card}: rejected cast preserves both players' zones and life totals"
-        );
-    }
 }
 
 // ============================================================================

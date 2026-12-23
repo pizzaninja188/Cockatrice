@@ -55,35 +55,6 @@ fn activate_with_sacrifice(e: &GameEngine, source: u32, land: u32) -> RuledComma
 }
 
 #[test]
-fn q77_land_sac_life_canary_simplest_zuran_orb_sacrifices_a_land_for_two_life() {
-    let case = &CASES[0];
-    let mut e = engine(77_200_001);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let land = inject_permanent_on_battlefield(&mut e, 0, case.land);
-    let command = activate_with_sacrifice(&e, source, land);
-
-    e.apply_scenario_command(0, &command)
-        .expect("activate Zuran Orb");
-    assert_eq!(
-        e.state.objects[&land].zone,
-        Zone::Graveyard,
-        "the land is sacrificed as a cost"
-    );
-    assert!(!e.state.objects[&source].tapped, "the Orb has no tap cost");
-    assert_eq!(e.state.players[0].life, 20, "life waits for resolution");
-    assert_eq!(e.state.players[1].life, 20);
-    assert_eq!(e.state.stack.len(), 1, "the ability uses the stack");
-
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 22, "exactly two life");
-    assert_eq!(
-        e.state.players[1].life, 20,
-        "only the controller gains life"
-    );
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q77_land_sac_life_canary_hardest_dark_heart_requires_a_forest_and_gains_three() {
     let case = &CASES[2];
     let mut e = engine(77_200_002);

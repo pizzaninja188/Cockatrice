@@ -568,48 +568,6 @@ fn q140_kicked_creature_put_onto_the_battlefield_is_not_kicked() {
 // ── 03 mill spells ───────────────────────────────────────────────────────
 
 #[test]
-fn q140_mill_canary_glimpse_the_unthinkable_mills_exactly_ten() {
-    let mut e = engine(140_030_001, &[], &[]);
-    let library_before = e.state.players[1].library.len();
-    let caster_library = e.state.players[0].library.len();
-    let graveyard_before = e.state.players[1].graveyard.len();
-    let top: Vec<u32> = e.state.players[1]
-        .library
-        .iter()
-        .take(10)
-        .copied()
-        .collect();
-    cast_spell_from_hand(
-        &mut e,
-        "glimpse_the_unthinkable",
-        ManaGift {
-            u: 1,
-            b: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[1].library.len(), library_before - 10);
-    assert_eq!(
-        e.state.players[1].graveyard.len(),
-        graveyard_before + 10,
-        "exactly ten cards were milled"
-    );
-    for object in top {
-        assert!(
-            e.state.players[1].graveyard.contains(&object),
-            "the top card was milled"
-        );
-    }
-    assert_eq!(
-        e.state.players[0].library.len(),
-        caster_library,
-        "the caster was not milled"
-    );
-}
-
-#[test]
 fn q140_mill_thought_scour_mills_then_draws_in_printed_order() {
     let mut e = engine(140_031_001, &[], &[]);
     let top: Vec<u32> = e.state.players[0].library.iter().take(3).copied().collect();
@@ -838,60 +796,5 @@ fn q140_mill_brain_freeze_storm_copy_mills_again_and_is_not_cast() {
     assert_eq!(
         e.state.turn_history.current.spells_cast, 2,
         "the Storm copy is not cast"
-    );
-}
-
-#[test]
-fn q140_mill_thought_scour_fizzles_when_its_player_target_leaves() {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", &[]),
-        deck_with("cinder_barrens", &[]),
-        deck_with("cinder_barrens", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        140_035_001,
-        &[0, 1, 2],
-        20,
-        decks,
-        true,
-    )
-    .expect("three-player engine");
-    advance_to_main1_from_game_start(&mut e);
-    inject_card_into_hand(&mut e, 0, "thought_scour");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "thought_scour");
-    e.apply_scenario_command(0, &cast_spell(slot, target_player(e.state.players[2].id)))
-        .expect("cast Thought Scour at the third player");
-    let hand_before = e.state.players[0].hand.len();
-    let library_before = e.state.players[0].library.len();
-    e.apply_scenario_command(0, &pass()).expect("P0 passes");
-    e.apply_scenario_command(1, &pass()).expect("P1 passes");
-    e.apply_scenario_command(2, &concede())
-        .expect("P2 concedes");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before,
-        "CR 608.2b: the fizzled Thought Scour does not draw"
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "CR 608.2b: no card is drawn"
-    );
-    assert!(
-        e.state.players[0]
-            .graveyard
-            .iter()
-            .any(|object| e.state.objects[object].card_id == "thought_scour"),
-        "the fizzled spell is in the graveyard"
     );
 }

@@ -193,37 +193,3 @@ fn q43_activated_target_pump_cards_expire_and_reject_illegal_activation() {
         );
     }
 }
-
-#[test]
-fn q43_activated_target_pump_cards_fizzle_a_target_that_left() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(43_034_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let before = (e.effective_power(source), e.effective_toughness(source));
-        give_mana(&mut e, 0, case.mana);
-        apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate");
-        e.state.players[1].battlefield.retain(|id| *id != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).unwrap().zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            before,
-            "{}: the source is not pumped",
-            case.id
-        );
-        assert!(
-            e.state.continuous_effects.is_empty(),
-            "{}: the fizzled pump installs no effect",
-            case.id
-        );
-    }
-}

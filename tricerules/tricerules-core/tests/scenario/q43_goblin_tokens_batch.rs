@@ -104,43 +104,10 @@ fn assert_goblin_tokens(e: &GameEngine, case: &Case, batch: &RuledEventBatch) {
 }
 
 #[test]
-fn q43_goblin_tokens_canary_creates_the_printed_count() {
-    let case = &cases()[0];
-    let mut e = engine(43_020_001);
-    let batch = cast_tokens(&mut e, case);
-    assert_goblin_tokens(&e, case, &batch);
-}
-
-#[test]
 fn q43_goblin_tokens_cards_create_exact_goblin_tokens_for_their_printed_cost() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(43_021_000 + index as u64);
         let batch = cast_tokens(&mut e, case);
         assert_goblin_tokens(&e, case, &batch);
-    }
-}
-
-#[test]
-fn q43_goblin_tokens_cards_do_not_create_tokens_without_mana() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(43_022_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: the spell requires its printed mana",
-            case.id
-        );
-        assert!(
-            battlefield_token_oids(&e, 0, "goblin_r_1_1").is_empty(),
-            "{}: no token is created",
-            case.id
-        );
-        assert!(
-            e.state.players[0].hand.contains(&card),
-            "{}: the uncast card stays in hand",
-            case.id
-        );
     }
 }

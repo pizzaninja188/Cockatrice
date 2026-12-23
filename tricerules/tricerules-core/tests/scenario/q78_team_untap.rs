@@ -82,49 +82,6 @@ fn is_tapped(e: &GameEngine, id: u32) -> bool {
 }
 
 #[test]
-fn q78_team_untap_canary_simplest_mobilize_untaps_only_your_creatures() {
-    let case = &cases()[0];
-    let mut e = engine(78_300_001);
-    let untapped = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let tapped_creature = inject_creature_with_stats(&mut e, 0, "juggernaut", 5, 5);
-    let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    e.state
-        .objects
-        .get_mut(&tapped_creature)
-        .expect("mine")
-        .tapped = true;
-    e.state.objects.get_mut(&opponent).expect("theirs").tapped = true;
-    cast_case(&mut e, case).expect("cast Mobilize");
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "the printed {{G}} is spent"
-    );
-    assert!(
-        is_tapped(&e, tapped_creature),
-        "the creature is tapped before resolution"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert!(
-        !is_tapped(&e, untapped),
-        "an untapped creature stays untapped"
-    );
-    assert!(
-        !is_tapped(&e, tapped_creature),
-        "a tapped creature is untapped"
-    );
-    assert!(
-        is_tapped(&e, opponent),
-        "the opponent's creature is not untapped"
-    );
-    assert_eq!(
-        (e.effective_power(untapped), e.effective_toughness(untapped)),
-        (Some(2), Some(2)),
-        "Mobilize does not change power or toughness"
-    );
-}
-
-#[test]
 fn q78_team_untap_canary_hardest_rallying_roar_pumps_and_untaps_even_untapped_creatures() {
     let case = &cases()[2];
     let mut e = engine(78_300_002);

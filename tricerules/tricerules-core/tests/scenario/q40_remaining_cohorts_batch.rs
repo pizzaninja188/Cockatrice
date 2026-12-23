@@ -90,15 +90,6 @@ fn advance_one_turn(e: &mut GameEngine) {
 }
 
 #[test]
-fn q40_etb_shrink_canary_simplest() {
-    let mut e = engine(40_040_001, "blister_beetle", "swamp");
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    resolve_targeted_entry(&mut e, "blister_beetle", target);
-    assert_eq!(e.effective_power(target), Some(1));
-    assert_eq!(e.effective_toughness(target), Some(1));
-}
-
-#[test]
 fn q40_etb_shrink_canary_hardest() {
     let mut e = engine(40_040_002, "keening_banshee", "swamp");
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);

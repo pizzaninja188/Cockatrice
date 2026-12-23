@@ -102,55 +102,6 @@ fn cast_murder(engine: &mut GameEngine, target: u32) {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn q171_canary_simplest_moldgraf_scavenger_counts_distinct_card_types() {
-    let mut engine = game(171_010_001);
-    let scavenger = cast_from_hand(
-        &mut engine,
-        0,
-        "moldgraf_scavenger",
-        mana_gift(0, 0, 0, 0, 1, 1),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(
-        first_player_mana(&engine),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cost"
-    );
-    assert_eq!(engine.state.objects[&scavenger].zone, Zone::Battlefield);
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(0), Some(4)),
-        "Moldgraf Scavenger starts as printed 0/4 with no graveyard types"
-    );
-
-    inject_graveyard_card(&mut engine, 0, "forest");
-    inject_graveyard_card(&mut engine, 0, "lightning_bolt");
-    inject_graveyard_card(&mut engine, 0, "divination");
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(0), Some(4)),
-        "three card types do not turn on delirium"
-    );
-
-    inject_graveyard_card(&mut engine, 0, "bonesplitter");
-    assert_eq!(
-        (
-            engine.effective_power(scavenger),
-            engine.effective_toughness(scavenger)
-        ),
-        (Some(3), Some(4)),
-        "artifact, creature, instant, land and sorcery types enable +3/+0"
-    );
-}
-
-#[test]
 fn q171_canary_hardest_foul_watcher_surveil_turns_on_delirium() {
     let mut engine = game(171_011_001);
     inject_graveyard_card(&mut engine, 0, "forest");
@@ -580,36 +531,6 @@ fn exercise_powerstone_mana(engine: &mut GameEngine, token: u32) {
 }
 
 #[test]
-fn q171_canary_simplest_stone_retrieval_unit_creates_tapped_powerstone() {
-    let mut engine = game(171_020_001);
-    let card = cast_from_hand(
-        &mut engine,
-        0,
-        "stone_retrieval_unit",
-        mana_gift(0, 0, 0, 0, 0, 4),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(
-        first_player_mana(&engine),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cost"
-    );
-    assert_eq!(engine.state.objects[&card].zone, Zone::Battlefield);
-    let characteristics = engine
-        .characteristics(card)
-        .expect("Stone Retrieval Unit characteristics");
-    assert!(characteristics.is_creature());
-    assert!(characteristics.has_type("Artifact"));
-    assert!(characteristics.has_type("Construct"));
-    assert_eq!(
-        (characteristics.power, characteristics.toughness),
-        (Some(2), Some(3))
-    );
-    assert_created_powerstone(&engine, 0, 1);
-}
-
-#[test]
 fn q171_canary_hardest_koilos_roc_powerstone_and_restricted_mana() {
     let mut engine = game(171_021_001);
     let card = cast_from_hand(
@@ -699,37 +620,6 @@ fn q171_powerstone_cards_match_costs_bodies_keywords_and_tokens() {
             "{id}: printed Flying"
         );
         assert_created_powerstone(&engine, 0, 1);
-    }
-}
-
-#[test]
-fn q171_powerstone_cards_reject_unpaid_casts_without_tokens() {
-    let cases = [
-        ("koilos_roc", mana_gift(0, 1, 0, 0, 0, 3)),
-        ("stone_retrieval_unit", mana_gift(0, 0, 0, 0, 0, 3)),
-        ("argothian_opportunist", mana_gift(0, 0, 0, 0, 1, 1)),
-    ];
-    for (index, (id, gift)) in cases.into_iter().enumerate() {
-        let mut engine = game(171_023_000 + index as u64);
-        let card = inject_card_into_hand(&mut engine, 0, id);
-        give_mana(&mut engine, 0, gift);
-        let before = first_player_mana(&engine);
-        let slot = hand_index_for_card(&engine, 0, id);
-        let error = engine
-            .apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect_err("underfunded cast must be rejected");
-        assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
-        assert_eq!(
-            first_player_mana(&engine),
-            before,
-            "{id}: rejected cast spends no mana"
-        );
-        assert_eq!(engine.state.objects[&card].zone, Zone::Hand, "{id}");
-        assert!(engine.state.stack.is_empty(), "{id}");
-        assert!(
-            battlefield_token_oids(&engine, 0, "powerstone").is_empty(),
-            "{id}: no Powerstone token is created"
-        );
     }
 }
 

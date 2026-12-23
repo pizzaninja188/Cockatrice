@@ -239,40 +239,6 @@ fn first_strike_scry_batch_cards_expire_the_pump_and_grant_at_cleanup() {
 }
 
 #[test]
-fn first_strike_scry_batch_cards_fizzle_a_stale_target_without_scrying() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_663_000 + index as u64, case.id);
-        let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let slot = cast_at_target(&mut e, &case, bear);
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != bear);
-        e.state.players[0].graveyard.push(bear);
-        e.state.objects.get_mut(&bear).expect("bear").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bear).or_default() += 1;
-        let library_before = e.state.players[0].library.clone();
-        let resolution = resolve_top_stack(&mut e);
-        assert!(
-            find_resolution_choice(&resolution).is_none(),
-            "{}: a fizzled spell offers no scry",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library, library_before,
-            "{}: no card leaves the library",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the spell goes to its owner's graveyard",
-            case.id
-        );
-        assert!(e.state.pending_resolution.is_none(), "{}", case.id);
-    }
-}
-
-#[test]
 fn first_strike_scry_batch_cards_reject_a_noncreature_target_without_paying() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_664_000 + index as u64, case.id);

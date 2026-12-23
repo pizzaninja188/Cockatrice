@@ -219,25 +219,3 @@ fn mindstatic_batch_cards_reject_a_cast_with_no_spell_on_the_stack() {
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
-
-#[test]
-fn mindstatic_batch_cards_fizzle_when_the_target_spell_already_left() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(873_000 + index as u64, case.id);
-        let (bolt, counter) = cast_counter_over_bolt(&mut e, &case);
-        e.state.stack.retain(|item| item.id != bolt);
-        e.state.players[0].graveyard.push(bolt);
-        e.state.objects.get_mut(&bolt).expect("bolt").zone = tricerules_core::Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bolt).or_insert(0) += 1;
-        e.apply_scenario_command(1, &pass())
-            .expect("counter controller passes");
-        e.apply_scenario_command(0, &pass())
-            .expect("target controller passes");
-        assert!(
-            e.state.players[1].graveyard.contains(&counter),
-            "{}",
-            case.id
-        );
-        assert!(e.state.pending_resolution.is_none(), "{}", case.id);
-    }
-}

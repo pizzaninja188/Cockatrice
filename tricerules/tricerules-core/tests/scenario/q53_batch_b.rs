@@ -208,25 +208,6 @@ fn activation_with_costs(
 }
 
 #[test]
-fn q53_b_canary_simplest_aquus_steed_leaves_toughness_alone() {
-    let case = &shrink_cases()[0];
-    let mut e = engine(53_060_001, case.id);
-    let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, case.mana);
-    let command = activation_with_costs(&e, source, target, vec![]);
-    e.apply_scenario_command(0, &command)
-        .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(0), Some(2)),
-        "Aquus Steed reduces power only"
-    );
-    assert!(e.state.objects[&source].tapped, "the tap cost was paid");
-}
-
-#[test]
 fn q53_b_canary_hardest_bog_naughty_sacrifices_food_and_kills() {
     let case = &shrink_cases()[5];
     let mut e = engine(53_060_002, case.id);

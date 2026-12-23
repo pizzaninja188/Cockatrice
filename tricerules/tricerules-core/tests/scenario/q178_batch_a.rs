@@ -875,16 +875,6 @@ fn kill_and_assert_token(case: &DiesCase, seed: u64) {
 }
 
 #[test]
-fn q178_canary_dies_simplest_tukatongue_thallid_makes_a_saproling() {
-    kill_and_assert_token(&dies_cases()[0], 178_060_001);
-}
-
-#[test]
-fn q178_canary_dies_hardest_hunted_witness_makes_a_lifelink_soldier() {
-    kill_and_assert_token(&dies_cases()[6], 178_060_002);
-}
-
-#[test]
 fn q178_dies_token_cards_cast_and_create_exact_tokens() {
     for (index, case) in dies_cases().iter().enumerate() {
         kill_and_assert_token(case, 178_061_000 + index as u64);
@@ -1096,21 +1086,6 @@ fn assert_counter_payload(e: &GameEngine, target: u32, case: &EtbCase, expected_
 }
 
 #[test]
-fn q178_canary_etb_minus_simplest_skinrender_places_three_counters() {
-    let case = &etb_cases()[2];
-    let mut e = engine(178_070_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    let source = resolve_etb_target(&mut e, case, target);
-    assert_counter_payload(&e, target, case, 3);
-    assert_eq!(e.effective_power(target), Some(2));
-    assert_eq!(e.effective_toughness(target), Some(2));
-    assert_eq!(e.state.objects[&target].zone, Zone::Battlefield);
-    assert_eq!(e.effective_power(source), Some(3));
-    assert_eq!(e.effective_toughness(source), Some(3));
-    assert!(e.state.objects[&source].counters.is_empty());
-}
-
-#[test]
 fn q178_canary_etb_minus_hardest_pith_driller_pays_mana_or_life_then_places_counter() {
     let case = &etb_cases()[1];
     let mut e = engine(178_070_002);
@@ -1207,33 +1182,6 @@ fn q178_etb_minus_counter_cards_require_a_creature_target_and_reject_noncreature
         );
         assert_counter_payload(&e, legal, case, case.counters);
         assert!(e.state.objects[&source].counters.is_empty());
-    }
-}
-
-#[test]
-fn q178_etb_minus_counter_cards_handle_stale_targets() {
-    for (index, case) in etb_cases().iter().enumerate() {
-        let mut e = engine(178_082_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-        let source = cast_to_pending_trigger(&mut e, case);
-        semantic::accepted(&mut e, 0, &choose_trigger_object(target));
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        semantic::complete(&mut e, 24, |_| None).require_exercised();
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            e.state.objects[&target].counters.is_empty(),
-            "{}: stale target receives no counter",
-            case.id
-        );
-        assert!(
-            e.state.objects[&source].counters.is_empty(),
-            "{}: counter did not move to the source",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 

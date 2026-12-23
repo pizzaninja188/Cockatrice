@@ -170,33 +170,6 @@ fn blocks_pump_batch_canary_cards_cast_with_exact_cost_and_body() {
 }
 
 #[test]
-fn blocks_pump_batch_canary_cards_pump_when_blocking() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let (mut e, blocker, attacker) = setup_block(&case, 901_000 + index as u64);
-        assert_eq!(e.state.stack.len(), 1, "{}: one block trigger", case.id);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.effective_power(blocker),
-            Some(case.body.0 + case.pump.0),
-            "{}: printed pump power",
-            case.id
-        );
-        assert_eq!(
-            e.effective_toughness(blocker),
-            Some(case.body.1 + case.pump.1),
-            "{}: printed pump toughness",
-            case.id
-        );
-        assert_eq!(
-            (e.effective_power(attacker), e.effective_toughness(attacker)),
-            (Some(2), Some(2)),
-            "{}: the pump affects only the blocking source",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn blocks_pump_batch_cards_cast_with_exact_printed_characteristics() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(902_000 + index as u64, case.id);

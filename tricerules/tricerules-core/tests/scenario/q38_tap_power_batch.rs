@@ -41,20 +41,6 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 #[test]
-fn q38_tap_power_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(38_070_001);
-    let source = inject_creature_with_stats(&mut e, 0, case.id, case.body.0, case.body.1);
-    let legal = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let too_big = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    assert!(apply_ability(&mut e, 0, source, 0, target_object(too_big)).is_err());
-    apply_ability(&mut e, 0, source, 0, target_object(legal)).expect("tap the 2/2");
-    resolve_entire_stack_two_player(&mut e);
-    assert!(e.state.objects[&legal].tapped);
-    assert!(e.state.objects[&source].tapped, "the tap cost is paid");
-}
-
-#[test]
 fn q38_tap_power_canary_hardest() {
     let case = &cases()[1];
     let mut e = engine(38_070_002);

@@ -102,44 +102,6 @@ fn pair(first: u32, second: u32) -> Vec<TargetRef> {
 }
 
 #[test]
-fn q35_double_pump_shrink_canary_simplest() {
-    let case = &cases()[4];
-    let mut e = engine(35_090_001);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, pair(first, second));
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(6), Some(6)),
-        "Steal Strength pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(4), Some(4)),
-        "Steal Strength shrinks the second target"
-    );
-}
-
-#[test]
-fn q35_double_pump_shrink_canary_hardest() {
-    let case = &cases()[2];
-    let mut e = engine(35_090_002);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, pair(first, second));
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(8), Some(8)),
-        "Rites of Reaping pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(2), Some(2)),
-        "Rites of Reaping shrinks the second target"
-    );
-}
-
-#[test]
 fn q35_double_pump_shrink_cards_apply_the_printed_pump_and_shrink() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_091_000 + index as u64);

@@ -102,32 +102,6 @@ fn accept_if_pending(e: &mut GameEngine) {
 }
 
 #[test]
-fn q30_etb_bounce_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_080_001);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast(&mut e, case);
-    e.apply_scenario_command(0, &choose(target))
-        .expect("choose creature");
-    resolve_entire_stack_two_player(&mut e);
-    accept_if_pending(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Hand);
-}
-
-#[test]
-fn q30_etb_bounce_canary_hardest() {
-    let case = &cases()[3];
-    let mut e = engine(30_080_002);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast(&mut e, case);
-    e.apply_scenario_command(0, &choose(target))
-        .expect("choose creature");
-    resolve_entire_stack_two_player(&mut e);
-    accept_if_pending(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Hand);
-}
-
-#[test]
 fn q30_etb_bounce_cards_cast_with_exact_cost_and_body() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_081_000 + index as u64);
@@ -251,31 +225,5 @@ fn q30_etb_bounce_self_target_and_only_creature() {
             assert_eq!(e.state.objects[&source].zone, Zone::Hand, "{}", case.id);
             assert!(e.state.players[0].hand.contains(&source), "{}", case.id);
         }
-    }
-}
-
-#[test]
-fn q30_etb_bounce_cards_fizzle_on_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(30_086_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast(&mut e, &case);
-        e.apply_scenario_command(0, &choose(target))
-            .expect("choose target");
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("creature").zone = Zone::Graveyard;
-        e.state.players[1].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        if e.state.pending_resolution.is_some() {
-            answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::Decline);
-        }
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

@@ -67,37 +67,6 @@ fn activate_option(
 }
 
 #[test]
-fn q33_tapland_remnants_canary_simplest() {
-    let case = &CASES[3];
-    let mut e = engine(33_080_001, case.id);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &play_land(slot))
-        .expect("play land");
-    let source = battlefield_object_for_card(&e, 0, case.id);
-    assert!(e.state.objects[&source].tapped, "the land enters tapped");
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    activate_option(&mut e, source, 0).expect("tap for red");
-    assert!(e.state.objects[&source].tapped);
-    assert_eq!(player_mana(&e, 0), expected('r'));
-}
-
-#[test]
-fn q33_tapland_remnants_canary_hardest() {
-    let case = &CASES[0];
-    let mut e = engine(33_080_002, case.id);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &play_land(slot))
-        .expect("play land");
-    let source = battlefield_object_for_card(&e, 0, case.id);
-    assert!(e.state.objects[&source].tapped);
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    activate_option(&mut e, source, 2).expect("tap for red");
-    assert_eq!(player_mana(&e, 0), expected('r'));
-}
-
-#[test]
 fn q33_tapland_remnants_cards_offer_each_printed_mana_option_and_enter_tapped() {
     for (case_index, case) in CASES.iter().enumerate() {
         for (option, color) in case.options.iter().enumerate() {

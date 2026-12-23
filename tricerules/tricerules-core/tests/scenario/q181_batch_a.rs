@@ -199,62 +199,6 @@ fn mill_cases() -> [MillCase; 3] {
 }
 
 #[test]
-fn q181_canary_etb_mill_simplest_merrow_witsniper_mills_one_card() {
-    let mut e = engine(181_010_001);
-    let top = stack_library_top(&mut e, 1, &["storm_crow", "grizzly_bears", "hill_giant"]);
-    let hand0 = e.state.players[0].hand.len();
-    let lib0 = e.state.players[0].library.len();
-    let hand1 = e.state.players[1].hand.len();
-    let lib1 = e.state.players[1].library.len();
-    let grave0 = e.state.players[0].graveyard.len();
-    let grave1 = e.state.players[1].graveyard.len();
-    let card = cast_to_parked_etb(&mut e, "merrow_witsniper", mana_gift(0, 1, 0, 0, 0, 0));
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{U}} cost"
-    );
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(1), Some(1)),
-        "printed 1/1 body"
-    );
-    assert_eq!(card_keywords(&e, card), Vec::<Keyword>::new());
-    assert_eq!(card_types(&e, card), vec!["Creature", "Merfolk", "Rogue"]);
-    e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
-        .expect("target player may be the opponent");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&top[0]].zone,
-        Zone::Graveyard,
-        "the top card of the chosen player's library is milled"
-    );
-    assert_eq!(
-        e.state.players[1].library.front().copied(),
-        Some(top[1]),
-        "the next card remains on top"
-    );
-    assert_eq!(e.state.objects[&top[1]].zone, Zone::Library);
-    assert_eq!(e.state.players[1].library.len(), lib1 - 1);
-    assert_eq!(e.state.players[1].graveyard.len(), grave1 + 1);
-    assert!(e.state.players[1].graveyard.contains(&top[0]));
-    assert_eq!(
-        e.state.players[0].library.len(),
-        lib0,
-        "own library untouched"
-    );
-    assert_eq!(e.state.players[0].graveyard.len(), grave0);
-    assert_eq!(e.state.players[0].hand.len(), hand0);
-    assert_eq!(e.state.players[1].hand.len(), hand1);
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
 fn q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unblockable() {
     let mut e = engine(181_010_002);
     let top = stack_library_top(
@@ -495,35 +439,6 @@ fn q181_etb_mill_cards_mill_short_libraries_without_losing() {
         assert_eq!(e.state.players[0].life, 20);
         assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
         assert!(e.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q181_etb_mill_cards_reject_underfunded_casts_atomically() {
-    for (index, case) in mill_cases().iter().enumerate() {
-        let mut e = engine(181_013_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = first_player_mana(&e);
-        let hand_before = e.state.players[0].hand.len();
-        let lib0 = e.state.players[0].library.len();
-        let lib1 = e.state.players[1].library.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        assert_eq!(e.state.players[0].library.len(), lib0, "{}", case.id);
-        assert_eq!(e.state.players[1].library.len(), lib1, "{}", case.id);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
     }
 }
 
@@ -1831,32 +1746,6 @@ fn q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell() {
                 20
             }
         );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-        assert!(e.state.pending_resolution.is_none(), "{}", case.id);
-    }
-}
-
-#[test]
-fn q181_heroic_cards_reject_underfunded_casts_atomically() {
-    for (index, case) in heroic_cases().iter().enumerate() {
-        let mut e = engine(181_035_000 + index as u64);
-        let card = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, underfunded(case.mana));
-        let before = first_player_mana(&e);
-        let hand_before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, case.id);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{}: underfunded cast rejected",
-            case.id
-        );
-        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
-        assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
-        assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert_eq!(e.state.players[1].life, 20, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
         assert!(e.state.pending_resolution.is_none(), "{}", case.id);

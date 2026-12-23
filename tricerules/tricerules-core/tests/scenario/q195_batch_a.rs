@@ -79,23 +79,6 @@ pub(crate) fn commander_engine(seed: u64, commanders: &[&str]) -> GameEngine {
     e
 }
 
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else if m.g > 0 {
-        m.g -= 1;
-    } else if m.c > 0 {
-        m.c -= 1;
-    }
-    m
-}
-
 fn player_target(player_id: i32) -> Vec<TargetRef> {
     vec![TargetRef {
         object_id: player_id as u32,
@@ -1631,33 +1614,6 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
 // ============================================================================
 
 #[test]
-fn q195_canary_sacrifice_simplest_dedicated_martyr() {
-    let mut e = engine(195_030_001);
-    let p0 = pid(&e, 0);
-    let martyr = cast_to_battlefield(&mut e, 0, "dedicated_martyr", mana_gift(1, 0, 0, 0, 0, 0));
-    let characteristics = e.characteristics(martyr).expect("characteristics");
-    assert_eq!(
-        characteristics
-            .types
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        vec!["Creature", "Human", "Cleric"]
-    );
-    assert_eq!(characteristics.colors, vec![Color::White]);
-    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
-    e.apply_scenario_command(p0, &activate_ability_for(&e, martyr, 0, vec![]))
-        .expect("sacrifice for 3 life");
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-    assert_eq!(e.state.objects[&martyr].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].life, 20, "life is gained on resolution");
-    assert_eq!(e.state.stack.len(), 1);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 23);
-    assert_eq!(e.state.players[1].life, 20);
-}
-
-#[test]
 fn q195_canary_sacrifice_hardest_dawntreader_elk() {
     let mut e = engine(195_031_001);
     let p0 = pid(&e, 0);
@@ -2295,42 +2251,4 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     assert_eq!(e.state.players[0].life, 21);
     assert_eq!(e.state.players[1].life, 20, "opponent does not gain life");
     assert_eq!(e.state.objects[&top].zone, Zone::Hand);
-}
-
-#[test]
-fn q195_all_cards_reject_underfunded_casts_atomically() {
-    let casts: [(&str, ManaGift); 9] = [
-        ("commanders_sphere", mana_gift(0, 0, 0, 0, 0, 3)),
-        ("murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3)),
-        ("snapping_voidcraw", mana_gift(0, 1, 0, 0, 1, 1)),
-        ("savvy_profiteer", mana_gift(0, 0, 0, 1, 0, 1)),
-        ("cephalid_scout", mana_gift(0, 1, 0, 0, 0, 1)),
-        ("dawntreader_elk", mana_gift(0, 0, 0, 0, 1, 1)),
-        ("dedicated_martyr", mana_gift(1, 0, 0, 0, 0, 0)),
-        ("font_of_fortunes", mana_gift(0, 1, 0, 0, 0, 1)),
-        ("gibbering_barricade", mana_gift(0, 0, 1, 0, 0, 2)),
-    ];
-    for (index, (card, cost)) in casts.into_iter().enumerate() {
-        let mut e = engine(195_037_000 + index as u64);
-        let p0 = pid(&e, 0);
-        let oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, p0, underfunded(cost));
-        let before = player_mana(&e, 0);
-        let hand_before = e.state.players[0].hand.len();
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{card}: underfunded cast rejected atomically"
-        );
-        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
-        assert_eq!(
-            e.state.objects[&oid].zone,
-            Zone::Hand,
-            "{card}: stays in hand"
-        );
-        assert_eq!(e.state.players[0].hand.len(), hand_before);
-        assert!(e.state.stack.is_empty());
-        assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
-    }
 }

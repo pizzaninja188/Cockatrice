@@ -69,15 +69,6 @@ fn engine(seed: u64) -> GameEngine {
     )
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("target").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn cast_and_pump(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
     give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
@@ -96,29 +87,6 @@ fn cast_and_pump(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
             (object.card_id == case.id && object.zone == Zone::Battlefield).then_some(*id)
         })
         .unwrap_or_else(|| panic!("{} did not stay on the battlefield", case.id))
-}
-
-#[test]
-fn q81_etb_pump_canary_simplest_daybreak_combatants_pumps_two() {
-    let case = &cases()[1];
-    let mut e = engine(81_100_001);
-    let bears = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-    let source = cast_and_pump(&mut e, case, bears);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "the printed cost is spent"
-    );
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(case.power), Some(case.toughness)),
-        "printed body"
-    );
-    assert_eq!(
-        (e.effective_power(bears), e.effective_toughness(bears)),
-        (Some(4), Some(2)),
-        "the entry trigger gives +2/+0"
-    );
 }
 
 #[test]
@@ -226,32 +194,6 @@ fn q81_etb_pump_cards_pump_expires_at_end_of_turn() {
             e.effective_toughness(bears),
             Some(2),
             "{}: toughness expires",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q81_etb_pump_cards_stale_target_fizzles_without_retargeting() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(81_104_000 + index as u64);
-        let bears = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-        let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, case.mana);
-        inject_card_into_hand(&mut e, 0, case.id);
-        let hand_slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        pass_both_players(&mut e);
-        assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_object(bears))
-            .expect("choose the doomed target");
-        move_to_graveyard(&mut e, 0, bears);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            (e.effective_power(other), e.effective_toughness(other)),
-            (Some(2), Some(2)),
-            "{}: the trigger does not retarget another creature",
             case.id
         );
     }

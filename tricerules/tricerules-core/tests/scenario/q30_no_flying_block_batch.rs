@@ -66,31 +66,6 @@ fn cast(e: &mut GameEngine, case: &Case) {
 }
 
 #[test]
-fn q30_no_flying_block_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_060_001);
-    cast(&mut e, case);
-    let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let flier = inject_creature_on_battlefield(&mut e, 1, "windreaper_falcon");
-    let nonflier = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("to combat");
-    pass_both_players(&mut e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("attack");
-    pass_both_players(&mut e);
-    let legal = &e.initial_response_batch().legal_by_player[&1];
-    assert!(legal
-        .legal_block_pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == flier));
-    assert!(!legal
-        .legal_block_pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == nonflier));
-}
-
-#[test]
 fn q30_no_flying_block_canary_hardest() {
     let case = &cases()[2];
     let mut e = engine(30_060_002);

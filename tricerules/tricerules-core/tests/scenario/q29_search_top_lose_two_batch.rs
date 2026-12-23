@@ -118,16 +118,6 @@ fn assert_canary(case: Case, seed: u64) {
 }
 
 #[test]
-fn q29_search_top_lose_two_canary_simplest() {
-    assert_canary(case("imperial_seal"), 29_090_001);
-}
-
-#[test]
-fn q29_search_top_lose_two_canary_hardest() {
-    assert_canary(case("vampiric_tutor"), 29_090_002);
-}
-
-#[test]
 fn q29_search_top_lose_two_cards_search_any_card_and_lose_two() {
     for (index, case) in cases().into_iter().enumerate() {
         assert_canary(case, 29_091_000 + index as u64);

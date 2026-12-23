@@ -602,36 +602,6 @@ fn q203_paragons_activated_abilities_recheck_stale_and_foreign_targets_at_resolu
 // ============================================================================
 
 #[test]
-fn q203_canary_attack_simplest_burrenton_shield_bearers_pumps_target() {
-    let mut e = fresh_engine(203_020_001);
-    let source = inject_creature_with_stats(&mut e, 0, "burrenton_shield-bearers", 3, 3);
-    let buddy = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    reach_declare_attackers(&mut e);
-    e.apply_scenario_command(0, &declare_attackers(vec![source]))
-        .expect("declare the attacker");
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_permanent(buddy))
-        .expect("choose target creature");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(buddy), e.effective_toughness(buddy)),
-        (Some(2), Some(5)),
-        "target creature gets +0/+3"
-    );
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(3), Some(3)),
-        "the source is not pumped"
-    );
-    advance_to_next_upkeep(&mut e);
-    assert_eq!(
-        (e.effective_power(buddy), e.effective_toughness(buddy)),
-        (Some(2), Some(2)),
-        "the pump expires at cleanup"
-    );
-}
-
-#[test]
 fn q203_canary_attack_hardest_marshal_of_the_lost_scales_with_attacking_creatures() {
     let mut e = fresh_engine(203_020_002);
     let marshal = inject_creature_with_stats(&mut e, 0, "marshal_of_the_lost", 3, 3);

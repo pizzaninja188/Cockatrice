@@ -298,31 +298,6 @@ fn q46_damage_divided_stale_target_still_damages_the_legal_one() {
 
 // ── 05 target player draws ──────────────────────────────────────────────────
 
-fn library_len(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].library.len()
-}
-
-#[test]
-fn q46_target_player_draw_canary_simplest_fixed_two() {
-    let mut e = base_engine(46_050_001);
-    let before_hand = e.state.players[0].hand.len();
-    let before_library = library_len(&e, 0);
-    cast_named(
-        &mut e,
-        0,
-        "inspiration",
-        ManaGift {
-            u: 1,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(0),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].hand.len(), before_hand + 2);
-    assert_eq!(library_len(&e, 0), before_library - 2);
-}
-
 #[test]
 fn q46_target_player_draw_canary_hardest_x_draws_the_announced_amount() {
     let mut e = base_engine(46_050_002);

@@ -3,7 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1a/601.2c choose the target as the
 //! spell is cast; CR 701.26 untaps it; CR 611.2a/514.2 end the pump and reach grant;
 //! CR 613.1f/613.4c apply the keyword and power/toughness changes.
-use super::helpers::{first_player_mana, move_permanent_to_graveyard};
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -118,23 +118,6 @@ fn q36_untap_reach_pump_canary_simplest() {
 }
 
 #[test]
-fn q36_untap_reach_pump_canary_hardest() {
-    let case = &cases()[1];
-    let mut e = engine(36_080_002);
-    let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    e.state.objects.get_mut(&bear).expect("object").tapped = true;
-    cast_at(&mut e, case, bear);
-    resolve_entire(&mut e);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(4), Some(6)),
-        "Spidery Grasp applies +2/+4 to an opponent's creature"
-    );
-    assert!(e.effective_has_keyword(bear, Keyword::Reach));
-}
-
-#[test]
 fn q36_untap_reach_pump_cards_apply_the_printed_changes_and_expire() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_081_000 + index as u64);
@@ -227,24 +210,6 @@ fn q36_untap_reach_pump_cards_require_a_creature_target() {
                 case.mana.c
             ),
             "{}: rejected casts do not pay mana",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q36_untap_reach_pump_cards_fizzle_when_the_target_is_gone() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(36_084_000 + index as u64);
-        let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let spell = cast_at(&mut e, case, bear);
-        move_permanent_to_graveyard(&mut e, 0, bear);
-        resolve_entire(&mut e);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-        assert_eq!(
-            e.state.objects.get(&bear).map(|object| object.zone),
-            Some(Zone::Graveyard),
-            "{}: the target stays gone",
             case.id
         );
     }

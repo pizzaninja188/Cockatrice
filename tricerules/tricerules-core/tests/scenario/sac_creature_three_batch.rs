@@ -117,32 +117,6 @@ fn sac_creature_three_batch_canary_cards_cast_with_the_printed_body() {
 }
 
 #[test]
-fn sac_creature_three_batch_canary_cards_sacrifice_for_the_printed_mana() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = engine(891_000 + index as u64, case.id);
-        let source = cast_source(&mut e, &case);
-        activate_sacrifice(&mut e, source, case.id);
-        assert_eq!(
-            first_player_mana(&e),
-            case.produced,
-            "{}: printed mana",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Graveyard,
-            "{}: the creature is sacrificed as a cost",
-            case.id
-        );
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: mana abilities do not use the stack",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn sac_creature_three_batch_cards_sacrifice_for_the_printed_mana() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(892_000 + index as u64, case.id);

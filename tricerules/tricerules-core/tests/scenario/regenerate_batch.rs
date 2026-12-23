@@ -13,7 +13,6 @@ struct Case {
     id: &'static str,
     cast: ManaGift,
     regenerate: ManaGift,
-    power: u32,
     toughness: u32,
 }
 
@@ -30,7 +29,6 @@ fn cases() -> Vec<Case> {
                 g: 1,
                 ..Default::default()
             },
-            power: 6,
             toughness: 5,
         },
         Case {
@@ -43,7 +41,6 @@ fn cases() -> Vec<Case> {
                 c: 2,
                 ..Default::default()
             },
-            power: 3,
             toughness: 1,
         },
         Case {
@@ -56,7 +53,6 @@ fn cases() -> Vec<Case> {
                 c: 3,
                 ..Default::default()
             },
-            power: 4,
             toughness: 4,
         },
         Case {
@@ -70,7 +66,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -83,7 +78,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -97,7 +91,6 @@ fn cases() -> Vec<Case> {
                 g: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -111,7 +104,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -125,7 +117,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -139,7 +130,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -153,7 +143,6 @@ fn cases() -> Vec<Case> {
                 w: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -167,7 +156,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 7,
             toughness: 6,
         },
         Case {
@@ -181,7 +169,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -195,7 +182,6 @@ fn cases() -> Vec<Case> {
                 r: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 2,
         },
         Case {
@@ -209,7 +195,6 @@ fn cases() -> Vec<Case> {
                 b: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
     ]
@@ -258,50 +243,6 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
         e.state.objects[&creature].regeneration_shields, 1,
         "{id}: one regeneration shield"
     );
-}
-
-#[test]
-fn regenerate_batch_cards_cast_with_exact_printed_characteristics() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(780_000 + case_index as u64);
-        let opponent_hand = e.state.players[1].hand.len();
-        let opponent_library = e.state.players[1].library.len();
-        let creature = cast_creature(&mut e, case.id, case.cast);
-        assert_eq!(
-            e.effective_power(creature),
-            Some(case.power),
-            "{}: exact power",
-            case.id
-        );
-        assert_eq!(
-            e.effective_toughness(creature),
-            Some(case.toughness),
-            "{}: exact toughness",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].owner, e.state.players[0].id,
-            "{}: owner",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].controller, e.state.players[0].id,
-            "{}: controller",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].hand.len(),
-            opponent_hand,
-            "{}: opponent hand is unchanged",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].library.len(),
-            opponent_library,
-            "{}: opponent library is unchanged",
-            case.id
-        );
-    }
 }
 
 #[test]

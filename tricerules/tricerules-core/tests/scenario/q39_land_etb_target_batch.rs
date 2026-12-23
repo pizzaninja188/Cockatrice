@@ -102,19 +102,6 @@ fn activate_mana(e: &mut GameEngine, land: u32, case: &Case) {
 }
 
 #[test]
-fn q39_land_etb_target_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(39_030_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let land = play_targeted_land(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(3), Some(3))
-    );
-    activate_mana(&mut e, land, case);
-}
-
-#[test]
 fn q39_land_etb_target_canary_hardest() {
     let case = &cases()[0];
     let mut e = engine(39_030_002);

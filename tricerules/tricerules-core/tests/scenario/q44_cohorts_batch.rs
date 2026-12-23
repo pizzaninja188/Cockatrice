@@ -675,30 +675,6 @@ fn q44_hybrid_evasion_cards_reject_only_the_printed_color() {
     }
 }
 
-#[test]
-fn q44_hybrid_evasion_canary_checks_the_printed_color() {
-    let mut e = base_engine(44_041_001, &["sootwalkers"]);
-    let attacker = put_card(&mut e, 0, "sootwalkers");
-    let white = put_card(&mut e, 1, "savannah_lions");
-    let green = put_card(&mut e, 1, "grizzly_bears");
-    advance_main1_to_declare_attackers(&mut e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare attacker");
-    e.apply_scenario_command(0, &pass())
-        .expect("active player passes");
-    e.apply_scenario_command(1, &pass())
-        .expect("defender passes");
-    let pairs = e.initial_response_batch().legal_by_player[&1]
-        .legal_block_pairs
-        .clone();
-    assert!(!pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == white));
-    assert!(pairs
-        .iter()
-        .any(|pair| pair.attacker_id == attacker && pair.blocker_id == green));
-}
-
 // ── 05 Keyword Auras ─────────────────────────────────────────────────────────
 
 struct KeywordAura {

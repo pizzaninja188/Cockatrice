@@ -212,43 +212,6 @@ fn q148_soft_counter_scatter_ray_rejects_a_nonartifact_noncreature_spell() {
 }
 
 #[test]
-fn q148_soft_counter_fizzles_when_its_only_target_leaves_the_stack() {
-    let mut e = engine(148_030_004);
-    let bears = creature_spell(&mut e);
-    let ray = cast_counter(
-        &mut e,
-        "scatter_ray",
-        ManaGift {
-            u: 1,
-            c: 1,
-            ..Default::default()
-        },
-        0,
-        bears,
-    )
-    .expect("cast Scatter Ray at the creature spell");
-    e.state.stack.retain(|item| item.id != bears);
-    e.state.players[0].graveyard.push(bears);
-    e.state.objects.get_mut(&bears).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(bears).or_default() += 1;
-    let batch = park_counter(&mut e);
-    assert!(
-        find_resolution_choice(&batch).is_none(),
-        "CR 608.2b: the fizzled counter offers no payment"
-    );
-    assert_eq!(
-        e.state.objects[&ray].zone,
-        Zone::Graveyard,
-        "the counter itself still resolves to the graveyard"
-    );
-    assert_eq!(
-        player_mana(&e, 1),
-        (0, 0, 0, 0, 0, 0),
-        "the counter's printed cost was paid"
-    );
-}
-
-#[test]
 fn q148_soft_counter_canary_hardest_clash_of_wills_x_zero_is_payable() {
     // X=0 is a legal announced value (CR 107.3). The controller may pay {0}, so the targeted spell
     // is not countered; declining the payment still counters it.

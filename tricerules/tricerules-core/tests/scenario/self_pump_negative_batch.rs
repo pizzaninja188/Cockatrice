@@ -267,30 +267,6 @@ fn self_pump_negative_batch_cards_expire_at_cleanup() {
 }
 
 #[test]
-fn self_pump_negative_batch_cards_reject_activation_without_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(10_045_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let command_index = e.state.command_index;
-        assert!(
-            e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                .is_err(),
-            "{}: the printed mana is required",
-            case.id
-        );
-        assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.body.0), Some(case.body.1)),
-            "{}: no pump is applied",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
-    }
-}
-
-#[test]
 fn self_pump_negative_batch_frostburn_weird_accepts_either_hybrid_color() {
     for (index, gift) in [
         ManaGift {

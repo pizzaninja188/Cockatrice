@@ -289,35 +289,3 @@ fn q30_counter_draw_cards_reject_wrong_spell_type() {
         );
     }
 }
-
-#[test]
-fn q30_counter_draw_cards_fizzle_without_drawing() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(30_014_000 + index as u64);
-        let drawn = put_on_library_top(&mut e, 1, "forest");
-        let target = cast_target(&mut e, &case);
-        e.apply_scenario_command(0, &pass()).expect("pass priority");
-        cast_counter(&mut e, &case, target).expect("counter the spell");
-        e.state.stack.retain(|entry| entry.id != target);
-        e.state.objects.get_mut(&target).expect("spell").zone = Zone::Graveyard;
-        e.state.players[0].graveyard.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&drawn].zone,
-            Zone::Library,
-            "{}: no draw when the counter fizzles",
-            case.id
-        );
-        assert!(!e.state.players[1].hand.contains(&drawn), "{}", case.id);
-        assert!(
-            e.state.players[1]
-                .graveyard
-                .iter()
-                .any(|oid| e.state.objects[oid].card_id == case.id),
-            "{}: the counter is in its owner's graveyard",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

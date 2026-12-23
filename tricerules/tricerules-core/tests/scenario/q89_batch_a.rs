@@ -98,50 +98,6 @@ fn deploy_lands(e: &mut GameEngine, player: usize, basic: &str, count: usize) {
     }
 }
 
-/// Canary: the simplest card — with fewer than eight opponent lands it enters tapped, and it
-/// enters untapped once the opponent controls eight.
-#[test]
-fn q89_turbulent_land_canary_simplest_checks_the_live_opponent_land_count() {
-    let case = LANDS
-        .iter()
-        .find(|case| case.id == "turbulent_shore")
-        .expect("Turbulent Shore case");
-
-    let mut tapped = land_engine(89_010_001, case.id);
-    deploy_lands(&mut tapped, 1, "island", 7);
-    let card = inject_card_into_hand(&mut tapped, 0, case.id);
-    let slot = tapped.state.players[0]
-        .hand
-        .iter()
-        .position(|oid| *oid == card)
-        .expect("the injected card is in hand");
-    tapped
-        .apply_scenario_command(0, &play_land(slot))
-        .expect("play the land");
-    let land = battlefield_object_for_card(&tapped, 0, case.id);
-    assert!(
-        tapped.state.objects[&land].tapped,
-        "seven opponent lands is fewer than eight, so it enters tapped"
-    );
-
-    let mut untapped = land_engine(89_010_002, case.id);
-    deploy_lands(&mut untapped, 1, "island", 8);
-    let card = inject_card_into_hand(&mut untapped, 0, case.id);
-    let slot = untapped.state.players[0]
-        .hand
-        .iter()
-        .position(|oid| *oid == card)
-        .expect("the injected card is in hand");
-    untapped
-        .apply_scenario_command(0, &play_land(slot))
-        .expect("play the land");
-    let land = battlefield_object_for_card(&untapped, 0, case.id);
-    assert!(
-        !untapped.state.objects[&land].tapped,
-        "eight opponent lands satisfies the condition, so it enters untapped"
-    );
-}
-
 /// Second canary: the {U}{B} pair. Turbulent Moor is a different pair, so a copied mana option
 /// list is visible here rather than hidden behind an identical neighbour.
 #[test]

@@ -98,13 +98,6 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn canaries() -> Vec<Case> {
-    cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "cobalt_golem" | "steeple_creeper"))
-        .collect()
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
     engine_at_main1(
         seed,
@@ -167,30 +160,6 @@ fn activate_flying(e: &mut GameEngine, creature: u32, case: &Case) {
         case.id
     );
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn flying_grant_activated_batch_canary_cards_gain_flying_only_after_activation() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = engine(910_000 + index as u64, case.id);
-        let creature = cast_source(&mut e, &case);
-        assert!(
-            !e.effective_has_keyword(creature, Keyword::Flying),
-            "{}: ground creature before activation",
-            case.id
-        );
-        activate_flying(&mut e, creature, &case);
-        assert!(
-            e.effective_has_keyword(creature, Keyword::Flying),
-            "{}: flying after activation",
-            case.id
-        );
-        assert!(
-            !e.state.objects[&creature].tapped,
-            "{}: the grant does not tap",
-            case.id
-        );
-    }
 }
 
 #[test]

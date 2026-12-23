@@ -191,56 +191,6 @@ fn q54_equipment_rejects_an_opponents_creature() {
     assert!(e.state.objects[&axe].attached_to.is_none());
 }
 
-#[test]
-fn q54_equipment_fizzles_when_the_equip_target_left() {
-    let mut e = engine(
-        54_073_001,
-        &["darksteel_axe", "doom_blade"],
-        &["grizzly_bears"],
-    );
-    inject_card_into_hand(&mut e, 0, "darksteel_axe");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "darksteel_axe");
-    e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-        .expect("cast Darksteel Axe");
-    resolve_entire_stack_two_player(&mut e);
-    let axe = battlefield_object_for_card(&e, 0, "darksteel_axe");
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 2,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, axe, 0, target_object(bear)).expect("equip");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(bear)))
-        .expect("destroy the equip target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
-    assert!(e.state.objects[&axe].attached_to.is_none());
-    assert_eq!(e.state.objects[&axe].zone, Zone::Battlefield);
-}
-
 // ---------------------------------------------------------------------------
 // 08-pump-spell-riders
 

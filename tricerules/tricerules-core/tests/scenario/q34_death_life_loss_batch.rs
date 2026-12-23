@@ -68,34 +68,6 @@ fn kill_source(e: &mut GameEngine, source: u32) {
 }
 
 #[test]
-fn q34_death_life_loss_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(34_050_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    kill_source(&mut e, source);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (17, 17),
-        "Soulcage Fiend makes each player lose 3 life"
-    );
-}
-
-#[test]
-fn q34_death_life_loss_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(34_050_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    kill_source(&mut e, source);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (16, 16),
-        "Caustic Hound makes each player lose 4 life"
-    );
-}
-
-#[test]
 fn q34_death_life_loss_cards_hit_both_players_for_the_printed_amount() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(34_051_000 + index as u64, case.id);

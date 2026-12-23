@@ -136,38 +136,6 @@ fn cast_prepared(
 }
 
 #[test]
-fn q105_payload_then_draw_canary_healing_hands_gains_four_then_draws() {
-    // Simplest member: a target player gains the printed 4 life and then the caster draws. The
-    // opponent is the target, so a "you gain" implementation cannot satisfy both assertions.
-    let case = case("healing_hands");
-    let mut e = engine(105_030_001);
-    let caster_life = e.state.players[0].life;
-    let opponent_life = e.state.players[1].life;
-    let (hand_before, library_before) = prepare_cast(&mut e, &case);
-    cast_prepared(&mut e, &case, target_player(1));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life,
-        opponent_life + 4,
-        "the printed target player gains exactly 4 life"
-    );
-    assert_eq!(
-        e.state.players[0].life, caster_life,
-        "the caster does not gain life from the printed payload"
-    );
-    assert_eq!(
-        hand_size(&e, 0),
-        hand_before,
-        "the caster's hand is the same size: one spell left, one card drawn"
-    );
-    assert_eq!(
-        library_size(&e, 0),
-        library_before - 1,
-        "exactly one card was drawn from the library"
-    );
-}
-
-#[test]
 fn q105_payload_then_draw_canary_true_loves_kiss_skips_the_draw_when_the_target_leaves() {
     // Hardest member: the pinned 2019-10-04 ruling. The chosen target is exiled with the whole
     // spell on the stack, so its only target is illegal at resolution; the spell does not resolve

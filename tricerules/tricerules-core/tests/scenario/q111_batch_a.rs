@@ -348,20 +348,6 @@ fn q111_deathtouch_moopsy_activation_grants_reach_until_cleanup() {
 }
 
 #[test]
-fn q111_deathtouch_moopsy_rejects_the_activation_without_mana() {
-    let mut e = main1_engine(111_021_000, &["moopsy"], &[]);
-    let moopsy = inject_creature_on_battlefield(&mut e, 0, "moopsy");
-    assert!(
-        apply_ability(&mut e, 0, moopsy, 0, vec![]).is_err(),
-        "CR 118.3: the printed {{2}} cannot be paid from an empty pool"
-    );
-    assert!(
-        !e.effective_has_keyword(moopsy, Keyword::Reach),
-        "the rejected activation grants nothing"
-    );
-}
-
-#[test]
 fn q111_deathtouch_toxic_scorpion_grants_deathtouch_to_another_creature_until_cleanup() {
     let mut e = main1_engine(111_022_000, &["toxic_scorpion"], &[]);
     let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");

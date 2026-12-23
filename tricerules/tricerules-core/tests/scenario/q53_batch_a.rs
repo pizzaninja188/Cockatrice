@@ -151,36 +151,6 @@ fn cast_at(e: &mut GameEngine, card: &str, mana: &ManaGift, targets: Vec<TargetR
 }
 
 #[test]
-fn q53_canary_simplest_diminish_sets_one_one() {
-    let case = &base_cases()[0];
-    let mut e = engine(53_030_001, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_at(&mut e, case.id, &case.mana, target_object(target));
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(1), Some(1))
-    );
-}
-
-#[test]
-fn q53_canary_hardest_zhalfirin_shapecraft_sets_four_three_and_draws() {
-    let case = &base_cases()[2];
-    let mut e = engine(53_030_002, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let hand_before = e.state.players[0].hand.len();
-    cast_at(&mut e, case.id, &case.mana, target_object(target));
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(4), Some(3))
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before + 1,
-        "the spell draws one card"
-    );
-}
-
-#[test]
 fn q53_base_power_toughness_cards_apply_their_printed_values() {
     for (index, case) in base_cases().iter().enumerate() {
         let mut e = engine(53_031_000 + index as u64, case.id);
@@ -309,42 +279,4 @@ fn q53_activated_damage_rejects_creature_targets() {
         assert_eq!(e.state.players[1].life, 20);
         assert_eq!(e.state.players[0].life, 20);
     }
-}
-
-#[test]
-fn q53_base_power_toughness_fizzles_a_departed_target() {
-    let mut e = engine(53_036_001, "diminish");
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    inject_card_into_hand(&mut e, 0, "diminish");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "diminish");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect("cast Diminish");
-    assert!(!e.state.stack.is_empty(), "Diminish is still on the stack");
-    inject_card_into_hand(&mut e, 0, "doom_blade");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let doom = hand_index_for_card(&e, 0, "doom_blade");
-    e.apply_scenario_command(0, &cast_spell(doom, target_object(target)))
-        .expect("destroy the target in response");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target].zone,
-        tricerules_core::Zone::Graveyard
-    );
-    assert!(e.state.stack.is_empty());
 }

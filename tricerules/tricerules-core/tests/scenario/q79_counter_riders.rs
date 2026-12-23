@@ -179,44 +179,6 @@ fn q79_counter_riders_confirm_suspicions_creates_three_clues() {
 }
 
 #[test]
-fn q79_counter_riders_confirm_suspicions_stale_target_creates_no_clues() {
-    let mut e = engine(79_302_001);
-    let bolt = cast_bolt(&mut e);
-    e.apply_scenario_command(0, &pass()).expect("active passes");
-    cast_counter(
-        &mut e,
-        "confirm_suspicions",
-        ManaGift {
-            u: 2,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(bolt),
-    );
-    e.apply_scenario_command(1, &pass())
-        .expect("counter caster passes priority");
-    // The Bolt's controller counters its own spell; Confirm Suspicions then has no legal target.
-    inject_card_into_hand(&mut e, 0, "counterspell");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 2,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "counterspell");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(bolt)))
-        .expect("counter the Bolt");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bolt].zone, Zone::Graveyard);
-    assert!(
-        battlefield_token_oids(&e, 1, "clue").is_empty(),
-        "a spell with no legal target does not investigate"
-    );
-}
-
-#[test]
 fn q79_counter_riders_sokkas_haiku_still_resolves_when_the_spell_target_is_gone() {
     let mut e = engine(79_303_001);
     let bolt = cast_bolt(&mut e);

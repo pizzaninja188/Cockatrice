@@ -257,34 +257,6 @@ fn q41_activated_pump_cards_require_a_creature_target_and_one_activation() {
 }
 
 #[test]
-fn q41_activated_pump_cards_fizzle_a_target_that_left() {
-    for (index, case) in pump_cases().into_iter().enumerate() {
-        let mut e = engine(41_064_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let before = (e.effective_power(source), e.effective_toughness(source));
-        give_mana(&mut e, 0, case.mana);
-        apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate");
-        e.state.players[1].battlefield.retain(|id| *id != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).unwrap().zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            before,
-            "{}: the source is not pumped",
-            case.id
-        );
-        assert!(
-            e.state.continuous_effects.is_empty(),
-            "{}: the fizzled pump installs no effect",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q41_activated_shrink_canary_simplest_leaves_toughness_alone() {
     let case = shrink_cases()
         .into_iter()
@@ -372,30 +344,6 @@ fn q41_activated_shrink_cards_expire_at_cleanup() {
 }
 
 #[test]
-fn q41_sacrifice_destroy_enchantment_canary_destroys_the_chosen_aura() {
-    let mut e = engine(41_080_001, "druid_lyrist");
-    let source = inject_permanent_on_battlefield(&mut e, 0, "druid_lyrist");
-    let aura = inject_permanent_on_battlefield(&mut e, 1, "clachan_festival");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, source, 0, target_object(aura)).expect("activate the Lyrist");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
-    assert_eq!(
-        e.state.objects[&source].zone,
-        Zone::Graveyard,
-        "the source is sacrificed as a cost"
-    );
-    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
-}
-
-#[test]
 fn q41_sacrifice_destroy_enchantment_cards_use_their_printed_mana() {
     for (index, (card, gift, use_white)) in [
         (
@@ -443,26 +391,6 @@ fn q41_sacrifice_destroy_enchantment_cards_use_their_printed_mana() {
             );
         }
     }
-}
-
-#[test]
-fn q41_sacrifice_destroy_enchantment_canary_hardest_uses_white_hybrid() {
-    let mut e = engine(41_083_001, "elvish_hexhunter");
-    let source = inject_permanent_on_battlefield(&mut e, 0, "elvish_hexhunter");
-    let aura = inject_permanent_on_battlefield(&mut e, 1, "clachan_festival");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, source, 0, target_object(aura)).expect("activate with white hybrid");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]

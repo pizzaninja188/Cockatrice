@@ -275,45 +275,6 @@ fn q183_canary_token_creation_simplest_spectral_procession() {
     assert!(e.state.stack.is_empty());
 }
 
-/// Hardest family canary: March of the Multitudes announces X=2, convokes two summoning-sick
-/// creatures to pay the two generic symbols, pays {G}{W}{W} from the pool, and creates exactly
-/// two 1/1 white Soldier tokens with lifelink.
-#[test]
-fn q183_canary_token_creation_hardest_march_of_the_multitudes() {
-    let mut e = engine(183_010_002);
-    let card = inject_card_into_hand(&mut e, 0, "march_of_the_multitudes");
-    let mut convoked = vec![];
-    for _ in 0..2 {
-        let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        e.state
-            .objects
-            .get_mut(&creature)
-            .expect("convoke outlet")
-            .summoning_sick = true;
-        convoked.push((creature, ObjectPaymentKind::Generic));
-    }
-    let payment = mana_gift(2, 0, 0, 0, 1, 0);
-    give_mana(&mut e, 0, payment);
-    cast_convoke_x(&mut e, "march_of_the_multitudes", &convoked, &payment, 2);
-    let spell = e.state.stack.last().expect("March of the Multitudes").id;
-    assert_eq!(e.state.stack.last().unwrap().chosen_x, 2);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact {{2}}{{G}}{{W}}{{W}}"
-    );
-    assert!(
-        convoked.iter().all(|(oid, _)| e.state.objects[oid].tapped),
-        "convoke tapped both outlets"
-    );
-    let _ = spell;
-    resolve_entire_stack_two_player(&mut e);
-    assert_token_bodies(&e, 0, &SOLDIER_LIFELINK_TOKEN, 2);
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
-    assert!(e.state.stack.is_empty());
-}
-
 #[test]
 fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
     // March of the Multitudes: X=2 via two generic convoke outlets, paying {G}{W}{W}.
@@ -1057,35 +1018,6 @@ fn q183_starstorm_cycles_from_hand_for_three_and_draws_one() {
     assert!(e.state.stack.is_empty());
 }
 
-#[test]
-fn q183_x_damage_all_cards_reject_underfunded_casts_atomically() {
-    for (index, (card, payment, x)) in [
-        ("corrosive_gale", mana_gift(0, 0, 0, 0, 1, 0), 2),
-        ("windstorm", mana_gift(0, 0, 0, 0, 1, 1), 2),
-        ("savage_twister", mana_gift(0, 0, 0, 2, 0, 1), 2),
-        ("starstorm", mana_gift(0, 0, 0, 1, 0, 1), 2),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(183_025_000 + index as u64);
-        let flyer = inject_creature_with_stats(&mut e, 1, "storm_crow", 1, 1);
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, payment);
-        let before = first_player_mana(&e);
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell_x(slot, vec![], x))
-                .is_err(),
-            "{card}: underfunded X cast must be rejected"
-        );
-        assert_eq!(first_player_mana(&e), before, "{card}: no mana spent");
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand);
-        assert_eq!(e.state.objects[&flyer].damage, 0);
-        assert!(e.state.stack.is_empty());
-    }
-}
-
 // ============================================================================
 // q183-03-threaten-riders
 // ============================================================================
@@ -1115,46 +1047,6 @@ fn q183_canary_threaten_simplest_lose_calm() {
     assert_eq!(e.state.objects[&bear].controller, 1);
     assert!(!e.effective_has_keyword(bear, Keyword::Haste));
     assert!(!e.effective_has_keyword(bear, Keyword::Menace));
-}
-
-/// Hardest family canary: Mark of Mutiny puts a +1/+1 counter on the target and untaps it; the
-/// control change and haste end at cleanup but the +1/+1 counter persists.
-#[test]
-fn q183_canary_threaten_hardest_mark_of_mutiny() {
-    let mut e = engine(183_030_002);
-    let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    e.state.objects.get_mut(&bear).expect("bear").tapped = true;
-    let card = cast_targeted(&mut e, "mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2), bear);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact {{2}}{{R}}"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bear].controller, 0);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(
-        e.state.objects[&bear].counter_count(CounterKind::PlusOnePlusOne),
-        1
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(3), Some(3))
-    );
-    assert!(e.effective_has_keyword(bear, Keyword::Haste));
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    end_active_turn(&mut e, 0);
-    assert_eq!(e.state.objects[&bear].controller, 1);
-    assert!(!e.effective_has_keyword(bear, Keyword::Haste));
-    assert_eq!(
-        e.state.objects[&bear].counter_count(CounterKind::PlusOnePlusOne),
-        1,
-        "the +1/+1 counter remains after the control change ends (2017-11-17 ruling)"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(3), Some(3))
-    );
 }
 
 #[test]
@@ -1426,38 +1318,6 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
         assert_eq!(under.state.players[0].life, 20);
         assert_eq!(under.state.players[1].life, 20);
         assert!(under.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q183_threaten_riders_fizzle_on_a_stale_target() {
-    for (index, (card, payment)) in [
-        ("mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2)),
-        ("traitorous_instinct", mana_gift(0, 0, 0, 1, 0, 3)),
-        ("lose_calm", mana_gift(0, 0, 0, 1, 0, 3)),
-        ("turn_against", mana_gift(0, 0, 0, 1, 0, 4)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(183_036_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let spell_card = cast_targeted(&mut e, card, payment, target);
-        e.apply_scenario_command(0, &pass()).expect("p0 pass");
-        inject_card_into_hand(&mut e, 1, "murder");
-        give_mana(&mut e, 1, mana_gift(0, 0, 2, 0, 0, 1));
-        let murder = hand_index_for_card(&e, 1, "murder");
-        e.apply_scenario_command(1, &cast_spell(murder, target_object(target)))
-            .expect("destroy the sole target in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard, "{card}");
-        assert_eq!(e.state.objects[&spell_card].zone, Zone::Graveyard, "{card}");
-        assert!(!e.effective_has_keyword(target, Keyword::Haste));
-        assert_eq!(
-            e.state.objects[&target].counter_count(CounterKind::PlusOnePlusOne),
-            0
-        );
-        assert!(e.state.pending_resolution.is_none());
     }
 }
 

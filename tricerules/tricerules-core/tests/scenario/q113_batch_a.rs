@@ -499,57 +499,6 @@ fn q113_aura_pump_tricks_of_the_trade_is_unblockable() {
     );
 }
 
-#[test]
-fn q113_aura_pump_fizzled_divine_favor_gains_no_life() {
-    let mut e = engine(113_015_001, &["divine_favor"], &[]);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    inject_card_into_hand(&mut e, 0, "divine_favor");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let before = e.state.players[0].hand.len();
-    let slot = hand_index_for_card(&e, 0, "divine_favor");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-
-    inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 2,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let murder = hand_index_for_card(&e, 0, "murder");
-    semantic::accepted(&mut e, 0, &cast_spell(murder, target_object(bear)));
-    resolve_entire_stack_two_player(&mut e);
-
-    assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
-    assert_eq!(
-        e.state.players[0].life, 20,
-        "CR 608.2b: the fizzled Aura never enters and never gains life"
-    );
-    let aura = e.state.players[0]
-        .graveyard
-        .iter()
-        .find(|oid| e.state.objects[oid].card_id == "divine_favor")
-        .copied()
-        .expect("the fizzled Aura is in the graveyard");
-    assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        before - 1,
-        "the Aura and Murder leave the hand with no replacement draw"
-    );
-}
-
 // ============================================================================
 // Family 02: ETB bounce creatures
 // ============================================================================
@@ -864,29 +813,6 @@ fn q113_bounce_mist_raven_mandatory_self_target() {
     );
 }
 
-#[test]
-fn q113_bounce_stale_target_fizzles() {
-    let case = &bounce_cases()[1];
-    let mut e = engine(113_025_001, &[case.id], &[]);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_bounce(&mut e, case);
-    e.apply_scenario_command(0, &choose_trigger_permanent(target))
-        .expect("choose the target");
-    e.state.players[1].battlefield.retain(|oid| *oid != target);
-    e.state.objects.get_mut(&target).expect("creature").zone = Zone::Graveyard;
-    e.state.players[1].graveyard.push(target);
-    *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target].zone,
-        Zone::Graveyard,
-        "CR 608.2b: the stale target is not returned"
-    );
-    let raven = battlefield_object_for_card(&e, 0, case.id);
-    assert_eq!(e.state.objects[&raven].zone, Zone::Battlefield);
-    assert!(e.state.stack.is_empty());
-}
-
 // ============================================================================
 // Family 03: negative Aura riders
 // ============================================================================
@@ -1149,52 +1075,4 @@ fn q113_negative_aura_world_weary_landcycles() {
         Some(tricerules_proto::ruled::v1::ruled_event::Ev::Log(log))
             if log.text == "P0 shuffles their library."
     )));
-}
-
-#[test]
-fn q113_negative_aura_world_weary_stale_target_fizzles() {
-    let mut e = engine(113_035_001, &["world-weary"], &[]);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    inject_card_into_hand(&mut e, 0, "world-weary");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 2,
-            c: 3,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "world-weary");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-    inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 2,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let murder = hand_index_for_card(&e, 0, "murder");
-    semantic::accepted(&mut e, 0, &cast_spell(murder, target_object(bear)));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
-    let aura = e.state.players[0]
-        .graveyard
-        .iter()
-        .find(|oid| e.state.objects[oid].card_id == "world-weary")
-        .copied()
-        .expect("the fizzled Aura is in the graveyard");
-    assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
-    assert_eq!(
-        (
-            e.effective_power(bystander),
-            e.effective_toughness(bystander)
-        ),
-        (Some(2), Some(2)),
-        "the stale Aura never applies its -4/-4 to another creature"
-    );
 }

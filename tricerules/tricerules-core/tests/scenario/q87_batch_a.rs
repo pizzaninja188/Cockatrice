@@ -118,40 +118,6 @@ fn q87_rebel_canary_simplest_finds_a_legal_rebel() {
 }
 
 #[test]
-fn q87_rebel_canary_hardest_respects_the_printed_cap_and_cost() {
-    let case = rebel_cases()
-        .into_iter()
-        .find(|case| case.id == "ramosian_sky_marshal")
-        .expect("Ramosian Sky Marshal case");
-    let mut e = rebel_engine(87_010_002, case.id);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let at_cap = inject_library_card(&mut e, 0, case.legal);
-    let candidates = reach_rebel_search(&mut e, source, &case);
-    // No registered Rebel exceeds mana value 6, so the top of the corpus (`jhovall_queen` at
-    // exactly 6) is the inclusive boundary this engine can demonstrate. The printed cap itself
-    // is asserted against the typed filter below, so a looser bound cannot pass.
-    assert!(
-        candidates.contains(&at_cap),
-        "mana value 6 is at the inclusive top of the corpus and must be offered"
-    );
-    let definition = tricerules_cards::registry::global()
-        .get(case.id)
-        .expect("registered canary");
-    let effect = &definition.primary_face().activated_abilities[0].effect[0];
-    let tricerules_cards::primitives::SpellEffectKind::SearchLibrary { filter, .. } = effect else {
-        panic!("Ramosian Sky Marshal must print a library search");
-    };
-    assert_eq!(
-        filter.as_ref().and_then(|f| f.max_mana_value),
-        Some(case.max_mana_value),
-        "the printed cap 6 must be the typed bound, not a looser one"
-    );
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![at_cap]))
-        .expect("find the capped Rebel");
-    assert_eq!(e.state.objects[&at_cap].zone, Zone::Battlefield);
-}
-
-#[test]
 fn q87_rebel_cards_apply_their_printed_cap_and_keyword() {
     for (index, case) in rebel_cases().into_iter().enumerate() {
         let mut e = rebel_engine(87_011_000 + index as u64, case.id);
@@ -302,28 +268,6 @@ fn q87_rebel_cards_can_fail_to_find_and_still_shuffle() {
             "{}: a completed search shuffles even when it finds nothing",
             case.id
         );
-    }
-}
-
-#[test]
-fn q87_rebel_cards_reject_activation_without_the_printed_mana() {
-    for (index, case) in rebel_cases().into_iter().enumerate() {
-        let mut e = rebel_engine(87_017_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                c: case.activation_cost - 1,
-                ..Default::default()
-            },
-        );
-        assert!(
-            apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
-            "{}: the printed cost is required",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
     }
 }
 

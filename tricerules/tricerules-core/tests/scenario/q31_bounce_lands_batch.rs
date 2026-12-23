@@ -130,27 +130,6 @@ fn candidate_ids(e: &mut GameEngine) -> Vec<u32> {
 }
 
 #[test]
-fn q31_bounce_lands_canary_simplest() {
-    let mut e = engine(31_020_001);
-    let basic = relocate_to_battlefield(&mut e, 0, "forest", false);
-    let land = play_bounce(&mut e, &CASES[0]);
-    assert!(e.state.objects[&land].tapped);
-    choose_land(&mut e, basic);
-    assert_eq!(e.state.objects[&basic].zone, Zone::Hand);
-    assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
-}
-
-#[test]
-fn q31_bounce_lands_canary_hardest() {
-    let mut e = engine(31_020_002);
-    let basic = inject_permanent_on_battlefield(&mut e, 0, "island");
-    let land = play_bounce(&mut e, &CASES[9]);
-    assert!(e.state.objects[&land].tapped);
-    choose_land(&mut e, basic);
-    assert_eq!(e.state.objects[&basic].zone, Zone::Hand);
-}
-
-#[test]
 fn q31_bounce_lands_enter_tapped_and_return_a_land_you_control() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(31_021_000 + index as u64);

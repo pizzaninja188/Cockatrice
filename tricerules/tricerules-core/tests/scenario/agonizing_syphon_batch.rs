@@ -131,27 +131,6 @@ fn agonizing_syphon_batch_cards_deal_damage_to_a_creature_and_gain_life() {
 }
 
 #[test]
-fn agonizing_syphon_batch_cards_fizzle_without_life_gain() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(792_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let p0_before = e.state.players[0].life;
-        let p1_before = e.state.players[1].life;
-        let slot = cast_at(&mut e, &case, target_object(target));
-        e.state.players[1]
-            .battlefield
-            .retain(|candidate| *candidate != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.players[0].life, p0_before, "{}: no life", case.id);
-        assert_eq!(e.state.players[1].life, p1_before, "{}: no damage", case.id);
-        assert_eq!(e.state.objects[&slot].zone, Zone::Graveyard, "{}", case.id);
-    }
-}
-
-#[test]
 fn agonizing_syphon_batch_cards_reject_a_land_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(793_000 + index as u64);

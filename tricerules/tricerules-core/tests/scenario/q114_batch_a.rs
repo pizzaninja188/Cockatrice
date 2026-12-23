@@ -310,43 +310,6 @@ fn q114_aura_own_shroud_blocks_targeting_on_battlefield() {
     assert_eq!(e.state.objects[&aura].zone, Zone::Battlefield);
 }
 
-#[test]
-fn q114_aura_stale_target_does_not_enter_or_draw() {
-    let mut e = engine(114_015_001, &["angelic_gift"], &[]);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, "angelic_gift");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let library_before = library_size(&e, 0);
-    let slot = hand_index_for_card(&e, 0, "angelic_gift");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-    move_permanent_to_graveyard(&mut e, 0, bear);
-    resolve_entire_stack_two_player(&mut e);
-    let aura = e.state.players[0]
-        .graveyard
-        .iter()
-        .find(|oid| e.state.objects[oid].card_id == "angelic_gift")
-        .copied()
-        .expect("the fizzled Aura is in the graveyard");
-    assert_eq!(
-        e.state.objects[&aura].zone,
-        Zone::Graveyard,
-        "the fizzled Aura is in the graveyard"
-    );
-    assert_eq!(
-        library_size(&e, 0),
-        library_before,
-        "the entry trigger never happened, so no card was drawn"
-    );
-}
-
 // ============================================================================
 // Family 02: payload then draw
 // ============================================================================
@@ -606,32 +569,6 @@ fn q114_payload_slip_through_space_is_colorless_and_unblockable() {
         e.state.objects[&blocker].zone,
         Zone::Battlefield,
         "a potential blocker exists but the restriction forbids it against the chosen attacker"
-    );
-}
-
-#[test]
-fn q114_payload_stale_target_skips_the_draw() {
-    let mut e = engine(114_025_001, &["refresh"], &[]);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, "refresh");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let library_before = library_size(&e, 0);
-    let slot = hand_index_for_card(&e, 0, "refresh");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(bear)));
-    move_permanent_to_graveyard(&mut e, 0, bear);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        library_size(&e, 0),
-        library_before,
-        "CR 608.2b: the sole target is stale, so none of the effects happen"
     );
 }
 

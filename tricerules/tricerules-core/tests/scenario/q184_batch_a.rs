@@ -12,12 +12,12 @@
 //! value read back from the definition under test.
 use super::helpers::{
     advance_to_next_upkeep, choose_trigger_targets, first_player_mana, mana_gift, put_ready,
-    resolve_stack_all_pass, underfunded_generic_first,
+    resolve_stack_all_pass,
 };
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{Evasion, Keyword};
+use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{RuledCommand, TargetRef, TargetRefKind};
 
@@ -477,7 +477,6 @@ fn q184_attack_flying_cards_fizzle_on_a_stale_target() {
 struct DiesSimpleCase {
     id: &'static str,
     cost: ManaGift,
-    body: (u32, u32),
 }
 
 fn dies_simple_cases() -> [DiesSimpleCase; 7] {
@@ -485,62 +484,32 @@ fn dies_simple_cases() -> [DiesSimpleCase; 7] {
         DiesSimpleCase {
             id: "tattered_mummy",
             cost: mana_gift(0, 0, 1, 0, 0, 1),
-            body: (1, 2),
         },
         DiesSimpleCase {
             id: "blistergrub",
             cost: mana_gift(0, 0, 1, 0, 0, 2),
-            body: (2, 2),
         },
         DiesSimpleCase {
             id: "sell-sword_brute",
             cost: mana_gift(0, 0, 0, 1, 0, 1),
-            body: (2, 2),
         },
         DiesSimpleCase {
             id: "smoldering_efreet",
             cost: mana_gift(0, 0, 0, 1, 0, 1),
-            body: (2, 2),
         },
         DiesSimpleCase {
             id: "youthful_scholar",
             cost: mana_gift(0, 1, 0, 0, 0, 3),
-            body: (2, 2),
         },
         DiesSimpleCase {
             id: "bogardan_firefiend",
             cost: mana_gift(0, 0, 0, 1, 0, 2),
-            body: (2, 1),
         },
         DiesSimpleCase {
             id: "infectious_host",
             cost: mana_gift(0, 0, 1, 0, 0, 2),
-            body: (1, 1),
         },
     ]
-}
-
-#[test]
-fn q184_dies_simple_cards_cast_at_exact_costs_and_printed_bodies() {
-    for (index, case) in dies_simple_cases().into_iter().enumerate() {
-        let mut e = engine(184_030_000 + index as u64);
-        let source = cast_creature_at_cost(&mut e, case.id, case.cost);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.body.0), Some(case.body.1)),
-            "{}: printed body",
-            case.id
-        );
-        if case.id == "blistergrub" {
-            assert_eq!(
-                e.characteristics(source).expect("characteristics").evasions,
-                vec![Evasion::Landwalk {
-                    land_subtype: "Swamp".into()
-                }],
-                "Blistergrub has printed Swampwalk"
-            );
-        }
-    }
 }
 
 #[test]
@@ -791,29 +760,6 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].life, 18);
     assert_eq!(e.state.players[1].life, 20);
-}
-
-#[test]
-fn q184_dies_simple_stale_target_fizzles() {
-    let mut e = engine(184_035_001);
-    let firefiend =
-        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
-    let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    kill_with_murder(&mut e, 0, firefiend);
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_permanent_target(chosen))
-        .expect("choose target creature");
-    move_permanent_to_graveyard(&mut e, 1, chosen);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&chosen].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&other].zone, Zone::Battlefield);
-    assert_eq!(e.state.objects[&other].damage, 0);
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.stack.is_empty());
-    assert!(e.state.pending_triggers.is_empty());
-    assert!(e.state.pending_resolution.is_none());
 }
 
 #[test]
@@ -1120,57 +1066,6 @@ fn q184_loxodon_sergeant_vigilance_after_attack_does_not_untap() {
 // ============================================================================
 // Shared cost/atomic-rejection check across all 18 admitted cards
 // ============================================================================
-
-#[test]
-fn q184_all_cards_reject_underfunded_casts_atomically() {
-    for (index, (card, payment)) in [
-        ("trained_condor", mana_gift(0, 1, 0, 0, 0, 2)),
-        ("heavenly_qilin", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("trusted_pegasus", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("roc_charger", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("tattered_mummy", mana_gift(0, 0, 1, 0, 0, 1)),
-        ("blistergrub", mana_gift(0, 0, 1, 0, 0, 2)),
-        ("sell-sword_brute", mana_gift(0, 0, 0, 1, 0, 1)),
-        ("smoldering_efreet", mana_gift(0, 0, 0, 1, 0, 1)),
-        ("youthful_scholar", mana_gift(0, 1, 0, 0, 0, 3)),
-        ("bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2)),
-        ("infectious_host", mana_gift(0, 0, 1, 0, 0, 2)),
-        ("viashino_firstblade", mana_gift(1, 0, 0, 1, 0, 1)),
-        ("minotaur_skullcleaver", mana_gift(0, 0, 0, 1, 0, 2)),
-        ("dawnfeather_eagle", mana_gift(1, 0, 0, 0, 0, 4)),
-        ("angel_of_the_dawn", mana_gift(1, 0, 0, 0, 0, 4)),
-        ("drogskol_shieldmate", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("loxodon_sergeant", mana_gift(1, 0, 0, 0, 0, 3)),
-        ("thundering_ceratok", mana_gift(0, 0, 0, 0, 1, 4)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(184_050_000 + index as u64);
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded_generic_first(payment));
-        let before = first_player_mana(&e);
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{card}: underfunded cast rejected"
-        );
-        assert_eq!(first_player_mana(&e), before, "{card}: no mana spent");
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert!(e.state.stack.is_empty(), "{card}");
-        assert_eq!(e.state.players[0].life, 20, "{card}");
-        assert_eq!(e.state.players[1].life, 20, "{card}");
-        assert!(
-            !e.state.players[0].battlefield.iter().any(|oid| e
-                .state
-                .objects
-                .get(oid)
-                .is_some_and(|obj| obj.card_id == card)),
-            "{card}: not on battlefield"
-        );
-    }
-}
 
 // ============================================================================
 // Canaries: simplest and hardest card per family

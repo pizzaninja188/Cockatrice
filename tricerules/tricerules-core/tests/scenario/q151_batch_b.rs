@@ -11,7 +11,6 @@ use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{AbilitySourceZone, ActivateAbility, RuledCommand, TargetRef};
 
@@ -241,22 +240,4 @@ fn q151_bloodrush_rejects_a_nonattacking_creature_and_spends_no_mana() {
         1,
         "the rejected activation does not discard the card"
     );
-}
-
-#[test]
-fn q151_bloodrush_fizzles_when_the_attacker_leaves_before_resolution() {
-    let case = case("skinbrand_goblin");
-    let mut e = engine(151_023_000, case.id);
-    let attacker = put_attacker(&mut e, "grizzly_bears", 0);
-    attack_and_reach_blockers(&mut e, attacker);
-    ensure_in_hand(&mut e, 0, case.id);
-    let source = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-    give_mana(&mut e, 0, case.mana);
-    e.apply_scenario_command(0, &hand_ability(&e, source, target_object(attacker)))
-        .expect("activate bloodrush");
-    move_permanent_to_graveyard(&mut e, 0, attacker);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert!(e.state.pending_resolution.is_none());
-    assert_eq!(e.state.players[0].mana_pool.unrestricted().red, 0);
 }

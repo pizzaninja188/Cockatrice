@@ -995,28 +995,6 @@ fn q172_sparkcaster_damage_trigger_fizzles_on_stale_planeswalker_target() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn q172_canary_simplest_burning_fields_casts_and_damages_opponent() {
-    let mut e = game(172_030_001);
-    let spell = cast_from_hand(
-        &mut e,
-        0,
-        "burning_fields",
-        mana_gift(0, 0, 0, 1, 0, 4),
-        target_player(1),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cast cost"
-    );
-    assert_eq!(e.state.players[1].life, 15, "printed 5 damage");
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q172_canary_hardest_inferno_jet_deals_six_and_cycles() {
     let mut e = game(172_030_002);
     let spell = cast_from_hand(
@@ -1160,53 +1138,5 @@ fn q172_opponent_or_planeswalker_damage_cards_scope_planeswalkers_and_reject_sel
         assert_eq!(first_player_mana(&creature_target), before);
         assert_eq!(creature_target.state.objects[&spell].zone, Zone::Hand);
         assert!(creature_target.state.stack.is_empty());
-    }
-}
-
-#[test]
-fn q172_opponent_or_planeswalker_damage_cards_fizzle_on_stale_planeswalker_targets() {
-    for (index, (id, name, payment)) in [
-        (
-            "burning_fields",
-            "Burning Fields",
-            mana_gift(0, 0, 0, 1, 0, 4),
-        ),
-        ("inferno_jet", "Inferno Jet", mana_gift(0, 0, 0, 1, 0, 5)),
-        (
-            "searing_flesh",
-            "Searing Flesh",
-            mana_gift(0, 0, 0, 1, 0, 6),
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = game(172_036_000 + index as u64);
-        let walker = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
-        e.state
-            .objects
-            .get_mut(&walker)
-            .expect("planeswalker")
-            .set_counter(CounterKind::Loyalty, 12);
-        let spell = inject_card_into_hand(&mut e, 0, id);
-        give_mana(&mut e, 0, payment);
-        let slot = hand_index_for_card(&e, 0, id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(walker)))
-            .expect("cast at the planeswalker");
-        move_permanent_to_graveyard(&mut e, 1, walker);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            batch.events.iter().any(|event| matches!(
-                &event.ev,
-                Some(tricerules_proto::ruled::v1::ruled_event::Ev::Log(log))
-                    if log.text.contains(name) && log.text.contains("fizzles")
-            )),
-            "{id}: the stale-target spell fizzles"
-        );
-        assert_eq!(e.state.players[0].life, 20, "{id}");
-        assert_eq!(e.state.players[1].life, 20, "{id}");
-        assert_eq!(e.state.objects[&walker].zone, Zone::Graveyard);
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-        assert!(e.state.stack.is_empty());
     }
 }

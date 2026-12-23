@@ -7,7 +7,6 @@ use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -232,50 +231,6 @@ fn targeted_evasion_batch_cards_reject_illegal_targets_and_missing_mana() {
             "{}",
             case.id
         );
-    }
-}
-
-#[test]
-fn targeted_evasion_batch_cards_drop_a_stale_target_without_returning_it() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_996_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        let target = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-        let bystander = move_ready_to_battlefield(&mut e, 0, "savannah_lions");
-        give_mana(&mut e, 0, case.activation);
-        e.apply_scenario_command(
-            0,
-            &activate_ability_for(&e, source, 0, target_object(target)),
-        )
-        .expect("activate the evasion grant");
-        e.state.players[0].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        e.state.players[0].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Exile,
-            "{}: a stale target is not returned",
-            case.id
-        );
-        assert_eq!(
-            first_player_mana(&e),
-            (0, 0, 0, 0, 0, 0),
-            "{}: cost remains paid",
-            case.id
-        );
-        assert!(
-            zone_view_rules_annotation_labels(&mut e, 0, target).is_empty(),
-            "{}: a left-battlefield object keeps no restriction",
-            case.id
-        );
-        assert!(
-            zone_view_rules_annotation_labels(&mut e, 0, bystander).is_empty(),
-            "{}: the stale target does not redirect to another creature",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 

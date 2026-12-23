@@ -104,16 +104,6 @@ fn cast_with_discard(e: &mut GameEngine, case: &Case) -> usize {
 }
 
 #[test]
-fn q31_treasure_loot_canary_simplest() {
-    cast_with_discard(&mut engine(31_080_001), &cases()[0]);
-}
-
-#[test]
-fn q31_treasure_loot_canary_hardest() {
-    cast_with_discard(&mut engine(31_080_002), &cases()[2]);
-}
-
-#[test]
 fn q31_treasure_loot_cards_draw_two_and_create_two_treasures() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(31_081_000 + index as u64);

@@ -136,46 +136,6 @@ fn cast_pump_at(e: &mut GameEngine, caster: i32, card: u32) {
 }
 
 #[test]
-fn q31_heroic_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(31_060_001);
-    let hero = put_card(&mut e, 0, case.name, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-    cast_pump_at(&mut e, 0, hero);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(plus_one_counters(&e, hero), 1);
-    assert_eq!(e.effective_power(hero), Some(4));
-    assert_eq!(e.effective_toughness(hero), Some(8));
-}
-
-#[test]
-fn q31_heroic_canary_hardest() {
-    let case = &cases()[3];
-    let mut e = engine(31_060_002);
-    let hero = put_card(&mut e, 0, case.name, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-    cast_pump_at(&mut e, 0, hero);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(plus_one_counters(&e, hero), 2);
-    assert_eq!(e.effective_power(hero), Some(8));
-    assert_eq!(e.effective_toughness(hero), Some(9));
-}
-
-#[test]
 fn q31_heroic_cards_place_their_printed_counter_count() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(31_061_000 + index as u64);

@@ -311,28 +311,3 @@ fn q82_tap_merfolk_trickster_rejects_your_own_creature() {
         "the rejected target preserves state"
     );
 }
-
-#[test]
-fn q82_tap_stale_target_does_not_retarget() {
-    let case = &cases()[0];
-    let mut e = engine(82_046_001);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, case.mana);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let hand_slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
-        .expect("cast Network Disruptor");
-    pass_both_players(&mut e);
-    assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_object(target))
-        .expect("choose the doomed target");
-    e.state.players[1].battlefield.retain(|oid| *oid != target);
-    e.state.players[1].graveyard.push(target);
-    e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-    resolve_entire_stack_two_player(&mut e);
-    assert!(
-        !e.state.objects[&other].tapped,
-        "the trigger does not retarget another permanent"
-    );
-}

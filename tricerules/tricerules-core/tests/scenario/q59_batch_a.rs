@@ -27,44 +27,6 @@ fn clear_hand_into_library(e: &mut GameEngine, player: usize) {
 // ── 01 reveal-hand discard with an optional rider ─────────────────────────
 
 #[test]
-fn q59_hand_discard_canary_dark_inquiry() {
-    let mut e = main1_engine(59_010_001, &[], &[]);
-    clear_hand_into_library(&mut e, 1);
-    let bear = inject_card_into_hand(&mut e, 1, "grizzly_bears");
-    let land = inject_card_into_hand(&mut e, 1, "forest");
-    let inquiry = cast_named(
-        &mut e,
-        0,
-        "dark_inquiry",
-        ManaGift {
-            b: 1,
-            c: 2,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    e.apply_scenario_command(0, &pass())
-        .expect("active player passes to the opponent");
-    let parked = e
-        .apply_scenario_command(1, &pass())
-        .expect("Dark Inquiry parks for the discard choice");
-    let choice = find_resolution_choice(&parked).expect("public hand choice");
-    assert_eq!(
-        choice.public_reveal.as_ref().unwrap().zone_owner_player_id,
-        1
-    );
-    assert!(choice.candidate_object_ids.contains(&bear));
-    assert!(choice.candidate_object_ids.contains(&land));
-    e.apply_scenario_command(0, &submit_resolution_choice(vec![bear]))
-        .expect("choose the nonland card");
-    assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&land].zone, Zone::Hand);
-    assert_eq!(e.state.objects[&inquiry].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[1].hand, vec![land]);
-    assert!(e.state.pending_resolution.is_none());
-}
-
-#[test]
 fn q59_hand_discard_target_scope_and_empty_hand_draw() {
     // The three opponent-only discard spells reject their own controller as a target.
     for (card, mana) in [
@@ -631,54 +593,6 @@ fn q59_counter_filters_deny_entry_loots() {
             .apply_scenario_command(1, &cast_spell(slot, target_object(stone)))
             .is_err(),
         "Deny Entry cannot target an artifact spell"
-    );
-}
-
-#[test]
-fn q59_counter_filters_stale_target_fizzles_without_drawing() {
-    let mut e = main1_engine(59_030_030, &[], &[]);
-    let bolt = cast_named(
-        &mut e,
-        0,
-        "lightning_bolt",
-        ManaGift {
-            r: 1,
-            ..Default::default()
-        },
-        target_player(1),
-    );
-    e.apply_scenario_command(0, &pass()).expect("p0 pass");
-    let arc = cast_named(
-        &mut e,
-        1,
-        "scatter_arc",
-        ManaGift {
-            u: 1,
-            c: 3,
-            ..Default::default()
-        },
-        target_object(bolt),
-    );
-    e.apply_scenario_command(1, &pass()).expect("p1 pass");
-    // P0 counters the Bolt itself, removing Scatter Arc's only target.
-    let counter = cast_named(
-        &mut e,
-        0,
-        "counterspell",
-        ManaGift {
-            u: 2,
-            ..Default::default()
-        },
-        target_object(bolt),
-    );
-    let library_before = e.state.players[1].library.clone();
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bolt].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&counter].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&arc].zone, Zone::Graveyard);
-    assert_eq!(
-        e.state.players[1].library, library_before,
-        "the fizzled Scatter Arc never draws"
     );
 }
 

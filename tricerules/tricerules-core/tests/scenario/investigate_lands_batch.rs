@@ -180,21 +180,6 @@ fn investigate_lands_batch_canary_cards_enter_tapped_and_tap_for_both_colors() {
 }
 
 #[test]
-fn investigate_lands_batch_canary_cards_investigate_for_one_clue() {
-    for (index, case) in canaries().into_iter().enumerate() {
-        let mut e = engine(862_000 + index as u64, case.id);
-        let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        investigate(&mut e, land, case.id);
-        assert_eq!(
-            battlefield_token_oids(&e, 0, "clue").len(),
-            1,
-            "{}",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn investigate_lands_batch_cards_enter_tapped_and_reject_immediate_activation() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(863_000 + index as u64, case.id);

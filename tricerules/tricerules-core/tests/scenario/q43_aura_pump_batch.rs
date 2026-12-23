@@ -97,26 +97,6 @@ fn activate_pump(e: &mut GameEngine, case: &Case, aura: u32) {
 }
 
 #[test]
-fn q43_aura_pump_canary_applies_the_printed_pump_to_the_enchanted_creature() {
-    let case = &cases()[2];
-    let mut e = engine(43_010_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    cast_aura(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(2), Some(2)),
-        "Firebreathing has no static pump"
-    );
-    let aura = battlefield_object_for_card(&e, 0, case.id);
-    activate_pump(&mut e, case, aura);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(3), Some(2)),
-        "the printed +1/+0 applies to the enchanted creature"
-    );
-}
-
-#[test]
 fn q43_aura_pump_cards_apply_their_printed_values_and_expire_at_cleanup() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(43_011_000 + index as u64);

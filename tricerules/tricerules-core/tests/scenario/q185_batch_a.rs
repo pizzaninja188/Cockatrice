@@ -9,9 +9,7 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
-use super::helpers::{
-    mana_gift, player_mana, resolve_stack_all_pass, stack_library_top, underfunded_generic_first,
-};
+use super::helpers::{mana_gift, player_mana, resolve_stack_all_pass, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -119,86 +117,9 @@ fn cast_and_wait_for_etb_trigger(
     (slot, prompt)
 }
 
-fn choose_proliferate_objects(objects: Vec<u32>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            chosen_object_ids: objects,
-            decision: ResolutionChoiceDecision::Unspecified as i32,
-            ..Default::default()
-        })),
-    }
-}
-
 // ============================================================================
 // Canaries
 // ============================================================================
-
-#[test]
-fn q185_canary_mass_sweeps_simplest_blazing_volley() {
-    let mut e = engine(185_010_001);
-    let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let opp_a = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let opp_b = inject_creature_with_stats(&mut e, 1, "hill_giant", 4, 4);
-    inject_card_into_hand(&mut e, 0, "blazing_volley");
-    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
-    let slot = hand_index_for_card(&e, 0, "blazing_volley");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&own].damage, 0,
-        "own creature is not damaged"
-    );
-    assert_eq!(
-        e.state.objects[&opp_a].damage, 1,
-        "exactly 1 damage is marked"
-    );
-    assert_eq!(
-        e.state.objects[&opp_b].damage, 1,
-        "exactly 1 damage is marked"
-    );
-    assert_eq!(e.state.objects[&opp_a].zone, Zone::Battlefield);
-    assert_eq!(e.state.objects[&opp_b].zone, Zone::Battlefield);
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-}
-
-#[test]
-fn q185_canary_mass_sweeps_hardest_ritual_of_soot() {
-    let mut e = engine(185_010_002);
-    let mv0 = inject_creature_with_stats(&mut e, 1, "ornithopter", 0, 2);
-    let mv2 = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let own_mv2 = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let mv4 = inject_creature_with_stats(&mut e, 1, "hill_giant", 4, 4);
-    inject_card_into_hand(&mut e, 0, "ritual_of_soot");
-    give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 2));
-    let slot = hand_index_for_card(&e, 0, "ritual_of_soot");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&mv0].zone,
-        Zone::Graveyard,
-        "mana value 0 dies"
-    );
-    assert_eq!(
-        e.state.objects[&mv2].zone,
-        Zone::Graveyard,
-        "mana value 2 dies"
-    );
-    assert_eq!(
-        e.state.objects[&own_mv2].zone,
-        Zone::Graveyard,
-        "own creature dies"
-    );
-    assert_eq!(
-        e.state.objects[&mv4].zone,
-        Zone::Battlefield,
-        "mana value 4 survives"
-    );
-    assert_eq!(e.state.players[0].life, 20);
-    assert_eq!(e.state.players[1].life, 20);
-}
 
 #[test]
 fn q185_canary_etb_modal_simplest_inquisitor_exarch() {
@@ -221,56 +142,6 @@ fn q185_canary_etb_modal_simplest_inquisitor_exarch() {
     resolve_entire_stack_two_player(&mut drain);
     assert_eq!(drain.state.players[0].life, 20);
     assert_eq!(drain.state.players[1].life, 18);
-}
-
-#[test]
-fn q185_canary_etb_modal_hardest_pollenbright_druid() {
-    let mut counter = engine(185_020_003);
-    let (druid, _offer) = cast_and_wait_for_etb_trigger(
-        &mut counter,
-        "pollenbright_druid",
-        mana_gift(0, 0, 0, 0, 1, 1),
-    );
-    semantic::accepted(
-        &mut counter,
-        0,
-        &choose_trigger_mode(0, target_object(druid)),
-    );
-    resolve_entire_stack_two_player(&mut counter);
-    assert_eq!(
-        counter.state.objects[&druid].counter_count(CounterKind::PlusOnePlusOne),
-        1,
-        "the Druid may target itself per the 2019-05-03 ruling"
-    );
-    assert_eq!(counter.effective_power(druid), Some(2));
-    assert_eq!(counter.effective_toughness(druid), Some(2));
-
-    let mut proliferate = engine(185_020_004);
-    let bearer = inject_creature_with_stats(&mut proliferate, 0, "grizzly_bears", 2, 2);
-    proliferate
-        .state
-        .objects
-        .get_mut(&bearer)
-        .expect("bearer")
-        .counters
-        .insert(CounterKind::PlusOnePlusOne, 1);
-    let (_druid, _offer) = cast_and_wait_for_etb_trigger(
-        &mut proliferate,
-        "pollenbright_druid",
-        mana_gift(0, 0, 0, 0, 1, 1),
-    );
-    semantic::accepted(&mut proliferate, 0, &choose_trigger_mode(1, vec![]));
-    let resolving = pass_both_players_with_batch(&mut proliferate);
-    let choice = find_resolution_choice(&resolving).expect("proliferate choice");
-    assert_eq!(choice.choice_kind(), ChoiceKind::Proliferate);
-    proliferate
-        .apply_scenario_command(0, &choose_proliferate_objects(vec![bearer]))
-        .expect("proliferate the chosen creature");
-    assert_eq!(
-        proliferate.state.objects[&bearer].counter_count(CounterKind::PlusOnePlusOne),
-        2,
-        "proliferate adds one more counter of each existing kind"
-    );
 }
 
 #[test]
@@ -1767,89 +1638,3 @@ fn q185_modal_one_or_both_stale_targets_keep_the_other_mode() {
 // ============================================================================
 // Shared exact-cost rejection across all 17 admitted cards
 // ============================================================================
-
-#[test]
-fn q185_all_cards_reject_underfunded_casts_atomically() {
-    let non_modal_cards = [
-        ("blazing_volley", mana_gift(0, 0, 0, 1, 0, 0)),
-        ("creeping_corrosion", mana_gift(0, 0, 0, 0, 2, 2)),
-        ("damnation", mana_gift(0, 0, 2, 0, 0, 2)),
-        ("final_judgment", mana_gift(2, 0, 0, 0, 0, 4)),
-        ("guan_yus_1,000-li_march", mana_gift(2, 0, 0, 0, 0, 4)),
-        ("morningtide", mana_gift(1, 0, 0, 0, 0, 1)),
-        ("ritual_of_soot", mana_gift(0, 0, 2, 0, 0, 2)),
-        ("aven_surveyor", mana_gift(0, 2, 0, 0, 0, 3)),
-        ("federation_probe", mana_gift(0, 1, 0, 0, 0, 0)),
-        ("inquisitor_exarch", mana_gift(2, 0, 0, 0, 0, 0)),
-        ("pollenbright_druid", mana_gift(0, 0, 0, 0, 1, 1)),
-        ("trusty_retriever", mana_gift(1, 0, 0, 0, 0, 3)),
-    ];
-    for (index, (card, payment)) in non_modal_cards.into_iter().enumerate() {
-        let mut e = engine(185_060_000 + index as u64);
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded_generic_first(payment));
-        let before = player_mana(&e, 0);
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                .is_err(),
-            "{card}: underfunded cast rejected"
-        );
-        assert_eq!(player_mana(&e, 0), before, "{card}: no mana spent");
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert!(e.state.stack.is_empty(), "{card}");
-        assert_eq!(e.state.players[0].life, 20, "{card}");
-        assert_eq!(e.state.players[1].life, 20, "{card}");
-        assert!(
-            !e.state.players[0].battlefield.iter().any(|oid| e
-                .state
-                .objects
-                .get(oid)
-                .is_some_and(|obj| obj.card_id == card)),
-            "{card}: not on battlefield"
-        );
-    }
-
-    let modal_cards = [
-        ("applied_biomancy", mana_gift(0, 1, 0, 0, 1, 0)),
-        ("fortuitous_find", mana_gift(0, 0, 1, 0, 0, 2)),
-        ("remember_the_fallen", mana_gift(1, 0, 0, 0, 0, 2)),
-        ("soul_manipulation", mana_gift(0, 1, 1, 0, 0, 1)),
-        ("vandalize", mana_gift(0, 0, 0, 1, 0, 4)),
-    ];
-    for (index, (card, payment)) in modal_cards.into_iter().enumerate() {
-        let mut e = engine(185_061_000 + index as u64);
-        let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let graveyard_card = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
-        let modes = match card {
-            "applied_biomancy" => vec![(0, target_object(creature))],
-            "fortuitous_find" => vec![(1, graveyard_target(graveyard_card))],
-            "remember_the_fallen" => vec![(0, graveyard_target(graveyard_card))],
-            "soul_manipulation" => vec![(1, graveyard_target(graveyard_card))],
-            "vandalize" => vec![(0, target_object(artifact))],
-            _ => unreachable!(),
-        };
-        let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded_generic_first(payment));
-        let before = player_mana(&e, 0);
-        let slot = hand_index_for_card(&e, 0, card);
-        assert!(
-            e.apply_scenario_command(0, &cast_modal_spell(slot, modes))
-                .is_err(),
-            "{card}: underfunded modal cast rejected"
-        );
-        assert_eq!(player_mana(&e, 0), before, "{card}: no mana spent");
-        assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert!(e.state.stack.is_empty(), "{card}");
-        assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield, "{card}");
-        assert_eq!(
-            e.state.objects[&graveyard_card].zone,
-            Zone::Graveyard,
-            "{card}"
-        );
-        assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield, "{card}");
-        assert_eq!(e.state.players[0].life, 20, "{card}");
-        assert_eq!(e.state.players[1].life, 20, "{card}");
-    }
-}

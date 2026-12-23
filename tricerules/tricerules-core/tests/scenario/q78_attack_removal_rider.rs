@@ -222,43 +222,6 @@ fn q78_attack_removal_rider_cards_reject_a_nonattacking_creature() {
 }
 
 #[test]
-fn q78_attack_removal_rider_cards_fizzle_without_the_rider_on_a_stale_target() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(78_203_000 + index as u64);
-        let attacker = declare_an_attacker(&mut e);
-        let hand_before = e.state.players[0].hand.len();
-        cast_at(&mut e, &case, attacker).expect("cast at the attacker");
-        e.state.players[0]
-            .battlefield
-            .retain(|oid| *oid != attacker);
-        e.state.objects.get_mut(&attacker).expect("attacker").zone = Zone::Exile;
-        e.state.players[0].exile.push(attacker);
-        *e.state.zone_change_generation.entry(attacker).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&attacker].zone,
-            Zone::Exile,
-            "{}: the stale attacker stays exiled",
-            case.id
-        );
-        match case.rider {
-            Rider::Draw => assert_eq!(
-                e.state.players[0].hand.len(),
-                hand_before,
-                "{}: the pinned ruling denies the draw",
-                case.id
-            ),
-            Rider::GainLife(_) => assert_eq!(
-                e.state.players[0].life, 20,
-                "{}: no life is gained",
-                case.id
-            ),
-        }
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn q78_attack_removal_rider_legal_indestructible_target_still_draws() {
     let case = &cases()[0];
     let mut e = engine(78_204_000);

@@ -536,37 +536,6 @@ fn q170_kicked_creature_not_cast_has_no_counter() {
 // q170-02 converge entry counters.
 
 #[test]
-fn q170_canary_simplest_tajuru_stalwart_counts_colors_spent() {
-    for (index, (payment, expected, body)) in [
-        (mana_gift(0, 0, 0, 0, 3, 0), 1u32, (1u32, 2u32)),
-        (mana_gift(1, 1, 0, 0, 1, 0), 3, (3, 4)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = game(170_011_001 + index as u64);
-        let card = cast_card(&mut e, 0, "tajuru_stalwart", payment, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{G}}");
-        resolve_entire_stack_two_player(&mut e);
-        let permanent = battlefield_object_for_card(&e, 0, "tajuru_stalwart");
-        assert_eq!(permanent, card);
-        assert_eq!(
-            plus_one(&e, permanent),
-            expected,
-            "one counter per color of mana spent"
-        );
-        assert_eq!(
-            (
-                e.effective_power(permanent),
-                e.effective_toughness(permanent)
-            ),
-            (Some(body.0), Some(body.1)),
-            "printed 0/1 body plus counters"
-        );
-    }
-}
-
-#[test]
 fn q170_canary_hardest_skyrider_elf_x_and_five_colors() {
     for (index, (x, payment, expected)) in [
         (0u32, mana_gift(0, 1, 0, 0, 1, 0), 2u32),

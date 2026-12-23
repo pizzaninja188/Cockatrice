@@ -54,30 +54,6 @@ fn engine(seed: u64, card: &str) -> GameEngine {
 }
 
 #[test]
-fn q42_combat_damage_counter_canary_simplest_adds_one_counter() {
-    let case = cases()
-        .into_iter()
-        .find(|case| case.id == "stromkirk_patrol")
-        .expect("Stromkirk Patrol case");
-    let mut e = engine(42_060_001, case.id);
-    let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
-    enter_combat(&mut e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare the attacker");
-    pass_both_players(&mut e);
-    pass_both_players(&mut e);
-    assert_eq!(e.state.players[1].life, 20 - case.body.0 as i32);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&attacker].counter_count(CounterKind::PlusOnePlusOne),
-        1,
-        "one +1/+1 counter"
-    );
-    assert_eq!(e.effective_power(attacker), Some(case.body.0 + 1));
-    assert_eq!(e.effective_toughness(attacker), Some(case.body.1 + 1));
-}
-
-#[test]
 fn q42_combat_damage_counter_canary_hardest_does_not_trigger_when_blocked() {
     let case = cases()
         .into_iter()

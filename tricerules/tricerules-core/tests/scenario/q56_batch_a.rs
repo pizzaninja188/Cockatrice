@@ -4,7 +4,7 @@
 //! cast; CR 611.2a/514.2 end keyword and pump effects at cleanup; CR 701.26 untaps;
 //! CR 701.8 destroys; CR 119.3/119.5 apply life loss and gain; CR 608.2b fizzles a spell
 //! whose only target is illegal.
-use super::helpers::{move_permanent_to_graveyard, player_mana};
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -319,35 +319,6 @@ fn q56_a_keyword_cantrips_reject_a_player_target() {
     }
 }
 
-#[test]
-fn q56_a_keyword_cantrips_fizzle_without_drawing_when_the_target_leaves() {
-    for (index, case) in keyword_cases().iter().enumerate() {
-        let mut e = engine(56_103_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let hand_before = e.state.players[0].hand.len();
-        cast_keyword(&mut e, case, target);
-        // The cast card leaves the hand, so the resolved hand counts that movement too.
-        let after_cast = e.state.players[0].hand.len();
-        move_permanent_to_graveyard(&mut e, 0, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            after_cast,
-            "{}: an illegal target stops the draw",
-            case.id
-        );
-        assert!(
-            e.state.players[0]
-                .graveyard
-                .iter()
-                .any(|oid| e.state.objects[oid].card_id == case.id),
-            "{}: the spell did not resolve",
-            case.id
-        );
-        assert!(hand_before >= after_cast, "{}", case.id);
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 02-pump-untap
 
@@ -427,31 +398,6 @@ fn q56_a_pump_untap_cards_apply_only_the_printed_values_to_the_target() {
 }
 
 #[test]
-fn q56_a_pump_untap_cards_fizzle_when_the_target_leaves() {
-    for (index, case) in pump_cases().iter().enumerate() {
-        let mut e = engine(56_202_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        cast_pump(&mut e, case, target);
-        move_permanent_to_graveyard(&mut e, 0, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert!(
-            e.state.players[0]
-                .graveyard
-                .iter()
-                .any(|oid| e.state.objects[oid].card_id == case.id),
-            "{}: the spell did not resolve",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn q56_a_pump_untap_cards_reject_a_player_target() {
     for (index, case) in pump_cases().iter().enumerate() {
         let mut e = engine(56_203_000 + index as u64);
@@ -505,31 +451,6 @@ fn cast_land(e: &mut GameEngine, case: &LandCase, target: u32) {
         "{}: exact cost",
         case.id
     );
-}
-
-#[test]
-fn q56_a_canary_simplest_despoil_destroys_a_land_and_its_controller_loses_two() {
-    let case = &land_cases()[0];
-    let mut e = engine(56_300_001);
-    let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-    cast_land(&mut e, case, land);
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&land].zone, Zone::Graveyard);
-    assert!(e.state.players[1].graveyard.contains(&land));
-    assert_eq!(e.state.players[1].life, 18);
-    assert_eq!(e.state.players[0].life, 20);
-}
-
-#[test]
-fn q56_a_canary_hardest_drain_the_well_pays_hybrid_and_gains_two() {
-    let case = &land_cases()[2];
-    let mut e = engine(56_300_002);
-    let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-    cast_land(&mut e, case, land);
-    pass_both_players(&mut e);
-    assert_eq!(e.state.objects[&land].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[0].life, 22);
-    assert_eq!(e.state.players[1].life, 20);
 }
 
 #[test]

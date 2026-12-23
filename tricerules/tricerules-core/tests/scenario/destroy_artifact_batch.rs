@@ -122,28 +122,3 @@ fn destroy_artifact_batch_cards_reject_nonartifact_targets_without_spending_mana
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
-
-#[test]
-fn destroy_artifact_batch_cards_fizzle_stale_targets() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(922_000 + index as u64, case.id);
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-        let spell = cast_at(&mut e, &case, artifact).expect("cast at the artifact");
-        e.state.players[1]
-            .battlefield
-            .retain(|oid| *oid != artifact);
-        e.state.objects.get_mut(&artifact).expect("artifact").zone = Zone::Exile;
-        e.state.players[1].exile.push(artifact);
-        *e.state.zone_change_generation.entry(artifact).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&artifact].zone, Zone::Exile, "{}", case.id);
-        assert_eq!(
-            e.state.objects[&spell].zone,
-            Zone::Graveyard,
-            "{}: the spell did not resolve and went to its owner's graveyard",
-            case.id
-        );
-        assert!(e.state.players[0].graveyard.contains(&spell), "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

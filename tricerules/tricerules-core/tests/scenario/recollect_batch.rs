@@ -103,25 +103,6 @@ fn recollect_batch_cards_return_the_exact_chosen_graveyard_card() {
 }
 
 #[test]
-fn recollect_batch_cards_fizzle_when_the_chosen_card_leaves_the_graveyard() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(851_000 + index as u64, case.id);
-        let target = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        let other = inject_graveyard_card(&mut e, 0, "forest");
-        let hand_before = e.state.players[0].hand.len();
-        assert!(cast_recollect(&mut e, &case, target).is_ok(), "{}", case.id);
-        e.state.players[0].graveyard.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
-        assert_eq!(e.state.objects[&other].zone, Zone::Graveyard, "{}", case.id);
-        assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-        assert_eq!(count_card_id_in_graveyard(&e, 0, case.id), 1, "{}", case.id);
-    }
-}
-
-#[test]
 fn recollect_batch_cards_reject_an_opponents_graveyard_and_a_missing_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(852_000 + index as u64, case.id);

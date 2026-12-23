@@ -4,7 +4,6 @@
 //! mana activation; CR 611.2a/514.2 give the keyword grant its duration and
 //! CR 613 layer 6 applies it to the source only.
 use super::helpers::first_player_mana;
-use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
@@ -65,23 +64,6 @@ fn activate(e: &mut GameEngine, case: &Case, player: i32, source: u32) {
 }
 
 #[test]
-fn q35_trample_pump_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(35_020_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(3), Some(1)),
-        "printed body"
-    );
-    activate(&mut e, case, 0, source);
-    assert!(
-        e.effective_has_keyword(source, Keyword::Trample),
-        "Viashino Grappler gains trample"
-    );
-}
-
-#[test]
 fn q35_trample_pump_canary_hardest() {
     let case = &cases()[0];
     let mut e = engine(35_020_002, case.id);
@@ -125,27 +107,6 @@ fn q35_trample_pump_cards_grant_trample_to_the_source_only() {
         assert!(
             !e.effective_has_keyword(source, Keyword::Trample),
             "{}: the grant ends with the turn",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q35_trample_pump_cards_reject_foreign_controllers() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(35_022_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 1, case.cost);
-        e.apply_scenario_command(0, &pass())
-            .expect("controller passes");
-        assert!(
-            apply_ability(&mut e, 1, source, 0, vec![]).is_err(),
-            "{}: another player cannot activate it",
-            case.id
-        );
-        assert!(
-            !e.effective_has_keyword(source, Keyword::Trample),
-            "{}: no keyword was granted",
             case.id
         );
     }

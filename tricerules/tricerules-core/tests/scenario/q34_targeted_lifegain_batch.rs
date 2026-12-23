@@ -66,30 +66,6 @@ fn cast_life(e: &mut GameEngine, case: &Case, player: i32) {
 }
 
 #[test]
-fn q34_targeted_lifegain_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(34_030_001);
-    cast_life(&mut e, case, 1);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (20, 25),
-        "Soothing Balm gives the chosen opponent 5 life"
-    );
-}
-
-#[test]
-fn q34_targeted_lifegain_canary_hardest() {
-    let case = &cases()[1];
-    let mut e = engine(34_030_002);
-    cast_life(&mut e, case, 0);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (28, 20),
-        "Natural Spring gives its controller 8 life"
-    );
-}
-
-#[test]
 fn q34_targeted_lifegain_cards_give_exactly_the_printed_life_to_the_chosen_player() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(34_031_000 + index as u64);

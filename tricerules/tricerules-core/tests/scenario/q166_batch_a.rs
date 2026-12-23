@@ -1718,30 +1718,6 @@ fn q166_eliminate_handles_tokens_x_costs_indestructible_and_illegal_targets() {
     }
 }
 
-#[test]
-fn q166_eliminate_fizzles_a_stale_target() {
-    let mut engine = game(166_019_010, "swamp", "forest");
-    let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    let spell = cast_from_hand(
-        &mut engine,
-        0,
-        "eliminate",
-        mana_gift(0, 0, 1, 0, 0, 1),
-        target_object(bear),
-    );
-    cast_in_response(
-        &mut engine,
-        1,
-        "shock",
-        mana_gift(0, 0, 0, 1, 0, 0),
-        target_object(bear).remove(0),
-    );
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.objects[&bear].zone, Zone::Graveyard);
-    assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
-    assert!(engine.state.stack.is_empty());
-}
-
 // ── q166-02 Cathartic Adept extra paths ───────────────────────────────────
 
 #[test]

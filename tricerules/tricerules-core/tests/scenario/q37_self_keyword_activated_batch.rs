@@ -135,19 +135,6 @@ fn check_keywords(e: &GameEngine, object: u32, keywords: &[Keyword], expect: boo
 }
 
 #[test]
-fn q37_self_keyword_activated_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(37_040_001);
-    let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-    let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    activate(&mut e, case, source);
-    check_keywords(&e, source, case.keywords, true, case.id);
-    check_keywords(&e, other, case.keywords, false, "grizzly_bears");
-    end_active_turn(&mut e, 0);
-    check_keywords(&e, source, case.keywords, false, case.id);
-}
-
-#[test]
 fn q37_self_keyword_activated_canary_hardest() {
     let case = &cases()[0];
     let mut e = engine(37_040_002);

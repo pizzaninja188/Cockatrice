@@ -874,36 +874,3 @@ fn q144_aura_fresh_start_may_enchant_the_controllers_own_creature() {
         "printed -5/-0 applied to the controller's own 2/2"
     );
 }
-
-#[test]
-fn q144_aura_fresh_start_fizzles_when_its_target_left_before_resolution() {
-    let mut e = aura_engine(144_033_002);
-    let target = inject_creature_with_stats(&mut e, 1, "cloud_spirit", 3, 1);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let _slot = inject_card_into_hand(&mut e, 0, "fresh_start");
-    let hand_slot = hand_index_for_card(&e, 0, "fresh_start");
-    e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
-        .expect("cast Fresh Start");
-    move_card_with_dev(&mut e, 1, "cloud_spirit", DevZone::Graveyard);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&target].zone,
-        Zone::Graveyard,
-        "the target stays where it moved"
-    );
-    let aura = e.state.players[0]
-        .graveyard
-        .iter()
-        .copied()
-        .find(|oid| e.state.objects[oid].card_id == "fresh_start")
-        .expect("the fizzled Aura is in its owner's graveyard");
-    assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
-}

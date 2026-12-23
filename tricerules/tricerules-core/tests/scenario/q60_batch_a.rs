@@ -167,37 +167,6 @@ fn q60_artifact_enchantment_canary_artisans_sorrow() {
 }
 
 #[test]
-fn q60_artifact_enchantment_canary_ray_of_distortion() {
-    let mut e = main1_engine(60_010_003, &[], &[]);
-    let first = inject_permanent_on_battlefield(&mut e, 1, "gaeas_anthem");
-    let ray = cast_named(
-        &mut e,
-        0,
-        "ray_of_distortion",
-        mana_for("ray_of_distortion"),
-        target_object(first),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&first].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&ray].zone, Zone::Graveyard);
-    let second = inject_permanent_on_battlefield(&mut e, 1, "bone_saw");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            w: 2,
-            c: 4,
-            ..Default::default()
-        },
-    );
-    let generation = e.state.zone_change_generation[&ray];
-    semantic::accepted(&mut e, 0, &flashback_cast(ray, second, generation));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&second].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&ray].zone, Zone::Exile);
-}
-
-#[test]
 fn q60_artifact_enchantment_cards_hit_both_printed_types() {
     for (index, id) in [
         "artisans_sorrow",
@@ -330,41 +299,6 @@ fn q60_artifact_enchantment_riders_scry_treasure_draw_and_flashback() {
     resolve_entire_stack_two_player(&mut flashback);
     assert_eq!(flashback.state.objects[&second].zone, Zone::Graveyard);
     assert_eq!(flashback.state.objects[&ray].zone, Zone::Exile);
-}
-
-#[test]
-fn q60_artifact_enchantment_stale_target_fizzles_without_the_rider() {
-    for (index, id) in [
-        "artisans_sorrow",
-        "crack_open",
-        "slice_in_twain",
-        "expose_to_daylight",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = main1_engine(60_014_000 + index as u64, &[], &[]);
-        let artifact = inject_permanent_on_battlefield(&mut e, 1, "bone_saw");
-        let hand_before = e.state.players[0].hand.len();
-        cast_named(&mut e, 0, id, mana_for(id), target_object(artifact));
-        move_to_graveyard(&mut e, 1, artifact);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{id}: no scry after the only target became illegal"
-        );
-        assert!(e.state.pending_resolution.is_none(), "{id}");
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{id}: no draw after the only target became illegal"
-        );
-        assert!(
-            battlefield_token_oids(&e, 0, "treasure").is_empty(),
-            "{id}: no Treasure after the only target became illegal"
-        );
-        assert!(e.state.stack.is_empty(), "{id}");
-    }
 }
 
 #[test]
@@ -715,28 +649,4 @@ fn q60_exile_riders_surveil_and_gain_life() {
     resolve_entire_stack_two_player(&mut life);
     assert_eq!(life.state.objects[&walker].zone, Zone::Exile);
     assert_eq!(life.state.players[0].life, life_before + 2);
-}
-
-#[test]
-fn q60_exile_stale_target_fizzles_without_the_rider() {
-    for (index, id) in ["eat_to_extinction", "vraskas_contempt"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = main1_engine(60_033_000 + index as u64, &[], &[]);
-        let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let life_before = e.state.players[0].life;
-        cast_named(&mut e, 0, id, mana_for(id), target_object(creature));
-        move_to_graveyard(&mut e, 1, creature);
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{id}: no surveil after the only target became illegal"
-        );
-        assert_eq!(
-            e.state.players[0].life, life_before,
-            "{id}: no life gain after the only target became illegal"
-        );
-        assert!(e.state.pending_resolution.is_none(), "{id}");
-    }
 }

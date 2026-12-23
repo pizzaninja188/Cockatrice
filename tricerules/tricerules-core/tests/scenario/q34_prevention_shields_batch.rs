@@ -79,36 +79,6 @@ fn shock(e: &mut GameEngine, target: Vec<tricerules_proto::ruled::v1::TargetRef>
 }
 
 #[test]
-fn q34_prevention_shields_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(34_020_001);
-    shield(&mut e, case, target_player(0));
-    shock(&mut e, target_player(0));
-    assert_eq!(
-        e.state.players[0].life, 20,
-        "the 3-point shield absorbs the first 2 damage"
-    );
-    shock(&mut e, target_player(0));
-    assert_eq!(
-        e.state.players[0].life, 19,
-        "the remaining 1 point absorbs only 1 of the second Shock"
-    );
-}
-
-#[test]
-fn q34_prevention_shields_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(34_020_002);
-    shield(&mut e, case, target_player(0));
-    shock(&mut e, target_player(0));
-    shock(&mut e, target_player(0));
-    assert_eq!(
-        e.state.players[0].life, 20,
-        "a 7-point shield absorbs both Shocks"
-    );
-}
-
-#[test]
 fn q34_prevention_shields_cards_absorb_up_to_their_printed_amount() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(34_021_000 + index as u64);

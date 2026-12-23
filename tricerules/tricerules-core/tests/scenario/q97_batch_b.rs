@@ -164,40 +164,6 @@ fn cast_case(e: &mut GameEngine, case: &Case, convoked: &[u32]) {
 }
 
 #[test]
-fn q97_team_pump_canary_simplest_plated_onslaught_pumps_only_its_controllers_creatures() {
-    // Plated Onslaught is the simplest member: one affinity class, no other rider. The sharpest
-    // observable is scope: a widened "all creatures" pump would also pump the opponent's Bear.
-    let case = cases()
-        .into_iter()
-        .find(|case| case.id == "plated_onslaught")
-        .expect("family member");
-    let mut e = engine(97_020_000, case.id);
-    // Two artifacts pay for two generic.
-    inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
-    let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let theirs = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, case.id);
-    cast_case(&mut e, &case, &[]);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed cost"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.effective_power(mine), e.effective_toughness(mine)),
-        (Some(4), Some(3)),
-        "printed +2/+1 on the caster's creature"
-    );
-    assert_eq!(
-        (e.effective_power(theirs), e.effective_toughness(theirs)),
-        (Some(2), Some(2)),
-        "the opponent's creature is untouched"
-    );
-}
-
-#[test]
 fn q97_team_pump_canary_hardest_overwhelm_convokes_and_pumps_for_three() {
     // Overwhelm is the hardest member: convoke, the largest pump and the largest cost. Three
     // creatures pay {3} of the {5}, so {2}{G}{G} must still come from the pool.

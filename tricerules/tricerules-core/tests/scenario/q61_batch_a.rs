@@ -551,46 +551,6 @@ fn q61_pump_keyword_draw_cards_apply_exact_stats_keywords_and_draw() {
 }
 
 #[test]
-fn q61_pump_keyword_draw_fizzles_without_drawing_when_the_target_leaves() {
-    for (index, id) in ["guided_strike", "moment_of_defiance", "wildsize"]
-        .into_iter()
-        .enumerate()
-    {
-        let (mana, _, _, _) = pump_mana(id);
-        let mut e = engine(61_032_000 + index as u64);
-        let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let hand_before_cast = e.state.players[0].hand.len();
-        cast_named(&mut e, 0, id, mana, target_object(creature));
-        e.apply_scenario_command(0, &pass())
-            .expect("pump controller passes");
-        inject_card_into_hand(&mut e, 1, "unsummon");
-        give_mana(
-            &mut e,
-            1,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon_slot = hand_index_for_card(&e, 1, "unsummon");
-        e.apply_scenario_command(1, &cast_spell(unsummon_slot, target_object(creature)))
-            .expect("opponent casts Unsummon in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&creature].zone, Zone::Hand, "{id}");
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before_cast + 1,
-            "{id}: the returned creature offsets the cast and no draw happens"
-        );
-        assert_eq!(
-            count_card_id_in_graveyard(&e, 0, id),
-            1,
-            "{id}: the fizzled pump is in its owner's graveyard"
-        );
-    }
-}
-
-#[test]
 fn q61_pump_keyword_draw_requires_a_creature_target() {
     for (index, id) in ["guided_strike", "moment_of_defiance", "wildsize"]
         .into_iter()

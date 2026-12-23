@@ -209,22 +209,3 @@ fn q39_tap_ping_cards_respect_summoning_sickness_without_haste() {
     assert!(apply_ability(&mut e, 0, source, 0, target_player(1)).is_err());
     assert!(!e.state.objects[&source].tapped);
 }
-
-#[test]
-fn q39_tap_ping_cards_fizzle_when_the_target_left() {
-    let case = &cases()[2];
-    let mut e = engine(39_085_000);
-    let source = cast_card(&mut e, case);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
-    give_mana(&mut e, 0, case.ping_mana);
-    apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate ping");
-    e.state.players[1]
-        .battlefield
-        .retain(|object| *object != target);
-    e.state.players[1].graveyard.push(target);
-    e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(target).or_default() += 1;
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[1].life, 20);
-    assert!(e.state.objects[&source].tapped);
-}

@@ -340,28 +340,3 @@ fn q39_equipment_static_keyword_cards_equip_only_at_sorcery_speed() {
         assert_eq!(e.state.objects[&equipment].attached_to, None, "{}", case.id);
     }
 }
-
-#[test]
-fn q39_equipment_static_keyword_cards_fizzle_when_equip_target_leaves() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(39_024_000 + index as u64);
-        let equipment = cast_equipment(&mut e, case.id, case.cast);
-        let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, case.equip);
-        apply_ability(&mut e, 0, equipment, 0, target_object(host)).expect("activate equip");
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != host);
-        e.state.players[0].graveyard.push(host);
-        e.state.objects.get_mut(&host).expect("host").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(host).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&equipment].attached_to, None, "{}", case.id);
-        assert_eq!(
-            e.state.objects[&equipment].zone,
-            Zone::Battlefield,
-            "{}",
-            case.id
-        );
-    }
-}

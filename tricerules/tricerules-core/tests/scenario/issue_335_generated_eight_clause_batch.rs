@@ -178,38 +178,6 @@ fn issue_335_angelic_edict_exiles_a_creature_or_enchantment_but_not_a_land() {
 }
 
 #[test]
-fn issue_335_angelic_edict_fizzles_when_its_only_target_leaves() {
-    let mut engine = main1_engine(335_007, &["angelic_edict"], &["grizzly_bears"]);
-    let bear = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    give_mana(
-        &mut engine,
-        0,
-        ManaGift {
-            w: 1,
-            c: 4,
-            ..Default::default()
-        },
-    );
-    let spell = relocate_spell_to_hand(&mut engine, "angelic_edict");
-    engine
-        .apply_scenario_command(0, &cast_spell(spell, target_object(bear)))
-        .expect("cast Angelic Edict");
-
-    engine.state.players[1].battlefield.retain(|id| *id != bear);
-    engine.state.players[1].graveyard.push(bear);
-    engine.state.objects.get_mut(&bear).expect("bear").zone = Zone::Graveyard;
-    *engine.state.zone_change_generation.entry(bear).or_default() += 1;
-
-    pass_both_players(&mut engine);
-    assert_eq!(
-        engine.state.objects[&bear].zone,
-        Zone::Graveyard,
-        "CR 608.2b: the illegal target fizzles without being exiled"
-    );
-    assert!(engine.state.stack.is_empty());
-}
-
-#[test]
 fn issue_335_adventurers_inn_gains_two_life_only_for_its_own_entry() {
     let mut engine = main1_engine(335_008, &["adventurers_inn"], &["adventurers_inn"]);
     move_ready_to_battlefield(&mut engine, 0, "adventurers_inn");

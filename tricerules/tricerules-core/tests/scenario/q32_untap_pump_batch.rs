@@ -65,30 +65,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32, player: i32) {
 }
 
 #[test]
-fn q32_untap_pump_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(32_090_001);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.state.objects.get_mut(&bear).unwrap().tapped = true;
-    cast_at(&mut e, case, bear, 0);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(e.effective_power(bear), Some(3));
-    assert_eq!(e.effective_toughness(bear), Some(5));
-}
-
-#[test]
-fn q32_untap_pump_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(32_090_002);
-    let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    e.state.objects.get_mut(&bear).unwrap().tapped = true;
-    cast_at(&mut e, case, bear, 0);
-    assert!(!e.state.objects[&bear].tapped);
-    assert_eq!(e.effective_power(bear), Some(5));
-    assert_eq!(e.effective_toughness(bear), Some(5));
-}
-
-#[test]
 fn q32_untap_pump_cards_untap_and_apply_the_printed_pump_until_cleanup() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(32_091_000 + index as u64);

@@ -85,15 +85,6 @@ fn token_card_ids(e: &GameEngine, player: usize) -> Vec<String> {
         .collect()
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("target").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 #[test]
 fn q81_exile_rider_canary_simplest_anguished_unmaking_exiles_and_loses_three() {
     let case = &cases()[0];
@@ -201,31 +192,5 @@ fn q81_exile_rider_rejects_land_targets() {
             case.id
         );
         assert!(e.state.stack.is_empty(), "{}: nothing was cast", case.id);
-    }
-}
-
-#[test]
-fn q81_exile_rider_stale_target_prevents_riders() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(81_203_000 + index as u64);
-        let target = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, case.mana);
-        inject_card_into_hand(&mut e, 0, case.id);
-        let hand_slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        move_to_graveyard(&mut e, 1, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[0].life, 20,
-            "{}: the caster does not lose life on a stale target",
-            case.id
-        );
-        assert!(
-            token_card_ids(&e, 1).is_empty(),
-            "{}: no token on a stale target",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

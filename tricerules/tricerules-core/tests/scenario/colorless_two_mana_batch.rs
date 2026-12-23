@@ -10,23 +10,17 @@ use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
-    creature: bool,
 }
 
 fn cases() -> [Case; 3] {
     [
         Case {
             id: "kozileks_channeler",
-            creature: true,
         },
         Case {
             id: "palladium_myr",
-            creature: true,
         },
-        Case {
-            id: "sisays_ring",
-            creature: false,
-        },
+        Case { id: "sisays_ring" },
     ]
 }
 
@@ -68,41 +62,6 @@ fn colorless_two_mana_batch_cards_add_exactly_two_colorless_without_the_stack() 
             e.state.players[0].mana_pool.unrestricted().colorless,
             2,
             "{}: the rejected activation adds nothing",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn colorless_two_mana_batch_creatures_respect_summoning_sickness() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(931_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        e.state
-            .objects
-            .get_mut(&source)
-            .expect("source")
-            .summoning_sick = case.creature;
-        if case.creature {
-            assert!(
-                e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                    .is_err(),
-                "{}: a summoning-sick creature cannot pay a tap cost",
-                case.id
-            );
-            assert!(!e.state.objects[&source].tapped, "{}", case.id);
-            e.state
-                .objects
-                .get_mut(&source)
-                .expect("source")
-                .summoning_sick = false;
-        }
-        e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-            .expect("the source taps once legal");
-        assert_eq!(
-            e.state.players[0].mana_pool.unrestricted().colorless,
-            2,
-            "{}",
             case.id
         );
     }

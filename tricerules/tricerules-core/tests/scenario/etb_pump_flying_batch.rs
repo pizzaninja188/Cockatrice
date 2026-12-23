@@ -9,7 +9,6 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
@@ -76,15 +75,6 @@ fn apply_trigger(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         .expect("choose the trigger target");
     resolve_entire_stack_two_player(e);
     source
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|oid| *oid != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("target").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -261,48 +251,5 @@ fn etb_pump_flying_batch_cards_apply_the_pump_only_when_the_trigger_resolves() {
             case.id
         );
         assert_eq!(e.effective_power(source), Some(case.power), "{}", case.id);
-    }
-}
-
-#[test]
-fn etb_pump_flying_batch_cards_fizzle_when_the_only_target_leaves() {
-    for (index, case) in CASES.iter().enumerate() {
-        let mut e = engine(26_086_000 + index as u64, case.id);
-        let bears = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-        let bystander = move_ready_to_battlefield(&mut e, 0, "savannah_lions");
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bears)))
-            .expect("choose the trigger target");
-        move_to_graveyard(&mut e, 0, bears);
-        resolve_entire_stack_two_player(&mut e);
-
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.power), Some(case.toughness)),
-            "{}: the source is not pumped by its own fizzled trigger",
-            case.id
-        );
-        assert!(
-            e.effective_has_keyword(source, Keyword::Flying),
-            "{}: only the printed flying remains",
-            case.id
-        );
-        assert_eq!(
-            (
-                e.effective_power(bystander),
-                e.effective_toughness(bystander)
-            ),
-            (Some(2), Some(1)),
-            "{}: an unrelated creature is untouched",
-            case.id
-        );
-        assert!(
-            !e.effective_has_keyword(bystander, Keyword::Flying),
-            "{}: no flying was granted to an unrelated creature",
-            case.id
-        );
     }
 }

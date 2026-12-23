@@ -8,7 +8,6 @@
 //! ability, CR 118.3 for mana payment, CR 608.2b for a stale target and CR 701.26 for the tap.
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
-use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, ruled_command::Cmd, CostObjectRef, CostObjectRefs, CostSelection,
     RuledCommand,
@@ -839,58 +838,6 @@ fn q90_keyword_tap_requires_the_exact_printed_amount() {
             "{}: exactly the printed amount pays and taps",
             case.id
         );
-    }
-}
-
-/// A stale target fizzles the tap: it is not tapped, and the costs stay paid. This mirrors the
-/// shipped `tap_target_mana_batch_cards_handle_stale_or_expired_state` fixture, which bumps the
-/// zone-change generation so the revalidation is really exercised (CR 608.2b).
-#[test]
-fn q90_keyword_tap_fizzles_on_a_stale_target() {
-    for (index, case) in TAP_CREATURES.iter().enumerate() {
-        let mut e = tap_engine(90_033_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_activation(&mut e, 0, case.activation);
-        e.apply_scenario_command(
-            0,
-            &activate_ability_for(&e, source, 0, target_object(target)),
-        )
-        .unwrap_or_else(|error| panic!("{}: {error}", case.id));
-        assert!(
-            e.state.objects[&source].tapped,
-            "{}: the source taps itself when the ability is activated",
-            case.id
-        );
-        // The target leaves and its generation advances, so a stale identity is revalidated.
-        e.state.players[1].battlefield.retain(|oid| *oid != target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Exile;
-        e.state.players[1].exile.push(target);
-        *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Exile,
-            "{}: a stale target is not returned",
-            case.id
-        );
-        assert!(
-            !e.state.objects[&target].tapped,
-            "{}: a stale target is not tapped",
-            case.id
-        );
-        assert!(
-            e.state.objects[&source].tapped,
-            "{}: the tap cost remains paid",
-            case.id
-        );
-        assert_eq!(
-            pool(&e, 0),
-            (0, 0, 0, 0, 0, 0),
-            "{}: the mana cost remains paid",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
 

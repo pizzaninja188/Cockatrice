@@ -91,34 +91,6 @@ fn cast_card(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 #[test]
-fn q83_lose_life_canary_simplest_toxic_abomination() {
-    let case = &cases()[1];
-    let mut e = engine(83_030_001);
-    let life = e.state.players[0].life;
-    let card = cast_card(&mut e, case);
-    assert_eq!(e.state.players[0].life, life - 2, "printed two life");
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(3), Some(2))
-    );
-}
-
-#[test]
-fn q83_lose_life_canary_hardest_eviscerator() {
-    let case = &cases()[2];
-    let mut e = engine(83_031_001);
-    let life = e.state.players[0].life;
-    let card = cast_card(&mut e, case);
-    assert_eq!(e.state.players[0].life, life - 5, "printed five life");
-    assert_eq!(
-        e.characteristics(card)
-            .expect("characteristics")
-            .protections,
-        [ProtectionQuality::Color(Color::White)]
-    );
-}
-
-#[test]
 fn q83_lose_life_cards_enter_through_their_exact_cost_and_lose_printed_life() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(83_032_000 + index as u64);

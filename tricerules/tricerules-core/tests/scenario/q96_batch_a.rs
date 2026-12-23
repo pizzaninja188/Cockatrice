@@ -1093,55 +1093,6 @@ fn cycling_cases() -> Vec<CyclingCase> {
 }
 
 #[test]
-fn q96_cycling_canary_simplest_jungle_weaver_cycles_for_two_and_draws_one() {
-    let mut e = engine_with_deck(96_200_000, "forest", "island", "jungle_weaver");
-    ensure_in_hand(&mut e, 0, "jungle_weaver");
-    let card = e.state.players[0].hand[hand_index_for_card(&e, 0, "jungle_weaver")];
-    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
-    let hand_before = e.state.players[0].hand.len();
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 2,
-            ..Default::default()
-        },
-    );
-    e.apply_scenario_command(0, &activate_from_hand(&e, card, 0))
-        .expect("activate Cycling {2}");
-    assert_eq!(
-        e.state.objects[&card].zone,
-        Zone::Graveyard,
-        "cycling discards itself as a cost"
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "the printed {{2}} was paid"
-    );
-    // CR 602.2a: an activated ability goes on the stack but is never a spell. The pinned
-    // 2008-10-01 ruling turns on exactly this distinction ("Effects that interact with spells ...
-    // will not [interact with cycling]"), so the stack item must carry ability text.
-    let stacked = e.state.stack.last().expect("cycling is on the stack");
-    assert!(
-        stacked.ability_text.is_some(),
-        "cycling is an activated ability, not a spell (pinned 2008-10-01 ruling)"
-    );
-    assert_eq!(stacked.card_id, "jungle_weaver");
-    resolve_declining_offers(&mut e);
-    assert_eq!(
-        e.state.objects[&drawn].zone,
-        Zone::Hand,
-        "cycling draws exactly one card"
-    );
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "one card left as the cost and one entered, so the count is unchanged"
-    );
-}
-
-#[test]
 fn q96_cycling_canary_hardest_shimmering_barrier_keeps_defender_and_first_strike() {
     // Shimmering Barrier is the hardest member: three Oracle lines, two keywords, and the only
     // member whose keyword set includes a restriction (Defender). A test that only cycled it

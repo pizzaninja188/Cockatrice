@@ -82,40 +82,6 @@ fn cast_diamond(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 #[test]
-fn q32_diamond_artifacts_canary_simplest() {
-    let case = &CASES[0];
-    let mut e = engine(32_010_001);
-    let source = cast_diamond(&mut e, case);
-    assert!(e.state.objects[&source].tapped, "enters tapped");
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "the two generic mana was spent"
-    );
-    assert!(
-        apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
-        "a tapped artifact cannot pay the tap cost"
-    );
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for black");
-    assert_eq!(player_mana(&e, 0), expected(case.color));
-    assert!(e.state.objects[&source].tapped);
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
-fn q32_diamond_artifacts_canary_hardest() {
-    let case = &CASES[4];
-    let mut e = engine(32_010_002);
-    let source = cast_diamond(&mut e, case);
-    assert!(e.state.objects[&source].tapped, "enters tapped");
-    e.state.objects.get_mut(&source).unwrap().tapped = false;
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for blue");
-    assert_eq!(player_mana(&e, 0), expected(case.color));
-    assert!(e.state.stack.is_empty());
-}
-
-#[test]
 fn q32_diamond_artifacts_cards_enter_tapped_and_produce_the_printed_color() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(32_011_000 + index as u64);

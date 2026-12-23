@@ -325,18 +325,6 @@ fn to_raid_main2(e: &mut GameEngine) {
 }
 
 #[test]
-fn q49_raid_canary_simplest_swaggering_corsair_enters_with_a_counter_after_attacking() {
-    let mut e = main1_engine(49_080_001, &["swaggering_corsair"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    to_raid_main2(&mut e);
-    let corsair = move_ready_to_battlefield(&mut e, 0, "swaggering_corsair");
-    assert_eq!(
-        e.state.objects[&corsair].counter_count(CounterKind::PlusOnePlusOne),
-        1
-    );
-}
-
-#[test]
 fn q49_raid_without_an_attack_does_not_add_the_counter() {
     let mut e = main1_engine(49_080_002, &["swaggering_corsair"], &[]);
     let corsair = move_ready_to_battlefield(&mut e, 0, "swaggering_corsair");
@@ -344,25 +332,6 @@ fn q49_raid_without_an_attack_does_not_add_the_counter() {
         e.state.objects[&corsair].counter_count(CounterKind::PlusOnePlusOne),
         0
     );
-}
-
-#[test]
-fn q49_raid_canary_hardest_deadeye_tormentor_forces_a_discard() {
-    let mut e = main1_engine(49_080_003, &["deadeye_tormentor"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    to_raid_main2(&mut e);
-    let opponent_hand_before = e.state.players[1].hand.len();
-    move_ready_to_battlefield(&mut e, 0, "deadeye_tormentor");
-    e.apply_scenario_command(0, &choose_player_target(1))
-        .expect("choose the opposing player");
-    let batch = pass_both_players_with_batch(&mut e);
-    let choice = find_resolution_choice(&batch).expect("discard choice");
-    e.apply_scenario_command(
-        1,
-        &submit_resolution_choice(vec![choice.candidate_object_ids[0]]),
-    )
-    .expect("discard one card");
-    assert_eq!(e.state.players[1].hand.len(), opponent_hand_before - 1);
 }
 
 #[test]

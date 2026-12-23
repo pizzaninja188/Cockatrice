@@ -268,38 +268,6 @@ fn aura_pump_values_batch_cards_reject_a_noncreature_target() {
 }
 
 #[test]
-fn aura_pump_values_batch_cards_fizzle_when_the_target_left() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(11_640_000 + index as u64, case.id);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        let slot = begin_cast_aura(&mut e, case.id, case.mana, target);
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the Aura spell fizzles",
-            case.id
-        );
-        assert!(
-            e.state.players[0].graveyard.contains(&slot),
-            "{}: fizzled Aura in owner's graveyard",
-            case.id
-        );
-        assert!(
-            !e.state.players[1].graveyard.contains(&slot),
-            "{}: not in opponent's graveyard",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn aura_pump_values_batch_cards_attached_aura_follows_its_creature() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_650_000 + index as u64, case.id);

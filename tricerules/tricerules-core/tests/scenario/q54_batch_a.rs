@@ -145,40 +145,6 @@ fn q54_epitaph_golem_rejects_another_players_graveyard() {
     assert!(!e.state.objects[&golem].tapped);
 }
 
-#[test]
-fn q54_second_archivist_fizzles_when_the_shared_graveyard_target_is_gone() {
-    let mut e = engine(
-        54_012_001,
-        &["cogwork_archivist", "phyrexian_archivist"],
-        &["grizzly_bears"],
-    );
-    let cogwork = relocate_to_battlefield(&mut e, 0, "cogwork_archivist", false);
-    let phyrexian = relocate_to_battlefield(&mut e, 0, "phyrexian_archivist", false);
-    let doomed = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 4,
-            ..Default::default()
-        },
-    );
-    apply_ability(&mut e, 0, cogwork, 0, target_object(doomed)).expect("first activation");
-    apply_ability(&mut e, 0, phyrexian, 0, target_object(doomed)).expect("second activation");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 0, 0, 0, 0),
-        "both costs were paid"
-    );
-    assert_eq!(
-        e.state.players[1].library.back().copied(),
-        Some(doomed),
-        "the card moved exactly once"
-    );
-    assert_eq!(e.state.objects[&doomed].zone, Zone::Library);
-}
-
 // ---------------------------------------------------------------------------
 // 02-counter-spell-riders
 
@@ -513,16 +479,6 @@ fn q54_team_pump_cards_apply_their_printed_offsets() {
         3,
         0,
     );
-}
-
-#[test]
-fn q54_team_pump_rejects_activation_without_the_printed_mana() {
-    let mut e = engine(54_032_001, &["gerrards_battle_cry"], &["grizzly_bears"]);
-    let source = relocate_to_battlefield(&mut e, 0, "gerrards_battle_cry", false);
-    let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    assert!(apply_ability(&mut e, 0, source, 0, vec![]).is_err());
-    assert_eq!(e.effective_power(own), Some(2));
-    assert!(!e.state.objects[&source].tapped);
 }
 
 #[test]

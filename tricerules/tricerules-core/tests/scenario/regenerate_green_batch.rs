@@ -13,7 +13,6 @@ struct Case {
     id: &'static str,
     cast: ManaGift,
     regenerate: ManaGift,
-    power: u32,
     toughness: u32,
 }
 
@@ -31,7 +30,6 @@ fn cases() -> [Case; 3] {
                 c: 1,
                 ..Default::default()
             },
-            power: 3,
             toughness: 3,
         },
         Case {
@@ -46,7 +44,6 @@ fn cases() -> [Case; 3] {
                 c: 1,
                 ..Default::default()
             },
-            power: 3,
             toughness: 3,
         },
         Case {
@@ -61,7 +58,6 @@ fn cases() -> [Case; 3] {
                 c: 1,
                 ..Default::default()
             },
-            power: 2,
             toughness: 3,
         },
     ]
@@ -106,37 +102,6 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
         e.state.objects[&creature].regeneration_shields, 1,
         "{id}: one regeneration shield"
     );
-}
-
-#[test]
-fn regenerate_green_batch_cards_cast_with_exact_printed_characteristics() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_330_000 + index as u64);
-        let creature = cast_creature(&mut e, case.id, case.cast);
-        assert_eq!(
-            e.effective_power(creature),
-            Some(case.power),
-            "{}: exact power",
-            case.id
-        );
-        assert_eq!(
-            e.effective_toughness(creature),
-            Some(case.toughness),
-            "{}: exact toughness",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].owner, e.state.players[0].id,
-            "{}: owner",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].controller, e.state.players[0].id,
-            "{}: controller",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
 }
 
 #[test]

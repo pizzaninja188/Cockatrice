@@ -75,34 +75,6 @@ fn activate(e: &mut GameEngine, case: &Case, source: u32, target: u32) {
 }
 
 #[test]
-fn q35_cant_block_canary_simplest() {
-    let case = &cases()[2];
-    let mut e = engine(35_050_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert_eq!(
-        zone_view_rules_annotation_labels(&mut e, 1, target),
-        vec!["Can't block"],
-        "Sower of Chaos restricts the chosen creature"
-    );
-}
-
-#[test]
-fn q35_cant_block_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(35_050_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    activate(&mut e, case, source, target);
-    assert_eq!(
-        zone_view_rules_annotation_labels(&mut e, 1, target),
-        vec!["Can't block"],
-        "Chainwhip Cyclops restricts the chosen creature"
-    );
-}
-
-#[test]
 fn q35_cant_block_cards_forbid_only_the_chosen_blocker() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_051_000 + index as u64, case.id);

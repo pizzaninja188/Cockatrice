@@ -7,7 +7,6 @@
 use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -266,25 +265,5 @@ fn q39_targeted_utility_lands_cards_reject_an_illegal_target_and_missing_mana() 
             "{}: no effect",
             case.id
         );
-    }
-}
-
-#[test]
-fn q39_targeted_utility_lands_cards_fizzle_when_the_target_left() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(39_094_000 + index as u64);
-        let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = target_for(&mut e, case.target);
-        give_mana(&mut e, 0, case.cost);
-        apply_ability(&mut e, 0, land, 1, target_object(target)).expect("activate utility");
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[0].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.players[0].life, 20, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

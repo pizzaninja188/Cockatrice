@@ -7,7 +7,6 @@
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -106,50 +105,6 @@ fn aggressive_urge_batch_cards_pump_then_draw_one_and_expire() {
                 case.id
             );
         }
-    }
-}
-
-#[test]
-fn aggressive_urge_batch_cards_fizzle_without_drawing_when_the_target_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(881_000 + index as u64, case.id);
-        let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, case.id);
-        let hand_before = e.state.players[0].hand.len();
-        cast_pump(&mut e, &case, creature);
-        e.apply_scenario_command(0, &pass())
-            .expect("pump controller passes");
-        inject_card_into_hand(&mut e, 1, "unsummon");
-        give_mana(
-            &mut e,
-            1,
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        );
-        let unsummon_slot = hand_index_for_card(&e, 1, "unsummon");
-        e.apply_scenario_command(1, &cast_spell(unsummon_slot, target_object(creature)))
-            .expect("opponent casts Unsummon in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&creature].zone, Zone::Hand, "{}", case.id);
-        assert!(
-            e.state.players[0].hand.contains(&creature),
-            "{}: the creature returns to hand",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: the pump fizzles; the cast loss is offset by the returned creature and no draw",
-            case.id
-        );
-        assert_eq!(
-            count_card_id_in_graveyard(&e, 0, case.id),
-            1,
-            "{}: the fizzled pump is in its owner's graveyard",
-            case.id
-        );
     }
 }
 

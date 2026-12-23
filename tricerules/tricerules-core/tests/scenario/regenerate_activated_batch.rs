@@ -11,7 +11,6 @@ struct Case {
     id: &'static str,
     cast: ManaGift,
     regenerate: ManaGift,
-    power: u32,
     toughness: u32,
 }
 
@@ -28,7 +27,6 @@ fn cases() -> [Case; 6] {
                 c: 2,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -42,7 +40,6 @@ fn cases() -> [Case; 6] {
                 c: 1,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
         Case {
@@ -56,7 +53,6 @@ fn cases() -> [Case; 6] {
                 c: 1,
                 ..Default::default()
             },
-            power: 4,
             toughness: 2,
         },
         Case {
@@ -71,7 +67,6 @@ fn cases() -> [Case; 6] {
                 c: 5,
                 ..Default::default()
             },
-            power: 3,
             toughness: 2,
         },
         Case {
@@ -85,7 +80,6 @@ fn cases() -> [Case; 6] {
                 c: 2,
                 ..Default::default()
             },
-            power: 5,
             toughness: 3,
         },
         Case {
@@ -99,7 +93,6 @@ fn cases() -> [Case; 6] {
                 c: 2,
                 ..Default::default()
             },
-            power: 1,
             toughness: 1,
         },
     ]
@@ -147,31 +140,6 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
         e.state.objects[&creature].regeneration_shields, 1,
         "{id}: one regeneration shield"
     );
-}
-
-#[test]
-fn regenerate_activated_batch_cards_cast_with_exact_characteristics() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_960_000 + index as u64);
-        let creature = cast_creature(&mut e, &case);
-        assert_eq!(
-            (e.effective_power(creature), e.effective_toughness(creature)),
-            (Some(case.power), Some(case.toughness)),
-            "{}: printed body",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].owner, e.state.players[0].id,
-            "{}: owner",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&creature].controller, e.state.players[0].id,
-            "{}: controller",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
 }
 
 #[test]

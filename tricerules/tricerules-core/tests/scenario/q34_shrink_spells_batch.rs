@@ -69,32 +69,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
 }
 
 #[test]
-fn q34_shrink_spells_canary_simplest() {
-    let case = &cases()[1];
-    let mut e = engine(34_010_001);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(7), Some(3)),
-        "Flowstone Infusion gives +2/-2"
-    );
-}
-
-#[test]
-fn q34_shrink_spells_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(34_010_002);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(9), Some(1)),
-        "Auger Spree gives +4/-4"
-    );
-}
-
-#[test]
 fn q34_shrink_spells_cards_apply_the_printed_pump_to_exactly_one_creature() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(34_011_000 + index as u64);

@@ -91,16 +91,6 @@ fn assert_canary(case: Case, seed: u64) {
 }
 
 #[test]
-fn q29_snow_basics_canary_simplest() {
-    assert_canary(case("snow-covered_plains"), 29_050_001);
-}
-
-#[test]
-fn q29_snow_basics_canary_hardest() {
-    assert_canary(case("snow-covered_forest"), 29_050_002);
-}
-
-#[test]
 fn q29_snow_basics_cards_produce_exactly_one_colored_mana_and_no_snow_mana() {
     for (index, case) in cases().into_iter().enumerate() {
         assert_canary(case, 29_051_000 + index as u64);

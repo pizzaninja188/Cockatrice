@@ -308,32 +308,6 @@ fn q196_canary_cost_simplest_wizards_lightning() {
     assert_eq!(e.state.players[1].life, 17, "exactly 3 damage");
 }
 
-#[test]
-fn q196_canary_cost_hardest_revoke_demise() {
-    let mut e = engine(196_030_003);
-    let p0 = pid(&e, 0);
-    let bear = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
-    let slot = hand_index_for_card(&e, 0, "revoke_demise");
-    e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(bear)))
-        .expect("a mana-value-2 creature target reduces Revoke Demise to {2}{B}");
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&bear].zone,
-        Zone::Battlefield,
-        "the targeted creature card returns to the battlefield"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(2), Some(2)),
-        "printed Grizzly Bears body"
-    );
-    assert_eq!(e.state.players[0].life, 22, "you gain exactly 2 life");
-    assert_eq!(e.state.players[1].life, 20, "opponent untouched");
-}
-
 // ============================================================================
 // Shared scenario helpers for the full queue-v196 family coverage
 // ============================================================================

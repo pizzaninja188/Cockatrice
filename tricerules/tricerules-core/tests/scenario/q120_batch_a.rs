@@ -939,26 +939,6 @@ fn q120_discard_mardu_skullhunter_enters_tapped_and_requires_raid() {
 }
 
 #[test]
-fn q120_discard_canary_hardest_mardu_skullhunter_raids_and_discards() {
-    let mut e = main1_engine(120_030_002, &["mardu_skullhunter"], &[]);
-    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let card = inject_card_into_hand(&mut e, 1, "island");
-    let hand_before = e.state.players[1].hand.len();
-    to_raid_main2(&mut e);
-    move_ready_to_battlefield(&mut e, 0, "mardu_skullhunter");
-    e.apply_scenario_command(0, &choose_player_target(1))
-        .expect("choose the opposing player");
-    let batch = resolve_to_first_choice(&mut e);
-    let choice = find_resolution_choice(&batch).expect("raid discard choice");
-    assert_eq!(choice.deciding_player_id, 1);
-    assert!(choice.candidate_object_ids.contains(&card));
-    e.apply_scenario_command(1, &submit_resolution_choice(vec![card]))
-        .expect("the opponent discards");
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert_eq!(e.state.players[1].hand.len(), hand_before - 1);
-}
-
-#[test]
 fn q120_discard_ravenous_rats_affects_only_the_chosen_opponent_in_multiplayer() {
     let mut e = three_player_engine(120_032_100, &["ravenous_rats"]);
     let first_card = inject_card_into_hand(&mut e, 1, "forest");

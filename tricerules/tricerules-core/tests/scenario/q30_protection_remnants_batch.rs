@@ -190,31 +190,6 @@ fn q30_protection_remnants_canary_simplest() {
 }
 
 #[test]
-fn q30_protection_remnants_canary_hardest() {
-    let case = &cases()[6];
-    let mut e = engine(30_050_002);
-    let source = cast(&mut e, case);
-    let drawn = inject_library_card(&mut e, 0, "forest");
-    e.state.players[0].library.retain(|oid| *oid != drawn);
-    e.state.players[0].library.push_front(drawn);
-    inject_card_into_hand(&mut e, 0, case.id);
-    let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 2,
-            ..Default::default()
-        },
-    );
-    e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
-        .expect("cycle Darkwatch Elves");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
-    assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-}
-
-#[test]
 fn q30_protection_remnants_cards_cast_with_exact_characteristics() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_051_000 + index as u64);

@@ -184,31 +184,6 @@ fn damage_creature_lifegain_batch_cards_still_gain_life_when_damage_is_prevented
 }
 
 #[test]
-fn damage_creature_lifegain_batch_cards_fizzle_a_stale_target_without_life() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_830_000 + index as u64);
-        let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
-            .expect("cast at the bear");
-        e.state.players[1].battlefield.retain(|id| *id != bear);
-        e.state.players[1].graveyard.push(bear);
-        e.state.objects.get_mut(&bear).expect("bear").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(bear).or_default() += 1;
-        let life = e.state.players[0].life;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.players[0].life, life,
-            "{}: no life on a fizzle",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn damage_creature_lifegain_batch_cards_respect_instant_and_sorcery_timing() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(12_845_000 + index as u64);

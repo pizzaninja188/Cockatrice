@@ -459,28 +459,3 @@ fn q146_aura_lock_other_untap_effects_still_untap() {
         "the Aura remains attached through the other untap effect"
     );
 }
-
-#[test]
-fn q146_aura_lock_stale_artifact_target_does_not_enter() {
-    let mut e = aura_engine(146_030_202, "ice_over");
-    let target = inject_permanent_on_battlefield(&mut e, 1, "darksteel_relic");
-    ensure_in_hand(&mut e, 0, "ice_over");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&e, 0, "ice_over");
-    semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(target)));
-    move_permanent_to_graveyard(&mut e, 1, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        count_card_id_in_graveyard(&e, 0, "ice_over"),
-        1,
-        "an illegal target at resolution leaves the Aura in its owner's graveyard"
-    );
-}

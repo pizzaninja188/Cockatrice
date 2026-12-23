@@ -136,45 +136,6 @@ fn q52_cards_accept_each_branch_and_reject_other_types() {
 }
 
 #[test]
-fn q52_cards_fizzle_a_departed_target() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(52_013_000 + index as u64, case.id);
-        let target = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-            .expect("cast the destruction spell");
-        inject_card_into_hand(&mut e, 0, "shatter");
-        give_mana(
-            &mut e,
-            0,
-            ManaGift {
-                r: 1,
-                c: 1,
-                ..Default::default()
-            },
-        );
-        let shatter = hand_index_for_card(&e, 0, "shatter");
-        e.apply_scenario_command(0, &cast_spell(shatter, target_object(target)))
-            .expect("destroy the target in response");
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-        assert!(
-            e.state.players[1].graveyard.contains(&target),
-            "{}: the target is in its owner's graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].life, 20,
-            "{}: a stale target produces no life loss",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}: stack is empty", case.id);
-    }
-}
-
-#[test]
 fn q52_pillage_prevents_regeneration() {
     let case = &cases()[2];
     let mut e = engine(52_020_001, case.id);

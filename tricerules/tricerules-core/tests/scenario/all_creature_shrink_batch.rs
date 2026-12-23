@@ -95,30 +95,6 @@ fn cast_spell_at_nothing(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 #[test]
-fn all_creature_shrink_batch_canary_cards_shrink_every_creature() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "hell_swarm" | "languish"))
-    {
-        let mut e = engine(9_979_000);
-        let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-        let theirs = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-        cast_spell_at_nothing(&mut e, &case);
-        for creature in [mine, theirs] {
-            assert_eq!(
-                (e.effective_power(creature), e.effective_toughness(creature)),
-                (
-                    Some((5 + case.shrink.0) as u32),
-                    Some((5 + case.shrink.1) as u32)
-                ),
-                "{}: every creature is affected",
-                case.id
-            );
-        }
-    }
-}
-
-#[test]
 fn all_creature_shrink_batch_cards_shrink_every_creature_by_the_printed_amount() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_980_000 + index as u64);

@@ -124,26 +124,6 @@ fn q32_elder_lands_canary_simplest() {
 }
 
 #[test]
-fn q32_elder_lands_canary_hardest() {
-    let case = &CASES[4];
-    let mut e = engine(32_030_002);
-    let land = play_land_card(&mut e, case);
-    activate_with_option(&mut e, land, 0, None).expect("tap for colorless");
-    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
-    let single = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            c: 1,
-            ..Default::default()
-        },
-    );
-    activate_with_option(&mut e, single, 1, None).expect("tap for blue");
-    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 1));
-}
-
-#[test]
 fn q32_elder_lands_cards_offer_each_printed_mana_ability() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(32_031_000 + index as u64);

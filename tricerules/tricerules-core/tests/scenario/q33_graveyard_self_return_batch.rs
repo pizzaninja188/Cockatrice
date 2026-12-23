@@ -3,7 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 govern the graveyard
 //! activation, CR 118.3 requires the printed mana, and the returned object is a
 //! new object in hand (CR 400.7). Clay Revenant's entry replacement is separate.
-use super::helpers::{generation_of, plus_one_counters};
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -97,20 +97,6 @@ fn q33_graveyard_self_return_canary_simplest() {
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
     assert!(e.state.players[0].hand.contains(&source));
     assert!(!e.state.players[0].graveyard.contains(&source));
-}
-
-#[test]
-fn q33_graveyard_self_return_canary_hardest() {
-    let case = &CASES[2];
-    let mut e = engine(33_050_002, case.id);
-    let source = inject_graveyard_card(&mut e, 0, case.id);
-    give_mana(&mut e, 0, case.cost);
-    let command = activate_graveyard(&e, source);
-    e.apply_scenario_command(0, &command)
-        .expect("activate the graveyard ability");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&source].zone, Zone::Hand);
-    assert_eq!(plus_one_counters(&e, source), 0);
 }
 
 #[test]

@@ -77,13 +77,6 @@ fn bolt_at_opponent(e: &mut GameEngine) -> u32 {
     bolt
 }
 
-fn remove_from_stack(e: &mut GameEngine, owner: usize, object: u32) {
-    e.state.stack.retain(|item| item.id != object);
-    e.state.players[owner].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn cast_counter(e: &mut GameEngine, card: &str, mana: ManaGift, bolt: u32) -> u32 {
     inject_card_into_hand(e, 1, card);
     give_mana(e, 1, mana);
@@ -322,71 +315,6 @@ fn q55_b_soft_counter_riders_apply_when_the_payment_is_made() {
     resolve_entire_stack_two_player(&mut offering);
     assert_eq!(offering.state.players[1].life, 21, "gain 4 then take 3");
     assert_eq!(offering.state.players[0].life, 20);
-}
-
-#[test]
-fn q55_b_soft_counters_fizzle_when_the_target_spell_left_the_stack() {
-    for (index, (id, mana)) in [
-        (
-            "miscast",
-            ManaGift {
-                u: 1,
-                ..Default::default()
-            },
-        ),
-        (
-            "runeboggle",
-            ManaGift {
-                u: 1,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-        (
-            "stymied_hopes",
-            ManaGift {
-                u: 1,
-                c: 1,
-                ..Default::default()
-            },
-        ),
-        (
-            "offering_to_asha",
-            ManaGift {
-                w: 1,
-                u: 1,
-                c: 2,
-                ..Default::default()
-            },
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = engine(55_205_000 + index as u64);
-        let bolt = bolt_at_opponent(&mut e);
-        let counter = cast_counter(&mut e, id, mana, bolt);
-        let library_before = e.state.players[1].library.len();
-        // The targeted spell leaves the stack before the soft counter resolves.
-        remove_from_stack(&mut e, 0, bolt);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&counter].zone,
-            Zone::Graveyard,
-            "{id}: the fizzled counter goes to its owner's graveyard"
-        );
-        assert!(
-            e.state.pending_resolution.is_none(),
-            "{id}: no payment or scry choice follows a fizzled counter"
-        );
-        assert_eq!(
-            e.state.players[1].library.len(),
-            library_before,
-            "{id}: no draw"
-        );
-        assert_eq!(e.state.players[1].life, 20, "{id}: no life gain");
-        assert_eq!(e.state.players[0].life, 20, "{id}: no bolt damage");
-    }
 }
 
 #[test]

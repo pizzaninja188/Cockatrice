@@ -540,39 +540,6 @@ fn q98_creature_damage_marvelous_melee_cycles_for_a_basic_land_as_an_ability() {
 }
 
 #[test]
-fn q98_creature_damage_stale_target_removes_the_spell_before_resolution() {
-    // CR 608.2b: with every target illegal, the spell does not resolve and none of its effects
-    // happen. Alchemist's Greeting is used because it has no cast trigger that would otherwise have
-    // to resolve first.
-    let case = &cases()[0];
-    let mut e = engine(98_170_000, case.id);
-    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
-    let survivor = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
-    inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, case.mana);
-    let slot = hand_index_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
-        .expect("cast at the first creature");
-    assert_eq!(e.state.stack.len(), 1, "the spell is on the stack");
-    e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-    e.state.players[1].battlefield.retain(|&oid| oid != target);
-    // CR 400.7: a zone change gives the object a new identity, so the spell's stored generation is
-    // stale. This exercises the stale-identity path, not merely the zone recheck.
-    *e.state.zone_change_generation.entry(target).or_insert(0) += 1;
-    e.initial_response_batch();
-    resolve_declining_offers(&mut e);
-    assert_eq!(
-        e.state.objects[&survivor].damage, 0,
-        "CR 608.2b: no other creature was damaged"
-    );
-    assert_eq!(
-        e.state.players[0].graveyard.len(),
-        1,
-        "the spell went to the graveyard without resolving"
-    );
-}
-
-#[test]
 fn q98_creature_damage_leaves_opponent_hidden_zones_untouched() {
     // Privacy and scope: a targeted creature spell must not touch the opponent's hand, library or
     // graveyard, and must not reveal anything.

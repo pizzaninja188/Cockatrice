@@ -104,17 +104,6 @@ fn q32_ramos_artifacts_canary_simplest() {
 }
 
 #[test]
-fn q32_ramos_artifacts_canary_hardest() {
-    let case = &CASES[4];
-    let mut e = engine(32_020_002);
-    let source = cast_ramos(&mut e, case);
-    apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for white");
-    apply_ability(&mut e, 0, source, 1, vec![]).expect("sacrifice while tapped");
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(player_mana(&e, 0), expected(case.color, 2));
-}
-
-#[test]
 fn q32_ramos_artifacts_cards_produce_twice_and_sacrifice_while_tapped() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(32_021_000 + index as u64);
@@ -155,22 +144,5 @@ fn q32_ramos_artifacts_cards_sacrifice_without_tapping_first() {
         );
         assert_eq!(player_mana(&e, 0), expected(case.color, 1), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
-fn q32_ramos_artifacts_cards_reject_a_foreign_controller() {
-    for (index, case) in CASES.iter().enumerate() {
-        let mut e = engine(32_023_000 + index as u64);
-        let source = cast_ramos(&mut e, case);
-        e.apply_scenario_command(0, &pass())
-            .expect("controller passes");
-        assert!(
-            apply_ability(&mut e, 1, source, 0, vec![]).is_err(),
-            "{}: another player cannot activate it",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }

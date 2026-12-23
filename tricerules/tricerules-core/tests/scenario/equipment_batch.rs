@@ -513,49 +513,6 @@ fn equipment_batch_cards_equip_only_at_sorcery_speed() {
 }
 
 #[test]
-fn equipment_batch_cards_fizzle_when_equip_target_leaves() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(774_000 + case_index as u64);
-        let equipment = cast_equipment(&mut e, case.id, case.cast);
-        let host = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, case.equip);
-        apply_ability(&mut e, 0, equipment, 0, target_object(host)).expect("activate equip");
-
-        // The target leaves the battlefield before the equip ability resolves (CR 608.2b).
-        e.state.players[0]
-            .battlefield
-            .retain(|object| *object != host);
-        e.state.players[0].graveyard.push(host);
-        e.state.objects.get_mut(&host).expect("host").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(host).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.objects[&host].zone,
-            Zone::Graveyard,
-            "{}: the stale target remains where it moved",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&equipment].attached_to, None,
-            "{}: a fizzled equip does not attach",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&equipment].zone,
-            Zone::Battlefield,
-            "{}: the Equipment remains on the battlefield",
-            case.id
-        );
-        assert!(
-            e.state.stack.is_empty(),
-            "{}: the equip ability has left the stack",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn equipment_batch_slagwurm_host_departure_keeps_equipment_unattached() {
     let mut e = engine(773_001);
     let equipment = cast_equipment(

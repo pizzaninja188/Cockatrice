@@ -173,39 +173,6 @@ fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
     panic!("game did not reach player {player}'s main phase");
 }
 
-/// Canary case: Bojuka Brigand is the cheapest and adds a printed blocking restriction.
-#[test]
-fn q86_ally_canary_bojuka_brigand_enters_then_gains_one_counter() {
-    let case = case("bojuka_brigand");
-    let mut e = engine(20_860_100);
-    let source = cast_source(&mut e, &case);
-    assert_eq!(
-        e.state.objects[&source].card_id, case.id,
-        "canary: the simplest card is cast as itself"
-    );
-    assert_eq!(
-        plus_one_counters(&e, source),
-        0,
-        "the trigger is still awaiting its optional choice"
-    );
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(1), Some(1)),
-        "it entered with its unmodified printed body"
-    );
-    answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
-    assert_eq!(
-        plus_one_counters(&e, source),
-        1,
-        "the accepted trigger adds one counter"
-    );
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(2), Some(2)),
-        "printed 1/1 plus the counter"
-    );
-}
-
 /// Hardest case: Kazandu Blademaster carries two printed keywords and costs {W}{W}.
 #[test]
 fn q86_ally_canary_kazandu_blademaster_keeps_both_keywords_and_gains_a_counter() {

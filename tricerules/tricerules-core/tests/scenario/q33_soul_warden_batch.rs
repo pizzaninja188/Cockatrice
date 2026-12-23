@@ -56,16 +56,6 @@ fn q33_soul_warden_canary_simplest() {
 }
 
 #[test]
-fn q33_soul_warden_canary_hardest() {
-    let case = &CASES[0];
-    let mut e = engine(33_030_002, case.id);
-    move_ready_to_battlefield(&mut e, 0, case.id);
-    move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 22);
-}
-
-#[test]
 fn q33_soul_warden_cards_ignore_opponents_noncreatures_and_their_own_entry() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(33_031_000 + index as u64, case.id);

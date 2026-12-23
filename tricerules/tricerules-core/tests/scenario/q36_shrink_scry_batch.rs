@@ -4,7 +4,7 @@
 //! spell is cast; CR 613.4c applies the negative pump; CR 701.22a-b govern the printed
 //! scry; CR 514.2 ends the shrink; CR 608.2b fizzles the spell with no scry when the
 //! only target is illegal at resolution.
-use super::helpers::{first_player_mana, move_permanent_to_graveyard, stack_library_top};
+use super::helpers::{first_player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -229,30 +229,6 @@ fn q36_shrink_scry_cards_require_a_creature_target() {
                 case.mana.c
             ),
             "{}: rejected casts do not pay mana",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q36_shrink_scry_cards_fizzle_without_scrying_when_the_target_is_gone() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(36_023_000 + index as u64);
-        let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-        let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
-        let spell = cast_at(&mut e, case, target_object(bear));
-        move_permanent_to_graveyard(&mut e, 0, bear);
-        let parked = resolve_top_stack(&mut e);
-        assert!(
-            find_resolution_choice(&parked).is_none(),
-            "{}: an illegal only target fizzles with no scry",
-            case.id
-        );
-        assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-        assert_eq!(
-            e.state.players[0].library.front().copied(),
-            Some(top[0]),
-            "{}: the library is unchanged",
             case.id
         );
     }

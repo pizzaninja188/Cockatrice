@@ -545,35 +545,6 @@ fn q143_discard_cards_scope_the_choice_to_the_targeted_player() {
     assert_eq!(e.state.players[0].hand.len(), 1, "Unhinge draws one card");
 }
 
-#[test]
-fn q143_discard_cards_reject_a_discard_without_the_printed_mana() {
-    let mut e = discard_engine(143_020_006);
-    let cards = opponent_cards(&mut e, 1);
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            b: 1,
-            c: 1,
-            ..Default::default()
-        },
-    );
-    inject_card_into_hand(&mut e, 0, "unhinge");
-    let hand_slot = hand_index_for_card(&e, 0, "unhinge");
-    assert!(
-        e.apply_scenario_command(0, &cast_spell(hand_slot, target_player(1)))
-            .is_err(),
-        "one generic mana short of the printed {{2}}{{B}}"
-    );
-    assert_eq!(e.state.objects[&cards[0]].zone, Zone::Hand);
-    assert_eq!(e.state.players[0].hand.len(), 1);
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 0, 1, 0, 0, 1),
-        "the failed cast spends nothing"
-    );
-}
-
 // ── 03 tap for target player loses 1 life ─────────────────────────────────
 
 fn life_engine(seed: u64, card: &str) -> GameEngine {

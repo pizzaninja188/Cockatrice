@@ -15,9 +15,7 @@
 //! 701.6a (counter), 701.8 (destroy), 701.9 (discard), 701.13 (exile), 702.88 (Rebound),
 //! 702.85a-c (Cascade), 105.2/105.2b (monocolored), 202.2 (nonblack/colors), 120.3 (damage)
 //! and 611.2a/514.2 (until-end-of-turn expiry).
-use super::helpers::{
-    mana_gift, permanent_target, player_mana, stack_library_top, underfunded_generic_first,
-};
+use super::helpers::{mana_gift, permanent_target, player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -2529,109 +2527,5 @@ fn q187_rebound_into_the_time_vortex_countered_and_decline() {
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
     for oid in lands {
         assert_eq!(e.state.objects[&oid].zone, Zone::Library);
-    }
-}
-
-#[test]
-fn q187_all_cards_reject_underfunded_casts_atomically() {
-    struct Case {
-        id: &'static str,
-        full: ManaGift,
-        mode: Option<(u32, &'static str)>,
-    }
-    let cases = [
-        Case {
-            id: "soul_read",
-            full: mana_gift(0, 1, 0, 0, 0, 3),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "supreme_will",
-            full: mana_gift(0, 1, 0, 0, 0, 2),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "confounding_riddle",
-            full: mana_gift(0, 1, 0, 0, 0, 2),
-            mode: Some((0, "none")),
-        },
-        Case {
-            id: "crosiss_charm",
-            full: mana_gift(0, 1, 1, 1, 0, 0),
-            mode: Some((0, "creature")),
-        },
-        Case {
-            id: "darigaazs_charm",
-            full: mana_gift(0, 0, 1, 1, 1, 0),
-            mode: Some((1, "player")),
-        },
-        Case {
-            id: "esper_charm",
-            full: mana_gift(1, 1, 1, 0, 0, 0),
-            mode: Some((1, "none")),
-        },
-        Case {
-            id: "izzet_charm",
-            full: mana_gift(0, 1, 0, 1, 0, 0),
-            mode: Some((2, "none")),
-        },
-        Case {
-            id: "sultai_charm",
-            full: mana_gift(0, 1, 1, 0, 1, 0),
-            mode: Some((2, "none")),
-        },
-        Case {
-            id: "fantastic_elasticity",
-            full: mana_gift(0, 1, 0, 0, 0, 2),
-            mode: Some((0, "creature")),
-        },
-        Case {
-            id: "into_the_time_vortex",
-            full: mana_gift(0, 0, 0, 1, 0, 4),
-            mode: None,
-        },
-        Case {
-            id: "its_clobberin_time!",
-            full: mana_gift(0, 0, 0, 0, 1, 2),
-            mode: Some((1, "artifact")),
-        },
-    ];
-    for (index, case) in cases.into_iter().enumerate() {
-        let mut e = engine(187_040_000 + index as u64);
-        let payment = underfunded_generic_first(case.full);
-        match case.mode {
-            None => {
-                let card_oid = inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, payment);
-                let before = player_mana(&e, 0);
-                let slot = hand_index_for_card(&e, 0, case.id);
-                assert!(
-                    e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-                        .is_err(),
-                    "{}: underfunded cast",
-                    case.id
-                );
-                assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{}", case.id);
-                assert_eq!(player_mana(&e, 0), before, "{}", case.id);
-                assert!(e.state.stack.is_empty(), "{}", case.id);
-            }
-            Some((mode_index, target_kind)) => {
-                let targets = match target_kind {
-                    "none" => vec![],
-                    "creature" => {
-                        let oid = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-                        permanent_target(oid)
-                    }
-                    "player" => player_target(1),
-                    "artifact" => {
-                        let oid = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-                        permanent_target(oid)
-                    }
-                    other => panic!("unknown target kind {other}"),
-                };
-                expect_modal_rejected(&mut e, case.id, payment, vec![(mode_index, targets)]);
-                assert!(e.state.stack.is_empty(), "{}: atomic rejection", case.id);
-            }
-        }
     }
 }

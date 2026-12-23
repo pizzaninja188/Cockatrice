@@ -146,61 +146,6 @@ fn pumped(case: &Case, power: u32, toughness: u32) -> (Option<u32>, Option<u32>)
 }
 
 #[test]
-fn q76_subtype_lords_canary_simplest_merfolk_mistbinder_pumps_only_another_merfolk() {
-    let case = &CASES[0];
-    let mut e = engine(76_200_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let buddy = inject_creature_with_stats(&mut e, 0, case.buddy, 2, 2);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let opposing = inject_creature_with_stats(&mut e, 1, case.buddy, 2, 2);
-
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(case.power), Some(case.toughness)),
-        "the printed \"other\" excludes the source"
-    );
-    assert_eq!(
-        (e.effective_power(buddy), e.effective_toughness(buddy)),
-        pumped(case, 2, 2),
-        "another Merfolk you control is pumped"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(2), Some(2)),
-        "a non-Merfolk is unaffected"
-    );
-    assert_eq!(
-        (e.effective_power(opposing), e.effective_toughness(opposing)),
-        (Some(2), Some(2)),
-        "an opponent's Merfolk is unaffected"
-    );
-}
-
-#[test]
-fn q76_subtype_lords_canary_hardest_king_of_the_pride_uses_its_printed_values() {
-    let case = &CASES[9];
-    let mut e = engine(76_200_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    let buddy = inject_creature_with_stats(&mut e, 0, case.buddy, 2, 2);
-    let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-
-    assert_eq!(
-        (e.effective_power(source), e.effective_toughness(source)),
-        (Some(2), Some(1)),
-        "King of the Pride keeps its printed 2/1 body"
-    );
-    assert_eq!(
-        (e.effective_power(buddy), e.effective_toughness(buddy)),
-        (Some(4), Some(3)),
-        "other Cats get +2/+1"
-    );
-    assert_eq!(
-        (e.effective_power(bear), e.effective_toughness(bear)),
-        (Some(2), Some(2))
-    );
-}
-
-#[test]
 fn q76_subtype_lords_all_cards_pump_only_other_controlled_creatures_of_the_subtype() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(76_201_000 + index as u64, case.id);

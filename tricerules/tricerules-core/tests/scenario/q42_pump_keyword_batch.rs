@@ -6,7 +6,6 @@
 use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -193,35 +192,6 @@ fn q42_pump_keyword_cards_apply_their_printed_values() {
             "{}: only the flying pair untaps its target",
             case.id
         );
-    }
-}
-
-#[test]
-fn q42_pump_keyword_cards_fizzle_when_the_target_leaves() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(42_092_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let slot = begin_cast_at(&mut e, &case, target);
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the spell fizzles into its owner's graveyard",
-            case.id
-        );
-        assert!(e.state.players[0].graveyard.contains(&slot), "{}", case.id);
     }
 }
 

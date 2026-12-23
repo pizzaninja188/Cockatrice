@@ -911,43 +911,6 @@ fn q71_cycling_removal_stale_targets_fizzle_and_wrong_targets_are_rejected() {
 }
 
 #[test]
-fn q71_storm_canary_simplest_weather_the_storm_copies_once() {
-    let mut e = engine(20_740_001);
-    cast_prelude(&mut e);
-    let case = storm_cases()
-        .into_iter()
-        .find(|case| case.id == "weather_the_storm")
-        .unwrap();
-    cast_storm(&mut e, &case, Vec::new());
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 26);
-    assert_eq!(e.state.turn_history.current.spells_cast, 2);
-}
-
-#[test]
-fn q71_storm_canary_hardest_tendrils_of_agony_drains_each_copy() {
-    let mut e = engine(20_740_002);
-    cast_prelude(&mut e);
-    let case = storm_cases()
-        .into_iter()
-        .find(|case| case.id == "tendrils_of_agony")
-        .unwrap();
-    cast_storm(&mut e, &case, target_player(1));
-    let opponent = u32::try_from(e.state.players[1].id).unwrap();
-    choose_copy_target(&mut e, opponent, "tendrils_of_agony");
-    assert_eq!(e.state.players[1].life, 16);
-    assert_eq!(e.state.players[0].life, 24);
-
-    let spell = e.state.players[0]
-        .graveyard
-        .iter()
-        .copied()
-        .find(|id| e.state.objects[id].card_id == "tendrils_of_agony")
-        .expect("Tendrils in graveyard");
-    assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
-}
-
-#[test]
 fn q71_flashback_canary_simplest_scorching_missile_flashbacks() {
     let case = flash_cases()
         .into_iter()

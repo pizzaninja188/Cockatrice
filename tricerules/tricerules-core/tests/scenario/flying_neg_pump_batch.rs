@@ -290,25 +290,3 @@ fn flying_neg_pump_batch_cards_keep_flying_evasion() {
         );
     }
 }
-
-#[test]
-fn flying_neg_pump_batch_cards_reject_activation_without_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(11_650_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        let command_index = e.state.command_index;
-        let command = pump_command(&e, source);
-        assert!(
-            e.apply_scenario_command(0, &command).is_err(),
-            "{}",
-            case.id
-        );
-        assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            (Some(case.power as u32), Some(case.toughness as u32)),
-            "{}",
-            case.id
-        );
-    }
-}

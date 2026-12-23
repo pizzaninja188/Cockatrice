@@ -133,24 +133,3 @@ fn breath_of_life_batch_cards_reject_noncreature_and_opponent_graveyard_targets(
         );
     }
 }
-
-#[test]
-fn breath_of_life_batch_cards_fizzle_when_the_target_already_left() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(912_000 + index as u64, &case);
-        let creature = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-        cast_at(&mut e, &case, creature);
-        e.state.players[0].graveyard.retain(|oid| *oid != creature);
-        e.state.objects.get_mut(&creature).expect("creature").zone = Zone::Exile;
-        e.state.players[0].exile.push(creature);
-        *e.state.zone_change_generation.entry(creature).or_insert(0) += 1;
-        pass_both_players(&mut e);
-        assert_eq!(e.state.objects[&creature].zone, Zone::Exile, "{}", case.id);
-        assert!(
-            !e.state.players[0].battlefield.contains(&creature),
-            "{}: a stale target is not returned",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}

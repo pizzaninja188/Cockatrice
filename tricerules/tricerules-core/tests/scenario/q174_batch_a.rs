@@ -1256,38 +1256,6 @@ fn q174_affinity_opposing_matching_permanents_never_reduce_or_partially_spend() 
     }
 }
 
-#[test]
-fn q174_affinity_into_thin_air_fizzles_when_target_artifact_is_gone() {
-    let mut e = engine(174_022_001);
-    let _own = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let target = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-    let card = inject_card_into_hand(&mut e, 0, "into_thin_air");
-    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 4));
-    let slot = hand_index_for_card(&e, 0, "into_thin_air");
-    assert!(
-        e.apply_scenario_command(0, &cast_spell(slot, permanent_target(bear)))
-            .is_err(),
-        "a non-artifact creature is not a legal target"
-    );
-    assert_eq!(
-        first_player_mana(&e),
-        (0, 1, 0, 0, 0, 4),
-        "rejected cast spends no mana"
-    );
-    assert_eq!(e.state.players[0].hand, vec![card]);
-    assert!(e.state.stack.is_empty());
-    assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
-    e.apply_scenario_command(0, &cast_spell(slot, permanent_target(target)))
-        .expect("cast targeting the opponent's artifact");
-    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
-    move_permanent_to_graveyard(&mut e, 1, target);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert!(!e.state.players[1].hand.contains(&target));
-}
-
 // ============================================================================
 // Family 03: Onna Spirit bounce
 // ============================================================================

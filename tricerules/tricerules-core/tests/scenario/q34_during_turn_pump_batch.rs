@@ -43,37 +43,6 @@ fn pt(e: &GameEngine, id: u32) -> (Option<u32>, Option<u32>) {
 }
 
 #[test]
-fn q34_during_turn_pump_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(34_090_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        pt(&e, source),
-        (Some(2), Some(4)),
-        "Hardy Veteran gets +0/+2 during its controller's turn"
-    );
-    end_active_turn(&mut e, 0);
-    assert_ne!(e.state.active_player_id(), 0, "the turn passed");
-    assert_eq!(
-        pt(&e, source),
-        (Some(2), Some(2)),
-        "the pump ends when the turn ends"
-    );
-}
-
-#[test]
-fn q34_during_turn_pump_canary_hardest() {
-    let case = &cases()[2];
-    let mut e = engine(34_090_002, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    assert_eq!(
-        pt(&e, source),
-        (Some(5), Some(5)),
-        "Wildwood Geist gets +2/+2 during its controller's turn"
-    );
-}
-
-#[test]
 fn q34_during_turn_pump_cards_apply_only_while_their_controller_is_active() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(34_091_000 + index as u64, case.id);

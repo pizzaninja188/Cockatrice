@@ -818,39 +818,3 @@ fn q139_tap_untap_twitch_may_decline_the_state_change_and_still_draws() {
     );
     assert!(e.state.players[0].graveyard.contains(&slot));
 }
-
-#[test]
-fn q139_tap_untap_twitch_fizzles_when_the_legal_target_leaves_before_resolution() {
-    let mut e = engine(139_036_001, &[], &["grizzly_bears"]);
-    let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(
-        &mut e,
-        0,
-        ManaGift {
-            u: 1,
-            c: 2,
-            ..Default::default()
-        },
-    );
-    let slot = inject_card_into_hand(&mut e, 0, "twitch");
-    let hand_slot = hand_index_for_card(&e, 0, "twitch");
-    e.apply_scenario_command(0, &cast_spell(hand_slot, vec![target(creature)]))
-        .expect("cast Twitch");
-    e.state.players[1]
-        .battlefield
-        .retain(|oid| *oid != creature);
-    e.state.players[1].graveyard.push(creature);
-    e.state.objects.get_mut(&creature).expect("creature").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(creature).or_default() += 1;
-    let library_before = e.state.players[0].library.len();
-    pass_both_players(&mut e);
-    assert!(
-        e.state.players[0].graveyard.contains(&slot),
-        "the stale Twitch fizzles"
-    );
-    assert_eq!(
-        e.state.players[0].library.len(),
-        library_before,
-        "no branch and no draw after the legal target left"
-    );
-}

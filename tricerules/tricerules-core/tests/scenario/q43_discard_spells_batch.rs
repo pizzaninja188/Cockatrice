@@ -81,35 +81,6 @@ fn cast_discard(e: &mut GameEngine, case: &Case) -> RuledEventBatch {
 }
 
 #[test]
-fn q43_discard_spells_canary_discards_the_printed_count() {
-    let case = &cases()[0];
-    let mut e = engine(43_070_001, case.id);
-    clear_opponent_hand(&mut e);
-    let controlled: Vec<u32> = ["plains", "island", "swamp", "mountain", "forest"]
-        .into_iter()
-        .map(|card| inject_card_into_hand(&mut e, 1, card))
-        .collect();
-    let batch = cast_discard(&mut e, case);
-    let offer =
-        find_resolution_choice(&batch).expect("the affected player chooses from a private hand");
-    assert!(
-        offer.public_reveal.is_none(),
-        "the discard choice does not reveal the hand"
-    );
-    e.apply_scenario_command(1, &submit_resolution_choice(controlled[..3].to_vec()))
-        .expect("the affected player chooses the three cards");
-    let discarded = controlled[..3]
-        .iter()
-        .filter(|oid| e.state.objects[oid].zone == Zone::Graveyard)
-        .count();
-    assert_eq!(
-        discarded, 3,
-        "exactly three chosen cards reach the graveyard"
-    );
-    assert_eq!(e.state.players[1].hand.len(), 2, "the rest stay in hand");
-}
-
-#[test]
 fn q43_discard_spells_cards_discard_their_printed_count_from_the_target() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(43_071_000 + index as u64, case.id);

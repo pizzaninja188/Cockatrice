@@ -145,26 +145,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> 
 }
 
 #[test]
-fn q30_destroy_creature_filtered_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(30_020_001);
-    let target = inject_case_creature(&mut e, 1, case.legal);
-    cast_at(&mut e, case, target).expect("cast Wing Snare");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-}
-
-#[test]
-fn q30_destroy_creature_filtered_canary_hardest() {
-    let case = &cases()[9];
-    let mut e = engine(30_020_002);
-    let target = inject_case_creature(&mut e, 1, case.legal);
-    cast_at(&mut e, case, target).expect("cast Terminate");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-}
-
-#[test]
 fn q30_destroy_creature_filtered_cards_cast_with_exact_cost_and_body() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_021_000 + index as u64);

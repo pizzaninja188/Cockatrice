@@ -150,69 +150,6 @@ fn attack_to_blockers(e: &mut GameEngine, attacker: u32) {
 // ============================================================================
 
 #[test]
-fn q128_mana_cohort_cards_cast_with_exact_printed_characteristics() {
-    struct ManaCase {
-        card: &'static str,
-        mana: ManaGift,
-        body: Option<(u32, u32)>,
-    }
-    let cases = [
-        ManaCase {
-            card: "heart_warden",
-            mana: ManaGift {
-                g: 1,
-                c: 1,
-                ..Default::default()
-            },
-            body: Some((1, 1)),
-        },
-        ManaCase {
-            card: "maraleaf_pixie",
-            mana: ManaGift {
-                g: 1,
-                u: 1,
-                ..Default::default()
-            },
-            body: Some((2, 2)),
-        },
-        ManaCase {
-            card: "salvaged_manaworker",
-            mana: ManaGift {
-                c: 2,
-                ..Default::default()
-            },
-            body: Some((1, 3)),
-        },
-        ManaCase {
-            card: "worn_powerstone",
-            mana: ManaGift {
-                c: 3,
-                ..Default::default()
-            },
-            body: None,
-        },
-    ];
-    for (index, case) in cases.into_iter().enumerate() {
-        let mut e = engine(1_128_000 + index as u64, &[], &[]);
-        let object = cast_card(&mut e, case.card, case.mana);
-        assert_eq!(
-            (e.effective_power(object), e.effective_toughness(object)),
-            case.body.map_or((None, None), |(power, toughness)| (
-                Some(power),
-                Some(toughness)
-            )),
-            "{}: printed body",
-            case.card
-        );
-        assert_eq!(
-            e.state.objects[&object].controller, e.state.players[0].id,
-            "{}: controller",
-            case.card
-        );
-    }
-}
-
-#[test]
 fn q128_mana_cohort_canary_simplest_worn_powerstone_enters_tapped_and_adds_two_colorless() {
     let mut e = engine(1_128_100, &[], &[]);
     let stone = cast_card(

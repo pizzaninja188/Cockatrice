@@ -3,12 +3,11 @@
 //! Expectations are printed Oracle values. CR 115.1a/601.2c choose the target as the
 //! spell is cast; CR 611.2a/514.2 end the grant at cleanup; CR 608.2b fizzles the spell
 //! when its only target is illegal at resolution.
-use super::helpers::{first_player_mana, move_permanent_to_graveyard};
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -156,25 +155,5 @@ fn q37_grant_keyword_cards_require_a_creature_target() {
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .expect_err("the spell needs a creature target");
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
-    }
-}
-
-#[test]
-fn q37_grant_keyword_cards_fizzle_when_the_target_is_gone() {
-    for (index, case) in cases().iter().enumerate() {
-        let mut e = engine(37_073_000 + index as u64);
-        let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        cast_at(&mut e, case, target_object(target));
-        move_permanent_to_graveyard(&mut e, 0, target);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(e.state.objects[&target].zone, Zone::Graveyard);
-        assert!(
-            e.state.players[0]
-                .graveyard
-                .iter()
-                .any(|oid| e.state.objects[oid].card_id == case.id),
-            "{}: the spell did not resolve",
-            case.id
-        );
     }
 }

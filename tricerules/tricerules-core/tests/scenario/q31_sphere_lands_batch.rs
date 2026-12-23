@@ -75,28 +75,6 @@ fn play_sphere(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 #[test]
-fn q31_sphere_lands_canary_simplest() {
-    let mut e = engine(31_040_001);
-    let land = play_sphere(&mut e, &CASES[0]);
-    assert!(e.state.objects[&land].tapped);
-    let probe = inject_permanent_on_battlefield(&mut e, 0, CASES[0].id);
-    e.apply_scenario_command(0, &activate_ability_for(&e, probe, 0, vec![]))
-        .expect("tap for black");
-    assert_eq!(mana_pool(&e), expected(&CASES[0]));
-}
-
-#[test]
-fn q31_sphere_lands_canary_hardest() {
-    let mut e = engine(31_040_002);
-    let land = play_sphere(&mut e, &CASES[4]);
-    assert!(e.state.objects[&land].tapped);
-    let probe = inject_permanent_on_battlefield(&mut e, 0, CASES[4].id);
-    e.apply_scenario_command(0, &activate_ability_for(&e, probe, 0, vec![]))
-        .expect("tap for red");
-    assert_eq!(mana_pool(&e), expected(&CASES[4]));
-}
-
-#[test]
 fn q31_sphere_lands_enter_tapped_and_tap_for_the_printed_color() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(31_041_000 + index as u64);

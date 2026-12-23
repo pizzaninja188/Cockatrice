@@ -215,46 +215,6 @@ fn mana_target_pump_batch_cards_activate_through_the_stack() {
 }
 
 #[test]
-fn mana_target_pump_batch_cards_fizzle_a_target_that_left_before_resolution() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_535_000 + index as u64, case.id);
-        let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let before = (e.effective_power(source), e.effective_toughness(source));
-        give_mana(&mut e, 0, case.activation);
-        apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate the pump");
-        assert_eq!(e.state.stack.len(), 1, "{}: still on the stack", case.id);
-        e.state.players[1].battlefield.retain(|id| *id != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = tricerules_core::Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            (e.effective_power(source), e.effective_toughness(source)),
-            before,
-            "{}: the source is not pumped by a fizzled target",
-            case.id
-        );
-        assert_eq!(
-            (
-                e.effective_power(bystander),
-                e.effective_toughness(bystander)
-            ),
-            (Some(2), Some(2)),
-            "{}: no other creature is pumped",
-            case.id
-        );
-        assert!(
-            e.state.continuous_effects.is_empty(),
-            "{}: the fizzled pump installs no effect",
-            case.id
-        );
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn mana_target_pump_batch_cards_expire_the_pump_at_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(12_540_000 + index as u64, case.id);

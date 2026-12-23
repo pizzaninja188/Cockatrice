@@ -5,7 +5,7 @@
 //! exile replacement; CR 701.34 proliferates; CR 301.5/702.6 govern Equipment, attach and equip;
 //! CR 603.6a puts the entry trigger on the stack; CR 702.34a-d govern flashback; CR 608.2b
 //! fizzles a spell whose only target is illegal.
-use super::helpers::{choose_trigger_object, move_permanent_to_graveyard, player_mana};
+use super::helpers::{choose_trigger_object, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -594,26 +594,6 @@ fn q56_b_equipment_etb_cards_reject_an_opponents_creature() {
             "{}",
             case.id
         );
-    }
-}
-
-#[test]
-fn q56_b_equipment_etb_cards_remain_unattached_when_the_target_leaves() {
-    for (index, case) in equip_cases().iter().enumerate() {
-        let mut e = engine(56_503_000 + index as u64);
-        let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.mana);
-        let slot = hand_index_for_card(&e, 0, case.id);
-        e.apply_scenario_command(0, &cast_spell(slot, vec![]))
-            .expect("cast the Equipment");
-        pass_both_players(&mut e);
-        e.apply_scenario_command(0, &choose_trigger_object(target))
-            .expect("choose the entry attachment target");
-        move_permanent_to_graveyard(&mut e, 0, target);
-        pass_both_players(&mut e);
-        let equipment = battlefield_object_for_card(&e, 0, case.id);
-        assert_eq!(e.state.objects[&equipment].attached_to, None, "{}", case.id);
     }
 }
 

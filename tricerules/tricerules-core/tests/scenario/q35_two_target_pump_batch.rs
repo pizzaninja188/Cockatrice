@@ -62,52 +62,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) {
 }
 
 #[test]
-fn q35_two_target_pump_canary_simplest() {
-    let case = &cases()[0];
-    let mut e = engine(35_080_001);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(
-        &mut e,
-        case,
-        [target_object(first), target_object(second)].concat(),
-    );
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(7), Some(7)),
-        "Dauntless Onslaught pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(7), Some(7)),
-        "Dauntless Onslaught pumps the second target"
-    );
-}
-
-#[test]
-fn q35_two_target_pump_canary_hardest() {
-    let case = &cases()[1];
-    let mut e = engine(35_080_002);
-    let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
-    cast_at(
-        &mut e,
-        case,
-        [target_object(first), target_object(second)].concat(),
-    );
-    assert_eq!(
-        (e.effective_power(first), e.effective_toughness(first)),
-        (Some(9), Some(9)),
-        "Mischief and Mayhem pumps the first target"
-    );
-    assert_eq!(
-        (e.effective_power(second), e.effective_toughness(second)),
-        (Some(9), Some(9)),
-        "Mischief and Mayhem pumps the second target"
-    );
-}
-
-#[test]
 fn q35_two_target_pump_cards_pump_each_chosen_creature_once() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_081_000 + index as u64);

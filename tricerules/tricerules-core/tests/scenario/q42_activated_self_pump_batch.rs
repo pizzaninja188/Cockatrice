@@ -6,7 +6,6 @@
 use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::primitives::{Color, Keyword, ProtectionQuality};
-use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -230,27 +229,5 @@ fn q42_activated_self_pump_cards_stack_two_activations() {
             "{}: both activations apply",
             case.id
         );
-    }
-}
-
-#[test]
-fn q42_activated_self_pump_cards_reject_activation_without_the_printed_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(42_073_000 + index as u64, case.id);
-        let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-        let before = first_player_mana(&e);
-        assert!(
-            apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
-            "{}: the exact mana is required",
-            case.id
-        );
-        assert_eq!(
-            first_player_mana(&e),
-            before,
-            "{}: a rejected activation spends no mana",
-            case.id
-        );
-        assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }

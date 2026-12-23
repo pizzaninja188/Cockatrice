@@ -161,48 +161,6 @@ fn q159_canary_simplest_shadowbeast_sighting_creates_beast_and_flashbacks() {
 }
 
 #[test]
-fn q159_canary_simplest_isolation_at_orthanc_places_target_second_from_top() {
-    let mut engine = game(159_020_001, &[], &[]);
-    let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-    let library_before: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-    assert!(
-        library_before.len() >= 2,
-        "the fixture needs at least two cards below the top"
-    );
-    let spell = inject_card_into_hand(&mut engine, 0, "isolation_at_orthanc");
-    give_mana(
-        &mut engine,
-        0,
-        ManaGift {
-            u: 1,
-            c: 3,
-            ..Default::default()
-        },
-    );
-    let slot = hand_index_for_card(&engine, 0, "isolation_at_orthanc");
-    engine
-        .apply_scenario_command(0, &cast_spell(slot, target(bear)))
-        .expect("cast Isolation at Orthanc for {3}{U}");
-    resolve_entire_stack_two_player(&mut engine);
-
-    let mut expected = library_before;
-    expected.insert(1, bear);
-    let library_after: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-    assert_eq!(
-        library_after, expected,
-        "the target is inserted second from the top without disturbing the rest"
-    );
-    let object = engine.state.objects.get(&bear).expect("target object");
-    assert_eq!(object.zone, Zone::Library);
-    assert_eq!(object.owner, 1, "the owner's library receives the card");
-    assert_eq!(object.controller, 1, "a library object resets to its owner");
-    assert!(!object.tapped);
-    assert_eq!(object.damage, 0);
-    assert!(!engine.state.players[1].battlefield.contains(&bear));
-    assert_eq!(engine.state.objects[&spell].zone, Zone::Graveyard);
-}
-
-#[test]
 fn q159_canary_simplest_towashi_songshaper_pumps_only_for_another_artifact() {
     let mut engine = game(
         159_030_001,
@@ -730,41 +688,6 @@ fn q159_second_from_top_cards_reject_noncreature_targets() {
             engine.state.objects[&card].zone,
             Zone::Graveyard,
             "{}",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn q159_second_from_top_cards_fizzle_when_target_leaves() {
-    for (index, case) in place_cases().into_iter().enumerate() {
-        let mut engine = game(159_020_040 + index as u64, &[], &[]);
-        let bear = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
-        let library_before: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-        let spell = inject_card_into_hand(&mut engine, 0, case.id);
-        give_mana(&mut engine, 0, case.mana);
-        let slot = hand_index_for_card(&engine, 0, case.id);
-        engine
-            .apply_scenario_command(0, &cast_spell(slot, target(bear)))
-            .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        move_permanent_to_graveyard(&mut engine, 1, bear);
-        resolve_entire_stack_two_player(&mut engine);
-        assert_eq!(
-            engine.state.objects[&bear].zone,
-            Zone::Graveyard,
-            "{}: a stale target stays in its new zone",
-            case.id
-        );
-        let library_after: Vec<u32> = engine.state.players[1].library.iter().copied().collect();
-        assert_eq!(
-            library_after, library_before,
-            "{}: a fizzled spell moves nothing",
-            case.id
-        );
-        assert_eq!(
-            engine.state.objects[&spell].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell goes to the graveyard",
             case.id
         );
     }

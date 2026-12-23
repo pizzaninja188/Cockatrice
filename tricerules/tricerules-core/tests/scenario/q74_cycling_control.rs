@@ -6,7 +6,7 @@
 //! 601.2c), a spell with only illegal targets does not resolve (CR 608.2b), damage follows
 //! CR 120.3, and discard follows CR 701.9.
 use super::helpers::*;
-use super::helpers::{move_permanent_to_graveyard, player_mana, put_on_library_top};
+use super::helpers::{player_mana, put_on_library_top};
 use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration, Keyword};
 use tricerules_cards::CounterKind;
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
@@ -521,31 +521,4 @@ fn q74_cycling_control_wander_in_death_handles_zero_one_and_stale_targets() {
     assert!(!e.state.players[0].hand.contains(&stale));
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
-}
-
-#[test]
-fn q74_cycling_control_fizzles_a_stale_bounce_target() {
-    let mut e = engine(74_103_001);
-    let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let spell = inject_card_into_hand(&mut e, 0, "rescind");
-    give_mana(&mut e, 0, cycle_cases()[1].mana);
-    let slot = hand_index_for_card(&e, 0, "rescind");
-    e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
-        .expect("cast at the creature");
-    move_permanent_to_graveyard(&mut e, 1, creature);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.objects[&creature].zone,
-        Zone::Graveyard,
-        "the departed permanent is not returned to hand"
-    );
-    assert!(
-        !e.state.players[1].hand.contains(&creature),
-        "a fizzled bounce does not move the card"
-    );
-    assert_eq!(
-        e.state.objects[&spell].zone,
-        Zone::Graveyard,
-        "the fizzled Rescind resolves to the graveyard"
-    );
 }

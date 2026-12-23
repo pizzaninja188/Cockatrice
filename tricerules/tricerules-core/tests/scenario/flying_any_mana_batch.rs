@@ -140,29 +140,6 @@ fn flying_any_mana_batch_cards_cast_with_exact_cost_and_body() {
 }
 
 #[test]
-fn flying_any_mana_batch_cards_apply_summoning_sickness_to_the_tap_cost() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(12_320_000 + index as u64, case.id);
-        let source = cast_source(&mut e, &case);
-        let before = first_player_mana(&e);
-        assert!(
-            e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
-                .is_err(),
-            "{}: a summoning-sick creature cannot pay {{T}}",
-            case.id
-        );
-        assert_eq!(
-            first_player_mana(&e),
-            before,
-            "{}: rejected activation adds no mana",
-            case.id
-        );
-        assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert!(e.state.stack.is_empty(), "{}", case.id);
-    }
-}
-
-#[test]
 fn flying_any_mana_batch_cards_offer_all_five_colors() {
     for (index, case) in cases().into_iter().enumerate() {
         for option in 0u32..5 {

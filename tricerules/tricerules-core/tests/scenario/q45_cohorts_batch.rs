@@ -231,19 +231,6 @@ fn q45_spell_life_pay_canary_simplest_pays_and_gains() {
 }
 
 #[test]
-fn q45_spell_life_pay_canary_hardest_creature_has_the_same_trigger() {
-    let case = &life_pay_cases()[5];
-    let mut e = base_engine(45_010_002);
-    inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let before = e.state.players[0].life;
-    cast_named(&mut e, 0, case.spell, case.mana, vec![]);
-    let batch = pass_to_trigger_window(&mut e);
-    assert!(find_resolution_choice(&batch).is_some());
-    pay_one(&mut e, 0);
-    assert_eq!(e.state.players[0].life, before + 1);
-}
-
-#[test]
 fn q45_spell_life_pay_cards_trigger_for_every_color_and_any_caster() {
     for (index, case) in life_pay_cases().iter().enumerate() {
         let mut e = base_engine(45_011_000 + index as u64);
@@ -337,22 +324,6 @@ fn life_free_cases() -> [(&'static str, &'static str, ManaGift); 5] {
             },
         ),
     ]
-}
-
-#[test]
-fn q45_spell_life_free_canary_simplest_may_gain_one() {
-    let cases = life_free_cases();
-    let (id, spell, mana) = &cases[0];
-    let mut e = base_engine(45_020_001);
-    inject_permanent_on_battlefield(&mut e, 0, id);
-    let before = e.state.players[0].life;
-    cast_named(&mut e, 0, spell, *mana, vec![]);
-    let batch = pass_to_trigger_window(&mut e);
-    let choice = find_resolution_choice(&batch).expect("optional gain choice");
-    assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &select_resolution_branch(0))
-        .expect("choose to gain one life");
-    assert_eq!(e.state.players[0].life, before + 1);
 }
 
 #[test]
@@ -599,22 +570,6 @@ fn set_hand(e: &mut GameEngine, player: usize, count: usize) {
 }
 
 #[test]
-fn q45_upkeep_hand_damage_canary_simplest_hits_a_two_card_hand() {
-    let case = &hand_cases()[0];
-    let mut e = base_engine(45_040_001);
-    inject_permanent_on_battlefield(&mut e, 0, case.id);
-    set_hand(&mut e, 1, 2);
-    advance_to_active_player_upkeep(&mut e, 1);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[1].life,
-        20 - case.damage as i32,
-        "{}: printed damage",
-        case.id
-    );
-}
-
-#[test]
 fn q45_upkeep_hand_damage_canary_hardest_respects_the_intervening_if() {
     let case = &hand_cases()[2];
     let mut e = base_engine(45_040_002);
@@ -691,14 +646,6 @@ fn q45_dies_insect_tokens_canary_simplest_creates_four() {
         assert_eq!(e.effective_power(token), Some(1));
         assert_eq!(e.effective_toughness(token), Some(1));
     }
-}
-
-#[test]
-fn q45_dies_insect_tokens_canary_hardest_creates_seven() {
-    let mut e = base_engine(45_050_002);
-    let source = inject_permanent_on_battlefield(&mut e, 0, "symbiotic_wurm");
-    kill_with_murder(&mut e, source);
-    assert_eq!(battlefield_token_oids(&e, 0, "insect_g_1_1").len(), 7);
 }
 
 #[test]
@@ -841,26 +788,6 @@ fn pump_cases() -> [PumpCase; 3] {
             pump: (1, 1),
         },
     ]
-}
-
-#[test]
-fn q45_sacrifice_pump_canary_simplest_pumps_toughness() {
-    let case = &pump_cases()[0];
-    let mut e = base_engine(45_070_001);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    e.apply_scenario_command(
-        0,
-        &activate_ability_for(&e, source, 0, target_object(target)),
-    )
-    .expect("activate sacrifice pump");
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(2), Some(6)),
-        "Shield Mate gives +0/+4"
-    );
 }
 
 #[test]

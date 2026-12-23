@@ -408,35 +408,6 @@ fn cycle_from_hand(e: &mut GameEngine, card: &str, cost: ManaGift) {
 }
 
 #[test]
-fn q48_destroy_cycling_canary_simplest_destroys_an_artifact() {
-    let mut e = main1_engine(48_030_001, &["dissenters_deliverance"], &["bonesplitter"]);
-    let artifact = move_ready_to_battlefield(&mut e, 1, "bonesplitter");
-    let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast_named(
-        &mut e,
-        0,
-        "dissenters_deliverance",
-        ManaGift {
-            g: 1,
-            c: 1,
-            ..Default::default()
-        },
-        target_object(artifact),
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield);
-    cycle_from_hand(
-        &mut e,
-        "dissenters_deliverance",
-        ManaGift {
-            g: 1,
-            ..Default::default()
-        },
-    );
-}
-
-#[test]
 fn q48_destroy_cycling_canary_hardest_hits_an_enchantment_and_cycles() {
     let mut e = main1_engine(48_030_002, &["break_asunder"], &["pacifism"]);
     let enchantment = inject_permanent_on_battlefield(&mut e, 1, "pacifism");
@@ -887,27 +858,6 @@ fn resolve_etb_target(e: &mut GameEngine, target: u32) {
     e.apply_scenario_command(0, &choose_trigger_object(target))
         .unwrap_or_else(|error| panic!("choose ETB target: {error:?}"));
     resolve_entire_stack_two_player(e);
-}
-
-#[test]
-fn q48_etb_tap_canary_simplest_taps_an_opponents_creature() {
-    let mut e = main1_engine(48_060_001, &["heavy_infantry"], &["grizzly_bears"]);
-    let enemy = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    move_ready_to_battlefield(&mut e, 0, "heavy_infantry");
-    resolve_etb_target(&mut e, enemy);
-    assert!(e.state.objects[&enemy].tapped);
-    assert_eq!(e.state.objects[&enemy].counter_count(CounterKind::Stun), 0);
-}
-
-#[test]
-fn q48_etb_tap_canary_hardest_adds_a_stun_counter() {
-    let mut e = main1_engine(48_060_002, &["shipwreck_patrol"], &["grizzly_bears"]);
-    let enemy = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    move_ready_to_battlefield(&mut e, 0, "shipwreck_patrol");
-    resolve_etb_target(&mut e, enemy);
-    assert!(e.state.objects[&enemy].tapped);
-    assert_eq!(e.state.objects[&enemy].counter_count(CounterKind::Stun), 1);
-    // The stun counter's untap replacement is exercised by the shared engine tests.
 }
 
 #[test]

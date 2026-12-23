@@ -88,20 +88,6 @@ fn q35_campus_lands_canary_simplest() {
 }
 
 #[test]
-fn q35_campus_lands_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(35_060_002, case.id);
-    let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    e.apply_scenario_command(0, &mana_command(&e, source, 1))
-        .expect("activate the second mana option");
-    assert_eq!(
-        first_player_mana(&e),
-        expected(case.second),
-        "second printed color"
-    );
-}
-
-#[test]
 fn q35_campus_lands_cards_enter_tapped_and_produce_the_printed_pair() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_061_000 + index as u64, case.id);

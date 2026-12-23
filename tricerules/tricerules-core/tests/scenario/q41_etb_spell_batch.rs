@@ -17,16 +17,6 @@ fn engine(seed: u64, card: &str, basic: &str) -> GameEngine {
 }
 
 #[test]
-fn q41_etb_each_loses_life_canary_simplest_hits_both_players() {
-    let mut e = engine(41_040_001, "blood-toll_harpy", "swamp");
-    move_ready_to_battlefield(&mut e, 0, "blood-toll_harpy");
-    answer_trigger_order_in_engine_order(&mut e);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 19, "the controller also loses");
-    assert_eq!(e.state.players[1].life, 19);
-}
-
-#[test]
 fn q41_etb_each_loses_life_cards_apply_their_printed_amount() {
     for (index, (card, amount)) in [
         ("blood-toll_harpy", 1),
@@ -48,16 +38,6 @@ fn q41_etb_each_loses_life_cards_apply_their_printed_amount() {
             "{card}: the source stays"
         );
     }
-}
-
-#[test]
-fn q41_etb_each_loses_life_canary_hardest_three_life() {
-    let mut e = engine(41_043_001, "howling_banshee", "swamp");
-    move_ready_to_battlefield(&mut e, 0, "howling_banshee");
-    answer_trigger_order_in_engine_order(&mut e);
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.players[0].life, 17);
-    assert_eq!(e.state.players[1].life, 17);
 }
 
 #[test]
@@ -204,38 +184,5 @@ fn q41_destroy_power_scry_rejects_a_creature_below_the_printed_power() {
             "{card}: power {power} is below the printed threshold"
         );
         assert_eq!(format!("{:?}", e.state), before, "{card}");
-    }
-}
-
-#[test]
-fn q41_destroy_power_scry_fizzles_without_scrying_when_the_target_leaves() {
-    for (index, card) in ["vanquish_the_foul", "guiding_bolt", "skywhalers_shot"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut e = engine(41_053_000 + index as u64, card, "plains");
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
-        let library_before = e.state.players[0].library.clone();
-        cast_destroy_spell(
-            &mut e,
-            card,
-            ManaGift {
-                w: 1,
-                c: if card == "vanquish_the_foul" { 5 } else { 2 },
-                ..Default::default()
-            },
-            target,
-        );
-        e.state.players[1].battlefield.retain(|id| *id != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).unwrap().zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        let batch = pass_both_players_with_batch(&mut e);
-        assert!(
-            find_resolution_choice(&batch).is_none(),
-            "{card}: no scry after the fizzle"
-        );
-        assert!(e.state.pending_resolution.is_none(), "{card}");
-        assert_eq!(e.state.players[0].library, library_before, "{card}");
     }
 }

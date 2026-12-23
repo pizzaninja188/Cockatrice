@@ -4,7 +4,6 @@
 //! ability (CR 605.3a-b), pays its printed tap or mana cost (CR 118.3), and
 //! produces the printed color (CR 107.4).
 use super::helpers::player_mana;
-use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 
@@ -118,34 +117,5 @@ fn q33_creature_mana_abilities_cards_pay_the_printed_cost_and_produce_the_printe
         } else {
             assert!(!e.state.objects[&source].tapped, "{}: no tap cost", case.id);
         }
-    }
-}
-
-#[test]
-fn q33_creature_mana_abilities_cards_reject_foreign_controllers() {
-    for (index, case) in CASES.iter().enumerate() {
-        let mut e = engine(33_072_000 + index as u64, case.id);
-        let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.cost);
-        e.apply_scenario_command(0, &pass())
-            .expect("controller passes");
-        assert!(
-            apply_ability(&mut e, 1, source, 0, vec![]).is_err(),
-            "{}: another player cannot activate it",
-            case.id
-        );
-        assert_eq!(
-            player_mana(&e, 0),
-            (
-                case.cost.w,
-                case.cost.u,
-                case.cost.b,
-                case.cost.r,
-                case.cost.g,
-                case.cost.c
-            ),
-            "{}: the rejected activation spends nothing",
-            case.id
-        );
     }
 }

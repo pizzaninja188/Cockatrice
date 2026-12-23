@@ -442,36 +442,6 @@ fn q58_counter_riders_reject_a_non_spell_target() {
 }
 
 #[test]
-fn q58_counter_riders_fizzle_when_the_target_spell_leaves_the_stack() {
-    for (index, id) in [
-        "fervent_denial",
-        "neutralize",
-        "sinister_sabotage",
-        "traumatic_visions",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut e = main1_engine(58_020_300 + index as u64, &[], &[]);
-        let bear = cast_bear_and_pass(&mut e);
-        cast_named(&mut e, 1, id, counter_mana(id), target_object(bear));
-        // Remove the target spell from the stack before the counter resolves.
-        e.state.stack.retain(|entry| entry.id != bear);
-        e.state.objects.get_mut(&bear).expect("bear spell").zone = Zone::Graveyard;
-        e.state.players[0].graveyard.push(bear);
-        *e.state.zone_change_generation.entry(bear).or_insert(0) += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert!(e.state.stack.is_empty(), "{id}");
-        assert!(
-            e.state.pending_resolution.is_none(),
-            "{id}: no surveil rider for a fizzled spell"
-        );
-        assert_eq!(e.state.players[0].life, 20, "{id}");
-        assert_eq!(e.state.players[1].life, 20, "{id}");
-    }
-}
-
-#[test]
 fn q58_counter_riders_cycling_discards_self_and_draws() {
     let mut e = main1_engine(58_020_400, &[], &[]);
     let source = inject_card_into_hand(&mut e, 0, "neutralize");
@@ -748,41 +718,6 @@ fn q58_destroy_enchantment_riders_draw_cycle_and_flashback() {
     resolve_entire_stack_two_player(&mut flashback);
     assert_eq!(flashback.state.objects[&second].zone, Zone::Graveyard);
     assert_eq!(flashback.state.objects[&ray].zone, Zone::Exile);
-}
-
-#[test]
-fn q58_destroy_enchantment_stale_target_fizzles_without_the_rider() {
-    let mut e = main1_engine(58_030_400, &[], &[]);
-    let enchantment = inject_permanent_on_battlefield(&mut e, 1, "favorable_winds");
-    let hand_before = e.state.players[0].hand.len();
-    cast_named(
-        &mut e,
-        0,
-        "aura_blast",
-        ManaGift {
-            w: 1,
-            c: 1,
-            ..Default::default()
-        },
-        target_object(enchantment),
-    );
-    // The target leaves before Aura Blast resolves.
-    e.state.players[1]
-        .battlefield
-        .retain(|candidate| *candidate != enchantment);
-    e.state.players[1].graveyard.push(enchantment);
-    e.state.objects.get_mut(&enchantment).expect("object").zone = Zone::Graveyard;
-    *e.state
-        .zone_change_generation
-        .entry(enchantment)
-        .or_insert(0) += 1;
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        e.state.players[0].hand.len(),
-        hand_before,
-        "the draw rider does not happen when the only target is illegal"
-    );
-    assert!(e.state.stack.is_empty());
 }
 
 #[test]

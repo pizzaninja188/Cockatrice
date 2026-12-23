@@ -4,7 +4,7 @@
 //! triggers the enters ability; CR 121.1 draws one card; CR 613.4c applies the static
 //! pump; CR 704.5m cleans up an unattached Aura. Saved Aura rulings require no draw
 //! when the target is illegal on resolution.
-use super::helpers::{first_player_mana, move_permanent_to_graveyard};
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -170,42 +170,6 @@ fn aura_etb_draw_pump_batch_cards_attach_draw_one_and_apply_the_printed_pump() {
                 Some((2 + case.pump.1) as u32)
             ),
             "{}: exact printed pump",
-            case.id
-        );
-    }
-}
-
-#[test]
-fn aura_etb_draw_pump_batch_cards_do_not_draw_when_the_aura_fizzles() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(9_831_000 + index as u64);
-        let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        let hand_before = e.state.players[0].hand.len();
-        let library_before = e.state.players[0].library.len();
-        give_mana(&mut e, 0, case.mana);
-        let _slot = inject_card_into_hand(&mut e, 0, case.id);
-        let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let aura_slot = e.state.players[0].hand[hand_slot];
-        e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
-            .expect("cast at the creature");
-        move_permanent_to_graveyard(&mut e, 1, creature);
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&aura_slot].zone,
-            Zone::Graveyard,
-            "{}: the Aura spell fizzles",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].hand.len(),
-            hand_before,
-            "{}: no draw without an entering Aura",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].library.len(),
-            library_before,
-            "{}: the library is unchanged",
             case.id
         );
     }

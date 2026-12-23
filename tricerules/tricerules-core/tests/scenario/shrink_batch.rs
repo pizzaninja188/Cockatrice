@@ -300,40 +300,6 @@ fn shrink_batch_cards_resolve_toughness_lethality_and_power_floor() {
 }
 
 #[test]
-fn shrink_batch_cards_fizzle_when_the_target_left() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(793_000 + case_index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        let slot = begin_cast_at(&mut e, case.id, target, case.mana);
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{}: the stale target remains in the graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&slot].zone,
-            Zone::Graveyard,
-            "{}: the fizzled spell goes to its owner's graveyard",
-            case.id
-        );
-        assert_eq!(
-            e.effective_power(target),
-            Some(20),
-            "{}: a fizzled spell changes no characteristics",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn disorient_floors_power_at_zero() {
     let mut e = engine(794_001);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 1, 1);

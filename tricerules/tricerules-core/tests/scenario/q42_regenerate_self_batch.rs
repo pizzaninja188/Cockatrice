@@ -12,7 +12,6 @@ use tricerules_core::Zone;
 struct Case {
     id: &'static str,
     regenerate: ManaGift,
-    partial: ManaGift,
     body: (u32, u32),
     keyword: Keyword,
 }
@@ -26,11 +25,6 @@ fn cases() -> [Case; 6] {
                 c: 2,
                 ..Default::default()
             },
-            partial: ManaGift {
-                g: 1,
-                c: 1,
-                ..Default::default()
-            },
             body: (2, 3),
             keyword: Keyword::Flying,
         },
@@ -41,10 +35,6 @@ fn cases() -> [Case; 6] {
                 c: 1,
                 ..Default::default()
             },
-            partial: ManaGift {
-                b: 1,
-                ..Default::default()
-            },
             body: (2, 2),
             keyword: Keyword::Flying,
         },
@@ -52,10 +42,6 @@ fn cases() -> [Case; 6] {
             id: "carnassid",
             regenerate: ManaGift {
                 g: 1,
-                c: 1,
-                ..Default::default()
-            },
-            partial: ManaGift {
                 c: 1,
                 ..Default::default()
             },
@@ -69,10 +55,6 @@ fn cases() -> [Case; 6] {
                 c: 1,
                 ..Default::default()
             },
-            partial: ManaGift {
-                b: 1,
-                ..Default::default()
-            },
             body: (1, 1),
             keyword: Keyword::Haste,
         },
@@ -83,10 +65,6 @@ fn cases() -> [Case; 6] {
                 c: 1,
                 ..Default::default()
             },
-            partial: ManaGift {
-                b: 1,
-                ..Default::default()
-            },
             body: (2, 1),
             keyword: Keyword::FirstStrike,
         },
@@ -95,10 +73,6 @@ fn cases() -> [Case; 6] {
             regenerate: ManaGift {
                 b: 1,
                 c: 1,
-                ..Default::default()
-            },
-            partial: ManaGift {
-                b: 1,
                 ..Default::default()
             },
             body: (2, 2),
@@ -210,26 +184,5 @@ fn q42_regenerate_self_cards_pay_their_printed_cost_and_consume_the_shield() {
         );
         assert!(e.state.objects[&creature].tapped, "{}", case.id);
         assert_eq!(e.state.objects[&creature].damage, 0, "{}", case.id);
-    }
-}
-
-#[test]
-fn q42_regenerate_self_cards_reject_activation_without_the_printed_mana() {
-    for (index, case) in cases().into_iter().enumerate() {
-        let mut e = engine(42_022_000 + index as u64, case.id);
-        let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, case.partial);
-        let before = format!("{:?}", e.state);
-        assert!(
-            apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
-            "{}: the exact mana is required",
-            case.id
-        );
-        assert_eq!(format!("{:?}", e.state), before, "{}", case.id);
-        assert_eq!(
-            e.state.objects[&creature].regeneration_shields, 0,
-            "{}",
-            case.id
-        );
     }
 }

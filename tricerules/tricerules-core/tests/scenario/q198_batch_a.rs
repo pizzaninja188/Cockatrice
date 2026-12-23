@@ -501,49 +501,6 @@ fn q198_canary_warp_simplest_nova_hellkite() {
     assert!(stale.state.stack.is_empty());
 }
 
-#[test]
-fn q198_canary_warp_hardest_weftstalker_ardent() {
-    let mut e = engine(198_020_002);
-    let card = cast_from_hand(
-        &mut e,
-        0,
-        "weftstalker_ardent",
-        mana_gift(0, 0, 0, 1, 0, 2),
-        vec![],
-    );
-    assert_eq!(
-        player_mana(&e, 0),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{2}}{{R}}"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
-    assert_eq!(
-        (e.effective_power(card), e.effective_toughness(card)),
-        (Some(2), Some(3)),
-        "printed 2/3 body"
-    );
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (20, 20),
-        "the source's own entry is not another creature or artifact"
-    );
-
-    cast_from_hand(
-        &mut e,
-        0,
-        "grizzly_bears",
-        mana_gift(0, 0, 0, 0, 1, 1),
-        vec![],
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(
-        (e.state.players[0].life, e.state.players[1].life),
-        (20, 19),
-        "another controlled creature entering deals 1 to the opponent"
-    );
-}
-
 // ============================================================================
 // Family 03 canaries: split spells
 // ============================================================================
@@ -591,59 +548,6 @@ fn q198_canary_split_simplest_dead_gone() {
     assert_eq!(e.state.objects[&bounce_target].zone, Zone::Hand);
     assert!(e.state.players[1].hand.contains(&bounce_target));
     assert_eq!(e.state.objects[&card2].zone, Zone::Graveyard);
-}
-
-#[test]
-fn q198_canary_split_hardest_spite_malice() {
-    let mut e = engine(198_030_002);
-    let target_creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
-    let bolt_slot = hand_index_for_card(&e, 0, "lightning_bolt");
-    semantic::accepted(
-        &mut e,
-        0,
-        &cast_spell(bolt_slot, permanent_target(target_creature)),
-    );
-    let bolt = e.state.stack.last().expect("Lightning Bolt on stack").id;
-    semantic::accepted(&mut e, 0, &pass());
-    let spite = inject_card_into_hand(&mut e, 1, "spite_malice");
-    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 3));
-    let spite_slot = hand_index_for_card(&e, 1, "spite_malice");
-    semantic::accepted(
-        &mut e,
-        1,
-        &cast_spell_face(spite_slot, spell_target(bolt), 0),
-    );
-    assert_eq!(
-        player_mana(&e, 1),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{3}}{{U}}"
-    );
-    resolve_entire_stack_two_player(&mut e);
-    assert_eq!(e.state.objects[&bolt].zone, Zone::Graveyard);
-    assert_eq!(e.state.objects[&target_creature].zone, Zone::Battlefield);
-    assert_eq!(e.state.objects[&target_creature].damage, 0);
-    assert_eq!(e.state.objects[&spite].zone, Zone::Graveyard);
-
-    let mut m = engine(198_030_012);
-    let prey = inject_creature_with_stats(&mut m, 1, "ornithopter", 0, 1);
-    let card = cast_face_from_hand(
-        &mut m,
-        0,
-        "spite_malice",
-        1,
-        mana_gift(0, 0, 1, 0, 0, 3),
-        permanent_target(prey),
-    );
-    assert_eq!(
-        player_mana(&m, 0),
-        (0, 0, 0, 0, 0, 0),
-        "exact printed {{3}}{{B}}"
-    );
-    resolve_entire_stack_two_player(&mut m);
-    assert_eq!(m.state.objects[&prey].zone, Zone::Graveyard);
-    assert_eq!(m.state.objects[&card].zone, Zone::Graveyard);
 }
 
 // ============================================================================

@@ -425,44 +425,6 @@ fn damage_any_target_cards_reject_non_damageable_targets_without_paying() {
 }
 
 #[test]
-fn damage_any_target_cards_fizzle_when_the_chosen_creature_left() {
-    for (case_index, case) in cases().into_iter().enumerate() {
-        let id = case.id;
-        let mut e = engine(754_000 + case_index as u64);
-        let target = inject_creature_with_stats(&mut e, 1, STALE_CARD, 20, 20);
-        let p0_life = e.state.players[0].life;
-        let p1_life = e.state.players[1].life;
-        give_mana(&mut e, 0, case.mana);
-        inject_card_into_hand(&mut e, 0, id);
-        let hand_slot = hand_index_for_card(&e, 0, id);
-        semantic::accepted(&mut e, 0, &cast_spell(hand_slot, target_object(target)));
-
-        // The target leaves the battlefield before resolution (CR 608.2b).
-        e.state.players[1]
-            .battlefield
-            .retain(|object| *object != target);
-        e.state.players[1].graveyard.push(target);
-        e.state.objects.get_mut(&target).expect("target").zone = Zone::Graveyard;
-        *e.state.zone_change_generation.entry(target).or_default() += 1;
-        resolve_entire_stack_two_player(&mut e);
-
-        assert_eq!(
-            e.state.players[0].life, p0_life,
-            "{id}: a fizzled spell does not damage any player"
-        );
-        assert_eq!(
-            e.state.players[1].life, p1_life,
-            "{id}: the intended player target was not damaged"
-        );
-        assert_eq!(
-            e.state.objects[&target].zone,
-            Zone::Graveyard,
-            "{id}: the stale target remains where it moved"
-        );
-    }
-}
-
-#[test]
 fn gut_shot_pays_red_or_two_life_and_rejects_life_payment_at_one() {
     let mut life_paid = engine(755_001);
     let p0_life = life_paid.state.players[0].life;

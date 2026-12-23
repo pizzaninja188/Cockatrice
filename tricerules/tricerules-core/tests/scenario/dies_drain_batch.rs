@@ -69,36 +69,6 @@ fn kill_source(e: &mut GameEngine, source: u32) {
 }
 
 #[test]
-fn dies_drain_batch_canary_cards_drain_each_opponent_and_credit_their_controller() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "spirit_of_malevolence" | "nocturnal_feeder"))
-    {
-        let mut e = engine(11_000_000, case.id);
-        let source = move_ready_to_battlefield(&mut e, 1, case.id);
-        kill_source(&mut e, source);
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Graveyard,
-            "{}",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[0].life,
-            20 - i32::try_from(case.life).expect("small printed life"),
-            "{}: the opponent loses the printed life",
-            case.id
-        );
-        assert_eq!(
-            e.state.players[1].life,
-            20 + i32::try_from(case.life).expect("small printed life"),
-            "{}: only the source's controller gains life",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn dies_drain_batch_cards_use_their_printed_amounts() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_010_000 + index as u64, case.id);

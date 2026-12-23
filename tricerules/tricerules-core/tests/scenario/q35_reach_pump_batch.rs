@@ -61,40 +61,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
 }
 
 #[test]
-fn q35_reach_pump_canary_simplest() {
-    let case = &cases()[1];
-    let mut e = engine(35_070_001);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(6), Some(6)),
-        "Silk Net gives +1/+1"
-    );
-    assert!(
-        e.effective_has_keyword(target, Keyword::Reach),
-        "Silk Net grants reach"
-    );
-}
-
-#[test]
-fn q35_reach_pump_canary_hardest() {
-    let case = &cases()[0];
-    let mut e = engine(35_070_002);
-    let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 5, 5);
-    cast_at(&mut e, case, target);
-    assert_eq!(
-        (e.effective_power(target), e.effective_toughness(target)),
-        (Some(5), Some(10)),
-        "Shape the Sands gives +0/+5"
-    );
-    assert!(
-        e.effective_has_keyword(target, Keyword::Reach),
-        "Shape the Sands grants reach"
-    );
-}
-
-#[test]
 fn q35_reach_pump_cards_apply_the_printed_pump_and_reach() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_071_000 + index as u64);

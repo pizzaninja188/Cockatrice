@@ -84,26 +84,6 @@ fn cast_named(
 }
 
 #[test]
-fn q42_cast_trigger_pump_canary_simplest_pumps_on_an_instant() {
-    let case = cases()
-        .into_iter()
-        .find(|case| case.id == "festival_crasher")
-        .expect("Festival Crasher case");
-    let mut e = engine(42_040_001, case.id);
-    let source = move_ready_to_battlefield(&mut e, 0, case.id);
-    cast_named(&mut e, 0, "lightning_bolt", target_player(1));
-    assert_eq!(
-        e.effective_power(source),
-        Some(case.body.0 + case.pump_power as u32),
-        "the printed pump applies on an instant"
-    );
-    assert_eq!(
-        e.effective_toughness(source),
-        Some(case.body.1 + case.pump_toughness as u32)
-    );
-}
-
-#[test]
 fn q42_cast_trigger_pump_canary_hardest_pumps_on_a_sorcery() {
     let case = cases()
         .into_iter()

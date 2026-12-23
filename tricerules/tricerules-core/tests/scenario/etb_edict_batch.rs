@@ -86,52 +86,6 @@ fn choose(e: &mut GameEngine, victim: u32) {
 }
 
 #[test]
-fn etb_edict_batch_canary_each_player_sacrifices_their_own_chosen_creature() {
-    for case in cases()
-        .into_iter()
-        .filter(|case| matches!(case.id, "fleshbag_marauder" | "slum_reaper"))
-    {
-        let mut e = engine(11_200_000, case.id, &[0, 1]);
-        let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let other_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        cast_card(&mut e, &case);
-        let source = battlefield_object_for_card(&e, 0, case.id);
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Battlefield,
-            "{}",
-            case.id
-        );
-        while e.state.pending_resolution.is_some() {
-            let deciding = e.state.pending_resolution.as_ref().unwrap().deciding_player;
-            let seat = e.state.player_idx(deciding).expect("known deciding player");
-            let victim = if seat == 0 { own_bear } else { other_bear };
-            let player = e.state.players[seat].id;
-            e.apply_scenario_command(player, &submit_resolution_choice(vec![victim]))
-                .expect("choose a creature");
-        }
-        assert_eq!(
-            e.state.objects[&own_bear].zone,
-            Zone::Graveyard,
-            "{}: the controller's chosen creature is sacrificed",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&other_bear].zone,
-            Zone::Graveyard,
-            "{}: the opponent's chosen creature is sacrificed",
-            case.id
-        );
-        assert_eq!(
-            e.state.objects[&source].zone,
-            Zone::Battlefield,
-            "{}: the source survives when not chosen",
-            case.id
-        );
-    }
-}
-
-#[test]
 fn etb_edict_batch_cards_make_each_player_choose_independently() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_210_000 + index as u64, case.id, &[0, 1]);

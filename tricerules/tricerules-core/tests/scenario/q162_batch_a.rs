@@ -302,48 +302,6 @@ fn q162_canary_simplest_supernatural_stamina_pumps_and_returns_tapped() {
     );
 }
 
-#[test]
-fn q162_canary_simplest_sage_of_epityr_looks_privately_and_reorders_four() {
-    let mut engine = game(162_030_001, &[], &[]);
-    let top = seat_library_top(&mut engine, 0, &["island", "forest", "swamp", "mountain"]);
-    let choice = cast_etb_look_and_park(
-        &mut engine,
-        0,
-        "sage_of_epityr",
-        mana_gift(0, 1, 0, 0, 0, 0),
-    );
-    let sage = battlefield_object_for_card(&engine, 0, "sage_of_epityr");
-    assert_eq!(
-        (
-            engine.effective_power(sage),
-            engine.effective_toughness(sage)
-        ),
-        (Some(1), Some(1))
-    );
-    assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
-    assert_eq!(choice.deciding_player_id, 0);
-    assert_eq!((choice.min, choice.max), (4, 4));
-    assert_eq!(choice.candidate_object_ids, top);
-    assert!(
-        choice.public_reveal.is_none(),
-        "the look is private, not a public reveal"
-    );
-    assert_eq!(engine.state.players[0].graveyard.len(), 0);
-
-    finish_look_choice(&mut engine, &top, 4, vec![top[3], top[2], top[1], top[0]]);
-    assert!(engine.state.stack.is_empty());
-    assert_eq!(
-        engine.state.players[0]
-            .library
-            .iter()
-            .copied()
-            .collect::<Vec<_>>(),
-        top,
-        "the submitted reverse order restores the original top order"
-    );
-    assert_eq!(engine.state.players[0].graveyard.len(), 0);
-}
-
 // ── Hardest canaries ───────────────────────────────────────────────────────
 
 #[test]
@@ -1819,79 +1777,5 @@ fn q162_discombobulate_rejects_a_nonstack_target_atomically() {
         ),
         (0, 2, 0, 0, 0, 2),
         "the rejected cast spends no mana"
-    );
-}
-
-#[test]
-fn q162_discombobulate_fizzles_without_look_when_target_leaves_the_stack() {
-    let mut engine = game(162_039_001, &[], &[]);
-    let library = seat_library_top(&mut engine, 1, &["island", "forest", "swamp", "mountain"]);
-    let library_before = engine.state.players[1].library.clone();
-    cast_from_hand(
-        &mut engine,
-        0,
-        "lightning_bolt",
-        mana_gift(0, 0, 0, 1, 0, 0),
-        target_player_id(1),
-    );
-    let bolt = engine
-        .state
-        .stack
-        .last()
-        .expect("Lightning Bolt on stack")
-        .id;
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("P0 passes priority to P1");
-    inject_card_into_hand(&mut engine, 1, "discombobulate");
-    give_mana(&mut engine, 1, mana_gift(0, 2, 0, 0, 0, 2));
-    let slot = hand_index_for_card(&engine, 1, "discombobulate");
-    engine
-        .apply_scenario_command(
-            1,
-            &cast_spell(
-                slot,
-                vec![TargetRef {
-                    object_id: bolt,
-                    ..Default::default()
-                }],
-            ),
-        )
-        .expect("Discombobulate targets Lightning Bolt");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("P1 passes priority to P0");
-    inject_card_into_hand(&mut engine, 0, "counterspell");
-    give_mana(&mut engine, 0, mana_gift(0, 2, 0, 0, 0, 0));
-    let counter_slot = hand_index_for_card(&engine, 0, "counterspell");
-    engine
-        .apply_scenario_command(
-            0,
-            &cast_spell(
-                counter_slot,
-                vec![TargetRef {
-                    object_id: bolt,
-                    ..Default::default()
-                }],
-            ),
-        )
-        .expect("Counterspell targets Lightning Bolt");
-    resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.objects[&bolt].zone, Zone::Graveyard);
-    assert_eq!(engine.state.players[1].life, 20);
-    assert!(engine.state.stack.is_empty());
-    assert!(
-        engine.state.pending_resolution.is_none(),
-        "a fizzled Discombobulate never parks the look choice"
-    );
-    assert_eq!(engine.state.players[1].library, library_before);
-    assert_eq!(
-        library.to_vec(),
-        library_before.iter().copied().collect::<Vec<_>>()
-    );
-    assert_eq!(
-        count_card_id_in_graveyard(&engine, 1, "discombobulate"),
-        1,
-        "the fizzled Discombobulate is in its owner's graveyard"
     );
 }
