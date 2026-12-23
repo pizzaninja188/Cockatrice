@@ -6,6 +6,8 @@
   face_id: "wurmwall_sweeper",
   mana_cost: "{2}",
   types: ["Artifact", "Spacecraft"],
+  power: 2,
+  toughness: 2,
   triggered_abilities: [(
     ability_id: "triggered_01",
     presentation: OracleLines([1]),

@@ -28,7 +28,7 @@
             name: "Stomp",
             face_id: "stomp",
             mana_cost: "{1}{R}",
-            types: ["Instant"],
+            types: ["Instant", "Adventure"],
             spell_effect: [
                 DamageCantBePreventedThisTurn,
                 DamageTarget(amount: 2, target: (kind: AnyTarget)),

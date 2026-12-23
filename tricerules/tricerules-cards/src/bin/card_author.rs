@@ -42,7 +42,7 @@ fn new_file(path: &Path, text: &str) -> Result<(), String> {
 fn run() -> Result<Value, String> {
     let mut args = std::env::args().skip(1);
     let command = args.next().ok_or(
-        "commands: search, clone, inspect, prepare, validate-batch, queue-save, queue-check, metadata, presentation-audit, review, scaffold",
+        "commands: search, clone, inspect, prepare, validate-batch, queue-save, queue-check, identity, metadata, presentation-audit, review, scaffold",
     )?;
     let mut options: BTreeMap<String, Vec<String>> = BTreeMap::new();
     while let Some(flag) = args.next() {
@@ -55,6 +55,7 @@ fn run() -> Result<Value, String> {
             "queue-check" => &["entry"],
             "prepare" => &["names", "bulk", "corpus", "out", "limit"],
             "validate-batch" => &["batch"],
+            "identity" => &["input", "metadata"],
             "metadata" => &[
                 "input",
                 "metadata",
@@ -151,6 +152,37 @@ fn run() -> Result<Value, String> {
         }
         let bundle = scaffold::stdout_bundle(&output, false)?;
         return serde_json::from_str(&bundle).map_err(|error| error.to_string());
+    }
+    if command == "identity" {
+        let bulk = options
+            .get("input")
+            .map(|v| PathBuf::from(&v[0]))
+            .unwrap_or_else(|| repo.join("oracle-cards.jsonl.gz"));
+        let metadata = options
+            .get("metadata")
+            .map(|v| PathBuf::from(&v[0]))
+            .unwrap_or_else(|| source::default_metadata_path(&bulk));
+        let provenance = source::load_provenance(&bulk, &metadata)?;
+        // Current files, never the embedded snapshot: a card can be fixed and rechecked at once.
+        let registry = load_registry(&data, &[])?;
+        let report = identity::check(&registry, &identity::load_sources(&bulk, &registry)?);
+        if !report.mismatches.is_empty() {
+            let lines = report
+                .mismatches
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>();
+            return Err(format!(
+                "{}\ncard identity check failed: {} mismatches in {} cards compared",
+                lines.join("\n"),
+                lines.len(),
+                report.checked
+            ));
+        }
+        return Ok(
+            json!({"cards_compared":report.checked,"mismatches":0,"provenance":provenance,
+            "meaning":"Printed fields equal the pinned Oracle records; abilities are not checked"}),
+        );
     }
     if command == "metadata" {
         let check = options.contains_key("check");

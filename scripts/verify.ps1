@@ -140,6 +140,12 @@ function Get-FullVerificationSteps {
         foreach ($format in @(Get-RustFormatChecks -Repository $repo)) {
             Add-VerificationStep $format.Label $format.Executable $format.Args $rust
         }
+        if ($CheckCardData) {
+            # Off by default in Cargo, so the plain workspace test run never executes these.
+            Add-VerificationStep 'Card authoring tests' 'cargo' @(
+                'test', '-p', 'tricerules-cards', '--features', 'authoring', '--lib', 'authoring'
+            ) $rust
+        }
         Add-VerificationStep 'Rust Clippy' 'cargo' @('clippy', '--all-targets', '--', '-D', 'warnings') $rust
         Add-VerificationStep 'Rust tests' 'cargo' @('test') $rust -Environment @{ TRICERULES_CONFORMANCE_WORKERS = $conformanceWorkers }
     }

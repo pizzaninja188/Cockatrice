@@ -5,7 +5,8 @@
   name: "Agent Maria Hill",
   face_id: "agent_maria_hill",
   mana_cost: "{W}",
-  types: ["Legendary", "Creature", "Human", "Spy", "Hero"],
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Spy", "Hero"],
   power: 2,
   toughness: 1,
   triggered_abilities: [(

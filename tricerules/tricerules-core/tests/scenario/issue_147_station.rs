@@ -88,7 +88,7 @@ fn issue_147_cards_are_registered_with_exact_station_and_modal_shapes() {
     assert_eq!(sweeper.triggered_abilities.len(), 1);
     assert_eq!(sweeper.activated_abilities.len(), 1);
     assert_eq!(sweeper.static_abilities.len(), 1);
-    assert!(sweeper.power.is_none() && sweeper.toughness.is_none());
+    assert_eq!((sweeper.power, sweeper.toughness), (Some(2), Some(2)));
     assert!(matches!(
         sweeper.static_abilities[0].definition,
         StaticAbilityDef::ConditionalSelfModifier {

@@ -16,13 +16,14 @@ try {
     Assert-Workflow ($result.ExitCode -eq 0) "Canonical check failed: $($result.Output)"
     Assert-Workflow ((Get-Item -LiteralPath $checklist).LastWriteTimeUtc -eq $before) 'Check rewrote CARDS.md.'
     $trace = @(Read-WorkflowTrace $fixture)
-    Assert-Workflow ($trace.Count -eq 2) 'Check did not run source metadata and checklist gates after review evidence.'
+    Assert-Workflow ($trace.Count -eq 3) 'Check did not run the identity, source metadata and checklist gates.'
+    Assert-Workflow ($trace[0].Arguments -contains 'identity') 'The card identity check must run first.'
     foreach ($call in $trace) {
-        Assert-Workflow ($call.Arguments -contains '--check') 'Check invoked a mutating generator mode.'
+        Assert-Workflow ($call.Arguments -contains 'identity' -or $call.Arguments -contains '--check') 'Check invoked a mutating generator mode.'
         Assert-Workflow ($call.Cwd -eq $fixture) 'Source paths did not resolve from the checkout.'
     }
     $authorCheck = @($trace | Where-Object { $_.Arguments -contains '--bin' -and $_.Arguments -contains 'card-author' })
-    Assert-Workflow ($authorCheck.Count -eq 1 -and $authorCheck[0].Arguments -contains 'metadata') 'CardData Check did not route source/presentation validation through card-author.'
+    Assert-Workflow ($authorCheck.Count -eq 2 -and $authorCheck[1].Arguments -contains 'metadata') 'CardData Check did not route source/presentation validation through card-author.'
     Assert-Workflow (@($trace | Where-Object { $_.Arguments -contains '--bin' -and $_.Arguments -contains 'gen-cards' }).Count -eq 0) 'Check invoked the retired generator.'
     Assert-Workflow ([BitConverter]::ToString($beforeChecklistBytes) -ceq [BitConverter]::ToString([IO.File]::ReadAllBytes($checklist))) 'Check changed CARDS.md bytes.'
     Assert-Workflow ([BitConverter]::ToString($beforeFingerprintBytes) -ceq [BitConverter]::ToString([IO.File]::ReadAllBytes($fingerprint))) 'Check changed fingerprint bytes.'
@@ -54,6 +55,12 @@ try {
     Assert-Workflow ($result.ExitCode -eq 11) 'Name-validation failure exit code was lost.'
     Assert-Workflow ([IO.File]::ReadAllText($checklist) -eq 'preserve this checklist') 'Failed validation overwrote checklist.'
     Assert-Workflow ($result.Output -match 'unmatched card name') 'Name-validation failure log was hidden.'
+
+    Set-Content -LiteralPath (Join-Path $fixture 'bad-identity') -Value 'invalid'
+    $result = Invoke-WorkflowFixture $fixture 'update-card-data.ps1' $arguments
+    Assert-Workflow ($result.ExitCode -eq 14) 'Identity failure exit code was lost.'
+    Assert-Workflow ($result.Output -match 'face 0 power: authored 2, source 3') 'Identity mismatches were hidden.'
+    Remove-Item -LiteralPath (Join-Path $fixture 'bad-identity')
 
     Set-Content -LiteralPath (Join-Path $fixture 'bad-evidence') -Value 'invalid'
     $result = Invoke-WorkflowFixture $fixture 'update-card-data.ps1' $arguments

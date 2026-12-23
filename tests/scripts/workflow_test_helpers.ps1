@@ -92,6 +92,10 @@ if ($tool -eq 'cargo') {
         } else { Write-Output 'test result: ok. 1 passed; 0 failed; 0 ignored;' }
     }
     if ($joined -match '--bin card-author ') {
+        if ($arguments -contains 'identity' -and (Test-Path -LiteralPath (Join-Path $root 'bad-identity'))) {
+            Write-Output 'fixture_card: face 0 power: authored 2, source 3'
+            exit 14
+        }
         if ($arguments -contains 'metadata') {
             if ($arguments -contains '--check') {
                 if ([IO.File]::ReadAllText((Join-Path $root 'fingerprint')) -ne 'canonical') { Write-Output 'fingerprint drift'; exit 9 }

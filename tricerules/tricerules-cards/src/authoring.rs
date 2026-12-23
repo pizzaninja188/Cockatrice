@@ -1,5 +1,5 @@
 //! Offline tools only. Similarity, drafts and research freshness never confer admission.
-use crate::{card_def::RawCardDefinition, CardFaceId, CardRegistry, Layout, ManaCost};
+use crate::{card_def::RawCardDefinition, CardFaceId, CardRegistry, Color, Layout, ManaCost};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -8,6 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub mod batch;
+pub mod identity;
 pub mod presentation_audit;
 pub mod review;
 pub mod scaffold;
@@ -111,8 +112,22 @@ pub fn source_layout(card: &Value) -> Result<SourceLayout, String> {
         "class" => treated(SingleFaceTreatment::Class),
         "prototype" => treated(SingleFaceTreatment::Prototype),
         "saga" => treated(SingleFaceTreatment::Saga),
-        "split" => plain(Layout::Split),
-        "room" => plain(Layout::Room),
+        // Scryfall transports Rooms (CR 709.5) with layout "split"; their subtype tells them apart.
+        "split" => {
+            let is_room = card
+                .get("card_faces")
+                .and_then(Value::as_array)
+                .is_some_and(|faces| {
+                    !faces.is_empty()
+                        && faces.iter().all(|face| {
+                            parse_type_line(str_field(face, "type_line"))
+                                .2
+                                .iter()
+                                .any(|subtype| subtype == "Room")
+                        })
+                });
+            plain(if is_room { Layout::Room } else { Layout::Split })
+        }
         "modal_dfc" => plain(Layout::ModalDfc),
         "transform" => plain(Layout::Transform),
         "flip" => plain(Layout::Flip),
@@ -141,6 +156,27 @@ pub fn source_layout(card: &Value) -> Result<SourceLayout, String> {
         }
         other => Err(format!("unsupported source layout {other:?}")),
     }
+}
+
+/// The printed color indicator (CR 204), or `None` when the source has none.
+fn source_color_indicator(face: &Value) -> Result<Option<Vec<Color>>, String> {
+    let Some(colors) = face.get("color_indicator").filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    colors
+        .as_array()
+        .ok_or("invalid source color_indicator")?
+        .iter()
+        .map(|color| match color.as_str() {
+            Some("W") => Ok(Color::White),
+            Some("U") => Ok(Color::Blue),
+            Some("B") => Ok(Color::Black),
+            Some("R") => Ok(Color::Red),
+            Some("G") => Ok(Color::Green),
+            _ => Err(format!("invalid source color {color}")),
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(Some)
 }
 
 fn canonical_face_id(name: &str) -> Result<CardFaceId, String> {
@@ -294,12 +330,8 @@ pub fn exact_source<'a>(cards: &'a [Value], name: &str) -> Result<&'a Value, Str
 
 pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String> {
     let mut raw = raw_card(text)?;
-    let plain_normal = SourceLayout {
-        layout: Layout::Normal,
-        treatment: None,
-    };
-    if raw.layout != Layout::Normal || source_layout(source) != Ok(plain_normal) {
-        return Err("clone currently supports normal single-face cards only; use the existing scaffold for other layouts".into());
+    if raw.layout != Layout::Normal || source_layout(source)?.layout != Layout::Normal {
+        return Err("clone supports single-face cards only; use scaffold for other layouts".into());
     }
     let name = source["name"].as_str().ok_or("missing source name")?;
     if name.trim().is_empty() || source["oracle_id"].as_str().is_none_or(str::is_empty) {
@@ -332,25 +364,38 @@ pub fn clone_draft(text: &str, source: &Value) -> Result<(String, Value), String
             raw.types.push(word.into());
         }
     }
-    fn stat<T: std::str::FromStr>(source: &Value, name: &str) -> Result<Option<T>, String> {
-        source[name].as_str().map(|s| s.parse::<T>().map_err(|_| format!("non-numeric {name}: use source scaffold and review characteristic definitions"))).transpose()
-    }
+    // A value such as `*` has no number to copy: the field stays absent and a comment says why.
+    let mut undefined = String::new();
+    let mut stat = |name: &str| -> Option<i32> {
+        let text = source[name].as_str()?;
+        let number = text.parse().ok();
+        if number.is_none() {
+            undefined.push_str(&format!(
+                "// Source {name}: {text:?}. Leave {name} out and author the ability that defines it.\n"
+            ));
+        }
+        number
+    };
+    raw.power = stat("power");
+    raw.toughness = stat("toughness");
+    let loyalty = stat("loyalty");
+    let defense = stat("defense");
     // Printed power/toughness may be negative (Char-Rumbler -1/3); loyalty/defense may not.
-    raw.power = stat::<i32>(source, "power")?;
-    raw.toughness = stat::<i32>(source, "toughness")?;
-    raw.loyalty = stat::<u32>(source, "loyalty")?;
-    raw.defense = stat::<u32>(source, "defense")?;
-    if source.get("color_indicator").is_some() {
-        return Err("color indicator needs explicit scaffold review".into());
-    }
-    raw.color_indicator = None;
+    let unsigned = |name: &str, value: Option<i32>| {
+        value
+            .map(|value| u32::try_from(value).map_err(|_| format!("negative source {name}")))
+            .transpose()
+    };
+    raw.loyalty = unsigned("loyalty", loyalty)?;
+    raw.defense = unsigned("defense", defense)?;
+    raw.color_indicator = source_color_indicator(source)?;
     raw.commander_setup_only = false;
     let serialized = ron::ser::to_string_pretty(&raw, ron::ser::PrettyConfig::default())
         .map_err(|e| e.to_string())?;
     let serialized = serialized
         .strip_suffix(')')
         .ok_or("unexpected RON serialization")?;
-    let draft = format!("// AUTHORING_SCAFFOLD: copied mechanics are NOT reviewed.\n// MECHANICS UNRESOLVED: review every source difference, self-reference and presentation line.\n{serialized}    __mechanics_unresolved: true,\n    __presentation_review_unresolved: true,\n)\n");
+    let draft = format!("// AUTHORING_SCAFFOLD: copied mechanics are NOT reviewed.\n// MECHANICS UNRESOLVED: review every source difference, self-reference and presentation line.\n{undefined}{serialized}    __mechanics_unresolved: true,\n    __presentation_review_unresolved: true,\n)\n");
     let lines = crate::external_oracle_lines(source["oracle_text"].as_str().unwrap_or(""));
     let spans: Vec<_> = lines.iter().enumerate().map(|(index, _)| json!({"face_id":face_id,"start_line":index+1,"end_line":index+1,"typed_paths":[]})).collect();
     Ok((
@@ -448,7 +493,7 @@ mod tests {
         let mut card = json!({"name": "Fixture", "layout": layout});
         if let Some(back) = back_type_line {
             card["card_faces"] = json!([
-                {"name": "Front", "type_line": "Creature — Beast"},
+                {"name": "Front", "type_line": if layout == "split" { back } else { "Creature — Beast" }},
                 {"name": "Back", "type_line": back}
             ]);
         }
@@ -462,7 +507,7 @@ mod tests {
         match layout {
             Layout::Normal => ("normal", None),
             Layout::Split => ("split", None),
-            Layout::Room => ("room", None),
+            Layout::Room => ("split", Some("Enchantment — Room")),
             Layout::ModalDfc => ("modal_dfc", None),
             Layout::Transform => ("transform", None),
             Layout::Adventure => ("adventure", Some("Instant — Adventure")),
@@ -528,6 +573,16 @@ mod tests {
     }
 
     #[test]
+    fn a_split_card_is_a_room_only_when_both_halves_are_rooms() {
+        let mut card = layout_source("split", Some("Enchantment — Room"));
+        assert_eq!(source_layout(&card).unwrap().layout, Layout::Room);
+        card["card_faces"][0]["type_line"] = json!("Instant");
+        assert_eq!(source_layout(&card).unwrap().layout, Layout::Split);
+        card["card_faces"][1]["type_line"] = json!("Instant");
+        assert_eq!(source_layout(&card).unwrap().layout, Layout::Split);
+    }
+
+    #[test]
     fn display_only_and_unknown_layouts_are_rejected() {
         for spelling in [
             "token",
@@ -583,7 +638,7 @@ mod tests {
     }
 
     #[test]
-    fn clone_rejects_unsupported_layout_and_variable_stats() {
+    fn clone_rejects_unsupported_layout_and_leaves_variable_stats_out() {
         let raw =
             r#"(id:"bears",name:"Bears",face_id:"bears",types:["Creature"],power:2,toughness:2)"#;
         let mut source = json!({"name":"Target", "oracle_id":"target", "layout":"transform", "mana_cost":"{G}", "type_line":"Creature", "power":"*","toughness":"2"});
@@ -591,9 +646,12 @@ mod tests {
             .unwrap_err()
             .contains("single-face"));
         source["layout"] = json!("normal");
-        assert!(clone_draft(raw, &source)
-            .unwrap_err()
-            .contains("non-numeric power"));
+        source["color_indicator"] = json!(["U", "R"]);
+        let (draft, _) = clone_draft(raw, &source).unwrap();
+        assert!(draft.contains("// Source power: \"*\""), "{draft}");
+        assert!(draft.contains("power: None"), "{draft}");
+        assert!(draft.contains("toughness: Some(2)"), "{draft}");
+        assert!(!draft.contains("color_indicator: None"), "{draft}");
     }
 
     #[test]

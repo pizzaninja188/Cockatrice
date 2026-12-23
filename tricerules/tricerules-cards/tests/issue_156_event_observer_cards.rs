@@ -249,7 +249,7 @@ fn issue_168_complete_cohort_has_exact_oracle_characteristics() {
             "vial_smasher,_gleeful_grenadier",
             "Vial Smasher, Gleeful Grenadier",
             "{B}{R}",
-            vec!["Legendary", "Creature", "Goblin", "Mercenary"],
+            vec!["Creature", "Goblin", "Mercenary"],
             (Some(3), Some(2)),
             vec![],
         ),

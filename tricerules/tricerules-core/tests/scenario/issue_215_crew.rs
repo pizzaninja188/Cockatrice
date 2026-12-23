@@ -113,7 +113,7 @@ fn issue_215_worldwagon_has_exact_cda_crew_and_trigger_shapes() {
         .expect("Lumbering Worldwagon is registered")
         .primary_face();
     assert_eq!(face.types, ["Artifact", "Vehicle"]);
-    assert_eq!((face.power, face.toughness), (Some(0), Some(4)));
+    assert_eq!((face.power, face.toughness), (None, Some(4)));
     assert_eq!(face.characteristic_defining_abilities.len(), 1);
     assert!(matches!(
         &face.characteristic_defining_abilities[0].definition,

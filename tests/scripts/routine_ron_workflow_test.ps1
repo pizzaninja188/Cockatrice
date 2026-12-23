@@ -52,7 +52,7 @@ if ($tool -eq 'cargo' -and $arguments -contains 'clippy' -and (Test-Path (Join-P
     $result = Invoke-WorkflowFixture $fixture 'verify.ps1' @('-Side', 'Rust', '-CardData', '-RoutineRonBaseline', $baselinePath)
     Assert-Workflow ($result.ExitCode -eq 0) "Eligible narrow gate failed: $($result.Output)"
     $trace = @(Read-WorkflowTrace $fixture | Select-Object -Skip $before)
-    Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments -contains 'tricerules-cards' -and $_.Arguments[0] -eq 'test' }).Count -eq 1) 'Full card package tests were not run.'
+    Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments -contains 'tricerules-cards' -and $_.Arguments[0] -eq 'test' -and $_.Arguments -notcontains 'authoring' }).Count -eq 1) 'Full card package tests were not run.'
     Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments -contains 'conformance' }).Count -eq 1) 'Full conformance target was not run.'
     Assert-Workflow (@($trace | Where-Object { $_.Arguments -contains 'example::actual_card' -and $_.Arguments -contains '--exact' }).Count -eq 1) 'Affected scenario was not executed exactly.'
     Assert-Workflow (@($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments.Count -eq 1 -and $_.Arguments[0] -eq 'test' }).Count -eq 0) 'Narrow gate unexpectedly ran the entire workspace test suite.'
