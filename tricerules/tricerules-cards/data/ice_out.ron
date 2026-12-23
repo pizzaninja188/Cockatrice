@@ -1,0 +1,24 @@
+// Oracle fed3bc35-4269-48f0-9133-a595ce49c2d1; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 601.2f (cost reduction), 701.6 (counter).
+(
+  id: "ice_out",
+  name: "Ice Out",
+  face_id: "ice_out",
+  mana_cost: "{1}{U}{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  cost_modifiers: [CastCostGenericReduction(amount: 1, option: (group_id: "bargain", option_id: "bargain"))],
+  spell_effect: [CounterTargetSpell(spell_filter: ())],
+)

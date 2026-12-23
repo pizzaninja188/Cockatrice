@@ -1,0 +1,57 @@
+// Oracle 50ace222-57f1-477f-9e06-155d7b403512; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 603.4 (intervening if), 605.1b (a triggered ability like this is not a mana
+// ability). The four mana are four color choices in one resolution, which reach every combination.
+(
+  id: "realm-scorcher_hellkite",
+  name: "Realm-Scorcher Hellkite",
+  face_id: "realm_scorcher_hellkite",
+  mana_cost: "{4}{R}{R}",
+  types: ["Creature", "Dragon"],
+  power: 4,
+  toughness: 6,
+  keywords: [Flying, Haste],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  triggered_abilities: [(
+    ability_id: "bargained_mana",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    intervening_if: Some(SelfCastCostPaid((group_id: "bargain", option_id: "bargain"))),
+    effect: [
+      AddChosenMana(
+        options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        retention: EndOfStep,
+      ),
+      AddChosenMana(
+        options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        retention: EndOfStep,
+      ),
+      AddChosenMana(
+        options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        retention: EndOfStep,
+      ),
+      AddChosenMana(
+        options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        retention: EndOfStep,
+      ),
+    ],
+  )],
+  activated_abilities: [(
+    ability_id: "ping",
+    presentation: OracleLines([4]),
+    costs: [Mana("{1}{R}")],
+    effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+    targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+  )],
+)

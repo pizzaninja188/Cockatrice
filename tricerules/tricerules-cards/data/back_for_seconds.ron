@@ -1,0 +1,32 @@
+// Oracle ee3d21b9-58b4-480c-bae3-26de50f1a5c6; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 608.2c-d (the choice is made on resolution), 603.10a (both cards leave the
+// graveyard in one event). Ruling: you may choose to put neither card onto the battlefield.
+(
+  id: "back_for_seconds",
+  name: "Back for Seconds",
+  face_id: "back_for_seconds",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  spell_effect: [MoveGraveyardCards(
+    filter: (card: Some((card_type: Some(Creature)))),
+    destination: Hand,
+    one_to_battlefield: Some((
+      condition: (group_id: "bargain", option_id: "bargain"),
+      max_mana_value: 4,
+    )),
+  )],
+  targeting: Some((groups: [(min: 0, max: 2, effect_indices: [0])])),
+)

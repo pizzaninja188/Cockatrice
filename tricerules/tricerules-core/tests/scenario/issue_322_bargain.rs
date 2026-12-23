@@ -10,7 +10,7 @@ use super::helpers::*;
 use tricerules_cards::{Keyword, ObjectCastCostKind};
 use tricerules_core::state::CastCostObjectReceipt;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs};
+use tricerules_proto::ruled::v1::{self as rv1, CostObjectRef, CostObjectRefs};
 
 fn bargain_selection(engine: &GameEngine, permanent: u32) -> CastCostGroupSelection {
     CastCostGroupSelection {
@@ -446,4 +446,354 @@ fn copied_bargained_ouphe_spell_keeps_bargain_for_its_battlefield_entry() {
     assert!(!engine.state.players[1]
         .battlefield
         .contains(&opponent_artifact));
+}
+
+/// Casts a hand card with every color of mana, bargaining away a Treasure if asked, and passes
+/// priority once around.
+fn resolve_with_bargain(
+    engine: &mut GameEngine,
+    card_id: &str,
+    targets: Vec<TargetRef>,
+    bargained: bool,
+) {
+    let treasure = inject_permanent_on_battlefield(engine, 0, "treasure");
+    inject_card_into_hand(engine, 0, card_id);
+    give_mana(
+        engine,
+        0,
+        ManaGift {
+            w: 5,
+            u: 5,
+            b: 5,
+            r: 5,
+            g: 5,
+            c: 5,
+        },
+    );
+    let costs = if bargained {
+        vec![bargain_selection(engine, treasure)]
+    } else {
+        vec![]
+    };
+    engine
+        .apply_scenario_command(
+            0,
+            &cast_spell_with_cast_cost_groups(
+                hand_index_for_card(engine, 0, card_id),
+                targets,
+                costs,
+            ),
+        )
+        .expect("the spell casts");
+    pass_both_players(engine);
+}
+
+fn logs_seen_by(batch: &RuledEventBatch, player: i32) -> Vec<&str> {
+    batch
+        .events
+        .iter()
+        .filter_map(|event| match &event.ev {
+            Some(Ev::Log(log))
+                if log.visible_to_player_id.is_none_or(|id| id == player)
+                    && log.hidden_from_player_id != Some(player) =>
+            {
+                Some(log.text.as_str())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn face_down_cards_seen_by(engine: &mut GameEngine, player: i32) -> Vec<u32> {
+    engine
+        .initial_response_batch()
+        .events
+        .iter()
+        .find_map(|event| match &event.ev {
+            Some(Ev::ZoneView(view)) => Some(
+                view.per_player
+                    .iter()
+                    .find(|view| view.player_id == player)
+                    .expect("each player has a view")
+                    .hideaway_exile_cards
+                    .iter()
+                    .map(|card| card.object_id)
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .expect("the initial response has a zone view")
+}
+
+/// Resolves Beseech the Mirror up to its search, finds `found`, and returns that batch.
+fn beseech_finds(engine: &mut GameEngine, found: &str, bargained: bool) -> (u32, RuledEventBatch) {
+    let card = put_on_library_top(engine, 0, found);
+    resolve_with_bargain(engine, "beseech_the_mirror", vec![], bargained);
+    let batch = engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![card]))
+        .expect("the search finds any card");
+    (card, batch)
+}
+
+#[test]
+fn bargained_beseech_casts_its_hidden_card_for_free() {
+    let mut engine = engine_at_main1(322_020, None);
+    let (bolt, batch) = beseech_finds(&mut engine, "lightning_bolt", true);
+    assert_eq!(engine.state.objects[&bolt].zone, Zone::Exile);
+    assert!(engine.state.objects[&bolt].face_down);
+    assert_eq!(face_down_cards_seen_by(&mut engine, 0), [bolt]);
+    assert!(face_down_cards_seen_by(&mut engine, 1).is_empty());
+    assert!(logs_seen_by(&batch, 0)
+        .iter()
+        .any(|text| text.contains("Lightning Bolt")));
+    assert!(!logs_seen_by(&batch, 1)
+        .iter()
+        .any(|text| text.contains("Lightning Bolt")));
+    let choice = find_resolution_choice(&batch).expect("the free cast is offered");
+    assert_eq!(choice.candidate_selectable, [true]);
+    assert!(!choice.prompt_text.contains("Lightning Bolt"));
+
+    let action = engine.initial_response_batch().legal_by_player[&0]
+        .zone_cast_actions
+        .iter()
+        .find(|action| action.object_id == bolt)
+        .cloned()
+        .expect("the exiled card can be cast");
+    assert_eq!(action.cost, "");
+    engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+                    decision: rv1::ResolutionChoiceDecision::CastSpell as i32,
+                    cast_spell: Some(CastSpell {
+                        source: Some(exile_cast_source(
+                            bolt,
+                            engine.state.zone_change_generation[&bolt],
+                        )),
+                        face_index: action.face_index,
+                        cast_method: action.cast_method,
+                        casting_permission_id: action.casting_permission_id,
+                        targets: target_player(1),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })),
+            },
+        )
+        .expect("the exiled card is cast without paying its mana cost");
+    assert_eq!(engine.state.objects[&bolt].zone, Zone::Stack);
+    assert!(!engine.state.objects[&bolt].face_down);
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(engine.state.players[1].life, 17);
+    assert_eq!(engine.state.objects[&bolt].zone, Zone::Graveyard);
+}
+
+/// The other player must not learn whether the card could have been cast.
+#[test]
+fn beseech_offers_and_hides_a_card_that_cannot_be_cast() {
+    for found in ["agathas_champion", "island"] {
+        let mut engine = engine_at_main1(322_021, None);
+        let name = tricerules_cards::registry::global()
+            .get(found)
+            .unwrap()
+            .name
+            .clone();
+        let (card, batch) = beseech_finds(&mut engine, found, true);
+        let choice = find_resolution_choice(&batch).expect("the offer is made anyway");
+        assert_eq!(choice.candidate_selectable, [false], "{found}");
+        assert!(!logs_seen_by(&batch, 1)
+            .iter()
+            .any(|text| text.contains(&name)));
+        let declined = engine
+            .apply_scenario_command(
+                0,
+                &submit_resolution_decision(rv1::ResolutionChoiceDecision::Decline),
+            )
+            .expect("the cast can be declined");
+        assert_eq!(engine.state.objects[&card].zone, Zone::Hand);
+        assert!(!engine.state.objects[&card].face_down);
+        assert!(engine.state.stack.is_empty());
+        assert!(logs_seen_by(&declined, 0)
+            .iter()
+            .any(|text| text.contains(&name)));
+        assert!(!logs_seen_by(&declined, 1)
+            .iter()
+            .any(|text| text.contains(&name)));
+    }
+}
+
+#[test]
+fn unbargained_beseech_puts_its_card_into_hand_and_an_empty_library_finds_none() {
+    let mut engine = engine_at_main1(322_022, None);
+    let (bolt, batch) = beseech_finds(&mut engine, "lightning_bolt", false);
+    assert_eq!(engine.state.objects[&bolt].zone, Zone::Hand);
+    assert!(engine.state.pending_resolution.is_none());
+    assert!(!logs_seen_by(&batch, 1)
+        .iter()
+        .any(|text| text.contains("Lightning Bolt")));
+
+    let mut engine = engine_at_main1(322_023, None);
+    for card in std::mem::take(&mut engine.state.players[0].library) {
+        engine.state.objects.get_mut(&card).unwrap().zone = Zone::Exile;
+        engine.state.players[0].exile.push(card);
+    }
+    resolve_with_bargain(&mut engine, "beseech_the_mirror", vec![], true);
+    if engine.state.pending_resolution.is_some() {
+        engine
+            .apply_scenario_command(0, &submit_resolution_choice(vec![]))
+            .expect("an empty library finds nothing");
+    }
+    assert!(engine.state.pending_resolution.is_none());
+    assert!(engine.state.stack.is_empty());
+}
+
+/// CR 903.9b: the owner may send a commander to the command zone instead of their hand. Until it
+/// arrives there, only they know what was exiled.
+#[test]
+fn beseech_keeps_a_commander_hidden_until_it_reaches_the_command_zone() {
+    let mut engine = engine_at_main1(322_024, None);
+    let commander = put_on_library_top(&mut engine, 0, "agathas_champion");
+    engine.state.players[0]
+        .declared_commander_object_ids
+        .push(commander);
+    resolve_with_bargain(&mut engine, "beseech_the_mirror", vec![], false);
+    let batch = engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![commander]))
+        .expect("the search finds the commander");
+    assert_eq!(engine.state.objects[&commander].zone, Zone::Exile);
+    assert!(engine.state.pending_resolution.is_some());
+    assert!(!logs_seen_by(&batch, 1)
+        .iter()
+        .any(|text| text.contains("Agatha")));
+    let moved = engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+                    decision: rv1::ResolutionChoiceDecision::SelectBranch as i32,
+                    selected_branch_index: 0,
+                    ..Default::default()
+                })),
+            },
+        )
+        .expect("the owner chooses the command zone");
+    assert_eq!(engine.state.objects[&commander].zone, Zone::Command);
+    assert!(logs_seen_by(&moved, 1)
+        .iter()
+        .any(|text| text.contains("Agatha")));
+}
+
+fn bargain_offer(
+    engine: &mut GameEngine,
+    card_id: &str,
+) -> (rv1::LegalCastCostOption, rv1::SpellTargets) {
+    let slot = hand_index_for_card(engine, 0, card_id) as u32;
+    let legal = engine.initial_response_batch().legal_by_player[&0].clone();
+    let action = legal
+        .hand_actions
+        .iter()
+        .find(|action| {
+            action.hand_index == slot
+                && action.kind == rv1::HandActionKind::HandActionCastSpell as i32
+        })
+        .expect("the spell can be cast");
+    let option = action.cost_choices.as_ref().unwrap().cast_cost_groups[0].options[0].clone();
+    let targets = legal
+        .valid_targets_by_hand_slot
+        .get(&(slot << 8))
+        .cloned()
+        .unwrap_or_default();
+    (option, targets)
+}
+
+#[test]
+fn bargain_publishes_its_cost_reduction_and_its_conditional_target() {
+    let mut engine = engine_at_main1(322_025, None);
+    let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
+    inject_card_into_hand(&mut engine, 0, "hamlet_glutton");
+    inject_card_into_hand(&mut engine, 0, "brave_the_wilds");
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            w: 0,
+            u: 0,
+            b: 0,
+            r: 0,
+            g: 9,
+            c: 0,
+        },
+    );
+    assert_eq!(
+        bargain_offer(&mut engine, "hamlet_glutton")
+            .0
+            .generic_cost_reduction,
+        2
+    );
+    let (option, targets) = bargain_offer(&mut engine, "brave_the_wilds");
+    assert_eq!(option.generic_cost_reduction, 0);
+    assert!(!option.selectable, "no land can be the target");
+    let group = &targets.groups[0];
+    assert_eq!(group.min, 0);
+    let required = group.required_cast_cost.as_ref().unwrap();
+    assert_eq!(required.min, 1);
+    let linked = required.option.as_ref().unwrap();
+    assert_eq!((linked.group_index, linked.option_index), (0, 0));
+
+    let forest = inject_permanent_on_battlefield(&mut engine, 0, "forest");
+    let (option, targets) = bargain_offer(&mut engine, "brave_the_wilds");
+    assert!(option.selectable);
+    assert_eq!(targets.groups[0].valid_permanent_ids, [forest]);
+    assert_eq!(engine.state.objects[&treasure].zone, Zone::Battlefield);
+}
+
+/// A copy keeps both the bargain choice and the target it added (CR 707.10).
+#[test]
+fn a_copied_bargained_brave_the_wilds_animates_its_new_target() {
+    let mut engine = engine_at_main1(322_026, None);
+    let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
+    let first = inject_permanent_on_battlefield(&mut engine, 0, "forest");
+    let second = inject_permanent_on_battlefield(&mut engine, 0, "forest");
+    inject_card_into_hand(&mut engine, 0, "brave_the_wilds");
+    inject_card_into_hand(&mut engine, 0, "twincast");
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            w: 0,
+            u: 2,
+            b: 0,
+            r: 0,
+            g: 1,
+            c: 0,
+        },
+    );
+    engine
+        .apply_scenario_command(
+            0,
+            &cast_spell_with_cast_cost_groups(
+                hand_index_for_card(&engine, 0, "brave_the_wilds"),
+                target_object(first),
+                vec![bargain_selection(&engine, treasure)],
+            ),
+        )
+        .expect("cast a bargained Brave the Wilds");
+    let original = engine.state.stack.last().unwrap().id;
+    engine
+        .apply_scenario_command(
+            0,
+            &cast_spell(
+                hand_index_for_card(&engine, 0, "twincast"),
+                target_object(original),
+            ),
+        )
+        .expect("cast Twincast");
+    pass_both_players(&mut engine);
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![second]))
+        .expect("the copy takes a new target");
+    pass_both_players(&mut engine);
+    assert_eq!(engine.effective_power(second), Some(3));
+    assert_eq!(engine.effective_power(first), None);
 }

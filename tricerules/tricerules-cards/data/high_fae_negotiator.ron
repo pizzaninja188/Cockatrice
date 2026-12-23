@@ -1,0 +1,35 @@
+// Oracle 90ecd452-333a-43b0-be08-a61f3779b3bd; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 603.4 (intervening if), 119.3 (life).
+(
+  id: "high_fae_negotiator",
+  name: "High Fae Negotiator",
+  face_id: "high_fae_negotiator",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Faerie", "Warlock"],
+  power: 3,
+  toughness: 5,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  triggered_abilities: [(
+    ability_id: "bargained_drain",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    intervening_if: Some(SelfCastCostPaid((group_id: "bargain", option_id: "bargain"))),
+    effect: [
+      LoseLife(amount: Fixed(3), who: EachOpponent),
+      GainLife(amount: 3),
+    ],
+  )],
+)

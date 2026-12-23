@@ -1,0 +1,30 @@
+// Oracle f60234e4-9b53-47a5-a21a-82c80b5af072; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 401.4 (any order on top), 121.1 (draw), 119.3 (life).
+(
+  id: "rowans_grim_search",
+  name: "Rowan's Grim Search",
+  face_id: "rowan_s_grim_search",
+  mana_cost: "{2}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  spell_effect: [
+    ConditionalCastCost(
+      condition: (group_id: "bargain", option_id: "bargain"),
+      effect: LibraryPartition(count: 4, top_min: 0, top_max: Some(2), kind: Look),
+    ),
+    Draw(count: 2),
+    LoseLife(amount: Fixed(2)),
+  ],
+)

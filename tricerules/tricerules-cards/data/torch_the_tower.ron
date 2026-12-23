@@ -1,0 +1,56 @@
+// Oracle 10d33e95-3e5d-447e-ba4a-acd3c33b4045; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 120.3 (damage), 614.1a (exile instead), 701.22 (scry). Ruling: the permanent
+// is exiled if it would die this turn for any reason. The replacement watches the damage receipt,
+// so a permanent whose damage was prevented is not exiled.
+(
+  id: "torch_the_tower",
+  name: "Torch the Tower",
+  face_id: "torch_the_tower",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged"],
+      kind: Perform(DamageTarget(
+        amount: CastCost(cast_cost: (group_id: "bargain", option_id: "bargain"), when_true: 3, otherwise: 2),
+        target: (kind: AnyPermanent, permanent_types: [Creature, Planeswalker]),
+      ))),
+    (id: "exile_instead", input: Some("damaged"),
+      kind: Perform(ExileIfWouldDieThisTurn(subject: DealtDamageThisWay((kind: AnyPermanent))))),
+    (id: "bargained_scry", kind: Choose(
+      choice: "bargained_scry",
+      chooser: Controller,
+      optional: false,
+      branches: [
+        (
+          branch_id: "bargained",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "bargain", option_id: "bargain")),
+          body: (steps: [(id: "scry", kind: Perform(Scry(count: 1)))]),
+        ),
+        (
+          branch_id: "not_bargained",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "bargain", option_id: "bargain", expected_selected: false)),
+          body: (),
+        ),
+      ],
+      otherwise: (),
+    )),
+  ]), target_bindings: [
+    (instruction_id: "damage", role: Target, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature or planeswalker", effect_indices: [])])),
+)

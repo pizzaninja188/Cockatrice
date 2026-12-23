@@ -223,6 +223,11 @@ pub(crate) fn targets(
         }
     }
     for group in &offer.groups {
+        // `cast_cost_groups` leaves optional costs unpaid, and without its cost option this group
+        // takes no targets.
+        if group.required_cast_cost.is_some() {
+            continue;
+        }
         if let Some(allocation) = offer
             .counter_allocation
             .as_ref()

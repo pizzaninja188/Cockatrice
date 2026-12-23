@@ -1,0 +1,46 @@
+// Oracle 07995092-af6c-43b8-b30b-17e020ead37c; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 701.20 (reveal), 701.24 (shuffle), 603.6a (one simultaneous entry).
+(
+  id: "thunderous_debut",
+  name: "Thunderous Debut",
+  face_id: "thunderous_debut",
+  mana_cost: "{6}{G}{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  spell_effect: [
+    ConditionalCastCost(
+      condition: (group_id: "bargain", option_id: "bargain", expected_selected: false),
+      effect: LookChooseToHand(
+        count: 20,
+        filter: Some((card_type: Some(Creature))),
+        min: 0,
+        max: 2,
+        reveal: true,
+        bottom_order: Unmoved,
+      ),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "bargain", option_id: "bargain"),
+      effect: LookChooseBattlefield(
+        count: 20,
+        filter: Creature,
+        max_selected: 2,
+        remainder: KeepPosition,
+        reveal: true,
+      ),
+    ),
+    ShuffleLibrary(),
+  ],
+)

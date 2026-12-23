@@ -86,3 +86,37 @@ fn bargain_rejects_nonmatching_sacrifice_filters() {
     );
     assert!(CardRegistry::from_chunks_and_tokens(&[malformed.as_str()], &[]).is_err());
 }
+
+#[test]
+fn bargain_links_and_paired_instructions_are_checked_at_load() {
+    let glutton = include_str!("../data/hamlet_glutton.ron");
+    let brave = include_str!("../data/brave_the_wilds.ron");
+    let seconds = include_str!("../data/back_for_seconds.ron");
+    let beseech = include_str!("../data/beseech_the_mirror.ron");
+    for card in [glutton, brave, seconds, beseech] {
+        CardRegistry::from_chunks_and_tokens(&[card], &[]).expect("the printed card loads");
+    }
+    let unknown_option = |card: &str| {
+        // The group declares `option_id: "bargain",` on its own line; a link ends with `)`.
+        card.replace(r#"option_id: "bargain")"#, r#"option_id: "missing")"#)
+    };
+    let cast_line = beseech.find("    CastExiledSearchCardOrPutInHand").unwrap();
+    let cast_end = beseech[cast_line..].find("    ),\n").unwrap() + cast_line + "    ),\n".len();
+    let malformed = [
+        unknown_option(glutton),
+        unknown_option(brave),
+        unknown_option(seconds),
+        unknown_option(beseech),
+        format!("{}{}", &beseech[..cast_line], &beseech[cast_end..]),
+        beseech.replace("ExileFaceDown", "Hand"),
+        seconds.replace("destination: Hand", "destination: Exile"),
+    ];
+    let printed = [glutton, brave, seconds, beseech, beseech, beseech, seconds];
+    for (malformed, printed) in malformed.iter().zip(printed) {
+        assert_ne!(malformed, printed, "the fixture must change the card");
+        assert!(
+            CardRegistry::from_chunks_and_tokens(&[malformed.as_str()], &[]).is_err(),
+            "{malformed}"
+        );
+    }
+}

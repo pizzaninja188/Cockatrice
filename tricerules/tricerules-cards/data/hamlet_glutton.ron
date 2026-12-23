@@ -1,0 +1,32 @@
+// Oracle aa1b7cdd-0296-418c-ac3b-7ad3c51f1760; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 601.2f (cost reduction). Ruling: the mana value stays 7.
+(
+  id: "hamlet_glutton",
+  name: "Hamlet Glutton",
+  face_id: "hamlet_glutton",
+  mana_cost: "{5}{G}{G}",
+  types: ["Creature", "Giant"],
+  power: 6,
+  toughness: 6,
+  keywords: [Trample],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  cost_modifiers: [CastCostGenericReduction(amount: 2, option: (group_id: "bargain", option_id: "bargain"))],
+  triggered_abilities: [(
+    ability_id: "enters_gain_life",
+    presentation: OracleLines([4]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: 3)],
+  )],
+)

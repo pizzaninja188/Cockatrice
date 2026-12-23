@@ -1,0 +1,30 @@
+// Oracle cbbe535b-12d6-4e6c-8b26-9220f06a1604; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.166 (bargain), 701.23 (search), 406.3 (face-down exile), 608.2g (casting during
+// resolution), 118.9 (without paying its mana cost; X is 0).
+(
+  id: "beseech_the_mirror",
+  name: "Beseech the Mirror",
+  face_id: "beseech_the_mirror",
+  mana_cost: "{1}{B}{B}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "bargain",
+    presentation: OracleLines([1]),
+    options: [SacrificePermanent(
+      option_id: "bargain",
+      presentation: OracleLines([1]),
+      kind: Bargain,
+      filter: (any_of: Some([
+        (kind: AnyPermanent, controller: You, permanent_types: [Artifact, Enchantment]),
+        (kind: AnyPermanent, controller: You, token: Some(true)),
+      ])),
+    )],
+  )],
+  spell_effect: [
+    SearchLibrary(destination: ExileFaceDown, shuffle: true, reveal: false),
+    CastExiledSearchCardOrPutInHand(
+      condition: (group_id: "bargain", option_id: "bargain"),
+      max_mana_value: 4,
+    ),
+  ],
+)
