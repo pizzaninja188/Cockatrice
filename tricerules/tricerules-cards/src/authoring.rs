@@ -313,10 +313,13 @@ pub fn oracle_cards(path: &Path) -> Result<Vec<Value>, String> {
     Ok(cards)
 }
 
+/// The one card with this name. A same-name token or other non-game object, such as the printed
+/// copy of an offspring creature, is never the card's source.
 pub fn exact_source<'a>(cards: &'a [Value], name: &str) -> Result<&'a Value, String> {
     let selected: Vec<_> = cards
         .iter()
         .filter(|c| c["name"].as_str() == Some(name))
+        .filter(|c| !crate::is_non_game_layout(str_field(c, "layout")))
         .collect();
     if selected.len() != 1 {
         return Err(format!(
@@ -491,6 +494,16 @@ mod tests {
             ]);
         }
         card
+    }
+
+    #[test]
+    fn exact_source_skips_the_same_name_token_but_not_a_second_card() {
+        let token = layout_source("token", None);
+        let card = layout_source("normal", None);
+        let both = [token.clone(), card.clone()];
+        assert_eq!(exact_source(&both, "Fixture").unwrap()["layout"], "normal");
+        assert!(exact_source(&[token], "Fixture").is_err());
+        assert!(exact_source(&[card.clone(), card], "Fixture").is_err());
     }
 
     /// The Scryfall spelling that carries each [`Layout`]. The exhaustive match fails to compile
