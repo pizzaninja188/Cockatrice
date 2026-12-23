@@ -267,19 +267,9 @@ pub(crate) fn targets(
         ] {
             candidates.extend(ids.iter().map(|&id| (kind, id)));
         }
-        if group.can_target_self {
-            candidates.push((1, actor as u32));
-        }
-        // Select only other actual player IDs; fixtures may have more than two seats.
-        if group.can_target_opponent {
-            candidates.extend(
-                e.state
-                    .players
-                    .iter()
-                    .filter(|p| p.id != actor)
-                    .map(|p| (1, p.id as u32)),
-            );
-        }
+        let mut players = group.valid_player_ids.clone();
+        players.sort_by_key(|&id| id != actor as u32);
+        candidates.extend(players.into_iter().map(|id| (1, id)));
         let count = group
             .min
             .max(u32::from(group.max > 0 && !candidates.is_empty()));

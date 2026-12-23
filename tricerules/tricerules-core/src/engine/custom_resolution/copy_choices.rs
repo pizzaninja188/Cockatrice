@@ -166,12 +166,7 @@ impl GameEngine {
             .players
             .iter()
             .filter(|player| {
-                !player.has_lost
-                    && ((group.can_target_self && player.id == progress.stack.item.controller)
-                        || (group.can_target_opponent
-                            && self
-                                .state
-                                .are_opponents(player.id, progress.stack.item.controller)))
+                !player.has_lost && group.valid_player_ids.contains(&(player.id as u32))
             })
             .map(|player| player.id)
             .collect::<Vec<_>>();
@@ -376,6 +371,7 @@ impl GameEngine {
             targeting,
             trigger_context,
             program,
+            Some(&|condition| item.cast_cost_condition_matches(condition)),
         );
         let mut group = targets
             .groups
@@ -566,7 +562,15 @@ impl GameEngine {
     ) -> Result<(), EngineError> {
         let (effects, targeting, program) =
             self.copy_target_data(item, occurrence.mode_id.as_ref())?;
-        let schema = runtime_target_schema(self, item.controller, effects, targeting, program).0;
+        let schema = runtime_target_schema(
+            self,
+            item.controller,
+            effects,
+            targeting,
+            program,
+            Some(&|condition| item.cast_cost_condition_matches(condition)),
+        )
+        .0;
         let group = schema.groups.get(occurrence.group_index as usize).ok_or(
             EngineError::ProgramInvariant(
                 "copy target occurrence references an unknown target group",
@@ -634,8 +638,15 @@ impl GameEngine {
         }
         for mode_id in mode_ids {
             let (effects, targeting, program) = self.copy_target_data(item, mode_id.as_ref())?;
-            let schema =
-                runtime_target_schema(self, item.controller, effects, targeting, program).0;
+            let schema = runtime_target_schema(
+                self,
+                item.controller,
+                effects,
+                targeting,
+                program,
+                Some(&|condition| item.cast_cost_condition_matches(condition)),
+            )
+            .0;
             let owner_occurrences = occurrences
                 .iter()
                 .enumerate()

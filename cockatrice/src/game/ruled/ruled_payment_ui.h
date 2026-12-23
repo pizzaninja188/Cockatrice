@@ -50,6 +50,7 @@ public:
     void clearPendingRuledSpellCast();
     void cancelPendingRuledSpellCast();
     void selectPendingRuledCastCostOption(int optionIndex);
+    bool promiseGift(const RuledCastCostOption &option);
     void confirmPendingRuledCastCostGroup();
     void backPendingRuledCastCostObject();
     void continuePendingSpellAfterChoice();

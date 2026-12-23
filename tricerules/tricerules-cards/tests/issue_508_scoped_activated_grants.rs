@@ -228,7 +228,7 @@ fn scoped_nested_activations_use_their_own_payment_receipts() {
 
 #[test]
 fn scoped_nested_triggered_definitions_cannot_borrow_cast_cost_metadata() {
-    let targeting = r#"Some((groups: [(min: 1, max: 1, prompt: "Choose a target", effect_indices: [0], cast_cost_expansion: Some((condition: (group_id: "cast_01", option_id: "option_01", expected_selected: true), without_cost: (kind: Creature))))]))"#;
+    let targeting = r#"Some((groups: [(min: 1, max: 1, prompt: "Choose a target", effect_indices: [0], cast_cost_expansion: Some((condition: (group_id: "cast_01", option_id: "option_01", expected_selected: true), unpaid: Count(min: 0, max: 1))))]))"#;
     let effect = format!(
         r#"GrantTriggeredAbility(subject: Source, ability: (
         ability_id: "nested_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield,

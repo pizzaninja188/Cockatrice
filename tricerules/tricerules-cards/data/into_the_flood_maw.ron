@@ -25,7 +25,7 @@
     effect_indices: [1],
     cast_cost_expansion: Some((
       condition: (group_id: "gift", option_id: "gift"),
-      without_cost: (kind: Creature, controller: Opponent),
+      unpaid: Filter((kind: Creature, controller: Opponent)),
     )),
   )])),
 )

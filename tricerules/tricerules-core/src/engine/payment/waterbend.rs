@@ -183,6 +183,7 @@ impl GameEngine {
                     targeting: ability.targeting.as_ref(),
                     trigger_context: TriggerContext::default(),
                     program,
+                    chosen_costs: None,
                 },
             )?;
             command.targets.clone()

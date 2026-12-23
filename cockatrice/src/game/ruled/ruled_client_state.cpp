@@ -1172,7 +1172,7 @@ bool RuledClientState::isPendingTriggerTargetCandidate(ruled::v1::TargetRefKind 
             candidate = group->validGraveyardIds.contains(oid);
             break;
         case ruled::v1::TARGET_REF_KIND_PLAYER:
-            candidate = targetPlayerId == host->localPlayerId() ? group->canTargetSelf : group->canTargetOpponent;
+            candidate = group->validPlayerIds.contains(static_cast<quint32>(targetPlayerId));
             break;
         default:
             break;

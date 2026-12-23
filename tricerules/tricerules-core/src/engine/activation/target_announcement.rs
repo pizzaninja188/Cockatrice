@@ -56,6 +56,7 @@ impl GameEngine {
             targeting: ability.targeting.as_ref(),
             trigger_context: TriggerContext::default(),
             program: self.program_for_activation_occurrence(&internal.effective.occurrence),
+            chosen_costs: None,
         }
     }
 
@@ -326,16 +327,11 @@ impl GameEngine {
             .collect();
         group.valid_stack_ids.clear();
         group.valid_graveyard_ids.clear();
-        group.can_target_self = candidates.iter().any(|c| {
-            c.kind == rv1::TargetRefKind::Player as i32
-                && c.object_id == pending.actor_player_id as u32
-        });
-        group.can_target_opponent = candidates.iter().any(|c| {
-            c.kind == rv1::TargetRefKind::Player as i32
-                && self
-                    .state
-                    .are_opponents(pending.actor_player_id, c.object_id as PlayerId)
-        });
+        group.valid_player_ids = candidates
+            .iter()
+            .filter(|c| c.kind == rv1::TargetRefKind::Player as i32)
+            .map(|c| c.object_id)
+            .collect();
         pending.stage = rv1::AbilityActivationStage::TargetSelection as i32;
         pending.deciding_player_id = chooser;
         pending.valid_opponent_ids.clear();

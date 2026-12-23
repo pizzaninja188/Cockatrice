@@ -394,10 +394,13 @@ fn counter_offer_keeps_permanent_and_player_domains_distinct_when_ids_overlap() 
     let targets = &batch.legal_by_player[&17].valid_targets_by_ability[&(u64::from(source) << 32)];
     assert!(targets.groups[0].valid_permanent_ids.contains(&id));
     assert!(
-        !targets.groups[0].can_target_self,
+        !targets.groups[0].valid_player_ids.contains(&17),
         "Creature allocation cannot offer a player sharing its OID"
     );
-    assert!(!targets.groups[0].can_target_opponent);
+    assert!(!targets.groups[0]
+        .valid_player_ids
+        .iter()
+        .any(|&id| id != 17));
 }
 
 #[test]

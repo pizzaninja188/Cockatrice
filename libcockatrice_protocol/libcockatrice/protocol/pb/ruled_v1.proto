@@ -918,7 +918,11 @@ message CounterAllocation {
 message TargetCastCostRequirement {
   uint32 group_index = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   LinkedCastCostOption required_cost = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Targets that are legal only when the option is chosen.
   repeated TargetCandidateRef affected_targets = 3 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Targets that are legal only when the option isn't chosen (an animated land for Into the Flood
+  // Maw, whose promised gift changes "creature" to "nonland permanent").
+  repeated TargetCandidateRef excluded_targets = 4 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message TargetCandidateRef {
@@ -939,8 +943,9 @@ message LegalTargetGroup {
   uint32 max = 4 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated uint32 valid_permanent_ids = 5 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated uint32 valid_stack_ids = 6 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  bool can_target_self = 7 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  bool can_target_opponent = 8 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Replaced by `valid_player_ids`: one opponent can be hexproof while another isn't.
+  reserved 7, 8;
+  reserved "can_target_self", "can_target_opponent";
   repeated uint32 valid_graveyard_ids = 9 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated uint32 distinct_from_group_indices = 10 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Replaced by `relation` (ALL_EQUAL graveyard-owner keys).
@@ -961,16 +966,20 @@ message LegalTargetGroup {
   // Engine-authored relation among chosen targets ("from a single graveyard", "controlled by
   // different players", Goblin Welder's "that player's graveyard"). Absent means no relation.
   TargetRelationConstraint relation = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  // Present when the spell has these targets only if this cast-cost option is chosen ("If this
-  // spell was bargained, target land you control ..."). `min` above is then 0; without the option
-  // the group takes no targets, and with it the group takes at least the minimum given here.
+  // Present when choosing this cast-cost option changes how many targets the group takes ("If this
+  // spell was bargained, target land you control ...", "choose two target artifacts instead").
+  // `min` and `max` above hold without the option, 0 and 0 when the spell then has no such target.
   RequiredTargetGroupCost required_cast_cost = 17
       [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Seat ids of the players this group may target.
+  repeated uint32 valid_player_ids = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message RequiredTargetGroupCost {
   LinkedCastCostOption option = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // The range that holds with the option.
   uint32 min = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  uint32 max = 3 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // Consumers compare the opaque keys only; they must not derive owner or controller themselves.

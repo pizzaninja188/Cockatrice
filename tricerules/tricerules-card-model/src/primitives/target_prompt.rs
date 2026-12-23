@@ -5,7 +5,7 @@ use super::presentation::card_type_label;
 use super::{
     Color, CombatRole, GraveyardFilter, GraveyardOwner, ObjectFilter, PowerComparison,
     StackSpellFilter, TargetBinding, TargetChooser, TargetController, TargetGroupDef, TargetKind,
-    TargetObjectExclusion, TargetOwner, TargetRole, ZoneCardFilter,
+    TargetObjectExclusion, TargetOwner, TargetRole, UnpaidTargets, ZoneCardFilter,
 };
 use std::borrow::Cow;
 
@@ -609,55 +609,82 @@ fn constrained_prompt(
     bindings: &[TargetBinding<'_>],
     group_index: usize,
     earlier_distinct: &[usize],
-    quantity: &str,
     matches_activation_x: bool,
 ) -> Option<String> {
-    let plural = group.max > 1;
     let [first, rest @ ..] = bindings else {
         return None;
     };
     if rest.iter().any(|binding| binding.role != first.role) {
         return None;
     }
-    let mut phrase = match first.role {
+    let choice = |role, min, max| {
+        let mut phrase = role_phrase(role, group, max > 1)?;
+        if matches_activation_x {
+            phrase.add("with mana value X");
+        }
+        if group.relation == Some(super::TargetGroupRelation::DifferentControllers) {
+            phrase.add("controlled by different players");
+        }
+        Some(selection(
+            phrase,
+            &quantity(min, max),
+            max > 1,
+            group_index,
+            earlier_distinct,
+        ))
+    };
+    let mut text = format!("Choose {}", choice(first.role, group.min, group.max)?);
+    let unpaid = group
+        .cast_cost_expansion
+        .as_ref()
+        .map(|expansion| &expansion.unpaid);
+    let unpaid = match unpaid {
+        None | Some(UnpaidTargets::None) => return Some(text),
+        Some(UnpaidTargets::Filter(filter)) => {
+            choice(TargetRole::Filtered(filter), group.min, group.max)
+        }
+        Some(UnpaidTargets::StackSpell(filter)) => {
+            choice(TargetRole::StackSpell(filter), group.min, group.max)
+        }
+        Some(UnpaidTargets::Count { min, max }) => choice(first.role, *min, *max),
+    }?;
+    text.push_str(&format!(". Without the additional cost, choose {unpaid}."));
+    Some(text)
+}
+
+fn role_phrase(role: TargetRole<'_>, group: &TargetGroupDef, plural: bool) -> Option<Phrase> {
+    match role {
         TargetRole::Filtered(filter) => battlefield(
             filter,
             plural,
             group.chooser,
             group.for_each_opponent,
             group.controlled_by_chooser,
-        )?,
-        TargetRole::CreaturePermanent => Phrase::new(noun("creature", plural)),
-        TargetRole::StackSpell(filter) => spell(filter, plural)?,
-        TargetRole::StackAbility => Phrase::new(noun("activated or triggered ability", plural)),
+        ),
+        TargetRole::CreaturePermanent => Some(Phrase::new(noun("creature", plural))),
+        TargetRole::StackSpell(filter) => spell(filter, plural),
+        TargetRole::StackAbility => {
+            Some(Phrase::new(noun("activated or triggered ability", plural)))
+        }
         TargetRole::GraveyardCard(filter) => graveyard(
             filter,
             plural,
             group.relation == Some(super::TargetGroupRelation::SameGraveyard),
-        )?,
-    };
-    if matches_activation_x {
-        phrase.add("with mana value X");
+        ),
     }
-    if group.relation == Some(super::TargetGroupRelation::DifferentControllers) {
-        phrase.add("controlled by different players");
+}
+
+fn quantity(min: u32, max: u32) -> Cow<'static, str> {
+    match (min, max) {
+        (1, 1) => "".into(),
+        (0, 1) => "up to one".into(),
+        (0, 2) => "up to two".into(),
+        (0, 3) => "up to three".into(),
+        (1, 2) => "one or two".into(),
+        (0, max) => Cow::Owned(format!("up to {max}")),
+        (min, max) if min == max => Cow::Owned(min.to_string()),
+        (min, max) => Cow::Owned(format!("{min}–{max}")),
     }
-    let mut text = format!(
-        "Choose {}",
-        selection(phrase, quantity, plural, group_index, earlier_distinct)
-    );
-    if let Some(without_cost) = group
-        .cast_cost_expansion
-        .as_ref()
-        .and_then(|expansion| expansion.without_cost.as_ref())
-    {
-        let restricted = battlefield(without_cost, plural, group.chooser, false, false)?;
-        let restricted = selection(restricted, quantity, plural, group_index, earlier_distinct);
-        text.push_str(&format!(
-            ". Without the additional cost, choose {restricted}."
-        ));
-    }
-    Some(text)
 }
 
 fn selection(
@@ -706,16 +733,6 @@ pub(super) fn target_group_prompt<'a>(
     if !group.prompt.trim().is_empty() {
         return Ok(Cow::Borrowed(&group.prompt));
     }
-    let quantity = match (group.min, group.max) {
-        (1, 1) => "".into(),
-        (0, 1) => "up to one".into(),
-        (0, 2) => "up to two".into(),
-        (0, 3) => "up to three".into(),
-        (1, 2) => "one or two".into(),
-        (0, max) => Cow::Owned(format!("up to {max}")),
-        (min, max) if min == max => Cow::Owned(min.to_string()),
-        (min, max) => Cow::Owned(format!("{min}–{max}")),
-    };
     // Explain the relation at the later choice regardless of which group declared it.
     let earlier_distinct = groups[..group_index]
         .iter()
@@ -731,7 +748,6 @@ pub(super) fn target_group_prompt<'a>(
         bindings,
         group_index,
         &earlier_distinct,
-        &quantity,
         matches_activation_x,
     )
     .map(Cow::Owned)

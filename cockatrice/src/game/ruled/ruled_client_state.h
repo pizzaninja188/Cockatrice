@@ -185,13 +185,14 @@ struct RuledTargetRelationData
     QVector<int> relatedGroupIndices;
 };
 
-/// The cast-cost option that gives a spell one of its target groups (Brave the Wilds' bargain).
+/// The cast-cost option that changes how many targets a group takes (Brave the Wilds' bargain).
 struct RuledRequiredTargetCost
 {
     int costGroupIndex = -1;
     int costOptionIndex = -1;
-    /// Targets the group needs once the option is chosen.
+    /// The range that holds once the option is chosen.
     int minTargets = 0;
+    int maxTargets = 0;
 };
 
 struct RuledTargetGroupData
@@ -201,8 +202,7 @@ struct RuledTargetGroupData
     QHash<quint32, quint64> validPermanentGenerations;
     QSet<quint32> validStackIds;
     QSet<quint32> validGraveyardIds;
-    bool canTargetSelf = false;
-    bool canTargetOpponent = false;
+    QSet<quint32> validPlayerIds;
     int minTargets = 1;
     int maxTargets = 1;
     QString promptText;
@@ -210,7 +210,7 @@ struct RuledTargetGroupData
     /// Absent means no relation; present with no key for a candidate means it cannot be chosen.
     std::optional<RuledTargetRelationData> relation;
     bool chosenByOpponent = false;
-    /// Present when the spell has these targets only if this option is chosen.
+    /// Present when choosing this option changes how many targets the group takes.
     std::optional<RuledRequiredTargetCost> requiredCastCost;
     /// Presence identifies a target group whose legal objects depend on announced X.
     bool hasXTargetChoices = false;
@@ -303,7 +303,10 @@ struct RuledTargetCastCostRequirement
     int groupIndex = -1;
     int costGroupIndex = -1;
     int costOptionIndex = -1;
+    /// Targets that are legal only with the option.
     QVector<RuledTargetingCostCandidate> affectedTargets;
+    /// Targets that are legal only without the option.
+    QVector<RuledTargetingCostCandidate> excludedTargets;
 };
 
 struct RuledCounterAllocationData
@@ -1653,16 +1656,6 @@ public:
     {
         return spellTargetData(handSlot, faceIndex, source).validGraveyardIds.contains(oid);
     }
-    [[nodiscard]] bool
-    canSpellTargetSelf(int handSlot, int faceIndex, RuledCastSource source = RuledCastSource::Hand) const
-    {
-        return spellTargetData(handSlot, faceIndex, source).canTargetSelf;
-    }
-    [[nodiscard]] bool
-    canSpellTargetOpponent(int handSlot, int faceIndex, RuledCastSource source = RuledCastSource::Hand) const
-    {
-        return spellTargetData(handSlot, faceIndex, source).canTargetOpponent;
-    }
     // DamageTargets: max targets (0 = unlimited), fixed damage total (0 = X-spell), and flag.
     [[nodiscard]] int spellMaxTargets(int handSlot, int faceIndex, RuledCastSource source = RuledCastSource::Hand) const
     {
@@ -1695,14 +1688,6 @@ public:
     {
         const auto it = validTargetsByAbility.constFind(abilityTargetKey(permanentOid, abilityIndex));
         return it != validTargetsByAbility.constEnd() && it->validPermanentIds.contains(targetOid);
-    }
-    [[nodiscard]] bool canAbilityTargetSelf(quint32 permanentOid, int abilityIndex) const
-    {
-        return validTargetsByAbility.value(abilityTargetKey(permanentOid, abilityIndex)).canTargetSelf;
-    }
-    [[nodiscard]] bool canAbilityTargetOpponent(quint32 permanentOid, int abilityIndex) const
-    {
-        return validTargetsByAbility.value(abilityTargetKey(permanentOid, abilityIndex)).canTargetOpponent;
     }
     [[nodiscard]] RuledAbilityEntries activatedAbilitiesForOid(quint32 oid) const
     {

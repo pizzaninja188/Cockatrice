@@ -3062,7 +3062,7 @@ TEST(RuledPendingTargetTest, ClickEligibilityCoversAbilitiesTriggersAndCopyRetar
     ability.abilityIndex = 2;
     RuledSpellTargetData targets;
     targets.validGraveyardIds.insert(300);
-    targets.canTargetOpponent = true;
+    targets.validPlayerIds.insert(kOpponent);
     state.validTargetsByAbility.insert(RuledClientState::abilityTargetKey(44, 2), targets);
 
     EXPECT_EQ(ruledTargetClickEligibility({}, ability, state, RuledTargetCandidateKind::Graveyard, 300, 0),
@@ -4772,7 +4772,7 @@ TEST_F(RuledClientTest, AppliesAuthoritativeModalModeDataPerFace)
     damageGroup->set_prompt_text("Choose target player");
     damageGroup->set_min(1);
     damageGroup->set_max(1);
-    damageGroup->set_can_target_opponent(true);
+    damageGroup->add_valid_player_ids(kOpponent);
     auto *disabled = cast->add_modes();
     disabled->set_mode_index(2);
     disabled->set_label("Creature gains double strike");
@@ -4788,7 +4788,7 @@ TEST_F(RuledClientTest, AppliesAuthoritativeModalModeDataPerFace)
     const auto modes = set.modalOptionsByCastKey.value(key);
     ASSERT_EQ(modes.size(), 2);
     EXPECT_EQ(modes[0].modeIndex, 0);
-    EXPECT_TRUE(modes[0].targets.canTargetOpponent);
+    EXPECT_TRUE(modes[0].targets.validPlayerIds.contains(kOpponent));
     EXPECT_FALSE(modes[1].selectable);
 }
 
@@ -4976,7 +4976,7 @@ TEST_F(RuledClientTest, ModalDecodingPreservesPresentationTargetsAndCostLinksAcr
         group->set_group_index(0);
         group->set_min(1);
         group->set_max(1);
-        group->set_can_target_opponent(true);
+        group->add_valid_player_ids(kOpponent);
         auto *disabled = action->add_modes();
         disabled->set_mode_index(9);
         disabled->set_label("Disabled mode");
@@ -4997,14 +4997,14 @@ TEST_F(RuledClientTest, ModalDecodingPreservesPresentationTargetsAndCostLinksAcr
         EXPECT_EQ(modes[0].label, QStringLiteral("Presented mode"));
         EXPECT_TRUE(modes[0].selectable);
         EXPECT_TRUE(modes[0].needsTarget);
-        EXPECT_TRUE(modes[0].targets.canTargetOpponent);
+        EXPECT_TRUE(modes[0].targets.validPlayerIds.contains(kOpponent));
         EXPECT_EQ(modes[0].linkedCastCostGroupIndex, 2);
         EXPECT_EQ(modes[0].linkedCastCostOptionIndex, 7);
         EXPECT_EQ(modes[1].modeIndex, 9);
         EXPECT_EQ(modes[1].label, QStringLiteral("Disabled mode"));
         EXPECT_FALSE(modes[1].selectable);
         EXPECT_FALSE(modes[1].needsTarget);
-        EXPECT_FALSE(modes[1].targets.canTargetOpponent);
+        EXPECT_FALSE(modes[1].targets.validPlayerIds.contains(kOpponent));
         EXPECT_EQ(modes[1].linkedCastCostGroupIndex, -1);
         EXPECT_EQ(modes[1].linkedCastCostOptionIndex, -1);
     };
@@ -5409,7 +5409,7 @@ TEST_F(RuledClientTest, MalformedCounterAllocationRemainsPresentAndUnusable)
             case 3: group->set_max(4); break;
             case 4: group->clear_valid_permanent_targets(); break;
             case 5: *group->add_valid_permanent_targets() = *candidate; break;
-            case 6: group->set_can_target_opponent(true); break;
+            case 6: group->add_valid_player_ids(kOpponent); break;
             case 7: targets.set_is_damage_targets(true); break;
             case 8: group->set_min(4); break;
         }
@@ -5438,7 +5438,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     group->add_valid_permanent_ids(101);
     group->add_valid_stack_ids(300);
     group->add_valid_graveyard_ids(500);
-    group->set_can_target_opponent(true);
+    group->add_valid_player_ids(kOpponent);
     auto *secondGroup = slotTargets.add_groups();
     secondGroup->set_group_index(1);
     secondGroup->set_prompt_text("Choose another target");
@@ -5454,7 +5454,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     abilityGroup->set_min(1);
     abilityGroup->set_max(1);
     abilityGroup->add_valid_permanent_ids(200);
-    abilityGroup->set_can_target_self(true);
+    abilityGroup->add_valid_player_ids(kLocalPlayer);
     auto *xTargetChoices = abilityGroup->mutable_x_target_choices();
     auto *xTargetChoice = xTargetChoices->add_choices();
     xTargetChoice->set_x_value(4);
@@ -5482,8 +5482,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     EXPECT_FALSE(state->isValidSpellTarget(1, 1, 100));
     EXPECT_TRUE(state->isValidSpellStackTarget(1, 0, 300));
     EXPECT_TRUE(state->isValidSpellGraveyardTarget(1, 0, 500));
-    EXPECT_TRUE(state->canSpellTargetOpponent(1, 0));
-    EXPECT_FALSE(state->canSpellTargetSelf(1, 0));
+    EXPECT_EQ(state->spellTargetData(1, 0).validPlayerIds, QSet<quint32>({kOpponent}));
     EXPECT_TRUE(state->spellIsDamageTargets(1, 0));
     EXPECT_EQ(state->spellMaxTargets(1, 0), 2);
     EXPECT_EQ(state->spellFixedDamage(1, 0), 4);
@@ -5492,7 +5491,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     EXPECT_TRUE(state->abilityNeedsTarget(100, 2));
     EXPECT_FALSE(state->abilityNeedsTarget(100, 0));
     EXPECT_TRUE(state->isValidAbilityTarget(100, 2, 200));
-    EXPECT_TRUE(state->canAbilityTargetSelf(100, 2));
+    EXPECT_EQ(parsedAbilityTargets.validPlayerIds, QSet<quint32>({kLocalPlayer}));
 }
 
 TEST_F(RuledClientTest, MultiZoneSearchCarriesSourceAnnotationsAndMalformedMetadataFailsClosed)
@@ -10506,7 +10505,7 @@ TEST(RuledActivatedTargetSelectionTest, PlayerTargetIdentityDoesNotAliasAnObject
     group.groupIndex = 0;
     group.minTargets = 0;
     group.maxTargets = 1;
-    group.canTargetOpponent = true;
+    group.validPlayerIds.insert(kOpponent);
     PendingActivatedAbility ability;
     ability.valid = true;
     ability.waitingForTarget = true;
@@ -10888,10 +10887,10 @@ TEST_F(RuledClientTest, ChosenCastCostOptionReducesTheCostAndAddsItsTargetGroup)
     always->add_valid_permanent_ids(20);
     auto *conditional = targets.add_groups();
     conditional->set_group_index(1);
-    conditional->set_max(1);
     conditional->add_valid_permanent_ids(30);
     conditional->mutable_required_cast_cost()->mutable_option();
     conditional->mutable_required_cast_cost()->set_min(1);
+    conditional->mutable_required_cast_cost()->set_max(1);
     apply(batch);
 
     const auto begin = [&](RuledPendingCast &pending, bool chosen) -> PendingRuledSpellCast & {
@@ -10943,6 +10942,49 @@ TEST_F(RuledClientTest, ChosenCastCostOptionReducesTheCostAndAddsItsTargetGroup)
         EXPECT_TRUE(group->validPermanentIds.contains(30));
         EXPECT_TRUE(pending.enterActiveTargetGroup(*state));
     }
+}
+
+// Choosing an option can raise the number of targets (Wear Down) or swap which targets are legal
+// (Into the Flood Maw: an animated land only while the gift isn't promised).
+TEST_F(RuledClientTest, ChosenCastCostOptionChangesTheTargetRangeAndCandidates)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    auto &targets = (*actions.mutable_valid_targets_by_hand_slot())[quint32(4) << 8];
+    auto *group = targets.add_groups();
+    group->set_min(1);
+    group->set_max(1);
+    for (const quint32 oid : {20u, 30u, 40u}) {
+        group->add_valid_permanent_ids(oid);
+    }
+    group->mutable_required_cast_cost()->mutable_option();
+    group->mutable_required_cast_cost()->set_min(2);
+    group->mutable_required_cast_cost()->set_max(2);
+    auto *requirement = targets.add_cast_cost_requirements();
+    requirement->mutable_required_cost();
+    auto *paidOnly = requirement->add_affected_targets();
+    paidOnly->set_kind(ruled::v1::TARGET_REF_KIND_PERMANENT);
+    paidOnly->set_object_id(30);
+    auto *unpaidOnly = requirement->add_excluded_targets();
+    unpaidOnly->set_kind(ruled::v1::TARGET_REF_KIND_PERMANENT);
+    unpaidOnly->set_object_id(40);
+    apply(batch);
+
+    PendingRuledSpellCast spell;
+    auto data = state->spellTargetData(4, 0, RuledCastSource::Hand);
+    ruledResolveConditionalTargetGroups(data, spell);
+    EXPECT_EQ(data.groups.first().maxTargets, 1);
+    EXPECT_EQ(data.validPermanentIds, QSet<quint32>({20, 30, 40})) << "clicking 30 asks for the option";
+
+    RuledPendingCastCostSelection selection;
+    selection.groupIndex = 0;
+    selection.optionIndex = 0;
+    spell.castCostSelections.append(selection);
+    data = state->spellTargetData(4, 0, RuledCastSource::Hand);
+    ruledResolveConditionalTargetGroups(data, spell);
+    EXPECT_EQ(data.minTargets, 2);
+    EXPECT_EQ(data.maxTargets, 2);
+    EXPECT_EQ(data.validPermanentIds, QSet<quint32>({20, 30}));
 }
 
 // CR 608.2b: a target that changes zones becomes a new object, so the arrow endpoint recorded when
@@ -11341,7 +11383,7 @@ TEST_F(RuledClientTest, EmblemTriggerSubmitsOnlyAnOpponentPlayerWithoutPhysicalI
     auto *group = trigger->mutable_targets()->add_groups();
     group->set_min(1u);
     group->set_max(1u);
-    group->set_can_target_opponent(true);
+    group->add_valid_player_ids(kOpponent);
     apply(batch);
     ASSERT_TRUE(state->hasPendingTriggerTarget());
     EXPECT_FALSE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PERMANENT, 9001u, kOpponent));
@@ -11370,7 +11412,7 @@ TEST_F(RuledClientTest, FinalPublicSnapshotRetiresOldTriggerChoiceWithoutAStackP
         auto *group = trigger->mutable_targets()->add_groups();
         group->set_min(1u);
         group->set_max(1u);
-        group->set_can_target_opponent(true);
+        group->add_valid_player_ids(kOpponent);
         if (modal) {
             trigger->set_min_modes(1u);
             trigger->set_max_modes(1u);
@@ -14901,7 +14943,7 @@ TEST_F(RuledClientTest, NonModalTriggerPublishesItsClickTargets)
     group->set_max(1);
     group->set_prompt_text("Choose a target");
     group->add_valid_permanent_ids(101);
-    group->set_can_target_opponent(true);
+    group->add_valid_player_ids(kOpponent);
     apply(batch);
 
     ASSERT_TRUE(state->hasPendingTriggerTarget());
@@ -14911,7 +14953,7 @@ TEST_F(RuledClientTest, NonModalTriggerPublishesItsClickTargets)
               QString::fromUtf8("Choose a target for “Deal 3 damage to any target.”"));
     const auto targets = state->abilityTargetData(100, 2);
     EXPECT_TRUE(targets.validPermanentIds.contains(101));
-    EXPECT_TRUE(targets.canTargetOpponent);
+    EXPECT_TRUE(targets.validPlayerIds.contains(kOpponent));
 }
 
 TEST_F(RuledClientTest, TriggerTargetPromptPreservesSpecificGuidance)
@@ -16914,6 +16956,35 @@ TEST(RuledPendingCastTest, MultikickerStagesOneCountThenDeclineRemovesItsWholeFe
     EXPECT_EQ(spell.remainingCost.value('R'), 1);
     EXPECT_EQ(spell.nextCastCostGroup, 1);
     EXPECT_TRUE(spell.castCostSelections.isEmpty());
+}
+
+// Long River's Pull: declining the gift and then clicking a target that only a promise makes legal
+// returns to the gift group, which must still name a legal recipient (CR 702.174a).
+TEST(RuledPendingCastTest, GiftDeclinedThenPromisedForATargetNamesItsRecipient)
+{
+    RuledPendingCast pending;
+    auto &spell = pending.beginSpell();
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::Gift;
+    option.validPlayerIds = {2, 5};
+    option.selectable = true;
+    RuledCastCostGroup group;
+    group.groupIndex = 0;
+    group.options = {option};
+    spell.castCostGroups = {group};
+    ASSERT_TRUE(pending.declineCastCostGroup());
+    EXPECT_FALSE(pending.stageGift(0, 5)) << "no gift group is being answered";
+
+    spell.nextCastCostGroup = 0;
+    EXPECT_FALSE(pending.stageGift(0, 0));
+    EXPECT_FALSE(pending.stageGift(0, 3)) << "not an offered opponent";
+    EXPECT_TRUE(spell.castCostSelections.isEmpty());
+    ASSERT_TRUE(pending.stageGift(0, 5));
+    EXPECT_FALSE(pending.stageGift(0, 2)) << "a gift is promised once";
+    ASSERT_EQ(spell.castCostSelections.size(), 1);
+    EXPECT_EQ(spell.castCostSelections.first().objectKind, RuledPendingCastCostSelection::ObjectKind::Player);
+    EXPECT_EQ(spell.castCostSelections.first().selectedId, 5u);
 }
 
 TEST(RuledPendingCastTest, SnowManaSymbolCountsAsEngineValidatedPip)

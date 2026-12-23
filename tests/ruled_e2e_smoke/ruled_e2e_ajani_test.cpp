@@ -228,8 +228,8 @@ TEST_F(RuledE2ESmokeTest, ActualAjaniEmblemTargetAndPoisonSurviveSameSeatCapture
         }
         const auto &targets = first->currentTrigger->targets();
         ASSERT_EQ(targets.groups_size(), 1);
-        EXPECT_TRUE(targets.groups(0).can_target_opponent());
-        EXPECT_FALSE(targets.groups(0).can_target_self());
+        ASSERT_EQ(targets.groups(0).valid_player_ids_size(), 1);
+        EXPECT_NE(targets.groups(0).valid_player_ids(0), static_cast<quint32>(actor));
         EXPECT_EQ(targets.groups(0).valid_permanent_ids_size(), 0);
     };
     ASSERT_NO_FATAL_FAILURE(expectOffer());

@@ -10,9 +10,9 @@ use super::presentation::{
 };
 use super::targeting::{
     capture_stack_target, face_mode_program, face_program, runtime_target_schema,
-    target_filter_legal_at_resolution, validate_ability_targets_with_context_and_program,
-    validate_damage_division, validate_spell_targets_with_program, validate_x_target_mana_value,
-    TargetResolutionContext, TargetSourceIdentity,
+    validate_ability_targets_with_context_and_program, validate_damage_division,
+    validate_spell_targets_with_program, validate_x_target_mana_value, TargetResolutionContext,
+    TargetSourceIdentity,
 };
 use super::*;
 use crate::engine::events::ev_log_ability;
@@ -205,70 +205,6 @@ fn announced_cast_cost_generic_reduction(
             ))
         })
         .fold(0, u32::saturating_add)
-}
-
-fn validate_cast_cost_target_expansions(
-    engine: &GameEngine,
-    caster: PlayerId,
-    source: &TargetSourceIdentity,
-    targeting: Option<&TargetingDef>,
-    targets: &[rv1::TargetRef],
-    selections: &[rv1::CastCostGroupSelection],
-    groups: &[CastCostGroupDef],
-) -> Result<(), EngineError> {
-    let Some(targeting) = targeting else {
-        return Ok(());
-    };
-    for (group_index, group) in targeting.groups.iter().enumerate() {
-        let Some(expansion) = &group.cast_cost_expansion else {
-            continue;
-        };
-        let cost_chosen =
-            command_satisfies_cast_cost_condition(selections, groups, &expansion.condition);
-        let Some(without_cost) = &expansion.without_cost else {
-            let count = targets
-                .iter()
-                .filter(|target| target.group_index == group_index as u32)
-                .count() as u32;
-            if cost_chosen && !(group.min..=group.max).contains(&count)
-                || !cost_chosen && count != 0
-            {
-                return Err(EngineError::Illegal(
-                    "target count does not match its linked cast cost option",
-                ));
-            }
-            continue;
-        };
-        if cost_chosen {
-            continue;
-        }
-        for target in targets
-            .iter()
-            .filter(|target| target.group_index == group_index as u32)
-        {
-            // An unspecified kind names a permanent here, as it does for every other battlefield
-            // target role (`targeting::cost_target_matches`).
-            let names_permanent = matches!(
-                rv1::TargetRefKind::try_from(target.kind),
-                Ok(rv1::TargetRefKind::Permanent | rv1::TargetRefKind::Unspecified)
-            );
-            if !names_permanent
-                || !target_filter_legal_at_resolution(
-                    engine,
-                    without_cost,
-                    target.object_id,
-                    caster,
-                    source,
-                    TriggerContext::default(),
-                )
-            {
-                return Err(EngineError::Illegal(
-                    "target requires its linked cast cost option",
-                ));
-            }
-        }
-    }
-    Ok(())
 }
 
 #[derive(Clone)]
@@ -1643,6 +1579,13 @@ impl GameEngine {
         let modal_spell = face.modal_spell.clone();
         let additional_costs = face.additional_costs.clone();
         let cast_cost_groups = face.cast_cost_groups.clone();
+        let chosen_costs = |condition: &CastCostReceiptCondition| {
+            command_satisfies_cast_cost_condition(
+                cast_cost_group_selections,
+                &cast_cost_groups,
+                condition,
+            )
+        };
         let cost_modifiers = face.cost_modifiers.clone();
         let eligible_restricted_mana =
             self.eligible_restricted_mana_for_spell(idx, &characteristic_face);
@@ -1811,15 +1754,7 @@ impl GameEngine {
                     mode.targeting.as_ref(),
                     &selection.targets,
                     face_mode_program(self, &card_id, &face.face_id, &mode.mode_id),
-                )?;
-                validate_cast_cost_target_expansions(
-                    self,
-                    player,
-                    &target_source,
-                    mode.targeting.as_ref(),
-                    &selection.targets,
-                    cast_cost_group_selections,
-                    &cast_cost_groups,
+                    Some(&chosen_costs),
                 )?;
                 validate_damage_division(
                     self,
@@ -1868,15 +1803,7 @@ impl GameEngine {
                 face_targeting.as_ref(),
                 targets,
                 face_program(self, &card_id, &face.face_id),
-            )?;
-            validate_cast_cost_target_expansions(
-                self,
-                player,
-                &target_source,
-                face_targeting.as_ref(),
-                targets,
-                cast_cost_group_selections,
-                &cast_cost_groups,
+                Some(&chosen_costs),
             )?;
             validate_damage_division(
                 self,
@@ -2764,6 +2691,7 @@ impl GameEngine {
                     targeting: mode.targeting.as_ref(),
                     trigger_context: TriggerContext::default(),
                     program: None,
+                    chosen_costs: None,
                 },
             )?;
             validate_x_target_mana_value(
@@ -3039,6 +2967,7 @@ impl GameEngine {
                     targeting: ability.targeting.as_ref(),
                     trigger_context: TriggerContext::default(),
                     program,
+                    chosen_costs: None,
                 },
             )?;
             validate_x_target_mana_value(
@@ -3430,6 +3359,7 @@ impl GameEngine {
                 snapshot.player,
                 &snapshot.ability.effect,
                 snapshot.ability.targeting.as_ref(),
+                None,
                 None,
             )
             .1

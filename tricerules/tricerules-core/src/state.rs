@@ -4398,11 +4398,18 @@ impl StackItem {
     }
 
     pub fn cast_cost_condition_matches(&self, condition: &CastCostReceiptCondition) -> bool {
-        self.cast_cost_receipts.iter().any(|receipt| {
-            receipt.group_id.as_ref() == Some(&condition.group_id)
-                && receipt.option_id.as_ref() == Some(&condition.option_id)
-        }) == condition.expected_selected
+        cast_cost_receipts_satisfy(&self.cast_cost_receipts, condition)
     }
+}
+
+pub(crate) fn cast_cost_receipts_satisfy(
+    receipts: &[CastCostReceipt],
+    condition: &CastCostReceiptCondition,
+) -> bool {
+    receipts.iter().any(|receipt| {
+        receipt.group_id.as_ref() == Some(&condition.group_id)
+            && receipt.option_id.as_ref() == Some(&condition.option_id)
+    }) == condition.expected_selected
 }
 
 /// Pre-game: choose first player, then London-style mulligans (redraw to 7, then put N on bottom).

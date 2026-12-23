@@ -127,7 +127,11 @@ bool supportedSchema()
         // LegalTargetGroup.required_cast_cost, whose RequiredTargetGroupCost holds an existing
         // LinkedCastCostOption (cost group and option positions) and a target count. All of it is
         // per-player like the enclosing offer and adds no object or player identity.
-        const QByteArray expected("37446d3cf9a35e149961a290c3c779fcc06637b45e40591a5d93eb6a38235265");
+        // Cost-dependent targets generalize that: RequiredTargetGroupCost.max is a target count and
+        // TargetCastCostRequirement.excluded_targets reuses TargetCandidateRef, projected by type.
+        // LegalTargetGroup.valid_player_ids (per-player) replaces can_target_self and
+        // can_target_opponent; seat player ids are never projected.
+        const QByteArray expected("a8e1c1a9bad2e7582abb7f296e51683630f257d5dac124930637bdcd9cdeed04");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

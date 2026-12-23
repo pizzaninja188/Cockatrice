@@ -1130,6 +1130,21 @@ bool RuledPaymentUi::promptForNextRuledCastCostGroup()
     return actions->pendingRuledSpellCast.valid;
 }
 
+/// CR 702.174a: the gift cost is choosing one opponent. With a single opponent there is nothing to
+/// ask; otherwise the caster names one in a modal list. False when no gift was promised.
+bool RuledPaymentUi::promiseGift(const RuledCastCostOption &option)
+{
+    const int optionIndex = option.optionIndex;
+    const auto players = option.validPlayerIds;
+    if (players.size() <= 1)
+        return actions->ruledPendingCast->stageGift(optionIndex, players.value(0));
+    const auto beforePrompt = actions->pendingRuledSpellCast;
+    const auto chosen = promptGiftRecipient(actions->player, beforePrompt.cardName, players);
+    // exec() can reconcile legal offers, cancel this announcement, or begin another.
+    return chosen && actions->ruledPendingCast->giftPromptStillCurrent(beforePrompt, optionIndex, *chosen) &&
+           actions->ruledPendingCast->stageGift(optionIndex, *chosen);
+}
+
 void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
 {
     if (optionIndex < 0) {
@@ -1207,23 +1222,8 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
                     {group.groupIndex, option->optionIndex, RuledPendingCastCostSelection::ObjectKind::None, 0, 0, 0});
             }
         } else if (option->kind == RuledCastCostOptionKind::Gift) {
-            // CR 702.174a: the gift cost is choosing one opponent. With a single opponent there is
-            // nothing to ask; otherwise the caster names one in a modal list.
-            quint32 recipient = option->validPlayerIds.value(0);
-            if (option->validPlayerIds.size() > 1) {
-                const auto beforePrompt = actions->pendingRuledSpellCast;
-                const auto chosen = promptGiftRecipient(actions->player, actions->pendingRuledSpellCast.cardName,
-                                                        option->validPlayerIds);
-                // exec() can reconcile legal offers, cancel this announcement, or begin another.
-                if (!chosen)
-                    return;
-                if (!actions->ruledPendingCast->giftPromptStillCurrent(beforePrompt, optionIndex, *chosen))
-                    return;
-                recipient = *chosen;
-            }
-            actions->pendingRuledSpellCast.castCostSelections.append({group.groupIndex, option->optionIndex,
-                                                                      RuledPendingCastCostSelection::ObjectKind::Player,
-                                                                      recipient, 0, 0});
+            if (!promiseGift(*option))
+                return;
         } else if (ruledCastCostUsesObjectChoice(option->kind)) {
             if (ruledCastCostUsesPermanentCohort(option->kind)) {
                 actions->pendingRuledSpellCast.castCostSelections.append(
@@ -3260,13 +3260,32 @@ bool RuledPaymentUi::tryRequireSpellTargetCost(ruled::v1::TargetRefKind kind, qu
                 cancelPendingRuledSpellCast();
                 return true;
             }
+            const int costGroupPosition =
+                static_cast<int>(std::distance(actions->pendingRuledSpellCast.castCostGroups.cbegin(), groupPosition));
+            if (requiredOption->kind == RuledCastCostOptionKind::Gift) {
+                // The gift names a player, so it is promised here instead of being linked. Closing
+                // the prompt keeps the announcement as it was, with its unpromised targets.
+                const quint64 draftId = actions->pendingRuledSpellCast.draftId;
+                const int previousGroup = actions->pendingRuledSpellCast.nextCastCostGroup;
+                const RuledCastCostOption gift = *requiredOption;
+                actions->pendingRuledSpellCast.nextCastCostGroup = costGroupPosition;
+                if (!promiseGift(gift)) {
+                    if (actions->pendingRuledSpellCast.valid && actions->pendingRuledSpellCast.draftId == draftId) {
+                        actions->pendingRuledSpellCast.nextCastCostGroup = previousGroup;
+                        emit actions->ruledSpellCastPendingChanged(true);
+                    }
+                    return true;
+                }
+                if (promptForNextRuledCastCostGroup())
+                    handler->emitLocalLog(RuledPlayerActions::tr("The gift is promised. Select the target again."));
+                return true;
+            }
             const QString requiredLabel = requiredOption->label;
             const QPair<int, int> coordinate{requirement.costGroupIndex, requirement.costOptionIndex};
             actions->pendingRuledSpellCast.modeLinkedCastCosts.insert(coordinate);
             if (!actions->pendingRuledSpellCast.selectedModeLinkedCastCosts.contains(coordinate))
                 actions->pendingRuledSpellCast.selectedModeLinkedCastCosts.append(coordinate);
-            actions->pendingRuledSpellCast.nextCastCostGroup =
-                static_cast<int>(std::distance(actions->pendingRuledSpellCast.castCostGroups.cbegin(), groupPosition));
+            actions->pendingRuledSpellCast.nextCastCostGroup = costGroupPosition;
             if (!promptForNextRuledCastCostGroup())
                 return true;
             handler->emitLocalLog(

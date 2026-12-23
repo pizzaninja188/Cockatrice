@@ -302,7 +302,6 @@ pub(super) fn affordable_objects(
 
 fn target_variants(
     engine: &GameEngine,
-    player: PlayerId,
     targets: Option<&rv1::SpellTargets>,
     x: u32,
 ) -> Vec<Vec<rv1::TargetRef>> {
@@ -334,14 +333,7 @@ fn target_variants(
                     .state
                     .players
                     .iter()
-                    .filter(|p| {
-                        !p.has_lost
-                            && if p.id == player {
-                                group.can_target_self
-                            } else {
-                                group.can_target_opponent
-                            }
-                    })
+                    .filter(|p| !p.has_lost && group.valid_player_ids.contains(&(p.id as u32)))
                     .map(|p| rv1::TargetRef {
                         object_id: p.id as u32,
                         kind: rv1::TargetRefKind::Player as i32,
@@ -395,7 +387,6 @@ fn target_variants(
 
 fn mode_variants(
     engine: &GameEngine,
-    player: PlayerId,
     modes: &[rv1::LegalSpellMode],
     min: u32,
     max: u32,
@@ -412,7 +403,7 @@ fn mode_variants(
                 chosen
                     .iter()
                     .map(|m| {
-                        target_variants(engine, player, m.targets.as_ref(), x)
+                        target_variants(engine, m.targets.as_ref(), x)
                             .into_iter()
                             .map(|targets| rv1::SelectedSpellMode {
                                 mode_index: m.mode_index,
@@ -581,8 +572,8 @@ fn spell_payable(
     let cast_groups = cast_group_variants(&costs);
     let mut remaining = 512;
     for x in [0, 1] {
-        for targets in target_variants(engine, player, targets, x) {
-            for selected_modes in mode_variants(engine, player, modes, min, max, x) {
+        for targets in target_variants(engine, targets, x) {
+            for selected_modes in mode_variants(engine, modes, min, max, x) {
                 for selection in &selections {
                     for cast_group_selections in &cast_groups {
                         for flex in phyrexian_choices(&mana) {
@@ -736,10 +727,10 @@ fn ability_payable(
     let mut remaining = 512;
     for x in xs {
         for selections in cost_selections(&choices) {
-            for targets in target_variants(engine, player, targets, x) {
+            for targets in target_variants(engine, targets, x) {
                 let modes = modal.map_or_else(
                     || vec![vec![]],
-                    |m| mode_variants(engine, player, &m.modes, m.min_modes, m.max_modes, x),
+                    |m| mode_variants(engine, &m.modes, m.min_modes, m.max_modes, x),
                 );
                 for selected_modes in modes {
                     if remaining == 0 {
@@ -769,6 +760,7 @@ fn ability_payable(
                                 targeting: ability.targeting.as_ref(),
                                 trigger_context: TriggerContext::default(),
                                 program,
+                                chosen_costs: None,
                             },
                         )
                         .is_err()

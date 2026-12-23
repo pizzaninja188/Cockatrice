@@ -1117,33 +1117,57 @@ ruledCastCostOptionAlreadySelected(const PendingRuledSpellCast &spell, int group
     return group.requiredCastCost.has_value() && group.maxTargets == 0;
 }
 
-/// Settle each target group that depends on a cast-cost option against the options chosen so far.
+/// Give each target group that depends on a cast-cost option the shape the options chosen so far
+/// select. Targets that need an unchosen option stay visible, because clicking one asks for it.
 inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, const PendingRuledSpellCast &spell)
 {
-    bool changed = false;
+    if (data.groups.isEmpty()) {
+        return;
+    }
     for (auto &group : data.groups) {
-        if (!group.requiredCastCost) {
-            continue;
-        }
-        changed = true;
-        if (ruledCastCostOptionAlreadySelected(spell, group.requiredCastCost->costGroupIndex,
+        if (group.requiredCastCost &&
+            ruledCastCostOptionAlreadySelected(spell, group.requiredCastCost->costGroupIndex,
                                                group.requiredCastCost->costOptionIndex)) {
             group.minTargets = group.requiredCastCost->minTargets;
+            group.maxTargets = group.requiredCastCost->maxTargets;
+        } else if (ruledTargetGroupIsWithheld(group)) {
+            group.validPermanentIds.clear();
+            group.validPermanentGenerations.clear();
+            group.validStackIds.clear();
+            group.validGraveyardIds.clear();
+            group.validPlayerIds.clear();
+        }
+    }
+    for (const auto &requirement : data.castCostRequirements) {
+        if (!ruledCastCostOptionAlreadySelected(spell, requirement.costGroupIndex, requirement.costOptionIndex)) {
             continue;
         }
-        group.minTargets = 0;
-        group.maxTargets = 0;
-        group.validPermanentIds.clear();
-        group.validPermanentGenerations.clear();
-        group.validStackIds.clear();
-        group.validGraveyardIds.clear();
-        group.canTargetSelf = false;
-        group.canTargetOpponent = false;
+        for (auto &group : data.groups) {
+            if (group.groupIndex != requirement.groupIndex) {
+                continue;
+            }
+            for (const auto &candidate : requirement.excludedTargets) {
+                switch (candidate.kind) {
+                    case ruled::v1::TARGET_REF_KIND_PERMANENT:
+                        group.validPermanentIds.remove(candidate.oid);
+                        break;
+                    case ruled::v1::TARGET_REF_KIND_STACK:
+                        group.validStackIds.remove(candidate.oid);
+                        break;
+                    case ruled::v1::TARGET_REF_KIND_GRAVEYARD:
+                        group.validGraveyardIds.remove(candidate.oid);
+                        break;
+                    case ruled::v1::TARGET_REF_KIND_PLAYER:
+                        group.validPlayerIds.remove(candidate.oid);
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
     }
-    if (changed) {
-        // The flat fields mirror the first group.
-        static_cast<RuledTargetGroupData &>(data) = data.groups.first();
-    }
+    // The flat fields mirror the first group.
+    static_cast<RuledTargetGroupData &>(data) = data.groups.first();
 }
 
 [[nodiscard]] inline bool ruledCastCostGroupCanConfirm(const PendingRuledSpellCast &spell,
@@ -1289,7 +1313,7 @@ ruledTargetDataContains(const RuledTargetGroupData &data, RuledTargetCandidateKi
         case RuledTargetCandidateKind::Exile:
             return false;
         case RuledTargetCandidateKind::Player:
-            return oid == static_cast<quint32>(localPlayerId) ? data.canTargetSelf : data.canTargetOpponent;
+            return data.validPlayerIds.contains(oid);
     }
     return false;
 }
@@ -1308,7 +1332,7 @@ ruledTargetRefKind(const RuledTargetGroupData &data, quint32 oid, int localPlaye
     if (data.validPermanentIds.contains(oid)) {
         return ruled::v1::TARGET_REF_KIND_PERMANENT;
     }
-    if (oid == static_cast<quint32>(localPlayerId) ? data.canTargetSelf : data.canTargetOpponent) {
+    if (data.validPlayerIds.contains(oid)) {
         return ruled::v1::TARGET_REF_KIND_PLAYER;
     }
     return ruled::v1::TARGET_REF_KIND_UNSPECIFIED;
@@ -1461,9 +1485,12 @@ inline void ruledAccumulateTargetedCostReductions(const RuledSpellTargetData &da
         return std::nullopt;
     }
     if (spell.activeModePosition >= 0 && spell.activeModePosition < spell.selectedModes.size()) {
-        return state.modalSpellTargetData(spell.handIndex, spell.faceIndex,
-                                          spell.selectedModes.at(spell.activeModePosition).modeIndex, spell.source,
-                                          spell.castMethod, spell.castingPermissionId, spell.prototyped);
+        auto modal = state.modalSpellTargetData(spell.handIndex, spell.faceIndex,
+                                                spell.selectedModes.at(spell.activeModePosition).modeIndex, spell.source,
+                                                spell.castMethod, spell.castingPermissionId, spell.prototyped);
+        if (modal)
+            ruledResolveConditionalTargetGroups(*modal, spell);
+        return modal;
     }
     auto data = state.spellTargetData(spell.handIndex, spell.faceIndex, spell.source);
     ruledResolveConditionalTargetGroups(data, spell);
@@ -1825,7 +1852,7 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
 {
     return data.validPermanentIds.contains(oid) || data.validStackIds.contains(oid) ||
            data.validGraveyardIds.contains(oid) ||
-           (oid == static_cast<quint32>(localPlayerId) ? data.canTargetSelf : data.canTargetOpponent);
+           data.validPlayerIds.contains(oid);
 }
 
 /// Remove locally staged targets that disappeared from the newest LegalActions snapshot. An empty
@@ -2110,6 +2137,8 @@ public:
     static std::optional<QMap<QChar, int>> repeatedCastCostFee(const RuledCastCostOption &option, quint32 count);
     bool stageRepeatedCastCost(int optionIndex, quint32 count);
     bool repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const;
+    /// Promise the current group's Gift to `player`; false, changing nothing, if that isn't legal.
+    bool stageGift(int optionIndex, quint32 player);
     /// True when a modal opponent prompt for this sole Gift option may still stage `player`.
     bool giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const;
     bool expandRepeatedCastX(int chosenX);

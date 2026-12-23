@@ -35,7 +35,7 @@ std::optional<QVector<int>> counterTargetIndices(const PendingActivatedAbility &
     const auto &group = data.groups.at(allocation.groupIndex);
     if (group.groupIndex != allocation.groupIndex || group.minTargets < 0 || group.maxTargets <= 0 ||
         group.minTargets > group.maxTargets || group.maxTargets > allocation.fixedTotal ||
-        group.canTargetSelf || group.canTargetOpponent || group.chosenByOpponent || group.hasXTargetChoices ||
+        !group.validPlayerIds.isEmpty() || group.chosenByOpponent || group.hasXTargetChoices ||
         !group.validStackIds.isEmpty() || !group.validGraveyardIds.isEmpty())
         return std::nullopt;
     QVector<int> indices;

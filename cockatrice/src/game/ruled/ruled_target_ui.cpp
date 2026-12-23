@@ -492,7 +492,7 @@ bool RuledTargetUi::isAwaitingRuledPlayerTargetSelection(const RuledPlayerAction
         return false;
     }
     const auto group = currentRuledSpellTargetGroup(actions->pendingRuledSpellCast, *handler);
-    return group.has_value() && (group->canTargetSelf || group->canTargetOpponent);
+    return group.has_value() && !group->validPlayerIds.isEmpty();
 }
 
 bool RuledTargetUi::isAwaitingRuledAbilityOrTriggerPlayerTarget(const RuledPlayerActions *actions)
@@ -530,18 +530,12 @@ bool RuledTargetUi::tryHandleRuledSpellTargetPlayerClick(RuledPlayerActions *act
     }
 
     RuledClientState *handler = actions->player->getGame()->getGameEventHandler()->ruled();
-    const bool isSelf = (targetPlayerId == actions->player->getPlayerInfo()->getId());
     const auto activeGroup = currentRuledSpellTargetGroup(actions->pendingRuledSpellCast, *handler);
-    const bool canTargetSelf = activeGroup.has_value() && activeGroup->canTargetSelf;
-    const bool canTargetOpponent = activeGroup.has_value() && activeGroup->canTargetOpponent;
-    if (isSelf && !canTargetSelf) {
+    const bool legal =
+        activeGroup.has_value() && activeGroup->validPlayerIds.contains(static_cast<quint32>(targetPlayerId));
+    if (!legal) {
         actions->player->getGame()->getGameEventHandler()->ruled()->emitLocalLog(
-            RuledPlayerActions::tr("%1 must target an opponent.").arg(actions->pendingRuledSpellCast.cardName));
-        return true;
-    }
-    if (!isSelf && !canTargetOpponent) {
-        actions->player->getGame()->getGameEventHandler()->ruled()->emitLocalLog(
-            RuledPlayerActions::tr("%1 cannot target opponents.").arg(actions->pendingRuledSpellCast.cardName));
+            RuledPlayerActions::tr("%1 cannot target that player.").arg(actions->pendingRuledSpellCast.cardName));
         return true;
     }
 

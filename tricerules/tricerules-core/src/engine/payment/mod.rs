@@ -680,9 +680,7 @@ impl GameEngine {
                 }
             }));
             for player in &self.state.players {
-                if (group.can_target_self && player.id == actor)
-                    || (group.can_target_opponent && self.state.are_opponents(player.id, actor))
-                {
+                if group.valid_player_ids.contains(&(player.id as u32)) {
                     candidates.push(rv1::TargetCandidateRef {
                         kind: rv1::TargetRefKind::Player as i32,
                         object_id: player.id as ObjectId,

@@ -1265,7 +1265,7 @@ fn nested_authored_if_announces_each_owner_local_target_group() {
         [&((slot as u32) << 8)];
     assert_eq!(offer.groups.len(), 2);
     assert_eq!(offer.groups[0].valid_permanent_ids, vec![opposing_creature]);
-    assert!(offer.groups[1].can_target_opponent);
+    assert!(offer.groups[1].valid_player_ids.iter().any(|&id| id != 0));
 
     let mut targets = target_object(opposing_creature);
     let mut opponent_target = target_player(1);

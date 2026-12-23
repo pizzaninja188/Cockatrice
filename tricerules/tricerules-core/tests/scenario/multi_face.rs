@@ -336,7 +336,7 @@ fn fire_ice_target_sets_are_per_face() {
         "Fire cannot target a land (any target excludes lands)"
     );
     assert!(
-        fire.groups[0].can_target_opponent,
+        fire.groups[0].valid_player_ids.iter().any(|&id| id != 0),
         "Fire can target a player (any target)"
     );
 
@@ -349,7 +349,7 @@ fn fire_ice_target_sets_are_per_face() {
         "Ice can target a land permanent"
     );
     assert!(
-        !ice.groups[0].can_target_opponent,
+        !ice.groups[0].valid_player_ids.iter().any(|&id| id != 0),
         "Ice targets a permanent, not a player"
     );
 }

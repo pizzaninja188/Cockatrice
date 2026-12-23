@@ -1573,11 +1573,11 @@ fn bladebrand_target_tables_exclude_objects_outside_the_battlefield() {
         targets.groups[0].valid_stack_ids
     );
     assert!(
-        !targets.groups[0].can_target_self,
+        !targets.groups[0].valid_player_ids.contains(&0),
         "a player is not a creature"
     );
     assert!(
-        !targets.groups[0].can_target_opponent,
+        !targets.groups[0].valid_player_ids.iter().any(|&id| id != 0),
         "a player is not a creature"
     );
 

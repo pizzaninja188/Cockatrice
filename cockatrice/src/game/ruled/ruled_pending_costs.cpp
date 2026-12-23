@@ -593,6 +593,15 @@ soleOptionalCastCostStillCurrent(const PendingRuledSpellCast &before, const Pend
 }
 } // namespace
 
+bool RuledPendingCast::stageGift(int optionIndex, quint32 player)
+{
+    if (!giftPromptStillCurrent(spell, optionIndex, player))
+        return false;
+    spell.castCostSelections.append({spell.castCostGroups.at(spell.nextCastCostGroup).groupIndex, optionIndex,
+                                     RuledPendingCastCostSelection::ObjectKind::Player, player, 0, 0});
+    return true;
+}
+
 bool RuledPendingCast::giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const
 {
     const auto options = soleOptionalCastCostStillCurrent(before, spell, isAwaitingRuledCastCostOption(), optionIndex);

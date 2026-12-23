@@ -249,8 +249,7 @@ QJsonValue value(const RuledTargetGroupData &v)
     result.insert("validPermanentIds", value(v.validPermanentIds));
     result.insert("validStackIds", value(v.validStackIds));
     result.insert("validGraveyardIds", value(v.validGraveyardIds));
-    result.insert("canTargetSelf", value(v.canTargetSelf));
-    result.insert("canTargetOpponent", value(v.canTargetOpponent));
+    result.insert("validPlayerIds", value(v.validPlayerIds));
     result.insert("minTargets", value(v.minTargets));
     result.insert("maxTargets", value(v.maxTargets));
     result.insert("promptText", value(v.promptText));
@@ -258,7 +257,8 @@ QJsonValue value(const RuledTargetGroupData &v)
     if (v.requiredCastCost) {
         result.insert("requiredCastCost", QJsonObject{{"costGroupIndex", value(v.requiredCastCost->costGroupIndex)},
                                                       {"costOptionIndex", value(v.requiredCastCost->costOptionIndex)},
-                                                      {"minTargets", value(v.requiredCastCost->minTargets)}});
+                                                      {"minTargets", value(v.requiredCastCost->minTargets)},
+                                                      {"maxTargets", value(v.requiredCastCost->maxTargets)}});
     }
     if (v.relation) {
         QJsonObject relation;
@@ -307,6 +307,7 @@ QJsonValue value(const RuledTargetCastCostRequirement &v)
     result.insert("costGroupIndex", value(v.costGroupIndex));
     result.insert("costOptionIndex", value(v.costOptionIndex));
     result.insert("affectedTargets", value(v.affectedTargets));
+    result.insert("excludedTargets", value(v.excludedTargets));
     return result;
 }
 QJsonValue value(const RuledSpellTargetData &v)

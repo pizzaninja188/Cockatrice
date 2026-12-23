@@ -1,5 +1,5 @@
 // Oracle and rulings checked 2026-09-02. The broader creature target is legal only when the
-// Teamwork receipt is announced; resolution uses the broad creature filter under CR 608.2b.
+// Teamwork receipt is announced; the same receipt decides the filter checked again under CR 608.2b.
 (
   id: "cruel_alliance",
   name: "Cruel Alliance",
@@ -31,7 +31,7 @@
     effect_indices: [0],
     cast_cost_expansion: Some((
       condition: (group_id: "teamwork", option_id: "teamwork_2"),
-      without_cost: (kind: Creature, max_mana_value: Some(3)),
+      unpaid: Filter((kind: Creature, max_mana_value: Some(3))),
     )),
   )]),
 )

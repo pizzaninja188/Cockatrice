@@ -1502,7 +1502,9 @@ TEST_F(RuledE2ESmokeTest, BitterTriumphPayingAllLifePushesAndRemovesInOneBatch)
     const auto fireballTargets = p2.latestLegal.valid_targets_by_hand_slot().find(fireballKey);
     ASSERT_NE(fireballTargets, p2.latestLegal.valid_targets_by_hand_slot().end());
     ASSERT_GT(fireballTargets->second.groups_size(), 0);
-    ASSERT_TRUE(fireballTargets->second.groups(0).can_target_self());
+    const auto &fireballPlayers = fireballTargets->second.groups(0).valid_player_ids();
+    ASSERT_NE(std::find(fireballPlayers.begin(), fireballPlayers.end(), static_cast<quint32>(p2.myId)),
+              fireballPlayers.end());
     ruled::v1::RuledCommand lowerLife;
     auto *fireballCast = lowerLife.mutable_cast_spell();
     fireballCast->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);

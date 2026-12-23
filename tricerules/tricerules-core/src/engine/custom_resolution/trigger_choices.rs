@@ -133,6 +133,7 @@ impl GameEngine {
                             targeting: mode.targeting.as_ref(),
                             trigger_context: pending.trigger_context,
                             program,
+                            chosen_costs: None,
                         },
                     )
                     .and_then(|()| {
@@ -174,6 +175,7 @@ impl GameEngine {
                     targeting: pending.ability.targeting.as_ref(),
                     trigger_context: pending.trigger_context,
                     program: ability_program,
+                    chosen_costs: None,
                 },
             )
             .and_then(|()| {

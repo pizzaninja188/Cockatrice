@@ -159,8 +159,8 @@ fn run_afoul_targets_only_an_opponent_and_offers_only_their_flyers_to_sacrifice(
     let slot = hand_index_for_card(&engine, 0, "run_afoul");
     let legal = engine.initial_response_batch();
     let targets = &legal.legal_by_player[&0].valid_targets_by_hand_slot[&((slot as u32) << 8)];
-    assert!(!targets.groups[0].can_target_self);
-    assert!(targets.groups[0].can_target_opponent);
+    assert!(!targets.groups[0].valid_player_ids.contains(&0));
+    assert!(targets.groups[0].valid_player_ids.iter().any(|&id| id != 0));
 
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))

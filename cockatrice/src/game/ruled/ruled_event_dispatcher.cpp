@@ -273,8 +273,9 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
         for (const quint32 oid : group.valid_graveyard_ids()) {
             parsed.validGraveyardIds.insert(oid);
         }
-        parsed.canTargetSelf = group.can_target_self();
-        parsed.canTargetOpponent = group.can_target_opponent();
+        for (const quint32 playerId : group.valid_player_ids()) {
+            parsed.validPlayerIds.insert(playerId);
+        }
         const auto representable = static_cast<quint32>(std::numeric_limits<int>::max());
         if (group.min() > representable) {
             // An unrepresentable minimum stays unreachable; never relax engine requirements.
@@ -304,7 +305,8 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
             const auto &required = group.required_cast_cost();
             parsed.requiredCastCost = RuledRequiredTargetCost{static_cast<int>(required.option().group_index()),
                                                               static_cast<int>(required.option().option_index()),
-                                                              static_cast<int>(required.min())};
+                                                              static_cast<int>(required.min()),
+                                                              static_cast<int>(required.max())};
         }
         parsed.hasXTargetChoices = group.has_x_target_choices();
         if (parsed.hasXTargetChoices) {
@@ -346,8 +348,7 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
             bool valid = group.group_index() == offered.group_index() && group.min() <= group.max() &&
                          group.max() > 0 && group.max() <= offered.fixed_total() && !group.chosen_by_opponent() &&
                          !group.has_x_target_choices() && group.valid_stack_ids_size() == 0 &&
-                         group.valid_graveyard_ids_size() == 0 && !group.can_target_self() &&
-                         !group.can_target_opponent();
+                         group.valid_graveyard_ids_size() == 0 && group.valid_player_ids_size() == 0;
             QSet<quint32> ids;
             QSet<quint32> generations;
             for (const quint32 oid : group.valid_permanent_ids()) {
@@ -389,6 +390,9 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
         parsed.costOptionIndex = static_cast<int>(requirement.required_cost().option_index());
         for (const auto &candidate : requirement.affected_targets()) {
             parsed.affectedTargets.append({candidate.kind(), static_cast<quint32>(candidate.object_id())});
+        }
+        for (const auto &candidate : requirement.excluded_targets()) {
+            parsed.excludedTargets.append({candidate.kind(), static_cast<quint32>(candidate.object_id())});
         }
         data.castCostRequirements.append(parsed);
     }

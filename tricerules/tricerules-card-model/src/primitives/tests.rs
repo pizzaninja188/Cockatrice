@@ -5053,7 +5053,7 @@ fn activated_modal_shape_rejects_unsupported_owners_and_cost_contexts() {
                         option_id: crate::ChoiceId::new("cast_cost_option").unwrap(),
                         expected_selected: true,
                     },
-                    without_cost: Some(crate::primitives::ObjectFilter::default()),
+                    unpaid: crate::primitives::UnpaidTargets::Count { min: 0, max: 1 },
                 }),
             }],
         });
@@ -23808,7 +23808,7 @@ mod combustible_gearhulk_program_compiler_tests {
                     option_id: crate::ChoiceId::new("cost_option").unwrap(),
                     expected_selected: true,
                 },
-                without_cost: Some(ObjectFilter::default()),
+                unpaid: crate::primitives::UnpaidTargets::Count { min: 0, max: 1 },
             });
 
         let cases = [

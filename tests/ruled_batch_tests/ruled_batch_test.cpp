@@ -2945,7 +2945,7 @@ TEST_F(RuledBatchTest, TargetedEmblemOfferAndIdlePublicStateSurviveRecipientReco
     auto *group = choice->mutable_targets()->add_groups();
     group->set_min(1u);
     group->set_max(1u);
-    group->set_can_target_opponent(true);
+    group->add_valid_player_ids(static_cast<quint32>(p2->getPlayerId()));
     ASSERT_TRUE(callBatchApply(waiting).zoneViewApplied);
     game->ruled()->broadcastRuledResponse(waiting, true);
     const auto expectOffer = [&](const QList<ruled::v1::RuledEventBatch> &payloads, bool actor, int expectedIndex) {
@@ -2964,8 +2964,8 @@ TEST_F(RuledBatchTest, TargetedEmblemOfferAndIdlePublicStateSurviveRecipientReco
                 if (actor) {
                     ASSERT_EQ(offer.targets().groups_size(), 1);
                     const auto &offered = offer.targets().groups(0);
-                    EXPECT_TRUE(offered.can_target_opponent());
-                    EXPECT_FALSE(offered.can_target_self());
+                    ASSERT_EQ(offered.valid_player_ids_size(), 1);
+                    EXPECT_EQ(offered.valid_player_ids(0), static_cast<quint32>(p2->getPlayerId()));
                     EXPECT_EQ(offered.valid_permanent_ids_size(), 0);
                     EXPECT_EQ(offered.valid_permanent_targets_size(), 0);
                     EXPECT_EQ(offered.min(), 1u);

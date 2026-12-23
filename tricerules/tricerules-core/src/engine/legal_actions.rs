@@ -7,8 +7,7 @@ use super::priority::{instant_timing_step_allowed, sorcery_speed_available};
 use super::targeting::{
     ability_program, compute_ability_targets_with_context_and_program,
     compute_ability_targets_with_program, compute_spell_targets_with_program, face_mode_program,
-    face_program, target_filter_legal_at_resolution, target_schema_with_program,
-    TargetSourceIdentity,
+    face_program, target_schema_with_program, TargetSourceIdentity,
 };
 use super::*;
 use tricerules_card_model::PresentationPathComponent;
@@ -82,16 +81,8 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                     {
                         continue;
                     }
-                    let mut t = compute_spell_targets_with_program(
-                        eng,
-                        p.id,
-                        &TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
-                        &face.spell_effect,
-                        face.targeting.as_ref(),
-                        &face.cost_modifiers,
-                        face_program(eng, &obj.card_id, &face.face_id),
-                    );
-                    if let Some(costs) = hand_actions
+                    let no_costs = rv1::LegalCostChoices::default();
+                    let costs = hand_actions
                         .iter()
                         .find(|action| {
                             action.kind == rv1::HandActionKind::HandActionCastSpell as i32
@@ -99,17 +90,17 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                                 && action.face_index == face_index as u32
                         })
                         .and_then(|action| action.cost_choices.as_ref())
-                    {
-                        apply_cast_cost_target_requirements(
-                            eng,
-                            p.id,
-                            &TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
-                            face,
-                            costs,
-                            face.targeting.as_ref(),
-                            &mut t,
-                        );
-                    }
+                        .unwrap_or(&no_costs);
+                    let t = legal_spell_targets(
+                        eng,
+                        p.id,
+                        &TargetSourceIdentity::spell_face(eng, oid, face_index, p.id),
+                        face,
+                        costs,
+                        &face.spell_effect,
+                        face.targeting.as_ref(),
+                        face_program(eng, &obj.card_id, &face.face_id),
+                    );
                     let key = (slot as u32) << 8 | face_index as u32;
                     valid_targets_by_hand_slot.insert(key, t);
                 }
@@ -306,7 +297,9 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
             else {
                 continue;
             };
-            let mut targets = compute_spell_targets_with_program(
+            let no_costs = rv1::LegalCostChoices::default();
+            let costs = action.cost_choices.as_ref().unwrap_or(&no_costs);
+            let targets = legal_spell_targets(
                 eng,
                 p.id,
                 &TargetSourceIdentity::spell_face(
@@ -315,27 +308,12 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                     action.face_index as usize,
                     p.id,
                 ),
+                face,
+                costs,
                 &face.spell_effect,
                 face.targeting.as_ref(),
-                &face.cost_modifiers,
                 face_program(eng, &object.card_id, &face.face_id),
             );
-            if let Some(costs) = action.cost_choices.as_ref() {
-                apply_cast_cost_target_requirements(
-                    eng,
-                    p.id,
-                    &TargetSourceIdentity::spell_face(
-                        eng,
-                        action.object_id,
-                        action.face_index as usize,
-                        p.id,
-                    ),
-                    face,
-                    costs,
-                    face.targeting.as_ref(),
-                    &mut targets,
-                );
-            }
             valid_targets_by_zone_object.insert(
                 (u64::from(action.object_id) << 8) | u64::from(action.face_index),
                 targets,
@@ -1974,8 +1952,9 @@ fn legal_spell_cost_choices(
     legal
 }
 
-/// CR 601.2c: a cost that gives its spell a target can't be chosen while no legal target exists.
-/// Brave the Wilds can't be bargained by a player who controls no land.
+/// CR 601.2c: a cost that changes its spell's targets can't be chosen while too few of the targets
+/// it asks for exist. Brave the Wilds can't be bargained by a player who controls no land, and Wear
+/// Down's gift can't be promised while only one artifact or enchantment exists.
 fn withhold_cast_costs_without_targets(
     eng: &GameEngine,
     player: PlayerId,
@@ -1988,7 +1967,7 @@ fn withhold_cast_costs_without_targets(
         targeting
             .groups
             .iter()
-            .any(|g| g.required_cast_cost().is_some())
+            .any(|group| group.cast_cost_expansion.is_some())
     }) else {
         return;
     };
@@ -2005,17 +1984,16 @@ fn withhold_cast_costs_without_targets(
         Some(targeting),
         &face.cost_modifiers,
         face_program(eng, card_id, &face.face_id),
+        Some(&|condition| condition.expected_selected),
     );
     for (authored, legal) in targeting.groups.iter().zip(targets.groups) {
-        let Some(condition) = authored.required_cast_cost() else {
+        let Some(expansion) = &authored.cast_cost_expansion else {
             continue;
         };
-        if super::targeting::legal_target_group_has_minimum(&rv1::LegalTargetGroup {
-            min: authored.min,
-            ..legal
-        }) {
+        if super::targeting::legal_target_group_has_minimum(&legal) {
             continue;
         }
+        let condition = &expansion.condition;
         let link = CastCostOptionRef {
             group_id: condition.group_id.clone(),
             option_id: condition.option_id.clone(),
@@ -2158,23 +2136,15 @@ fn legal_spell_modes(
             let needs_target =
                 target_schema_with_program(&mode.effects, mode.targeting.as_ref(), program)
                     .has_targets();
-            let mut targets = compute_spell_targets_with_program(
-                eng,
-                player,
-                target_source,
-                &mode.effects,
-                mode.targeting.as_ref(),
-                &face.cost_modifiers,
-                program,
-            );
-            apply_cast_cost_target_requirements(
+            let targets = legal_spell_targets(
                 eng,
                 player,
                 target_source,
                 face,
                 costs,
+                &mode.effects,
                 mode.targeting.as_ref(),
-                &mut targets,
+                program,
             );
             let linked_cost = legal_mode_cast_cost_link(face, costs, mode);
             rv1::LegalSpellMode {
@@ -2203,77 +2173,130 @@ fn legal_spell_modes(
         .collect()
 }
 
-fn apply_cast_cost_target_requirements(
+/// The targets one face or mode offers. A group whose shape depends on a cast-cost option
+/// publishes the candidates of both shapes, the range without the option in `min`/`max`, the range
+/// with it in `required_cast_cost`, and which candidates only one of the shapes accepts.
+#[allow(clippy::too_many_arguments)]
+fn legal_spell_targets(
     eng: &GameEngine,
     player: PlayerId,
     source: &TargetSourceIdentity,
     face: &CardFace,
     costs: &rv1::LegalCostChoices,
+    effects: &[SpellEffectKind],
     targeting: Option<&TargetingDef>,
-    targets: &mut rv1::SpellTargets,
-) {
-    let Some(targeting) = targeting else {
-        return;
+    program: Option<&tricerules_card_model::primitives::CompiledProgram>,
+) -> rv1::SpellTargets {
+    let shape = |chosen: bool| {
+        compute_spell_targets_with_program(
+            eng,
+            player,
+            source,
+            effects,
+            targeting,
+            &face.cost_modifiers,
+            program,
+            Some(&|condition| chosen == condition.expected_selected),
+        )
     };
-    for (group_index, authored_group) in targeting.groups.iter().enumerate() {
-        let Some(expansion) = &authored_group.cast_cost_expansion else {
-            continue;
-        };
+    let mut targets = shape(false);
+    let expansions = targeting
+        .into_iter()
+        .flat_map(|targeting| targeting.groups.iter().enumerate())
+        .filter_map(|(index, group)| Some((index, group.cast_cost_expansion.as_ref()?)))
+        .collect::<Vec<_>>();
+    if expansions.is_empty() {
+        return targets;
+    }
+    let paid = shape(true);
+    for (index, expansion) in expansions {
         let link = CastCostOptionRef {
             group_id: expansion.condition.group_id.clone(),
             option_id: expansion.condition.option_id.clone(),
         };
-        let linked = legal_cast_cost_link(face, costs, &link);
-        let Some(group) = targets
-            .groups
-            .iter_mut()
-            .find(|group| group.group_index == group_index as u32)
-        else {
+        let Some((option, selectable)) = legal_cast_cost_link(face, costs, &link) else {
             continue;
         };
-        let Some(without_cost) = &expansion.without_cost else {
-            group.required_cast_cost = linked.map(|(option, _)| rv1::RequiredTargetGroupCost {
+        let (group, paid) = (&mut targets.groups[index], &paid.groups[index]);
+        if (group.min, group.max) != (paid.min, paid.max) {
+            group.required_cast_cost = Some(rv1::RequiredTargetGroupCost {
                 option: Some(option),
-                min: authored_group.min,
+                min: paid.min,
+                max: paid.max,
             });
+        }
+        if !selectable {
             continue;
+        }
+        if group.max == 0 {
+            // Without the option the group takes no targets, so no candidate needs a separate mark.
+            *group = rv1::LegalTargetGroup {
+                min: group.min,
+                max: group.max,
+                required_cast_cost: group.required_cast_cost,
+                ..paid.clone()
+            };
+            continue;
+        }
+        let (unpaid_refs, paid_refs) = (candidate_refs(group), candidate_refs(paid));
+        let only_in = |refs: &[rv1::TargetCandidateRef], other: &[rv1::TargetCandidateRef]| {
+            refs.iter()
+                .filter(|candidate| !other.contains(candidate))
+                .copied()
+                .collect::<Vec<_>>()
         };
-        let affected = group
-            .valid_permanent_ids
-            .iter()
-            .copied()
-            .filter(|oid| {
-                !target_filter_legal_at_resolution(
-                    eng,
-                    without_cost,
-                    *oid,
-                    player,
-                    source,
-                    TriggerContext::default(),
-                )
-            })
-            .collect::<Vec<_>>();
-        match linked {
-            Some((required_cost, true)) if !affected.is_empty() => {
-                targets
-                    .cast_cost_requirements
-                    .push(rv1::TargetCastCostRequirement {
-                        group_index: group_index as u32,
-                        required_cost: Some(required_cost),
-                        affected_targets: affected
-                            .into_iter()
-                            .map(|object_id| rv1::TargetCandidateRef {
-                                kind: rv1::TargetRefKind::Permanent as i32,
-                                object_id,
-                            })
-                            .collect(),
-                    });
-            }
-            _ => group
-                .valid_permanent_ids
-                .retain(|oid| !affected.contains(oid)),
+        let affected_targets = only_in(&paid_refs, &unpaid_refs);
+        let excluded_targets = only_in(&unpaid_refs, &paid_refs);
+        for (ids, paid_ids) in [
+            (&mut group.valid_permanent_ids, &paid.valid_permanent_ids),
+            (&mut group.valid_stack_ids, &paid.valid_stack_ids),
+            (&mut group.valid_graveyard_ids, &paid.valid_graveyard_ids),
+            (&mut group.valid_player_ids, &paid.valid_player_ids),
+        ] {
+            let added = paid_ids
+                .iter()
+                .copied()
+                .filter(|id| !ids.contains(id))
+                .collect::<Vec<_>>();
+            ids.extend(added);
+        }
+        if !affected_targets.is_empty() || !excluded_targets.is_empty() {
+            targets
+                .cast_cost_requirements
+                .push(rv1::TargetCastCostRequirement {
+                    group_index: index as u32,
+                    required_cost: Some(option),
+                    affected_targets,
+                    excluded_targets,
+                });
         }
     }
+    targets.targeting_cost_applications =
+        eng.targeting_cost_applications(player, TargetingCostAction::Spells, &targets.groups);
+    targets.targeted_cost_reduction_applications = eng.targeted_cost_reduction_applications(
+        player,
+        source,
+        &face.cost_modifiers,
+        &targets.groups,
+    );
+    targets
+}
+
+fn candidate_refs(group: &rv1::LegalTargetGroup) -> Vec<rv1::TargetCandidateRef> {
+    [
+        (rv1::TargetRefKind::Permanent, &group.valid_permanent_ids),
+        (rv1::TargetRefKind::Stack, &group.valid_stack_ids),
+        (rv1::TargetRefKind::Graveyard, &group.valid_graveyard_ids),
+        (rv1::TargetRefKind::Player, &group.valid_player_ids),
+    ]
+    .into_iter()
+    .flat_map(|(kind, ids)| {
+        ids.iter().map(move |&object_id| rv1::TargetCandidateRef {
+            kind: kind as i32,
+            object_id,
+        })
+    })
+    .collect()
 }
 
 fn cast_cost_timing_condition_available(
@@ -2476,8 +2499,7 @@ fn spell_target_groups_are_selectable(targets: &rv1::SpellTargets) -> bool {
                 || !group.valid_permanent_ids.is_empty()
                 || !group.valid_stack_ids.is_empty()
                 || !group.valid_graveyard_ids.is_empty()
-                || group.can_target_self
-                || group.can_target_opponent
+                || !group.valid_player_ids.is_empty()
         })
 }
 
@@ -3092,23 +3114,15 @@ fn legal_zone_cast_actions_for(
             if action.needs_target && face.modal_spell.is_none() {
                 let target_source =
                     TargetSourceIdentity::spell_face(eng, object.id, face_index, pid);
-                let mut targets = compute_spell_targets_with_program(
-                    eng,
-                    pid,
-                    &target_source,
-                    &face.spell_effect,
-                    face.targeting.as_ref(),
-                    &face.cost_modifiers,
-                    face_program(eng, &object.card_id, &face.face_id),
-                );
-                apply_cast_cost_target_requirements(
+                let targets = legal_spell_targets(
                     eng,
                     pid,
                     &target_source,
                     face,
                     &cost_choices,
+                    &face.spell_effect,
                     face.targeting.as_ref(),
-                    &mut targets,
+                    face_program(eng, &object.card_id, &face.face_id),
                 );
                 if !spell_target_groups_are_selectable(&targets) {
                     continue;
@@ -3357,23 +3371,15 @@ fn legal_zone_face_cast_actions(
     };
     if needs_target && face.modal_spell.is_none() {
         let target_source = TargetSourceIdentity::spell_face(eng, object_id, face_index, pid);
-        let mut targets = compute_spell_targets_with_program(
-            eng,
-            pid,
-            &target_source,
-            &face.spell_effect,
-            face.targeting.as_ref(),
-            &face.cost_modifiers,
-            face_program(eng, card_id, &face.face_id),
-        );
-        apply_cast_cost_target_requirements(
+        let targets = legal_spell_targets(
             eng,
             pid,
             &target_source,
             face,
             &cost_choices,
+            &face.spell_effect,
             face.targeting.as_ref(),
-            &mut targets,
+            face_program(eng, card_id, &face.face_id),
         );
         if !spell_target_groups_are_selectable(&targets) {
             return Vec::new();
@@ -3930,7 +3936,7 @@ mod cast_cost_timing_tests {
             groups: vec![
                 rv1::LegalTargetGroup {
                     min: 1,
-                    can_target_opponent: true,
+                    valid_player_ids: vec![1],
                     ..Default::default()
                 },
                 rv1::LegalTargetGroup {

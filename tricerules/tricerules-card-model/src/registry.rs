@@ -8,7 +8,8 @@ use crate::primitives::{
     MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, PermanentEventFilter,
     ProgramCastPaymentProfile, ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet,
     SpellCostModifier, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
-    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, ZoneCardFilter,
+    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, UnpaidTargets,
+    ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -4097,9 +4098,14 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
             .iter()
             .filter_map(|group| group.cast_cost_expansion.as_ref())
         {
-            if expansion.without_cost.is_none() && face.modal_spell.is_some() {
+            if matches!(
+                expansion.unpaid,
+                UnpaidTargets::None | UnpaidTargets::Count { .. }
+            ) && face.modal_spell.is_some()
+            {
                 return Err(
-                    "a modal spell cannot have a target group that needs its cast cost".into(),
+                    "a modal spell cannot have a target group whose size depends on its cast cost"
+                        .into(),
                 );
             }
             if !expansion.condition.expected_selected {

@@ -268,60 +268,85 @@ impl TargetChooser {
     }
 }
 
+/// A target group whose shape depends on a cast-cost option. The group itself, with its effect's
+/// own filter, is the shape that holds when the option is chosen; `unpaid` is the shape without it.
+/// The two shapes are alternatives, so neither has to contain the other.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CastCostTargetExpansion {
     pub condition: CastCostReceiptCondition,
-    /// The targets legal without the cost. Omit it for a group that exists only when the cost is
-    /// chosen, as in "If this spell was bargained, target land you control becomes..." (Brave the
-    /// Wilds): without the cost the spell has no such target (CR 601.2c).
     #[serde(default)]
-    pub without_cost: Option<ObjectFilter>,
+    pub unpaid: UnpaidTargets,
+}
+
+/// What a cost-dependent target group asks for when its cost option isn't chosen (CR 601.2c). The
+/// receipts travel with the spell, so the same shape is checked again at resolution (CR 608.2b)
+/// and when a copy chooses new targets (CR 707.10c).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum UnpaidTargets {
+    /// The spell has no such target: "If this spell was bargained, target land you control
+    /// becomes..." (Brave the Wilds), "If the gift was promised, target creature..." (Mind Spiral).
+    #[default]
+    None,
+    /// The same number of permanents matching another filter (Cruel Alliance, Into the Flood Maw).
+    Filter(Box<ObjectFilter>),
+    /// The same number of spells matching another filter (Long River's Pull).
+    StackSpell(StackSpellFilter),
+    /// Another number of the same targets (Wear Down, Peerless Recycling, Dewdrop Cure).
+    Count { min: u32, max: u32 },
 }
 
 impl TargetGroupDef {
-    /// The cast-cost condition of a group that has targets only when that cost is chosen.
-    pub fn required_cast_cost(&self) -> Option<&CastCostReceiptCondition> {
+    /// The smallest number of targets this group can ask for, whatever costs were chosen.
+    fn unconditional_min(&self) -> u32 {
         self.cast_cost_expansion
             .as_ref()
-            .filter(|expansion| expansion.without_cost.is_none())
-            .map(|expansion| &expansion.condition)
+            .map_or(self.min, |expansion| match expansion.unpaid {
+                UnpaidTargets::None => 0,
+                UnpaidTargets::Count { min, .. } => min.min(self.min),
+                UnpaidTargets::Filter(_) | UnpaidTargets::StackSpell(_) => self.min,
+            })
     }
 
-    /// The minimum that holds whatever costs were chosen. The announcement enforces the authored
-    /// range of a group that needs its cast cost.
-    fn unconditional_min(&self) -> u32 {
-        if self.required_cast_cost().is_some() {
-            0
-        } else {
-            self.min
-        }
-    }
-
-    /// Checks shared by flat and program target groups; `referenced` counts the effects or roles
-    /// this group supplies.
-    fn validate_cast_cost_expansion(&self, referenced: usize) -> Result<(), String> {
+    /// Checks shared by flat and program target groups; `bindings` are the roles it supplies.
+    fn validate_cast_cost_expansion(&self, bindings: &[TargetBinding<'_>]) -> Result<(), String> {
         let Some(expansion) = &self.cast_cost_expansion else {
             return Ok(());
         };
-        let Some(without_cost) = &expansion.without_cost else {
-            return if self.relation.is_some()
-                || !self.distinct_from.is_empty()
-                || self.for_each_opponent
-                || self.chooser != TargetChooser::Controller
-            {
-                Err("a target group that needs its cast cost must be chosen by the caster and unrelated to other targets".into())
-            } else {
-                Ok(())
-            };
+        let unrelated = self.relation.is_none()
+            && self.distinct_from.is_empty()
+            && !self.for_each_opponent
+            && self.chooser == TargetChooser::Controller;
+        let single_role = || match bindings {
+            [binding] => Ok(binding.role),
+            _ => Err(String::from(
+                "cast-cost target expansion requires exactly one referenced effect or role",
+            )),
         };
-        if referenced != 1 {
-            return Err(
-                "cast-cost target expansion requires exactly one referenced effect or role".into(),
-            );
+        match &expansion.unpaid {
+            UnpaidTargets::None if unrelated => Ok(()),
+            UnpaidTargets::None => Err("a target group that needs its cast cost must be chosen by the caster and unrelated to other targets".into()),
+            UnpaidTargets::Filter(filter) => {
+                if !single_role()?.is_permanent_only() || !TargetRole::Filtered(filter).is_permanent_only() {
+                    return Err("an unpaid target filter replaces a permanent-only target".into());
+                }
+                filter.validate_target_constraints()?;
+                filter.reject_trigger_object_exclusion()
+            }
+            UnpaidTargets::StackSpell(_) => match single_role()? {
+                TargetRole::StackSpell(_) => Ok(()),
+                _ => Err("an unpaid spell filter replaces a target spell".into()),
+            },
+            UnpaidTargets::Count { min, max } => {
+                if min > max || *max == 0 || (*min, *max) == (self.min, self.max) {
+                    return Err("an unpaid target count needs min <= max, max > 0 and a different range from the paid group".into());
+                }
+                if !unrelated {
+                    return Err("a cost-dependent target count must be chosen by the caster and unrelated to other targets".into());
+                }
+                Ok(())
+            }
         }
-        without_cost.validate_target_constraints()?;
-        without_cost.reject_trigger_object_exclusion()
     }
 }
 
@@ -451,7 +476,6 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 if group.min > group.max || group.max == 0 {
                     return Err("target group requires min <= max and max > 0".into());
                 }
-                group.validate_cast_cost_expansion(group.effect_indices.len())?;
                 if group.effect_indices.is_empty() {
                     return Err("target group must reference at least one effect".into());
                 }
@@ -488,6 +512,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                         return Err("target group repeats a distinctness reference".into());
                     }
                 }
+                group.validate_cast_cost_expansion(&bindings)?;
                 if let Some(relation) = group.relation {
                     relation.validate(group, &bindings)?;
                 }
@@ -911,7 +936,6 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     );
                 }
             }
-            group.validate_cast_cost_expansion(group_program_bindings.len())?;
 
             let mut bindings = Vec::new();
             for binding in group_program_bindings {
@@ -968,6 +992,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     return Err("target group repeats a distinctness reference".into());
                 }
             }
+            group.validate_cast_cost_expansion(&bindings)?;
             if let Some(relation) = group.relation {
                 relation.validate(group, &bindings)?;
             }
@@ -1002,6 +1027,40 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             groups,
             effect_role_counts,
         })
+    }
+
+    /// Give each cost-dependent group the shape its chosen costs select. `chosen` reports whether
+    /// a condition's option was chosen for this spell.
+    pub fn settle_cast_costs(
+        &mut self,
+        targeting: Option<&'effects TargetingDef>,
+        chosen: &dyn Fn(&CastCostReceiptCondition) -> bool,
+    ) {
+        let authored = targeting.map_or(&[][..], |targeting| &targeting.groups);
+        for (group, authored) in self.groups.iter_mut().zip(authored) {
+            let Some(expansion) = &authored.cast_cost_expansion else {
+                continue;
+            };
+            (group.min, group.max) = (authored.min, authored.max);
+            if chosen(&expansion.condition) {
+                continue;
+            }
+            let replacement = match &expansion.unpaid {
+                UnpaidTargets::None => {
+                    (group.min, group.max) = (0, 0);
+                    continue;
+                }
+                UnpaidTargets::Count { min, max } => {
+                    (group.min, group.max) = (*min, *max);
+                    continue;
+                }
+                UnpaidTargets::Filter(filter) => TargetRole::Filtered(filter),
+                UnpaidTargets::StackSpell(filter) => TargetRole::StackSpell(filter),
+            };
+            for binding in &mut group.bindings {
+                binding.role = replacement;
+            }
+        }
     }
 
     fn validate_chosen_target_object_references(

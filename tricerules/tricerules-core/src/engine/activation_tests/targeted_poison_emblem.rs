@@ -755,7 +755,10 @@ fn waiting_emblem_offer_refreshes_after_unrelated_concession_and_retires_on_cont
                 engine.state.pending_triggers.front().unwrap().object_id,
                 reserved
             );
-            assert!(offers[0].targets.as_ref().unwrap().groups[0].can_target_opponent);
+            assert!(offers[0].targets.as_ref().unwrap().groups[0]
+                .valid_player_ids
+                .iter()
+                .any(|&id| id != 17));
             assert!(!response
                 .events
                 .iter()
@@ -986,8 +989,13 @@ fn captured_emblem_targets_one_opponent_and_places_two_poison_after_source_left(
         })
         .unwrap();
     assert_eq!(offer.controller_player_id, 17);
-    assert!(offer.targets.as_ref().unwrap().groups[0].can_target_opponent);
-    assert!(!offer.targets.as_ref().unwrap().groups[0].can_target_self);
+    assert!(offer.targets.as_ref().unwrap().groups[0]
+        .valid_player_ids
+        .iter()
+        .any(|&id| id != 17));
+    assert!(!offer.targets.as_ref().unwrap().groups[0]
+        .valid_player_ids
+        .contains(&17));
     let targeted = choose_opponent(&mut engine, 29);
     let pushed = targeted
         .events
@@ -1149,7 +1157,7 @@ fn poison_offer_does_not_publish_physical_targets_when_a_player_id_is_also_an_ob
     );
     assert!(group.valid_stack_ids.is_empty());
     assert!(group.valid_graveyard_ids.is_empty());
-    assert!(group.can_target_opponent);
+    assert!(group.valid_player_ids.iter().any(|&id| id != 17));
     choose_opponent(&mut engine, 29);
     pass_round(&mut engine);
     assert_eq!(engine.state.players[1].counters[&CounterKind::Poison], 2);

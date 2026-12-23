@@ -1,7 +1,8 @@
 use super::*;
 use tricerules_card_model::primitives::{
-    CompiledProgram, GraveyardFilter, GraveyardOwner, TargetGroupRelation, TargetObjectExclusion,
-    TargetRelationKey, TargetRelationMode, TargetRole, TargetSchema, TargetingDef,
+    CastCostReceiptCondition, CompiledProgram, GraveyardFilter, GraveyardOwner,
+    TargetGroupRelation, TargetObjectExclusion, TargetRelationKey, TargetRelationMode, TargetRole,
+    TargetSchema, TargetingDef,
 };
 use tricerules_card_model::{AbilityDefinitionId, CardFaceId, ModeId, ProgramOwnerId};
 
@@ -159,17 +160,26 @@ pub(super) fn target_schema_with_program<'effects, 'targeting>(
         .expect("card registry validated authored program target schema")
 }
 
+/// Whether a spell's announced cast-cost options satisfy a condition. A spell's cost-dependent
+/// target groups take the shape these answers select, at announcement, at resolution and when a
+/// copy chooses new targets.
+pub(super) type ChosenCastCosts<'a> = &'a dyn Fn(&CastCostReceiptCondition) -> bool;
+
 /// Expand Vronos's one optional target per opponent without changing the wire schema.
 /// Seats are never removed/reordered in this engine; allocate lost opponents' empty slots too.
 /// Occupied slots additionally retain their controller in the existing StackTarget receipt.
-pub(super) fn runtime_target_schema<'effects, 'targeting>(
+pub(super) fn runtime_target_schema<'a>(
     engine: &GameEngine,
     controller: PlayerId,
-    effects: &'effects [SpellEffectKind],
-    targeting: Option<&'targeting TargetingDef>,
-    program: Option<&'effects CompiledProgram>,
-) -> (TargetSchema<'effects, 'targeting>, Vec<Option<PlayerId>>) {
+    effects: &'a [SpellEffectKind],
+    targeting: Option<&'a TargetingDef>,
+    program: Option<&'a CompiledProgram>,
+    chosen_costs: Option<ChosenCastCosts<'_>>,
+) -> (TargetSchema<'a, 'a>, Vec<Option<PlayerId>>) {
     let mut schema = target_schema_with_program(effects, targeting, program);
+    if let Some(chosen_costs) = chosen_costs {
+        schema.settle_cast_costs(targeting, chosen_costs);
+    }
     if !targeting.is_some_and(TargetingDef::requires_per_opponent_targets) {
         return (schema, Vec::new());
     }
@@ -221,6 +231,8 @@ pub(super) struct TargetResolutionContext<'a> {
     pub(super) targeting: Option<&'a TargetingDef>,
     pub(super) trigger_context: TriggerContext,
     pub(super) program: Option<&'a CompiledProgram>,
+    /// `None` for an action without cast costs: every group keeps its authored shape.
+    pub(super) chosen_costs: Option<ChosenCastCosts<'a>>,
 }
 
 pub(super) fn face_program<'a>(
@@ -1499,7 +1511,7 @@ pub(super) fn validate_damage_division(
             }
         )
     }) {
-        let (schema, _) = runtime_target_schema(engine, caster, effects, targeting, program);
+        let (schema, _) = runtime_target_schema(engine, caster, effects, targeting, program, None);
         for (group_index, group) in schema.groups.iter().enumerate() {
             let amount =
                 group
@@ -1570,9 +1582,12 @@ pub(super) fn validate_spell_targets(
     targeting: Option<&TargetingDef>,
     targets: &[rv1::TargetRef],
 ) -> Result<(), EngineError> {
-    validate_spell_targets_with_program(engine, caster, source, effects, targeting, targets, None)
+    validate_spell_targets_with_program(
+        engine, caster, source, effects, targeting, targets, None, None,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn validate_spell_targets_with_program(
     engine: &GameEngine,
     caster: PlayerId,
@@ -1581,6 +1596,7 @@ pub(super) fn validate_spell_targets_with_program(
     targeting: Option<&TargetingDef>,
     targets: &[rv1::TargetRef],
     program: Option<&CompiledProgram>,
+    chosen_costs: Option<ChosenCastCosts<'_>>,
 ) -> Result<(), EngineError> {
     validate_grouped_targets(
         engine,
@@ -1592,6 +1608,7 @@ pub(super) fn validate_spell_targets_with_program(
             targeting,
             trigger_context: TriggerContext::default(),
             program,
+            chosen_costs,
         },
     )
 }
@@ -1745,6 +1762,7 @@ pub(super) fn ability_announcement_target_is_legal(
         target_context.effects,
         target_context.targeting,
         target_context.program,
+        target_context.chosen_costs,
     );
     schema
         .groups
@@ -1791,6 +1809,7 @@ fn validate_grouped_targets_at(
         target_context.effects,
         target_context.targeting,
         target_context.program,
+        target_context.chosen_costs,
     );
     let allocation = counter_allocation_for_schema(target_context.effects, &schema);
     if only_group.is_none() {
@@ -2274,12 +2293,11 @@ pub(super) fn legal_target_group_has_minimum(group: &rv1::LegalTargetGroup) -> b
             _ => false,
         };
     }
-    let player_count = u32::from(group.can_target_self) + u32::from(group.can_target_opponent);
     group.min
         <= group.valid_permanent_ids.len() as u32
             + group.valid_stack_ids.len() as u32
             + group.valid_graveyard_ids.len() as u32
-            + player_count
+            + group.valid_player_ids.len() as u32
 }
 
 /// Compute `SpellTargets` for a spell — which objects/players `caster` can legally send this set
@@ -2302,9 +2320,11 @@ pub(super) fn compute_spell_targets(
         targeting,
         cost_modifiers,
         None,
+        None,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn compute_spell_targets_with_program(
     engine: &GameEngine,
     caster: PlayerId,
@@ -2313,6 +2333,7 @@ pub(super) fn compute_spell_targets_with_program(
     targeting: Option<&TargetingDef>,
     cost_modifiers: &[SpellCostModifier],
     program: Option<&CompiledProgram>,
+    chosen_costs: Option<ChosenCastCosts<'_>>,
 ) -> rv1::SpellTargets {
     let mut targets = compute_targets_with_context(
         engine,
@@ -2323,6 +2344,7 @@ pub(super) fn compute_spell_targets_with_program(
             targeting,
             trigger_context: TriggerContext::default(),
             program,
+            chosen_costs,
         },
         Some(TargetingCostAction::Spells),
         true,
@@ -2353,6 +2375,7 @@ pub(super) fn compute_ability_targets_with_program(
             targeting,
             trigger_context: TriggerContext::default(),
             program,
+            chosen_costs: None,
         },
         Some(TargetingCostAction::ActivatedAbilities),
         true,
@@ -2397,6 +2420,7 @@ pub(super) fn compute_ability_targets_with_context_and_program(
             targeting,
             trigger_context,
             program,
+            chosen_costs: None,
         },
         None,
         true,
@@ -2405,6 +2429,7 @@ pub(super) fn compute_ability_targets_with_context_and_program(
 
 /// Retargeting a copy may retain an illegal original target. Offer each currently legal role
 /// independently; the completed target vector validates any relationships between them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn compute_copy_targets_with_context_and_program(
     engine: &GameEngine,
     caster: PlayerId,
@@ -2413,6 +2438,7 @@ pub(super) fn compute_copy_targets_with_context_and_program(
     targeting: Option<&TargetingDef>,
     trigger_context: TriggerContext,
     program: Option<&CompiledProgram>,
+    chosen_costs: Option<ChosenCastCosts<'_>>,
 ) -> rv1::SpellTargets {
     compute_targets_with_context(
         engine,
@@ -2423,6 +2449,7 @@ pub(super) fn compute_copy_targets_with_context_and_program(
             targeting,
             trigger_context,
             program,
+            chosen_costs,
         },
         None,
         false,
@@ -2471,6 +2498,7 @@ fn compute_targets_with_context(
         target_context.effects,
         target_context.targeting,
         target_context.program,
+        target_context.chosen_costs,
     );
     let mut groups = schema
         .groups
@@ -2561,16 +2589,18 @@ fn compute_targets_with_context(
                             .collect(),
                     }
                 });
-            let mut self_legal = false;
-            let mut opponent_legal = false;
-            for player in &engine.state.players {
-                if !player.has_lost && legal(player.id as ObjectId) {
-                    if player.id == caster {
-                        self_legal = true;
-                    } else if engine.state.are_opponents(player.id, caster) {
-                        opponent_legal = true;
-                    }
-                }
+            // CR 601.2c: a group settled to zero targets offers nothing.
+            let none = group.max == 0;
+            let valid_player_ids = engine
+                .state
+                .players
+                .iter()
+                .filter(|player| !none && !player.has_lost && legal(player.id as ObjectId))
+                .map(|player| player.id as u32)
+                .collect();
+            if none {
+                permanent_ids.clear();
+                graveyard_ids.clear();
             }
             rv1::LegalTargetGroup {
                 chosen_by_opponent: group.chooser
@@ -2581,8 +2611,7 @@ fn compute_targets_with_context(
                 max: group.max,
                 valid_permanent_ids: permanent_ids,
                 valid_stack_ids: stack_ids,
-                can_target_self: self_legal,
-                can_target_opponent: opponent_legal,
+                valid_player_ids,
                 valid_graveyard_ids: graveyard_ids,
                 valid_permanent_targets: Vec::new(),
                 distinct_from_group_indices: group.distinct_from.to_vec(),
@@ -2613,8 +2642,7 @@ fn compute_targets_with_context(
     if let Some(allocation) = &counter_allocation {
         let group = &mut groups[allocation.group_index as usize];
         // This profile targets creatures, even when a physical ObjectId is also a PlayerId.
-        group.can_target_self = false;
-        group.can_target_opponent = false;
+        group.valid_player_ids.clear();
         group.valid_permanent_targets = group
             .valid_permanent_ids
             .iter()
@@ -4132,10 +4160,16 @@ mod tests {
         let published =
             compute_spell_targets(&engine, 10, &source, &effects, Some(&targeting), &[]);
         assert_eq!(published.groups.len(), 2);
-        assert!(published.groups[0].can_target_self);
-        assert!(published.groups[0].can_target_opponent);
-        assert!(!published.groups[1].can_target_self);
-        assert!(published.groups[1].can_target_opponent);
+        assert!(published.groups[0].valid_player_ids.contains(&10));
+        assert!(published.groups[0]
+            .valid_player_ids
+            .iter()
+            .any(|&id| id != 10));
+        assert!(!published.groups[1].valid_player_ids.contains(&10));
+        assert!(published.groups[1]
+            .valid_player_ids
+            .iter()
+            .any(|&id| id != 10));
         assert_eq!(published.groups[1].distinct_from_group_indices, vec![0]);
 
         let refs = |first, second| {
@@ -4754,8 +4788,8 @@ mod tests {
                         && group.valid_graveyard_ids.is_empty(),
                     "player-only effect {effect:?} published a physical candidate in {zone:?}"
                 );
-                assert_eq!(group.can_target_self, index != 1);
-                assert!(group.can_target_opponent);
+                assert_eq!(group.valid_player_ids.contains(&0), index != 1);
+                assert!(group.valid_player_ids.iter().any(|&id| id != 0));
             }
             // A mixed role must still offer both players and battlefield creatures.
             let mixed = [SpellEffectKind::DamageTarget {
@@ -4763,8 +4797,8 @@ mod tests {
                 amount: Amount::Fixed(1),
             }];
             let targets = compute_spell_targets(&engine, 0, &source, &mixed, None, &[]);
-            assert!(targets.groups[0].can_target_self);
-            assert!(targets.groups[0].can_target_opponent);
+            assert!(targets.groups[0].valid_player_ids.contains(&0));
+            assert!(targets.groups[0].valid_player_ids.iter().any(|&id| id != 0));
             if zone == Zone::Battlefield {
                 assert!(targets.groups[0]
                     .valid_permanent_ids

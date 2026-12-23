@@ -179,7 +179,10 @@ fn boros_charm_double_strike_mode_rejects_targets_outside_the_battlefield() {
     let targets = double_strike.targets.as_ref().expect("mode target group");
     assert_eq!(targets.groups[0].valid_permanent_ids, vec![creature]);
     assert!(targets.groups[0].valid_graveyard_ids.is_empty());
-    assert!(!targets.groups[0].can_target_self && !targets.groups[0].can_target_opponent);
+    assert!(
+        !targets.groups[0].valid_player_ids.contains(&0)
+            && !targets.groups[0].valid_player_ids.iter().any(|&id| id != 0)
+    );
 
     for (label, object_id) in [("a graveyard card", buried), ("a player", 1u32)] {
         let result = e.apply_scenario_command(

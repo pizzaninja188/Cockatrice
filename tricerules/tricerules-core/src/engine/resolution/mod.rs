@@ -909,21 +909,29 @@ fn target_roles_by_group<'a>(
     engine: &GameEngine,
     controller: PlayerId,
     effects: &'a [SpellEffectKind],
-    targeting: Option<&TargetingDef>,
+    targeting: Option<&'a TargetingDef>,
     program: Option<&'a tricerules_card_model::primitives::CompiledProgram>,
+    chosen_costs: super::targeting::ChosenCastCosts<'_>,
 ) -> Vec<Vec<TargetRole<'a>>> {
-    runtime_target_schema(engine, controller, effects, targeting, program)
-        .0
-        .groups
-        .into_iter()
-        .map(|group| {
-            group
-                .bindings
-                .into_iter()
-                .map(|binding| binding.role)
-                .collect()
-        })
-        .collect()
+    runtime_target_schema(
+        engine,
+        controller,
+        effects,
+        targeting,
+        program,
+        Some(chosen_costs),
+    )
+    .0
+    .groups
+    .into_iter()
+    .map(|group| {
+        group
+            .bindings
+            .into_iter()
+            .map(|binding| binding.role)
+            .collect()
+    })
+    .collect()
 }
 
 pub(super) struct TokenCreationRequest<'a> {
@@ -1553,6 +1561,10 @@ impl GameEngine {
         let controller = top.controller;
         let chosen_x = top.chosen_x;
         let trigger_context = top.trigger_context;
+        let receipts = top.cast_cost_receipts.clone();
+        let chosen_costs = |condition: &tricerules_card_model::CastCostReceiptCondition| {
+            crate::state::cast_cost_receipts_satisfy(&receipts, condition)
+        };
         let legal = |requirements: &[TargetRole<'_>], target: &StackTarget, x_bound: bool| {
             stack_target_identity_is_current(self, target)
                 && target.required_controller.is_none_or(|player| {
@@ -1640,6 +1652,7 @@ impl GameEngine {
                     &mode.effects,
                     mode.targeting.as_ref(),
                     program,
+                    &chosen_costs,
                 );
                 let x_bound_groups = super::targeting::x_target_group_indices(
                     &mode.effects,
@@ -1709,7 +1722,8 @@ impl GameEngine {
                 face_program(self, &top.card_id, &face.face_id),
             )
         };
-        let requirements = target_roles_by_group(self, controller, effects, targeting, program);
+        let requirements =
+            target_roles_by_group(self, controller, effects, targeting, program, &chosen_costs);
         let x_bound_groups = super::targeting::x_target_group_indices(effects, targeting, program);
         // Relations compare the receipts before any departed target is dropped below.
         let relation_illegal =
@@ -2245,7 +2259,8 @@ impl GameEngine {
                              program: Option<
             &tricerules_card_model::primitives::CompiledProgram,
         >| {
-            let schema = runtime_target_schema(self, top.controller, effects, targeting, program).0;
+            let schema =
+                runtime_target_schema(self, top.controller, effects, targeting, program, None).0;
             effects
                 .iter()
                 .cloned()
