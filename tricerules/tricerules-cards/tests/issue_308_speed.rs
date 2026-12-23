@@ -390,6 +390,21 @@ fn issue_308_new_primitives_reject_shapes_without_a_runtime_meaning() {
                 program: Some((body: (steps: [{steps}]))))]"#
         )
     };
+    let search = |count: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: ["Sorcery"],
+                spell_effect: [SearchLibrary(count: {count})]"#
+        )
+    };
+    let flat = |scope: &str, rule: &str| {
+        format!(
+            r#"mana_cost: "{{1}}", types: ["Creature"], power: 1, toughness: 1,
+                triggered_abilities: [(
+                    ability_id: "triggered_01", presentation: Fallback,
+                    trigger: AtBeginningOfCombat(),
+                    effect: [ApplyCombatRestriction(scope: {scope}, restriction: ({rule}: true))])]"#
+        )
+    };
     let restriction = r#"kind: Perform(ApplyCombatRestriction(
         scope: CreatedTokens, restriction: (must_attack: true), duration: UntilEndOfCombat))"#;
     let tokens = r#"(id: "make", bind: ["made"], kind: Perform(CreateTokens(token: "goblin_r_1_1", count: 1)))"#;
@@ -406,10 +421,22 @@ fn issue_308_new_primitives_reject_shapes_without_a_runtime_meaning() {
         ),
         (copy("You"), copy("DefendingPlayer")),
         (
+            search("Count(ControllerSpeed)"),
+            search("Count(AttachedObjectCounterCount)"),
+        ),
+        (
+            search("Conditional(condition: ActivePlayer(players: Controller), when_true: 2, otherwise: 1)"),
+            search("EventCount"),
+        ),
+        (
             must_attack(&format!(
                 r#"{tokens}, (id: "go", input: Some("made"), {restriction})"#
             )),
             must_attack(&format!(r#"{tokens}, (id: "go", {restriction})"#)),
+        ),
+        (
+            flat("Source", "cant_be_blocked"),
+            flat("CreatedTokens", "must_attack"),
         ),
     ] {
         assert_eq!(draft_error(&accepted), None, "{accepted}");

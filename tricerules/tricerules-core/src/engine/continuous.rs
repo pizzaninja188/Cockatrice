@@ -1921,7 +1921,8 @@ impl GameEngine {
         self.state
             .continuous_effects
             .retain(|effect| match effect.duration {
-                EffectDuration::UntilEndOfTurn => false,
+                // No combat outlives its turn, however the turn ended.
+                EffectDuration::UntilEndOfTurn | EffectDuration::UntilEndOfCombat => false,
                 EffectDuration::UntilEndOfNextTurn {
                     player,
                     created_turn_instance,

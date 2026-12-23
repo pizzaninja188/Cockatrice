@@ -1537,7 +1537,7 @@ fn issue_308_every_goblin_howlsquad_heavy_creates_must_attack_that_combat_only()
         .expect("both tokens attack; nothing else has to");
     advance_within_turn(&mut engine, TurnStep::Main2);
 
-    // A second combat makes two more tokens, and only those have to attack in it.
+    // A second combat makes one more token, and only that one has to attack in it.
     move_permanent_to_graveyard_by_card(&mut engine, "parallel_lives");
     cast(&mut engine, 0, "seize_the_day", target_object(first[0]));
     advance_within_turn(&mut engine, TurnStep::BeginCombat);

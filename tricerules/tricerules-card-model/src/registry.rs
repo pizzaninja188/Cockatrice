@@ -1330,12 +1330,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 })?;
         }
         if matches!(ability, StaticAbilityDef::MayCastSelfFromGraveyard)
-            && (face.is_land || face.mana_cost.is_empty())
+            && (face.is_land
+                || face.mana_cost.is_empty()
+                || !std::ptr::eq(face, card.primary_face()))
         {
             return Err(RegistryError::InvalidCard {
                 id: card.id.clone(),
                 reason:
-                    "casting this card from a graveyard requires a nonland face with a mana cost"
+                    "casting this card from a graveyard requires a nonland primary face with a mana cost"
                         .into(),
             });
         }

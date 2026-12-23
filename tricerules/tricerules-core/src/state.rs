@@ -5197,7 +5197,7 @@ pub struct GameState {
     /// Active CR 615 prevention effects. Healing Salve and Fog are both represented here so every
     /// producer enters one event pipeline and finite effects have stable opaque identities.
     pub damage_prevention_effects: Vec<ActiveDamagePrevention>,
-    /// Active CR 614 damage-doubling replacements, kept separate from CR 615 prevention.
+    /// Active CR 614 replacements that double or raise damage, kept separate from CR 615 prevention.
     pub damage_modifications: Vec<ActiveDamageModification>,
     pub next_damage_modification_id: u32,
     /// Active CR 615.12 prohibitions, deliberately separate from prevention effects.

@@ -1329,10 +1329,15 @@ pub(super) fn stack_spell_target_legal(
     if !target_controller_matches(state, spell_filter.controller, you, item.controller, None) {
         return false;
     }
-    let Some(printed_face) = registry
-        .get(&item.card_id)
-        .and_then(|d| d.face(item.face_index))
-    else {
+    // CR 708.4: a face-down spell has only its face-down characteristics.
+    let printed_face = if item.cast_method == SpellCastMethod::Disguise {
+        Some(super::face_down::face_down_spell_face())
+    } else {
+        registry
+            .get(&item.card_id)
+            .and_then(|d| d.face(item.face_index))
+    };
+    let Some(printed_face) = printed_face else {
         return false;
     };
     let prototype_face;

@@ -15592,12 +15592,13 @@ TEST_F(RuledClientTest, ParsesMethodAwareHarmonizeActionAndAuthoritativeCreature
     EXPECT_EQ(costs.castCostGroups[0].options[0].validPermanentGenericReductions.value(900), 4);
 }
 
-TEST_F(RuledClientTest, FlashbackAndMayhemGraveyardOffersKeepTheirOwnLabelsAndCosts)
+TEST_F(RuledClientTest, GraveyardOffersKeepTheirOwnLabelsAndCosts)
 {
     ruled::v1::RuledEventBatch batch;
     auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
     for (const auto &[method, cost] : {std::pair{ruled::v1::CAST_METHOD_FLASHBACK, "{2}{R}"},
-                                       std::pair{ruled::v1::CAST_METHOD_MAYHEM, "{1}{R}"}}) {
+                                       std::pair{ruled::v1::CAST_METHOD_MAYHEM, "{1}{R}"},
+                                       std::pair{ruled::v1::CAST_METHOD_NORMAL, "{3}{R}"}}) {
         auto *action = actions.add_zone_cast_actions();
         action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_GRAVEYARD);
         action->set_object_id(77);
@@ -15610,14 +15611,18 @@ TEST_F(RuledClientTest, FlashbackAndMayhemGraveyardOffersKeepTheirOwnLabelsAndCo
     apply(batch);
 
     const auto faces = state->zoneActionFaceOptions(77, RuledCastSource::Graveyard);
-    ASSERT_EQ(faces.size(), 2);
-    EXPECT_EQ(faces.at(0).faceName, QStringLiteral("Electro's Bolt \u2014 Flashback"));
-    EXPECT_EQ(faces.at(1).faceName, QStringLiteral("Electro's Bolt \u2014 Mayhem"));
-    EXPECT_EQ(faces.at(1).castMethod, ruled::v1::CAST_METHOD_MAYHEM);
+    ASSERT_EQ(faces.size(), 3);
+    // A card that permits its own ordinary cast (Lightwheel Enhancements) names no method.
+    EXPECT_EQ(faces.at(0).faceName, QStringLiteral("Electro's Bolt"));
+    EXPECT_EQ(faces.at(1).faceName, QStringLiteral("Electro's Bolt \u2014 Flashback"));
+    EXPECT_EQ(faces.at(2).faceName, QStringLiteral("Electro's Bolt \u2014 Mayhem"));
+    EXPECT_EQ(faces.at(2).castMethod, ruled::v1::CAST_METHOD_MAYHEM);
     EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_FLASHBACK),
               QStringLiteral("{2}{R}"));
     EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_MAYHEM),
               QStringLiteral("{1}{R}"));
+    EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_NORMAL),
+              QStringLiteral("{3}{R}"));
 }
 
 TEST_F(RuledClientTest, NormalWarpAndSneakHandOffersKeepDistinctMethodsAndCostChoices)

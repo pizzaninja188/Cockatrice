@@ -519,6 +519,7 @@ fn issue_345_countered_face_down_spell_is_revealed_in_the_graveyard() {
     let mut e = engine(345_010);
     let (spell, _) = cast_face_down(&mut e, "defenestrated_phantom");
     inject_card_into_hand(&mut e, 1, "counterspell");
+    inject_card_into_hand(&mut e, 1, "disdainful_stroke");
     give_mana(
         &mut e,
         1,
@@ -528,6 +529,12 @@ fn issue_345_countered_face_down_spell_is_revealed_in_the_graveyard() {
         },
     );
     e.apply_scenario_command(0, &pass()).expect("caster passes");
+    let slot = hand_index_for_card(&e, 1, "disdainful_stroke");
+    assert!(
+        e.apply_scenario_command(1, &cast_spell(slot, target_object(spell)))
+            .is_err(),
+        "a face-down spell has mana value 0, whatever its card costs (CR 708.4)"
+    );
     let slot = hand_index_for_card(&e, 1, "counterspell");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(spell)))
         .expect("counter the face-down spell");

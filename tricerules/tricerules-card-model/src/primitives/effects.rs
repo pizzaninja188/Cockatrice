@@ -4719,6 +4719,9 @@ impl SpellEffectKind {
             Self::ReturnTriggeredCard { reference, .. } => {
                 *reference == TriggeredCardReference::PreviousEffectObject
             }
+            Self::ApplyCombatRestriction { scope, .. } => {
+                *scope == CombatRestrictionScope::CreatedTokens
+            }
             _ => false,
         }
     }
@@ -7143,6 +7146,7 @@ impl SpellEffectKind {
             | SpellEffectKind::Investigate { count: amount, .. }
             | SpellEffectKind::CreateTokenCopies { count: amount, .. }
             | SpellEffectKind::CreateAttackingTokens { count: amount, .. }
+            | SpellEffectKind::SearchLibrary { count: amount, .. }
             | SpellEffectKind::SetSourceBasePower { amount } => {
                 if matches!(self, Self::PutCounters { .. }) {
                     amount.validate_targeted_put_counters(context)?;
