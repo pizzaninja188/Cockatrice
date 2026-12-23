@@ -20,20 +20,13 @@ fn choose_trigger_target(target: u32) -> RuledCommand {
 
 #[test]
 fn issue_63_heart_piercer_bow_targets_only_the_defending_players_creature() {
-    let decks = Some(vec![
-        deck_with("mountain", &["heart-piercer_bow"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         6301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["heart-piercer_bow"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let attacker = engine.state.players[0]
         .battlefield
@@ -150,20 +143,13 @@ fn issue_63_bow_requires_the_event_attachment_and_revalidates_defender_control()
 
 #[test]
 fn issue_63_unholy_indenture_returns_the_exact_card_with_an_entry_counter() {
-    let decks = Some(vec![
-        deck_with("swamp", &["unholy_indenture"]),
-        deck_with("forest", &["squad_captain"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         6302,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["unholy_indenture"]),
+            deck_with("forest", &["squad_captain"]),
+        ]),
+    );
 
     let indenture = relocate_to_battlefield(&mut engine, 0, "unholy_indenture", false);
     inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -211,23 +197,16 @@ fn issue_63_unholy_indenture_returns_the_exact_card_with_an_entry_counter() {
 
 #[test]
 fn issue_63_multiple_attachment_triggers_keep_apnap_and_attachment_identity() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["heart-piercer_bow", "heart-piercer_bow", "unholy_indenture"],
-        ),
-        deck_with("forest", &["unholy_indenture", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         6304,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with(
+                "swamp",
+                &["heart-piercer_bow", "heart-piercer_bow", "unholy_indenture"],
+            ),
+            deck_with("forest", &["unholy_indenture", "grizzly_bears"]),
+        ]),
+    );
 
     let attacker = engine.state.players[0]
         .battlefield
@@ -255,19 +234,13 @@ fn issue_63_multiple_attachment_triggers_keep_apnap_and_attachment_identity() {
         2
     );
 
-    let mut death_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut death_engine = engine_at_main1(
         6305,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["unholy_indenture"]),
             deck_with("forest", &["unholy_indenture", "grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("death engine");
-    advance_to_main1_from_game_start(&mut death_engine);
+    );
     let active_aura = relocate_to_battlefield(&mut death_engine, 0, "unholy_indenture", false);
     let nonactive_aura = relocate_to_battlefield(&mut death_engine, 1, "unholy_indenture", false);
     let creature = relocate_to_battlefield(&mut death_engine, 1, "grizzly_bears", false);

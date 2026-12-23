@@ -5,6 +5,7 @@
 //! Every expectation is the reviewed printed Oracle behavior. Governance: CR 115 (targets),
 //! 120 (damage), 119.3 (life gain), 508/509 (attacking/blocking), 701.26 (tap), 122.1 (counters),
 //! and 608.2b (an illegal target at resolution fizzles the whole spell).
+use super::helpers::kill_with_murder;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -12,34 +13,20 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::TargetRefKind;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
 }
 
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -51,16 +38,6 @@ fn cast_and_resolve(e: &mut GameEngine, card: &str, targets: Vec<TargetRef>) {
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, targets));
     resolve_entire_stack_two_player(e);
-}
-
-/// Kill `source` with Murder so the committed battlefield-to-graveyard move emits the dies event.
-fn kill_with_murder(e: &mut GameEngine, source: u32) {
-    inject_card_into_hand(e, 0, "murder");
-    let slot = hand_index_for_card(e, 0, "murder");
-    semantic::accepted(e, 0, &cast_spell(slot, target_object(source)));
-    e.apply_scenario_command(0, &pass()).expect("p0 pass");
-    e.apply_scenario_command(1, &pass())
-        .expect("murder resolves");
 }
 
 fn choose_trigger_target(object_id: u32, kind: TargetRefKind) -> RuledCommand {

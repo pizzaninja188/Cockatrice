@@ -8,6 +8,7 @@
 //! reject legs use an artifact source (an Equipment's equip ability, an artifact creature) or a
 //! colored source (a green or white spell or creature), per member. CR 702.14a-c define landwalk.
 //! CR 702.8a is flash and 702.17 is reach.
+use super::helpers::{mana_gift, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -42,17 +43,13 @@ enum Rejection {
     ColoredSpell { card: &'static str },
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 4] {
     [
         // Needlebug prints Flash and protection from artifacts. Alloy Myr is a 2/2 artifact
         // creature; Grizzly Bears is a nonartifact creature.
         Case {
             id: "needlebug",
-            mana: gift(0, 0, 0, 0, 0, 4),
+            mana: mana_gift(0, 0, 0, 0, 0, 4),
             power: 2,
             toughness: 2,
             keywords: &[tricerules_cards::Keyword::Flash],
@@ -65,7 +62,7 @@ fn cases() -> [Case; 4] {
         // Tel-Jilad Archers prints Reach and protection from artifacts.
         Case {
             id: "tel-jilad_archers",
-            mana: gift(0, 0, 0, 0, 1, 4),
+            mana: mana_gift(0, 0, 0, 0, 1, 4),
             power: 2,
             toughness: 4,
             keywords: &[tricerules_cards::Keyword::Reach],
@@ -78,7 +75,7 @@ fn cases() -> [Case; 4] {
         // Woodlot Crawler prints forestwalk and protection from green; Giant Growth is green.
         Case {
             id: "woodlot_crawler",
-            mana: gift(0, 1, 1, 0, 0, 0),
+            mana: mana_gift(0, 1, 1, 0, 0, 0),
             power: 2,
             toughness: 1,
             keywords: &[],
@@ -93,7 +90,7 @@ fn cases() -> [Case; 4] {
         // Mountain Yeti prints mountainwalk and protection from white; Pacifism is white.
         Case {
             id: "mountain_yeti",
-            mana: gift(0, 0, 0, 2, 0, 2),
+            mana: mana_gift(0, 0, 0, 2, 0, 2),
             power: 3,
             toughness: 3,
             keywords: &[],
@@ -107,25 +104,13 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// Casts the case's card from hand and asserts exactly the printed cost is debited, so a wrong
@@ -138,9 +123,9 @@ fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     );
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
-    let before = pool(e, 0);
+    let before = player_mana(e, 0);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
-    let after = pool(e, 0);
+    let after = player_mana(e, 0);
     assert_eq!(
         (
             before.0 - after.0,
@@ -462,7 +447,7 @@ fn q109_protection_riders_allow_damage_from_other_qualities() {
         let mut e = engine(109_015_000 + index as u64);
         let protected = inject_creature_on_battlefield(&mut e, 1, case.id);
         inject_card_into_hand(&mut e, 0, "gut_shot");
-        give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
         let slot = hand_index_for_card(&e, 0, "gut_shot");
         semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(protected)));
         resolve_entire_stack_two_player(&mut e);

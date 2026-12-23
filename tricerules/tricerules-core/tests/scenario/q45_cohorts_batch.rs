@@ -5,15 +5,13 @@
 //! optional mana payments; CR 701.21a governs sacrifice as a cost; CR 701.26 governs tapping;
 //! CR 611.2a/514.2 govern until-end-of-turn pumps; CR 400.7 and 608.2b govern hand returns and
 //! stale targets; CR 111 governs the created tokens.
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::GameEngine;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
-};
+use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, TargetRef};
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
@@ -23,64 +21,35 @@ fn pool(e: &GameEngine) -> ManaPool {
 }
 
 fn base_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "grizzly_bears",
-                "white_knight",
-                "air_elemental",
-                "gray_ogre",
-                "scathe_zombies",
-            ],
-        ),
-        deck_with(
-            "island",
-            &[
-                "grizzly_bears",
-                "white_knight",
-                "air_elemental",
-                "gray_ogre",
-                "scathe_zombies",
-            ],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "grizzly_bears",
+                    "white_knight",
+                    "air_elemental",
+                    "gray_ogre",
+                    "scathe_zombies",
+                ],
+            ),
+            deck_with(
+                "island",
+                &[
+                    "grizzly_bears",
+                    "white_knight",
+                    "air_elemental",
+                    "gray_ogre",
+                    "scathe_zombies",
+                ],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn give_pool(e: &mut GameEngine, player: i32, gift: ManaGift) {
     give_mana(e, player, gift);
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_named(
@@ -103,7 +72,7 @@ fn pass_to_trigger_window(e: &mut GameEngine) -> tricerules_proto::ruled::v1::Ru
 }
 
 fn pay_one(e: &mut GameEngine, branch_index: u32) {
-    e.apply_scenario_command(0, &select_branch(branch_index))
+    e.apply_scenario_command(0, &select_resolution_branch(branch_index))
         .expect("select the pay branch");
     assert_eq!(
         e.state
@@ -238,7 +207,7 @@ fn q45_spell_life_pay_canary_simplest_pays_and_gains() {
     let mut e = base_engine(45_010_001);
     inject_permanent_on_battlefield(&mut e, 0, case.id);
     let before = e.state.players[0].life;
-    cast_named(&mut e, 0, case.spell, gift(&case.mana), vec![]);
+    cast_named(&mut e, 0, case.spell, case.mana, vec![]);
     let batch = pass_to_trigger_window(&mut e);
     let choice = find_resolution_choice(&batch).expect("pay-or-pass branch");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
@@ -267,7 +236,7 @@ fn q45_spell_life_pay_canary_hardest_creature_has_the_same_trigger() {
     let mut e = base_engine(45_010_002);
     inject_permanent_on_battlefield(&mut e, 0, case.id);
     let before = e.state.players[0].life;
-    cast_named(&mut e, 0, case.spell, gift(&case.mana), vec![]);
+    cast_named(&mut e, 0, case.spell, case.mana, vec![]);
     let batch = pass_to_trigger_window(&mut e);
     assert!(find_resolution_choice(&batch).is_some());
     pay_one(&mut e, 0);
@@ -281,7 +250,7 @@ fn q45_spell_life_pay_cards_trigger_for_every_color_and_any_caster() {
         inject_permanent_on_battlefield(&mut e, 0, case.id);
         let before = e.state.players[0].life;
         advance_to_active_player_main1(&mut e, 1);
-        cast_named(&mut e, 1, case.spell, gift(&case.mana), vec![]);
+        cast_named(&mut e, 1, case.spell, case.mana, vec![]);
         give_pool(
             &mut e,
             0,
@@ -311,7 +280,7 @@ fn q45_spell_life_pay_cards_may_decline_without_life_or_payment() {
     let mut e = base_engine(45_012_001);
     inject_permanent_on_battlefield(&mut e, 0, case.id);
     let before = e.state.players[0].life;
-    cast_named(&mut e, 0, case.spell, gift(&case.mana), vec![]);
+    cast_named(&mut e, 0, case.spell, case.mana, vec![]);
     let pool_after_cast = pool(&e);
     pass_to_trigger_window(&mut e);
     e.apply_scenario_command(
@@ -377,11 +346,11 @@ fn q45_spell_life_free_canary_simplest_may_gain_one() {
     let mut e = base_engine(45_020_001);
     inject_permanent_on_battlefield(&mut e, 0, id);
     let before = e.state.players[0].life;
-    cast_named(&mut e, 0, spell, gift(mana), vec![]);
+    cast_named(&mut e, 0, spell, *mana, vec![]);
     let batch = pass_to_trigger_window(&mut e);
     let choice = find_resolution_choice(&batch).expect("optional gain choice");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to gain one life");
     assert_eq!(e.state.players[0].life, before + 1);
 }
@@ -393,7 +362,7 @@ fn q45_spell_life_free_canary_hardest_may_be_declined() {
     let mut e = base_engine(45_020_002);
     inject_permanent_on_battlefield(&mut e, 0, id);
     let before = e.state.players[0].life;
-    cast_named(&mut e, 0, spell, gift(mana), vec![]);
+    cast_named(&mut e, 0, spell, *mana, vec![]);
     pass_to_trigger_window(&mut e);
     e.apply_scenario_command(
         0,
@@ -410,9 +379,9 @@ fn q45_spell_life_free_cards_trigger_for_any_caster_and_each_color() {
         inject_permanent_on_battlefield(&mut e, 0, id);
         let before = e.state.players[0].life;
         advance_to_active_player_main1(&mut e, 1);
-        cast_named(&mut e, 1, spell, gift(mana), vec![]);
+        cast_named(&mut e, 1, spell, *mana, vec![]);
         pass_to_trigger_window(&mut e);
-        e.apply_scenario_command(0, &select_branch(0))
+        e.apply_scenario_command(0, &select_resolution_branch(0))
             .unwrap_or_else(|error| panic!("{id}: {error:?}"));
         assert_eq!(e.state.players[0].life, before + 1, "{id}");
     }
@@ -505,7 +474,7 @@ fn upkeep_choice(
         case.id
     );
     advance_to_active_player_upkeep(e, 0);
-    give_pool(e, 0, gift(&case.cost));
+    give_pool(e, 0, case.cost);
     (source, pass_both_players_with_batch(e))
 }
 
@@ -516,7 +485,7 @@ fn q45_upkeep_sacrifice_canary_simplest_pays_and_keeps_the_creature() {
     let (_source, batch) = upkeep_choice(&mut e, case);
     let choice = find_resolution_choice(&batch).expect("pay-or-sacrifice branch");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the printed payment");
     assert_eq!(
         e.state
@@ -562,7 +531,7 @@ fn q45_upkeep_sacrifice_cards_pay_their_printed_cost_or_die() {
             "{}: upkeep trigger",
             case.id
         );
-        e.apply_scenario_command(0, &select_branch(0))
+        e.apply_scenario_command(0, &select_resolution_branch(0))
             .unwrap_or_else(|error| panic!("{}: select pay: {error:?}", case.id));
         submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
             .unwrap_or_else(|error| panic!("{}: pay: {error:?}", case.id));
@@ -979,7 +948,7 @@ fn bounce_cases() -> [BounceCase; 3] {
 }
 
 fn cast_bounce(e: &mut GameEngine, case: &BounceCase, targets: Vec<TargetRef>) {
-    cast_named(e, 0, case.id, gift(&case.mana), targets);
+    cast_named(e, 0, case.id, case.mana, targets);
     resolve_entire_stack_two_player(e);
 }
 
@@ -1086,7 +1055,7 @@ fn tap_cases() -> [TapCase; 3] {
 }
 
 fn cast_tap(e: &mut GameEngine, case: &TapCase, targets: Vec<TargetRef>) {
-    cast_named(e, 0, case.id, gift(&case.mana), targets);
+    cast_named(e, 0, case.id, case.mana, targets);
     resolve_entire_stack_two_player(e);
 }
 
@@ -1154,7 +1123,7 @@ fn q45_tap_up_to_cards_tap_the_remaining_legal_targets() {
         &mut e,
         0,
         case.id,
-        gift(&case.mana),
+        case.mana,
         [target_object(a), target_object(b)].concat(),
     );
     // Murder one target before Downpour resolves; the other target must still be tapped.
@@ -1224,7 +1193,7 @@ fn q45_bounce_stale_target_returns_the_remaining_creature() {
         &mut e,
         0,
         case.id,
-        gift(&case.mana),
+        case.mana,
         [target_object(a), target_object(b)].concat(),
     );
     e.apply_scenario_command(0, &pass()).expect("p0 passes");

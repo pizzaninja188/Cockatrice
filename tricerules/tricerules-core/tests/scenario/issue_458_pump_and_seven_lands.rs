@@ -19,18 +19,10 @@ fn main1(seed: u64) -> GameEngine {
 
 /// A deck that contains the reviewed creature so it can enter through the engine.
 fn creature_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn stats(engine: &GameEngine, object: u32) -> (u32, u32) {

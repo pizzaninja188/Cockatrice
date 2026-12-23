@@ -6,80 +6,22 @@
 //! 121.1 draws, 701.25 surveils, 611.2a/613.1b change control, 701.26 untaps, 702.10 grants
 //! haste, 702.19 grants trample, 701.22 scries, 701.6 counters, and 608.2b/c fizzle or resume in
 //! printed order.
+use super::helpers::{activate_from_hand, cast_named, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn clear_hand_into_library(e: &mut GameEngine, player: usize) {
     let cleared = std::mem::take(&mut e.state.players[player].hand);
     e.state.players[player].library.extend(cleared);
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 // ── 01 reveal-hand discard with an optional rider ─────────────────────────
@@ -260,7 +202,7 @@ fn q59_hand_discard_thought_erasure_surveils_after_discard() {
     clear_hand_into_library(&mut e, 1);
     let bear = inject_card_into_hand(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 1, "forest");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
     cast_named(
         &mut e,
         0,
@@ -290,7 +232,7 @@ fn q59_hand_discard_thought_erasure_surveils_after_discard() {
     // An empty hand skips the discard but still surveils (2018-10-05 ruling).
     let mut empty = main1_engine(59_010_021, &[], &[]);
     clear_hand_into_library(&mut empty, 1);
-    let kept = seat_on_top(&mut empty, 0, &["grizzly_bears"]);
+    let kept = stack_library_top(&mut empty, 0, &["grizzly_bears"]);
     cast_named(
         &mut empty,
         0,
@@ -360,7 +302,7 @@ fn q59_threaten_limits_of_solidarity_cycles_from_hand() {
             ..Default::default()
         },
     );
-    let activation = hand_ability(&e, source, 0);
+    let activation = activate_from_hand(&e, source, 0);
     semantic::accepted(&mut e, 0, &activation);
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
@@ -372,7 +314,7 @@ fn q59_threaten_limits_of_solidarity_cycles_from_hand() {
 fn q59_threaten_portent_scrys_last_and_fizzles_on_stale_target() {
     let mut e = main1_engine(59_020_010, &[], &[]);
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
     cast_named(
         &mut e,
         0,

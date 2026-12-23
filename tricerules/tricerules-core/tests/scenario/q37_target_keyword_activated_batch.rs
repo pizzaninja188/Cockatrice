@@ -2,6 +2,7 @@
 //!
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the mana activation;
 //! CR 115.1 requires a target creature; CR 611.2a/514.2 end the grant at cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 
@@ -59,35 +60,11 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -96,9 +73,9 @@ fn q37_target_keyword_activated_canary_simplest() {
     let mut e = engine(37_050_001);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.cost));
+    give_mana(&mut e, 0, case.cost);
     apply_ability(&mut e, 0, source, 0, target_object(target)).expect("grant trample");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact cost");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "exact cost");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(target, case.keyword));
     assert!(
@@ -115,7 +92,7 @@ fn q37_target_keyword_activated_canary_hardest() {
     let mut e = engine(37_050_002);
     let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
     let target = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
-    give_mana(&mut e, 0, gift(&case.cost));
+    give_mana(&mut e, 0, case.cost);
     apply_ability(&mut e, 0, source, 0, target_object(target)).expect("grant first strike");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(target, case.keyword));
@@ -133,7 +110,7 @@ fn q37_target_keyword_activated_cards_grant_only_the_chosen_target() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opponent = inject_creature_on_battlefield(&mut e, 1, "savannah_lions");
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         apply_ability(&mut e, 0, source, 0, target_object(opponent)).expect("grant keyword");
         resolve_entire_stack_two_player(&mut e);
         assert!(
@@ -155,11 +132,11 @@ fn q37_target_keyword_activated_cards_require_a_target_and_exact_mana() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(37_052_000 + index as u64);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.cost));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.cost);
+        let before = first_player_mana(&e);
         apply_ability(&mut e, 0, source, 0, vec![]).expect_err("a target is required");
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: failed activation pays nothing",
             case.id

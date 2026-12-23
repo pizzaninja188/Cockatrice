@@ -4,6 +4,7 @@
 //! resolution revalidation; CR 402.3 and 406.1 govern private hand information and exile; CR
 //! 603.2 governs the ETB trigger; CR 400.7 governs zone-change identity; and CR 102.1-102.3 with
 //! CR 800.1 define opponents and multiplayer context.
+use super::helpers::append_third_player;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -56,35 +57,13 @@ fn resolve_top_stack_three_player(engine: &mut GameEngine) -> RuledEventBatch {
 }
 
 fn stage_agent(seed: u64) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     inject_card_into_hand(&mut engine, 0, "unscrupulous_agent");
     engine.state.players[1].hand.clear();
     let candidate = inject_card_into_hand(&mut engine, 1, "storm_crow");
     let agent = move_ready_to_battlefield(&mut engine, 0, "unscrupulous_agent");
     assert_eq!(engine.state.pending_triggers.len(), 1);
     (engine, agent, candidate)
-}
-
-fn append_third_player(engine: &mut GameEngine) {
-    // GameEngine::new intentionally remains a two-seat constructor. Extending the state here
-    // verifies that the target filter is player-set-generic at resolution time.
-    let mut third = engine.state.players[1].clone();
-    third.id = 2;
-    third.battlefield.clear();
-    third.hand.clear();
-    third.library.clear();
-    third.graveyard.clear();
-    third.exile.clear();
-    engine.state.players.push(third);
 }
 
 fn move_hand_card_through_library(engine: &mut GameEngine, player: usize, object_id: u32) {

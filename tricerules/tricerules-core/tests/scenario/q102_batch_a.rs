@@ -10,6 +10,7 @@
 //! zone. CR 608.2b: a sole target that is gone at resolution makes the spell do nothing. CR 614.6:
 //! the turn-scoped exile replacement applies to any destruction of the damaged object, not only
 //! lethal damage.
+use super::helpers::{first_player_mana, printed_mana_value};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -60,55 +61,22 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_and_resolve(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-fn printed_mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
 }
 
 #[test]
@@ -216,7 +184,7 @@ fn q102_devoid_exile_complete_disregard_rejects_a_power_four_creature() {
     let mut e = engine(102_010_003, case.id);
     let big = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(hand, target_object(big)))
@@ -272,7 +240,7 @@ fn q102_devoid_exile_fanged_flames_accepts_a_planeswalker_and_creature_but_not_a
     // The printed target is "creature or planeswalker", so a player is not legal.
     let mut e = engine(102_010_006, case.id);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     let player = TargetRef {
         object_id: e.state.players[1].id as u32,
@@ -323,12 +291,12 @@ fn q102_devoid_exile_stale_target_costs_stay_paid() {
     let mut e = engine(102_010_007, case.id);
     let victim = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, target_object(victim)))
         .expect("cast Oblivion Strike");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed cost is paid at cast and not refunded"
     );

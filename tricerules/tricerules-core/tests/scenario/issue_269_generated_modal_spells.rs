@@ -2,6 +2,7 @@
 //!
 //! Oracle and rulings were checked 2026-09-13. CR 115.8, 601.2b-d, 608.2b-c, and 700.2
 //! govern cast-time mode and target choices, target revalidation, and printed resolution order.
+use super::helpers::{resolve_top_stack, target_in_group};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -9,21 +10,10 @@ use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{state::PlayerState, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command::Cmd, ChoiceKind, DevCommand, DevMoveCard, DevZone, RuledCommand,
-    TargetRef,
 };
 
 fn modal_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn modal_engine_with_third_player(seed: u64) -> GameEngine {
@@ -71,14 +61,6 @@ fn dev_move_card(engine: &mut GameEngine, target_player_id: i32, card_name: &str
             },
         )
         .expect("dev move");
-}
-
-fn target_in_group(object_id: u32, group_index: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
 }
 
 #[test]
@@ -259,7 +241,7 @@ fn giantfall_and_valorous_stance_keep_exact_source_and_toughness_filters() {
                 giantfall,
                 vec![(
                     0,
-                    vec![target_object(source)[0], target_in_group(opposing, 1)],
+                    vec![target_object(source)[0], target_in_group(1, opposing)],
                 )],
             ),
         )
@@ -368,19 +350,4 @@ fn seekers_folly_uses_a_private_opponent_hand_choice() {
         .expect("opponent chooses two cards to discard");
     assert_eq!(engine.state.objects[&first].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&second].zone, Zone::Graveyard);
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
 }

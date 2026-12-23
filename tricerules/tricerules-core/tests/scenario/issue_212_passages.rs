@@ -6,20 +6,10 @@ use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceCandidateSourceZone, Ch
 fn setup_passage(card_id: &str, extra_cards: &[&str]) -> (GameEngine, u32) {
     let mut specials = vec![card_id];
     specials.extend_from_slice(extra_cards);
-    let decks = Some(vec![
-        deck_with("forest", &specials),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         21200,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &specials), deck_with("island", &[])]),
+    );
     let passage = relocate_to_battlefield(&mut engine, 0, card_id, false);
     (engine, passage)
 }

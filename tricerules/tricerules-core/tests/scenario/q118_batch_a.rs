@@ -15,6 +15,7 @@
 //! 120.3 (damage), 121.1 (draw), 700.2/601.2b-c (modal choice and target announcement), 115.1
 //! (targets), 608.2b (recheck on resolution), 701.6a (countering a spell), 701.8 (destroy),
 //! 611.2c-d (until-end-of-turn P/T and base P/T), 701.23 (search) and 702.9a-b (flying).
+use super::helpers::{choose_trigger_object, put_ready};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -30,18 +31,10 @@ use tricerules_proto::ruled::v1::{
 // ============================================================================
 
 fn convoke_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Draft a cast that convokes exactly `convoked` creatures and pays `mana` from the pool.
@@ -447,21 +440,10 @@ fn q118_convoke_endless_obedience_stale_target_fizzles() {
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_modal(e: &mut GameEngine, id: &str, mana: ManaGift, mode: u32, targets: Vec<TargetRef>) {
@@ -965,16 +947,6 @@ fn q118_modal_stale_sole_target_does_not_resolve_the_unchosen_mode() {
 // Family 03: flying entry riders
 // ============================================================================
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
 fn choose_no_trigger_target() -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
@@ -985,11 +957,6 @@ fn choose_no_trigger_target() -> RuledCommand {
     }
 }
 
-fn enter(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    inject_card_into_hand(e, player, card);
-    move_ready_to_battlefield(e, player, card)
-}
-
 /// The simplest family canary: Toucan-Puffin enters with flying and its printed +2/+0 entry pump
 /// accepts only a creature its controller controls.
 #[test]
@@ -997,12 +964,12 @@ fn q118_flying_canary_simplest_toucan_puffin_pumps_a_creature_you_control() {
     let mut e = engine(118_030_001, &[], &[]);
     let own = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
     let opposing = inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears");
-    let source = enter(&mut e, 0, "toucan-puffin");
+    let source = put_ready(&mut e, 0, "toucan-puffin");
     assert!(
         e.effective_has_keyword(source, Keyword::Flying),
         "Toucan-Puffin's printed Flying is active"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(own))
+    e.apply_scenario_command(0, &choose_trigger_object(own))
         .expect("choose your creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1016,10 +983,10 @@ fn q118_flying_canary_simplest_toucan_puffin_pumps_a_creature_you_control() {
         "the opponent's creature is not a legal or chosen target"
     );
 
-    let first = enter(&mut e, 0, "toucan-puffin");
+    let first = put_ready(&mut e, 0, "toucan-puffin");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opposing))
+        e.apply_scenario_command(0, &choose_trigger_object(opposing))
             .is_err(),
         "the printed controller scope rejects an opponent's creature"
     );
@@ -1028,7 +995,7 @@ fn q118_flying_canary_simplest_toucan_puffin_pumps_a_creature_you_control() {
         1,
         "the rejected target leaves the trigger pending"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(first))
+    e.apply_scenario_command(0, &choose_trigger_object(first))
         .expect("target the second Toucan-Puffin itself");
     resolve_entire_stack_two_player(&mut e);
 }
@@ -1039,7 +1006,7 @@ fn q118_flying_canary_simplest_toucan_puffin_pumps_a_creature_you_control() {
 #[test]
 fn q118_flying_canary_hardest_plundering_predator_optional_discard_then_draw() {
     let mut e = engine(118_030_002, &[], &[]);
-    let source = enter(&mut e, 0, "plundering_predator");
+    let source = put_ready(&mut e, 0, "plundering_predator");
     assert!(e.effective_has_keyword(source, Keyword::Flying));
     let mut batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("optional discard choice");
@@ -1053,7 +1020,7 @@ fn q118_flying_canary_hardest_plundering_predator_optional_discard_then_draw() {
     assert_eq!(e.state.players[0].library.len(), library_before);
     assert!(e.state.pending_resolution.is_none());
 
-    let second = enter(&mut e, 0, "plundering_predator");
+    let second = put_ready(&mut e, 0, "plundering_predator");
     assert!(e.effective_has_keyword(second, Keyword::Flying));
     batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("optional discard choice");
@@ -1082,7 +1049,7 @@ fn q118_flying_angel_of_renewal_counts_each_controlled_creature() {
     let first = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
     inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears");
-    enter(&mut e, 0, "angel_of_renewal");
+    put_ready(&mut e, 0, "angel_of_renewal");
     let life_before = e.state.players[0].life;
     // The count is read when the trigger resolves: remove one controlled creature in response.
     give_mana(
@@ -1116,19 +1083,19 @@ fn q118_flying_cadaver_imp_may_return_a_creature_card() {
     let card = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let opposing = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     let noncreature = inject_graveyard_card(&mut e, 0, "lightning_bolt");
-    let imp = enter(&mut e, 0, "cadaver_imp");
+    let imp = put_ready(&mut e, 0, "cadaver_imp");
     assert!(e.effective_has_keyword(imp, Keyword::Flying));
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opposing))
+        e.apply_scenario_command(0, &choose_trigger_object(opposing))
             .is_err(),
         "the printed return is limited to its controller's graveyard"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(noncreature))
+        e.apply_scenario_command(0, &choose_trigger_object(noncreature))
             .is_err(),
         "the printed filter is a creature card"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(card))
+    e.apply_scenario_command(0, &choose_trigger_object(card))
         .expect("choose the creature card");
     resolve_entire_stack_two_player(&mut e);
     if e.state.pending_resolution.is_some() {
@@ -1145,8 +1112,8 @@ fn q118_flying_cadaver_imp_may_return_a_creature_card() {
 fn q118_flying_cadaver_imp_may_decline() {
     let mut e = engine(118_030_005, &[], &[]);
     let card = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    enter(&mut e, 0, "cadaver_imp");
-    e.apply_scenario_command(0, &choose_trigger_target(card))
+    put_ready(&mut e, 0, "cadaver_imp");
+    e.apply_scenario_command(0, &choose_trigger_object(card))
         .expect("choose the creature card before declining");
     resolve_entire_stack_two_player(&mut e);
     if e.state.pending_resolution.is_some() {
@@ -1165,20 +1132,20 @@ fn q118_flying_griffin_dreamfinder_returns_an_enchantment_card() {
     let enchantment = inject_graveyard_card(&mut e, 0, "pacifism");
     let creature = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let opposing_enchantment = inject_graveyard_card(&mut e, 1, "pacifism");
-    let griffin = enter(&mut e, 0, "griffin_dreamfinder");
+    let griffin = put_ready(&mut e, 0, "griffin_dreamfinder");
     assert!(e.effective_has_keyword(griffin, Keyword::Flying));
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(creature))
+        e.apply_scenario_command(0, &choose_trigger_object(creature))
             .is_err(),
         "the printed enchantment-card filter rejects a creature card"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opposing_enchantment))
+        e.apply_scenario_command(0, &choose_trigger_object(opposing_enchantment))
             .is_err(),
         "the printed return is limited to its controller's graveyard"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(enchantment))
+    e.apply_scenario_command(0, &choose_trigger_object(enchantment))
         .expect("choose the enchantment card");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&enchantment].zone, Zone::Hand);
@@ -1189,9 +1156,9 @@ fn q118_flying_griffin_dreamfinder_returns_an_enchantment_card() {
 fn q118_flying_soul_guide_gryff_exiles_up_to_one_graveyard_card() {
     let mut e = engine(118_030_007, &[], &[]);
     let opposing_card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    let gryff = enter(&mut e, 0, "soul-guide_gryff");
+    let gryff = put_ready(&mut e, 0, "soul-guide_gryff");
     assert!(e.effective_has_keyword(gryff, Keyword::Flying));
-    e.apply_scenario_command(0, &choose_trigger_target(opposing_card))
+    e.apply_scenario_command(0, &choose_trigger_object(opposing_card))
         .expect("choose a card from the opponent's graveyard");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1200,8 +1167,8 @@ fn q118_flying_soul_guide_gryff_exiles_up_to_one_graveyard_card() {
         "the chosen card is exiled from any graveyard"
     );
     let own_card = inject_graveyard_card(&mut e, 0, "grizzly_bears");
-    enter(&mut e, 0, "soul-guide_gryff");
-    e.apply_scenario_command(0, &choose_trigger_target(own_card))
+    put_ready(&mut e, 0, "soul-guide_gryff");
+    e.apply_scenario_command(0, &choose_trigger_object(own_card))
         .expect("the controller's own graveyard is also an any-graveyard choice");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1215,7 +1182,7 @@ fn q118_flying_soul_guide_gryff_exiles_up_to_one_graveyard_card() {
 fn q118_flying_soul_guide_gryff_may_decline_the_up_to_one_target() {
     let mut e = engine(118_030_008, &[], &[]);
     let card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    enter(&mut e, 0, "soul-guide_gryff");
+    put_ready(&mut e, 0, "soul-guide_gryff");
     e.apply_scenario_command(0, &choose_no_trigger_target())
         .expect("up to one target may be declined");
     resolve_entire_stack_two_player(&mut e);
@@ -1232,14 +1199,14 @@ fn q118_flying_virtuous_variant_places_one_counter_on_your_creature() {
     let mut e = engine(118_030_009, &[], &[]);
     let own = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
     let opposing = inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears");
-    let variant = enter(&mut e, 0, "virtuous_variant");
+    let variant = put_ready(&mut e, 0, "virtuous_variant");
     assert!(e.effective_has_keyword(variant, Keyword::Flying));
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opposing))
+        e.apply_scenario_command(0, &choose_trigger_object(opposing))
             .is_err(),
         "the printed controller scope rejects an opponent's creature"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(own))
+    e.apply_scenario_command(0, &choose_trigger_object(own))
         .expect("choose your creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1262,7 +1229,7 @@ fn q118_flying_windgrace_acolyte_mills_three_and_gains_three() {
     let library_before = e.state.players[0].library.len();
     let graveyard_before = e.state.players[0].graveyard.len();
     let life_before = e.state.players[0].life;
-    let acolyte = enter(&mut e, 0, "windgrace_acolyte");
+    let acolyte = put_ready(&mut e, 0, "windgrace_acolyte");
     assert!(e.effective_has_keyword(acolyte, Keyword::Flying));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(

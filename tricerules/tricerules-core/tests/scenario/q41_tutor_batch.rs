@@ -84,34 +84,15 @@ fn cases() -> [Case; 7] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn reach_search(e: &mut GameEngine, source: u32, case: &Case) -> Vec<u32> {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     apply_ability(e, 0, source, 0, vec![]).expect("activate the tutor");
     let batch = pass_both_players_with_batch(e);
     let choice = find_resolution_choice(&batch).expect("library search choice");

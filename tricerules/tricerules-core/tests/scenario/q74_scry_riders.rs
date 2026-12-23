@@ -5,77 +5,23 @@
 //! happen (CR 608.2b); damage follows CR 120.3; scry follows CR 701.22a-b; and the pump and haste
 //! grant end at cleanup (CR 611.2a/514.2). Anchor's put-on-top follows CR 401.4.
 use super::helpers::*;
+use super::helpers::{first_player_mana, move_permanent_to_graveyard, stack_library_top};
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn resolve_top(e: &mut GameEngine) -> RuledEventBatch {
@@ -94,7 +40,7 @@ fn resolve_top(e: &mut GameEngine) -> RuledEventBatch {
 #[test]
 fn q74_scry_canary_simplest_serum_visions_draws_then_scries_two() {
     let mut e = engine(74_300_001);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
     inject_card_into_hand(&mut e, 0, "serum_visions");
     let hand_before = e.state.players[0].hand.len();
     give_mana(
@@ -110,7 +56,11 @@ fn q74_scry_canary_simplest_serum_visions_draws_then_scries_two() {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Serum Visions");
     let parked = resolve_top(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(
         e.state.objects[&top[0]].zone,
         Zone::Hand,
@@ -141,7 +91,7 @@ fn q74_scry_canary_simplest_serum_visions_draws_then_scries_two() {
 fn q74_scry_canary_hardest_anchor_puts_the_target_on_top_then_scries_one() {
     let mut e = engine(74_300_002);
     let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let own_top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let own_top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     let spell = inject_card_into_hand(&mut e, 0, "anchor_to_the_aether");
     give_mana(
         &mut e,
@@ -156,7 +106,11 @@ fn q74_scry_canary_hardest_anchor_puts_the_target_on_top_then_scries_one() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("cast Anchor to the Aether");
     let parked = resolve_top(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(
         e.state.players[1].library.front().copied(),
         Some(creature),
@@ -194,11 +148,11 @@ fn q74_scry_riders_apply_their_printed_bodies_and_scry_counts() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 u: 1,
                 c: 2,
                 ..Default::default()
-            }),
+            },
         );
         let spell = e.state.players[0].hand[hand_index_for_card(&e, 0, "anchor_to_the_aether")];
         let slot = hand_index_for_card(&e, 0, "anchor_to_the_aether");
@@ -221,11 +175,11 @@ fn q74_scry_riders_apply_their_printed_bodies_and_scry_counts() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 r: 1,
                 c: 1,
                 ..Default::default()
-            }),
+            },
         );
         let spell = e.state.players[0].hand[hand_index_for_card(&e, 0, "jayas_greeting")];
         let slot = hand_index_for_card(&e, 0, "jayas_greeting");
@@ -260,10 +214,10 @@ fn q74_scry_riders_apply_their_printed_bodies_and_scry_counts() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 w: 1,
                 ..Default::default()
-            }),
+            },
         );
         let spell = e.state.players[0].hand[hand_index_for_card(&e, 0, "piercing_light")];
         let slot = hand_index_for_card(&e, 0, "piercing_light");
@@ -295,10 +249,10 @@ fn q74_scry_riders_apply_their_printed_bodies_and_scry_counts() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 r: 1,
                 ..Default::default()
-            }),
+            },
         );
         let spell = e.state.players[0].hand[hand_index_for_card(&e, 0, "samuts_sprint")];
         let slot = hand_index_for_card(&e, 0, "samuts_sprint");
@@ -327,15 +281,15 @@ fn q74_scry_riders_apply_their_printed_bodies_and_scry_counts() {
     // Serum Visions: draw one, then scry 2.
     {
         let mut e = engine(74_301_005);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
         inject_card_into_hand(&mut e, 0, "serum_visions");
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 u: 1,
                 ..Default::default()
-            }),
+            },
         );
         let spell = e.state.players[0].hand[hand_index_for_card(&e, 0, "serum_visions")];
         let slot = hand_index_for_card(&e, 0, "serum_visions");
@@ -360,15 +314,15 @@ fn q74_scry_riders_fizzle_stale_targets_without_scrying() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "samuts_sprint");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Samut's Sprint");
-    move_to_graveyard(&mut e, 0, target);
+    move_permanent_to_graveyard(&mut e, 0, target);
     let batch = resolve_top(&mut e);
     assert!(
         find_resolution_choice(&batch).is_none(),
@@ -381,22 +335,22 @@ fn q74_scry_riders_fizzle_stale_targets_without_scrying() {
     // choice appears.
     let mut e = engine(74_303_002);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let own_top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let own_top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     let opponent_library = e.state.players[1].library.clone();
     let spell = inject_card_into_hand(&mut e, 0, "anchor_to_the_aether");
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 2,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "anchor_to_the_aether");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Anchor to the Aether");
-    move_to_graveyard(&mut e, 1, target);
+    move_permanent_to_graveyard(&mut e, 1, target);
     let batch = resolve_top(&mut e);
     assert!(
         find_resolution_choice(&batch).is_none(),
@@ -423,20 +377,24 @@ fn q74_scry_riders_reject_wrong_targets_and_fizzle_stale_targets_without_scrying
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "jayas_greeting");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect_err("Jaya's Greeting requires a creature");
     assert!(format!("{error:?}").contains("Illegal"));
-    assert_eq!(pool(&e), before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -448,19 +406,23 @@ fn q74_scry_riders_reject_wrong_targets_and_fizzle_stale_targets_without_scrying
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             ..Default::default()
-        }),
+        },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "piercing_light");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(idle)))
         .expect_err("an idle creature is not attacking or blocking");
     assert!(format!("{error:?}").contains("Illegal"));
-    assert_eq!(pool(&e), before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -472,19 +434,23 @@ fn q74_scry_riders_reject_wrong_targets_and_fizzle_stale_targets_without_scrying
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             ..Default::default()
-        }),
+        },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "samuts_sprint");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
         .expect_err("Samut's Sprint requires a creature");
     assert!(format!("{error:?}").contains("Illegal"));
-    assert_eq!(pool(&e), before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -496,20 +462,24 @@ fn q74_scry_riders_reject_wrong_targets_and_fizzle_stale_targets_without_scrying
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 2,
             ..Default::default()
-        }),
+        },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "anchor_to_the_aether");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
         .expect_err("Anchor to the Aether requires a creature");
     assert!(format!("{error:?}").contains("Illegal"));
-    assert_eq!(pool(&e), before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&e),
+        before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -517,21 +487,21 @@ fn q74_scry_riders_reject_wrong_targets_and_fizzle_stale_targets_without_scrying
     // Jaya's Greeting's only target leaving means no damage and no scry.
     let mut e = engine(74_302_005);
     let victim = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     inject_card_into_hand(&mut e, 0, "jayas_greeting");
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = hand_index_for_card(&e, 0, "jayas_greeting");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(victim)))
         .expect("cast at the creature");
-    move_to_graveyard(&mut e, 1, victim);
+    move_permanent_to_graveyard(&mut e, 1, victim);
     let batch = resolve_top(&mut e);
     assert!(
         find_resolution_choice(&batch).is_none(),

@@ -4,17 +4,7 @@ use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 
 fn game(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![island_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([island_only_deck(), island_only_deck()]))
 }
 
 fn remove_artifact(engine: &mut GameEngine, object: u32) {

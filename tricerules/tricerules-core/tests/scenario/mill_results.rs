@@ -16,30 +16,23 @@ fn put_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> 
 
 #[test]
 fn gorging_vulture_counts_only_creatures_milled_by_its_trigger() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[
-                "gorging_vulture",
-                "gorging_vulture",
-                "grizzly_bears",
-                "rumbling_baloth",
-                "forest",
-                "island",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "swamp",
+                &[
+                    "gorging_vulture",
+                    "gorging_vulture",
+                    "grizzly_bears",
+                    "rumbling_baloth",
+                    "forest",
+                    "island",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let cast_oid = relocate_to_hand(&mut e, 0, "gorging_vulture");
 
     let older_creature = take_oid_from_library_or_hand(&mut e, 0, "grizzly_bears");
@@ -91,20 +84,13 @@ fn gorging_vulture_counts_only_creatures_milled_by_its_trigger() {
 
 #[test]
 fn gorging_vulture_mills_as_many_as_possible_and_counts_that_short_cohort() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gorging_vulture", "rumbling_baloth", "forest"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["gorging_vulture", "rumbling_baloth", "forest"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     relocate_to_hand(&mut e, 0, "gorging_vulture");
     put_on_top(&mut e, 0, &["rumbling_baloth", "forest"]);
     while e.state.players[0].library.len() > 2 {
@@ -136,30 +122,23 @@ fn gorging_vulture_mills_as_many_as_possible_and_counts_that_short_cohort() {
 
 #[test]
 fn milled_card_result_does_not_leak_to_a_later_resolution() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[
-                "gorging_vulture",
-                "gorging_vulture",
-                "grizzly_bears",
-                "rumbling_baloth",
-                "forest",
-                "island",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "swamp",
+                &[
+                    "gorging_vulture",
+                    "gorging_vulture",
+                    "grizzly_bears",
+                    "rumbling_baloth",
+                    "forest",
+                    "island",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     relocate_to_hand(&mut e, 0, "gorging_vulture");
     relocate_to_hand(&mut e, 0, "gorging_vulture");
     put_on_top(

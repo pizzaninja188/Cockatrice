@@ -11,6 +11,7 @@
 //! 115.1 (one player target), 701.9 (discard), 603.7a-d/503.1 (next-upkeep delayed trigger),
 //! 702.34a-d (flashback), 121.1 (draw), 602.1/602.2 and 107.5 ({T} activation), 118.3 (cost paid
 //! on activation), 119.3 (life loss is not damage), 701.23/701.24 (filtered search and shuffle).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,40 +20,16 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{CastMethod, CastSpell, RuledCommand};
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 // ── 01 unblockable and can't block ────────────────────────────────────────
 
 fn restriction_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "grizzly_bears"]),
-        deck_with("swamp", &[card, "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "grizzly_bears"]),
+            deck_with("swamp", &[card, "grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn attack_and_reach_blockers(e: &mut GameEngine, attackers: Vec<u32>) {
@@ -119,10 +96,10 @@ fn q143_unblockable_canary_hardest_changeling_outcast_keeps_every_creature_type(
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 1,
             ..Default::default()
-        }),
+        },
     );
     let slot = inject_card_into_hand(&mut e, 0, "changeling_outcast");
     let hand_slot = e.state.players[0]
@@ -132,7 +109,11 @@ fn q143_unblockable_canary_hardest_changeling_outcast_keeps_every_creature_type(
         .expect("the injected copy is in hand");
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("cast Changeling Outcast");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&slot].zone, Zone::Battlefield);
 
@@ -254,28 +235,21 @@ fn q143_unblockable_cards_are_never_offered_or_accepted_as_blocked() {
 #[test]
 fn q143_unblockable_inkfathom_infiltrator_casts_with_either_hybrid_color() {
     for (index, (blue, black)) in [(2, 0), (0, 2), (1, 1)].into_iter().enumerate() {
-        let decks = Some(vec![
-            deck_with("island", &["inkfathom_infiltrator"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             143_013_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([
+                deck_with("island", &["inkfathom_infiltrator"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 u: blue,
                 b: black,
                 ..Default::default()
-            }),
+            },
         );
         let slot = inject_card_into_hand(&mut e, 0, "inkfathom_infiltrator");
         let hand_slot = e.state.players[0]
@@ -286,7 +260,7 @@ fn q143_unblockable_inkfathom_infiltrator_casts_with_either_hybrid_color() {
         e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
             .unwrap_or_else(|error| panic!("hybrid {blue}U/{black}B: {error}"));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{blue}U/{black}B: the printed two hybrid symbols are paid"
         );
@@ -305,17 +279,10 @@ fn q143_unblockable_inkfathom_infiltrator_casts_with_either_hybrid_color() {
 // ── 02 target player discards a card ──────────────────────────────────────
 
 fn discard_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("forest", &[])]),
+    );
     let hand = std::mem::take(&mut e.state.players[0].hand);
     e.state.players[0].library.extend(hand);
     let hand = std::mem::take(&mut e.state.players[1].hand);
@@ -331,12 +298,16 @@ fn opponent_cards(e: &mut GameEngine, count: usize) -> Vec<u32> {
 }
 
 fn cast_discard(e: &mut GameEngine, id: &str, mana: ManaGift, target: i32) -> RuledEventBatch {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_player(target)))
         .unwrap_or_else(|error| panic!("cast {id}: {error}"));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     pass_both_players_with_batch(e)
 }
 
@@ -507,11 +478,11 @@ fn q143_discard_skull_fracture_flashes_back_and_exiles() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 1,
             c: 3,
             ..Default::default()
-        }),
+        },
     );
     let command = RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
@@ -523,7 +494,11 @@ fn q143_discard_skull_fracture_flashes_back_and_exiles() {
     };
     e.apply_scenario_command(0, &command)
         .expect("flashback Skull Fracture");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed flashback cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed flashback cost"
+    );
     let batch = pass_both_players_with_batch(&mut e);
     choose_discard(&mut e, &batch, cards[1]);
     resolve_entire_stack_two_player(&mut e);
@@ -577,11 +552,11 @@ fn q143_discard_cards_reject_a_discard_without_the_printed_mana() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     inject_card_into_hand(&mut e, 0, "unhinge");
     let hand_slot = hand_index_for_card(&e, 0, "unhinge");
@@ -593,7 +568,7 @@ fn q143_discard_cards_reject_a_discard_without_the_printed_mana() {
     assert_eq!(e.state.objects[&cards[0]].zone, Zone::Hand);
     assert_eq!(e.state.players[0].hand.len(), 1);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 1, 0, 0, 1),
         "the failed cast spends nothing"
     );
@@ -602,18 +577,10 @@ fn q143_discard_cards_reject_a_discard_without_the_printed_mana() {
 // ── 03 tap for target player loses 1 life ─────────────────────────────────
 
 fn life_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn untap(e: &mut GameEngine, source: u32) {
@@ -666,17 +633,21 @@ fn q143_life_canary_hardest_blightspeaker_tutors_a_capped_rebel() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     apply_ability(&mut e, 0, source, 1, vec![]).expect("activate the Rebel tutor");
     assert!(
         e.state.objects[&source].tapped,
         "the tap cost is paid as the tutor is activated"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{4}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{4}} cost"
+    );
     let batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("library search choice");
     assert_eq!(choice.deciding_player_id, 0);
@@ -712,10 +683,10 @@ fn q143_life_blightspeaker_fails_to_find_and_still_shuffles() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     apply_ability(&mut e, 0, source, 1, vec![]).expect("activate the Rebel tutor");
     assert!(
@@ -819,10 +790,10 @@ fn q143_life_blightspeaker_rejects_activation_without_the_printed_mana() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 3,
             ..Default::default()
-        }),
+        },
     );
     assert!(
         apply_ability(&mut e, 0, source, 1, vec![]).is_err(),
@@ -832,6 +803,10 @@ fn q143_life_blightspeaker_rejects_activation_without_the_printed_mana() {
         !e.state.objects[&source].tapped,
         "a failed activation pays nothing"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 3), "the pool is unchanged");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 3),
+        "the pool is unchanged"
+    );
     assert_eq!(e.state.objects[&legal].zone, Zone::Library);
 }

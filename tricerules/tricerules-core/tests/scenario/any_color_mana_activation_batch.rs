@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3b make these targetless mana
 //! abilities resolve immediately without the stack; CR 118.3 requires the printed mana
 //! plus tap cost; CR 302.6/602.5a deny a summoning-sick creature's tap cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -45,34 +46,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -88,13 +65,13 @@ fn offer_each_color(case: &Case, seed: u64) {
     for option in 0u32..5 {
         let mut e = engine(seed + u64::from(option), case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         e.apply_scenario_command(0, &mana_command(&e, source, option))
             .expect("activate the selected mana option");
         let mut expected = [0u32; 6];
         expected[option as usize] = 1;
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 expected[0],
                 expected[1],
@@ -147,7 +124,7 @@ fn any_color_mana_activation_batch_cards_require_the_exact_printed_cost() {
         expected[0] = 1;
         expected[5] = 1;
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (
                 expected[0],
                 expected[1],
@@ -184,17 +161,17 @@ fn any_color_mana_activation_batch_cards_reject_missing_mana_and_tapped_sources(
             case.id
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
         let mut e = engine(10_033_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         e.apply_scenario_command(0, &mana_command(&e, source, 0))
             .expect("first activation");
         let command_index = e.state.command_index;
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(0, &mana_command(&e, source, 0))
                 .is_err(),
@@ -202,7 +179,7 @@ fn any_color_mana_activation_batch_cards_reject_missing_mana_and_tapped_sources(
             case.id
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(pool(&e, 0), before, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}", case.id);
     }
 }
 
@@ -214,11 +191,11 @@ fn any_color_mana_activation_batch_cards_credit_the_activating_player_only() {
         advance_to_main1_from_game_start(&mut e);
         assert_eq!(e.state.active_player_id(), 1, "{}", case.id);
         let source = inject_permanent_on_battlefield(&mut e, 1, case.id);
-        give_mana(&mut e, 1, gift(&case.activation));
+        give_mana(&mut e, 1, case.activation);
         e.apply_scenario_command(1, &mana_command(&e, source, 1))
             .expect("player one activates for blue");
-        assert_eq!(pool(&e, 1), (0, 1, 0, 0, 0, 0), "{}", case.id);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 1), (0, 1, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -270,5 +247,5 @@ fn any_color_mana_activation_batch_viridian_acolyte_needs_to_lose_summoning_sick
     );
     e.apply_scenario_command(0, &mana_command(&e, source, 0))
         .expect("the next turn the creature may activate");
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
 }

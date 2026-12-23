@@ -1,45 +1,17 @@
 use super::helpers::*;
+use super::helpers::{choose_trigger_object, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand,
-    SubmitResolutionChoice,
 };
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
 fn setup_hand_bottom_spell(card_id: &str, seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[card_id]), forest_only_deck()]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("registered hand-bottom spell fixture");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[card_id]), forest_only_deck()]),
+    );
     ensure_in_hand(&mut engine, 0, card_id);
     give_mana(
         &mut engine,
@@ -83,7 +55,7 @@ fn fire_prophecy_runs_its_paid_branch_and_rejects_noncreature_targets() {
         tricerules_proto::ruled::v1::ChoiceKind::ResolutionBranch
     );
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose Fire Prophecy's optional payment");
     let card = *engine
         .state
@@ -176,7 +148,7 @@ fn volcanic_spite_accepts_each_oracle_target_type_and_fizzle_skips_payment() {
         if target_kind == "creature" {
             assert_eq!(engine.state.objects[&target].damage, 3);
             engine
-                .apply_scenario_command(0, &select_branch(0))
+                .apply_scenario_command(0, &select_resolution_branch(0))
                 .expect("choose the optional branch for the creature target");
             let card = *engine
                 .state
@@ -231,20 +203,13 @@ fn volcanic_spite_accepts_each_oracle_target_type_and_fizzle_skips_payment() {
 
 #[test]
 fn environmental_scientist_search_is_optional_private_and_basic_only() {
-    let decks = Some(vec![
-        deck_with("forest", &["environmental_scientist"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         910_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["environmental_scientist"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "environmental_scientist");
     give_mana(
         &mut engine,
@@ -268,7 +233,7 @@ fn environmental_scientist_search_is_optional_private_and_basic_only() {
         .expect("optional search branch");
     assert!(branch.presentation.candidates.is_empty());
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to search");
     let choice = engine
         .state
@@ -290,20 +255,13 @@ fn environmental_scientist_search_is_optional_private_and_basic_only() {
 
 #[test]
 fn environmental_scientist_trigger_keeps_its_search_after_the_source_leaves() {
-    let decks = Some(vec![
-        deck_with("forest", &["environmental_scientist"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         910_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["environmental_scientist"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
     let forest = inject_library_card(&mut engine, 0, "forest");
     ensure_in_hand(&mut engine, 0, "environmental_scientist");
     give_mana(
@@ -351,7 +309,7 @@ fn environmental_scientist_trigger_keeps_its_search_after_the_source_leaves() {
         .expect("the independent trigger retains its optional search");
     assert_eq!(branch.deciding_player_id, 0);
     let search_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the search after the source leaves");
     let search = find_resolution_choice(&search_batch).expect("private basic-land search");
     assert!(search.candidate_object_ids.contains(&forest));
@@ -374,20 +332,13 @@ fn environmental_scientist_trigger_keeps_its_search_after_the_source_leaves() {
 
 #[test]
 fn hire_a_crew_pumps_its_token_and_only_controlled_creatures() {
-    let decks = Some(vec![
-        deck_with("mountain", &["hire_a_crew", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         910_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["hire_a_crew", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let friendly = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let opposing = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "hire_a_crew");
@@ -418,23 +369,16 @@ fn hire_a_crew_pumps_its_token_and_only_controlled_creatures() {
 
 #[test]
 fn front_porch_sentries_rejects_friendly_target_and_uses_death_lki() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["front_porch_sentries", "murder", "grizzly_bears"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         910_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "swamp",
+                &["front_porch_sentries", "murder", "grizzly_bears"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let sentries = relocate_to_battlefield(&mut engine, 0, "front_porch_sentries", false);
     let friendly = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let opposing = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -460,10 +404,10 @@ fn front_porch_sentries_rejects_friendly_target_and_uses_death_lki() {
         .expect("Murder resolves");
     assert_eq!(engine.state.objects[&sentries].zone, Zone::Graveyard);
     assert!(engine
-        .apply_scenario_command(0, &choose_trigger_target(friendly))
+        .apply_scenario_command(0, &choose_trigger_object(friendly))
         .is_err());
     engine
-        .apply_scenario_command(0, &choose_trigger_target(opposing))
+        .apply_scenario_command(0, &choose_trigger_object(opposing))
         .expect("choose opposing creature");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.effective_power(opposing), Some(1));
@@ -473,20 +417,13 @@ fn front_porch_sentries_rejects_friendly_target_and_uses_death_lki() {
 #[test]
 fn mountain_kings_return_recruit_creates_a_token_only_for_a_nonland_discard() {
     fn resolve(discard_nonland: bool) -> GameEngine {
-        let decks = Some(vec![
-            deck_with("plains", &["the_mountain-kings_return", "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             910_010 + u64::from(discard_nonland),
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("plains", &["the_mountain-kings_return", "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let discard_id = if discard_nonland {
             "grizzly_bears"
         } else {
@@ -544,20 +481,13 @@ fn mountain_kings_return_recruit_creates_a_token_only_for_a_nonland_discard() {
 
 #[test]
 fn mountain_kings_return_chapter_two_returns_only_its_owners_small_creature_cards() {
-    let decks = Some(vec![
-        deck_with("plains", &["the_mountain-kings_return"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         910_012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["the_mountain-kings_return"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "the_mountain-kings_return", false);
     engine
         .state

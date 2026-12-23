@@ -60,29 +60,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[card])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[card])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
@@ -120,7 +101,7 @@ fn cast_and_park_scry(
     case: &Case,
     top: &[u32],
 ) -> ResolutionChoiceRequired {
-    give_mana(e, player as i32, gift(&case.mana));
+    give_mana(e, player as i32, case.mana);
     let slot = inject_card_into_hand(e, player, case.id);
     let hand_slot = e.state.players[player]
         .hand

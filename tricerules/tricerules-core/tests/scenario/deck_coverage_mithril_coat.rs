@@ -18,17 +18,7 @@ const LEGENDARY_CREATURE: &str = "isamaru,_hound_of_konda";
 const NONLEGENDARY_CREATURE: &str = "grizzly_bears";
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn choose_trigger_target(object_id: u32) -> RuledCommand {

@@ -11,46 +11,18 @@
 //! 115.1/608.2b (one target creature, rechecked on resolution), 701.26 (tap), 603.6c/700.4
 //! (dies means battlefield to graveyard), 701.9 (discard), 611.2c/613.4c/514.2 (the affected
 //! set and until-end-of-turn shrink), 701.21a (sacrifice) and 121.1 (draw).
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
-};
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
 }
 
 fn cast_from_hand(e: &mut GameEngine, card_id: &str, mana: ManaGift) -> u32 {
@@ -102,7 +74,7 @@ fn q137_etb_optional_tap_leonin_snarecaster_taps_the_chosen_opponent_creature() 
         (Some(2), Some(1)),
         "printed 2/1 body"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(bear))
+    e.apply_scenario_command(0, &choose_trigger_permanent(bear))
         .expect("target an opponent's creature");
     finish_optional_tap(
         &mut e,
@@ -150,7 +122,7 @@ fn q137_etb_optional_tap_niblis_of_the_mist_is_flying_and_taps_a_chosen_creature
         "printed flying is effective"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(own))
+    e.apply_scenario_command(0, &choose_trigger_permanent(own))
         .expect("target your own creature");
     finish_optional_tap(
         &mut e,
@@ -192,7 +164,7 @@ fn q137_etb_optional_tap_somnomancer_pays_hybrid_and_taps_a_creature() {
         },
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(bear))
+    e.apply_scenario_command(0, &choose_trigger_permanent(bear))
         .expect("target an opponent's creature");
     finish_optional_tap(
         &mut e,
@@ -257,7 +229,7 @@ fn q137_etb_optional_tap_cards_may_decline_after_choosing_a_target() {
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         cast_from_hand(&mut e, case.0, case.1);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.0);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_permanent(target))
             .expect("choose a target before declining");
         finish_optional_tap(
             &mut e,
@@ -307,7 +279,7 @@ fn q137_etb_optional_tap_cards_accept_an_already_tapped_target() {
         e.state.objects.get_mut(&target).expect("target").tapped = true;
         cast_from_hand(&mut e, case.0, case.1);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.0);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_permanent(target))
             .expect("an already tapped creature is a legal target");
         finish_optional_tap(
             &mut e,
@@ -376,7 +348,7 @@ fn q137_etb_optional_tap_cards_target_any_creature_in_a_three_player_game() {
             .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.0));
         pass_priority_round(&mut e);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.0);
-        e.apply_scenario_command(0, &choose_trigger_target(bystander))
+        e.apply_scenario_command(0, &choose_trigger_permanent(bystander))
             .expect("target a creature controlled by a non-defending opponent");
         while !e.state.stack.is_empty() {
             pass_priority_round(&mut e);

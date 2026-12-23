@@ -10,21 +10,13 @@
 //! 702.184a), the threshold is checked continuously (CR 721.2a-b), and the
 //! entry trigger is governed by CR 603.1-2.  Physical-object generations and
 //! source-bound resolution remain covered by the shared #309 Station tests.
+use super::helpers::{append_third_player, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
 use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
 
 fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
     CostSelection {
@@ -34,7 +26,7 @@ fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
                 tricerules_proto::ruled::v1::CostObjectRefs {
                     objects: vec![tricerules_proto::ruled::v1::CostObjectRef {
                         object_id,
-                        zone_change_generation: generation(engine, object_id),
+                        zone_change_generation: generation_of(engine, object_id),
                     }],
                 },
             ),
@@ -48,24 +40,18 @@ fn activate_station(engine: &GameEngine, source: u32, crew: u32) -> RuledCommand
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
 }
 
 fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &[card_id]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("generated Station card must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let station = move_ready_to_battlefield(&mut engine, 0, card_id);
     // Galvanizing has no entry trigger.  Wedgelight's mandatory Robot trigger
     // is deliberately settled before the Station assertions begin.
@@ -74,17 +60,6 @@ fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
     }
     let crew = inject_creature_on_battlefield(&mut engine, 0, "storm_crow");
     (engine, station, crew)
-}
-
-fn append_third_player(engine: &mut GameEngine) {
-    let mut third = engine.state.players[1].clone();
-    third.id = 2;
-    third.battlefield.clear();
-    third.hand.clear();
-    third.library.clear();
-    third.graveyard.clear();
-    third.exile.clear();
-    engine.state.players.push(third);
 }
 
 fn resolve_entire_stack_all_players(engine: &mut GameEngine) {
@@ -317,19 +292,13 @@ fn issue_310_wedgelight_entry_creates_one_untapped_robot_and_unlocks_first_strik
 
 #[test]
 fn issue_310_wedgelight_etb_uses_trigger_controller_with_foreign_owner_in_multiplayer() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         310_003,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wedgelight_rammer"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("generated Wedgelight engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     append_third_player(&mut engine);
 
     // Transfer only the physical card to player 1's hand.  The card remains
@@ -359,21 +328,15 @@ fn issue_310_wedgelight_etb_uses_trigger_controller_with_foreign_owner_in_multip
 
 #[test]
 fn issue_310_wedgelight_etb_still_creates_controller_robot_after_source_leaves() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         310_004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wedgelight_rammer"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("generated Wedgelight engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = move_ready_to_battlefield(&mut engine, 0, "wedgelight_rammer");
-    let entry_generation = generation(&engine, source);
+    let entry_generation = generation_of(&engine, source);
     assert_eq!(engine.state.stack.len(), 1, "the ETB trigger is pending");
     assert_eq!(engine.state.stack[0].controller, engine.state.players[0].id);
 
@@ -382,7 +345,7 @@ fn issue_310_wedgelight_etb_still_creates_controller_robot_after_source_leaves()
     // changes before the old ETB object resolves.
     move_named_card_to_hand_via_engine(&mut engine, 0, "wedgelight_rammer");
     assert_eq!(engine.state.objects[&source].zone, Zone::Hand);
-    assert!(generation(&engine, source) > entry_generation);
+    assert!(generation_of(&engine, source) > entry_generation);
 
     resolve_entire_stack_two_player(&mut engine);
     assert_robot_token_for_player(&engine, 0);

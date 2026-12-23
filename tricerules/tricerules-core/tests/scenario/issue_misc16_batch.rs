@@ -7,6 +7,7 @@
 //! and Soldier token), CR 603.6a (entry trigger), CR 701.8 (destroy), CR 701.21/118.12a
 //! (sacrifice cost), CR 701.23 (search), CR 702.33 (kicker), CR 702.122 (crew), and CR 702.190
 //! (sneak).
+use super::helpers::{battlefield_object_for_card, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,17 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -34,22 +28,6 @@ fn engine(seed: u64) -> GameEngine {
 
 fn clear_pool(e: &mut GameEngine, player: usize) {
     e.state.players[player].mana_pool = Default::default();
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn activate_on(
@@ -64,7 +42,7 @@ fn activate_on(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -246,7 +224,7 @@ fn issue_misc16_vaynes_treachery_scales_with_kicker() {
         battlefield_objects: Some(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id: fodder,
-                zone_change_generation: generation(&kicked, fodder),
+                zone_change_generation: generation_of(&kicked, fodder),
             }],
         }),
         ..Default::default()
@@ -266,7 +244,7 @@ fn issue_misc16_vaynes_treachery_scales_with_kicker() {
 fn issue_misc16_barrels_of_blasting_jelly_limits_mana_and_deals_damage() {
     let mut e = engine(816_005);
     cast(&mut e, 0, "barrels_of_blasting_jelly", vec![]);
-    let barrels = battlefield_object(&e, 0, "barrels_of_blasting_jelly");
+    let barrels = battlefield_object_for_card(&e, 0, "barrels_of_blasting_jelly");
 
     let (before_colorless, before_colors) = {
         let p = &e.state.players[0].mana_pool.unrestricted();
@@ -330,7 +308,7 @@ fn issue_misc16_fountainport_bell_searches_and_sacrifices_to_draw() {
         "the searched basic land goes on top"
     );
 
-    let bell = battlefield_object(&e, 0, "fountainport_bell");
+    let bell = battlefield_object_for_card(&e, 0, "fountainport_bell");
     let hand_before = e.state.players[0].hand.len();
     let bell_cmd = activate_on(&e, bell, 0, vec![]);
     semantic::accepted(&mut e, 0, &bell_cmd);

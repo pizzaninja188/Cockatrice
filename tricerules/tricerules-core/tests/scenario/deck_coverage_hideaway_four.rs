@@ -1,4 +1,5 @@
 //! Hideaway 4 identity, source-linked privacy, land play, and cast-and-return rules.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 use prost::Message;
 
@@ -116,15 +117,6 @@ fn resolve_hideaway_look(engine: &mut GameEngine, chooser: i32, chosen_card: u32
     assert!(identity_break < visible_move);
     assert_eq!(engine.state.objects[&chosen_card].zone, Zone::Exile);
     assert!(engine.state.objects[&chosen_card].face_down);
-}
-
-fn put_hideaway_card_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    engine.state.players[player].library.push_front(object);
-    object
 }
 
 fn one_creature_cost(object_id: u32, generation: u64) -> CostSelection {
@@ -410,7 +402,7 @@ fn mosswort_bridge_checks_power_when_its_ability_resolves_then_plays_the_linked_
     assert_eq!(entered, bridge);
     assert!(engine.state.objects[&bridge].tapped);
 
-    let linked_land = put_hideaway_card_on_top(&mut engine, 0, "mountain");
+    let linked_land = put_on_library_top(&mut engine, 0, "mountain");
     resolve_hideaway_look(&mut engine, 0, linked_land);
     assert_eq!(engine.state.objects[&linked_land].zone, Zone::Exile);
     assert!(engine.state.objects[&linked_land].face_down);
@@ -620,7 +612,7 @@ fn mosswort_bridge_checks_power_when_its_ability_resolves_then_plays_the_linked_
 fn mosswort_controller_departure_keeps_applied_branch_without_offering_linked_land() {
     let mut engine = four_player_game(20_261_024);
     let bridge = move_ready_to_battlefield(&mut engine, 1, MOSSWORT);
-    let linked_land = put_hideaway_card_on_top(&mut engine, 1, "mountain");
+    let linked_land = put_on_library_top(&mut engine, 1, "mountain");
     resolve_hideaway_look(&mut engine, 1, linked_land);
     assert_eq!(engine.state.objects[&linked_land].zone, Zone::Exile);
     assert!(engine.state.objects[&linked_land].face_down);
@@ -784,7 +776,7 @@ fn mosswort_controller_departure_keeps_applied_branch_without_offering_linked_la
 fn mosswort_linked_play_choice_departure_preserves_owned_hidden_card_without_delegation() {
     let mut engine = four_player_game(20_261_026);
     let bridge = move_ready_to_battlefield(&mut engine, 1, MOSSWORT);
-    let linked_land = put_hideaway_card_on_top(&mut engine, 1, "mountain");
+    let linked_land = put_on_library_top(&mut engine, 1, "mountain");
     resolve_hideaway_look(&mut engine, 1, linked_land);
     let bridge_generation = engine.state.zone_change_generation[&bridge];
     let linked_land_generation = engine.state.zone_change_generation[&linked_land];
@@ -913,7 +905,7 @@ fn mosswort_linked_play_choice_departure_preserves_owned_hidden_card_without_del
 fn mosswort_departure_during_uncommitted_linked_cast_retires_program_once() {
     let mut engine = four_player_game(20_261_025);
     let bridge = move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
-    let linked_spell = put_hideaway_card_on_top(&mut engine, 0, "lightning_bolt");
+    let linked_spell = put_on_library_top(&mut engine, 0, "lightning_bolt");
     resolve_hideaway_look(&mut engine, 0, linked_spell);
 
     engine.state.objects.get_mut(&bridge).unwrap().tapped = false;
@@ -1027,7 +1019,7 @@ fn mosswort_departure_during_uncommitted_linked_cast_retires_program_once() {
 fn mosswort_linked_cast_survives_source_bounce_and_cancelled_proposal() {
     let mut engine = game(20_261_017);
     let bridge = move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
-    let linked_spell = put_hideaway_card_on_top(&mut engine, 0, "lightning_bolt");
+    let linked_spell = put_on_library_top(&mut engine, 0, "lightning_bolt");
     resolve_hideaway_look(&mut engine, 0, linked_spell);
     let bridge_generation = engine.state.zone_change_generation[&bridge];
 
@@ -1345,7 +1337,7 @@ fn mosswort_bridge_does_not_offer_the_linked_card_below_ten_power() {
     let mut engine = game(20_261_013);
     let bridge = inject_card_into_hand(&mut engine, 0, MOSSWORT);
     move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
-    let linked_land = put_hideaway_card_on_top(&mut engine, 0, "forest");
+    let linked_land = put_on_library_top(&mut engine, 0, "forest");
     resolve_hideaway_look(&mut engine, 0, linked_land);
 
     engine.state.objects.get_mut(&bridge).unwrap().tapped = false;
@@ -1368,7 +1360,7 @@ fn mosswort_bridge_does_not_offer_the_linked_card_below_ten_power() {
 fn mosswort_bridge_optional_branch_decline_keeps_the_linked_card_hidden() {
     let mut engine = game(20_261_015);
     let bridge = move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
-    let linked_land = put_hideaway_card_on_top(&mut engine, 0, "mountain");
+    let linked_land = put_on_library_top(&mut engine, 0, "mountain");
     resolve_hideaway_look(&mut engine, 0, linked_land);
     assert!(engine.state.objects[&linked_land].face_down);
 
@@ -1413,13 +1405,13 @@ fn mosswort_bridge_optional_branch_decline_keeps_the_linked_card_hidden() {
 fn mosswort_linked_choice_decline_clears_occurrence_before_second_bridge_play() {
     let mut engine = game(20_261_021);
     let first_bridge = move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
-    let first_linked_land = put_hideaway_card_on_top(&mut engine, 0, "mountain");
+    let first_linked_land = put_on_library_top(&mut engine, 0, "mountain");
     resolve_hideaway_look(&mut engine, 0, first_linked_land);
 
     let second_bridge_card = inject_card_into_hand(&mut engine, 0, MOSSWORT);
     let second_bridge = move_ready_to_battlefield(&mut engine, 0, MOSSWORT);
     assert_eq!(second_bridge, second_bridge_card);
-    let second_linked_land = put_hideaway_card_on_top(&mut engine, 0, "forest");
+    let second_linked_land = put_on_library_top(&mut engine, 0, "forest");
     resolve_hideaway_look(&mut engine, 0, second_linked_land);
     assert_ne!(first_bridge, second_bridge);
     assert_ne!(first_linked_land, second_linked_land);
@@ -1608,7 +1600,7 @@ fn mosswort_linked_choice_decline_clears_occurrence_before_second_bridge_play() 
 
 fn buggy_after_combat_hit(seed: u64) -> (GameEngine, u32, u32) {
     let mut engine = game(seed);
-    let linked_card = put_hideaway_card_on_top(&mut engine, 0, "opt");
+    let linked_card = put_on_library_top(&mut engine, 0, "opt");
     let _buggy_in_hand = inject_card_into_hand(&mut engine, 0, BUGGY);
     let buggy = move_ready_to_battlefield(&mut engine, 0, BUGGY);
     assert!(!engine.state.objects[&buggy].tapped);

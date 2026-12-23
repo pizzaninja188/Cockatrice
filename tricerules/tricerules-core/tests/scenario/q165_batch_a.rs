@@ -6,6 +6,7 @@
 //!   Melira's Keepers, Graceful Adept.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{activate_first_from_hand, first_player_mana, mana_gift, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,25 +15,9 @@ use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSource, ChooseTriggerTarget,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRefKind,
+    CastMethod, CastSource, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand,
+    SubmitResolutionChoice, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
-    )
-}
 
 fn cast_targeted_resolve(engine: &mut GameEngine, card_id: &str, gift: ManaGift, target: u32) {
     cast_from_hand(engine, 0, card_id, gift, target_object(target));
@@ -40,44 +25,10 @@ fn cast_targeted_resolve(engine: &mut GameEngine, card_id: &str, gift: ManaGift,
 }
 
 fn game(seed: u64, p0_land: &str, p1_land: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(p0_land, &[]), deck_with(p1_land, &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(p0_land, &[]), deck_with(p1_land, &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn put_on_top(engine: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(engine, player, card);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    engine.state.players[player].library.push_front(object);
-    object
-}
-
-fn hand_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn madness_code(engine: &GameEngine, object: u32, targets: Vec<TargetRef>) -> RuledCommand {
@@ -158,11 +109,15 @@ fn q165_canary_simplest_blight_grenade_destroys_then_shrinks_all_creatures() {
         &mut engine,
         0,
         "blight_grenade",
-        mana(0, 0, 1, 0, 0, 4),
+        mana_gift(0, 0, 1, 0, 0, 4),
         target_object(victim),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{4}}{{B}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{4}}{{B}}"
+    );
     assert_eq!(
         engine.state.objects[&spell].zone,
         Zone::Graveyard,
@@ -204,11 +159,15 @@ fn q165_canary_simplest_suntouched_myr_gets_one_counter_per_color_spent() {
         &mut engine,
         0,
         "suntouched_myr",
-        mana(0, 1, 0, 0, 2, 0),
+        mana_gift(0, 1, 0, 0, 2, 0),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{3}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}}"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Battlefield,
@@ -236,11 +195,15 @@ fn q165_canary_simplest_yargle_is_a_vanilla_3_9() {
         &mut engine,
         0,
         "yargle,_goliath_of_otaria",
-        mana(0, 1, 0, 0, 0, 4),
+        mana_gift(0, 1, 0, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{4}}{{U}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{4}}{{U}}"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Battlefield,
@@ -267,13 +230,17 @@ fn q165_canary_simplest_yargle_is_a_vanilla_3_9() {
 fn q165_canary_hardest_ichor_slick_cycles_then_casts_for_madness_before_the_draw() {
     let mut engine = game(165_002_001, "swamp", "forest");
     let card = inject_card_into_hand(&mut engine, 0, "ichor_slick");
-    let drawn = put_on_top(&mut engine, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut engine, 0, "grizzly_bears");
     let victim = inject_creature_with_stats(&mut engine, 1, "hill_giant", 4, 4);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
     engine
-        .apply_scenario_command(0, &hand_ability(&engine, card))
+        .apply_scenario_command(0, &activate_first_from_hand(&engine, card))
         .expect("cycle Ichor Slick");
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact cycling {{2}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact cycling {{2}}"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Exile,
@@ -299,7 +266,7 @@ fn q165_canary_hardest_ichor_slick_cycles_then_casts_for_madness_before_the_draw
         Zone::Library,
         "the cycling draw has not resolved while the madness offer is pending"
     );
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 3));
     engine
         .apply_scenario_command(0, &madness_code(&engine, card, target_object(victim)))
         .expect("cast Ichor Slick for madness");
@@ -310,7 +277,7 @@ fn q165_canary_hardest_ichor_slick_cycles_then_casts_for_madness_before_the_draw
     );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "exact madness {{3}}{{B}}"
     );
@@ -341,7 +308,7 @@ fn q165_canary_hardest_spiteful_squad_snapshots_every_counter_kind_on_death() {
         &mut engine,
         0,
         "spiteful_squad",
-        mana(1, 0, 1, 0, 0, 2),
+        mana_gift(1, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -364,7 +331,7 @@ fn q165_canary_hardest_spiteful_squad_snapshots_every_counter_kind_on_death() {
         &mut engine,
         0,
         "ornery_kudu",
-        mana(0, 0, 0, 0, 1, 2),
+        mana_gift(0, 0, 0, 0, 1, 2),
         vec![],
     );
     pass_both_players(&mut engine);
@@ -407,7 +374,7 @@ fn q165_canary_hardest_spiteful_squad_snapshots_every_counter_kind_on_death() {
     let recipient = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 2, 2);
     let opponent = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut engine, 0, "murder");
-    give_mana(&mut engine, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 2, 0, 0, 1));
     let murder_slot = hand_index_for_card(&engine, 0, "murder");
     engine
         .apply_scenario_command(0, &cast_spell(murder_slot, target_object(squad)))
@@ -456,13 +423,13 @@ fn q165_spiteful_squad_includes_lethal_minus_counters_in_its_death_snapshot() {
         &mut engine,
         0,
         "spiteful_squad",
-        mana(1, 0, 1, 0, 0, 2),
+        mana_gift(1, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
     let recipient = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 2, 2);
     let blight = inject_card_into_hand(&mut engine, 0, "blight_rot");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 0, "blight_rot");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(squad)))
@@ -514,7 +481,7 @@ fn q165_canary_hardest_meliras_keepers_prohibits_counters_but_not_damage() {
         &mut engine,
         0,
         "meliras_keepers",
-        mana(0, 0, 0, 0, 1, 4),
+        mana_gift(0, 0, 0, 0, 1, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -526,7 +493,12 @@ fn q165_canary_hardest_meliras_keepers_prohibits_counters_but_not_damage() {
         (Some(4), Some(4)),
         "printed 4/4 body"
     );
-    cast_targeted_resolve(&mut engine, "blight_rot", mana(0, 0, 1, 0, 0, 2), keepers);
+    cast_targeted_resolve(
+        &mut engine,
+        "blight_rot",
+        mana_gift(0, 0, 1, 0, 0, 2),
+        keepers,
+    );
     assert_eq!(
         engine.state.objects[&keepers].counter_count(CounterKind::MinusOneMinusOne),
         0,
@@ -540,7 +512,12 @@ fn q165_canary_hardest_meliras_keepers_prohibits_counters_but_not_damage() {
         (Some(4), Some(4)),
         "the prohibited counters do not change its body"
     );
-    cast_targeted_resolve(&mut engine, "battlegrowth", mana(0, 0, 0, 0, 1, 0), keepers);
+    cast_targeted_resolve(
+        &mut engine,
+        "battlegrowth",
+        mana_gift(0, 0, 0, 0, 1, 0),
+        keepers,
+    );
     assert_eq!(
         engine.state.objects[&keepers].counter_count(CounterKind::PlusOnePlusOne),
         0,
@@ -549,7 +526,7 @@ fn q165_canary_hardest_meliras_keepers_prohibits_counters_but_not_damage() {
     cast_targeted_resolve(
         &mut engine,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         keepers,
     );
     assert_eq!(
@@ -564,7 +541,7 @@ fn q165_canary_hardest_meliras_keepers_prohibits_counters_but_not_damage() {
     cast_targeted_resolve(
         &mut engine,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         keepers,
     );
     assert_eq!(
@@ -593,21 +570,13 @@ fn two_targets(first: u32, second: u32) -> Vec<TargetRef> {
 }
 
 fn combat_game(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["inkwell_leviathan"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["inkwell_leviathan"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("new game");
-    advance_to_declare_attackers(&mut engine);
-    engine
 }
 
 fn move_to_graveyard(engine: &mut GameEngine, player: usize, object: u32) {
@@ -631,11 +600,15 @@ fn q165_agony_warp_allows_the_same_target_for_both_halves_and_penalizes_each_sep
         &mut engine,
         0,
         "agony_warp",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         two_targets(same, same),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{U}}{{B}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{U}}{{B}}"
+    );
     assert_eq!(
         (
             engine.effective_power(same),
@@ -661,7 +634,7 @@ fn q165_agony_warp_allows_the_same_target_for_both_halves_and_penalizes_each_sep
         &mut engine,
         0,
         "agony_warp",
-        mana(0, 1, 1, 0, 0, 0),
+        mana_gift(0, 1, 1, 0, 0, 0),
         two_targets(power_target, toughness_target),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -686,16 +659,20 @@ fn q165_agony_warp_rejects_illegal_targets_and_resolves_the_legal_half() {
     let creature = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "agony_warp");
-    give_mana(&mut engine, 0, mana(0, 1, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "agony_warp");
-    let before = pool(&engine);
+    let before = first_player_mana(&engine);
     assert!(
         engine
             .apply_scenario_command(0, &cast_spell(slot, two_targets(land, creature)))
             .is_err(),
         "a land is not a legal creature target"
     );
-    assert_eq!(pool(&engine), before, "rejected cast spends nothing");
+    assert_eq!(
+        first_player_mana(&engine),
+        before,
+        "rejected cast spends nothing"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Hand,
@@ -704,7 +681,7 @@ fn q165_agony_warp_rejects_illegal_targets_and_resolves_the_legal_half() {
 
     let first = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 2);
     let second = inject_creature_with_stats(&mut engine, 0, "hill_giant", 4, 4);
-    give_mana(&mut engine, 0, mana(0, 1, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 1, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "agony_warp");
     engine
         .apply_scenario_command(0, &cast_spell(slot, two_targets(first, second)))
@@ -732,7 +709,7 @@ fn q165_ichor_slick_normal_cast_cycles_and_declines_madness() {
     let target = inject_creature_with_stats(&mut engine, 1, "hill_giant", 4, 4);
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "ichor_slick");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 0, "ichor_slick");
     assert!(
         engine
@@ -747,7 +724,7 @@ fn q165_ichor_slick_normal_cast_cycles_and_declines_madness() {
     );
     let slot = hand_index_for_card(&engine, 0, "ichor_slick");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 1, 0, 0, 2),
         "the rejection spent nothing"
     );
@@ -758,13 +735,17 @@ fn q165_ichor_slick_normal_cast_cycles_and_declines_madness() {
         "Ichor Slick needs its creature target"
     );
     engine.state.players[0].mana_pool = Default::default();
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 0, "ichor_slick");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Ichor Slick from the same card");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{2}}{{B}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{B}}"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Graveyard,
@@ -795,7 +776,7 @@ fn q165_ichor_slick_normal_cast_cycles_and_declines_madness() {
         &mut engine,
         0,
         "ichor_slick",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         target_object(target),
     );
     move_to_graveyard(&mut engine, 1, target);
@@ -816,10 +797,10 @@ fn q165_ichor_slick_normal_cast_cycles_and_declines_madness() {
 
     let mut engine = game(165_011_002, "swamp", "forest");
     let card = inject_card_into_hand(&mut engine, 0, "ichor_slick");
-    let drawn = put_on_top(&mut engine, 0, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 2));
+    let drawn = put_on_library_top(&mut engine, 0, "grizzly_bears");
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 2));
     engine
-        .apply_scenario_command(0, &hand_ability(&engine, card))
+        .apply_scenario_command(0, &activate_first_from_hand(&engine, card))
         .expect("cycle Ichor Slick");
     assert_eq!(
         engine.state.objects[&card].zone,
@@ -872,7 +853,7 @@ fn q165_blight_grenade_stale_target_fizzles_before_the_sweep() {
     let bystander = inject_creature_with_stats(&mut engine, 1, "hill_giant", 4, 4);
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let card = inject_card_into_hand(&mut engine, 0, "blight_grenade");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&engine, 0, "blight_grenade");
     assert!(
         engine
@@ -885,7 +866,7 @@ fn q165_blight_grenade_stale_target_fizzles_before_the_sweep() {
         Zone::Hand,
         "the rejected cast stays in hand"
     );
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&engine, 0, "blight_grenade");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
@@ -911,13 +892,17 @@ fn q165_blight_grenade_stale_target_fizzles_before_the_sweep() {
 fn q165_krakilin_enters_with_x_counters_and_regenerates_once() {
     let mut engine = game(165_020_001, "forest", "swamp");
     let card = inject_card_into_hand(&mut engine, 0, "krakilin");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 2, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 2, 3));
     let slot = hand_index_for_card(&engine, 0, "krakilin");
     engine
         .apply_scenario_command(0, &cast_spell_x(slot, vec![], 3))
         .expect("cast Krakilin with X=3");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact {{3}}{{G}}{{G}}");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}}{{G}}{{G}}"
+    );
     assert_eq!(
         engine.state.objects[&card].counter_count(CounterKind::PlusOnePlusOne),
         3,
@@ -935,13 +920,13 @@ fn q165_krakilin_enters_with_x_counters_and_regenerates_once() {
         apply_ability(&mut engine, 0, card, 0, vec![]).is_err(),
         "the regenerate ability needs {{1}}{{G}}"
     );
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 1));
     engine
         .apply_scenario_command(0, &activate_ability_for(&engine, card, 0, vec![]))
         .expect("activate regenerate");
     pass_both_players(&mut engine);
     assert_eq!(engine.state.objects[&card].regeneration_shields, 1);
-    cast_targeted_resolve(&mut engine, "murder", mana(0, 0, 2, 0, 0, 1), card);
+    cast_targeted_resolve(&mut engine, "murder", mana_gift(0, 0, 2, 0, 0, 1), card);
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Battlefield,
@@ -949,7 +934,7 @@ fn q165_krakilin_enters_with_x_counters_and_regenerates_once() {
     );
     assert!(engine.state.objects[&card].tapped);
     assert_eq!(engine.state.objects[&card].regeneration_shields, 0);
-    cast_targeted_resolve(&mut engine, "murder", mana(0, 0, 2, 0, 0, 1), card);
+    cast_targeted_resolve(&mut engine, "murder", mana_gift(0, 0, 2, 0, 0, 1), card);
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Graveyard,
@@ -960,7 +945,13 @@ fn q165_krakilin_enters_with_x_counters_and_regenerates_once() {
 #[test]
 fn q165_krakilin_x_zero_enters_as_a_zero_zero_and_dies() {
     let mut engine = game(165_020_002, "forest", "swamp");
-    let card = cast_from_hand(&mut engine, 0, "krakilin", mana(0, 0, 0, 0, 2, 0), vec![]);
+    let card = cast_from_hand(
+        &mut engine,
+        0,
+        "krakilin",
+        mana_gift(0, 0, 0, 0, 2, 0),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
         engine.state.objects[&card].counter_count(CounterKind::PlusOnePlusOne),
@@ -977,9 +968,9 @@ fn q165_krakilin_x_zero_enters_as_a_zero_zero_and_dies() {
 #[test]
 fn q165_suntouched_myr_counts_zero_one_and_three_colors() {
     for (cards, gift, expected) in [
-        (0u32, mana(0, 0, 0, 0, 0, 3), 0u32),
-        (1, mana(0, 0, 0, 0, 3, 0), 1),
-        (3, mana(1, 1, 1, 0, 0, 0), 3),
+        (0u32, mana_gift(0, 0, 0, 0, 0, 3), 0u32),
+        (1, mana_gift(0, 0, 0, 0, 3, 0), 1),
+        (3, mana_gift(1, 1, 1, 0, 0, 0), 3),
     ] {
         let mut engine = game(165_021_000 + u64::from(cards), "forest", "island");
         let card = cast_from_hand(&mut engine, 0, "suntouched_myr", gift, vec![]);
@@ -1020,7 +1011,7 @@ fn q165_icehide_golem_requires_snow_mana_and_enters_as_a_2_2() {
         .expect("pay {S} with snow mana");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "the snow mana paid {{S}}"
     );
@@ -1043,14 +1034,18 @@ fn q165_icehide_golem_requires_snow_mana_and_enters_as_a_2_2() {
     let card = inject_card_into_hand(&mut engine, 0, "icehide_golem");
     let slot = hand_index_for_card(&engine, 0, "icehide_golem");
     apply_ability(&mut engine, 0, land, 0, vec![]).expect("tap the forest for {G}");
-    let before = pool(&engine);
+    let before = first_player_mana(&engine);
     assert!(
         engine
             .apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err(),
         "ordinary green mana cannot pay {{S}}"
     );
-    assert_eq!(pool(&engine), before, "the rejected cast spends nothing");
+    assert_eq!(
+        first_player_mana(&engine),
+        before,
+        "the rejected cast spends nothing"
+    );
     assert_eq!(
         engine.state.objects[&card].zone,
         Zone::Hand,
@@ -1065,7 +1060,7 @@ fn q165_inkwell_leviathan_has_shroud_and_its_evasion_and_trample_work_in_combat(
         &mut engine,
         0,
         "inkwell_leviathan",
-        mana(0, 2, 0, 0, 0, 7),
+        mana_gift(0, 2, 0, 0, 0, 7),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1081,16 +1076,20 @@ fn q165_inkwell_leviathan_has_shroud_and_its_evasion_and_trample_work_in_combat(
         "printed 7/11 body"
     );
     let bolt = inject_card_into_hand(&mut engine, 0, "lightning_bolt");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&engine, 0, "lightning_bolt");
-    let before = pool(&engine);
+    let before = first_player_mana(&engine);
     assert!(
         engine
             .apply_scenario_command(0, &cast_spell(bolt_slot, target_object(card)))
             .is_err(),
         "shroud rejects a targeted spell"
     );
-    assert_eq!(pool(&engine), before, "the rejected spell spends nothing");
+    assert_eq!(
+        first_player_mana(&engine),
+        before,
+        "the rejected spell spends nothing"
+    );
     assert_eq!(
         engine.state.objects[&bolt].zone,
         Zone::Hand,
@@ -1184,7 +1183,7 @@ fn q165_graceful_adept_removes_only_its_controllers_hand_limit() {
         &mut engine,
         0,
         "graceful_adept",
-        mana(0, 1, 0, 0, 0, 2),
+        mana_gift(0, 1, 0, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1220,12 +1219,17 @@ fn q165_meliras_keepers_enters_without_a_return_entry_counter() {
         &mut engine,
         0,
         "meliras_keepers",
-        mana(0, 0, 0, 0, 1, 4),
+        mana_gift(0, 0, 0, 0, 1, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    cast_targeted_resolve(&mut engine, "feign_death", mana(0, 0, 1, 0, 0, 0), keepers);
-    cast_targeted_resolve(&mut engine, "murder", mana(0, 0, 2, 0, 0, 1), keepers);
+    cast_targeted_resolve(
+        &mut engine,
+        "feign_death",
+        mana_gift(0, 0, 1, 0, 0, 0),
+        keepers,
+    );
+    cast_targeted_resolve(&mut engine, "murder", mana_gift(0, 0, 2, 0, 0, 1), keepers);
     assert_eq!(
         engine.state.objects[&keepers].zone,
         Zone::Battlefield,
@@ -1253,20 +1257,13 @@ fn q165_meliras_keepers_enters_without_a_return_entry_counter() {
 #[test]
 fn q165_graceful_adept_and_twenty_toed_toad_use_timestamp_order() {
     for adept_enters_last in [false, true] {
-        let decks = Some(vec![
-            deck_with("island", &["graceful_adept", "twenty-toed_toad"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             165_032_010 + u64::from(adept_enters_last),
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("island", &["graceful_adept", "twenty-toed_toad"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let (first, second) = if adept_enters_last {
             ("twenty-toed_toad", "graceful_adept")
         } else {

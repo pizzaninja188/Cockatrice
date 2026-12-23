@@ -23,18 +23,10 @@ const COHORT: [(&str, u32); 7] = [
 fn spell_engine(seed: u64) -> GameEngine {
     // Explicit land-only decks keep the default grizzly_bears/library fixtures out of the
     // opening hand so injected fixture identities stay unique.
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn prepare_spell(engine: &mut GameEngine, card_id: &str) -> usize {

@@ -56,21 +56,13 @@ fn mana_for(id: &str) -> ManaGift {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn assert_canary(case: Case, seed: u64) {
@@ -169,20 +161,13 @@ fn q29_opponent_shrink_cards_apply_to_every_opponent_in_a_three_player_game() {
 
 #[test]
 fn q29_opponent_shrink_cards_stack_with_each_other() {
-    let decks = Some(vec![
-        deck_with("island", &["cumber_stone", "dampening_pulse"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         29_073_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["cumber_stone", "dampening_pulse"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut e, 0, "cumber_stone");
     move_ready_to_battlefield(&mut e, 0, "dampening_pulse");
     let opponent = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");

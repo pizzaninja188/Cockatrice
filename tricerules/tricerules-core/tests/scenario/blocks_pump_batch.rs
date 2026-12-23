@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 509.3a applies the printed once-per-block wording; CR 509.3b describes the typed per-edge occurrence for the
 //! attacker-blocker edge; CR 611.2a and 514.2 give the pump its until-end-of-turn
 //! duration; CR 613.4c applies the layer 7c self pump.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -76,45 +77,21 @@ fn canaries() -> Vec<Case> {
         .collect()
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -131,20 +108,13 @@ fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 fn setup_block(case: &Case, seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("swamp", &[case.id]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("swamp", &[case.id]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = move_ready_to_battlefield(&mut e, 1, case.id);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -162,20 +132,13 @@ fn setup_block(case: &Case, seed: u64) -> (GameEngine, u32, u32) {
 }
 
 fn setup_attack(case: &Case, seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &[case.id]),
-        deck_with("swamp", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &[case.id]),
+            deck_with("swamp", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
     let blocker = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))

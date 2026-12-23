@@ -1,4 +1,5 @@
 //! Prepared actual-card scenarios. The server pilot separately proves legal normal startup.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
@@ -27,11 +28,6 @@ fn mana(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
     ability.mana_option_index = option;
     command
 }
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-}
 
 #[test]
 fn gemstone_actual_ordinary_land_play_has_no_luck_and_only_colorless() {
@@ -46,7 +42,7 @@ fn gemstone_actual_ordinary_land_play_has_no_luck_and_only_colorless() {
     );
     assert_eq!(engine.state.lands_played_this_turn, 1);
     let invalid = mana(&engine, id, 1);
-    reject(&mut engine, 0, &invalid);
+    reject_unchanged(&mut engine, 0, &invalid);
     let command = mana(&engine, id, 0);
     engine.apply_scenario_command(0, &command).unwrap();
     assert_eq!(
@@ -69,7 +65,7 @@ fn gemstone_actual_luck_threshold_produces_each_color_once_without_colorless_or_
                 .unwrap()
                 .set_counter(CounterKind::Luck, luck);
             let invalid = mana(&engine, source, 5);
-            reject(&mut engine, 0, &invalid);
+            reject_unchanged(&mut engine, 0, &invalid);
             let command = mana(&engine, source, option);
             engine.apply_scenario_command(0, &command).unwrap();
             let pool = &engine.state.players[0].mana_pool.unrestricted();
@@ -108,7 +104,7 @@ fn gemstone_actual_removing_last_luck_restores_only_colorless() {
         .unwrap()
         .set_counter(CounterKind::Luck, 0);
     let invalid = mana(&engine, source, 4);
-    reject(&mut engine, 0, &invalid);
+    reject_unchanged(&mut engine, 0, &invalid);
     let command = mana(&engine, source, 0);
     engine.apply_scenario_command(0, &command).unwrap();
     assert_eq!(
@@ -167,7 +163,7 @@ fn gemstone_actual_opening_uses_printed_profile_and_exact_exile_then_finishes() 
             exile: Some(reference(other)),
         })),
     };
-    reject(&mut engine, 0, &entry);
+    reject_unchanged(&mut engine, 0, &entry);
     let batch = engine.apply_scenario_command(1, &entry).unwrap();
     assert_eq!(
         engine.state.objects[&first].counter_count(CounterKind::Luck),

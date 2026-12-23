@@ -4,32 +4,14 @@
 //! CR 601.2b-c, 608.2b, and 700.2 govern mode/target announcement, target rechecks, and modal
 //! resolution order. WotC's Austere Command ruling specifies sequential modes; its Decimate ruling
 //! confirms that a permanent with multiple card types can fill multiple target instances.
+use super::helpers::target_in_group;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::TargetRef;
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn target_in_group(group_index: u32, object_id: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
-    }
+    engine_at_main1(seed, None)
 }
 
 #[test]

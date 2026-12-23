@@ -6,21 +6,13 @@ use tricerules_cards::primitives::{
 use tricerules_core::state::{AffectedScope, ContinuousEffect};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        std::iter::repeat_n("mountain".to_string(), 20).collect(),
-        std::iter::repeat_n("forest".to_string(), 20).collect(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            std::iter::repeat_n("mountain".to_string(), 20).collect(),
+            std::iter::repeat_n("forest".to_string(), 20).collect(),
+        ]),
     )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn put_flunkies_trigger_on_stack(engine: &mut GameEngine) {

@@ -4,6 +4,7 @@
 //! define monocolored (exactly one color) and multicolored (two or more). CR 702.16b-f give
 //! protection's targeting, attachment, damage and blocking effects, and CR 702.73a makes a
 //! Changeling every creature type. Expectations are printed Oracle values.
+use super::helpers::gift_for;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -82,47 +83,16 @@ fn cards() -> Vec<Card> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// A creature with its printed characteristics, untapped and able to attack.
 fn creature(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
     inject_card_into_hand(e, player, card_id);
     put_creature_on_battlefield(e, player, card_id)
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 /// Cast `spell` from player 0's hand at `target`; `Ok` means the engine accepted the target.

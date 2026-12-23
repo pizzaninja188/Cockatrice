@@ -5,6 +5,7 @@
 //! would receive priority), 603.4 (intervening if), 113.8 (an ability with no source) and 611.3a.
 //! Rulings 2025-02-07: losing the permanent never lowers speed, each player tracks speed
 //! separately, and no speed is treated as 0.
+use super::helpers::{choose_trigger_targets, hand_size};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,8 +14,7 @@ use tricerules_cards::Keyword;
 use tricerules_core::state::{AffectedScope, ContinuousEffect};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    self as rv1, ruled_command::Cmd, ruled_event::Ev, ChooseTriggerTarget, CostSelection,
-    RuledCommand, TargetRef,
+    self as rv1, ruled_command::Cmd, ruled_event::Ev, CostSelection, RuledCommand, TargetRef,
 };
 
 const ZOMBIE: &str = "zombie_b_2_2";
@@ -99,20 +99,6 @@ fn activate(
     }
     activation.cost_selections = costs;
     engine.apply_scenario_command(0, &command).is_ok()
-}
-
-fn trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn hand(engine: &GameEngine, player: usize) -> usize {
-    engine.state.players[player].hand.len()
 }
 
 fn life(engine: &GameEngine, player: usize) -> i32 {
@@ -423,10 +409,10 @@ fn issue_308_the_sourceless_ability_is_ordered_with_your_other_triggers() {
     engine
         .apply_scenario_command(0, &submit_trigger_order(speed_ability))
         .expect("place the speed ability first");
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     resolve_all(&mut engine);
     assert_eq!(speed(&engine, 0), Some(4));
-    assert_eq!(hand(&engine, 0), before + 1);
+    assert_eq!(hand_size(&engine, 0), before + 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -548,14 +534,14 @@ fn issue_308_hazoret_attacks_and_blocks_only_at_max_speed() {
 fn issue_308_racers_scoreboard_loots_and_discounts_spells_at_max_speed() {
     let mut engine = new_engine(308_111);
     cast(&mut engine, 0, "racers_scoreboard", vec![]);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     pass_both_players(&mut engine);
-    assert_eq!(hand(&engine, 0), before + 2);
+    assert_eq!(hand_size(&engine, 0), before + 2);
     let discard = engine.state.players[0].hand[0];
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![discard]))
         .expect("discard one");
-    assert_eq!(hand(&engine, 0), before + 1);
+    assert_eq!(hand_size(&engine, 0), before + 1);
     assert_eq!(engine.state.objects[&discard].zone, Zone::Graveyard);
 
     for (current, paid) in [(3, false), (4, true)] {
@@ -588,14 +574,14 @@ fn issue_308_vnwxt_doubles_each_draw_only_at_max_speed_and_removes_the_hand_limi
     for (current, drawn) in [(3, 2), (4, 4)] {
         set_speed(&mut engine, 0, current);
         announce(&mut engine, 0, "divination", vec![]);
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         resolve_all(&mut engine);
-        assert_eq!(hand(&engine, 0), before + drawn, "speed {current}");
+        assert_eq!(hand_size(&engine, 0), before + drawn, "speed {current}");
     }
-    let held = hand(&engine, 0);
+    let held = hand_size(&engine, 0);
     assert!(held > 7);
     advance_to(&mut engine, 1, TurnStep::Upkeep);
-    assert_eq!(hand(&engine, 0), held, "no maximum hand size");
+    assert_eq!(hand_size(&engine, 0), held, "no maximum hand size");
 }
 
 // ---------------------------------------------------------------------------
@@ -629,11 +615,11 @@ fn issue_307_surveyors_draw_from_the_graveyard_only_at_max_speed() {
             "{card}"
         );
         set_speed(&mut engine, 0, 4);
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         assert!(activate(&mut engine, dead, index, vec![], vec![]), "{card}");
         assert_eq!(engine.state.objects[&dead].zone, Zone::Exile, "a cost");
         resolve_all(&mut engine);
-        assert_eq!(hand(&engine, 0), before + 1, "{card}");
+        assert_eq!(hand_size(&engine, 0), before + 1, "{card}");
     }
 }
 
@@ -670,7 +656,7 @@ fn issue_308_gastal_thrillseeker_starts_your_engines_then_accelerates_them() {
     );
     if !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &trigger_targets(target_player(1)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("target the opponent");
     }
     pass_both_players(&mut engine);
@@ -693,7 +679,7 @@ fn issue_308_gastal_raider_takes_an_instant_or_sorcery_from_the_revealed_hand() 
     cast(&mut engine, 0, "gastal_raider", vec![]);
     if !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &trigger_targets(target_player(1)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("target the opponent");
     }
     let batch = pass_both_players_with_batch(&mut engine);
@@ -789,21 +775,21 @@ fn issue_308_zahur_surveils_once_and_replaces_nontoken_creatures_with_zombies() 
 fn issue_308_kickoff_celebrations_rummages_and_grants_haste() {
     let mut engine = new_engine(308_205);
     cast(&mut engine, 0, "kickoff_celebrations", vec![]);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     pass_both_players(&mut engine);
     let discard = engine.state.players[0].hand[0];
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![discard]))
         .expect("discard a card");
-    assert_eq!(hand(&engine, 0), before + 1);
+    assert_eq!(hand_size(&engine, 0), before + 1);
 
     cast(&mut engine, 0, "kickoff_celebrations", vec![]);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     pass_both_players(&mut engine);
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![]))
         .expect("decline");
-    assert_eq!(hand(&engine, 0), before, "no discard, no draw");
+    assert_eq!(hand_size(&engine, 0), before, "no discard, no draw");
 
     let enchantment = battlefield_object_for_card(&engine, 0, "kickoff_celebrations");
     let bears = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -848,7 +834,7 @@ fn issue_308_perilous_snare_exiles_until_it_leaves_and_grows_a_vehicle() {
     cast(&mut engine, 0, "perilous_snare", vec![]);
     if !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &trigger_targets(target_object(victim)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(victim)))
             .expect("target the creature");
     }
     pass_both_players(&mut engine);
@@ -896,7 +882,7 @@ fn issue_308_outpace_oblivion_burns_only_players_without_max_speed() {
     let victim = put(&mut engine, 1, "endrider_spikespitter");
     cast(&mut engine, 0, "outpace_oblivion", vec![]);
     engine
-        .apply_scenario_command(0, &trigger_targets(target_object(victim)))
+        .apply_scenario_command(0, &choose_trigger_targets(target_object(victim)))
         .expect("up to one target");
     pass_both_players(&mut engine);
     assert_eq!(engine.state.objects[&victim].zone, Zone::Graveyard);
@@ -910,7 +896,7 @@ fn issue_308_outpace_oblivion_burns_only_players_without_max_speed() {
     cast(&mut engine, 0, "outpace_oblivion", vec![]);
     if !engine.state.pending_triggers.is_empty() {
         engine
-            .apply_scenario_command(0, &trigger_targets(vec![]))
+            .apply_scenario_command(0, &choose_trigger_targets(vec![]))
             .expect("choose no target");
     }
     resolve_all(&mut engine);
@@ -948,10 +934,10 @@ fn issue_308_pride_of_the_road_grants_double_strike_at_combat() {
     assert!(engine.effective_has_keyword(pride, Keyword::Vigilance));
     advance_within_turn(&mut engine, TurnStep::BeginCombat);
     assert!(engine
-        .apply_scenario_command(0, &trigger_targets(target_object(theirs)))
+        .apply_scenario_command(0, &choose_trigger_targets(target_object(theirs)))
         .is_err());
     engine
-        .apply_scenario_command(0, &trigger_targets(target_object(vehicle)))
+        .apply_scenario_command(0, &choose_trigger_targets(target_object(vehicle)))
         .expect("a noncreature Vehicle is legal");
     resolve_all(&mut engine);
     assert!(engine.effective_has_keyword(vehicle, Keyword::DoubleStrike));
@@ -1005,10 +991,10 @@ fn issue_308_aether_syphon_draws_and_mills_each_opponent_at_max_speed() {
         let mut engine = new_engine(seed);
         let syphon = put(&mut engine, 0, "aether_syphon");
         set_speed(&mut engine, 0, current);
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         assert!(activate(&mut engine, syphon, 0, vec![], vec![]));
         resolve_all(&mut engine);
-        assert_eq!(hand(&engine, 0), before + 1);
+        assert_eq!(hand_size(&engine, 0), before + 1);
         assert_eq!(graveyard(&engine, 1), milled, "speed {current}");
         assert_eq!(graveyard(&engine, 0), 0);
     }
@@ -1021,9 +1007,9 @@ fn issue_308_the_speed_demon_draws_and_loses_life_equal_to_speed() {
         put(&mut engine, 0, "the_speed_demon");
         set_speed(&mut engine, 0, current);
         advance_within_turn(&mut engine, TurnStep::EndStep);
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         resolve_all(&mut engine);
-        assert_eq!(hand(&engine, 0), before + current as usize);
+        assert_eq!(hand_size(&engine, 0), before + current as usize);
         assert_eq!(life(&engine, 0), 20 - current as i32);
     }
 }
@@ -1043,11 +1029,11 @@ fn issue_308_gas_guzzler_enters_tapped_and_trades_creatures_or_vehicles_for_card
     assert!(!activate(&mut engine, guzzler, 0, vec![], pay(vehicle)));
     set_speed(&mut engine, 0, 4);
     assert!(!activate(&mut engine, guzzler, 0, vec![], pay(guzzler)));
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     assert!(activate(&mut engine, guzzler, 0, vec![], pay(vehicle)));
     assert_eq!(engine.state.objects[&vehicle].zone, Zone::Graveyard);
     resolve_all(&mut engine);
-    assert_eq!(hand(&engine, 0), before + 1);
+    assert_eq!(hand_size(&engine, 0), before + 1);
 }
 
 #[test]
@@ -1102,7 +1088,7 @@ fn issue_308_raceways_tap_for_colorless_and_use_their_max_speed_abilities() {
         vec![]
     ));
     set_speed(&mut engine, 0, 4);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     assert!(activate(&mut engine, avishkar, 1, vec![], discard));
     assert_eq!(graveyard(&engine, 0), 1);
     assert!(activate(
@@ -1113,7 +1099,7 @@ fn issue_308_raceways_tap_for_colorless_and_use_their_max_speed_abilities() {
         vec![]
     ));
     resolve_all(&mut engine);
-    assert_eq!(hand(&engine, 0), before);
+    assert_eq!(hand_size(&engine, 0), before);
     assert!(engine.effective_has_keyword(bears, Keyword::Haste));
 }
 
@@ -1132,16 +1118,16 @@ fn issue_308_starting_column_makes_any_color_then_loots_at_max_speed() {
     set_speed(&mut engine, 0, 3);
     assert!(!activate(&mut engine, column, 1, vec![], vec![]));
     set_speed(&mut engine, 0, 4);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     assert!(activate(&mut engine, column, 1, vec![], vec![]));
     assert_eq!(engine.state.objects[&column].zone, Zone::Graveyard);
     pass_both_players(&mut engine);
-    assert_eq!(hand(&engine, 0), before + 2);
+    assert_eq!(hand_size(&engine, 0), before + 2);
     let discard = engine.state.players[0].hand[0];
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![discard]))
         .expect("discard one");
-    assert_eq!(hand(&engine, 0), before + 1);
+    assert_eq!(hand_size(&engine, 0), before + 1);
 
     let column = put(&mut engine, 0, "starting_column");
     let options = tricerules_cards::registry::global()

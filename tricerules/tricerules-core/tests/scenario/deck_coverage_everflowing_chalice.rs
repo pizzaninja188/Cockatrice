@@ -10,16 +10,10 @@ use tricerules_proto::ruled::v1::{
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastCostGroupSelection};
 
 fn game() -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         704_100,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     e.enable_dev_commands();
     e
 }

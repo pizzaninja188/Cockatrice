@@ -12,39 +12,17 @@ use tricerules_core::Zone;
 const CARD: &str = "red_herring";
 
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[CARD]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[CARD]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn main1_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[CARD]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[CARD]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn attacking(e: &GameEngine, source: u32) -> bool {

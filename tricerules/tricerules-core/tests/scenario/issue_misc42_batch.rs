@@ -1,5 +1,6 @@
 //! Actual-card semantics for five pinned Standard modal spells.
 //! Oracle and rulings checked 2026-09-22; CR 115.6, 608.2b, 611.2c, 614.1, 700.2c.
+use super::helpers::stack_target;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -7,17 +8,10 @@ use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
 }
@@ -32,14 +26,6 @@ fn cast_only(e: &mut GameEngine, card: &str, mode: u32, targets: Vec<TargetRef>)
 fn cast_and_resolve(e: &mut GameEngine, card: &str, mode: u32, targets: Vec<TargetRef>) {
     cast_only(e, card, mode, targets);
     resolve_entire_stack_two_player(e);
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 #[test]

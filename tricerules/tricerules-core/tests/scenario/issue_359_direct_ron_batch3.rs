@@ -9,19 +9,10 @@
 //! The engine owns one untargeted `DamageAll` batch per selected mode. Outlaw and non-outlaw are
 //! disjoint filters, and both modes together still deal only two damage to each creature.
 
+use super::helpers::spree_option;
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, CastCostGroupSelection, CastMethod, CastSpell, SelectedSpellMode,
-};
-
-fn spree_option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
-        ..Default::default()
-    }
-}
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastMethod, CastSpell, SelectedSpellMode};
 
 fn cast_spree(
     hand_card_index: usize,
@@ -46,17 +37,10 @@ fn cast_spree(
 }
 
 fn spree_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine

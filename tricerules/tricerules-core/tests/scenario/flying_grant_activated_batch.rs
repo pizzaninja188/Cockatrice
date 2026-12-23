@@ -4,6 +4,7 @@
 //! ability; CR 702.9a-b make flying an evasion ability; CR 611.2a applies the
 //! grant until end of turn; CR 509.1b and 509.1h keep an existing block;
 //! CR 514.2 ends it.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -104,63 +105,31 @@ fn canaries() -> Vec<Case> {
         .collect()
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.cast));
+    give_mana(e, 0, case.cast);
     inject_card_into_hand(e, 0, case.id);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -188,11 +157,11 @@ fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
 }
 
 fn activate_flying(e: &mut GameEngine, creature: u32, case: &Case) {
-    give_mana(e, 0, gift(&case.activation));
+    give_mana(e, 0, case.activation);
     apply_ability(e, 0, creature, 0, vec![])
         .unwrap_or_else(|error| panic!("{}: activate flying: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact activation cost",
         case.id
@@ -293,7 +262,7 @@ fn flying_grant_activated_batch_cards_allow_a_ground_blocker_only_before_activat
                 }]),
             )
             .expect("a ground creature blocks before flying is granted");
-        give_mana(&mut before, 0, gift(&case.activation));
+        give_mana(&mut before, 0, case.activation);
         apply_ability(&mut before, 0, attacker, 0, vec![])
             .expect("activate flying after the block");
         resolve_entire_stack_two_player(&mut before);
@@ -310,7 +279,7 @@ fn flying_grant_activated_batch_cards_allow_a_ground_blocker_only_before_activat
         after
             .apply_scenario_command(0, &declare_attackers(vec![attacker]))
             .expect("declare the attacker");
-        give_mana(&mut after, 0, gift(&case.activation));
+        give_mana(&mut after, 0, case.activation);
         apply_ability(&mut after, 0, attacker, 0, vec![]).expect("activate flying before blockers");
         resolve_entire_stack_two_player(&mut after);
         pass_both_players(&mut after);
@@ -336,13 +305,18 @@ fn flying_grant_activated_batch_cards_reject_activation_without_the_exact_cost()
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(916_000 + index as u64, case.id);
         let creature = cast_source(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: the grant needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             !e.effective_has_keyword(creature, Keyword::Flying),
             "{}: the rejected activation grants nothing",

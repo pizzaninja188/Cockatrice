@@ -62,19 +62,13 @@ fn floodpits_program_fixture_registry() -> &'static tricerules_cards::CardRegist
 }
 
 fn engine_with_drowner(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["floodpits_drowner", "grizzly_bears"]),
-        deck_with("mountain", &["hill_giant", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
+        Some([
+            deck_with("island", &["floodpits_drowner", "grizzly_bears"]),
+            deck_with("mountain", &["hill_giant", "grizzly_bears"]),
+        ]),
+    );
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     engine

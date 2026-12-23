@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 701.6 counters the spell; CR 121 draws
 //! the card only when the spell resolves; CR 608.2b removes a spell whose sole target
 //! became illegal, so an illegal target prevents the draw.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -55,42 +56,14 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt", "grizzly_bears", "divination"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["lightning_bolt", "grizzly_bears", "divination"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn top_card(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn cast_target(e: &mut GameEngine, case: &Case) -> u32 {
@@ -124,7 +97,7 @@ fn cast_target(e: &mut GameEngine, case: &Case) -> u32 {
 
 fn cast_counter(e: &mut GameEngine, case: &Case, target: u32) -> Result<(), String> {
     inject_card_into_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, target_object(target)))
         .map(|_| ())
@@ -135,7 +108,7 @@ fn cast_counter(e: &mut GameEngine, case: &Case, target: u32) -> Result<(), Stri
 fn q30_counter_draw_canary_simplest() {
     let case = &cases()[3];
     let mut e = engine(30_010_001);
-    let drawn = top_card(&mut e, 1, "forest");
+    let drawn = put_on_library_top(&mut e, 1, "forest");
     let target = cast_target(&mut e, case);
     e.apply_scenario_command(0, &pass()).expect("pass priority");
     cast_counter(&mut e, case, target).expect("cast Exclude");
@@ -149,7 +122,7 @@ fn q30_counter_draw_canary_simplest() {
 fn q30_counter_draw_canary_hardest() {
     let case = &cases()[1];
     let mut e = engine(30_010_002);
-    let drawn = top_card(&mut e, 1, "forest");
+    let drawn = put_on_library_top(&mut e, 1, "forest");
     let target = cast_target(&mut e, case);
     e.apply_scenario_command(0, &pass()).expect("pass priority");
     cast_counter(&mut e, case, target).expect("cast Contradict");
@@ -193,7 +166,7 @@ fn q30_counter_draw_cards_cast_with_exact_cost_and_body() {
 fn q30_counter_draw_cards_counter_and_draw() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_012_000 + index as u64);
-        let drawn = top_card(&mut e, 1, "forest");
+        let drawn = put_on_library_top(&mut e, 1, "forest");
         let target = cast_target(&mut e, &case);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_counter(&mut e, &case, target).expect("counter the spell");
@@ -321,7 +294,7 @@ fn q30_counter_draw_cards_reject_wrong_spell_type() {
 fn q30_counter_draw_cards_fizzle_without_drawing() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(30_014_000 + index as u64);
-        let drawn = top_card(&mut e, 1, "forest");
+        let drawn = put_on_library_top(&mut e, 1, "forest");
         let target = cast_target(&mut e, &case);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_counter(&mut e, &case, target).expect("counter the spell");

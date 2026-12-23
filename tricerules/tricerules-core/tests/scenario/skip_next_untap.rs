@@ -17,20 +17,13 @@ fn target(oid: u32) -> Vec<TargetRef> {
 
 #[test]
 fn frost_breath_accepts_and_affects_two_distinct_creatures() {
-    let decks = Some(vec![
-        deck_with("island", &["frost_breath"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         73_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["frost_breath"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", true);
     ensure_in_hand(&mut engine, 0, "frost_breath");
@@ -102,20 +95,13 @@ fn advance_upkeep_to_main1(engine: &mut GameEngine) {
 
 #[test]
 fn crippling_chill_skips_exactly_the_next_controller_untap() {
-    let decks = Some(vec![
-        deck_with("island", &["crippling_chill"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["crippling_chill"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let hand_before = engine.state.players[0].hand.len();
@@ -151,20 +137,13 @@ fn crippling_chill_skips_exactly_the_next_controller_untap() {
 
 #[test]
 fn repeated_restrictions_on_an_already_tapped_target_expire_together() {
-    let decks = Some(vec![
-        deck_with("island", &["crippling_chill", "crippling_chill"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9302,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["crippling_chill", "crippling_chill"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", true);
 
     cast_crippling_chill(&mut engine, 0, bear);
@@ -191,20 +170,13 @@ fn repeated_restrictions_on_an_already_tapped_target_expire_together() {
 
 #[test]
 fn restriction_follows_the_permanents_current_controller() {
-    let decks = Some(vec![
-        deck_with("island", &["crippling_chill"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9303,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["crippling_chill"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     cast_crippling_chill(&mut engine, 0, bear);
 
@@ -235,20 +207,13 @@ fn restriction_follows_the_permanents_current_controller() {
 
 #[test]
 fn leaving_and_returning_clears_the_old_objects_restriction() {
-    let decks = Some(vec![
-        deck_with("island", &["crippling_chill", "unsummon"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9304,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["crippling_chill", "unsummon"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     cast_crippling_chill(&mut engine, 0, bear);
 
@@ -280,20 +245,13 @@ fn leaving_and_returning_clears_the_old_objects_restriction() {
 
 #[test]
 fn crippling_chill_fizzles_without_drawing_when_its_target_leaves() {
-    let decks = Some(vec![
-        deck_with("island", &["crippling_chill"]),
-        deck_with("island", &["grizzly_bears", "unsummon"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         9305,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["crippling_chill"]),
+            deck_with("island", &["grizzly_bears", "unsummon"]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "crippling_chill");
     ensure_in_hand(&mut engine, 1, "unsummon");

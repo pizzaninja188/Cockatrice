@@ -282,20 +282,13 @@ fn issue_294_a_countered_kicked_cast_never_bounces_or_draws() {
 #[test]
 fn issue_294_a_copy_of_a_kicked_spell_is_kicked_without_repaying() {
     for (card, seed) in CARDS {
-        let decks = Some(vec![
-            deck_with("island", &[card]),
-            deck_with("island", &["twincast"]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed + 50,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("island", &[card]),
+                deck_with("island", &["twincast"]),
+            ]),
+        );
         ensure_card_in_hand(&mut engine, 0, card);
         ensure_card_in_hand(&mut engine, 1, "twincast");
         let own = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");

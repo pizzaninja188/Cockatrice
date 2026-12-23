@@ -16,53 +16,25 @@
 //! (prevention shields), 701.8 (destroy), 701.19a-b (regeneration), 702.4 (double strike),
 //! 702.18 (shroud), 702.21a-b (ward), 702.108a-b (prowess), 702.114a (devoid) and 704.5m
 //! (unattached Aura cleanup).
+use super::helpers::{cast_from_hand, choose_trigger_object, hand_size, stack_target};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{AttachmentRecipient, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, TargetRef, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 fn engine(seed: u64, _own: &[&str], _opposing: &[&str]) -> GameEngine {
     // All cards under test are injected into the requested zone; an empty extras deck keeps a
     // second deck copy from being the object that `hand_index_for_card` finds.
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn library_size(e: &GameEngine, player: usize) -> usize {
     e.state.players[player].library.len()
-}
-
-fn cast_from_hand(
-    e: &mut GameEngine,
-    player: usize,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    let id = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, mana);
-    let slot = hand_index_for_card(e, player, card);
-    semantic::accepted(e, player as i32, &cast_spell(slot, targets));
-    id
 }
 
 fn cast_aura(e: &mut GameEngine, card: &str, target: u32, mana: ManaGift) -> u32 {
@@ -85,24 +57,6 @@ fn graveyard_object(e: &GameEngine, player: usize, card: &str) -> u32 {
         .find(|oid| e.state.objects[oid].card_id == card)
         .copied()
         .unwrap_or_else(|| panic!("{card}: missing from player {player}'s graveyard"))
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
 }
 
 // ============================================================================
@@ -936,16 +890,16 @@ fn q114_prowess_etb_returns_enchantment() {
     pass_both_players(&mut e);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(creature))
+        e.apply_scenario_command(0, &choose_trigger_object(creature))
             .is_err(),
         "CR 115.1d: only an enchantment card is a legal graveyard target"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent_enchantment))
+        e.apply_scenario_command(0, &choose_trigger_object(opponent_enchantment))
             .is_err(),
         "the printed instruction names only your graveyard"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(enchantment))
+    e.apply_scenario_command(0, &choose_trigger_object(enchantment))
         .expect("choose the enchantment card");
     pass_both_players(&mut e);
     assert!(

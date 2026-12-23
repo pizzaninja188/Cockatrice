@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 601.2c/115.1 govern targets, CR 611.2d/613.4b
 //! govern base power/toughness, CR 120.3 governs damage, CR 121.1 governs drawing, and
 //! CR 602.2 governs activated abilities.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -125,48 +126,28 @@ fn activated_cases() -> [ActivatedCase; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears", "sol_ring"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears", "sol_ring"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_at(e: &mut GameEngine, card: &str, mana: &ManaGift, targets: Vec<TargetRef>) {
     inject_card_into_hand(e, 0, card);
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     let slot = hand_index_for_card(e, 0, card);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card}: {error:?}"));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{card}: exact cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact cost"
+    );
 }
 
 #[test]
@@ -247,8 +228,8 @@ fn q53_player_damage_cards_reject_creature_targets() {
         let mut e = engine(53_033_000 + index as u64, case.id);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let mana_before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let mana_before = first_player_mana(&e);
         let hand_before = e.state.players[0].hand.len();
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -258,7 +239,7 @@ fn q53_player_damage_cards_reject_creature_targets() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             mana_before,
             "{}: rejected cast keeps mana",
             case.id
@@ -279,11 +260,16 @@ fn q53_activated_damage_cards_deal_their_printed_damage() {
     for (index, case) in activated_cases().iter().enumerate() {
         let mut e = engine(53_034_000 + index as u64, case.id);
         let source = inject_creature_on_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, source, 0, target_player(1))
             .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.players[1].life,
             20 - case.amount as i32,
@@ -300,15 +286,15 @@ fn q53_activated_damage_rejects_creature_targets() {
         let mut e = engine(53_035_000 + index as u64, case.id);
         let source = inject_creature_on_battlefield(&mut e, 0, case.id);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.activation));
-        let mana_before = pool(&e);
+        give_mana(&mut e, 0, case.activation);
+        let mana_before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(creature)).is_err(),
             "{}: a creature is not a player or planeswalker target",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             mana_before,
             "{}: rejected activation keeps mana",
             case.id

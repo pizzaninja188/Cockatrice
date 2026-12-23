@@ -24,32 +24,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", own),
-        deck_with("cinder_barrens", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("cinder_barrens", own),
+            deck_with("cinder_barrens", opposing),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn plus_one(e: &GameEngine, object: u32) -> u32 {
@@ -97,21 +78,13 @@ fn cast_creature(e: &mut GameEngine, card_id: &str, mana: ManaGift, kicked: bool
 }
 
 fn fetch_engine(seed: u64, card_id: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("cinder_barrens", &[card_id]),
-        deck_with("cinder_barrens", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("cinder_barrens", &[card_id]),
+            deck_with("cinder_barrens", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Activate the fetch land, resolve the ability, and return the printed one-card search offer.
@@ -399,15 +372,7 @@ fn q140_kicked_canary_baloth_gorger_adds_three_only_when_kicked() {
             .unwrap();
         let mut e = engine(140_020_000 + index as u64, &[], &[]);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(
-            &mut e,
-            0,
-            if kicked {
-                gift(&case.total)
-            } else {
-                gift(&case.base)
-            },
-        );
+        give_mana(&mut e, 0, if kicked { case.total } else { case.base });
         let slot = hand_index_for_card(&e, 0, case.id);
         let selections = if kicked {
             vec![CastCostGroupSelection {
@@ -457,11 +422,7 @@ fn q140_kicked_creatures_match_their_printed_bodies_and_keywords() {
     for (index, case) in kick_scenarios().iter().enumerate() {
         for (variant, kicked) in [false, true].into_iter().enumerate() {
             let mut e = engine(140_021_000 + (index * 2 + variant) as u64, &[], &[]);
-            let mana = if kicked {
-                gift(&case.total)
-            } else {
-                gift(&case.base)
-            };
+            let mana = if kicked { case.total } else { case.base };
             let permanent = cast_creature(&mut e, case.id, mana, kicked);
             let bonus = if kicked { case.counters } else { 0 };
             assert_eq!(
@@ -497,7 +458,7 @@ fn q140_kicked_aether_figment_is_unblockable() {
         .find(|case| case.id == "aether_figment")
         .unwrap();
     let mut e = engine(140_022_001, &[], &[]);
-    let figment = cast_creature(&mut e, case.id, gift(&case.total), true);
+    let figment = cast_creature(&mut e, case.id, case.total, true);
     // The scenario attacks on the same turn; clear only the turn-based summoning restriction so
     // the printed unblockability itself is what the combat offer exercises.
     e.state
@@ -530,7 +491,7 @@ fn q140_kicked_cragplate_baloth_stays_uncountered_and_enters_with_four() {
         .unwrap();
     let mut e = engine(140_023_001, &[], &[]);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.total));
+    give_mana(&mut e, 0, case.total);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -725,7 +686,7 @@ fn q140_mill_spells_mill_their_printed_counts_to_the_chosen_player() {
         let opponent_library = e.state.players[1].library.len();
         let caster_library = e.state.players[0].library.len();
         let opponent_graveyard = e.state.players[1].graveyard.len();
-        cast_spell_from_hand(&mut e, id, gift(&mana), target_player(1));
+        cast_spell_from_hand(&mut e, id, mana, target_player(1));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.players[1].library.len(),

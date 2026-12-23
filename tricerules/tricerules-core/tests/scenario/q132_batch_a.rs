@@ -15,6 +15,7 @@
 //! (target revalidation), 611.2a (until-end-of-turn effects), 614.1c/614.12 (entry replacements),
 //! 701.14 (fight), 702.2 (deathtouch), 702.14a-c (Mountain landwalk), 702.15 (reach), 702.33
 //! (kicker) and 704.5f (zero toughness).
+use super::helpers::advance_to_main1_for;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -91,26 +92,6 @@ fn begin_combat(e: &mut GameEngine) -> RuledEventBatch {
         .expect("main 1 to beginning of combat");
     assert_eq!(e.state.turn_step, TurnStep::BeginCombat);
     batch
-}
-
-/// Pass through the rest of the active turn and the opponent's turn until `player` is back in
-/// their first main phase on a later turn instance. Used to prove until-end-of-turn effects have
-/// expired.
-fn advance_to_main1_for(e: &mut GameEngine, player: i32) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..200 {
-        if e.state.turn_instance > starting_turn
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.active_player_id() == player
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority_player = e.state.priority_player_id();
-        e.apply_scenario_command(priority_player, &pass())
-            .expect("pass toward the requested main phase");
-    }
-    panic!("game did not reach player {player}'s next main phase");
 }
 
 fn mark_damaged(e: &mut GameEngine, object_id: u32) {
@@ -690,20 +671,13 @@ fn q132_keyword_pump_ruins_recluse_reach_deathtouch_and_counter_activation() {
 #[test]
 fn q132_keyword_pump_viashino_branchrider_kicked_counters_haste_and_pump() {
     for (index, kicked) in [false, true].into_iter().enumerate() {
-        let decks = Some(vec![
-            deck_with("mountain", &["viashino_branchrider"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             132_032_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([
+                deck_with("mountain", &["viashino_branchrider"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         inject_card_into_hand(&mut e, 0, "viashino_branchrider");
         give_mana(
             &mut e,
@@ -815,20 +789,13 @@ fn q132_keyword_pump_viashino_branchrider_kicked_counters_haste_and_pump() {
 fn q132_keyword_pump_viashino_branchrider_not_kicked_when_put_onto_the_battlefield() {
     // Pinned 2024-11-08 ruling: a permanent put onto the battlefield without being cast cannot be
     // kicked, so the kicker-linked entry replacement must not add counters.
-    let decks = Some(vec![
-        deck_with("mountain", &["viashino_branchrider"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         132_032_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["viashino_branchrider"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let permanent = move_ready_to_battlefield(&mut e, 0, "viashino_branchrider");
     assert_eq!(
         plus_one_counters(&e, permanent),

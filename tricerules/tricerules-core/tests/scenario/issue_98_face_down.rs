@@ -22,20 +22,13 @@ fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec
 }
 #[test]
 fn manifested_permanent_has_public_face_down_characteristics() {
-    let decks = Some(vec![
-        deck_with("forest", &["serra_angel"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["serra_angel"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
     manifest_face_down(&mut engine, angel);
 
@@ -52,20 +45,13 @@ fn manifested_permanent_has_public_face_down_characteristics() {
 
 #[test]
 fn face_down_creature_type_annotations_use_public_characteristics() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "plains"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_021,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["grizzly_bears", "plains"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let land = relocate_to_battlefield(&mut engine, 0, "plains", false);
     manifest_face_down(&mut engine, bear);
@@ -98,20 +84,13 @@ fn face_down_creature_type_annotations_use_public_characteristics() {
 
 #[test]
 fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
-    let decks = Some(vec![
-        deck_with("plains", &["serra_angel", "flight"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["serra_angel", "flight"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
     manifest_face_down(&mut engine, angel);
     let generation = engine
@@ -271,20 +250,13 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
 #[test]
 fn manifest_dread_completes_with_one_or_zero_cards_without_a_choice() {
     for (seed, remaining) in [(98_007, 1usize), (98_008, 0usize)] {
-        let decks = Some(vec![
-            deck_with("forest", &["manifest_dread"]),
-            deck_with("swamp", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("forest", &["manifest_dread"]),
+                deck_with("swamp", &[]),
+            ]),
+        );
         ensure_card_in_hand(&mut engine, 0, "manifest_dread");
         let kept = (remaining == 1).then(|| inject_library_card(&mut engine, 0, "serra_angel"));
         let library: Vec<_> = engine.state.players[0].library.iter().copied().collect();
@@ -337,20 +309,13 @@ fn manifest_dread_completes_with_one_or_zero_cards_without_a_choice() {
 
 #[test]
 fn leaving_the_battlefield_resets_face_down_and_changes_generation() {
-    let decks = Some(vec![
-        deck_with("swamp", &["murder", "serra_angel"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["murder", "serra_angel"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
     manifest_face_down(&mut engine, angel);
     let old_generation = engine
@@ -382,20 +347,13 @@ fn leaving_the_battlefield_resets_face_down_and_changes_generation() {
 
 #[test]
 fn stale_or_noncreature_turn_face_up_action_is_not_legal() {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["lightning_bolt"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let bolt = relocate_to_battlefield(&mut engine, 0, "lightning_bolt", false);
     manifest_face_down(&mut engine, bolt);
     assert!(engine.initial_response_batch().legal_by_player[&0]
@@ -424,20 +382,13 @@ fn stale_or_noncreature_turn_face_up_action_is_not_legal() {
 
 #[test]
 fn manifest_dread_privately_chooses_one_top_card_and_moves_both_exact_objects() {
-    let decks = Some(vec![
-        deck_with("forest", &["manifest_dread"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["manifest_dread"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "manifest_dread");
     let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "lightning_bolt"]);
     give_mana(
@@ -521,20 +472,13 @@ fn manifest_dread_privately_chooses_one_top_card_and_moves_both_exact_objects() 
 
 #[test]
 fn unable_to_scream_applies_layers_and_prohibits_turn_face_up_until_it_leaves() {
-    let decks = Some(vec![
-        deck_with("island", &["unable_to_scream", "serra_angel"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unable_to_scream", "serra_angel"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "unable_to_scream");
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);
     manifest_face_down(&mut engine, angel);
@@ -581,20 +525,13 @@ fn unable_to_scream_applies_layers_and_prohibits_turn_face_up_until_it_leaves() 
 
 #[test]
 fn turn_inside_out_watches_the_exact_generation_once() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_inside_out", "murder", "grizzly_bears"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_inside_out", "murder", "grizzly_bears"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_card_in_hand(&mut engine, 0, "turn_inside_out");
     give_mana(
@@ -652,20 +589,13 @@ fn bashful_beastie_and_innocuous_rat_death_triggers_manifest_dread() {
         (98_010, "bashful_beastie", "forest"),
         (98_011, "innocuous_rat", "swamp"),
     ] {
-        let decks = Some(vec![
-            deck_with(basic, &[creature_id, "murder"]),
-            deck_with("plains", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with(basic, &[creature_id, "murder"]),
+                deck_with("plains", &[]),
+            ]),
+        );
         let creature = relocate_to_battlefield(&mut engine, 0, creature_id, false);
         let top = seat_on_top(&mut engine, 0, &["serra_angel", "lightning_bolt"]);
         ensure_card_in_hand(&mut engine, 0, "murder");
@@ -753,20 +683,13 @@ fn twist_reality_supports_both_counter_and_manifest_modes() {
     assert!(engine.state.stack.is_empty());
     assert!(engine.state.players[0].graveyard.contains(&bolt));
 
-    let decks = Some(vec![
-        deck_with("island", &["twist_reality"]),
-        deck_with("plains", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         98_013,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["twist_reality"]),
+            deck_with("plains", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "twist_reality");
     let top = seat_on_top(&mut engine, 0, &["serra_angel", "lightning_bolt"]);
     give_mana(

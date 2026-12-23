@@ -4,6 +4,7 @@
 //! creature it enchants; CR 613.4c applies the attached P/T modifier; CR 702.111a-b
 //! makes the enchanted creature require two or more blockers; CR 704.5m ends the
 //! modifier when the Aura leaves.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -63,37 +64,13 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -116,7 +93,7 @@ fn aura_menace_batch_cards_attach_and_apply_the_printed_pump_and_menace() {
         let mut e = engine(9_650_000 + index as u64, case.id);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let bystander = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         assert_eq!(
             e.state.objects[&aura].attached_to,
             Some(tricerules_core::AttachmentRecipient::Object(creature)),
@@ -151,7 +128,12 @@ fn aura_menace_batch_cards_attach_and_apply_the_printed_pump_and_menace() {
             "{}: bystander unchanged",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
     }
 }
@@ -162,7 +144,7 @@ fn aura_menace_batch_cards_may_enchant_an_opponents_creature() {
         let mut e = engine(9_651_000 + index as u64, case.id);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         let legal = &e.initial_response_batch().legal_by_player[&0].valid_targets_by_hand_slot
@@ -199,7 +181,7 @@ fn aura_menace_batch_cards_require_two_blockers_because_of_menace() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_652_000 + index as u64, case.id);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        cast_aura(&mut e, case.id, case.mana, creature);
         let first = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let second = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         e.apply_scenario_command(0, &primitive_yield())
@@ -243,7 +225,7 @@ fn aura_menace_batch_cards_remove_the_pump_and_menace_when_the_aura_leaves() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_653_000 + index as u64, case.id);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         give_mana(
             &mut e,
             0,
@@ -278,8 +260,8 @@ fn aura_menace_batch_cards_reject_a_noncreature_target_and_fizzle_a_stale_target
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_654_000 + index as u64, case.id);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let pool_before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let pool_before = first_player_mana(&e);
         inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         let rejected_slot = e.state.players[0].hand[hand_slot];
@@ -294,11 +276,16 @@ fn aura_menace_batch_cards_reject_a_noncreature_target_and_fizzle_a_stale_target
             "{}",
             case.id
         );
-        assert_eq!(pool(&e), pool_before, "{}: no mana spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            pool_before,
+            "{}: no mana spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let fizzle_hand = hand_index_for_card(&e, 0, case.id);
         let fizzle_slot = e.state.players[0].hand[fizzle_hand];

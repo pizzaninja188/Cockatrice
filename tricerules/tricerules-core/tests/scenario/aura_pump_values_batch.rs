@@ -1,6 +1,7 @@
 //! Actual-card scenarios for the reviewed Aura power/toughness family.
 //!
 //! Expectations are printed Oracle values. CR 303.4a makes the Aura target the creature it enchants; CR 613.4c applies the attached P/T modifier; CR 704.5m sends an unattached Aura to the graveyard and its modifier ends.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -88,46 +89,15 @@ fn cases() -> [Case; 7] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[card, "savannah_lions", "grizzly_bears", "disenchant"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn copy_mana(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([
+            deck_with(
+                "plains",
+                &[card, "savannah_lions", "grizzly_bears", "disenchant"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
 }
 
@@ -139,10 +109,14 @@ fn begin_cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u3
         .iter()
         .position(|oid| *oid == slot)
         .expect("the injected card is in hand");
-    let before = pool(e);
+    let before = first_player_mana(e);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error}"));
-    assert_ne!(pool(e), before, "{card_id}: the cast consumed mana");
+    assert_ne!(
+        first_player_mana(e),
+        before,
+        "{card_id}: the cast consumed mana"
+    );
     assert_eq!(
         e.state.stack.len(),
         1,
@@ -254,14 +228,14 @@ fn aura_pump_values_batch_cards_reject_a_noncreature_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_630_000 + index as u64, case.id);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, copy_mana(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = e.state.players[0]
             .hand
             .iter()
             .position(|oid| *oid == slot)
             .expect("the injected card is in hand");
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(land)))
@@ -274,7 +248,12 @@ fn aura_pump_values_batch_cards_reject_a_noncreature_target() {
             "{}: rejected Aura stays in hand",
             case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             e.state.stack.is_empty(),
             "{}: nothing is on the stack",
@@ -293,7 +272,7 @@ fn aura_pump_values_batch_cards_fizzle_when_the_target_left() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_640_000 + index as u64, case.id);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        let slot = begin_cast_aura(&mut e, case.id, copy_mana(&case.mana), target);
+        let slot = begin_cast_aura(&mut e, case.id, case.mana, target);
         e.state.players[1]
             .battlefield
             .retain(|object| *object != target);
@@ -325,7 +304,7 @@ fn aura_pump_values_batch_cards_attached_aura_follows_its_creature() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(11_650_000 + index as u64, case.id);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        let aura = cast_aura(&mut e, case.id, copy_mana(&case.mana), target);
+        let aura = cast_aura(&mut e, case.id, case.mana, target);
         e.state.players[1]
             .battlefield
             .retain(|object| *object != target);

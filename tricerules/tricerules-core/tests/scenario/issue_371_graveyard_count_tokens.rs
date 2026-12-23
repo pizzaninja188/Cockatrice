@@ -12,18 +12,10 @@ use super::helpers::*;
 use tricerules_core::{TurnStep, Zone};
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {

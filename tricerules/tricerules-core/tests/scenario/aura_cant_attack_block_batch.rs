@@ -4,6 +4,7 @@
 //! the creature it enchants; CR 508.1 and 509.1 enforce the attack and block
 //! restrictions. An illegal target at resolution keeps the Aura off the
 //! battlefield.
+use super::helpers::enter_combat;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -44,21 +45,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "savannah_lions"]),
-        deck_with("forest", &["grizzly_bears", "swords_to_plowshares"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "savannah_lions"]),
+            deck_with("forest", &["grizzly_bears", "swords_to_plowshares"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -69,15 +62,6 @@ fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> 
         .unwrap_or_else(|error| panic!("cast {card_id}: {error}"));
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, card_id)
-}
-
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 #[test]

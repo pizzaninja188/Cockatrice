@@ -1,6 +1,6 @@
+use super::helpers::plus_one_counters;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::state::PlayerState;
 use tricerules_proto::ruled::v1::{
     dev_command, ruled_command, DevCommand, DevPutCardInZone, DevZone,
@@ -23,14 +23,6 @@ fn engine_with_p0_cards(seed: u64, cards: &[&str]) -> GameEngine {
     .expect("new engine");
     advance_to_main1_from_game_start(&mut engine);
     engine
-}
-
-fn plus_one_counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn dev_put(player: i32, card_name: &str) -> RuledCommand {

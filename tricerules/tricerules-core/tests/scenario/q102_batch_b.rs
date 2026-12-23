@@ -9,10 +9,10 @@
 //! CR 614.1c/614.12: the +1/+1 counter is applied by the entry replacement. CR 509.1b/613.1g: a
 //! declared blocker must satisfy the attacker's restriction using current power, and once a block
 //! is legal it stays legal even if the blocker's power later drops.
+use super::helpers::{plus_one_counters, printed_mana_value};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 
 struct Case {
@@ -47,21 +47,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Resolve to main phase 2 of the current turn after declaring one attacker, so raid is true.
@@ -91,19 +83,6 @@ fn move_to_battlefield(e: &mut GameEngine, card: &str) -> u32 {
     move_ready_to_battlefield(e, 0, card)
 }
 
-fn counter_count(e: &GameEngine, object: u32) -> u32 {
-    e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
-}
-
-fn printed_mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
-}
-
 #[test]
 fn q102_raid_counters_canary_rigging_runner_enters_with_a_counter_after_attacking() {
     let case = &cases()[0];
@@ -112,7 +91,7 @@ fn q102_raid_counters_canary_rigging_runner_enters_with_a_counter_after_attackin
     to_raid_main2(&mut e);
     let runner = move_to_battlefield(&mut e, case.id);
     assert_eq!(
-        counter_count(&e, runner),
+        plus_one_counters(&e, runner),
         1,
         "raid adds exactly one +1/+1 counter after an attack (CR 614.1c)"
     );
@@ -138,7 +117,7 @@ fn q102_raid_counters_canary_hardest_war_name_aspirant_legal_block_persists_when
     let mut e = engine(102_020_002, case.id);
     let aspirant = move_to_battlefield(&mut e, case.id);
     assert_eq!(
-        counter_count(&e, aspirant),
+        plus_one_counters(&e, aspirant),
         0,
         "no attack this turn, so no raid counter"
     );
@@ -234,7 +213,7 @@ fn q102_raid_counters_members_apply_the_printed_counter() {
         e.state.players[0].graveyard.push(attacker);
         let permanent = move_to_battlefield(&mut e, case.id);
         assert_eq!(
-            counter_count(&e, permanent),
+            plus_one_counters(&e, permanent),
             1,
             "{}: one +1/+1 counter after an attack, even though the attacker has left",
             case.id
@@ -267,7 +246,7 @@ fn q102_raid_counters_without_an_attack_does_not_add_the_counter() {
         let mut e = engine(102_020_200 + index as u64, case.id);
         let permanent = move_to_battlefield(&mut e, case.id);
         assert_eq!(
-            counter_count(&e, permanent),
+            plus_one_counters(&e, permanent),
             0,
             "{}: raid is false in a turn with no attack (CR 508.1)",
             case.id
@@ -310,7 +289,7 @@ fn q102_raid_counters_adds_exactly_one_counter_regardless_of_attacker_count() {
     }
     let permanent = move_to_battlefield(&mut e, case.id);
     assert_eq!(
-        counter_count(&e, permanent),
+        plus_one_counters(&e, permanent),
         1,
         "two attackers still add exactly one counter"
     );

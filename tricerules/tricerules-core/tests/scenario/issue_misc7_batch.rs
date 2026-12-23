@@ -6,40 +6,18 @@
 //! Every expectation is the reviewed printed Oracle behavior. Governance: CR 115 (targets),
 //! CR 119 (life loss), CR 120.3 (damage), CR 122.1 (counters), CR 400.7 (zone changes),
 //! CR 508 (attack triggers), CR 603.2c (one trigger per simultaneous event), and CR 611.2c.
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::CounterKind;
 use tricerules_cards::Keyword;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, TargetRef, TargetRefKind};
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -51,16 +29,7 @@ fn plus_one(e: &GameEngine, oid: u32) -> u32 {
 
 #[test]
 fn issue_misc7_malamet_brawler_grants_trample_to_an_attacker() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        731_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(731_001, None);
     let brawler = inject_creature_on_battlefield(&mut e, 0, "malamet_brawler");
     let fellow = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let bench = inject_creature_on_battlefield(&mut e, 0, "storm_crow");
@@ -68,11 +37,11 @@ fn issue_misc7_malamet_brawler_grants_trample_to_an_attacker() {
         .expect("declare two attackers");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(bench))
+        e.apply_scenario_command(0, &choose_trigger_permanent(bench))
             .is_err(),
         "a nonattacking creature is not a legal target"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(fellow));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(fellow));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(fellow, Keyword::Trample));
     assert!(!e.effective_has_keyword(brawler, Keyword::Trample));
@@ -80,21 +49,12 @@ fn issue_misc7_malamet_brawler_grants_trample_to_an_attacker() {
 
 #[test]
 fn issue_misc7_nori_grants_first_strike_to_an_attacker() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        731_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(731_002, None);
     let nori = inject_creature_on_battlefield(&mut e, 0, "nori,_teller_of_tales");
     let fellow = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![nori, fellow]))
         .expect("declare two attackers");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(fellow));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(fellow));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(fellow, Keyword::FirstStrike));
     assert!(!e.effective_has_keyword(nori, Keyword::FirstStrike));
@@ -102,16 +62,7 @@ fn issue_misc7_nori_grants_first_strike_to_an_attacker() {
 
 #[test]
 fn issue_misc7_moonglove_extractor_draws_and_loses_life_on_attack() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        731_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(731_003, None);
     let extractor = inject_creature_on_battlefield(&mut e, 0, "moonglove_extractor");
     let life_before = e.state.players[0].life;
     let hand_before = e.state.players[0].hand.len();

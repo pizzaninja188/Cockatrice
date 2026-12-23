@@ -4,6 +4,7 @@
 //! static ability with five separate effects; targeting by a red source is
 //! illegal and damage from a red source is prevented. CR 702.7, 702.8 and
 //! 702.29 govern the printed first strike, flash and cycling clauses.
+use super::helpers::gift_for;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -46,41 +47,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
@@ -246,19 +216,13 @@ fn protection_red_batch_cards_cannot_be_blocked_by_red() {
 
 #[test]
 fn protection_red_batch_cards_with_flash_use_instant_timing() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9_554_000,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("plains", &[]),
             deck_with("plains", &["defender_of_law", "grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     e.apply_scenario_command(0, &pass())
         .expect("offer priority to the nonactive player");
     ensure_in_hand(&mut e, 1, "grizzly_bears");
@@ -306,19 +270,13 @@ fn protection_red_batch_cards_with_flash_use_instant_timing() {
 
 #[test]
 fn protection_red_batch_cards_with_cycling_cycle_for_two() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9_556_000,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("plains", &["disciple_of_law", "grizzly_bears"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+    );
     ensure_in_hand(&mut e, 0, "disciple_of_law");
     let card = e.state.players[0].hand[hand_index_for_card(&e, 0, "disciple_of_law")];
     let drawn = inject_library_card(&mut e, 0, "grizzly_bears");
@@ -375,20 +333,10 @@ fn protection_red_batch_cards_with_first_strike_deal_damage_first() {
         if !matches!(case.id, "narwhal" | "silver_knight") {
             continue;
         }
-        let decks = Some(vec![
-            deck_with("island", &[case.id]),
-            deck_with("forest", &[]),
-        ]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_attack(
             9_557_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_declare_attackers(&mut e);
+            Some([deck_with("island", &[case.id]), deck_with("forest", &[])]),
+        );
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
             .expect("declare the first-strike attacker");

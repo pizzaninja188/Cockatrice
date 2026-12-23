@@ -5,36 +5,24 @@
 //! (announced X), 701.6 (counter), 118.12a (optional payment on resolution), 119.3 (life gain),
 //! 701.22 (scry) and 608.2c. Pinned rulings exercised: Condescend scries even when the payment is
 //! made and must target another spell; Overrule gains the life whether or not the payment is made.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, TargetRef};
 
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt", "grizzly_bears"]),
-        deck_with(
-            "mountain",
-            &["scatter_ray", "clash_of_wills", "condescend", "overrule"],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["lightning_bolt", "grizzly_bears"]),
+            deck_with(
+                "mountain",
+                &["scatter_ray", "clash_of_wills", "condescend", "overrule"],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn spell_target(object_id: u32) -> TargetRef {
@@ -123,7 +111,7 @@ fn q148_soft_counter_canary_simplest_scatter_ray_counters_a_creature_spell() {
     )
     .expect("cast Scatter Ray at the creature spell");
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 0, 0, 0, 0, 0),
         "the printed {{1}}{{U}} is deducted"
     );
@@ -144,7 +132,7 @@ fn q148_soft_counter_canary_simplest_scatter_ray_counters_a_creature_spell() {
     assert_eq!(e.state.objects[&ray].zone, Zone::Graveyard);
     assert!(e.state.players[0].battlefield.is_empty());
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the creature spell's cost was paid"
     );
@@ -182,7 +170,11 @@ fn q148_soft_counter_scatter_ray_paid_four_keeps_the_creature_spell() {
         },
     );
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana).expect("pay {4}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "the {{4}} is deducted");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the {{4}} is deducted"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&bears].zone,
@@ -212,7 +204,7 @@ fn q148_soft_counter_scatter_ray_rejects_a_nonartifact_noncreature_spell() {
         "the rejection must be a target-filter error, not missing card data: {error:?}"
     );
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 1, 0, 0, 0, 1),
         "the rejected cast keeps its mana"
     );
@@ -250,7 +242,7 @@ fn q148_soft_counter_fizzles_when_its_only_target_leaves_the_stack() {
         "the counter itself still resolves to the graveyard"
     );
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 0, 0, 0, 0, 0),
         "the counter's printed cost was paid"
     );
@@ -274,7 +266,7 @@ fn q148_soft_counter_canary_hardest_clash_of_wills_x_zero_is_payable() {
     )
     .expect("cast Clash of Wills with X=0");
     assert_eq!(
-        pool(&paid, 1),
+        player_mana(&paid, 1),
         (0, 0, 0, 0, 0, 0),
         "the printed {{U}} is paid"
     );
@@ -341,7 +333,7 @@ fn q148_soft_counter_clash_of_wills_x_payment_matches_the_announced_x() {
         )
         .expect("cast Clash of Wills with X=2");
         assert_eq!(
-            pool(&e, 1),
+            player_mana(&e, 1),
             (0, 0, 0, 0, 0, 0),
             "the printed {{X}}{{U}} with X=2 is paid"
         );
@@ -366,7 +358,7 @@ fn q148_soft_counter_clash_of_wills_x_payment_matches_the_announced_x() {
         submit_mana_resolution_decision(&mut e, 0, decision).expect("submit the payment decision");
         if decision == ResolutionChoiceDecision::PayMana {
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 (0, 0, 0, 0, 0, 0),
                 "the announced {{2}} is deducted from the payer"
             );
@@ -397,7 +389,7 @@ fn q148_soft_counter_condescend_rejects_a_cast_with_no_other_spell_to_target() {
         "the rejection must be a target requirement, not missing card data: {error:?}"
     );
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 1, 0, 0, 0, 0),
         "the rejected cast keeps {{U}}"
     );
@@ -427,7 +419,7 @@ fn q148_soft_counter_condescend_scries_two_even_when_the_payment_is_made() {
     )
     .expect("cast Condescend with X=1");
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 0, 0, 0, 0, 0),
         "the printed {{X}}{{U}} with X=1 is paid"
     );
@@ -448,7 +440,11 @@ fn q148_soft_counter_condescend_scries_two_even_when_the_payment_is_made() {
     );
     let batch = submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {1}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "the {{1}} is deducted");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the {{1}} is deducted"
+    );
     let scry = find_resolution_choice(&batch).expect("the scry still parks the payment");
     assert_eq!(scry.choice_kind(), ChoiceKind::LibraryTop);
     assert_eq!(
@@ -481,7 +477,7 @@ fn q148_soft_counter_overrule_gains_x_whether_or_not_the_payment_is_made() {
     )
     .expect("cast Overrule with X=3");
     assert_eq!(
-        pool(&declined, 1),
+        player_mana(&declined, 1),
         (0, 0, 0, 0, 0, 0),
         "the printed {{X}}{{W}}{{U}} with X=3 is paid"
     );
@@ -516,7 +512,7 @@ fn q148_soft_counter_overrule_gains_x_whether_or_not_the_payment_is_made() {
     )
     .expect("cast Overrule with X=2");
     assert_eq!(
-        pool(&paid, 1),
+        player_mana(&paid, 1),
         (0, 0, 0, 0, 0, 0),
         "the printed {{X}}{{W}}{{U}} with X=2 is paid"
     );
@@ -537,7 +533,11 @@ fn q148_soft_counter_overrule_gains_x_whether_or_not_the_payment_is_made() {
     );
     submit_mana_resolution_decision(&mut paid, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {2}");
-    assert_eq!(pool(&paid, 0), (0, 0, 0, 0, 0, 0), "the {{2}} is deducted");
+    assert_eq!(
+        player_mana(&paid, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the {{2}} is deducted"
+    );
     resolve_entire_stack_two_player(&mut paid);
     assert_eq!(
         paid.state.players[1].life, 19,

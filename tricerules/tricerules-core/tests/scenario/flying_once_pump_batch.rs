@@ -4,10 +4,11 @@
 //! governs the activated ability; CR 611.2c/613.4c apply the source-only pump; the
 //! printed once-each-turn limit is the typed activation limit; CR 514.2 ends the
 //! pump during cleanup.
+use super::helpers::advance_to_next_own_main1;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -72,39 +73,13 @@ fn gift(mask: [u32; 6]) -> ManaGift {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn advance_to_next_own_main1(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..320 {
-        if e.state.turn_instance > starting_turn
-            && e.state.active_player_id() == 0
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.priority_player_id() == 0
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next own main phase");
-    }
-    panic!("turn advancement stalled before the next own main phase");
 }
 
 fn activate(e: &mut GameEngine, case: &Case, source: u32) {

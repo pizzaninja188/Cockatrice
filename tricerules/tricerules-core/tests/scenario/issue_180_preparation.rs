@@ -4,16 +4,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1 as rv1;
 
 fn prepared_healer() -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         18002,
-        &[0, 1],
-        20,
-        Some(vec![vec!["forest".into(); 20], vec!["forest".into(); 20]]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([vec!["forest".into(); 20], vec!["forest".into(); 20]]),
+    );
     inject_card_into_hand(&mut engine, 0, "infirmary_healer_stream_of_life");
     give_mana(
         &mut engine,
@@ -291,16 +285,10 @@ fn preparation_rejoinder_decline_still_draws_and_twofold_intent_pumps() {
 
 #[test]
 fn preparation_entry_creates_a_distinct_castable_exile_copy() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         18001,
-        &[0, 1],
-        20,
-        Some(vec![vec!["forest".into(); 20], vec!["forest".into(); 20]]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([vec!["forest".into(); 20], vec!["forest".into(); 20]]),
+    );
     inject_card_into_hand(&mut engine, 0, "infirmary_healer_stream_of_life");
     give_mana(
         &mut engine,

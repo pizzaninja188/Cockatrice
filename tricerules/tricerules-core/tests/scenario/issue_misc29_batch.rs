@@ -1,5 +1,6 @@
 //! Actual-card semantics for five pinned Standard artifact-token cards.
 //! Scryfall Oracle and rulings checked 2026-09-22. CR 111.10, 602, 603.6a, 608.2b/c, 702.3b.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -8,27 +9,12 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, CostSelection, RuledCommand, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
-}
-
-fn generation(e: &GameEngine, id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn cast(e: &mut GameEngine, card_id: &str) -> u32 {
@@ -54,7 +40,7 @@ fn activate(
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, id);
+    activation.expected_zone_change_generation = generation_of(e, id);
     command
 }
 

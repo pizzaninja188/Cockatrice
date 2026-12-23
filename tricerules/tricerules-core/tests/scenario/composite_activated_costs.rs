@@ -5,20 +5,13 @@ use tricerules_proto::ruled::v1::ruled_event::Ev;
 
 #[test]
 fn apparatus_pays_mana_tap_and_self_sacrifice_before_resolution() {
-    let decks = Some(vec![
-        deck_with("mountain", &["explosive_apparatus"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5201,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["explosive_apparatus"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let apparatus = relocate_to_battlefield(&mut e, 0, "explosive_apparatus", false);
     e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
 
@@ -45,20 +38,13 @@ fn apparatus_pays_mana_tap_and_self_sacrifice_before_resolution() {
 
 #[test]
 fn portcullis_vine_can_tap_then_sacrifice_itself() {
-    let decks = Some(vec![
-        deck_with("forest", &["portcullis_vine"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5202,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["portcullis_vine"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     let vine = relocate_to_battlefield(&mut e, 0, "portcullis_vine", false);
     e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let hand_before = e.state.players[0].hand.len();
@@ -79,20 +65,13 @@ fn portcullis_vine_can_tap_then_sacrifice_itself() {
 
 #[test]
 fn invalid_filtered_sacrifice_rolls_back_mana_and_tap() {
-    let decks = Some(vec![
-        deck_with("forest", &["portcullis_vine"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5203,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["portcullis_vine"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     let vine = relocate_to_battlefield(&mut e, 0, "portcullis_vine", false);
     let forest = relocate_to_battlefield(&mut e, 0, "forest", false);
     e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -117,20 +96,13 @@ fn invalid_filtered_sacrifice_rolls_back_mana_and_tap() {
 
 #[test]
 fn hungry_ghoul_publishes_only_other_controlled_creatures_as_cost_choices() {
-    let decks = Some(vec![
-        deck_with("swamp", &["hungry_ghoul", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5205,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["hungry_ghoul", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let ghoul = relocate_to_battlefield(&mut e, 0, "hungry_ghoul", false);
     let friendly = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let opposing = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
@@ -154,20 +126,13 @@ fn hungry_ghoul_publishes_only_other_controlled_creatures_as_cost_choices() {
 
 #[test]
 fn hungry_ghoul_is_not_payable_without_another_creature() {
-    let decks = Some(vec![
-        deck_with("swamp", &["hungry_ghoul"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5207,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["hungry_ghoul"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let ghoul = relocate_to_battlefield(&mut e, 0, "hungry_ghoul", false);
 
     let batch = e
@@ -187,20 +152,13 @@ fn hungry_ghoul_is_not_payable_without_another_creature() {
 
 #[test]
 fn hungry_ghoul_rejects_its_source_atomically_then_accepts_another_creature() {
-    let decks = Some(vec![
-        deck_with("swamp", &["hungry_ghoul", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5206,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["hungry_ghoul", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let ghoul = relocate_to_battlefield(&mut e, 0, "hungry_ghoul", false);
     let other = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     e.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -247,20 +205,13 @@ fn hungry_ghoul_rejects_its_source_atomically_then_accepts_another_creature() {
 
 #[test]
 fn discard_cost_uses_authoritative_hand_slot() {
-    let decks = Some(vec![
-        deck_with("forest", &["noose_constrictor"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5204,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["noose_constrictor"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     let constrictor = relocate_to_battlefield(&mut e, 0, "noose_constrictor", false);
     let discarded_slot = hand_index_for_card(&e, 0, "forest");
     let discarded = e.state.players[0].hand[discarded_slot];

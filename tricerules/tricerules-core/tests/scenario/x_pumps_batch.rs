@@ -3,10 +3,10 @@
 //! Expectations are printed Oracle values. CR 107.3 chooses X as the spell is cast;
 //! CR 115.1 chooses one creature target; CR 611.2a/613.4c apply the pump until end of
 //! turn; CR 514.2 restores the printed body during cleanup.
+use super::helpers::advance_to_next_upkeep;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::TurnStep;
 
 struct Case {
     id: &'static str,
@@ -42,56 +42,23 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears", "savannah_lions"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears", "savannah_lions"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_pump(e: &mut GameEngine, case: &Case, target: u32, x: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell_x(slot, target_object(target), x))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-fn advance_to_next_upkeep(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..240 {
-        if e.state.turn_instance > starting_turn && e.state.turn_step == TurnStep::Upkeep {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next upkeep");
-    }
-    panic!("turn advancement stalled before the next upkeep");
 }
 
 #[test]

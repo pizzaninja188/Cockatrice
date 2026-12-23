@@ -17,16 +17,10 @@ fn night_counter_has_public_label() {
 
 #[test]
 fn remove_all_charge_counters_preserves_other_kinds_and_zero_is_noop() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         507_001,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "codex_shredder");
     let mut face = tricerules_cards::registry::global()
         .get("codex_shredder")
@@ -69,16 +63,10 @@ fn remove_all_charge_counters_preserves_other_kinds_and_zero_is_noop() {
 
 #[test]
 fn source_counter_condition_uses_exact_departed_generation_lki() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         507_002,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "ebony_owl_netsuke");
     let mut face = tricerules_cards::registry::global()
         .get("ebony_owl_netsuke")

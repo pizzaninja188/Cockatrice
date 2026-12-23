@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.16b-f define protection as a
 //! static ability with five separate effects; targeting by a source of the
 //! protected quality is illegal and damage from such a source is prevented.
+use super::helpers::{gift_for, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,10 +20,6 @@ struct Case {
     targeted_mana: ManaGift,
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 20] {
     [
         Case {
@@ -32,7 +29,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Red),
             attacker: "viashino_pyromancer",
             targeted_spell: "lightning_bolt",
-            targeted_mana: gift(0, 0, 0, 1, 0, 0),
+            targeted_mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "oraxid",
@@ -41,7 +38,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Red),
             attacker: "viashino_pyromancer",
             targeted_spell: "lightning_bolt",
-            targeted_mana: gift(0, 0, 0, 1, 0, 0),
+            targeted_mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "repentant_blacksmith",
@@ -50,7 +47,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Red),
             attacker: "viashino_pyromancer",
             targeted_spell: "lightning_bolt",
-            targeted_mana: gift(0, 0, 0, 1, 0, 0),
+            targeted_mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "vedalken_outlander",
@@ -59,7 +56,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Red),
             attacker: "viashino_pyromancer",
             targeted_spell: "lightning_bolt",
-            targeted_mana: gift(0, 0, 0, 1, 0, 0),
+            targeted_mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "vulshok_refugee",
@@ -68,7 +65,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Red),
             attacker: "viashino_pyromancer",
             targeted_spell: "lightning_bolt",
-            targeted_mana: gift(0, 0, 0, 1, 0, 0),
+            targeted_mana: mana_gift(0, 0, 0, 1, 0, 0),
         },
         Case {
             id: "guma",
@@ -77,7 +74,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Blue),
             attacker: "scholar_of_stars",
             targeted_spell: "unsummon",
-            targeted_mana: gift(0, 1, 0, 0, 0, 0),
+            targeted_mana: mana_gift(0, 1, 0, 0, 0, 0),
         },
         Case {
             id: "karoo_meerkat",
@@ -86,7 +83,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Blue),
             attacker: "scholar_of_stars",
             targeted_spell: "unsummon",
-            targeted_mana: gift(0, 1, 0, 0, 0, 0),
+            targeted_mana: mana_gift(0, 1, 0, 0, 0, 0),
         },
         Case {
             id: "nacatl_outlander",
@@ -95,7 +92,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Blue),
             attacker: "scholar_of_stars",
             targeted_spell: "unsummon",
-            targeted_mana: gift(0, 1, 0, 0, 0, 0),
+            targeted_mana: mana_gift(0, 1, 0, 0, 0, 0),
         },
         Case {
             id: "yavimaya_barbarian",
@@ -104,7 +101,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Blue),
             attacker: "scholar_of_stars",
             targeted_spell: "unsummon",
-            targeted_mana: gift(0, 1, 0, 0, 0, 0),
+            targeted_mana: mana_gift(0, 1, 0, 0, 0, 0),
         },
         Case {
             id: "death_speakers",
@@ -113,7 +110,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Black),
             attacker: "sorcerer_of_the_fang",
             targeted_spell: "murder",
-            targeted_mana: gift(0, 0, 2, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 2, 0, 0, 1),
         },
         Case {
             id: "llanowar_knight",
@@ -122,7 +119,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Black),
             attacker: "sorcerer_of_the_fang",
             targeted_spell: "murder",
-            targeted_mana: gift(0, 0, 2, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 2, 0, 0, 1),
         },
         Case {
             id: "scalebanes_elite",
@@ -131,7 +128,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Black),
             attacker: "sorcerer_of_the_fang",
             targeted_spell: "murder",
-            targeted_mana: gift(0, 0, 2, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 2, 0, 0, 1),
         },
         Case {
             id: "valeron_outlander",
@@ -140,7 +137,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::Black),
             attacker: "sorcerer_of_the_fang",
             targeted_spell: "murder",
-            targeted_mana: gift(0, 0, 2, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 2, 0, 0, 1),
         },
         Case {
             id: "goblin_outlander",
@@ -149,7 +146,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::White),
             attacker: "savannah_lions",
             targeted_spell: "swords_to_plowshares",
-            targeted_mana: gift(1, 0, 0, 0, 0, 0),
+            targeted_mana: mana_gift(1, 0, 0, 0, 0, 0),
         },
         Case {
             id: "ihsans_shade",
@@ -158,7 +155,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::White),
             attacker: "savannah_lions",
             targeted_spell: "swords_to_plowshares",
-            targeted_mana: gift(1, 0, 0, 0, 0, 0),
+            targeted_mana: mana_gift(1, 0, 0, 0, 0, 0),
         },
         Case {
             id: "shivan_zombie",
@@ -167,7 +164,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::Color(Color::White),
             attacker: "savannah_lions",
             targeted_spell: "swords_to_plowshares",
-            targeted_mana: gift(1, 0, 0, 0, 0, 0),
+            targeted_mana: mana_gift(1, 0, 0, 0, 0, 0),
         },
         Case {
             id: "nacatl_savage",
@@ -176,7 +173,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::CardType(ProtectionCardType::Artifact),
             attacker: "viseling",
             targeted_spell: "bonesplitter",
-            targeted_mana: gift(0, 0, 0, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 0, 0, 0, 1),
         },
         Case {
             id: "tel-jilad_chosen",
@@ -185,7 +182,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::CardType(ProtectionCardType::Artifact),
             attacker: "viseling",
             targeted_spell: "bonesplitter",
-            targeted_mana: gift(0, 0, 0, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 0, 0, 0, 1),
         },
         Case {
             id: "tel-jilad_outrider",
@@ -194,7 +191,7 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::CardType(ProtectionCardType::Artifact),
             attacker: "viseling",
             targeted_spell: "bonesplitter",
-            targeted_mana: gift(0, 0, 0, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 0, 0, 0, 1),
         },
         Case {
             id: "yavimaya_scion",
@@ -203,47 +200,16 @@ fn cases() -> [Case; 20] {
             quality: ProtectionQuality::CardType(ProtectionCardType::Artifact),
             attacker: "viseling",
             targeted_spell: "bonesplitter",
-            targeted_mana: gift(0, 0, 0, 0, 0, 1),
+            targeted_mana: mana_gift(0, 0, 0, 0, 0, 1),
         },
     ]
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
@@ -459,7 +425,7 @@ fn sorcerer_of_the_fang_taps_to_damage_an_opponent_or_any_planeswalker() {
         .get_mut(&own_walker)
         .unwrap()
         .set_counter(CounterKind::Loyalty, 5);
-    give_mana(&mut e, 0, gift(0, 0, 2, 0, 0, 10));
+    give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 10));
 
     assert!(
         apply_ability(&mut e, 0, sorcerer, 0, target_player(0)).is_err(),

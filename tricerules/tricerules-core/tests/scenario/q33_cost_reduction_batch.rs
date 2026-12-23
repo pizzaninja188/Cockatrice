@@ -76,20 +76,13 @@ fn hand_action_reduction(engine: &mut GameEngine, player: usize, card_id: &str) 
 }
 
 fn engine_with_reducer(seed: u64, case: &Case, reducer_player: usize) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[case.id, case.spell, case.nonmatch]),
-        deck_with("forest", &["grizzly_bears", case.spell]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &[case.id, case.spell, case.nonmatch]),
+            deck_with("forest", &["grizzly_bears", case.spell]),
+        ]),
+    );
     inject_permanent_on_battlefield(&mut e, reducer_player, case.id);
     ensure_in_hand(&mut e, 0, case.spell);
     ensure_in_hand(&mut e, 0, case.nonmatch);

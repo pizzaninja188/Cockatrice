@@ -12,21 +12,13 @@ use tricerules_core::{EngineError, Zone};
 use tricerules_proto::ruled::v1::TargetRefKind;
 
 fn issue_283_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["barkform_harvester"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["barkform_harvester"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("issue #283 engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn graveyard_target(object_id: u32) -> Vec<TargetRef> {

@@ -22,36 +22,29 @@ fn valid_stack_targets(e: &mut GameEngine, player: i32, hand_index: usize) -> Ve
 
 #[test]
 fn issue_205_exact_and_minimum_filters_publish_and_enforce_the_same_targets() {
-    let decks = Some(vec![
-        vec![
-            "hill_giant".into(),
-            "grizzly_bears".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "spell_snare".into(),
-            "disdainful_stroke".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         205_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "hill_giant".into(),
+                "grizzly_bears".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "spell_snare".into(),
+                "disdainful_stroke".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     give_mana(
         &mut e,
         0,
@@ -128,36 +121,29 @@ fn issue_205_exact_and_minimum_filters_publish_and_enforce_the_same_targets() {
 
 #[test]
 fn issue_205_resolution_rejects_a_stale_stack_target_generation() {
-    let decks = Some(vec![
-        vec![
-            "grizzly_bears".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-        vec![
-            "spell_snare".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-            "island".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         205_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "grizzly_bears".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+            vec![
+                "spell_snare".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+                "island".into(),
+            ],
+        ]),
+    );
     give_mana(
         &mut e,
         0,

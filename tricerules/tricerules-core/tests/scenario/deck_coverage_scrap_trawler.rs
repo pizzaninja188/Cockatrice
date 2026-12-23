@@ -1,23 +1,17 @@
 //! Actual-card coverage for Scrap Trawler's event-object mana-value comparison.
+use super::helpers::choose_graveyard_target;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone, RuledCommand,
-    TargetRef, TargetRefKind,
+    ruled_command::Cmd, DevCommand, DevMoveCard, DevZone, RuledCommand,
 };
 
 fn game(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine
@@ -26,33 +20,10 @@ fn game(seed: u64) -> GameEngine {
 fn game_with_cursed_mirror(seed: u64) -> GameEngine {
     let mirror_deck = deck_with("mountain", &["cursed_mirror", "clone"]);
     let base_deck = deck_with("mountain", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![mirror_deck, base_deck]),
-        true,
-    )
-    .expect("new game with copy fixtures");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, Some([mirror_deck, base_deck]));
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine
-}
-
-fn choose_graveyard_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Graveyard as i32,
-                ..Default::default()
-            }],
-            ..Default::default()
-        })),
-    }
 }
 
 fn cast_wrath_of_god(engine: &mut GameEngine) {

@@ -10,6 +10,9 @@ pub(crate) mod authoring_actions;
 pub(crate) mod authoring_fixture;
 #[path = "helpers/authoring_rows.rs"]
 pub(crate) mod authoring_rows;
+#[path = "helpers/common.rs"]
+mod common;
+pub(crate) use common::*;
 #[path = "helpers/semantic.rs"]
 pub(crate) mod semantic;
 
@@ -1641,6 +1644,33 @@ pub(crate) fn setup_trample_single_blocker_assign_phase() -> (GameEngine, u32, u
         "defending player must retain the waiting prompt"
     );
     (e, attacker, blocker)
+}
+
+/// A started two-player game, before the first priority pass. `None` uses the default decks.
+pub(crate) fn engine_at_start(seed: u64, decks: Option<[Vec<String>; 2]>) -> GameEngine {
+    GameEngine::new(
+        tricerules_cards::registry::global(),
+        seed,
+        &[0, 1],
+        20,
+        decks.map(Vec::from),
+        true,
+    )
+    .expect("engine")
+}
+
+/// [`engine_at_start`] advanced to the first player's main phase.
+pub(crate) fn engine_at_main1(seed: u64, decks: Option<[Vec<String>; 2]>) -> GameEngine {
+    let mut engine = engine_at_start(seed, decks);
+    advance_to_main1_from_game_start(&mut engine);
+    engine
+}
+
+/// [`engine_at_start`] advanced to the first player's declare attackers step.
+pub(crate) fn engine_at_attack(seed: u64, decks: Option<[Vec<String>; 2]>) -> GameEngine {
+    let mut engine = engine_at_start(seed, decks);
+    advance_to_declare_attackers(&mut engine);
+    engine
 }
 
 /// Build a 20-card deck: `specials` (once each) plus enough `basic` lands to fill out.

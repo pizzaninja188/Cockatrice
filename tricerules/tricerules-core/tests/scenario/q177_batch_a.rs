@@ -14,6 +14,7 @@
 //! 701.8 (destroy), 701.13 (exile), 701.19 (regeneration replaces destruction), 105.2/202.2
 //! (colors and colorless lands), 202.3 (mana value; X in a permanent's mana cost is 0) and
 //! 702.9 (flying).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -80,23 +81,10 @@ fn change_target_card(e: &mut GameEngine, target: u32, card: &str) {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("swamp", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn clear_pool(e: &mut GameEngine) {
@@ -150,7 +138,7 @@ fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) -> Result<(
 fn rejected_without_spending(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>, why: &str) {
     let card = inject_card_into_hand(e, 0, case.id);
     give_mana(e, 0, case.mana);
-    let before = pool(e);
+    let before = first_player_mana(e);
     let slot = hand_index_for_card(e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, targets))
@@ -158,7 +146,12 @@ fn rejected_without_spending(e: &mut GameEngine, case: &Case, targets: Vec<Targe
         "{}: {why}",
         case.id
     );
-    assert_eq!(pool(e), before, "{}: {why} spends no mana", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        before,
+        "{}: {why} spends no mana",
+        case.id
+    );
     assert_eq!(
         e.state.objects[&card].zone,
         Zone::Hand,
@@ -501,7 +494,7 @@ fn assert_legal_cast(case: &Case, fixture: &str, seed: u64) {
     let (card, spell) = cast_at(&mut e, case, target_object(target))
         .unwrap_or_else(|error| panic!("{}: legal target {fixture}: {error}", case.id));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -612,7 +605,7 @@ fn assert_rejections(case: &Case, seed: u64) {
     let legal = inject_target(&mut e, 1, case.legal[0]);
     let card = inject_card_into_hand(&mut e, 0, case.id);
     give_mana(&mut e, 0, underfunded(case.mana));
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     let slot = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(legal)))
@@ -621,7 +614,7 @@ fn assert_rejections(case: &Case, seed: u64) {
         case.id
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         before,
         "{}: rejected cast spends no mana",
         case.id
@@ -849,7 +842,7 @@ fn q177_canary_union_simplest_lava_flow_destroys_creature_or_land() {
     let bystander = inject_creature_with_stats(&mut e, 1, "savannah_lions", 2, 1);
     let case = &union_cases()[5];
     let (_, spell) = cast_at(&mut e, case, target_object(creature)).expect("cast Lava Flow");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&creature].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
@@ -893,7 +886,7 @@ fn q177_canary_filtered_simplest_defenestrate_destroys_nonflying_creature() {
     rejected_without_spending(&mut e, case, target_object(flier), "rejects a flier");
     clear_pool(&mut e);
     let (_, spell) = cast_at(&mut e, case, target_object(bear)).expect("cast Defenestrate");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&flier].zone, Zone::Battlefield);
@@ -911,7 +904,7 @@ fn q177_canary_filtered_hardest_ultimate_price_destroys_monocolored_creature() {
     rejected_without_spending(&mut e, case, target_object(colorless), "rejects colorless");
     clear_pool(&mut e);
     let (_, spell) = cast_at(&mut e, case, target_object(mono)).expect("cast at monocolored");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&mono].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&multi].zone, Zone::Battlefield);
@@ -928,7 +921,7 @@ fn q177_canary_exile_simplest_pillar_of_light_exiles_toughness_four() {
     rejected_without_spending(&mut e, case, target_object(small), "rejects toughness 2");
     clear_pool(&mut e);
     let (_, spell) = cast_at(&mut e, case, target_object(big)).expect("cast Pillar of Light");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&big].zone, Zone::Exile);
     assert!(e.state.players[1].exile.contains(&big));
@@ -955,7 +948,7 @@ fn q177_canary_exile_hardest_shoot_down_exiles_artifact_enchantment_or_flier() {
     clear_pool(&mut e);
     for target in [artifact, enchantment, flier] {
         let (_, _) = cast_at(&mut e, case, target_object(target)).expect("cast Shoot Down");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&target].zone, Zone::Exile);
     }
@@ -976,7 +969,11 @@ fn q177_fragmentize_and_natural_state_apply_x_and_token_mana_value_rulings() {
         let x_permanent = cast_astral_cornucopia_x4(&mut e);
         let (_, spell) = cast_at(&mut e, case, target_object(x_permanent))
             .unwrap_or_else(|error| panic!("{id}: X-cost permanent: {error}"));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&x_permanent].zone,
@@ -989,7 +986,11 @@ fn q177_fragmentize_and_natural_state_apply_x_and_token_mana_value_rulings() {
         let clue = create_clue_token(&mut e);
         let (_, spell) = cast_at(&mut e, case, target_object(clue))
             .unwrap_or_else(|error| panic!("{id}: artifact token: {error}"));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert!(
             !e.state.objects.contains_key(&clue),
@@ -1013,7 +1014,7 @@ fn q177_fragmentize_and_natural_state_apply_x_and_token_mana_value_rulings() {
     assert_eq!(e.characteristics(token).unwrap().mana_value, 4);
     let (_, spell) = cast_at(&mut e, fragmentize, target_object(token))
         .expect("Fragmentize accepts a copied artifact with mana value 4");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects.contains_key(&token));
     assert!(!e.state.players[0].graveyard.contains(&token));
@@ -1037,7 +1038,7 @@ fn q177_fragmentize_and_natural_state_apply_x_and_token_mana_value_rulings() {
     assert_eq!(e.characteristics(token).unwrap().mana_value, 3);
     let (_, spell) = cast_at(&mut e, natural_state, target_object(token))
         .expect("Natural State accepts a copied enchantment with mana value 3");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects.contains_key(&token));
     assert!(!e.state.players[0].graveyard.contains(&token));

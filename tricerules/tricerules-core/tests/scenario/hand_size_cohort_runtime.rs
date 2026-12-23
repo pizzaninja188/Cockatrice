@@ -39,17 +39,10 @@ fn set_codex_shredder_effect(engine: &mut GameEngine, source: u32, effect: Spell
 
 #[test]
 fn activated_double_x_cost_pays_twice_and_preserves_chosen_x_for_draw() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_930,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "codex_shredder");
     let mut face = tricerules_cards::registry::global()
         .get("codex_shredder")
@@ -121,17 +114,10 @@ fn activated_double_x_cost_pays_twice_and_preserves_chosen_x_for_draw() {
 
 #[test]
 fn conditional_upkeep_win_uses_the_trigger_controller() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_931,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "ebony_owl_netsuke");
     let mut face = tricerules_cards::registry::global()
         .get("ebony_owl_netsuke")
@@ -188,17 +174,10 @@ fn conditional_upkeep_win_uses_the_trigger_controller() {
 
 #[test]
 fn source_total_counter_condition_counts_mixed_kinds_at_resolution() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_933,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "ebony_owl_netsuke");
     let mut face = tricerules_cards::registry::global()
         .get("ebony_owl_netsuke")
@@ -244,17 +223,10 @@ fn source_total_counter_condition_counts_mixed_kinds_at_resolution() {
 
 #[test]
 fn source_total_counter_condition_uses_departed_generations_last_known_counters() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_934,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, "ebony_owl_netsuke");
     let mut face = tricerules_cards::registry::global()
         .get("ebony_owl_netsuke")

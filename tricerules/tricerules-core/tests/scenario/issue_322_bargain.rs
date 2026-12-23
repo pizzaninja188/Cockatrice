@@ -3,15 +3,14 @@
 //! Oracle text is pinned in the matching card definitions. CR 601.2b/f and 118.8 govern the
 //! optional additional cost, CR 607.2i links that choice to the resolution instructions, CR
 //! 702.166 defines Bargain, and CR 707.2 preserves announced spell-copy choices.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Keyword, ObjectCastCostKind};
 use tricerules_core::state::CastCostObjectReceipt;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, CostObjectRef, CostObjectRefs, RuledCommand,
-};
+use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs};
 
 fn bargain_selection(engine: &GameEngine, permanent: u32) -> CastCostGroupSelection {
     CastCostGroupSelection {
@@ -32,29 +31,10 @@ fn bargain_selection(engine: &GameEngine, permanent: u32) -> CastCostGroupSelect
     }
 }
 
-fn choose_trigger_target(target: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(target),
-        })),
-    }
-}
-
 #[test]
 fn archons_glory_applies_its_conditional_keywords_only_after_bargain() {
     for bargained in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            322_001,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(322_001, None);
         let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
         let spell = inject_card_into_hand(&mut engine, 0, "archons_glory");
@@ -107,16 +87,7 @@ fn archons_glory_applies_its_conditional_keywords_only_after_bargain() {
 
 #[test]
 fn bargain_cost_rejects_ineligible_opponent_and_stale_objects_atomically() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_008,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(322_008, None);
     let own_creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let own_treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     let opponent_treasure = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
@@ -177,20 +148,13 @@ fn bargain_cost_rejects_ineligible_opponent_and_stale_objects_atomically() {
 #[test]
 fn candy_grapple_uses_three_or_five_minus_five_from_the_committed_choice() {
     for (bargained, expected_toughness) in [(false, 3), (true, 1)] {
-        let decks = Some(vec![
-            deck_with("swamp", &[]),
-            deck_with("forest", &["colossal_dreadmaw"]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             322_002,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("swamp", &[]),
+                deck_with("forest", &["colossal_dreadmaw"]),
+            ]),
+        );
         let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
         let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
         inject_card_into_hand(&mut engine, 0, "candy_grapple");
@@ -229,16 +193,7 @@ fn candy_grapple_uses_three_or_five_minus_five_from_the_committed_choice() {
 
 #[test]
 fn copied_bargained_kellans_lightblades_keeps_the_choice_and_destroys_its_attacker() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(322_003, None);
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let treasure = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     engine
@@ -306,20 +261,13 @@ fn copied_bargained_kellans_lightblades_keeps_the_choice_and_destroys_its_attack
 
 #[test]
 fn nonbargained_kellans_lightblades_deals_three_damage() {
-    let decks = Some(vec![
-        deck_with("forest", &["colossal_dreadmaw"]),
-        deck_with("plains", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         322_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["colossal_dreadmaw"]),
+            deck_with("plains", &[]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut engine, 0, "colossal_dreadmaw", false);
     engine
         .apply_scenario_command(0, &primitive_yield())
@@ -356,16 +304,7 @@ fn nonbargained_kellans_lightblades_deals_three_damage() {
 
 #[test]
 fn bargained_ouphe_exiles_a_targeted_opponent_artifact() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(322_005, None);
     let payment = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     let target = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
     inject_card_into_hand(&mut engine, 0, "troublemaker_ouphe");
@@ -388,7 +327,7 @@ fn bargained_ouphe_exiles_a_targeted_opponent_artifact() {
     pass_both_players(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose an opponent's artifact");
     pass_both_players(&mut engine);
     assert!(!engine.state.players[1].battlefield.contains(&target));
@@ -397,16 +336,7 @@ fn bargained_ouphe_exiles_a_targeted_opponent_artifact() {
 
 #[test]
 fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
-    let mut unbargained = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_006,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut unbargained);
+    let mut unbargained = engine_at_main1(322_006, None);
     let target = inject_permanent_on_battlefield(&mut unbargained, 1, "treasure");
     inject_card_into_hand(&mut unbargained, 0, "troublemaker_ouphe");
     unbargained.state.players[0].mana_pool.ordinary_mut().green = 1;
@@ -427,16 +357,7 @@ fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
     assert!(unbargained.state.pending_triggers.is_empty());
     assert!(unbargained.state.players[1].battlefield.contains(&target));
 
-    let mut copy_game = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_007,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut copy_game);
+    let mut copy_game = engine_at_main1(322_007, None);
     let payment = inject_permanent_on_battlefield(&mut copy_game, 0, "treasure");
     inject_card_into_hand(&mut copy_game, 0, "troublemaker_ouphe");
     copy_game.state.players[0].mana_pool.ordinary_mut().green = 1;
@@ -484,16 +405,7 @@ fn unbargained_ouphe_and_a_permanent_copy_have_no_bargain_trigger() {
 
 #[test]
 fn copied_bargained_ouphe_spell_keeps_bargain_for_its_battlefield_entry() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        322_009,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(322_009, None);
     let payment = inject_permanent_on_battlefield(&mut engine, 0, "treasure");
     let opponent_artifact = inject_permanent_on_battlefield(&mut engine, 1, "treasure");
     inject_card_into_hand(&mut engine, 0, "troublemaker_ouphe");
@@ -528,7 +440,7 @@ fn copied_bargained_ouphe_spell_keeps_bargain_for_its_battlefield_entry() {
     pass_both_players(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(opponent_artifact))
+        .apply_scenario_command(0, &choose_trigger_object(opponent_artifact))
         .expect("copied Bargain choice enables the Ouphe trigger");
     pass_both_players(&mut engine);
     assert!(!engine.state.players[1]

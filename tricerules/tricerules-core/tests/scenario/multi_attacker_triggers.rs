@@ -1,6 +1,6 @@
+use super::helpers::plus_one_counters;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_proto::ruled::v1::TargetRef;
 
 fn engine_with_battalion_and_others(other_attackers: usize) -> (GameEngine, u32, Vec<u32>) {
@@ -40,10 +40,6 @@ fn engine_with_battalion_and_others(other_attackers: usize) -> (GameEngine, u32,
     );
 
     (engine, battalion, attackers)
-}
-
-fn plus_one_counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
 }
 
 #[test]

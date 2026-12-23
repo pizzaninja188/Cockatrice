@@ -22,16 +22,7 @@ fn seat_on_top(engine: &mut GameEngine, card_ids: &[&str]) -> Vec<u32> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     give_mana(
         &mut engine,
         0,

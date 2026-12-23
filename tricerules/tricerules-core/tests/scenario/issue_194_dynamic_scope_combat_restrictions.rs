@@ -80,29 +80,22 @@ fn set_counter(engine: &mut GameEngine, oid: u32, kind: CounterKind, count: u32)
 
 #[test]
 fn any_and_named_counter_scopes_recompute_live_membership() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "michelangelo,_mutant_bff",
-                "herald_of_secret_streams",
-                "grizzly_bears",
-                "grizzly_bears",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "michelangelo,_mutant_bff",
+                    "herald_of_secret_streams",
+                    "grizzly_bears",
+                    "grizzly_bears",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "michelangelo,_mutant_bff");
     resolve_entire_stack_two_player(&mut engine);
     move_ready_to_battlefield(&mut engine, 0, "herald_of_secret_streams");
@@ -276,20 +269,13 @@ fn source_control_departure_and_return_retarget_the_scope() {
 
 #[test]
 fn clone_copies_the_scoped_restriction_for_its_controller() {
-    let decks = Some(vec![
-        deck_with("island", &["clone", "grizzly_bears"]),
-        deck_with("island", &["herald_of_secret_streams"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["clone", "grizzly_bears"]),
+            deck_with("island", &["herald_of_secret_streams"]),
+        ]),
+    );
     let herald = move_ready_to_battlefield(&mut engine, 1, "herald_of_secret_streams");
     engine
         .apply_scenario_command(0, &put_ready_on_battlefield(0, "Clone"))
@@ -310,20 +296,13 @@ fn clone_copies_the_scoped_restriction_for_its_controller() {
 
 #[test]
 fn maximum_one_publishes_pairs_and_rejects_a_forged_double_block_atomically() {
-    let decks = Some(vec![
-        deck_with("forest", &["michelangelo,_mutant_bff", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["michelangelo,_mutant_bff", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "michelangelo,_mutant_bff");
     resolve_entire_stack_two_player(&mut engine);
     let attacker = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
@@ -376,27 +355,20 @@ fn maximum_one_publishes_pairs_and_rejects_a_forged_double_block_atomically() {
 
 #[test]
 fn cumulative_prohibition_removes_pairs_and_forged_blocks_are_rejected() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "michelangelo,_mutant_bff",
-                "herald_of_secret_streams",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "michelangelo,_mutant_bff",
+                    "herald_of_secret_streams",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "michelangelo,_mutant_bff");
     resolve_entire_stack_two_player(&mut engine);
     move_ready_to_battlefield(&mut engine, 0, "herald_of_secret_streams");
@@ -430,20 +402,13 @@ fn cumulative_prohibition_removes_pairs_and_forged_blocks_are_rejected() {
 
 #[test]
 fn gaining_a_counter_after_blockers_does_not_make_the_attacker_unblocked() {
-    let decks = Some(vec![
-        deck_with("island", &["herald_of_secret_streams", "grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["herald_of_secret_streams", "grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "herald_of_secret_streams");
     let attacker = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
     let blocker = move_ready_to_battlefield(&mut engine, 1, "grizzly_bears");
@@ -475,20 +440,13 @@ fn gaining_a_counter_after_blockers_does_not_make_the_attacker_unblocked() {
 
 #[test]
 fn michelangelo_creates_mutagen_on_entry_and_attack() {
-    let decks = Some(vec![
-        deck_with("forest", &["michelangelo,_mutant_bff"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         194_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["michelangelo,_mutant_bff"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let michelangelo = move_ready_to_battlefield(&mut engine, 0, "michelangelo,_mutant_bff");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(battlefield_token_oids(&engine, 0, "mutagen").len(), 1);

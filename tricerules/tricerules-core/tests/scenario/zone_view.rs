@@ -154,15 +154,7 @@ fn land_deck() -> Option<Vec<Vec<String>>> {
 /// omission — the cache starts empty precisely to guarantee that.
 #[test]
 fn first_zone_view_of_a_session_is_full() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        99,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new");
+    let mut e = engine_at_start(99, None);
     let initial = e.initial_response_batch();
     let view = last_zone_view(&initial);
     for player in [0, 1] {

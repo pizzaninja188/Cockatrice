@@ -88,17 +88,6 @@ fn case(id: &'static str) -> Case {
     }
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cases() -> [Case; 6] {
     [
         case("gossamer_phantasm"),
@@ -111,21 +100,13 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["sorins_thirst"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["sorins_thirst"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn resolve_top_stack(e: &mut GameEngine) {
@@ -142,7 +123,7 @@ fn resolve_top_stack(e: &mut GameEngine) {
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))

@@ -4,6 +4,7 @@
 //! evasion ability; CR 509.1b makes a declaration of blockers illegal when a
 //! blocking restriction is disobeyed. The restriction applies only to the
 //! printed source and never to other creatures.
+use super::helpers::attack_and_reach_blockers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -51,30 +52,13 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("forest", &[card]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("forest", &[card]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attacker: u32) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
-        .expect("declare attacker");
-    pass_both_players(e);
 }
 
 #[test]

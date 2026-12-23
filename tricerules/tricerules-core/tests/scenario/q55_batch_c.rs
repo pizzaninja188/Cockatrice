@@ -4,6 +4,7 @@
 //! CR 115.1/115.3 (two separate fight targets), CR 602.1/602.2 (activation and costs),
 //! CR 701.9 (discard as a cost), CR 121.1 (draw), CR 110.2/110.5b (reanimation control and
 //! untapped entry), CR 702.34a-d (flashback) and CR 608.2b (stale targets fizzle).
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -11,23 +12,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastMethod, CastSpell, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn fight_targets(first: u32, second: u32) -> Vec<TargetRef> {
@@ -51,15 +39,6 @@ fn graveyard_target(object: u32) -> Vec<TargetRef> {
         kind: tricerules_proto::ruled::v1::TargetRefKind::Graveyard as i32,
         ..Default::default()
     }]
-}
-
-fn move_battlefield_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
@@ -193,7 +172,7 @@ fn q55_c_fight_spells_do_no_damage_when_either_target_is_illegal() {
     let slot = hand_index_for_card(&e, 0, "pounce");
     e.apply_scenario_command(0, &cast_spell(slot, fight_targets(ours, theirs)))
         .expect("cast Pounce");
-    move_battlefield_to_graveyard(&mut e, 1, theirs);
+    move_permanent_to_graveyard(&mut e, 1, theirs);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&ours].damage, 0);
     assert_eq!(e.state.objects[&ours].zone, Zone::Battlefield);
@@ -216,7 +195,7 @@ fn q55_c_fight_spells_do_no_damage_when_either_target_is_illegal() {
     ours_gone
         .apply_scenario_command(0, &cast_spell(slot, fight_targets(ours, theirs)))
         .expect("cast Go for Blood");
-    move_battlefield_to_graveyard(&mut ours_gone, 0, ours);
+    move_permanent_to_graveyard(&mut ours_gone, 0, ours);
     resolve_entire_stack_two_player(&mut ours_gone);
     assert_eq!(ours_gone.state.objects[&theirs].damage, 0);
     assert_eq!(ours_gone.state.objects[&theirs].zone, Zone::Battlefield);
@@ -260,7 +239,7 @@ fn q55_c_canary_simplest_goblin_picker_taps_discards_and_draws() {
     assert!(e.state.objects[&picker].tapped);
     assert_eq!(e.state.objects[&fodder].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{R}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{R}} cost");
 }
 
 #[test]
@@ -311,7 +290,7 @@ fn q55_c_discard_draw_enchantments_use_their_printed_costs() {
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&fodder].zone, Zone::Graveyard, "{id}");
         assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
     }
 }
 
@@ -341,7 +320,7 @@ fn q55_c_discard_draw_rejects_activation_without_a_card_to_discard() {
         "the discard cost cannot be paid from an empty hand"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 1, 0, 0, 0, 1),
         "rejected activation keeps mana"
     );
@@ -450,7 +429,11 @@ fn q55_c_reanimation_rejects_wrong_card_types_and_stale_targets() {
             .is_err(),
         "Argivian Restoration only targets artifact cards"
     );
-    assert_eq!(pool(&e, 0), (0, 2, 0, 0, 0, 2), "rejected cast keeps mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 2, 0, 0, 0, 2),
+        "rejected cast keeps mana"
+    );
 
     let mut stale = engine(55_322_002);
     let artifact = inject_graveyard_card(&mut stale, 0, "+2_mace");

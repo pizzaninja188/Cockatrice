@@ -7,6 +7,9 @@
 //! The entry effects exercise mandatory draw-then-discard ordering (CR
 //! 121.1-2 and 603.2), any-target revalidation (CR 115.1d and 608.2b), and
 //! zone-change generations (CR 400.7).
+use super::helpers::{
+    append_third_player, generation_of, move_battlefield_to_hand, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,22 +22,13 @@ use tricerules_proto::ruled::v1::{
     CostSelection, TargetRef, TargetRefKind,
 };
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
     CostSelection {
         cost_index: 0,
         selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id,
-                zone_change_generation: generation(engine, object_id),
+                zone_change_generation: generation_of(engine, object_id),
             }],
         })),
     }
@@ -46,24 +40,18 @@ fn activate_station(engine: &GameEngine, source: u32, crew: u32) -> RuledCommand
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
 }
 
 fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &[card_id]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("generated Station card must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     // Enter through the engine so the printed static ability is materialized, then
     // settle the card's ETB so Station-only cases begin from a normal priority state.
     let source = move_ready_to_battlefield(&mut engine, 0, card_id);
@@ -127,19 +115,6 @@ fn settle_entry_trigger(engine: &mut GameEngine, card_id: &str) {
     assert!(engine.state.staged_trigger_groups.is_empty());
 }
 
-fn move_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
 fn move_named_card_to_hand_via_engine(engine: &mut GameEngine, player: usize, card_id: &str) {
     use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone};
 
@@ -165,33 +140,6 @@ fn move_named_card_to_hand_via_engine(engine: &mut GameEngine, player: usize, ca
             },
         )
         .expect("move the paid permanent through the engine");
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
-fn append_third_player(engine: &mut GameEngine) {
-    // The constructor intentionally remains two-seat, but the state and target
-    // filters are player-set-generic once a scenario supplies a third seat.
-    let mut third = engine.state.players[1].clone();
-    third.id = 2;
-    third.battlefield.clear();
-    third.hand.clear();
-    third.library.clear();
-    third.graveyard.clear();
-    third.exile.clear();
-    engine.state.players.push(third);
 }
 
 fn resolve_entire_stack_all_players(engine: &mut GameEngine) {
@@ -248,24 +196,24 @@ fn issue_309_station_publishes_only_controlled_untapped_creatures_and_reads_powe
             .as_ref()
             .expect("generation-bound payment")
             .zone_change_generation,
-        generation(&engine, crew)
+        generation_of(&engine, crew)
     );
 
-    let payment_generation = generation(&engine, crew);
+    let payment_generation = generation_of(&engine, crew);
     assert_eq!(engine.effective_power(crew), Some(3));
     engine
         .apply_scenario_command(0, &activate_station(&engine, station, crew))
         .expect("controlled untapped creature pays Station");
     assert!(engine.state.objects[&crew].tapped);
     move_named_card_to_hand_via_engine(&mut engine, 0, "storm_crow");
-    let departed_generation = generation(&engine, crew);
+    let departed_generation = generation_of(&engine, crew);
     assert!(departed_generation > payment_generation);
     let reentered = move_ready_to_battlefield(&mut engine, 0, "storm_crow");
     assert_eq!(
         reentered, crew,
         "the paid creature re-enters as the same physical object"
     );
-    assert!(generation(&engine, crew) > departed_generation);
+    assert!(generation_of(&engine, crew) > departed_generation);
     assert_eq!(engine.effective_power(crew), Some(1));
     assert_eq!(
         engine.state.objects[&station].counter_count(CounterKind::Charge),
@@ -507,11 +455,11 @@ fn issue_309_station_old_generation_cannot_counter_a_reentered_source() {
     engine
         .apply_scenario_command(0, &activate_station(&engine, station, crew))
         .expect("activate Station");
-    move_to_hand(&mut engine, 0, station);
-    let departed_generation = generation(&engine, station);
+    move_battlefield_to_hand(&mut engine, 0, station);
+    let departed_generation = generation_of(&engine, station);
     let reentered = move_ready_to_battlefield(&mut engine, 0, "uthros_scanship");
     assert_eq!(reentered, station, "the same physical card re-enters");
-    assert!(generation(&engine, station) > departed_generation);
+    assert!(generation_of(&engine, station) > departed_generation);
     settle_entry_trigger(&mut engine, "uthros_scanship");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
@@ -523,22 +471,16 @@ fn issue_309_station_old_generation_cannot_counter_a_reentered_source() {
 
 #[test]
 fn issue_309_uthros_enters_with_private_mandatory_draw_then_discard() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_010,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["uthros_scanship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Uthros engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "uthros_scanship");
     let discard = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    let drawn = seat_on_top(&mut engine, 0, &["storm_crow", "mountain"]);
+    let drawn = stack_library_top(&mut engine, 0, &["storm_crow", "mountain"]);
     let hand_before = engine.state.players[0].hand.clone();
     let library_before = engine.state.players[0].library.len();
     move_ready_to_battlefield(&mut engine, 0, "uthros_scanship");
@@ -595,19 +537,13 @@ fn issue_309_uthros_enters_with_private_mandatory_draw_then_discard() {
 
 #[test]
 fn issue_309_uthros_short_library_draws_as_much_as_possible_before_discard() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_011,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["uthros_scanship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("short-library Uthros engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "uthros_scanship");
     let only_card = inject_library_card(&mut engine, 0, "storm_crow");
     engine.state.players[0].library.clear();
@@ -639,19 +575,13 @@ fn issue_309_uthros_short_library_draws_as_much_as_possible_before_discard() {
 
 #[test]
 fn issue_309_debris_etb_hits_any_target_and_revalidates_a_departed_target() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_020,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Debris engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let creature = inject_creature_with_stats(&mut engine, 1, "grizzly_bears", 2, 5);
     move_ready_to_battlefield(&mut engine, 0, "debris_field_crusher");
     engine
@@ -661,19 +591,13 @@ fn issue_309_debris_etb_hits_any_target_and_revalidates_a_departed_target() {
     assert_eq!(engine.state.objects[&creature].damage, 3);
     assert_eq!(engine.state.players[1].life, 20);
 
-    let mut stale = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut stale = engine_at_main1(
         309_021,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("stale-target Debris engine");
-    advance_to_main1_from_game_start(&mut stale);
+    );
     let departed = inject_creature_with_stats(&mut stale, 1, "grizzly_bears", 2, 5);
     move_ready_to_battlefield(&mut stale, 0, "debris_field_crusher");
     stale
@@ -695,19 +619,13 @@ fn issue_309_debris_etb_hits_any_target_and_revalidates_a_departed_target() {
 
 #[test]
 fn issue_309_debris_etb_accepts_a_planeswalker_and_requires_exactly_one_target() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_025,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Debris planeswalker engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let planeswalker = inject_permanent_on_battlefield(&mut engine, 1, "jace_beleren");
     engine
         .state
@@ -753,19 +671,13 @@ fn issue_309_debris_etb_accepts_a_planeswalker_and_requires_exactly_one_target()
 
 #[test]
 fn issue_309_debris_etb_can_damage_a_player_and_pump_accumulates_until_cleanup() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_022,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("player-target Debris engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     move_ready_to_battlefield(&mut engine, 0, "debris_field_crusher");
     engine
         .apply_scenario_command(0, &choose_trigger_target(target_player(1)))
@@ -773,19 +685,13 @@ fn issue_309_debris_etb_can_damage_a_player_and_pump_accumulates_until_cleanup()
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.players[1].life, 17);
 
-    let mut pump = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut pump = engine_at_main1(
         309_023,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("pump Debris engine");
-    advance_to_main1_from_game_start(&mut pump);
+    );
     let debris = move_ready_to_battlefield(&mut pump, 0, "debris_field_crusher");
     settle_entry_trigger(&mut pump, "debris_field_crusher");
     pump.state
@@ -827,19 +733,13 @@ fn issue_309_debris_etb_can_damage_a_player_and_pump_accumulates_until_cleanup()
 
 #[test]
 fn issue_309_debris_pump_is_available_at_normal_timing_outside_sorcery_speed() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_026,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Debris timing engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let debris = move_ready_to_battlefield(&mut engine, 0, "debris_field_crusher");
     settle_entry_trigger(&mut engine, "debris_field_crusher");
     engine
@@ -867,19 +767,13 @@ fn issue_309_debris_pump_is_available_at_normal_timing_outside_sorcery_speed() {
 
 #[test]
 fn issue_309_debris_pump_old_generation_does_not_modify_the_reentered_source() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_024,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("generation-bound pump engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let debris = move_ready_to_battlefield(&mut engine, 0, "debris_field_crusher");
     settle_entry_trigger(&mut engine, "debris_field_crusher");
     engine
@@ -899,7 +793,7 @@ fn issue_309_debris_pump_old_generation_does_not_modify_the_reentered_source() {
         },
     );
     apply_ability(&mut engine, 0, debris, DEBRIS_PUMP_SLOT, Vec::new()).expect("activate pump");
-    move_to_hand(&mut engine, 0, debris);
+    move_battlefield_to_hand(&mut engine, 0, debris);
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.state.objects[&debris].zone, Zone::Hand);
 }
@@ -910,19 +804,10 @@ fn issue_309_primitive_draw_loss_finishes_the_effect_tail_before_sweeping() {
     // the primitive draw is followed by a mandatory life-loss instruction.  With
     // only the two surveilled cards available, both draw attempts deck P0; the
     // trailing life loss must still commit before the deferred deck loss is swept.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_030,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("island", &["risky_research"]),
-            forest_only_deck(),
-        ]),
-        true,
-    )
-    .expect("primitive draw-tail engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["risky_research"]), forest_only_deck()]),
+    );
     ensure_in_hand(&mut engine, 0, "risky_research");
     let top = inject_library_card(&mut engine, 0, "forest");
     let second = inject_library_card(&mut engine, 0, "island");
@@ -961,19 +846,10 @@ fn issue_309_brainstorm_can_resume_after_deferred_library_loss() {
     // Brainstorm's authored program may mark a pending loss during its draw,
     // but its private put-back choice remains answerable. Only program completion
     // commits the loss and clears the marker.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_031,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("island", &["brainstorm"]),
-            forest_only_deck(),
-        ]),
-        true,
-    )
-    .expect("custom draw-loss engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["brainstorm"]), forest_only_deck()]),
+    );
     ensure_in_hand(&mut engine, 0, "brainstorm");
     let first = inject_library_card(&mut engine, 0, "forest");
     let second = inject_library_card(&mut engine, 0, "island");
@@ -1017,19 +893,13 @@ fn issue_309_plain_draw_commits_empty_library_loss_before_priority() {
     // Reach Through Mists has no parked continuation.  The empty-library loss
     // therefore commits in the resolution command itself, before a new priority
     // window can be published.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_032,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["reach_through_mists"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("plain draw engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_in_hand(&mut engine, 0, "reach_through_mists");
     engine.state.players[0].library.clear();
 
@@ -1057,16 +927,7 @@ fn issue_309_plain_draw_commits_empty_library_loss_before_priority() {
 #[test]
 fn issue_309_pending_library_losses_are_deterministic_for_both_players() {
     fn commit(flags: [bool; 2]) -> ([bool; 2], [bool; 2], Option<i32>) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            309_033,
-            &[0, 1],
-            20,
-            Some(vec![forest_only_deck(), forest_only_deck()]),
-            true,
-        )
-        .expect("two-player loss engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(309_033, Some([forest_only_deck(), forest_only_deck()]));
         for (player, pending) in flags.into_iter().enumerate() {
             engine.state.players[player].pending_library_loss = pending;
         }
@@ -1102,19 +963,13 @@ fn issue_309_pending_library_losses_are_deterministic_for_both_players() {
 fn issue_309_debris_pump_is_printed_in_the_eight_plus_striation() {
     // CR 722.2: "{1}{R}: ... +2/+0" is printed in the 8+ striation, so it is not an ability
     // of Debris Field Crusher below eight charge counters.
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         309_027,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["debris_field_crusher"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Debris threshold engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let debris = move_ready_to_battlefield(&mut engine, 0, "debris_field_crusher");
     settle_entry_trigger(&mut engine, "debris_field_crusher");
     engine

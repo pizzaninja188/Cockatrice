@@ -12,21 +12,13 @@ use tricerules_core::TurnStep;
 const RAGING_RAVINE: &str = "raging_ravine";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[RAGING_RAVINE, "mountain", "mountain"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[RAGING_RAVINE, "mountain", "mountain"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn animate_ravine(engine: &mut GameEngine, ravine: u32) {

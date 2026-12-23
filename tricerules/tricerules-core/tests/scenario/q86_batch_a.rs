@@ -9,10 +9,11 @@
 //! another Ally), 603.5 (the controller may decline the optional ability), 122.1 (the +1/+1
 //! counter), 509.1b (the source-only blocking restriction), 702.19 (trample), 702.7 (first
 //! strike), 702.20 (vigilance), 702.3 (defender), 702.10 (haste) and 702.9 (flying) govern.
+use super::helpers::{first_player_mana, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{CounterKind, Keyword};
+use tricerules_cards::Keyword;
 use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 struct Case {
@@ -94,58 +95,35 @@ fn case(id: &'static str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["grizzly_bears", "hada_freeblade", "coralhelm_guide"],
-        ),
-        deck_with(
-            "forest",
-            &["grizzly_bears", "hada_freeblade", "coralhelm_guide"],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "plains",
+                &["grizzly_bears", "hada_freeblade", "coralhelm_guide"],
+            ),
+            deck_with(
+                "forest",
+                &["grizzly_bears", "hada_freeblade", "coralhelm_guide"],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, case.id)
-}
-
-fn plus_counters(e: &GameEngine, object: u32) -> u32 {
-    e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
 }
 
 /// Pass priority for whichever player holds it, toward the requested step.
@@ -206,7 +184,7 @@ fn q86_ally_canary_bojuka_brigand_enters_then_gains_one_counter() {
         "canary: the simplest card is cast as itself"
     );
     assert_eq!(
-        plus_counters(&e, source),
+        plus_one_counters(&e, source),
         0,
         "the trigger is still awaiting its optional choice"
     );
@@ -217,7 +195,7 @@ fn q86_ally_canary_bojuka_brigand_enters_then_gains_one_counter() {
     );
     answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
     assert_eq!(
-        plus_counters(&e, source),
+        plus_one_counters(&e, source),
         1,
         "the accepted trigger adds one counter"
     );
@@ -241,7 +219,7 @@ fn q86_ally_canary_kazandu_blademaster_keeps_both_keywords_and_gains_a_counter()
         );
     }
     answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
-    assert_eq!(plus_counters(&e, source), 1);
+    assert_eq!(plus_one_counters(&e, source), 1);
     assert_eq!(
         (e.effective_power(source), e.effective_toughness(source)),
         (Some(2), Some(2)),
@@ -262,7 +240,7 @@ fn q86_ally_cards_decline_leaves_the_printed_body() {
         let source = cast_source(&mut e, case);
         answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::Decline);
         assert_eq!(
-            plus_counters(&e, source),
+            plus_one_counters(&e, source),
             0,
             "{}: decline adds nothing",
             case.id
@@ -289,7 +267,7 @@ fn q86_ally_cards_trigger_for_another_ally_you_control() {
         let mut e = engine(20_862_000 + index as u64);
         let source = cast_source(&mut e, case);
         answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::Decline);
-        assert_eq!(plus_counters(&e, source), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, source), 0, "{}", case.id);
 
         // A second Ally entering afterwards triggers the watcher again. The new Ally triggers
         // both its own watcher and this one, so a trigger-order prompt appears before any
@@ -297,7 +275,7 @@ fn q86_ally_cards_trigger_for_another_ally_you_control() {
         move_ready_to_battlefield(&mut e, 0, "hada_freeblade");
         settle_two_ally_triggers(&mut e);
         assert_eq!(
-            plus_counters(&e, source),
+            plus_one_counters(&e, source),
             1,
             "{}: another Ally you control triggers the watcher",
             case.id
@@ -330,7 +308,7 @@ fn q86_ally_cards_ignore_non_allies_and_opposing_allies() {
         move_ready_to_battlefield(&mut e, 1, "hada_freeblade");
         settle_two_ally_triggers(&mut e);
         assert_eq!(
-            plus_counters(&e, source),
+            plus_one_counters(&e, source),
             0,
             "{}: no counter from a non-Ally or an opposing Ally",
             case.id
@@ -378,7 +356,7 @@ fn q86_ally_cards_keep_the_printed_blocking_restriction() {
     let mut e = engine(20_866_000);
     let source = cast_source(&mut e, &case);
     answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
-    assert_eq!(plus_counters(&e, source), 1);
+    assert_eq!(plus_one_counters(&e, source), 1);
     assert_eq!(
         zone_view_rules_annotation_labels(&mut e, 0, source),
         vec!["Can't block"],

@@ -9,6 +9,7 @@
 //! (the chosen X sets the total cost) and 614.1c/122.6 (the entry replacement adds the counters)
 //! govern. CR 702.9 (flying), 702.10 (haste), 702.3 (defender) and 702.51 (convoke) cover the
 //! printed keywords.
+use super::helpers::{first_player_mana, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -81,41 +82,13 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn plus_counters(e: &GameEngine, object: u32) -> u32 {
-    e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
 }
 
 fn body(e: &GameEngine, object: u32) -> (Option<u32>, Option<u32>) {
@@ -125,7 +98,7 @@ fn body(e: &GameEngine, object: u32) -> (Option<u32>, Option<u32>) {
 /// Cast the card for the given X and return the identity of the cast card, which stays stable
 /// across the zone change so a 0/0 that dies immediately is still observable.
 fn cast_for_x(e: &mut GameEngine, case: &Case, x: u32) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     give_mana(
         e,
         0,
@@ -139,7 +112,7 @@ fn cast_for_x(e: &mut GameEngine, case: &Case, x: u32) -> u32 {
     e.apply_scenario_command(0, &cast_spell_x(slot, vec![], x))
         .unwrap_or_else(|error| panic!("{}: cast with X={x}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost for X={x}",
         case.id
@@ -156,7 +129,7 @@ fn q86_x_canary_ivy_elemental_enters_with_exactly_x_counters() {
     let mut e = engine(20_880_100);
     let source = cast_for_x(&mut e, case, 3);
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(plus_counters(&e, source), 3, "X = 3 counters");
+    assert_eq!(plus_one_counters(&e, source), 3, "X = 3 counters");
     assert_eq!(
         body(&e, source),
         (Some(3), Some(3)),
@@ -178,7 +151,7 @@ fn q86_x_canary_worldsoul_colossus_convoke_keeps_the_chosen_x() {
         inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3),
         inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2),
     ];
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     // {X}{G}{W} with X=5 leaves {2} after three convoked creatures pay {3}.
     give_mana(
         &mut e,
@@ -234,7 +207,7 @@ fn q86_x_canary_worldsoul_colossus_convoke_keeps_the_chosen_x() {
         .expect("cast with convoke");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
-        plus_counters(&e, card),
+        plus_one_counters(&e, card),
         5,
         "the counters equal the chosen X, not the three tapped creatures"
     );
@@ -247,7 +220,11 @@ fn q86_x_canary_worldsoul_colossus_convoke_keeps_the_chosen_x() {
         payers.iter().all(|object| e.state.objects[object].tapped),
         "every convoked creature is tapped"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the whole cost was paid");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the whole cost was paid"
+    );
     // The replacement is self-scoped: the convoked creatures never receive counters.
     for payer in payers {
         assert_eq!(
@@ -271,7 +248,7 @@ fn q86_x_cards_enter_with_exactly_the_chosen_x() {
                 case.id
             );
             assert_eq!(
-                plus_counters(&e, source),
+                plus_one_counters(&e, source),
                 x,
                 "{}: X = {x} counters",
                 case.id
@@ -352,7 +329,7 @@ fn q86_x_cards_require_the_exact_printed_cost() {
         if case.id == "shifting_wall" {
             let mut e = engine(20_884_000 + index as u64);
             let source = cast_for_x(&mut e, case, 2);
-            assert_eq!(plus_counters(&e, source), 2);
+            assert_eq!(plus_one_counters(&e, source), 2);
             assert_eq!(body(&e, source), (Some(2), Some(2)));
             continue;
         }
@@ -376,7 +353,7 @@ fn q86_x_cards_require_the_exact_printed_cost() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 2 + case.pips),
             "{}: a rejected cast spends nothing",
             case.id

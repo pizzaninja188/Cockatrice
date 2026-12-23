@@ -4,6 +4,7 @@
 //! creature target and stale-target fizzle; CR 611.2a gives the duration, CR
 //! 613.4c applies the layer-7c pump and CR 613.1f the layer-6 first-strike grant;
 //! CR 514.2 ends both during cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -79,34 +80,18 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn begin_cast_at(e: &mut GameEngine, id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -263,7 +248,7 @@ fn pump_first_strike_batch_cards_reject_a_noncreature_target() {
             .iter()
             .position(|oid| *oid == slot)
             .expect("the injected card is in hand");
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         for (illegal, label) in [(target_object(land), "land"), (target_player(1), "player")] {
             assert!(
@@ -278,7 +263,7 @@ fn pump_first_strike_batch_cards_reject_a_noncreature_target() {
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 before_pool,
                 "{}: no mana is spent on the {label} cast",
                 case.id
@@ -314,7 +299,7 @@ fn pump_first_strike_batch_cards_reject_a_cast_without_the_printed_mana() {
         assert_eq!(e.state.command_index, before, "{}", case.id);
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(e.effective_power(target), Some(2), "{}", case.id);
     }
 }

@@ -11,21 +11,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{CastCostGroupSelection, CostObjectRefs};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["grizzly_bears", "autochthon_wurm"]),
-        deck_with("island", &["grizzly_bears", "autochthon_wurm"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["grizzly_bears", "autochthon_wurm"]),
+            deck_with("island", &["grizzly_bears", "autochthon_wurm"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn mana_kicker() -> Vec<CastCostGroupSelection> {

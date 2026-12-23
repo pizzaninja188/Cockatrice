@@ -3,12 +3,13 @@
 //! Each card is played from the real registry: the trigger or activation fires, the enduring
 //! permanent's controller picks counters or the N/N white Spirit, and endure 0 does nothing.
 
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
 use tricerules_proto::ruled::v1::{
     self as rv1, ruled_command::Cmd, ActivateAbility, ChoiceKind, ResolutionChoiceDecision,
-    RuledCommand, SubmitResolutionChoice,
+    RuledCommand,
 };
 
 const SPIRIT: &str = tricerules_cards::primitives::ENDURE_SPIRIT_TOKEN_ID;
@@ -16,39 +17,13 @@ const COUNTERS: u32 = 0;
 const SPIRIT_BRANCH: u32 = 1;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        std::iter::repeat_n("plains".to_string(), 20).collect(),
-        std::iter::repeat_n("mountain".to_string(), 20).collect(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            std::iter::repeat_n("plains".to_string(), 20).collect(),
+            std::iter::repeat_n("mountain".to_string(), 20).collect(),
+        ]),
     )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            flex_payments: vec![],
-            resolution_prompt_id: 0,
-            chosen_object_ids: Vec::new(),
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            cast_spell: None,
-            spell_cast_announcement: None,
-            chosen_combat_defender: None,
-            payment: None,
-            restricted_mana: vec![],
-            chosen_player_ids: vec![],
-        })),
-    }
 }
 
 /// A printed-P/T permanent on P0's battlefield (the inject helper would force 2/2).
@@ -105,20 +80,10 @@ fn spirit_sizes(engine: &GameEngine, player: usize) -> Vec<(u32, u32)> {
 /// Declare `card_id` (already on P0's battlefield) as the lone attacker and put its attack
 /// trigger on the stack.
 fn attack_with(seed: u64, card_id: &str) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("plains", &[card_id]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([deck_with("plains", &[card_id]), deck_with("mountain", &[])]),
+    );
     let attacker = relocate_to_battlefield(&mut engine, 0, card_id, false);
     semantic::accepted(&mut engine, 0, &declare_attackers(vec![attacker]));
     answer_trigger_order_in_engine_order(&mut engine);
@@ -144,7 +109,7 @@ fn issue_347_anafenza_endures_two_for_another_nontoken_creature_you_control_dyin
     pass_both_players(&mut engine);
     assert_eq!(endure_prompt_player(&engine), 0);
     engine
-        .apply_scenario_command(0, &select_branch(COUNTERS))
+        .apply_scenario_command(0, &select_resolution_branch(COUNTERS))
         .expect("Anafenza takes the counters");
     assert_eq!(plus_one_counters(&engine, anafenza), 2);
     assert!(spirit_sizes(&engine, 0).is_empty());
@@ -176,7 +141,7 @@ fn issue_347_descendant_of_storms_endures_only_when_the_optional_cost_is_paid() 
     let (mut paid, descendant) = attack_with(347_010, "descendant_of_storms");
     grant_pool(&mut paid, 0);
     pass_both_players(&mut paid);
-    paid.apply_scenario_command(0, &select_branch(0))
+    paid.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to pay {1}{W}");
     assert_eq!(
         paid.state
@@ -190,7 +155,7 @@ fn issue_347_descendant_of_storms_endures_only_when_the_optional_cost_is_paid() 
     submit_mana_resolution_decision(&mut paid, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {1}{W}");
     assert_eq!(endure_prompt_player(&paid), 0);
-    paid.apply_scenario_command(0, &select_branch(SPIRIT_BRANCH))
+    paid.apply_scenario_command(0, &select_resolution_branch(SPIRIT_BRANCH))
         .expect("create the Spirit");
     assert_eq!(spirit_sizes(&paid, 0), vec![(1, 1)]);
     assert_eq!(plus_one_counters(&paid, descendant), 0);
@@ -217,7 +182,7 @@ fn issue_347_inspirited_vanguard_endures_two_on_entry_and_on_attack() {
     pass_both_players(&mut entry);
     assert_eq!(endure_prompt_player(&entry), 0);
     entry
-        .apply_scenario_command(0, &select_branch(SPIRIT_BRANCH))
+        .apply_scenario_command(0, &select_resolution_branch(SPIRIT_BRANCH))
         .expect("create the Spirit");
     assert_eq!(spirit_sizes(&entry, 0), vec![(2, 2)]);
 
@@ -225,7 +190,7 @@ fn issue_347_inspirited_vanguard_endures_two_on_entry_and_on_attack() {
     pass_both_players(&mut attack);
     assert_eq!(endure_prompt_player(&attack), 0);
     attack
-        .apply_scenario_command(0, &select_branch(COUNTERS))
+        .apply_scenario_command(0, &select_resolution_branch(COUNTERS))
         .expect("take the counters");
     assert_eq!(plus_one_counters(&attack, vanguard), 2);
 }
@@ -237,7 +202,7 @@ fn issue_347_sinkhole_surveyor_loses_one_life_then_endures_one() {
     assert_eq!(engine.state.players[0].life, 19);
     assert_eq!(endure_prompt_player(&engine), 0);
     engine
-        .apply_scenario_command(0, &select_branch(COUNTERS))
+        .apply_scenario_command(0, &select_resolution_branch(COUNTERS))
         .expect("take the counter");
     assert_eq!(plus_one_counters(&engine, surveyor), 1);
 }
@@ -276,7 +241,7 @@ fn issue_347_krumar_initiate_pays_x_life_and_endures_x() {
     pass_both_players(&mut engine);
     assert_eq!(endure_prompt_player(&engine), 0);
     engine
-        .apply_scenario_command(0, &select_branch(SPIRIT_BRANCH))
+        .apply_scenario_command(0, &select_resolution_branch(SPIRIT_BRANCH))
         .expect("create the Spirit");
     assert_eq!(spirit_sizes(&engine, 0), vec![(3, 3)]);
 }
@@ -327,7 +292,7 @@ fn issue_347_warden_of_the_grove_makes_the_entering_creature_endure_its_counter_
     pass_both_players(&mut engine);
     assert_eq!(endure_prompt_player(&engine), 0);
     engine
-        .apply_scenario_command(0, &select_branch(COUNTERS))
+        .apply_scenario_command(0, &select_resolution_branch(COUNTERS))
         .expect("the entering creature takes the counters");
     assert_eq!(plus_one_counters(&engine, bears), 2);
     assert_eq!(plus_one_counters(&engine, warden), 2);
@@ -364,7 +329,7 @@ fn issue_347_warden_of_the_grove_uses_last_known_counters_and_endure_zero_does_n
     );
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(SPIRIT_BRANCH))
+        .apply_scenario_command(0, &select_resolution_branch(SPIRIT_BRANCH))
         .expect("create the Spirit");
     assert_eq!(spirit_sizes(&engine, 0), vec![(3, 3)]);
 }

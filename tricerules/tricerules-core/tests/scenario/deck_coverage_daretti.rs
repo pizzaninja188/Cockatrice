@@ -8,16 +8,10 @@ use tricerules_proto::ruled::v1::ChoiceKind;
 const DARETTI: &str = "daretti,_scrap_savant";
 
 fn setup_daretti(seed: u64) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("create game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     let daretti = inject_permanent_on_battlefield(&mut engine, 0, DARETTI);
     engine
         .state
@@ -1078,16 +1072,10 @@ fn create_emblem_for_active_player(engine: &mut GameEngine, seat: usize) -> u32 
 
 #[test]
 fn daretti_emblems_order_simultaneous_events_apnap_and_each_returns_at_most_once() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         261_027_044,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     let first = create_emblem_for_active_player(&mut engine, 0);
     let second = create_emblem_for_active_player(&mut engine, 0);
     end_active_turn(&mut engine, 0);

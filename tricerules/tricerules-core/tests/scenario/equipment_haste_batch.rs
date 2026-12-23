@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 301.5/702.6 define Equipment and
 //! equip; CR 613.4c applies the attached pump; CR 702.10 grants haste; CR 704.5n
 //! unattaches an Equipment whose equipped creature leaves the battlefield.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -49,47 +50,28 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_equipment(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.cast));
+    give_mana(e, 0, case.cast);
     let equipment = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&equipment].zone,
@@ -112,21 +94,16 @@ fn equip(e: &mut GameEngine, equipment: u32, target: u32, id: &str) {
     apply_ability(e, 0, equipment, 0, target_object(target))
         .unwrap_or_else(|error| panic!("{id}: equip: {error:?}"));
     pass_both_players(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact equip cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact equip cost"
+    );
     assert_eq!(
         e.state.objects[&equipment].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(target)),
         "{id}: attached"
     );
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn cast_bear(e: &mut GameEngine, seed_card: &str) -> u32 {
@@ -251,13 +228,18 @@ fn equipment_haste_batch_cards_equip_only_creatures_you_control() {
                 ..Default::default()
             },
         );
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(opponent_creature)).is_err(),
             "{}: an opponent's creature is not a legal equip target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             e.state.objects[&equipment].attached_to.is_none(),
             "{}: the Equipment stays unattached",
@@ -273,7 +255,7 @@ fn equipment_haste_batch_cards_remain_and_unattach_when_the_creature_leaves() {
         let equipment = cast_equipment(&mut e, &case);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         equip(&mut e, equipment, creature, case.id);
-        move_to_graveyard(&mut e, 0, creature);
+        move_permanent_to_graveyard(&mut e, 0, creature);
         pass_both_players(&mut e);
         assert_eq!(
             e.state.objects[&equipment].zone,

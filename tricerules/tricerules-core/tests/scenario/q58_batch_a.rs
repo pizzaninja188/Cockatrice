@@ -7,73 +7,18 @@
 //! CR 701.25 performs the private surveil; CR 702.29a-b makes cycling and basic landcycling
 //! hand-zone activated abilities; CR 702.34a-d governs flashback and its exile; CR 701.8
 //! destroys; and CR 121.1 draws in printed order.
+use super::helpers::{activate_from_hand, cast_named, flashback_cast, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, CastMethod, CastSpell, ChoiceKind,
-    RuledCommand,
-};
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
-    }
 }
 
 /// Pass priority until a resolution choice is parked, returning that parking batch.
@@ -119,20 +64,6 @@ fn cast_bear_and_pass(e: &mut GameEngine) -> u32 {
     e.apply_scenario_command(0, &pass())
         .expect("active player passes to the opponent");
     bear
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn counter_mana(id: &str) -> ManaGift {
@@ -419,7 +350,7 @@ fn q58_uncounterable_supreme_verdict_sweeps_through_a_counter_attempt() {
 fn q58_counter_riders_canary_sinister_sabotage() {
     let mut e = main1_engine(58_020_001, &[], &[]);
     let bear = cast_bear_and_pass(&mut e);
-    let top = seat_on_top(&mut e, 1, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut e, 1, &["grizzly_bears", "storm_crow"]);
     let sabotage = cast_named(
         &mut e,
         1,
@@ -465,7 +396,7 @@ fn q58_counter_riders_counter_the_target_and_apply_their_printed_rider() {
         let bear = cast_bear_and_pass(&mut e);
         let counter = cast_named(&mut e, 1, id, counter_mana(id), target_object(bear));
         if id == "sinister_sabotage" {
-            seat_on_top(&mut e, 1, &["grizzly_bears"]);
+            stack_library_top(&mut e, 1, &["grizzly_bears"]);
             let parked = pass_until_choice(&mut e);
             let choice = find_resolution_choice(&parked).expect("surveil choice");
             let looked_at = choice.candidate_object_ids.clone();
@@ -554,7 +485,7 @@ fn q58_counter_riders_cycling_discards_self_and_draws() {
             ..Default::default()
         },
     );
-    let activation = hand_ability(&e, source, 0);
+    let activation = activate_from_hand(&e, source, 0);
     semantic::accepted(&mut e, 0, &activation);
     pass_both_players(&mut e);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
@@ -630,7 +561,7 @@ fn q58_counter_riders_basic_landcycling_searches_a_basic_land() {
     let source = inject_card_into_hand(&mut e, 0, "traumatic_visions");
     let mountain = inject_library_card(&mut e, 0, "mountain");
     let forest = inject_library_card(&mut e, 0, "forest");
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect_err("the full cost is checked before any discard");
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
     give_mana(
@@ -642,7 +573,7 @@ fn q58_counter_riders_basic_landcycling_searches_a_basic_land() {
             ..Default::default()
         },
     );
-    let activation = hand_ability(&e, source, 0);
+    let activation = activate_from_hand(&e, source, 0);
     semantic::accepted(&mut e, 0, &activation);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     e.apply_scenario_command(0, &pass())
@@ -780,7 +711,7 @@ fn q58_destroy_enchantment_riders_draw_cycle_and_flashback() {
             ..Default::default()
         },
     );
-    let activation = hand_ability(&cycle, clear, 0);
+    let activation = activate_from_hand(&cycle, clear, 0);
     semantic::accepted(&mut cycle, 0, &activation);
     pass_both_players(&mut cycle);
     assert_eq!(cycle.state.objects[&clear].zone, Zone::Graveyard);
@@ -948,7 +879,7 @@ fn q58_counter_riders_surveil_applies_to_an_uncounterable_target() {
     );
     e.apply_scenario_command(0, &pass())
         .expect("active player passes to the opponent");
-    let top = seat_on_top(&mut e, 1, &["grizzly_bears"]);
+    let top = stack_library_top(&mut e, 1, &["grizzly_bears"]);
     let sabotage = cast_named(
         &mut e,
         1,

@@ -10,6 +10,7 @@
 //! and True Love's Kiss 2019-10-04). CR 115.1a/601.2c: the targeting group names the payload only,
 //! and CR 121.1 makes the draw a card. CR 119.3 adds life; CR 701.13 exiles; CR 400.7 makes a
 //! graveyard card that moves to hand a new object.
+use super::helpers::hand_size;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -95,22 +96,10 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn library_size(e: &GameEngine, player: usize) -> usize {

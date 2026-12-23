@@ -42,36 +42,17 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn assert_canary(case: Case, seed: u64) {
     let mut e = engine(seed, case.id);
     let chosen = inject_library_card(&mut e, 0, "counterspell");
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     inject_card_into_hand(&mut e, 0, case.id);
     let hand = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
@@ -158,7 +139,7 @@ fn q29_search_top_lose_two_cards_can_choose_a_land_card() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(29_092_000 + index as u64, case.id);
         let chosen = inject_library_card(&mut e, 0, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let hand = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand, vec![]))
@@ -190,7 +171,7 @@ fn q29_search_top_lose_two_only_the_instant_can_be_cast_with_a_nonempty_stack() 
         let bears = hand_index_for_card(&e, 0, "grizzly_bears");
         e.apply_scenario_command(0, &cast_spell(bears, vec![]))
             .expect("cast a creature spell");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let hand = hand_index_for_card(&e, 0, case.id);
         let result = e.apply_scenario_command(0, &cast_spell(hand, vec![]));

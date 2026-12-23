@@ -6,6 +6,7 @@
 //! CR 603.6c/603.10a and the pinned 2017-02-09 ruling stage the leaves-the-battlefield draw above
 //! the activation, so the controller draws before the first ability resolves; CR 115.1/608.2b
 //! govern the optional target; CR 119.3, 120.3, 122.1 and 701.9 are the four other effects.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -94,47 +95,28 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &["grizzly_bears", "shatter"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &["grizzly_bears", "shatter"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_artifact(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast",
+        case.id
+    );
     battlefield_object_for_card(e, 0, case.id)
 }
 
@@ -155,7 +137,7 @@ fn q83_implement_canary_simplest_improvement_gains_life_and_draws() {
     let artifact = cast_artifact(&mut e, case);
     let life = e.state.players[0].life;
     let hand = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, artifact, 0, vec![]).expect("activate Improvement");
     assert_eq!(
         e.state.objects[&artifact].zone,
@@ -169,7 +151,11 @@ fn q83_implement_canary_simplest_improvement_gains_life_and_draws() {
         hand + 1,
         "the leaves-the-battlefield trigger draws one"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact activation cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact activation cost"
+    );
 }
 
 #[test]
@@ -181,7 +167,7 @@ fn q83_implement_canary_hardest_malice_draws_before_the_discard() {
     e.state.players[1].library.extend(cleared);
     let opponent_card = inject_card_into_hand(&mut e, 1, "grizzly_bears");
     let hand = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, artifact, 0, target_player(1)).expect("activate Malice");
     // The death trigger is above the activation: resolve it first, then the discard stalls on the
     // opponent's private choice.
@@ -200,7 +186,7 @@ fn q83_implement_canary_hardest_malice_draws_before_the_discard() {
     assert_eq!(e.state.players[1].hand.len(), 0);
     assert_eq!(e.state.players[0].hand.len(), hand + 1);
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -219,7 +205,7 @@ fn q83_implement_cards_apply_their_printed_effect() {
             Effect::DiscardOne => target_player(1),
             Effect::DrawOne | Effect::GainTwo => vec![],
         };
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, artifact, 0, targets)
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
         assert_eq!(
@@ -285,7 +271,7 @@ fn q83_implement_combustion_rejects_a_creature_target() {
     let mut e = engine(83_013_001);
     let artifact = cast_artifact(&mut e, case);
     let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     let before = e.diagnostic_snapshot().expect("snapshot");
     assert!(
         apply_ability(&mut e, 0, artifact, 0, target_object(creature)).is_err(),
@@ -302,7 +288,7 @@ fn q83_implement_combustion_stale_planeswalker_target_fizzles_but_death_draws() 
     let artifact = cast_artifact(&mut e, case);
     let writer = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
     let hand = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, artifact, 0, target_object(writer))
         .expect("activate at the planeswalker");
     // Remove the planeswalker before the activation resolves; the draw already triggered.
@@ -332,7 +318,7 @@ fn q83_implement_sorcery_speed_activations_reject_combat_timing() {
         // DeclareAttackers instead of skipping the combat phase.
         inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         enter_declare_attackers(&mut e);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         let targets = if matches!(case.effect, Effect::DiscardOne) {
             target_player(1)
         } else {
@@ -392,7 +378,12 @@ fn q83_implement_unaffordable_activation_rejects_atomically() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(83_017_000 + index as u64);
         let artifact = cast_artifact(&mut e, &case);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: no mana left", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: no mana left",
+            case.id
+        );
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let hand = e.state.players[0].hand.len();
         let opponent_hand = e.state.players[1].hand.len();
@@ -419,7 +410,7 @@ fn q83_implement_unaffordable_activation_rejects_atomically() {
             "{}: no trigger or ability",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -435,7 +426,7 @@ fn q83_implement_combustion_damages_a_planeswalker() {
         .expect("writer")
         .set_counter(CounterKind::Loyalty, 3);
     let hand = e.state.players[0].hand.len();
-    give_mana(&mut e, 0, gift(&case.activation));
+    give_mana(&mut e, 0, case.activation);
     apply_ability(&mut e, 0, artifact, 0, target_object(writer))
         .expect("activate at the planeswalker");
     resolve_entire_stack_two_player(&mut e);

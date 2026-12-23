@@ -15,6 +15,7 @@
 //! 702.3a-b (defender), 702.7a-b (first strike), 702.9a-b (flying), 702.10a-b (haste),
 //! 702.111a-b (menace), 702.114a (devoid), 702.19a-b (trample), 702.20a-b (vigilance),
 //! 702.21a-c (ward) and 702.29a-b (cycling).
+use super::helpers::{activate_from_hand, hand_size, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -22,30 +23,15 @@ use tricerules_cards::{Color, Keyword};
 use tricerules_core::state::PlayerState;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, ChooseTriggerTarget,
-    ResolutionChoiceDecision, RuledCommand, TargetRef, TargetRefKind,
+    ruled_command::Cmd, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, TargetRef,
+    TargetRefKind,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn library_size(e: &GameEngine, player: usize) -> usize {
@@ -93,15 +79,6 @@ fn cast_creature(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
     id
 }
 
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let id = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != id);
-    e.state.players[player].library.push_front(id);
-    id
-}
-
 fn advance_from_main1_to_declare_attackers(e: &mut GameEngine) {
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to beginning of combat");
@@ -117,23 +94,6 @@ fn advance_from_main1_to_declare_attackers(e: &mut GameEngine) {
         e.state.turn_step,
         tricerules_core::TurnStep::DeclareAttackers
     );
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn opponent_casts_at(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) -> u32 {
@@ -163,16 +123,7 @@ fn pay_ward(e: &mut GameEngine, player: i32, mana: ManaGift) {
 
 #[test]
 fn q115_attack_canary_vicious_conquistador_drains_each_opponent_not_its_controller() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        115_010_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(115_010_001, None);
     e.state.players.push(PlayerState::new(2, 20));
     let source = inject_creature_with_stats(&mut e, 0, "vicious_conquistador", 1, 2);
     let generation = e
@@ -304,7 +255,7 @@ fn q115_attack_niblis_optional_tap_taps_only_when_accepted() {
 fn q115_attack_nightveil_sprite_surveils_exactly_one() {
     let mut e = engine(115_013_001, &[], &[]);
     let sprite = inject_creature_with_stats(&mut e, 0, "nightveil_sprite", 1, 2);
-    let top = put_on_top(&mut e, 0, "grizzly_bears");
+    let top = put_on_library_top(&mut e, 0, "grizzly_bears");
     advance_from_main1_to_declare_attackers(&mut e);
     let library_before = library_size(&e, 0);
     e.apply_scenario_command(0, &declare_attackers(vec![sprite]))
@@ -601,7 +552,7 @@ fn q115_keyword_cycle_macetail_and_winged_pay_exact_cost_and_draw() {
         let hand_before = hand_size(&e, 0);
         let library_before = library_size(&e, 0);
         give_mana(&mut e, 0, mana);
-        e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
             .expect("activate cycling from hand");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(

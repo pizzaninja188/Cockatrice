@@ -6,6 +6,7 @@
 //! CR 701.25 (surveil), CR 701.34 (proliferate), CR 702.29a (cycling), CR 110.2 (reanimated
 //! permanents enter under the effect controller's control), and CR 608.2b (a spell with an
 //! illegal sole/first target fails to resolve, so no rider happens).
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,35 +14,11 @@ use tricerules_cards::primitives::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, SubmitResolutionChoice};
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn choice(objects: Vec<u32>, players: Vec<i32>) -> RuledCommand {
@@ -53,15 +30,6 @@ fn choice(objects: Vec<u32>, players: Vec<i32>) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
@@ -146,7 +114,7 @@ fn q55_a_canary_simplest_strangle_damages_a_creature_exactly() {
     let slot = hand_index_for_card(&e, 0, "strangle");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Strangle");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{R}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{R}} cost");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].damage, 3);
     assert_eq!(e.state.objects[&target].zone, Zone::Battlefield);
@@ -159,12 +127,17 @@ fn q55_a_creature_or_planeswalker_burn_deals_exact_damage() {
     for (index, case) in burn_cases().into_iter().enumerate() {
         let mut e = engine(55_101_000 + index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 20, 20);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&target].damage, case.amount,
@@ -285,7 +258,7 @@ fn q55_a_jayas_firenado_stale_target_does_not_scry() {
     let slot = hand_index_for_card(&e, 0, "jayas_firenado");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Jaya's Firenado");
-    move_to_graveyard(&mut e, 1, target);
+    move_permanent_to_graveyard(&mut e, 1, target);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&target].damage, 0,
@@ -342,7 +315,11 @@ fn q55_a_creature_or_planeswalker_burn_rejects_players_and_fizzles_stale_targets
             .is_err(),
         "a player is not a creature or planeswalker"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0), "rejected cast keeps {{R}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 1, 0, 0),
+        "rejected cast keeps {{R}}"
+    );
     assert!(e.state.stack.is_empty());
 
     let mut stale = engine(55_102_002);
@@ -361,7 +338,7 @@ fn q55_a_creature_or_planeswalker_burn_rejects_players_and_fizzles_stale_targets
     stale
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Thundering Rebuke");
-    move_to_graveyard(&mut stale, 1, target);
+    move_permanent_to_graveyard(&mut stale, 1, target);
     let spell = stale.state.stack.last().map(|item| item.id);
     resolve_entire_stack_two_player(&mut stale);
     assert_eq!(stale.state.players[1].life, 20, "stale target fizzles");
@@ -457,7 +434,7 @@ fn q55_a_damage_any_target_riders_apply_their_printed_effects() {
         let slot = hand_index_for_card(&e, 0, id);
         e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
             .unwrap_or_else(|error| panic!("{id}: cast: {error:?}"));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.players[1].life, 20 - amount, "{id}: damage");
         assert_eq!(e.state.players[0].life, p0_life + gain, "{id}: life gain");
@@ -536,7 +513,7 @@ fn q55_a_volt_charge_and_dark_nourishment_fizzle_stale_targets_without_riders() 
     let slot = hand_index_for_card(&volt, 0, "volt_charge");
     volt.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Volt Charge");
-    move_to_graveyard(&mut volt, 1, target);
+    move_permanent_to_graveyard(&mut volt, 1, target);
     resolve_entire_stack_two_player(&mut volt);
     assert!(
         volt.state.pending_resolution.is_none(),
@@ -558,7 +535,7 @@ fn q55_a_volt_charge_and_dark_nourishment_fizzle_stale_targets_without_riders() 
     let slot = hand_index_for_card(&dark, 0, "dark_nourishment");
     dark.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Dark Nourishment");
-    move_to_graveyard(&mut dark, 1, target);
+    move_permanent_to_graveyard(&mut dark, 1, target);
     resolve_entire_stack_two_player(&mut dark);
     assert_eq!(
         dark.state.players[0].life, 20,
@@ -602,7 +579,11 @@ fn q55_a_spark_spray_deals_one_and_cycles_for_red() {
     resolve_entire_stack_two_player(&mut cyc);
     assert_eq!(cyc.state.objects[&card].zone, Zone::Graveyard);
     assert_eq!(cyc.state.objects[&drawn].zone, Zone::Hand);
-    assert_eq!(pool(&cyc, 0), (0, 0, 0, 0, 0, 0), "exact cycling cost");
+    assert_eq!(
+        player_mana(&cyc, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact cycling cost"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -802,7 +783,7 @@ fn q55_a_bounce_riders_fizzle_with_the_stale_target() {
             e.apply_scenario_command(1, &cast_spell(murder, target_object(target)))
                 .expect("cast Murder in response");
         } else {
-            move_to_graveyard(&mut e, 1, target);
+            move_permanent_to_graveyard(&mut e, 1, target);
         }
         let first = e.state.priority_player_id();
         let second = 1 - first;

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1a/602.2 govern the activated ability and its
 //! cost, CR 611.2a the until-end-of-turn pump, CR 514.2 cleanup expiry, CR 302.6 the tap-cost
 //! summoning restriction, CR 107.4e hybrid payment, and CR 107.4f/119.4 Phyrexian payment.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1 as rv1;
@@ -461,34 +462,18 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
@@ -521,7 +506,7 @@ fn clear_summoning_sickness(e: &mut GameEngine, creature: u32) {
 fn activate_pump(e: &mut GameEngine, creature: u32, activation: &Activation, id: &str) {
     match activation {
         Activation::Mana(mana) => {
-            give_mana(e, 0, gift(mana));
+            give_mana(e, 0, *mana);
             apply_ability(e, 0, creature, 0, vec![]).expect("activate the self-pump");
             assert_pool_empty(e, id);
         }
@@ -535,17 +520,6 @@ fn activate_pump(e: &mut GameEngine, creature: u32, activation: &Activation, id:
     }
     assert_eq!(e.state.stack.len(), 1, "{id}: one ability is on the stack");
     resolve_entire_stack_two_player(e);
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 #[test]
@@ -685,7 +659,7 @@ fn pump_self_cohort_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(773_000 + case_index as u64);
         let creature = cast_creature(&mut e, case.id, case.cast);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
@@ -693,7 +667,7 @@ fn pump_self_cohort_cards_reject_activation_when_the_cost_cannot_be_paid() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before_pool,
             "{}: a rejected activation spends no mana",
             case.id
@@ -779,7 +753,7 @@ fn immolating_souleater_pays_phyrexian_with_red_mana_or_two_life() {
         "immolating_souleater red",
     );
     assert_eq!(red.state.players[0].life, 20);
-    assert_eq!(pool(&red), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&red), (0, 0, 0, 0, 0, 0));
     assert_eq!(red.effective_power(creature), Some(2));
 
     let mut life = engine(774_001);
@@ -960,8 +934,8 @@ fn hybrid_cards_accept_each_color_and_reject_an_off_color() {
         let base_toughness = printed_toughness(id);
         for (branch, mana) in [("first", first), ("second", second)] {
             let mut e = engine(seed + u64::from(branch == "second"));
-            let creature = cast_creature(&mut e, id, gift(&cast));
-            give_mana(&mut e, 0, gift(&mana));
+            let creature = cast_creature(&mut e, id, cast);
+            give_mana(&mut e, 0, mana);
             apply_ability(&mut e, 0, creature, 0, vec![])
                 .unwrap_or_else(|error| panic!("{id} {branch} hybrid branch: {error}"));
             assert_pool_empty(&e, id);
@@ -981,12 +955,12 @@ fn hybrid_cards_accept_each_color_and_reject_an_off_color() {
         let mut e = engine(seed + 2);
         let creature = cast_creature(&mut e, id, cast);
         give_mana(&mut e, 0, wrong);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{id}: an off-color mana can't pay the hybrid symbol"
         );
-        assert_eq!(pool(&e), before_pool);
+        assert_eq!(first_player_mana(&e), before_pool);
         assert_eq!(e.effective_power(creature), Some(base_power));
         assert_eq!(e.effective_toughness(creature), Some(base_toughness));
         assert!(e.state.stack.is_empty());

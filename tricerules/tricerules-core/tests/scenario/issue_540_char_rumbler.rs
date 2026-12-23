@@ -10,18 +10,10 @@ use tricerules_core::{GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ruled_event::Ev, RuledEventBatch};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_char_rumbler(e: &mut GameEngine) -> u32 {

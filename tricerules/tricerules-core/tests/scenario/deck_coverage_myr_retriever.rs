@@ -4,46 +4,23 @@
 //! back for a dies trigger; CR 115.1d and 603.3d cover choosing its target as it goes on the stack;
 //! CR 400.7e allows a simultaneously deceased artifact to be found; CR 608.2b checks the target
 //! again on resolution.
+use super::helpers::choose_graveyard_target;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
-};
 
 const MYR_RETRIEVER: &str = "myr_retriever";
 const ORNITHOPTER: &str = "ornithopter";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine
-}
-
-fn choose_graveyard_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Graveyard as i32,
-                ..Default::default()
-            }],
-            ..Default::default()
-        })),
-    }
 }
 
 fn cast_wrath_of_god(engine: &mut GameEngine) {

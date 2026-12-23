@@ -13,20 +13,13 @@ use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 
 fn trick_engine(seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears", "swiftfoot_boots"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears", "swiftfoot_boots"]),
+        ]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);

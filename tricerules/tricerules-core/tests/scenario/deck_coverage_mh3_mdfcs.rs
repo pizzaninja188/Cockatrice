@@ -27,17 +27,7 @@ fn permanent_target(object_id: u32, group_index: u32) -> TargetRef {
 }
 
 fn bridgeworks_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn cast_bridgeworks(engine: &mut GameEngine, targets: Vec<TargetRef>) -> u32 {
@@ -296,16 +286,7 @@ fn both_mh3_land_faces_offer_three_life_and_produce_their_exact_color() {
 }
 
 fn sundering_engine(seed: u64, target_card: &str) -> (GameEngine, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, None);
     let target = inject_permanent_on_battlefield(&mut engine, 1, target_card);
     (engine, target)
 }

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 301.7/208.3 keep a Vehicle's
 //! printed body only while it is a creature; CR 702.122a-e define crew; CR
 //! 702.20a-b define vigilance; CR 514.2 ends the crewed creature type.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -57,37 +58,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn generation(engine: &GameEngine, object_id: u32) -> u64 {
@@ -125,12 +102,17 @@ fn activate_crew(engine: &GameEngine, vehicle: u32, objects: &[u32]) -> RuledCom
 }
 
 fn cast_vehicle(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     slot
 }

@@ -10,17 +10,10 @@ use tricerules_proto::ruled::v1::{
 const ESPER: &str = "esper_origins_summon:_esper_maduin";
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[ESPER]), forest_only_deck()]),
-        true,
+        Some([deck_with("forest", &[ESPER]), forest_only_deck()]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn move_esper_to_graveyard(engine: &mut GameEngine) -> u32 {
@@ -361,17 +354,10 @@ fn issue_213_finality_applies_to_noncreatures_but_not_to_bounce() {
 
 #[test]
 fn issue_213_chapter_two_uses_the_stack_and_adds_green_mana() {
-    let decks = Some(vec![deck_with("forest", &[ESPER]), forest_only_deck()]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         213_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[ESPER]), forest_only_deck()]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, ESPER, false);
     {
         let object = engine.state.objects.get_mut(&saga).expect("Maduin");
@@ -396,20 +382,13 @@ fn issue_213_chapter_two_uses_the_stack_and_adds_green_mana() {
 
 #[test]
 fn issue_213_chapter_three_buffs_only_other_controlled_creatures_then_finality_exiles_saga() {
-    let decks = Some(vec![
-        deck_with("forest", &[ESPER, "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         213_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &[ESPER, "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, ESPER, false);
     let ours = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let theirs = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);

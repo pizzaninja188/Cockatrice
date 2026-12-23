@@ -11,6 +11,7 @@
 //! CR 106.1a/106.4, 107.4, 117.1, 118.7a, 302.6, 400.7, 508.1, 509.1, 513.1, 601.2f, 603.2b,
 //! 602.1/602.2, 604.2/611.3a-b, 608.2, 613.4c, 701.21a, 702.10a-b, 702.19a-b, 702.29a-b and 704.5f.
 
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,26 +21,10 @@ use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, AbilitySourceZone, RuledCommand};
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_card(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
@@ -48,7 +33,7 @@ fn cast_card(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
     let hand_slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(hand_slot, vec![]));
     assert_eq!(
-        pool(e, 0),
+        player_mana(e, 0),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cost consumed"
     );
@@ -301,7 +286,7 @@ fn q129_cost_reduction_canary_simplest_goblin_electromancer_reduces_spells_only(
     let slot = hand_index_for_card(&e, 0, "divination");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{2}}{{U}} reduced to {{1}}{{U}}"
     );
@@ -338,7 +323,7 @@ fn q129_cost_reduction_two_electromancers_stack() {
     let slot = hand_index_for_card(&e, 0, "divination");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{2}}{{U}} reduced to {{U}}; the blue pip is never reduced"
     );
@@ -383,7 +368,7 @@ fn q129_cost_reduction_keeps_the_colored_pip_mandatory() {
         "a rejected cast leaves the card in hand"
     );
     assert_eq!(
-        pool(&one, 0),
+        player_mana(&one, 0),
         (0, 0, 0, 0, 0, 2),
         "a rejected cast spends no mana"
     );
@@ -416,7 +401,7 @@ fn q129_cost_reduction_keeps_the_colored_pip_mandatory() {
         two.state.objects[&two.state.players[0].hand[slot]].zone,
         Zone::Hand
     );
-    assert_eq!(pool(&two, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&two, 0), (0, 0, 0, 0, 0, 1));
 
     let mut storm = engine(1_129_112, &["storm_skreelix", "divination"], &[]);
     move_ready_to_battlefield(&mut storm, 0, "storm_skreelix");
@@ -438,7 +423,7 @@ fn q129_cost_reduction_keeps_the_colored_pip_mandatory() {
         "Storm Skreelix's reduction also leaves the blue pip mandatory"
     );
     assert!(storm.state.stack.is_empty());
-    assert_eq!(pool(&storm, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&storm, 0), (0, 0, 0, 0, 0, 2));
 }
 
 #[test]
@@ -500,7 +485,7 @@ fn q129_cost_reduction_storm_skreelix_reduces_and_pumps_on_cast() {
     let slot = hand_index_for_card(&e, 0, "divination");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "Divination's {{2}}{{U}} reduced to {{1}}{{U}}"
     );
@@ -536,7 +521,7 @@ fn q129_anthem_nobilis_of_war_casts_with_hybrid_and_pumps_attackers() {
     let slot = inject_card_into_hand(&mut e, 0, "nobilis_of_war");
     let hand_slot = hand_index_for_card(&e, 0, "nobilis_of_war");
     semantic::accepted(&mut e, 0, &cast_spell(hand_slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(slot), e.effective_toughness(slot)),
@@ -861,7 +846,7 @@ fn q129_haste_endstep_viashino_sandsprinter_cycles_and_returns() {
         Zone::Graveyard,
         "CR 702.29a: discarding the card is part of the cost"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].hand.len(), hand_before);
     assert_eq!(e.state.players[0].library.len(), library_before - 1);
@@ -913,7 +898,7 @@ fn q129_haste_endstep_viashino_sandsprinter_cycles_and_returns() {
         "the printed source zone is the hand"
     );
     assert_eq!(
-        pool(&live, 0),
+        player_mana(&live, 0),
         (0, 0, 0, 1, 0, 0),
         "the rejected battlefield activation spends no red mana"
     );

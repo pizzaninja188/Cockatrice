@@ -5,6 +5,7 @@
 //! CR 120.3 deals damage; the Treasure token follows CR 111.10a/701.7 and is created by the
 //! spell's controller. Full order follows CR 608.2c.
 use super::helpers::*;
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use tricerules_core::Zone;
 
 struct Case {
@@ -57,48 +58,24 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["lightning_bolt", "grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["lightning_bolt", "grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast(e: &mut GameEngine, player: usize, card: &str, mana: &ManaGift, targets: Vec<TargetRef>) {
     inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, gift(mana));
+    give_mana(e, player as i32, *mana);
     let slot = hand_index_for_card(e, player, card);
     e.apply_scenario_command(player as i32, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{card}: cast: {error:?}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cost"
     );
@@ -112,8 +89,8 @@ fn assert_rejected(
     targets: Vec<TargetRef>,
 ) {
     let object = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, gift(mana));
-    let before = pool(e, player);
+    give_mana(e, player as i32, *mana);
+    let before = player_mana(e, player);
     let hand_before = e.state.players[player].hand.clone();
     let stack_before = e.state.stack.len();
     let slot = hand_index_for_card(e, player, card);
@@ -125,7 +102,7 @@ fn assert_rejected(
         "{card}: expected an illegal-input error, got {error:?}"
     );
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         before,
         "{card}: rejected cast spends nothing"
     );
@@ -139,15 +116,6 @@ fn assert_rejected(
         stack_before,
         "{card}: rejected cast pushes nothing"
     );
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -281,11 +249,11 @@ fn q75_treasure_riders_fizzle_without_a_treasure_when_the_target_is_stale() {
         let mut e = engine(75_102_000 + index as u64);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .expect("cast at the creature");
-        move_to_graveyard(&mut e, 1, target);
+        move_permanent_to_graveyard(&mut e, 1, target);
         resolve_entire_stack_two_player(&mut e);
         for player in [0, 1] {
             assert!(
@@ -470,7 +438,7 @@ fn q75_treasure_riders_reject_underfunded_casts() {
             },
         );
         let hand_before = e.state.players[0].hand.clone();
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, case.id);
         let error = e
             .apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
@@ -485,7 +453,7 @@ fn q75_treasure_riders_reject_underfunded_casts() {
             "{}: the rejection is not a target error: {error:?}",
             case.id
         );
-        assert_eq!(pool(&e, 0), before, "{}: spends nothing", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}: spends nothing", case.id);
         assert_eq!(e.state.players[0].hand, hand_before, "{}", case.id);
         assert_eq!(e.state.objects[&object].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
@@ -505,14 +473,14 @@ fn q75_treasure_riders_reject_underfunded_casts() {
         },
     );
     let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     let slot = hand_index_for_card(&e, 0, case.id);
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect_err("the printed cost must be paid in full");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
     assert!(!format!("{error:?}").to_lowercase().contains("target"));
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&object].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -531,13 +499,13 @@ fn q75_treasure_riders_reject_underfunded_casts() {
         },
     );
     let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     let slot = hand_index_for_card(&e, 0, case.id);
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect_err("the printed cost must be paid in full");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&object].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -570,14 +538,14 @@ fn q75_treasure_riders_reject_underfunded_casts() {
         },
     );
     let hand_before = e.state.players[0].hand.clone();
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     let slot = hand_index_for_card(&e, 0, case.id);
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect_err("the printed cost must be paid in full");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
     assert!(!format!("{error:?}").to_lowercase().contains("target"));
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&object].zone, Zone::Hand);
     assert_eq!(

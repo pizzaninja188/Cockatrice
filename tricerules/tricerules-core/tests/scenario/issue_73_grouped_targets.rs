@@ -18,23 +18,16 @@ fn grouped(object_ids: &[u32]) -> Vec<TargetRef> {
 
 #[test]
 fn ghostform_accepts_zero_and_applies_to_two_targets() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &["ghostform", "ghostform", "grizzly_bears", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         73_101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &["ghostform", "ghostform", "grizzly_bears", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "ghostform");
@@ -73,20 +66,13 @@ fn ghostform_accepts_zero_and_applies_to_two_targets() {
 #[test]
 fn soul_salvage_returns_zero_one_or_two_creatures_in_selection_order() {
     for (seed, count) in [(73_201, 0usize), (73_202, 1), (73_203, 2)] {
-        let decks = Some(vec![
-            deck_with("swamp", &["soul_salvage"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("swamp", &["soul_salvage"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let first = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
         let second = inject_graveyard_card(&mut engine, 0, "storm_crow");
         ensure_in_hand(&mut engine, 0, "soul_salvage");
@@ -138,23 +124,16 @@ fn soul_salvage_returns_zero_one_or_two_creatures_in_selection_order() {
 
 #[test]
 fn grouped_submission_rejects_duplicates_overfill_and_wrong_zone_before_costs() {
-    let decks = Some(vec![
-        deck_with("island", &["frost_breath"]),
-        deck_with(
-            "forest",
-            &["grizzly_bears", "grizzly_bears", "grizzly_bears"],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         73_301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["frost_breath"]),
+            deck_with(
+                "forest",
+                &["grizzly_bears", "grizzly_bears", "grizzly_bears"],
+            ),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let third = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -199,20 +178,13 @@ fn grouped_submission_rejects_duplicates_overfill_and_wrong_zone_before_costs() 
 
 #[test]
 fn frost_breath_partially_resolves_when_one_target_leaves() {
-    let decks = Some(vec![
-        deck_with("island", &["frost_breath"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         73_302,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["frost_breath"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let surviving = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let stale = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "frost_breath");
@@ -259,20 +231,13 @@ fn frost_breath_partially_resolves_when_one_target_leaves() {
 
 #[test]
 fn frost_breath_fizzles_when_every_chosen_target_is_illegal() {
-    let decks = Some(vec![
-        deck_with("island", &["frost_breath"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         73_303,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["frost_breath"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "frost_breath");

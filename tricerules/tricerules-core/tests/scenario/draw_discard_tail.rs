@@ -1,4 +1,5 @@
 //! Focused actual-card regressions for the remaining authored Draw/Discard tail.
+use super::helpers::stack_library_top;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::Keyword;
@@ -23,35 +24,15 @@ fn blight_cost_selection(
     }
 }
 
-fn put_library_cards_on_top(engine: &mut GameEngine, player: usize, cards: &[&str]) -> Vec<u32> {
-    let objects = cards
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !objects.contains(object_id));
-    for object_id in objects.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    objects
-}
-
 #[test]
 fn gristle_glutton_draws_only_after_an_actual_discard() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         614_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["gristle_glutton", "grizzly_bears"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("Gristle Glutton engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let glutton = relocate_to_battlefield(&mut engine, 0, "gristle_glutton", false);
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
 
@@ -105,22 +86,16 @@ fn gristle_glutton_draws_only_after_an_actual_discard() {
 
 #[test]
 fn gristle_glutton_counts_a_discard_replaced_to_a_hidden_zone() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         614_002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "forest",
                 &["gristle_glutton", "grizzly_bears", "island", "forest"],
             ),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("Gristle Glutton engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     inject_permanent_on_battlefield(&mut engine, 0, "library_of_leng");
     let glutton = relocate_to_battlefield(&mut engine, 0, "gristle_glutton", false);
     let recipient = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -188,16 +163,7 @@ fn gristle_glutton_counts_a_discard_replaced_to_a_hidden_zone() {
 
 #[test]
 fn stormshriek_feral_front_face_keeps_flying_haste_and_activates_its_self_pump() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        614_009,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("Stormshriek Feral engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(614_009, None);
     inject_card_into_hand(&mut engine, 0, "stormshriek_feral_flush_out");
     let feral = put_creature_on_battlefield(&mut engine, 0, "stormshriek_feral_flush_out");
 
@@ -233,19 +199,10 @@ fn stormshriek_feral_front_face_keeps_flying_haste_and_activates_its_self_pump()
 
 #[test]
 fn flush_out_omen_discards_draws_then_shuffles_after_successful_resolution() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        614_003,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("Flush Out Omen engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(614_003, None);
     let omen = inject_card_into_hand(&mut engine, 0, "stormshriek_feral_flush_out");
     let discarded = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
-    let drawn = put_library_cards_on_top(&mut engine, 0, &["island", "mountain"]);
+    let drawn = stack_library_top(&mut engine, 0, &["island", "mountain"]);
     give_mana(
         &mut engine,
         0,
@@ -329,16 +286,7 @@ fn flush_out_omen_discards_draws_then_shuffles_after_successful_resolution() {
 
 #[test]
 fn countered_flush_out_omen_never_applies_its_discard_draw_or_shuffle_program() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        614_004,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("countered Flush Out Omen engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(614_004, None);
     let omen = inject_card_into_hand(&mut engine, 0, "stormshriek_feral_flush_out");
     inject_card_into_hand(&mut engine, 1, "counterspell");
     give_mana(
@@ -394,19 +342,10 @@ fn countered_flush_out_omen_never_applies_its_discard_draw_or_shuffle_program() 
 
 #[test]
 fn focus_the_mind_draws_three_then_finishes_one_required_discard() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        614_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("Focus the Mind engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(614_005, None);
     let spell = inject_card_into_hand(&mut engine, 0, "focus_the_mind");
     let discarded = inject_card_into_hand(&mut engine, 0, "hill_giant");
-    let drawn = put_library_cards_on_top(&mut engine, 0, &["island", "mountain", "forest"]);
+    let drawn = stack_library_top(&mut engine, 0, &["island", "mountain", "forest"]);
     give_mana(
         &mut engine,
         0,
@@ -461,19 +400,10 @@ fn focus_the_mind_draws_three_then_finishes_one_required_discard() {
 #[test]
 fn melded_moxite_optional_discard_accepts_and_declines_with_exact_counts() {
     for accept in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            614_006 + u64::from(accept),
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("Melded Moxite engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(614_006 + u64::from(accept), None);
         let moxite = inject_card_into_hand(&mut engine, 0, "melded_moxite");
         let discarded = inject_card_into_hand(&mut engine, 0, "hill_giant");
-        let drawn = put_library_cards_on_top(&mut engine, 0, &["island", "mountain"]);
+        let drawn = stack_library_top(&mut engine, 0, &["island", "mountain"]);
         give_mana(
             &mut engine,
             0,

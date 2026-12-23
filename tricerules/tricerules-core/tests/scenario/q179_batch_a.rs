@@ -13,34 +13,21 @@
 //! CR 111.10 (token creation), 603.6a (entry triggers), 603.6c/603.10a (dies triggers look back
 //! in time), 608.2b (stale targets), 701.17a-b (mill, including short libraries), 701.20
 //! (reveal), 701.23 (search and failing to find), 701.24 (shuffle) and 702.15a-b (lifelink).
+use super::helpers::{choose_trigger_targets, first_player_mana, shuffle_log_count};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Color, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ruled_event::Ev, ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision,
-    RuledCommand, RuledEventBatch,
+    ruled_event::Ev, ChoiceKind, ResolutionChoiceDecision, RuledEventBatch,
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn underfunded(mana: ManaGift) -> ManaGift {
@@ -67,16 +54,6 @@ fn set_library(e: &mut GameEngine, player: usize, cards: &[&str]) -> Vec<u32> {
         .iter()
         .map(|id| inject_library_card(e, player, id))
         .collect()
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn cast_from_hand(e: &mut GameEngine, player: i32, card_id: &str, mana: ManaGift) -> u32 {
@@ -204,7 +181,11 @@ fn q179_canary_dies_mill_simplest_forsaken_drifters_mills_four() {
             ..Default::default()
         },
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(
         (e.effective_power(drifter), e.effective_toughness(drifter)),
         (Some(4), Some(2)),
@@ -279,7 +260,11 @@ fn q179_canary_dies_mill_hardest_mindeye_drake_mills_target_player_five() {
             ..Default::default()
         },
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(
         (e.effective_power(drake), e.effective_toughness(drake)),
         (Some(2), Some(5)),
@@ -291,7 +276,7 @@ fn q179_canary_dies_mill_hardest_mindeye_drake_mills_target_player_five() {
     cast_murder(&mut e, 0, drake);
     assert_eq!(e.state.objects[&drake].zone, Zone::Graveyard);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
         .expect("choose target player for the dies trigger");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].library.len(), opp_library_before - 5);
@@ -328,7 +313,11 @@ fn q179_canary_etb_token_simplest_ferocious_pup_creates_wolf() {
             ..Default::default()
         },
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(e.state.objects[&pup].zone, Zone::Battlefield);
     assert_eq!(
         (e.effective_power(pup), e.effective_toughness(pup)),
@@ -361,7 +350,11 @@ fn q179_canary_etb_token_hardest_valorous_steed_creates_vigilant_knight() {
             ..Default::default()
         },
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(e.state.objects[&steed].zone, Zone::Battlefield);
     assert_eq!(
         (e.effective_power(steed), e.effective_toughness(steed)),
@@ -399,19 +392,6 @@ fn revealed_card(batch: &RuledEventBatch, object_id: u32, card_name: &str) -> bo
                     .any(|card| card.object_id == object_id && card.card_name == card_name)
         )
     })
-}
-
-fn shuffle_log_count(batch: &RuledEventBatch, player: i32) -> usize {
-    batch
-        .events
-        .iter()
-        .filter(|event| {
-            matches!(
-                &event.ev,
-                Some(Ev::Log(log)) if log.text == format!("P{player} shuffles their library.")
-            )
-        })
-        .count()
 }
 
 fn assert_pending_branch(e: &GameEngine) {
@@ -482,7 +462,11 @@ fn search_canary(
     let distractor = inject_library_card(&mut e, 0, "grizzly_bears");
     let opponent_copy = inject_library_card(&mut e, 1, id);
     let card = cast_etb_search_creature(&mut e, id, payment);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     if let Some(expected) = keyword {
         assert!(
             e.effective_has_keyword(card, expected),
@@ -675,7 +659,12 @@ fn q179_dies_mill_cards_cast_at_exact_costs_and_have_printed_bodies() {
         let library_before = e.state.players[0].library.len();
         let opp_library_before = e.state.players[1].library.len();
         let card = cast_from_hand(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Battlefield,
@@ -778,7 +767,7 @@ fn q179_dies_mill_targeted_cards_reject_illegal_targets() {
         assert!(e.state.stack.is_empty(), "{id}");
         let before = format!("{:?}", e.state);
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(witness)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(witness)))
                 .is_err(),
             "{id}: a creature object is not a legal player target"
         );
@@ -788,7 +777,7 @@ fn q179_dies_mill_targeted_cards_reject_illegal_targets() {
             "{id}: object rejection is atomic"
         );
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_player(2)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_player(2)))
                 .is_err(),
             "{id}: an out-of-game player is not a legal target"
         );
@@ -802,7 +791,7 @@ fn q179_dies_mill_targeted_cards_reject_illegal_targets() {
         for object in own_top.iter().chain(opp_top.iter()) {
             assert_eq!(e.state.objects[object].zone, Zone::Library, "{id}");
         }
-        e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("choose a legal player target");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.players[1].library.len(), 1, "{id}");
@@ -832,7 +821,7 @@ fn q179_dies_mill_cards_reject_underfunded_casts_and_do_not_trigger_on_exile() {
         let mut e = engine(179_041_000 + index as u64 * 2);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -840,7 +829,7 @@ fn q179_dies_mill_cards_reject_underfunded_casts_and_do_not_trigger_on_exile() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
@@ -1010,7 +999,7 @@ fn q179_dies_mill_cards_mill_exactly_their_printed_cards() {
                     let other_bf_before = e.state.players[other_idx].battlefield.clone();
                     e.apply_scenario_command(
                         0,
-                        &choose_trigger_target(target_player(target_controller)),
+                        &choose_trigger_targets(target_player(target_controller)),
                     )
                     .expect("choose target player");
                     resolve_entire_stack_two_player(&mut e);
@@ -1089,7 +1078,7 @@ fn q179_dies_mill_cards_mill_as_much_as_possible_when_library_is_short() {
             assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
             let own_grave_before = e.state.players[0].graveyard.clone();
             let own_bf_before = e.state.players[0].battlefield.clone();
-            e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
                 .expect("choose target player");
             resolve_entire_stack_two_player(&mut e);
             assert_eq!(e.state.players[0].library.len(), 2, "{}", case.id);
@@ -1272,7 +1261,12 @@ fn q179_etb_token_cards_cast_at_exact_costs_and_create_exact_tokens() {
         let opp_library_before = e.state.players[1].library.len();
         let opp_hand_before = e.state.players[1].hand.len();
         let card = cast_from_hand(&mut e, 0, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Battlefield,
@@ -1332,7 +1326,7 @@ fn q179_etb_token_cards_reject_underfunded_casts_without_creating_tokens() {
         let mut e = engine(179_051_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1340,7 +1334,7 @@ fn q179_etb_token_cards_reject_underfunded_casts_without_creating_tokens() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(
@@ -1449,7 +1443,12 @@ fn q179_named_self_search_cards_cast_at_exact_costs_with_printed_bodies() {
         let copy = inject_library_card(&mut e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
         let card = cast_etb_search_creature(&mut e, case.id, case.mana);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Battlefield,

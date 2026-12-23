@@ -7,27 +7,19 @@ use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["coral_merfolk", "elvish_mystic", "grizzly_bears"],
-        ),
-        deck_with(
-            "mountain",
-            &["grizzly_bears", "coral_merfolk", "elvish_mystic"],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "mountain",
+                &["coral_merfolk", "elvish_mystic", "grizzly_bears"],
+            ),
+            deck_with(
+                "mountain",
+                &["grizzly_bears", "coral_merfolk", "elvish_mystic"],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn prepare(engine: &mut GameEngine, id: &str) -> usize {

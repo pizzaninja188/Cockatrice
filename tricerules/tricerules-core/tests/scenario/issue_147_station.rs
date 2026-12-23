@@ -1,3 +1,4 @@
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
@@ -8,22 +9,13 @@ use tricerules_proto::ruled::v1::{
     CostSelection, DevCommand, DevMoveCard, DevZone,
 };
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
     CostSelection {
         cost_index: 0,
         selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id,
-                zone_change_generation: generation(engine, object_id),
+                zone_change_generation: generation_of(engine, object_id),
             }],
         })),
     }
@@ -35,24 +27,18 @@ fn activate_station(engine: &GameEngine, station: u32, crew: u32) -> RuledComman
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, station);
+    activation.expected_zone_change_generation = generation_of(engine, station);
     command
 }
 
 fn station_engine(seed: u64) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wurmwall_sweeper"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("Wurmwall Sweeper and its Station mechanics must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let station = move_ready_to_battlefield(&mut engine, 0, "wurmwall_sweeper");
     answer_trigger_order_in_engine_order(&mut engine);
     let first = engine.state.priority_player_id();
@@ -99,7 +85,10 @@ fn station_publishes_generation_bound_costs_and_uses_power_on_resolution() {
         .as_ref()
         .expect("Station payment is generation-bound");
     assert_eq!(published.object_id, crew);
-    assert_eq!(published.zone_change_generation, generation(&engine, crew));
+    assert_eq!(
+        published.zone_change_generation,
+        generation_of(&engine, crew)
+    );
 
     engine
         .apply_scenario_command(0, &activate_station(&engine, station, crew))
@@ -271,16 +260,7 @@ fn copied_station_keeps_printed_abilities_but_not_charge_counters_or_threshold_s
 
 #[test]
 fn drill_too_deep_executes_each_mode_with_its_own_target_filter() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        147_005,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(147_005, None);
     let spacecraft = inject_permanent_on_battlefield(&mut engine, 0, "wurmwall_sweeper");
     inject_card_into_hand(&mut engine, 0, "drill_too_deep");
     give_mana(

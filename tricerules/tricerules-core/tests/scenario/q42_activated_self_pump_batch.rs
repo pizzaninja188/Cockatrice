@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activated ability and its
 //! exact cost; CR 611.2a/613.4c apply the pump until end of turn. The printed keyword or
 //! protection static is checked in derived characteristics.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::primitives::{Color, Keyword, ProtectionQuality};
 use tricerules_core::Zone;
@@ -93,34 +94,10 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate_pump(e: &mut GameEngine, creature: u32, mana: ManaGift, id: &str) {
@@ -128,7 +105,11 @@ fn activate_pump(e: &mut GameEngine, creature: u32, mana: ManaGift, id: &str) {
     apply_ability(e, 0, creature, 0, vec![]).expect("activate the self-pump");
     assert_eq!(e.state.stack.len(), 1, "{id}: one ability is on the stack");
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact activation cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact activation cost"
+    );
 }
 
 #[test]
@@ -238,8 +219,8 @@ fn q42_activated_self_pump_cards_stack_two_activations() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(42_072_000 + index as u64, case.id);
         let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
-        activate_pump(&mut e, creature, gift(&case.activation), case.id);
+        activate_pump(&mut e, creature, case.activation, case.id);
+        activate_pump(&mut e, creature, case.activation, case.id);
         assert_eq!(
             (e.effective_power(creature), e.effective_toughness(creature)),
             (
@@ -257,14 +238,14 @@ fn q42_activated_self_pump_cards_reject_activation_without_the_printed_mana() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(42_073_000 + index as u64, case.id);
         let creature = move_ready_to_battlefield(&mut e, 0, case.id);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: the exact mana is required",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: a rejected activation spends no mana",
             case.id

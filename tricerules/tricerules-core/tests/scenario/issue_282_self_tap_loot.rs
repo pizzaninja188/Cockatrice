@@ -85,16 +85,7 @@ fn issue_282_attack_taps_the_source_but_entering_tapped_does_not() {
 
 #[test]
 fn issue_282_mandatory_loot_draws_before_the_private_discard_choice() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        282_003,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new mandatory-loot engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(282_003, Some([forest_only_deck(), forest_only_deck()]));
     let source = inject_creature_on_battlefield(&mut engine, 0, "silvergill_peddler");
     grant_llanowar_tap_ability(&mut engine, source);
     let discard = inject_card_into_hand(&mut engine, 0, "grizzly_bears");
@@ -145,19 +136,13 @@ fn issue_282_mandatory_loot_draws_before_the_private_discard_choice() {
 
 #[test]
 fn issue_282_other_effect_taps_optional_source_and_choice_is_controller_private() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         282_004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["cryptic_command"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("new other-effect engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = inject_creature_on_battlefield(&mut engine, 1, "rescue_leopard");
     let bounced = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     ensure_in_hand(&mut engine, 0, "cryptic_command");
@@ -243,16 +228,7 @@ fn issue_282_other_effect_taps_optional_source_and_choice_is_controller_private(
 
 #[test]
 fn issue_282_optional_decline_does_not_draw() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        282_006,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new optional-decline engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(282_006, Some([forest_only_deck(), forest_only_deck()]));
     let source = inject_creature_on_battlefield(&mut engine, 0, "rescue_leopard");
     grant_llanowar_tap_ability(&mut engine, source);
     let library_before = engine.state.players[0].library.len();
@@ -279,16 +255,7 @@ fn issue_282_optional_decline_does_not_draw() {
 
 #[test]
 fn issue_282_optional_empty_hand_cannot_pay_and_does_not_draw() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        282_005,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new empty-hand engine");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(282_005, Some([forest_only_deck(), forest_only_deck()]));
     let source = inject_creature_on_battlefield(&mut engine, 0, "volatile_wanderglyph");
     grant_llanowar_tap_ability(&mut engine, source);
     move_hand_to_library(&mut engine, 0);

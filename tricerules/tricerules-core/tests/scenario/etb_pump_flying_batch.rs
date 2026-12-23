@@ -4,11 +4,12 @@
 //! CR 115.1 makes the target chosen as the trigger is put on the stack; CR 611.2a
 //! fixes the duration until end of turn; CR 613.1f grants flying and CR 613.4c
 //! applies the pump; CR 514.2 ends both during cleanup.
+use super::helpers::{advance_to_next_own_main1, choose_trigger_targets};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
@@ -44,31 +45,13 @@ const CASES: [Case; 3] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "grizzly_bears", "savannah_lions"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "grizzly_bears", "savannah_lions"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn decline_trigger_target() -> RuledCommand {
@@ -81,24 +64,6 @@ fn decline_trigger_target() -> RuledCommand {
     }
 }
 
-fn advance_to_next_own_main1(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..320 {
-        if e.state.turn_instance > starting_turn
-            && e.state.active_player_id() == 0
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.priority_player_id() == 0
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next own main phase");
-    }
-    panic!("turn advancement stalled before the next own main phase");
-}
-
 fn apply_trigger(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
     let source = move_ready_to_battlefield(e, 0, case.id);
     assert_eq!(
@@ -107,7 +72,7 @@ fn apply_trigger(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         "{}: the entry trigger is staged",
         case.id
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the trigger target");
     resolve_entire_stack_two_player(e);
     source
@@ -180,7 +145,7 @@ fn etb_pump_flying_batch_cards_can_target_the_source_or_an_opponents_creature() 
         let source = move_ready_to_battlefield(&mut self_target, 0, case.id);
         assert_eq!(self_target.state.pending_triggers.len(), 1, "{}", case.id);
         self_target
-            .apply_scenario_command(0, &choose_trigger_target(target_object(source)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(source)))
             .expect("target the source itself");
         resolve_entire_stack_two_player(&mut self_target);
         assert_eq!(
@@ -225,7 +190,7 @@ fn etb_pump_flying_batch_cards_reject_a_declined_mandatory_target() {
         e.apply_scenario_command(0, &decline_trigger_target())
             .expect_err("the mandatory target cannot be declined");
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(source)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(source)))
             .expect("the trigger remains answerable");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -270,7 +235,7 @@ fn etb_pump_flying_batch_cards_apply_the_pump_only_when_the_trigger_resolves() {
         let bears = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bears)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bears)))
             .expect("choose the trigger target");
         assert_eq!(
             (e.effective_power(bears), e.effective_toughness(bears)),
@@ -307,7 +272,7 @@ fn etb_pump_flying_batch_cards_fizzle_when_the_only_target_leaves() {
         let bystander = move_ready_to_battlefield(&mut e, 0, "savannah_lions");
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bears)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bears)))
             .expect("choose the trigger target");
         move_to_graveyard(&mut e, 0, bears);
         resolve_entire_stack_two_player(&mut e);

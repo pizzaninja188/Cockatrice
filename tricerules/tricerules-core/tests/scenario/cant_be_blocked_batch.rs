@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 509.1b makes a declaration of
 //! blockers illegal when a blocking restriction is disobeyed. The restriction
 //! applies only to the printed source and never to other creatures.
+use super::helpers::attack_all_and_reach_blockers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -79,30 +80,13 @@ fn cases() -> [Case; 12] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
 }
 
 #[test]
@@ -132,7 +116,7 @@ fn cant_be_blocked_batch_cards_are_never_offered_as_blockable() {
         let mut e = engine(9_111_000 + index as u64, case.id);
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             !legal
@@ -151,7 +135,7 @@ fn cant_be_blocked_batch_cards_reject_declared_blockers() {
         let mut e = engine(9_112_000 + index as u64, case.id);
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         assert!(
             e.apply_scenario_command(
                 1,
@@ -169,7 +153,7 @@ fn cant_be_blocked_batch_cards_reject_declared_blockers() {
         let restricted = move_ready_to_battlefield(&mut e, 0, case.id);
         let ordinary = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        attack_and_reach_blockers(&mut e, &[ordinary, restricted]);
+        attack_all_and_reach_blockers(&mut e, &[ordinary, restricted]);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             legal
@@ -206,7 +190,7 @@ fn cant_be_blocked_batch_cards_reject_a_mixed_block_declaration() {
         let ordinary = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let legal_blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let restricted_blocker = inject_creature_on_battlefield(&mut e, 1, "savannah_lions");
-        attack_and_reach_blockers(&mut e, &[ordinary, restricted]);
+        attack_all_and_reach_blockers(&mut e, &[ordinary, restricted]);
         assert!(
             e.apply_scenario_command(
                 1,

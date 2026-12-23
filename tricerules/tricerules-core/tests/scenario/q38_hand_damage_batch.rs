@@ -41,30 +41,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn set_hand(e: &mut GameEngine, player: usize, count: usize) {
@@ -76,7 +57,7 @@ fn set_hand(e: &mut GameEngine, player: usize, count: usize) {
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: i32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
@@ -145,7 +126,7 @@ fn q38_hand_damage_cards_may_target_their_controller_and_reject_no_target() {
 
         let mut rejected = engine(38_023_100 + index as u64);
         inject_card_into_hand(&mut rejected, 0, case.id);
-        give_mana(&mut rejected, 0, gift(&case.mana));
+        give_mana(&mut rejected, 0, case.mana);
         let slot = hand_index_for_card(&rejected, 0, case.id);
         assert!(
             rejected

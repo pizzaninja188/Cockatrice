@@ -1,3 +1,4 @@
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_core::Zone;
@@ -59,20 +60,6 @@ fn clear_player_hand_for_receipt_test(engine: &mut GameEngine, player: usize) {
     }
 }
 
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn choose_branch(
     engine: &mut GameEngine,
     player: i32,
@@ -109,9 +96,9 @@ fn flux_uses_each_players_committed_discard_count() {
     advance_to_main1_from_game_start(&mut engine);
 
     let drawn = [
-        set_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]),
-        set_library_top(&mut engine, 1, &["savannah_lions"]),
-        set_library_top(&mut engine, 2, &["forest", "mountain"]),
+        stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]),
+        stack_library_top(&mut engine, 1, &["savannah_lions"]),
+        stack_library_top(&mut engine, 2, &["forest", "mountain"]),
     ];
     let flux = inject_card_into_hand(&mut engine, 0, "flux");
     give_mana(
@@ -186,7 +173,7 @@ fn flux_draws_interact_with_abundance_one_draw_at_a_time() {
     advance_to_main1_from_game_start(&mut engine);
     move_ready_to_battlefield(&mut engine, 0, "abundance");
 
-    let top = set_library_top(
+    let top = stack_library_top(
         &mut engine,
         0,
         &[
@@ -301,10 +288,10 @@ fn discard_result_survives_abundance_pause_and_counts_a_departed_maximum() {
         inject_card_into_hand(&mut engine, 1, "island"),
     ];
     let surviving_card = inject_card_into_hand(&mut engine, 2, "island");
-    let controller_top = set_library_top(&mut engine, 0, &["island", "island", "island"]);
+    let controller_top = stack_library_top(&mut engine, 0, &["island", "island", "island"]);
     let prefix_top = controller_top[0];
     let controller_tail = controller_top[1..].to_vec();
-    let survivor_tail = set_library_top(&mut engine, 2, &["island", "island"]);
+    let survivor_tail = stack_library_top(&mut engine, 2, &["island", "island"]);
 
     let slot = hand_index_for_card(&engine, 0, "discard_draw_receipt_lifetime_fixture");
     engine

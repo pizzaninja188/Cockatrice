@@ -1,23 +1,17 @@
 //! Converge (#326): the colors of mana spent to cast an object, read by its entry replacement
 //! (Rancorous Archaic), by the resolving spell itself (Together as One), and by a cast trigger
 //! from the triggering spell (Magmablood Archaic).
+use super::helpers::hand_size;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, PaymentMana, PreviewPayment};
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> PaymentMana {
@@ -86,10 +80,6 @@ fn stack_target(object_id: u32) -> TargetRef {
     }
 }
 
-fn hand_len(engine: &GameEngine, player: usize) -> usize {
-    engine.state.players[player].hand.len()
-}
-
 // --- Rancorous Archaic -------------------------------------------------------------------------
 
 #[test]
@@ -145,10 +135,10 @@ fn together_as_one_uses_the_distinct_colors_paid_for_every_clause() {
             vec![player_target(0, 1), permanent_target(1, bears)],
             payment,
         );
-        let opponent_hand = hand_len(&engine, 1);
+        let opponent_hand = hand_size(&engine, 1);
         finish(&mut engine);
         assert_eq!(
-            hand_len(&engine, 1),
+            hand_size(&engine, 1),
             opponent_hand + x,
             "target player draws X"
         );
@@ -168,9 +158,9 @@ fn together_as_one_cast_with_only_colorless_mana_does_nothing() {
         vec![player_target(0, 0), player_target(1, 1)],
         mana(0, 0, 0, 0, 0, 6),
     );
-    let hand = hand_len(&engine, 0);
+    let hand = hand_size(&engine, 0);
     finish(&mut engine);
-    assert_eq!(hand_len(&engine, 0), hand);
+    assert_eq!(hand_size(&engine, 0), hand);
     assert_eq!(engine.state.players[0].life, 20);
     assert_eq!(engine.state.players[1].life, 20);
 }
@@ -196,10 +186,10 @@ fn an_uncast_copy_of_together_as_one_has_x_zero_while_the_original_keeps_its_col
     copy.mana_colors_spent_to_cast = Default::default();
     engine.state.stack.push(copy);
 
-    let hand = hand_len(&engine, 0);
+    let hand = hand_size(&engine, 0);
     finish(&mut engine);
     assert_eq!(
-        hand_len(&engine, 0),
+        hand_size(&engine, 0),
         hand + 4,
         "only the original draws its four"
     );

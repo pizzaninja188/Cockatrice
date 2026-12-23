@@ -4,6 +4,7 @@
 //! graveyard for the mayhem cost. CR 701.9a says what a discard is, CR 400.7 ends the permission
 //! when the card changes zones, and the 2025-09-19 rulings keep normal timing and extra costs.
 //! Expected values are the printed Oracle values.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -48,14 +49,6 @@ fn pool(e: &GameEngine, player: usize) -> (u32, u32) {
     (pool.red, pool.colorless)
 }
 
-fn generation(e: &GameEngine, oid: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&oid)
-        .copied()
-        .unwrap_or(0)
-}
-
 /// The public-zone casts the engine offers `player` for `oid`.
 fn offers(e: &mut GameEngine, player: i32, oid: u32) -> Vec<LegalZoneCastAction> {
     e.initial_response_batch().legal_by_player[&player]
@@ -68,7 +61,7 @@ fn offers(e: &mut GameEngine, player: i32, oid: u32) -> Vec<LegalZoneCastAction>
 
 fn mayhem(e: &GameEngine, oid: u32, targets: Vec<TargetRef>) -> CastSpell {
     CastSpell {
-        source: Some(graveyard_cast_source(oid, generation(e, oid))),
+        source: Some(graveyard_cast_source(oid, generation_of(e, oid))),
         cast_method: CastMethod::Mayhem as i32,
         targets,
         ..Default::default()
@@ -89,13 +82,13 @@ fn assert_no_mayhem(e: &mut GameEngine, player: i32, oid: u32, targets: Vec<Targ
     assert_eq!(offers(e, player, oid), [], "{why}: no offer");
     let index = e.state.player_idx(player).unwrap();
     give_mana(e, player, red(1, 1));
-    let before = (pool(e, index), generation(e, oid), e.state.stack.len());
+    let before = (pool(e, index), generation_of(e, oid), e.state.stack.len());
     let zone = e.state.objects[&oid].zone;
     let command = mayhem(e, oid, targets);
     assert!(cast(e, player, command).is_err(), "{why}: rejected");
     assert_eq!(e.state.objects[&oid].zone, zone, "{why}");
     assert_eq!(
-        (pool(e, index), generation(e, oid), e.state.stack.len()),
+        (pool(e, index), generation_of(e, oid), e.state.stack.len()),
         before,
         "{why}: nothing was spent"
     );
@@ -410,7 +403,7 @@ fn a_discard_replaced_with_exile_or_the_library_gives_no_graveyard_cast() {
     assert_no_mayhem(&mut e, 0, bolt, target_object(target), "exiled");
     let from_exile = CastSpell {
         source: Some(CastSource {
-            ..exile_cast_source(bolt, generation(&e, bolt))
+            ..exile_cast_source(bolt, generation_of(&e, bolt))
         }),
         ..mayhem(&e, bolt, target_object(target))
     };
@@ -453,7 +446,7 @@ fn a_discard_replaced_with_exile_or_the_library_gives_no_graveyard_cast() {
             .turn_history
             .current
             .discarded_cards
-            .contains(&(islanders, generation(&e, islanders))),
+            .contains(&(islanders, generation_of(&e, islanders))),
         "the milled card is not the discarded object"
     );
 }

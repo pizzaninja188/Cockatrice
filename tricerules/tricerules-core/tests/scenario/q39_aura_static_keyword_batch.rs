@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 303.4a attaches the Aura to its creature target;
 //! CR 613.4c applies the static P/T modifier; CR 613.1f grants the printed keywords; CR 704.5m
 //! sends an unattached Aura to the graveyard; CR 107.4e permits either hybrid half.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -92,24 +93,11 @@ fn gift(case: &Case) -> ManaGift {
     }
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn begin_cast_aura(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
@@ -118,7 +106,12 @@ fn begin_cast_aura(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     assert_eq!(e.state.stack.len(), 1, "{}: one Aura on the stack", case.id);
     object_id
 }
@@ -231,14 +224,19 @@ fn q39_aura_static_keyword_cards_reject_a_noncreature_target() {
         let object_id = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, gift(case));
         let slot = hand_index_for_card(&e, 0, case.id);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
                 .is_err(),
             "{}: a land is not an Aura target",
             case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(
             e.state.players[0].hand.contains(&object_id),

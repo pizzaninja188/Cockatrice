@@ -5,23 +5,17 @@
 //! Every expectation is the reviewed printed Oracle behavior. Governance: CR 111.1 (tokens),
 //! 603.6c (dies triggers), 508.1/603.2c (attack triggers), and 608.2 (a conditional instruction
 //! is evaluated as it resolves).
+use super::helpers::move_permanent_to_graveyard;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -29,17 +23,10 @@ fn engine(seed: u64) -> GameEngine {
 
 /// A two-player game advanced to the declare-attackers step with both pools refilled.
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -55,15 +42,6 @@ fn kill_with_murder(e: &mut GameEngine, source: u32) {
     e.apply_scenario_command(0, &pass()).expect("p0 pass");
     e.apply_scenario_command(1, &pass())
         .expect("murder resolves");
-}
-
-fn remove_from_battlefield(e: &mut GameEngine, player: usize, object_id: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|id| *id != object_id);
-    e.state.players[player].graveyard.push(object_id);
-    e.state.objects.get_mut(&object_id).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object_id).or_default() += 1;
 }
 
 #[test]
@@ -166,7 +144,7 @@ fn issue_465_scalestorm_summoner() {
     intervening
         .apply_scenario_command(0, &declare_attackers(vec![summoner]))
         .expect("declare the Summoner as an attacker");
-    remove_from_battlefield(&mut intervening, 0, big);
+    move_permanent_to_graveyard(&mut intervening, 0, big);
     resolve_entire_stack_two_player(&mut intervening);
     assert!(
         battlefield_token_oids(&intervening, 0, "dinosaur_r_3_1").is_empty(),

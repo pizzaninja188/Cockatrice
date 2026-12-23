@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3b make both mana
 //! abilities resolve immediately; CR 118.3/701.21a pay the sacrifice cost. The
 //! pinned ruling confirms the sacrifice ability may be activated while tapped.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -38,11 +39,6 @@ const CASES: [Case; 5] = [
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
-fn pool(e: &GameEngine, player: usize) -> ManaPool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn expected(color: char, count: u32) -> ManaPool {
     let mut value = match color {
         'w' => (count, 0, 0, 0, 0, 0),
@@ -57,18 +53,10 @@ fn expected(color: char, count: u32) -> ManaPool {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_ramos(e: &mut GameEngine, case: &Case) -> u32 {
@@ -92,7 +80,12 @@ fn cast_ramos(e: &mut GameEngine, case: &Case) -> u32 {
         "{}",
         case.id
     );
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     source
 }
 
@@ -103,10 +96,10 @@ fn q32_ramos_artifacts_canary_simplest() {
     let source = cast_ramos(&mut e, case);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for blue");
     assert!(e.state.objects[&source].tapped);
-    assert_eq!(pool(&e, 0), expected(case.color, 1));
+    assert_eq!(player_mana(&e, 0), expected(case.color, 1));
     apply_ability(&mut e, 0, source, 1, vec![]).expect("sacrifice while tapped");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), expected(case.color, 2));
+    assert_eq!(player_mana(&e, 0), expected(case.color, 2));
     assert!(e.state.stack.is_empty());
 }
 
@@ -118,7 +111,7 @@ fn q32_ramos_artifacts_canary_hardest() {
     apply_ability(&mut e, 0, source, 0, vec![]).expect("tap for white");
     apply_ability(&mut e, 0, source, 1, vec![]).expect("sacrifice while tapped");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), expected(case.color, 2));
+    assert_eq!(player_mana(&e, 0), expected(case.color, 2));
 }
 
 #[test]
@@ -128,7 +121,7 @@ fn q32_ramos_artifacts_cards_produce_twice_and_sacrifice_while_tapped() {
         let source = cast_ramos(&mut e, case);
         apply_ability(&mut e, 0, source, 0, vec![])
             .unwrap_or_else(|error| panic!("{}: tap mana: {error:?}", case.id));
-        assert_eq!(pool(&e, 0), expected(case.color, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), expected(case.color, 1), "{}", case.id);
         assert!(e.state.objects[&source].tapped, "{}", case.id);
         apply_ability(&mut e, 0, source, 1, vec![])
             .unwrap_or_else(|error| panic!("{}: sacrifice mana: {error:?}", case.id));
@@ -138,7 +131,7 @@ fn q32_ramos_artifacts_cards_produce_twice_and_sacrifice_while_tapped() {
             "{}",
             case.id
         );
-        assert_eq!(pool(&e, 0), expected(case.color, 2), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), expected(case.color, 2), "{}", case.id);
         assert!(
             apply_ability(&mut e, 0, source, 1, vec![]).is_err(),
             "{}: a sacrificed source cannot be activated again",
@@ -160,7 +153,7 @@ fn q32_ramos_artifacts_cards_sacrifice_without_tapping_first() {
             "{}",
             case.id
         );
-        assert_eq!(pool(&e, 0), expected(case.color, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), expected(case.color, 1), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -178,6 +171,6 @@ fn q32_ramos_artifacts_cards_reject_a_foreign_controller() {
             case.id
         );
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }

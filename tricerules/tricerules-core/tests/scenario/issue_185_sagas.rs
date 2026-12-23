@@ -1,22 +1,13 @@
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword, TriggerCondition};
 use tricerules_core::state::CopiableValues;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    dev_command, ruled_command::Cmd, ruled_event::Ev, ChooseTriggerTarget, DevCommand, DevMoveCard,
-    DevZone, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
+    dev_command, ruled_command::Cmd, ruled_event::Ev, DevCommand, DevMoveCard, DevZone,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
-
-fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
 
 fn choose_read_ahead(branch_index: u32) -> RuledCommand {
     RuledCommand {
@@ -31,20 +22,13 @@ fn choose_read_ahead(branch_index: u32) -> RuledCommand {
 
 #[test]
 fn saga_entry_places_lore_and_stages_the_crossed_chapter() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
 
     let saga = move_ready_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern");
@@ -71,20 +55,13 @@ fn saga_entry_places_lore_and_stages_the_crossed_chapter() {
 
 #[test]
 fn chapter_two_targets_and_destroys_an_opponents_artifact() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &["bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &["bonesplitter"]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     engine
         .state
@@ -111,20 +88,13 @@ fn chapter_two_targets_and_destroys_an_opponents_artifact() {
 
 #[test]
 fn precombat_lore_waits_for_the_final_chapter_then_sacrifices_the_saga() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     engine
         .state
@@ -156,20 +126,13 @@ fn precombat_lore_waits_for_the_final_chapter_then_sacrifices_the_saga() {
 
 #[test]
 fn read_ahead_uses_a_logged_branch_and_suppresses_skipped_chapters() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = engine
         .state
         .objects
@@ -268,20 +231,13 @@ fn read_ahead_uses_a_logged_branch_and_suppresses_skipped_chapters() {
 
 #[test]
 fn countering_the_final_chapter_allows_the_next_sba_to_sacrifice() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     engine
         .state
@@ -304,20 +260,13 @@ fn countering_the_final_chapter_allows_the_next_sba_to_sacrifice() {
 
 #[test]
 fn removing_lore_before_the_final_chapter_leaves_the_stack_prevents_sacrifice() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     engine
         .state
@@ -346,20 +295,13 @@ fn removing_lore_before_the_final_chapter_leaves_the_stack_prevents_sacrifice() 
 
 #[test]
 fn chapter_controller_is_locked_at_trigger_time_but_the_current_controller_sacrifices() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let saga = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     {
         let object = engine.state.objects.get_mut(&saga).expect("Saga");
@@ -397,20 +339,13 @@ fn chapter_controller_is_locked_at_trigger_time_but_the_current_controller_sacri
 
 #[test]
 fn saga_leave_and_reentry_starts_a_fresh_generation_at_chapter_one() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         185_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let first_target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second_target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let saga = move_ready_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern");
@@ -474,22 +409,16 @@ fn saga_leave_and_reentry_starts_a_fresh_generation_at_chapter_one() {
 
 #[test]
 fn precombat_lore_is_controller_scoped_and_final_triggers_wait_in_ordering() {
-    let decks = Some(vec![
-        deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
-        deck_with(
-            "mountain",
-            &["burn,_burn,_tree_and_fern", "burn,_burn,_tree_and_fern"],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         185_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+        Some([
+            deck_with("mountain", &["burn,_burn,_tree_and_fern"]),
+            deck_with(
+                "mountain",
+                &["burn,_burn,_tree_and_fern", "burn,_burn,_tree_and_fern"],
+            ),
+        ]),
+    );
     let inactive = relocate_to_battlefield(&mut engine, 0, "burn,_burn,_tree_and_fern", false);
     let active_first = relocate_to_battlefield(&mut engine, 1, "burn,_burn,_tree_and_fern", false);
     let active_second = relocate_to_battlefield(&mut engine, 1, "burn,_burn,_tree_and_fern", false);

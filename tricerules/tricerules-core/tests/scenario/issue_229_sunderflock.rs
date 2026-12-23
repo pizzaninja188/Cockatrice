@@ -25,19 +25,10 @@ fn resolve_top(engine: &mut GameEngine) -> RuledEventBatch {
 }
 
 fn setup() -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         229_001,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("island", &["sunderflock"]),
-            forest_only_deck(),
-        ]),
-        true,
-    )
-    .expect("Sunderflock is registered for scenario coverage");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["sunderflock"]), forest_only_deck()]),
+    );
     ensure_card_in_hand(&mut engine, 0, "sunderflock");
     engine.state.players[0].mana_pool.ordinary_mut().blue = 9;
     engine

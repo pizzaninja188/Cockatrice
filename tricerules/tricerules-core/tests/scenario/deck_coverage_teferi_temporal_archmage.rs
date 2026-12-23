@@ -1,5 +1,6 @@
 //! Actual Teferi, Temporal Archmage +1, using the global registered card definition.
 //! These scenarios assert engine offers and events; they do not test Servatrice recipient projection.
+use super::helpers::generation_of;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use prost::Message;
@@ -146,15 +147,6 @@ fn replace_library(engine: &mut GameEngine, cards: &[&str]) -> Vec<u32> {
         .collect()
 }
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn activate_plus_one(engine: &mut GameEngine, source: u32) -> RuledEventBatch {
     let batch = engine
         .apply_scenario_command(
@@ -252,7 +244,7 @@ fn paid_plus_one_with_one_library_card_still_requires_its_mandatory_selection() 
         unreachable!()
     };
     let only = *only;
-    let original_generation = generation(&engine, only);
+    let original_generation = generation_of(&engine, only);
     let hand_before = engine.state.players[0].hand.len();
 
     activate_plus_one(&mut engine, source);
@@ -263,7 +255,7 @@ fn paid_plus_one_with_one_library_card_still_requires_its_mandatory_selection() 
     assert_eq!(choice.candidate_names, vec!["Forest".to_string()]);
     assert_eq!(engine.state.players[0].library.len(), 1);
     assert_eq!(engine.state.objects[&only].zone, Zone::Library);
-    assert_eq!(generation(&engine, only), original_generation);
+    assert_eq!(generation_of(&engine, only), original_generation);
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
     assert_no_reveal_or_public_library_names(&batch);
 
@@ -273,7 +265,7 @@ fn paid_plus_one_with_one_library_card_still_requires_its_mandatory_selection() 
         .apply_scenario_command(CONTROLLER, &submit_resolution_choice(vec![only]))
         .expect("choose the only card");
     assert_eq!(engine.state.objects[&only].zone, Zone::Hand);
-    assert_ne!(generation(&engine, only), original_generation);
+    assert_ne!(generation_of(&engine, only), original_generation);
     assert!(engine.state.players[0].hand.contains(&only));
     assert!(engine.state.players[0].library.is_empty());
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
@@ -289,7 +281,7 @@ fn paid_plus_one_selects_one_of_two_private_cards_without_draw_search_or_reveal(
     let candidates = replace_library(&mut engine, &["forest", "island"]);
     let generations = candidates
         .iter()
-        .map(|object_id| generation(&engine, *object_id))
+        .map(|object_id| generation_of(&engine, *object_id))
         .collect::<Vec<_>>();
     let hand_before = engine.state.players[0].hand.len();
 
@@ -305,7 +297,7 @@ fn paid_plus_one_selects_one_of_two_private_cards_without_draw_search_or_reveal(
     assert_eq!(engine.state.players[0].library.len(), 2);
     for (object_id, original_generation) in candidates.iter().zip(&generations) {
         assert_eq!(engine.state.objects[object_id].zone, Zone::Library);
-        assert_eq!(generation(&engine, *object_id), *original_generation);
+        assert_eq!(generation_of(&engine, *object_id), *original_generation);
     }
     assert_eq!(engine.state.players[0].hand.len(), hand_before);
     assert_no_reveal_or_public_library_names(&batch);
@@ -318,8 +310,8 @@ fn paid_plus_one_selects_one_of_two_private_cards_without_draw_search_or_reveal(
 
     assert_eq!(engine.state.objects[&candidates[0]].zone, Zone::Hand);
     assert_eq!(engine.state.objects[&candidates[1]].zone, Zone::Library);
-    assert_ne!(generation(&engine, candidates[0]), generations[0]);
-    assert_eq!(generation(&engine, candidates[1]), generations[1]);
+    assert_ne!(generation_of(&engine, candidates[0]), generations[0]);
+    assert_eq!(generation_of(&engine, candidates[1]), generations[1]);
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
     assert_eq!(engine.state.players[0].library.len(), 1);
     assert_eq!(engine.state.players[0].library.back(), Some(&candidates[1]));
@@ -482,7 +474,10 @@ fn private_plus_one_choice_survives_source_owner_concession_and_wire_replay() {
     };
     let first = *first;
     let second = *second;
-    let original_generations = [generation(&engine, first), generation(&engine, second)];
+    let original_generations = [
+        generation_of(&engine, first),
+        generation_of(&engine, second),
+    ];
     let hand_before = engine.state.players[0].hand.len();
     let mut log = Vec::new();
 
@@ -571,8 +566,8 @@ fn private_plus_one_choice_survives_source_owner_concession_and_wire_replay() {
     assert_eq!(engine.state.players[0].hand.len(), hand_before + 1);
     assert!(engine.state.players[0].hand.contains(&first));
     assert_eq!(engine.state.players[0].library.back(), Some(&second));
-    assert_ne!(generation(&engine, first), original_generations[0]);
-    assert_eq!(generation(&engine, second), original_generations[1]);
+    assert_ne!(generation_of(&engine, first), original_generations[0]);
+    assert_eq!(generation_of(&engine, second), original_generations[1]);
     assert!(engine.state.pending_resolution.is_none());
     assert!(engine.state.stack.is_empty());
 

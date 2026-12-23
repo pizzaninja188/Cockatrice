@@ -73,21 +73,13 @@ const CASES: [Case; 9] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, card, "sliver_construct"]),
-        deck_with("island", &["sliver_construct"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, card, "sliver_construct"]),
+            deck_with("island", &["sliver_construct"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {

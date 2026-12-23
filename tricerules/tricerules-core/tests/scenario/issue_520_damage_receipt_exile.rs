@@ -78,18 +78,10 @@ fn mana_for(card: &str) -> ManaGift {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, card: &str, targets: Vec<TargetRef>) -> u32 {
@@ -294,23 +286,16 @@ fn regeneration_applies_and_a_later_death_is_still_exiled() {
 /// returned card is a new object with no replacement.
 #[test]
 fn a_stale_target_gains_no_replacement() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["annihilating_fire", "unsummon", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         520_800,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "mountain",
+                &["annihilating_fire", "unsummon", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = relocate_to_battlefield(&mut e, 0, BEARS, false);
     let fire = cast(&mut e, "annihilating_fire", target_object(creature));
 

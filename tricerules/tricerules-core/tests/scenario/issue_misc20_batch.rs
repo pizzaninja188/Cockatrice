@@ -7,27 +7,19 @@
 //! and keyword grants), CR 701.23 (search, including fail-to-find), CR 702.8 (flash), CR 702.9
 //! (flying), CR 702.12 (indestructible), CR 702.15 (lifelink), CR 702.29 (Swampcycling), and
 //! CR 702.111 (menace).
+use super::helpers::{battlefield_object_for_card, choose_trigger_permanent, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::{AbilitySourceZone, RuledCommand, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -41,41 +33,6 @@ fn cast(e: &mut GameEngine, player: i32, card_id: &str, targets: Vec<TargetRef>)
     resolve_entire_stack_two_player(e);
 }
 
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
-
 fn activate_from_hand(e: &GameEngine, object_id: u32, ability_index: u32) -> RuledCommand {
     let mut command = activate_ability_with_costs(object_id, ability_index, vec![], vec![]);
     let Some(tricerules_proto::ruled::v1::ruled_command::Cmd::ActivateAbility(activation)) =
@@ -84,7 +41,7 @@ fn activate_from_hand(e: &GameEngine, object_id: u32, ability_index: u32) -> Rul
         unreachable!()
     };
     activation.source_zone = AbilitySourceZone::Hand as i32;
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -108,7 +65,7 @@ fn issue_misc20_rampaging_spiketail_pumps_and_cycles() {
     let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     cast(&mut e, 0, "rampaging_spiketail", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(mine));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(mine));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(mine), Some(4), "+2/+0");
     assert_eq!(e.effective_toughness(mine), Some(2));
@@ -133,10 +90,10 @@ fn issue_misc20_dinotomaton_grants_menace() {
     let mut e = engine(820_002);
     let mine = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast(&mut e, 0, "dinotomaton", vec![]);
-    let dinotomaton = battlefield_object(&e, 0, "dinotomaton");
+    let dinotomaton = battlefield_object_for_card(&e, 0, "dinotomaton");
     assert!(e.effective_has_keyword(dinotomaton, Keyword::Menace));
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(mine));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(mine));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(mine, Keyword::Menace));
 }
@@ -147,7 +104,7 @@ fn issue_misc20_fang_guardian_pumps_another_permanent() {
     let mine = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     cast(&mut e, 0, "fang_guardian", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(mine));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(mine));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.effective_power(mine), Some(4), "+2/+2");
     assert_eq!(e.effective_toughness(mine), Some(4));
@@ -155,9 +112,9 @@ fn issue_misc20_fang_guardian_pumps_another_permanent() {
     // "Another" excludes the Guardian itself.
     let mut own = engine(820_013);
     cast(&mut own, 0, "fang_guardian", vec![]);
-    let source = battlefield_object(&own, 0, "fang_guardian");
+    let source = battlefield_object_for_card(&own, 0, "fang_guardian");
     assert!(
-        own.apply_scenario_command(0, &choose_trigger_target(source))
+        own.apply_scenario_command(0, &choose_trigger_permanent(source))
             .is_err(),
         "the source is not a legal 'another' target"
     );
@@ -169,7 +126,7 @@ fn issue_misc20_lotusguard_disciple_grants_lifelink_and_indestructible() {
     let theirs = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast(&mut e, 0, "lotusguard_disciple", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(theirs));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(theirs));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(theirs, Keyword::Lifelink));
     assert!(e.effective_has_keyword(theirs, Keyword::Indestructible));
@@ -181,7 +138,7 @@ fn issue_misc20_pileated_provisioner_counts_a_nonflyer() {
     let ground = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     cast(&mut e, 0, "pileated_provisioner", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
-    semantic::accepted(&mut e, 0, &choose_trigger_target(ground));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(ground));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&ground].counter_count(CounterKind::PlusOnePlusOne),
@@ -194,7 +151,7 @@ fn issue_misc20_pileated_provisioner_counts_a_nonflyer() {
     cast(&mut flying, 0, "pileated_provisioner", vec![]);
     assert!(
         flying
-            .apply_scenario_command(0, &choose_trigger_target(flier))
+            .apply_scenario_command(0, &choose_trigger_permanent(flier))
             .is_err(),
         "a creature with flying is not a legal target"
     );

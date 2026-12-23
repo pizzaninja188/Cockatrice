@@ -1,3 +1,4 @@
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 #[cfg(feature = "authoring")]
@@ -48,12 +49,6 @@ fn parked(players: &[i32]) -> (GameEngine, u32, RuledEventBatch) {
     }
     assert!(engine.state.pending_resolution.is_some());
     (engine, source, batch)
-}
-
-fn reject_unchanged(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
 }
 
 fn advance_until(engine: &mut GameEngine, active: i32, step: TurnStep) {

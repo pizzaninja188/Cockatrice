@@ -4,6 +4,7 @@
 //! CR 120.2/120.3 apply the damage; CR 614.6 and the saved rulings make the target's
 //! first death this turn an exile instead, even when damage was prevented or the death
 //! came from another cause.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -81,23 +82,12 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     slot
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 #[test]
@@ -189,10 +179,10 @@ fn puncturing_blow_batch_cards_reject_a_land_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(823_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let pool_before = mana_pool(&e);
+        let pool_before = first_player_mana(&e);
         let error = e
             .apply_scenario_command(0, &cast_spell(hand_slot, target_object(land)))
             .expect_err("a land is not a creature target");
@@ -202,7 +192,7 @@ fn puncturing_blow_batch_cards_reject_a_land_target() {
             case.id
         );
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
-        assert_eq!(mana_pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -213,10 +203,10 @@ fn puncturing_blow_batch_sorceries_reject_instant_timing() {
         let mut e = fresh_engine(824_000 + index as u64);
         advance_to_declare_attackers(&mut e);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let pool_before = mana_pool(&e);
+        let pool_before = first_player_mana(&e);
         let error = e
             .apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
             .expect_err("a sorcery cannot be cast in the declare attackers step");
@@ -226,14 +216,9 @@ fn puncturing_blow_batch_sorceries_reject_instant_timing() {
             case.id
         );
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
-        assert_eq!(mana_pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
-}
-
-fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]

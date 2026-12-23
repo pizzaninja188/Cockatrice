@@ -4,6 +4,7 @@
 //! enters-tapped clause a replacement effect; CR 605.1a and 605.3a-b make the
 //! dual mana ability resolve immediately; CR 701.16a and 111.10f create one
 //! colorless Clue artifact token for each investigate.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -79,23 +80,10 @@ fn canaries() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn tap_option(
@@ -113,7 +101,7 @@ fn tap_option(
     e.apply_scenario_command(0, &command)
         .unwrap_or_else(|error| panic!("{id}: activate mana option {option}: {error:?}"));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         expected,
         "{id} option {option}: exact printed mana"
     );
@@ -136,7 +124,7 @@ fn investigate(e: &mut GameEngine, land: u32, id: &str) {
     e.apply_scenario_command(0, &activate_ability_for(e, land, 1, vec![]))
         .unwrap_or_else(|error| panic!("{id}: investigate: {error:?}"));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{id}: investigate costs exactly four generic"
     );
@@ -180,7 +168,7 @@ fn investigate_lands_batch_canary_cards_enter_tapped_and_tap_for_both_colors() {
             "{}: a tapped land cannot pay its tap cost",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
     for (index, case) in canaries().into_iter().enumerate() {
         for (option, expected) in [(0u32, case.first), (1u32, case.second)] {
@@ -234,7 +222,7 @@ fn investigate_lands_batch_cards_enter_tapped_and_reject_immediate_activation() 
             "{}: investigate also needs an untapped source",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(
             battlefield_token_oids(&e, 0, "clue").len(),
             0,
@@ -291,14 +279,19 @@ fn investigate_lands_batch_cards_reject_investigate_without_four_mana() {
                 ..Default::default()
             },
         );
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, land, 1, vec![]))
                 .is_err(),
             "{}: investigate needs four generic mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             !e.state.objects[&land].tapped,
             "{}: the source is untapped",

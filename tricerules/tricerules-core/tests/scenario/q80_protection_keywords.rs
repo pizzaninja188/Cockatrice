@@ -4,6 +4,7 @@
 //! 702.15 (lifelink), 702.19 (trample), 702.10 (haste), 702.20 (vigilance), and 702.16b-f
 //! (protection's five effects) govern. The 2004-10-04 ruling defines "protection from each
 //! color" as five separate color protections.
+use super::helpers::gift_for;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -81,41 +82,10 @@ const CASES: [Case; 5] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 fn cast_card(engine: &mut GameEngine, case: &Case) -> u32 {

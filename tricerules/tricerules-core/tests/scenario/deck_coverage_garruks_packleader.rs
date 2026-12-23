@@ -4,29 +4,20 @@
 //! entry triggers and that power is checked as the creature enters. CR 603.3/603.5 cover putting
 //! the trigger on the stack and choosing the optional draw on resolution; CR 603.6a covers the
 //! entry event, and CR 121.1 covers drawing a card.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ruled_event::Ev, ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision,
-    RuledCommand, RuledEventBatch,
+    ruled_command::Cmd, ruled_event::Ev, ChoiceKind, ResolutionChoiceDecision, RuledCommand,
+    RuledEventBatch,
 };
 
 const GARRUKS_PACKLEADER: &str = "garruks_packleader";
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("new Garruk's Packleader engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([forest_only_deck(), forest_only_deck()]))
 }
 
 fn three_player_engine(seed: u64) -> GameEngine {
@@ -90,16 +81,6 @@ fn four_player_engine(seed: u64) -> GameEngine {
     advance_to_main1_from_game_start(&mut engine);
     assert_eq!(engine.state.active_player_id(), 2);
     engine
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
 }
 
 fn resolve_top_stack_item(engine: &mut GameEngine) -> RuledEventBatch {
@@ -484,7 +465,7 @@ fn garruks_packleader_restores_departure_choice_after_nested_aura_return() {
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(2, &choose_trigger_target(aura))
+        .apply_scenario_command(2, &choose_trigger_object(aura))
         .expect("Banishing Light targets P1's Pacifism");
     pass_priority_round(&mut engine);
     assert_eq!(engine.state.objects[&aura].zone, Zone::Exile);

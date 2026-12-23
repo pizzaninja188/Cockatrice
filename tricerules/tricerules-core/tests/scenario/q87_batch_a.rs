@@ -6,6 +6,7 @@
 //! activation and tap costs, CR 701.23/701.24 for the filtered search and shuffle,
 //! CR 510.1-510.2/603.2/122.1 for the combat-damage counter, and CR 613.4c/611.3a for the
 //! layer-7c counted self pump.
+use super::helpers::enter_combat;
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::Zone;
@@ -55,18 +56,10 @@ fn rebel_cases() -> [RebelCase; 3] {
 }
 
 fn rebel_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn reach_rebel_search(e: &mut GameEngine, source: u32, case: &RebelCase) -> Vec<u32> {
@@ -261,17 +254,10 @@ fn q87_rebel_cards_can_fail_to_find_and_still_shuffle() {
     for (index, case) in rebel_cases().into_iter().enumerate() {
         // A library with no Rebel at all: the printed search must still allow finding nothing and
         // must still shuffle (CR 701.23b/701.24, pinned 2004-10-04).
-        let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             87_016_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("plains", &[]), deck_with("forest", &[])]),
+        );
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let non_rebel = inject_library_card(&mut e, 0, "grizzly_bears");
         let library_before = e.state.players[0].library.clone();
@@ -380,30 +366,13 @@ fn counter_cases() -> [CounterCase; 4] {
 }
 
 fn counter_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn counter_enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 #[test]
@@ -414,7 +383,7 @@ fn q87_combat_counter_canary_simplest_adds_one_counter() {
         .expect("Bloodcrazed Neonate case");
     let mut e = counter_engine(87_020_001, case.id);
     let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
-    counter_enter_combat(&mut e);
+    enter_combat(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare the attacker");
     pass_both_players(&mut e);
@@ -438,7 +407,7 @@ fn q87_combat_counter_canary_hardest_double_strike_triggers_twice() {
         .expect("Markov Blademaster case");
     let mut e = counter_engine(87_020_002, case.id);
     let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
-    counter_enter_combat(&mut e);
+    enter_combat(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare the attacker");
     pass_both_players(&mut e);
@@ -500,7 +469,7 @@ fn q87_combat_counter_cards_add_one_counter_and_publish_their_rider() {
                 case.id
             );
         }
-        counter_enter_combat(&mut e);
+        enter_combat(&mut e);
         e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
             .expect("declare the attacker");
         pass_both_players(&mut e);
@@ -551,18 +520,10 @@ fn nim_cases() -> [NimCase; 3] {
 }
 
 fn nim_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", own), deck_with("forest", opposing)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]

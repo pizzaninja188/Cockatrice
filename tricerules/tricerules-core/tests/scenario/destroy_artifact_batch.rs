@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1a and 601.2c require one
 //! artifact target as the spell is cast; CR 608.2b leaves a stale target
 //! alone; CR 701.8 destroys the permanent.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -41,38 +42,16 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> {
     ensure_in_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map_err(|error| error.to_string())?;
@@ -84,11 +63,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> 
         case.id
     );
     Ok(e.state.stack[0].id)
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -124,8 +98,8 @@ fn destroy_artifact_batch_cards_reject_nonartifact_targets_without_spending_mana
         let mut e = engine(921_000 + index as u64, case.id);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
@@ -134,7 +108,7 @@ fn destroy_artifact_batch_cards_reject_nonartifact_targets_without_spending_mana
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected cast spends no mana",
             case.id

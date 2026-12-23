@@ -6,6 +6,7 @@
 //! more than one card type combine each type's aspects, and an artifact land is
 //! played as a land; CR 702.12b keeps an indestructible permanent alive through
 //! damage and destroy effects.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -82,26 +83,13 @@ fn canaries() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "shatter"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "shatter"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn tap_option(
@@ -119,7 +107,7 @@ fn tap_option(
     e.apply_scenario_command(0, &command)
         .unwrap_or_else(|error| panic!("{id}: activate mana option {option}: {error:?}"));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         expected,
         "{id} option {option}: exact printed mana"
     );
@@ -146,7 +134,7 @@ fn artifact_lands_bridge_batch_canary_cards_enter_tapped_and_tap_for_both_colors
             "{}: a tapped land cannot pay its tap cost",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
     for (index, case) in canaries().into_iter().enumerate() {
         for (option, expected) in [(0u32, case.first), (1u32, case.second)] {
@@ -192,7 +180,7 @@ fn artifact_lands_bridge_batch_cards_enter_tapped_and_reject_immediate_tap() {
             "{}: a tapped land cannot pay its tap cost",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -247,7 +235,7 @@ fn artifact_lands_bridge_batch_cards_survive_a_destroy_effect() {
         e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
             .unwrap_or_else(|error| panic!("{}: cast Shatter at the bridge: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact Shatter cost",
             case.id

@@ -54,17 +54,10 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("swamp", &[]), deck_with("plains", &[])]),
-        true,
+        Some([deck_with("swamp", &[]), deck_with("plains", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn to_declare_attackers(engine: &mut GameEngine) {

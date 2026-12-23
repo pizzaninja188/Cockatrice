@@ -15,6 +15,7 @@
 //! 601.2f (total cost), 608.2b (stale targets), 611.2a/514.2 (until-end-of-turn expiry),
 //! 702.9a (flying), 702.10 (haste), 702.111 (menace), 702.114 (devoid), 702.29a-b (cycling) and
 //! 702.51a-c (convoke).
+use super::helpers::{activate_first_from_hand, first_player_mana, mana_gift, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -24,33 +25,15 @@ use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, BlockPair, CastMethod, CastSpell, FlexPipPayment,
-    ObjectPaymentContribution, ObjectPaymentKind, PaymentMana, PaymentSelection, RuledCommand,
-    TargetRef,
+    BlockPair, CastMethod, CastSpell, FlexPipPayment, ObjectPaymentContribution, ObjectPaymentKind,
+    PaymentMana, PaymentSelection, RuledCommand, TargetRef,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn object_ref(e: &GameEngine, oid: u32) -> rv1::CostObjectRef {
@@ -164,37 +147,6 @@ fn cast_targeted(e: &mut GameEngine, card: &str, payment: ManaGift, target: u32)
     card_oid
 }
 
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 struct TokenSpec {
     token_id: &'static str,
     name: &'static str,
@@ -295,7 +247,7 @@ fn q183_canary_token_creation_simplest_spectral_procession() {
     let library_before = e.state.players[0].library.len();
     let opp_hand = e.state.players[1].hand.clone();
     let opp_library = e.state.players[1].library.clone();
-    give_mana(&mut e, 0, mana(3, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(3, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "spectral_procession");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     let spell = e.state.stack.last().expect("Spectral Procession").id;
@@ -306,7 +258,11 @@ fn q183_canary_token_creation_simplest_spectral_procession() {
         vec![Color::White],
         "a monocolored hybrid card is white regardless of payment (2008-05-01 ruling)"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2/W}}x3 cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2/W}}x3 cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_token_bodies(&e, 0, &SPIRIT_TOKEN, 3);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
@@ -336,12 +292,16 @@ fn q183_canary_token_creation_hardest_march_of_the_multitudes() {
             .summoning_sick = true;
         convoked.push((creature, ObjectPaymentKind::Generic));
     }
-    let payment = mana(2, 0, 0, 0, 1, 0);
+    let payment = mana_gift(2, 0, 0, 0, 1, 0);
     give_mana(&mut e, 0, payment);
     cast_convoke_x(&mut e, "march_of_the_multitudes", &convoked, &payment, 2);
     let spell = e.state.stack.last().expect("March of the Multitudes").id;
     assert_eq!(e.state.stack.last().unwrap().chosen_x, 2);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{G}}{{W}}{{W}}");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{G}}{{W}}{{W}}"
+    );
     assert!(
         convoked.iter().all(|(oid, _)| e.state.objects[oid].tapped),
         "convoke tapped both outlets"
@@ -350,7 +310,7 @@ fn q183_canary_token_creation_hardest_march_of_the_multitudes() {
     resolve_entire_stack_two_player(&mut e);
     assert_token_bodies(&e, 0, &SOLDIER_LIFELINK_TOKEN, 2);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 }
 
@@ -370,10 +330,10 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
                 ObjectPaymentKind::Generic,
             ),
         ];
-        let payment = mana(2, 0, 0, 0, 1, 0);
+        let payment = mana_gift(2, 0, 0, 0, 1, 0);
         give_mana(&mut e, 0, payment);
         cast_convoke_x(&mut e, "march_of_the_multitudes", &outlets, &payment, 2);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &SOLDIER_LIFELINK_TOKEN, 2);
         assert!(e.state.stack.is_empty());
@@ -388,7 +348,7 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
             e.state.objects.get_mut(&oid).unwrap().summoning_sick = true;
             outlets.push((oid, ObjectPaymentKind::Generic));
         }
-        let payment = mana(2, 0, 0, 0, 0, 0);
+        let payment = mana_gift(2, 0, 0, 0, 0, 0);
         give_mana(&mut e, 0, payment);
         cast_convoke_x(&mut e, "triplicate_spirits", &outlets, &payment, 0);
         let spell = e.state.stack.last().expect("Triplicate Spirits").id;
@@ -396,7 +356,7 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
             e.characteristics(spell).map(|value| value.mana_value),
             Some(6)
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &SPIRIT_TOKEN, 3);
         assert!(
@@ -408,10 +368,10 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
     {
         let mut e = engine(183_011_003);
         inject_card_into_hand(&mut e, 0, "spectral_procession");
-        give_mana(&mut e, 0, mana(3, 0, 0, 0, 0, 0));
+        give_mana(&mut e, 0, mana_gift(3, 0, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, 0, "spectral_procession");
         semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &SPIRIT_TOKEN, 3);
     }
@@ -421,11 +381,11 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
         let card = cast_with_x(
             &mut e,
             "goblin_offensive",
-            mana(0, 0, 0, 2, 0, 4),
+            mana_gift(0, 0, 0, 2, 0, 4),
             3,
             vec![],
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &GOBLIN_TOKEN, 3);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
@@ -436,11 +396,11 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
         let card = cast_with_x(
             &mut e,
             "secure_the_wastes",
-            mana(1, 0, 0, 0, 0, 2),
+            mana_gift(1, 0, 0, 0, 0, 2),
             2,
             vec![],
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &WARRIOR_TOKEN, 2);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
@@ -450,10 +410,10 @@ fn q183_token_creation_cards_cast_at_exact_costs_and_create_exact_tokens() {
 #[test]
 fn q183_spectral_procession_accepts_every_printed_hybrid_payment_choice() {
     for (index, payment) in [
-        mana(3, 0, 0, 0, 0, 0),
-        mana(1, 0, 0, 0, 0, 4),
-        mana(2, 0, 0, 0, 0, 2),
-        mana(0, 0, 0, 0, 0, 6),
+        mana_gift(3, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 4),
+        mana_gift(2, 0, 0, 0, 0, 2),
+        mana_gift(0, 0, 0, 0, 0, 6),
     ]
     .into_iter()
     .enumerate()
@@ -476,7 +436,7 @@ fn q183_spectral_procession_accepts_every_printed_hybrid_payment_choice() {
             characteristics.mana_value, 6,
             "monocolored hybrid mana value is 6 regardless of payment (2008-05-01 ruling)"
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_token_bodies(&e, 0, &SPIRIT_TOKEN, 3);
     }
@@ -552,7 +512,7 @@ fn q183_march_and_triplicate_convoke_colored_pips_and_multicolor_choice() {
                 ObjectPaymentKind::Generic,
             ));
         }
-        let payment = mana(2, 0, 0, 0, 0, 0);
+        let payment = mana_gift(2, 0, 0, 0, 0, 0);
         give_mana(&mut e, 0, payment);
         cast_convoke_x(&mut e, "triplicate_spirits", &outlets, &payment, 0);
         resolve_entire_stack_two_player(&mut e);
@@ -599,10 +559,10 @@ fn q183_token_creation_cards_create_no_tokens_for_x_zero() {
     {
         let mut e = engine(183_014_001);
         inject_card_into_hand(&mut e, 0, "march_of_the_multitudes");
-        give_mana(&mut e, 0, mana(2, 0, 0, 0, 1, 0));
+        give_mana(&mut e, 0, mana_gift(2, 0, 0, 0, 1, 0));
         let slot = hand_index_for_card(&e, 0, "march_of_the_multitudes");
         semantic::accepted(&mut e, 0, &cast_spell_x(slot, vec![], 0));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             battlefield_token_oids(&e, 0, SOLDIER_LIFELINK_TOKEN.token_id).len(),
@@ -614,10 +574,10 @@ fn q183_token_creation_cards_create_no_tokens_for_x_zero() {
     {
         let mut e = engine(183_014_002);
         inject_card_into_hand(&mut e, 0, "goblin_offensive");
-        give_mana(&mut e, 0, mana(0, 0, 0, 2, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 2, 0, 1));
         let slot = hand_index_for_card(&e, 0, "goblin_offensive");
         semantic::accepted(&mut e, 0, &cast_spell_x(slot, vec![], 0));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             battlefield_token_oids(&e, 0, GOBLIN_TOKEN.token_id).len(),
@@ -628,10 +588,10 @@ fn q183_token_creation_cards_create_no_tokens_for_x_zero() {
     {
         let mut e = engine(183_014_003);
         inject_card_into_hand(&mut e, 0, "secure_the_wastes");
-        give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+        give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, 0, "secure_the_wastes");
         semantic::accepted(&mut e, 0, &cast_spell_x(slot, vec![], 0));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             battlefield_token_oids(&e, 0, WARRIOR_TOKEN.token_id).len(),
@@ -646,13 +606,13 @@ fn q183_token_creation_cards_reject_underfunded_casts_atomically() {
     {
         let mut e = engine(183_015_001);
         let card = inject_card_into_hand(&mut e, 0, "spectral_procession");
-        give_mana(&mut e, 0, mana(2, 0, 0, 0, 0, 0));
-        let before = pool(&e);
+        give_mana(&mut e, 0, mana_gift(2, 0, 0, 0, 0, 0));
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, "spectral_procession");
         assert!(e
             .apply_scenario_command(0, &cast_spell(slot, vec![]))
             .is_err());
-        assert_eq!(pool(&e), before);
+        assert_eq!(first_player_mana(&e), before);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(battlefield_token_oids(&e, 0, SPIRIT_TOKEN.token_id).is_empty());
         assert!(e.state.stack.is_empty());
@@ -661,13 +621,13 @@ fn q183_token_creation_cards_reject_underfunded_casts_atomically() {
     {
         let mut e = engine(183_015_002);
         let card = inject_card_into_hand(&mut e, 0, "goblin_offensive");
-        give_mana(&mut e, 0, mana(0, 0, 0, 2, 0, 2));
-        let before = pool(&e);
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 2, 0, 2));
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, "goblin_offensive");
         assert!(e
             .apply_scenario_command(0, &cast_spell_x(slot, vec![], 2))
             .is_err());
-        assert_eq!(pool(&e), before);
+        assert_eq!(first_player_mana(&e), before);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(battlefield_token_oids(&e, 0, GOBLIN_TOKEN.token_id).is_empty());
     }
@@ -675,13 +635,13 @@ fn q183_token_creation_cards_reject_underfunded_casts_atomically() {
     {
         let mut e = engine(183_015_003);
         let card = inject_card_into_hand(&mut e, 0, "secure_the_wastes");
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-        let before = pool(&e);
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, "secure_the_wastes");
         assert!(e
             .apply_scenario_command(0, &cast_spell_x(slot, vec![], 1))
             .is_err());
-        assert_eq!(pool(&e), before);
+        assert_eq!(first_player_mana(&e), before);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(battlefield_token_oids(&e, 0, WARRIOR_TOKEN.token_id).is_empty());
     }
@@ -721,9 +681,9 @@ fn q183_token_creation_cards_reject_underfunded_casts_atomically() {
                 ObjectPaymentKind::Generic,
             ));
         }
-        let payment = mana(1, 0, 0, 0, 1, 0);
+        let payment = mana_gift(1, 0, 0, 0, 1, 0);
         give_mana(&mut e, 0, payment);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let cast = draft_convoke_x(&e, "march_of_the_multitudes", &outlets, &payment, 2);
         assert!(e
             .apply_scenario_command(
@@ -733,7 +693,7 @@ fn q183_token_creation_cards_reject_underfunded_casts_atomically() {
                 }
             )
             .is_err());
-        assert_eq!(pool(&e), before);
+        assert_eq!(first_player_mana(&e), before);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(outlets.iter().all(|(oid, _)| !e.state.objects[oid].tapped));
         assert!(battlefield_token_oids(&e, 0, SOLDIER_LIFELINK_TOKEN.token_id).is_empty());
@@ -753,8 +713,18 @@ fn q183_canary_x_damage_simplest_savage_twister() {
     let opp_small = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let own_big = inject_creature_with_stats(&mut e, 0, "serra_angel", 4, 4);
     let opp_big = inject_creature_with_stats(&mut e, 1, "silvercoat_lion", 3, 3);
-    let card = cast_with_x(&mut e, "savage_twister", mana(0, 0, 0, 1, 1, 2), 2, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{R}}{{G}}");
+    let card = cast_with_x(
+        &mut e,
+        "savage_twister",
+        mana_gift(0, 0, 0, 1, 1, 2),
+        2,
+        vec![],
+    );
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{R}}{{G}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&own_small].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&opp_small].zone, Zone::Graveyard);
@@ -781,8 +751,18 @@ fn q183_canary_x_damage_hardest_corrosive_gale() {
     let opp_flyer = inject_creature_with_stats(&mut e, 1, "wind_drake", 2, 2);
     let own_ground = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opp_ground = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let card = cast_with_x(&mut e, "corrosive_gale", mana(0, 0, 0, 0, 1, 2), 2, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{G/P}} via green");
+    let card = cast_with_x(
+        &mut e,
+        "corrosive_gale",
+        mana_gift(0, 0, 0, 0, 1, 2),
+        2,
+        vec![],
+    );
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{G/P}} via green"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&own_flyer].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&opp_flyer].zone, Zone::Graveyard);
@@ -803,8 +783,12 @@ fn q183_x_damage_all_cards_damage_only_their_printed_scope() {
         let flying_survivor = inject_creature_with_stats(&mut e, 0, "storm_crow", 1, 4);
         let flying_dead = inject_creature_with_stats(&mut e, 1, "wind_drake", 2, 2);
         let ground = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let card = cast_with_x(&mut e, "windstorm", mana(0, 0, 0, 0, 1, 2), 2, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{G}}");
+        let card = cast_with_x(&mut e, "windstorm", mana_gift(0, 0, 0, 0, 1, 2), 2, vec![]);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{2}}{{G}}"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&flying_survivor].damage, 2);
         assert_eq!(e.state.objects[&flying_dead].zone, Zone::Graveyard);
@@ -818,8 +802,18 @@ fn q183_x_damage_all_cards_damage_only_their_printed_scope() {
         let mut e = engine(183_021_002);
         let one_one = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 1, 1);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let card = cast_with_x(&mut e, "savage_twister", mana(0, 0, 0, 1, 1, 1), 1, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}}{{R}}{{G}}");
+        let card = cast_with_x(
+            &mut e,
+            "savage_twister",
+            mana_gift(0, 0, 0, 1, 1, 1),
+            1,
+            vec![],
+        );
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{1}}{{R}}{{G}}"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&one_one].zone, Zone::Graveyard);
         assert_eq!(e.state.objects[&bear].damage, 1);
@@ -830,8 +824,12 @@ fn q183_x_damage_all_cards_damage_only_their_printed_scope() {
         let mut e = engine(183_021_003);
         let big = inject_creature_with_stats(&mut e, 0, "serra_angel", 4, 4);
         let small = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let card = cast_with_x(&mut e, "starstorm", mana(0, 0, 0, 2, 0, 3), 3, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}}{{R}}{{R}}");
+        let card = cast_with_x(&mut e, "starstorm", mana_gift(0, 0, 0, 2, 0, 3), 3, vec![]);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{3}}{{R}}{{R}}"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&big].damage, 3);
         assert_eq!(e.state.objects[&big].zone, Zone::Battlefield);
@@ -846,8 +844,18 @@ fn q183_x_damage_all_cards_damage_only_their_printed_scope() {
         let flying_dead = inject_creature_with_stats(&mut e, 1, "wind_drake", 2, 2);
         let ground_own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let ground_opp = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        let card = cast_with_x(&mut e, "corrosive_gale", mana(0, 0, 0, 0, 1, 2), 2, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{G/P}} via green");
+        let card = cast_with_x(
+            &mut e,
+            "corrosive_gale",
+            mana_gift(0, 0, 0, 0, 1, 2),
+            2,
+            vec![],
+        );
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{2}}{{G/P}} via green"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&flying_survivor].damage, 2);
         assert_eq!(e.state.objects[&flying_survivor].zone, Zone::Battlefield);
@@ -865,10 +873,10 @@ fn q183_x_damage_all_cards_damage_only_their_printed_scope() {
 #[test]
 fn q183_x_damage_all_cards_treat_x_zero_as_zero_damage() {
     for (index, (card, payment)) in [
-        ("corrosive_gale", mana(0, 0, 0, 0, 1, 0)),
-        ("windstorm", mana(0, 0, 0, 0, 1, 0)),
-        ("savage_twister", mana(0, 0, 0, 1, 1, 0)),
-        ("starstorm", mana(0, 0, 0, 2, 0, 0)),
+        ("corrosive_gale", mana_gift(0, 0, 0, 0, 1, 0)),
+        ("windstorm", mana_gift(0, 0, 0, 0, 1, 0)),
+        ("savage_twister", mana_gift(0, 0, 0, 1, 1, 0)),
+        ("starstorm", mana_gift(0, 0, 0, 2, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -877,7 +885,11 @@ fn q183_x_damage_all_cards_treat_x_zero_as_zero_damage() {
         let flyer = inject_creature_with_stats(&mut e, 0, "storm_crow", 1, 1);
         let ground = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         let cast = cast_with_x(&mut e, card, payment, 0, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{card}: exact printed cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&flyer].damage, 0, "{card}: X=0");
         assert_eq!(e.state.objects[&ground].damage, 0, "{card}: X=0");
@@ -899,7 +911,7 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
         let card = cast_with_x_flex(
             &mut e,
             "corrosive_gale",
-            mana(0, 0, 0, 0, 0, 1),
+            mana_gift(0, 0, 0, 0, 0, 1),
             1,
             vec![FlexPipPayment {
                 pip_index: 1,
@@ -916,7 +928,7 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
             "a Phyrexian symbol makes the card green even when paid with life"
         );
         assert_eq!(e.state.players[0].life, life_before - 2);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&flyer].zone, Zone::Graveyard);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
@@ -928,9 +940,9 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
         e.state.players[0].life = 1;
         let flyer = inject_creature_with_stats(&mut e, 1, "storm_crow", 1, 1);
         let card = inject_card_into_hand(&mut e, 0, "corrosive_gale");
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
         let slot = hand_index_for_card(&e, 0, "corrosive_gale");
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let rejected = RuledCommand {
             cmd: Some(Cmd::CastSpell(CastSpell {
                 cast_method: CastMethod::Normal as i32,
@@ -949,15 +961,19 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
             "a player at 1 life cannot pay 2 life"
         );
         assert_eq!(e.state.players[0].life, 1);
-        assert_eq!(pool(&e), before, "rejected payment spends no mana");
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "rejected payment spends no mana"
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(e.state.stack.is_empty());
         assert_eq!(e.state.objects[&flyer].zone, Zone::Battlefield);
 
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
         let slot = hand_index_for_card(&e, 0, "corrosive_gale");
         semantic::accepted(&mut e, 0, &cast_spell_x(slot, vec![], 1));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         assert_eq!(e.state.players[0].life, 1);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&flyer].zone, Zone::Graveyard);
@@ -966,9 +982,15 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
     // Paying green does not cost life.
     {
         let mut e = engine(183_023_003);
-        let card = cast_with_x(&mut e, "corrosive_gale", mana(0, 0, 0, 0, 1, 1), 1, vec![]);
+        let card = cast_with_x(
+            &mut e,
+            "corrosive_gale",
+            mana_gift(0, 0, 0, 0, 1, 1),
+            1,
+            vec![],
+        );
         assert_eq!(e.state.players[0].life, 20);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
     }
@@ -978,16 +1000,20 @@ fn q183_corrosive_gale_pays_phyrexian_with_green_or_two_life_and_rejects_at_one_
 fn q183_starstorm_cycles_from_hand_for_three_and_draws_one() {
     let mut e = engine(183_024_001);
     let source = inject_card_into_hand(&mut e, 0, "starstorm");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let opp_hand = e.state.players[1].hand.clone();
     let opp_library = e.state.players[1].library.clone();
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
-    e.apply_scenario_command(0, &hand_ability(&e, source))
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .expect("activate Cycling {3}");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}} cycling cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}} cycling cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&top[0]].zone, Zone::Hand);
     assert_eq!(
@@ -1004,29 +1030,29 @@ fn q183_starstorm_cycles_from_hand_for_three_and_draws_one() {
     // be cycled again from hand.
     let mut e = engine(183_024_002);
     let source = inject_card_into_hand(&mut e, 0, "starstorm");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(e
-        .apply_scenario_command(0, &hand_ability(&e, source))
+        .apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .is_err());
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 2));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 2));
     assert!(e.state.stack.is_empty());
 
     // After a successful activation discards Starstorm, its hand ability cannot be used again
     // from the graveyard even when funded.
     let mut e = engine(183_024_003);
     let source = inject_card_into_hand(&mut e, 0, "starstorm");
-    seat_on_top(&mut e, 0, &["grizzly_bears"]);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
-    e.apply_scenario_command(0, &hand_ability(&e, source))
+    stack_library_top(&mut e, 0, &["grizzly_bears"]);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .expect("activate Cycling {3}");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(e
-        .apply_scenario_command(0, &hand_ability(&e, source))
+        .apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .is_err());
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 3));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 3));
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
 }
@@ -1034,10 +1060,10 @@ fn q183_starstorm_cycles_from_hand_for_three_and_draws_one() {
 #[test]
 fn q183_x_damage_all_cards_reject_underfunded_casts_atomically() {
     for (index, (card, payment, x)) in [
-        ("corrosive_gale", mana(0, 0, 0, 0, 1, 0), 2),
-        ("windstorm", mana(0, 0, 0, 0, 1, 1), 2),
-        ("savage_twister", mana(0, 0, 0, 2, 0, 1), 2),
-        ("starstorm", mana(0, 0, 0, 1, 0, 1), 2),
+        ("corrosive_gale", mana_gift(0, 0, 0, 0, 1, 0), 2),
+        ("windstorm", mana_gift(0, 0, 0, 0, 1, 1), 2),
+        ("savage_twister", mana_gift(0, 0, 0, 2, 0, 1), 2),
+        ("starstorm", mana_gift(0, 0, 0, 1, 0, 1), 2),
     ]
     .into_iter()
     .enumerate()
@@ -1046,14 +1072,14 @@ fn q183_x_damage_all_cards_reject_underfunded_casts_atomically() {
         let flyer = inject_creature_with_stats(&mut e, 1, "storm_crow", 1, 1);
         let card_oid = inject_card_into_hand(&mut e, 0, card);
         give_mana(&mut e, 0, payment);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell_x(slot, vec![], x))
                 .is_err(),
             "{card}: underfunded X cast must be rejected"
         );
-        assert_eq!(pool(&e), before, "{card}: no mana spent");
+        assert_eq!(first_player_mana(&e), before, "{card}: no mana spent");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand);
         assert_eq!(e.state.objects[&flyer].damage, 0);
         assert!(e.state.stack.is_empty());
@@ -1071,8 +1097,12 @@ fn q183_canary_threaten_simplest_lose_calm() {
     let mut e = engine(183_030_001);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     e.state.objects.get_mut(&bear).expect("bear").tapped = true;
-    let card = cast_targeted(&mut e, "lose_calm", mana(0, 0, 0, 1, 0, 3), bear);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}}{{R}}");
+    let card = cast_targeted(&mut e, "lose_calm", mana_gift(0, 0, 0, 1, 0, 3), bear);
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}}{{R}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].controller, 0);
     assert!(!e.state.objects[&bear].tapped);
@@ -1094,8 +1124,12 @@ fn q183_canary_threaten_hardest_mark_of_mutiny() {
     let mut e = engine(183_030_002);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     e.state.objects.get_mut(&bear).expect("bear").tapped = true;
-    let card = cast_targeted(&mut e, "mark_of_mutiny", mana(0, 0, 0, 1, 0, 2), bear);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{R}}");
+    let card = cast_targeted(&mut e, "mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2), bear);
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{R}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].controller, 0);
     assert!(!e.state.objects[&bear].tapped);
@@ -1130,8 +1164,12 @@ fn q183_threaten_riders_cast_at_exact_costs_and_apply_printed_riders() {
         let mut e = engine(183_031_003);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         e.state.objects.get_mut(&bear).unwrap().tapped = true;
-        let card = cast_targeted(&mut e, "mark_of_mutiny", mana(0, 0, 0, 1, 0, 2), bear);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{R}}");
+        let card = cast_targeted(&mut e, "mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2), bear);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{2}}{{R}}"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&bear].controller, 0);
         assert!(!e.state.objects[&bear].tapped);
@@ -1162,8 +1200,12 @@ fn q183_threaten_riders_cast_at_exact_costs_and_apply_printed_riders() {
         let mut e = engine(183_031_004);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         e.state.objects.get_mut(&bear).unwrap().tapped = true;
-        let card = cast_targeted(&mut e, "lose_calm", mana(0, 0, 0, 1, 0, 3), bear);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}}{{R}}");
+        let card = cast_targeted(&mut e, "lose_calm", mana_gift(0, 0, 0, 1, 0, 3), bear);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{3}}{{R}}"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&bear].controller, 0);
         assert!(!e.state.objects[&bear].tapped);
@@ -1180,8 +1222,13 @@ fn q183_threaten_riders_cast_at_exact_costs_and_apply_printed_riders() {
         let mut e = engine(183_031_001);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         e.state.objects.get_mut(&bear).unwrap().tapped = true;
-        cast_targeted(&mut e, "traitorous_instinct", mana(0, 0, 0, 1, 0, 3), bear);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+        cast_targeted(
+            &mut e,
+            "traitorous_instinct",
+            mana_gift(0, 0, 0, 1, 0, 3),
+            bear,
+        );
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&bear].controller, 0);
         assert!(!e.state.objects[&bear].tapped);
@@ -1204,8 +1251,12 @@ fn q183_threaten_riders_cast_at_exact_costs_and_apply_printed_riders() {
         let mut e = engine(183_031_002);
         let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         e.state.objects.get_mut(&bear).unwrap().tapped = true;
-        let card = cast_targeted(&mut e, "turn_against", mana(0, 0, 0, 1, 0, 4), bear);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{4}}{{R}}");
+        let card = cast_targeted(&mut e, "turn_against", mana_gift(0, 0, 0, 1, 0, 4), bear);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{4}}{{R}}"
+        );
         let spell = e.state.stack.last().expect("Turn Against").id;
         assert!(
             e.characteristics(spell)
@@ -1235,10 +1286,10 @@ fn q183_threaten_riders_allow_own_or_untapped_targets() {
     // Pinned rulings on Mark of Mutiny, Traitorous Instinct, Lose Calm and Turn Against all
     // permit targeting a creature the caster already controls or one that is already untapped.
     for (index, (card, payment)) in [
-        ("mark_of_mutiny", mana(0, 0, 0, 1, 0, 2)),
-        ("traitorous_instinct", mana(0, 0, 0, 1, 0, 3)),
-        ("lose_calm", mana(0, 0, 0, 1, 0, 3)),
-        ("turn_against", mana(0, 0, 0, 1, 0, 4)),
+        ("mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("traitorous_instinct", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("lose_calm", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("turn_against", mana_gift(0, 0, 0, 1, 0, 4)),
     ]
     .into_iter()
     .enumerate()
@@ -1258,7 +1309,7 @@ fn q183_lose_calm_menace_requires_two_blockers() {
     let attacker = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let blocker_a = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let blocker_b = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    cast_targeted(&mut e, "lose_calm", mana(0, 0, 0, 1, 0, 3), attacker);
+    cast_targeted(&mut e, "lose_calm", mana_gift(0, 0, 0, 1, 0, 3), attacker);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(attacker, Keyword::Menace));
     e.apply_scenario_command(0, &primitive_yield())
@@ -1300,19 +1351,23 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
     for (index, (card, payment, underfunded)) in [
         (
             "mark_of_mutiny",
-            mana(0, 0, 0, 1, 0, 2),
-            mana(0, 0, 0, 1, 0, 1),
+            mana_gift(0, 0, 0, 1, 0, 2),
+            mana_gift(0, 0, 0, 1, 0, 1),
         ),
         (
             "traitorous_instinct",
-            mana(0, 0, 0, 1, 0, 3),
-            mana(0, 0, 0, 1, 0, 2),
+            mana_gift(0, 0, 0, 1, 0, 3),
+            mana_gift(0, 0, 0, 1, 0, 2),
         ),
-        ("lose_calm", mana(0, 0, 0, 1, 0, 3), mana(0, 0, 0, 1, 0, 2)),
+        (
+            "lose_calm",
+            mana_gift(0, 0, 0, 1, 0, 3),
+            mana_gift(0, 0, 0, 1, 0, 2),
+        ),
         (
             "turn_against",
-            mana(0, 0, 0, 1, 0, 4),
-            mana(0, 0, 0, 1, 0, 3),
+            mana_gift(0, 0, 0, 1, 0, 4),
+            mana_gift(0, 0, 0, 1, 0, 3),
         ),
     ]
     .into_iter()
@@ -1323,7 +1378,7 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
         let card_oid = inject_card_into_hand(&mut e, 0, card);
         give_mana(&mut e, 0, payment);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
@@ -1335,7 +1390,7 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
                 .is_err(),
             "{card}: a player is not a legal target"
         );
-        assert_eq!(pool(&e), before);
+        assert_eq!(first_player_mana(&e), before);
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand);
         assert!(e.state.stack.is_empty());
 
@@ -1343,7 +1398,7 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
         let target = inject_creature_with_stats(&mut under, 1, "grizzly_bears", 2, 2);
         let card_oid = inject_card_into_hand(&mut under, 0, card);
         give_mana(&mut under, 0, underfunded);
-        let before = pool(&under);
+        let before = first_player_mana(&under);
         let slot = hand_index_for_card(&under, 0, card);
         assert!(
             under
@@ -1351,7 +1406,7 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
                 .is_err(),
             "{card}: underfunded cast rejected"
         );
-        assert_eq!(pool(&under), before);
+        assert_eq!(first_player_mana(&under), before);
         assert_eq!(under.state.objects[&card_oid].zone, Zone::Hand);
         assert_eq!(under.state.objects[&target].controller, 1);
         assert!(!under.state.objects[&target].tapped);
@@ -1377,10 +1432,10 @@ fn q183_threaten_riders_reject_wrong_targets_and_underfunded_casts() {
 #[test]
 fn q183_threaten_riders_fizzle_on_a_stale_target() {
     for (index, (card, payment)) in [
-        ("mark_of_mutiny", mana(0, 0, 0, 1, 0, 2)),
-        ("traitorous_instinct", mana(0, 0, 0, 1, 0, 3)),
-        ("lose_calm", mana(0, 0, 0, 1, 0, 3)),
-        ("turn_against", mana(0, 0, 0, 1, 0, 4)),
+        ("mark_of_mutiny", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("traitorous_instinct", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("lose_calm", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("turn_against", mana_gift(0, 0, 0, 1, 0, 4)),
     ]
     .into_iter()
     .enumerate()
@@ -1390,7 +1445,7 @@ fn q183_threaten_riders_fizzle_on_a_stale_target() {
         let spell_card = cast_targeted(&mut e, card, payment, target);
         e.apply_scenario_command(0, &pass()).expect("p0 pass");
         inject_card_into_hand(&mut e, 1, "murder");
-        give_mana(&mut e, 1, mana(0, 0, 2, 0, 0, 1));
+        give_mana(&mut e, 1, mana_gift(0, 0, 2, 0, 0, 1));
         let murder = hand_index_for_card(&e, 1, "murder");
         e.apply_scenario_command(1, &cast_spell(murder, target_object(target)))
             .expect("destroy the sole target in response");
@@ -1416,7 +1471,7 @@ fn q183_threaten_does_not_move_attached_equipment() {
         Some(tricerules_core::state::AttachmentRecipient::Object(bear));
     e.state.objects.get_mut(&aura).unwrap().attached_to =
         Some(tricerules_core::state::AttachmentRecipient::Object(bear));
-    cast_targeted(&mut e, "lose_calm", mana(0, 0, 0, 1, 0, 3), bear);
+    cast_targeted(&mut e, "lose_calm", mana_gift(0, 0, 0, 1, 0, 3), bear);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].controller, 0);
     for attached in [equipment, aura] {

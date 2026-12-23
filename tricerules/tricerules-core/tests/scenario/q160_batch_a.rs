@@ -27,18 +27,10 @@ fn target(object_id: u32) -> Vec<TargetRef> {
 }
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", ours), deck_with("forest", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", ours), deck_with("forest", theirs)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn graveyard_object_ref(engine: &GameEngine, object_id: u32) -> CostObjectRef {

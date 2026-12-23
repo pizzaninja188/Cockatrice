@@ -51,20 +51,13 @@ fn advance_to_active_player_upkeep(e: &mut GameEngine, player: i32) {
 
 /// P0 at main 1 with an untapped Seeker of Skybreak and one Grizzly Bears, `bear_tapped` as asked.
 fn seeker_engine(seed: u64, bear_tapped: bool) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["seeker_of_skybreak", "grizzly_bears"]),
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["seeker_of_skybreak", "grizzly_bears"]),
+            forest_only_deck(),
+        ]),
+    );
     let seeker = relocate_to_battlefield(&mut e, 0, "seeker_of_skybreak", false);
     let bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", bear_tapped);
     (e, seeker, bear)
@@ -284,20 +277,13 @@ fn untap_target_rejects_a_target_outside_its_filter() {
 
 #[test]
 fn vitalize_untaps_only_the_casters_creatures() {
-    let decks = Some(vec![
-        deck_with("forest", &["vitalize", "grizzly_bears"]),
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9104,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["vitalize", "grizzly_bears"]),
+            forest_only_deck(),
+        ]),
+    );
 
     let my_bear = relocate_to_battlefield(&mut e, 0, "grizzly_bears", true);
     let my_forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
@@ -330,20 +316,13 @@ fn vitalize_untaps_only_the_casters_creatures() {
 fn vitalize_applies_stun_independently_to_each_untap_event() {
     use tricerules_cards::CounterKind;
 
-    let decks = Some(vec![
-        deck_with("forest", &["vitalize", "grizzly_bears"]),
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9126,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["vitalize", "grizzly_bears"]),
+            forest_only_deck(),
+        ]),
+    );
     let stunned = relocate_to_battlefield(&mut e, 0, "grizzly_bears", true);
     let ordinary = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
     set_tapped(&mut e, ordinary, true);
@@ -379,20 +358,13 @@ fn creature_power(e: &GameEngine, oid: u32) -> u32 {
 
 #[test]
 fn zealous_display_pumps_on_own_turn_without_untapping() {
-    let decks = Some(vec![
-        deck_with("plains", &["zealous_display", "grizzly_bears"]),
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         484_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["zealous_display", "grizzly_bears"]),
+            forest_only_deck(),
+        ]),
+    );
 
     let tapped_creature = relocate_to_battlefield(&mut e, 0, "grizzly_bears", true);
     let untapped_creature = inject_creature_on_battlefield(&mut e, 0, "savannah_lions");
@@ -426,19 +398,13 @@ fn zealous_display_pumps_on_own_turn_without_untapping() {
 fn zealous_display_pumps_and_untaps_on_opponent_turn() {
     use tricerules_cards::CounterKind;
 
-    let decks = Some(vec![
-        deck_with("plains", &["zealous_display", "grizzly_bears"]),
-        forest_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_start(
         484_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
+        Some([
+            deck_with("plains", &["zealous_display", "grizzly_bears"]),
+            forest_only_deck(),
+        ]),
+    );
     advance_to_active_player_upkeep(&mut e, 1);
     assert_eq!(e.state.active_player_id(), 1);
 
@@ -491,17 +457,7 @@ fn zealous_display_pumps_and_untaps_on_opponent_turn() {
 fn skipped_untap_preserves_stun_for_the_next_actual_attempt() {
     use tricerules_cards::CounterKind;
 
-    let decks = Some(vec![forest_only_deck(), forest_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9127,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9127, Some([forest_only_deck(), forest_only_deck()]));
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     set_tapped(&mut e, bear, true);
     e.state

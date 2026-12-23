@@ -4,37 +4,14 @@
 //! enters triggers CR 603.6a; search/shuffle CR 701.23-701.24; Auras CR 303.4 and
 //! 509.1b; discard CR 701.9 and APNAP; attack triggers CR 508.1m/603.2c,
 //! 611.2a/514.2; Spirit/Arcane cast triggers CR 601.2i/603.2.
+use super::helpers::{first_player_mana, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    BlockPair, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
-};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
+use tricerules_proto::ruled::v1::{BlockPair, ResolutionChoiceDecision, RuledCommand};
 
 fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
     RuledCommand {
@@ -76,14 +53,9 @@ fn combat_engine(seed: u64, land: &str, cards: &[&str]) -> GameEngine {
     e
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn cast_aura_at(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) {
     inject_card_into_hand(e, 0, card);
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let slot = hand_index_for_card(e, 0, card);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {card}: {error:?}"));
@@ -312,12 +284,17 @@ fn token_spells() -> Vec<TokenSpell> {
 
 fn cast_token_spell(e: &mut GameEngine, case: &TokenSpell) -> RuledEventBatch {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     let batch = pass_both_players_with_batch(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     batch
 }
 
@@ -653,7 +630,7 @@ fn reach_search(e: &mut GameEngine) -> RuledCommand {
             .choice_kind(),
         ChoiceKind::ResolutionBranch
     );
-    select_branch(0)
+    select_resolution_branch(0)
 }
 
 #[test]
@@ -1006,7 +983,7 @@ fn q51_elvish_harbinger_taps_for_any_color() {
     };
     ability.mana_option_index = 1;
     e.apply_scenario_command(0, &command).expect("tap for blue");
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 0));
     assert!(e.state.objects[&source].tapped);
 }
 
@@ -1370,7 +1347,7 @@ fn discard_cases() -> [DiscardCase; 3] {
 
 fn cast_discard_creature(e: &mut GameEngine, case: &DiscardCase) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));

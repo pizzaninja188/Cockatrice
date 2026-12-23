@@ -24,6 +24,7 @@
 //! CR 702.51a-c: convoke lets any untapped creature the caster controls pay for one generic mana
 //! or one mana of that creature's colour. CR 601.2h: the total cost is paid in one transaction.
 //! CR 119.3: life gain is not damage.
+use super::helpers::{put_on_library_top, resolve_declining_offers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -75,21 +76,13 @@ fn wither_engine(seed: u64, card: &str) -> GameEngine {
     // `wall_of_stone` and `memnite` are the family's blockers. The card under test appears in both
     // decks because Oona's Gatewarden's defender forces its wither path through the blocking role,
     // where player 1 must own a copy. `move_ready_to_battlefield` requires the card in a zone.
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("plains", &[card, "wall_of_stone", "memnite"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card]),
+            deck_with("plains", &[card, "wall_of_stone", "memnite"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 /// The family canary: every member enters with its printed body and exactly its printed keywords,
@@ -203,20 +196,13 @@ fn q107_wither_each_member_deals_normal_damage_to_players() {
 fn q107_wither_oonas_gatewarden_blocks_and_withers() {
     // Player 1 needs a Gatewarden copy to put on the battlefield as a blocker, and player 0 needs a
     // distinct attacker. `deck_with` fills to 20, so both copies exist without a second engine.
-    let decks = Some(vec![
-        deck_with("forest", &["oonas_gatewarden", "craw_wurm"]),
-        deck_with("plains", &["oonas_gatewarden", "craw_wurm"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         107_035_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["oonas_gatewarden", "craw_wurm"]),
+            deck_with("plains", &["oonas_gatewarden", "craw_wurm"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, "craw_wurm");
     let blocker = move_ready_to_battlefield(&mut e, 1, "oonas_gatewarden");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -366,50 +352,10 @@ fn cascade_cases() -> [CascadeCase; 4] {
 }
 
 fn cascade_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn put_on_top_of_library(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-/// Resolve the stack, declining every optional offer (cascade's SpecialCast included).
-fn resolve_declining_offers(e: &mut GameEngine) {
-    for _ in 0..32 {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.pending_resolution.is_some() {
-            e.apply_scenario_command(
-                0,
-                &submit_resolution_decision(
-                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::Decline,
-                ),
-            )
-            .expect("decline the optional offer");
-            continue;
-        }
-        if e.state.stack.is_empty() {
-            return;
-        }
-        pass_both_players(e);
-    }
-    panic!("the stack did not resolve");
 }
 
 fn cast_cascade(e: &mut GameEngine, case: &CascadeCase, targets: Vec<TargetRef>) {
@@ -462,7 +408,7 @@ fn q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value(
     for (index, case) in cascade_cases().into_iter().enumerate() {
         let mut e = cascade_engine(107_010_000 + index as u64, case.id);
         // A cheaper nonland card so the exile walk has a legal stop; the offer is declined.
-        put_on_top_of_library(&mut e, 0, "opt");
+        put_on_library_top(&mut e, 0, "opt");
         let targets = cascade_target(&mut e, case.id);
         if case.id == "forceful_denial" {
             // The printed target is a spell, so one must be on the stack first.
@@ -519,7 +465,7 @@ fn q107_cascade_canary_each_member_triggers_cascade_with_its_printed_mana_value(
 fn q107_cascade_each_member_applies_its_printed_payload() {
     for (index, case) in cascade_cases().into_iter().enumerate() {
         let mut e = cascade_engine(107_011_000 + index as u64, case.id);
-        put_on_top_of_library(&mut e, 0, "opt");
+        put_on_library_top(&mut e, 0, "opt");
         match case.id {
             "forceful_denial" => {
                 // Counter the *opponent's* Opt, so owner and controller differ and the destination
@@ -859,7 +805,7 @@ fn q107_cascade_stale_target_fizzles() {
         .expect("Deny Reality");
     let mut e = cascade_engine(107_013_001, case.id);
     let permanent = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
-    put_on_top_of_library(&mut e, 0, "opt");
+    put_on_library_top(&mut e, 0, "opt");
     cast_cascade(
         &mut e,
         &case,
@@ -1173,18 +1119,10 @@ fn convoke_cases() -> [ConvokeCase; 5] {
 }
 
 fn convoke_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Draft a cast that convokes exactly `convoked` creatures and pays `mana` from the pool.

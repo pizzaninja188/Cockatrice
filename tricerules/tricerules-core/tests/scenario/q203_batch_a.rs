@@ -9,6 +9,9 @@
 //!
 //! Expectations are printed Oracle values or Comprehensive Rules consequences, never values
 //! read back from the definition under test.
+use super::helpers::{
+    choose_trigger_permanent, generation_of, mana_gift, move_permanent_to_graveyard, player_mana,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,21 +20,11 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::cost_selection::Selection;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    BlockPair, ChooseTriggerTarget, CostObjectRef, CostObjectRefs, CostSelection, RuledCommand,
-    TargetRef, TargetRefKind,
+    BlockPair, CostObjectRef, CostObjectRefs, CostSelection, RuledCommand, TargetRef, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
 
 fn pid(player: usize) -> i32 {
     player as i32
-}
-
-fn pool_of(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn clear_pool(e: &mut GameEngine, player: usize) {
@@ -70,7 +63,7 @@ fn cast_from_hand_with_targets(
     e.apply_scenario_command(pid(player), &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     assert_eq!(
-        pool_of(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card_id}: exact printed mana cost is spent"
     );
@@ -117,13 +110,13 @@ fn assert_cast_rejected(
     let card = inject_card_into_hand(e, 0, card_id);
     give_mana(e, pid(0), payment);
     let slot = hand_index_for_card(e, 0, card_id);
-    let before = pool_of(e, 0);
+    let before = player_mana(e, 0);
     assert!(
         e.apply_scenario_command(pid(0), &cast_spell(slot, targets))
             .is_err(),
         "{card_id}: the illegal cast must be rejected"
     );
-    assert_eq!(pool_of(e, 0), before, "{card_id}: no mana is spent");
+    assert_eq!(player_mana(e, 0), before, "{card_id}: no mana is spent");
     assert!(
         e.state.stack.is_empty(),
         "{card_id}: nothing reaches the stack"
@@ -155,30 +148,6 @@ fn advance_to_next_upkeep(e: &mut GameEngine) {
     panic!("turn advancement stalled before the next upkeep");
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
-
-fn move_to_graveyard(e: &mut GameEngine, owner: usize, object: u32) {
-    e.state.players[owner]
-        .battlefield
-        .retain(|oid| *oid != object);
-    e.state.players[owner].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn move_to_hand(e: &mut GameEngine, owner: usize, object: u32) {
     e.state.players[owner]
         .battlefield
@@ -200,14 +169,6 @@ fn change_control(e: &mut GameEngine, object: u32, new_controller: i32) {
     e.initial_response_batch();
 }
 
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn crew_selection(e: &GameEngine, objects: &[u32]) -> CostSelection {
     CostSelection {
         cost_index: 0,
@@ -216,7 +177,7 @@ fn crew_selection(e: &GameEngine, objects: &[u32]) -> CostSelection {
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(e, *object_id),
+                    zone_change_generation: generation_of(e, *object_id),
                 })
                 .collect(),
         })),
@@ -229,7 +190,7 @@ fn activate_crew(e: &GameEngine, source: u32, objects: &[u32]) -> RuledCommand {
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, source);
+    activation.expected_zone_change_generation = generation_of(e, source);
     command
 }
 
@@ -251,40 +212,40 @@ fn paragon_cases() -> [ParagonCase; 5] {
     [
         ParagonCase {
             id: "paragon_of_new_dawns",
-            payment: mana(1, 0, 0, 0, 0, 3),
-            activation: mana(1, 0, 0, 0, 0, 0),
+            payment: mana_gift(1, 0, 0, 0, 0, 3),
+            activation: mana_gift(1, 0, 0, 0, 0, 0),
             keyword: Keyword::Vigilance,
             buddy: "savannah_lions",
             other: "grizzly_bears",
         },
         ParagonCase {
             id: "paragon_of_gathering_mists",
-            payment: mana(0, 1, 0, 0, 0, 3),
-            activation: mana(0, 1, 0, 0, 0, 0),
+            payment: mana_gift(0, 1, 0, 0, 0, 3),
+            activation: mana_gift(0, 1, 0, 0, 0, 0),
             keyword: Keyword::Flying,
             buddy: "coral_merfolk",
             other: "grizzly_bears",
         },
         ParagonCase {
             id: "paragon_of_open_graves",
-            payment: mana(0, 0, 1, 0, 0, 3),
-            activation: mana(0, 0, 1, 0, 0, 2),
+            payment: mana_gift(0, 0, 1, 0, 0, 3),
+            activation: mana_gift(0, 0, 1, 0, 0, 2),
             keyword: Keyword::Deathtouch,
             buddy: "walking_corpse",
             other: "grizzly_bears",
         },
         ParagonCase {
             id: "paragon_of_fierce_defiance",
-            payment: mana(0, 0, 0, 1, 0, 3),
-            activation: mana(0, 0, 0, 1, 0, 0),
+            payment: mana_gift(0, 0, 0, 1, 0, 3),
+            activation: mana_gift(0, 0, 0, 1, 0, 0),
             keyword: Keyword::Haste,
             buddy: "canyon_wildcat",
             other: "grizzly_bears",
         },
         ParagonCase {
             id: "paragon_of_eternal_wilds",
-            payment: mana(0, 0, 0, 0, 1, 3),
-            activation: mana(0, 0, 0, 0, 1, 0),
+            payment: mana_gift(0, 0, 0, 0, 1, 3),
+            activation: mana_gift(0, 0, 0, 0, 1, 0),
             keyword: Keyword::Trample,
             buddy: "grizzly_bears",
             other: "coral_merfolk",
@@ -315,9 +276,9 @@ fn q203_canary_paragons_simplest_paragon_of_new_dawns_anthems_and_grants_vigilan
         "a nonwhite creature is unaffected"
     );
 
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     apply_ability(&mut e, 0, source, 0, target_object(buddy)).expect("grant vigilance");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{W}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{W}} cost");
     assert!(
         e.state.objects[&source].tapped,
         "the {{T}} cost taps the source"
@@ -366,7 +327,7 @@ fn q203_canary_paragons_hardest_paragon_of_gathering_mists_grants_flying_after_b
         vec![blocker]
     );
 
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
     apply_ability(&mut e, 0, source, 0, target_object(attacker))
         .expect("grant flying after the block is recorded");
     resolve_entire_stack_two_player(&mut e);
@@ -427,33 +388,33 @@ fn q203_paragons_activated_abilities_require_another_matching_controlled_target_
 
         // Underfunded activation is rejected without tapping or spending.
         give_mana(&mut e, 0, underfunded(&case.activation));
-        let underfunded_before = pool_of(&e, 0);
+        let underfunded_before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(buddy)).is_err(),
             "{}: underfunded activation rejected",
             case.id
         );
-        assert_eq!(pool_of(&e, 0), underfunded_before, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), underfunded_before, "{}", case.id);
         assert!(!e.state.objects[&source].tapped, "{}", case.id);
         clear_pool(&mut e, 0);
 
         // A tapped source cannot pay the tap cost again.
         e.state.objects.get_mut(&source).unwrap().tapped = true;
         give_mana(&mut e, 0, case.activation);
-        let tapped_before = pool_of(&e, 0);
+        let tapped_before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(buddy)).is_err(),
             "{}: tapped source cannot activate",
             case.id
         );
-        assert_eq!(pool_of(&e, 0), tapped_before, "{}", case.id);
+        assert_eq!(player_mana(&e, 0), tapped_before, "{}", case.id);
         e.state.objects.get_mut(&source).unwrap().tapped = false;
         clear_pool(&mut e, 0);
 
         // No target, the source itself, an off-color creature, and an opponent's creature
         // are all illegal targets.
         give_mana(&mut e, 0, case.activation);
-        let legal_pool = pool_of(&e, 0);
+        let legal_pool = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "{}: target required",
@@ -475,7 +436,7 @@ fn q203_paragons_activated_abilities_require_another_matching_controlled_target_
             case.id
         );
         assert_eq!(
-            pool_of(&e, 0),
+            player_mana(&e, 0),
             legal_pool,
             "{}: failed activations spend nothing",
             case.id
@@ -486,7 +447,7 @@ fn q203_paragons_activated_abilities_require_another_matching_controlled_target_
         apply_ability(&mut e, 0, source, 0, target_object(buddy))
             .unwrap_or_else(|error| panic!("{}: legal activation: {error:?}", case.id));
         assert_eq!(
-            pool_of(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact cost",
             case.id
@@ -526,7 +487,7 @@ fn q203_paragons_activated_abilities_require_another_matching_controlled_target_
 #[test]
 fn q203_paragons_anthems_stack_and_stop_when_source_leaves() {
     let mut e = fresh_engine_with(203_013_001, &["paragon_of_new_dawns"]);
-    let first = cast_permanent(&mut e, "paragon_of_new_dawns", mana(1, 0, 0, 0, 0, 3));
+    let first = cast_permanent(&mut e, "paragon_of_new_dawns", mana_gift(1, 0, 0, 0, 0, 3));
     let second = move_ready_to_battlefield(&mut e, 0, "paragon_of_new_dawns");
     let buddy = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 2);
 
@@ -553,7 +514,7 @@ fn q203_paragons_anthems_stack_and_stop_when_source_leaves() {
         (Some(4), Some(4))
     );
 
-    move_to_graveyard(&mut e, 0, first);
+    move_permanent_to_graveyard(&mut e, 0, first);
     assert_eq!(
         (e.effective_power(second), e.effective_toughness(second)),
         (Some(2), Some(2)),
@@ -578,7 +539,7 @@ fn q203_paragons_activated_abilities_recheck_stale_and_foreign_targets_at_resolu
         give_mana(&mut stale, 0, case.activation);
         apply_ability(&mut stale, 0, stale_source, 0, target_object(stale_target))
             .unwrap_or_else(|error| panic!("{}: activate stale case: {error:?}", case.id));
-        move_to_graveyard(&mut stale, 0, stale_target);
+        move_permanent_to_graveyard(&mut stale, 0, stale_target);
         resolve_entire_stack_two_player(&mut stale);
         assert!(stale.state.stack.is_empty(), "{}", case.id);
         assert_eq!(
@@ -649,7 +610,7 @@ fn q203_canary_attack_simplest_burrenton_shield_bearers_pumps_target() {
     e.apply_scenario_command(0, &declare_attackers(vec![source]))
         .expect("declare the attacker");
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(buddy))
+    e.apply_scenario_command(0, &choose_trigger_permanent(buddy))
         .expect("choose target creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -685,7 +646,7 @@ fn q203_canary_attack_hardest_marshal_of_the_lost_scales_with_attacking_creature
         1,
         "Whenever you attack triggers once per attack declaration"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose target creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -707,11 +668,11 @@ fn q203_canary_attack_hardest_marshal_of_the_lost_scales_with_attacking_creature
 #[test]
 fn q203_attack_riders_cast_costs_and_underfunded_rejections() {
     let cases = [
-        ("eel-hounds", mana(0, 0, 0, 0, 1, 3)),
-        ("burrenton_shield-bearers", mana(1, 0, 0, 0, 0, 4)),
-        ("seedpod_squire", mana(1, 0, 0, 0, 0, 3)),
-        ("marshal_of_the_lost", mana(1, 0, 1, 0, 0, 2)),
-        ("haunted_hellride", mana(0, 1, 1, 0, 0, 1)),
+        ("eel-hounds", mana_gift(0, 0, 0, 0, 1, 3)),
+        ("burrenton_shield-bearers", mana_gift(1, 0, 0, 0, 0, 4)),
+        ("seedpod_squire", mana_gift(1, 0, 0, 0, 0, 3)),
+        ("marshal_of_the_lost", mana_gift(1, 0, 1, 0, 0, 2)),
+        ("haunted_hellride", mana_gift(0, 1, 1, 0, 0, 1)),
     ];
     for (index, (id, payment)) in cases.iter().enumerate() {
         let mut e = fresh_engine(203_021_000 + index as u64);
@@ -722,7 +683,7 @@ fn q203_attack_riders_cast_costs_and_underfunded_rejections() {
 
     // Seedpod Squire is {3}{W/U}: blue mana pays the hybrid symbol too.
     let mut blue = fresh_engine(203_021_100);
-    cast_permanent(&mut blue, "seedpod_squire", mana(0, 1, 0, 0, 0, 3));
+    cast_permanent(&mut blue, "seedpod_squire", mana_gift(0, 1, 0, 0, 0, 3));
 }
 
 #[test]
@@ -739,17 +700,17 @@ fn q203_attack_riders_trigger_scopes_targets_and_modifiers() {
         .expect("declare Eel-Hounds");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(source))
+        e.apply_scenario_command(0, &choose_trigger_permanent(source))
             .is_err(),
         "another target cannot be the source"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "another target creature you control excludes an opponent's creature"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(ally))
+    e.apply_scenario_command(0, &choose_trigger_permanent(ally))
         .expect("choose another controlled creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -791,9 +752,9 @@ fn q203_attack_riders_trigger_scopes_targets_and_modifiers() {
         .apply_scenario_command(0, &declare_attackers(vec![stale_source]))
         .expect("declare attacker");
     stale
-        .apply_scenario_command(0, &choose_trigger_target(stale_ally))
+        .apply_scenario_command(0, &choose_trigger_permanent(stale_ally))
         .expect("choose target");
-    move_to_graveyard(&mut stale, 0, stale_ally);
+    move_permanent_to_graveyard(&mut stale, 0, stale_ally);
     resolve_entire_stack_two_player(&mut stale);
     assert_eq!(
         (
@@ -821,7 +782,7 @@ fn q203_attack_riders_trigger_scopes_targets_and_modifiers() {
         .apply_scenario_command(0, &declare_attackers(vec![burrenton_source]))
         .expect("declare attacker");
     burrenton
-        .apply_scenario_command(0, &choose_trigger_target(opponent_creature))
+        .apply_scenario_command(0, &choose_trigger_permanent(opponent_creature))
         .expect("an opponent's creature is a legal target");
     resolve_entire_stack_two_player(&mut burrenton);
     assert_eq!(
@@ -847,7 +808,7 @@ fn q203_attack_riders_trigger_scopes_targets_and_modifiers() {
         .apply_scenario_command(0, &declare_attackers(vec![self_source]))
         .expect("declare attacker");
     self_target
-        .apply_scenario_command(0, &choose_trigger_target(self_source))
+        .apply_scenario_command(0, &choose_trigger_permanent(self_source))
         .expect("target creature includes the source");
     resolve_entire_stack_two_player(&mut self_target);
     assert_eq!(
@@ -873,13 +834,13 @@ fn q203_attack_riders_trigger_scopes_targets_and_modifiers() {
     for illegal in [seedpod_source, flyer, opposing_nonflier] {
         assert!(
             seedpod
-                .apply_scenario_command(0, &choose_trigger_target(illegal))
+                .apply_scenario_command(0, &choose_trigger_permanent(illegal))
                 .is_err(),
             "seedpod squire target must be a controlled creature without flying"
         );
     }
     seedpod
-        .apply_scenario_command(0, &choose_trigger_target(nonflier))
+        .apply_scenario_command(0, &choose_trigger_permanent(nonflier))
         .expect("controlled nonflier is legal");
     resolve_entire_stack_two_player(&mut seedpod);
     assert_eq!(
@@ -926,9 +887,9 @@ fn q203_marshal_of_the_lost_counts_attackers_at_resolution_and_keeps_x_fixed() {
         .expect("declare two attackers");
     assert_eq!(leaves.state.pending_triggers.len(), 1);
     leaves
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose target");
-    move_to_graveyard(&mut leaves, 0, other_attacker);
+    move_permanent_to_graveyard(&mut leaves, 0, other_attacker);
     resolve_entire_stack_two_player(&mut leaves);
     assert_eq!(
         (
@@ -949,7 +910,7 @@ fn q203_marshal_of_the_lost_counts_attackers_at_resolution_and_keeps_x_fixed() {
         .apply_scenario_command(0, &declare_attackers(vec![fixed_marshal, fixed_other]))
         .expect("declare two attackers");
     fixed
-        .apply_scenario_command(0, &choose_trigger_target(fixed_target))
+        .apply_scenario_command(0, &choose_trigger_permanent(fixed_target))
         .expect("choose target");
     resolve_entire_stack_two_player(&mut fixed);
     assert_eq!(
@@ -960,7 +921,7 @@ fn q203_marshal_of_the_lost_counts_attackers_at_resolution_and_keeps_x_fixed() {
         (Some(4), Some(4)),
         "two attacking creatures give +2/+2"
     );
-    move_to_graveyard(&mut fixed, 0, fixed_other);
+    move_permanent_to_graveyard(&mut fixed, 0, fixed_other);
     assert_eq!(
         (
             fixed.effective_power(fixed_target),
@@ -1022,16 +983,16 @@ fn q203_haunted_hellride_crews_and_untaps_target_of_attack_trigger() {
         .expect("declare attacker");
     assert_eq!(e.state.pending_triggers.len(), 1);
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(opponent))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
             .is_err(),
         "opponent's creature is not a legal target"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(source))
+        e.apply_scenario_command(0, &choose_trigger_permanent(source))
             .is_err(),
         "uncrewed Vehicle is not a creature target"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose controlled creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(!e.state.objects[&target].tapped, "target is untapped");
@@ -1060,7 +1021,7 @@ fn q203_haunted_hellride_crews_and_untaps_target_of_attack_trigger() {
 #[test]
 fn q203_canary_seals_simplest_seal_of_removal_bounces_target() {
     let mut e = fresh_engine(203_030_001);
-    let source = cast_permanent(&mut e, "seal_of_removal", mana(0, 1, 0, 0, 0, 0));
+    let source = cast_permanent(&mut e, "seal_of_removal", mana_gift(0, 1, 0, 0, 0, 0));
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     apply_ability(&mut e, 0, source, 0, target_object(bear)).expect("activate Seal of Removal");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
@@ -1074,7 +1035,7 @@ fn q203_canary_seals_simplest_seal_of_removal_bounces_target() {
 #[test]
 fn q203_canary_seals_hardest_seal_of_primordium_self_target_fizzles() {
     let mut e = fresh_engine(203_030_002);
-    let source = cast_permanent(&mut e, "seal_of_primordium", mana(0, 0, 0, 0, 1, 1));
+    let source = cast_permanent(&mut e, "seal_of_primordium", mana_gift(0, 0, 0, 0, 1, 1));
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "bonesplitter");
     let enchantment = inject_permanent_on_battlefield(&mut e, 0, "honor_of_the_pure");
     apply_ability(&mut e, 0, source, 0, target_object(source))
@@ -1090,10 +1051,10 @@ fn q203_canary_seals_hardest_seal_of_primordium_self_target_fizzles() {
 #[test]
 fn q203_seals_cast_costs_and_underfunded_rejections() {
     let cases = [
-        ("seal_of_doom", mana(0, 0, 1, 0, 0, 2)),
-        ("seal_of_cleansing", mana(1, 0, 0, 0, 0, 1)),
-        ("seal_of_primordium", mana(0, 0, 0, 0, 1, 1)),
-        ("seal_of_removal", mana(0, 1, 0, 0, 0, 0)),
+        ("seal_of_doom", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("seal_of_cleansing", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("seal_of_primordium", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("seal_of_removal", mana_gift(0, 1, 0, 0, 0, 0)),
     ];
     for (index, (id, payment)) in cases.iter().enumerate() {
         let mut e = fresh_engine(203_031_000 + index as u64);
@@ -1118,7 +1079,7 @@ fn q203_seals_cast_costs_and_underfunded_rejections() {
 fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     // Seal of Doom: target nonblack creature; destroy cannot be regenerated.
     let mut doom = fresh_engine(203_032_001);
-    let doom_source = cast_permanent(&mut doom, "seal_of_doom", mana(0, 0, 1, 0, 0, 2));
+    let doom_source = cast_permanent(&mut doom, "seal_of_doom", mana_gift(0, 0, 1, 0, 0, 2));
     let black = inject_creature_with_stats(&mut doom, 1, "walking_corpse", 2, 2);
     let green = inject_creature_with_stats(&mut doom, 1, "grizzly_bears", 2, 2);
     let artifact_creature = inject_permanent_on_battlefield(&mut doom, 1, "juggernaut");
@@ -1178,7 +1139,8 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     assert_eq!(doom.state.objects[&black].zone, Zone::Battlefield);
 
     let mut doom_stale = fresh_engine(203_032_002);
-    let doom_stale_source = cast_permanent(&mut doom_stale, "seal_of_doom", mana(0, 0, 1, 0, 0, 2));
+    let doom_stale_source =
+        cast_permanent(&mut doom_stale, "seal_of_doom", mana_gift(0, 0, 1, 0, 0, 2));
     let doom_target = inject_creature_with_stats(&mut doom_stale, 1, "grizzly_bears", 2, 2);
     let doom_survivor = inject_creature_with_stats(&mut doom_stale, 1, "savannah_lions", 2, 2);
     apply_ability(
@@ -1203,8 +1165,11 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
 
     // Seal of Cleansing: destroy target artifact or enchantment.
     let mut cleansing = fresh_engine(203_032_003);
-    let cleansing_source =
-        cast_permanent(&mut cleansing, "seal_of_cleansing", mana(1, 0, 0, 0, 0, 1));
+    let cleansing_source = cast_permanent(
+        &mut cleansing,
+        "seal_of_cleansing",
+        mana_gift(1, 0, 0, 0, 0, 1),
+    );
     let artifact = inject_permanent_on_battlefield(&mut cleansing, 1, "bonesplitter");
     let enchantment = inject_permanent_on_battlefield(&mut cleansing, 1, "honor_of_the_pure");
     let creature = inject_creature_with_stats(&mut cleansing, 1, "grizzly_bears", 2, 2);
@@ -1251,7 +1216,7 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     let cleansing_enchantment_source = cast_permanent(
         &mut cleansing_enchantment,
         "seal_of_cleansing",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
     );
     let target_enchantment =
         inject_permanent_on_battlefield(&mut cleansing_enchantment, 1, "honor_of_the_pure");
@@ -1273,7 +1238,7 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     let cleansing_stale_source = cast_permanent(
         &mut cleansing_stale,
         "seal_of_cleansing",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
     );
     let stale_artifact = inject_permanent_on_battlefield(&mut cleansing_stale, 1, "bonesplitter");
     let stale_survivor = inject_creature_with_stats(&mut cleansing_stale, 1, "grizzly_bears", 2, 2);
@@ -1301,7 +1266,7 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     let primordium_source = cast_permanent(
         &mut primordium,
         "seal_of_primordium",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
     );
     let primordium_artifact = inject_permanent_on_battlefield(&mut primordium, 1, "bonesplitter");
     let primordium_land = inject_permanent_on_battlefield(&mut primordium, 1, "forest");
@@ -1442,7 +1407,8 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
 
     // Seal of Removal: target creature only; stale target is not returned from graveyard.
     let mut removal = fresh_engine(203_032_007);
-    let removal_source = cast_permanent(&mut removal, "seal_of_removal", mana(0, 1, 0, 0, 0, 0));
+    let removal_source =
+        cast_permanent(&mut removal, "seal_of_removal", mana_gift(0, 1, 0, 0, 0, 0));
     let removal_creature = inject_creature_with_stats(&mut removal, 1, "grizzly_bears", 2, 2);
     let removal_land = inject_permanent_on_battlefield(&mut removal, 1, "forest");
     assert!(
@@ -1477,7 +1443,7 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     let removal_stale_source = cast_permanent(
         &mut removal_stale,
         "seal_of_removal",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
     );
     let removal_stale_target =
         inject_creature_with_stats(&mut removal_stale, 1, "grizzly_bears", 2, 2);
@@ -1489,7 +1455,7 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
         target_object(removal_stale_target),
     )
     .expect("activate");
-    move_to_graveyard(&mut removal_stale, 1, removal_stale_target);
+    move_permanent_to_graveyard(&mut removal_stale, 1, removal_stale_target);
     resolve_entire_stack_two_player(&mut removal_stale);
     assert_eq!(
         removal_stale.state.objects[&removal_stale_target].zone,
@@ -1512,7 +1478,11 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
     // Owner vs controller destination: a creature owned by P1 but controlled by P0 is returned
     // to its owner's hand (P1), not its controller's hand.
     let mut owner_return = fresh_engine(203_032_012);
-    let owner_source = cast_permanent(&mut owner_return, "seal_of_removal", mana(0, 1, 0, 0, 0, 0));
+    let owner_source = cast_permanent(
+        &mut owner_return,
+        "seal_of_removal",
+        mana_gift(0, 1, 0, 0, 0, 0),
+    );
     let owner_target = inject_creature_with_stats(&mut owner_return, 1, "grizzly_bears", 2, 2);
     change_control(&mut owner_return, owner_target, pid(0));
     assert_eq!(owner_return.state.objects[&owner_target].owner, pid(1));
@@ -1538,10 +1508,10 @@ fn q203_seals_apply_effects_reject_illegal_targets_and_fizzle_stale() {
 #[test]
 fn q203_seals_reject_player_and_empty_targets_without_sacrificing() {
     let cases = [
-        ("seal_of_doom", mana(0, 0, 1, 0, 0, 2)),
-        ("seal_of_cleansing", mana(1, 0, 0, 0, 0, 1)),
-        ("seal_of_primordium", mana(0, 0, 0, 0, 1, 1)),
-        ("seal_of_removal", mana(0, 1, 0, 0, 0, 0)),
+        ("seal_of_doom", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("seal_of_cleansing", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("seal_of_primordium", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("seal_of_removal", mana_gift(0, 1, 0, 0, 0, 0)),
     ];
     let explicit_player_target = vec![TargetRef {
         object_id: pid(1) as u32,
@@ -1575,7 +1545,7 @@ fn q203_seals_reject_player_and_empty_targets_without_sacrificing() {
     let source = cast_permanent(
         &mut primordium,
         "seal_of_primordium",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
     );
     let creature = inject_creature_with_stats(&mut primordium, 1, "grizzly_bears", 2, 2);
     assert!(
@@ -1591,10 +1561,10 @@ fn q203_seals_reject_player_and_empty_targets_without_sacrificing() {
 fn q203_seals_sacrifice_is_paid_immediately_and_activation_cannot_be_stopped() {
     // Each Seal sacrifices itself as the activation cost, before any player can respond.
     for (index, (id, payment)) in [
-        ("seal_of_doom", mana(0, 0, 1, 0, 0, 2)),
-        ("seal_of_cleansing", mana(1, 0, 0, 0, 0, 1)),
-        ("seal_of_primordium", mana(0, 0, 0, 0, 1, 1)),
-        ("seal_of_removal", mana(0, 1, 0, 0, 0, 0)),
+        ("seal_of_doom", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("seal_of_cleansing", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("seal_of_primordium", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("seal_of_removal", mana_gift(0, 1, 0, 0, 0, 0)),
     ]
     .iter()
     .enumerate()

@@ -2,6 +2,7 @@
 //! player" are one damage event (CR 120.2b, 120.4), so a lifelink source gains life once for
 //! the whole event (CR 120.3f, 702.15b) and a "whenever you gain life" observer triggers once
 //! (CR 603.2c; Bloodbond Vampire 2015-08-25 ruling). Expected values are printed Oracle numbers.
+use super::helpers::resolve_stack_all_pass;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
@@ -23,17 +24,6 @@ fn engine(seed: u64, players: i32) -> GameEngine {
     e
 }
 
-fn resolve_stack(e: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(e);
-    }
-}
-
 fn cast(e: &mut GameEngine, card: &str, mana: ManaGift) {
     inject_card_into_hand(e, 0, card);
     give_mana(e, 0, mana);
@@ -53,7 +43,7 @@ fn cast(e: &mut GameEngine, card: &str, mana: ManaGift) {
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cost"
     );
-    resolve_stack(e);
+    resolve_stack_all_pass(e);
 }
 
 fn printed_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -81,7 +71,7 @@ fn activate(e: &mut GameEngine, source: u32) {
         },
     );
     apply_ability(e, 0, source, 0, vec![]).expect("{B} activation");
-    resolve_stack(e);
+    resolve_stack_all_pass(e);
 }
 
 #[test]
@@ -273,7 +263,7 @@ fn lifelink_pestilence_demon_gains_life_once_for_the_whole_damage_event() {
     let slot = hand_index_for_card(&e, 0, "lifelink");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(demon)))
         .expect("enchant the Demon with Lifelink");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let aura = battlefield_object_for_card(&e, 0, "lifelink");
     assert_eq!(
         e.state.objects[&aura].attached_to,
@@ -312,7 +302,7 @@ fn lifelink_rockcaster_platoon_gains_life_once_for_flyers_and_players() {
     let slot = hand_index_for_card(&e, 0, "lifelink");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(platoon)))
         .expect("enchant the Platoon with Lifelink");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     let vampire = printed_creature(&mut e, 0, "bloodbond_vampire");
     let flyer = printed_creature(&mut e, 1, "serra_angel");
     give_mana(
@@ -325,7 +315,7 @@ fn lifelink_rockcaster_platoon_gains_life_once_for_flyers_and_players() {
         },
     );
     apply_ability(&mut e, 0, platoon, 0, vec![]).expect("{4}{G} activation");
-    resolve_stack(&mut e);
+    resolve_stack_all_pass(&mut e);
     // Three recipients (the flyer and both players) are dealt 2 damage each in one event.
     assert_eq!(e.state.objects[&flyer].damage, 2);
     assert_eq!(e.state.objects[&platoon].damage, 0, "no flying");

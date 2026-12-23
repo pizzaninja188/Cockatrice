@@ -3,12 +3,11 @@
 //! Expectations are printed Oracle values. CR 701.8 defines destruction,
 //! CR 701.19c prevents regeneration, CR 119.3 covers the controller's life loss,
 //! CR 702.29a-b covers cycling, and CR 608.2b fizzles a departed target.
+use super::helpers::{activate_first_from_hand, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{AbilitySourceZone, ActivateAbility, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -60,65 +59,29 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears", "pewter_golem"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears", "pewter_golem"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
 }
 
 #[test]
@@ -160,7 +123,7 @@ fn q52_cards_accept_each_branch_and_reject_other_types() {
             let mut e = engine(52_012_000 + index as u64, case.id);
             let target = inject_permanent_on_battlefield(&mut e, 1, card);
             inject_card_into_hand(&mut e, 0, case.id);
-            give_mana(&mut e, 0, gift(&case.mana));
+            give_mana(&mut e, 0, case.mana);
             let slot = hand_index_for_card(&e, 0, case.id);
             assert!(
                 e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
@@ -178,7 +141,7 @@ fn q52_cards_fizzle_a_departed_target() {
         let mut e = engine(52_013_000 + index as u64, case.id);
         let target = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .expect("cast the destruction spell");
@@ -245,14 +208,14 @@ fn q52_violent_impact_cycles_for_two_and_draws() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, card))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
         .expect("activate Cycling {2}");
     assert_eq!(
         e.state.objects[&card].zone,
         Zone::Graveyard,
         "cycling discards itself"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&drawn].zone,

@@ -4,10 +4,11 @@
 //! damage to each player. Expectations are printed Oracle values. CR 120.2/120.3 (damage to
 //! players), 119.2/120.3a (damage causes life loss), 608.2c (one resolution instruction),
 //! 614.1a and 615.1 (prevention shields) govern. No card has a pinned ruling.
+use super::helpers::{mana_gift, three_player_main1};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -16,27 +17,23 @@ struct Case {
     each_player: bool,
 }
 
-const fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 3] {
     [
         Case {
             id: "sizzle",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             amount: 3,
             each_player: false,
         },
         Case {
             id: "breath_of_malfegor",
-            mana: mana(0, 0, 1, 1, 0, 3),
+            mana: mana_gift(0, 0, 1, 1, 0, 3),
             amount: 5,
             each_player: false,
         },
         Case {
             id: "flame_rift",
-            mana: mana(0, 0, 0, 1, 0, 1),
+            mana: mana_gift(0, 0, 0, 1, 0, 1),
             amount: 4,
             each_player: true,
         },
@@ -50,43 +47,9 @@ fn case(id: &str) -> Case {
         .unwrap_or_else(|| panic!("{id}: case"))
 }
 
-fn three_player_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    engine
-        .state
-        .players
-        .push(tricerules_core::state::PlayerState::new(2, 20));
-    while engine.state.turn_step != TurnStep::Main1 {
-        let player = engine.state.priority_player_id();
-        engine
-            .apply_scenario_command(player, &pass())
-            .expect("advance three-player turn");
-    }
-    engine
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cast(e: &mut GameEngine, case: &Case) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
@@ -191,7 +154,7 @@ fn q150_player_damage_cards_deal_exact_printed_amounts_to_their_scope() {
 fn q150_player_damage_is_prevented_by_an_existing_shield() {
     let mut e = three_player_main1(150_022_001);
     inject_card_into_hand(&mut e, 0, "shieldmates_blessing");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "shieldmates_blessing");
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast the prevention shield");

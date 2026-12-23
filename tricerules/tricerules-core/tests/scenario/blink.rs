@@ -9,6 +9,7 @@
 //! Ninja Go reads the greatest power after its first mode's return. Every card's rulings repeat
 //! the new-object and token points; Cloudshift's and Restoration Angel's add that "under your
 //! control" keeps a creature you had borrowed.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,29 +21,13 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64, p0_specials: &[&str], p1_specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", p0_specials),
-        deck_with("forest", p1_specials),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", p0_specials),
+            deck_with("forest", p1_specials),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn generation(e: &GameEngine, object: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn mana(w: u32, u: u32, r: u32, c: u32) -> ManaGift {
@@ -78,7 +63,7 @@ fn assert_blinked(e: &GameEngine, object: u32, before: u64, controller: i32, lab
     let returned = &e.state.objects[&object];
     assert_eq!(returned.zone, Zone::Battlefield, "{label}: returned");
     assert_eq!(
-        generation(e, object),
+        generation_of(e, object),
         before + 2,
         "{label}: one move to exile and one back (CR 400.7)"
     );
@@ -100,7 +85,7 @@ fn momentary_blink_returns_a_new_object_that_enters_again_and_flashes_back() {
         .get_mut(&visionary)
         .unwrap()
         .set_counter(CounterKind::PlusOnePlusOne, 2);
-    let before = generation(&e, visionary);
+    let before = generation_of(&e, visionary);
     let hand_before = e.state.players[0].hand.len();
 
     cast_from_hand(
@@ -132,12 +117,12 @@ fn momentary_blink_returns_a_new_object_that_enters_again_and_flashes_back() {
     assert_eq!(e.state.objects[&blink].zone, Zone::Graveyard);
 
     // CR 702.34a: flashback {3}{U} from the graveyard, then the card is exiled.
-    let before = generation(&e, visionary);
+    let before = generation_of(&e, visionary);
     give_mana(&mut e, 0, mana(0, 1, 0, 3));
     let flashback = RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
             cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(blink, generation(&e, blink))),
+            source: Some(graveyard_cast_source(blink, generation_of(&e, blink))),
             targets: target_object(visionary),
             ..Default::default()
         })),
@@ -160,7 +145,7 @@ fn owners_control_and_your_control_returns_differ_for_a_borrowed_creature() {
     let owner_return = inject_creature_under_foreign_control(&mut e, 1, 0, "grizzly_bears");
     let your_return = inject_creature_under_foreign_control(&mut e, 1, 0, "hill_giant");
 
-    let before = generation(&e, owner_return);
+    let before = generation_of(&e, owner_return);
     cast_from_hand(
         &mut e,
         "momentary_blink",
@@ -177,7 +162,7 @@ fn owners_control_and_your_control_returns_differ_for_a_borrowed_creature() {
     );
     assert!(!e.state.players[0].battlefield.contains(&owner_return));
 
-    let before = generation(&e, your_return);
+    let before = generation_of(&e, your_return);
     cast_from_hand(
         &mut e,
         "cloudshift",
@@ -214,7 +199,7 @@ fn an_exiled_token_does_not_return() {
 fn ephemerate_blinks_then_exiles_itself_with_rebound() {
     let mut e = engine(9_439_004, &["ephemerate", "elvish_visionary"], &[]);
     let visionary = relocate_to_battlefield(&mut e, 0, "elvish_visionary", false);
-    let before = generation(&e, visionary);
+    let before = generation_of(&e, visionary);
     cast_from_hand(
         &mut e,
         "ephemerate",
@@ -296,7 +281,7 @@ fn go_ninja_go_damage_mode_alone_uses_the_current_greatest_power() {
 #[test]
 fn go_ninja_go_both_modes_read_power_after_the_blink() {
     let (mut e, giant, angel) = go_ninja_go_setup(9_439_007);
-    let before = generation(&e, giant);
+    let before = generation_of(&e, giant);
     let slot = hand_index_for_card(&e, 0, "go_ninja_go");
     e.apply_scenario_command(
         0,
@@ -326,7 +311,7 @@ fn settle_beyond_reality_exiles_theirs_and_blinks_yours() {
     );
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let giant = relocate_to_battlefield(&mut e, 1, "hill_giant", false);
-    let before = generation(&e, bears);
+    let before = generation_of(&e, bears);
     ensure_card_in_hand(&mut e, 0, "settle_beyond_reality");
     give_mana(&mut e, 0, mana(1, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "settle_beyond_reality");
@@ -381,8 +366,8 @@ fn teleportation_circle_blinks_up_to_one_artifact_or_creature_at_your_end_step()
     relocate_to_battlefield(&mut e, 0, "teleportation_circle", false);
     let thopter = relocate_to_battlefield(&mut e, 0, "ornithopter", false);
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
-    let thopter_before = generation(&e, thopter);
-    let bears_before = generation(&e, bears);
+    let thopter_before = generation_of(&e, thopter);
+    let bears_before = generation_of(&e, bears);
 
     advance_to_own_end_step_trigger(&mut e);
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(thopter), false))
@@ -390,7 +375,7 @@ fn teleportation_circle_blinks_up_to_one_artifact_or_creature_at_your_end_step()
     pass_both_players(&mut e);
     assert!(e.state.stack.is_empty());
     assert_blinked(&e, thopter, thopter_before, 0, "Teleportation Circle");
-    assert_eq!(generation(&e, bears), bears_before);
+    assert_eq!(generation_of(&e, bears), bears_before);
 }
 
 #[test]
@@ -398,13 +383,13 @@ fn teleportation_circle_with_no_target_does_nothing() {
     let mut e = engine(9_439_011, &["teleportation_circle", "ornithopter"], &[]);
     relocate_to_battlefield(&mut e, 0, "teleportation_circle", false);
     let thopter = relocate_to_battlefield(&mut e, 0, "ornithopter", false);
-    let before = generation(&e, thopter);
+    let before = generation_of(&e, thopter);
     advance_to_own_end_step_trigger(&mut e);
     e.apply_scenario_command(0, &choose_trigger_targets(Vec::new(), false))
         .expect("choose zero targets");
     pass_both_players(&mut e);
     assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
-    assert_eq!(generation(&e, thopter), before);
+    assert_eq!(generation_of(&e, thopter), before);
 }
 
 fn answer_blink_choice(e: &mut GameEngine, decision: ResolutionChoiceDecision) {
@@ -459,7 +444,7 @@ fn restoration_angel_may_blink_a_non_angel_creature_under_your_control() {
         .is_err(),
         "an Angel is not a legal target"
     );
-    let before = generation(&e, borrowed);
+    let before = generation_of(&e, borrowed);
     e.apply_scenario_command(0, &choose_trigger_targets(target_object(borrowed), false))
         .expect("target the borrowed non-Angel creature");
     pass_both_players(&mut e);
@@ -469,10 +454,10 @@ fn restoration_angel_may_blink_a_non_angel_creature_under_your_control() {
     assert_eq!(e.state.objects[&borrowed].owner, 1);
 
     // Declining on resolution leaves the target alone.
-    let before = generation(&e, borrowed);
+    let before = generation_of(&e, borrowed);
     cast_restoration_angel_and_target(&mut e, borrowed);
     answer_blink_choice(&mut e, ResolutionChoiceDecision::Decline);
     assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
-    assert_eq!(generation(&e, borrowed), before);
+    assert_eq!(generation_of(&e, borrowed), before);
     assert_eq!(e.state.objects[&borrowed].zone, Zone::Battlefield);
 }

@@ -6,41 +6,22 @@
 //! graveyard-card target groups; CR 508.1/603.2 govern attack triggers; CR 509.1b/208 govern the
 //! power-bounded blocking restriction; CR 601.2h/605 govern the tap-creature mana cost and mana
 //! ability resolution; CR 608.2c-f govern printed-order spell instructions.
+use super::helpers::{advance_main1_to_declare_attackers, generation_of, pass_to_declare_blockers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::AbilitySourceZone;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, ActivateAbility, BlockPair, CostChoiceKind, CostObjectRef,
     CostObjectRefs, CostSelection, TargetRef, TargetRefKind,
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", own),
-        deck_with("mountain", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", own), deck_with("mountain", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn object_cost_selection(cost_index: u32, engine: &GameEngine, object_id: u32) -> CostSelection {
@@ -49,32 +30,10 @@ fn object_cost_selection(cost_index: u32, engine: &GameEngine, object_id: u32) -
         selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id,
-                zone_change_generation: generation(engine, object_id),
+                zone_change_generation: generation_of(engine, object_id),
             }],
         })),
     }
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 fn graveyard_target(object_id: u32) -> TargetRef {
@@ -413,7 +372,7 @@ fn issue_317_project_deathlok_soldier_activates_only_from_the_graveyard() {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: soldier,
             source_zone: AbilitySourceZone::Graveyard as i32,
-            expected_zone_change_generation: generation(&engine, soldier),
+            expected_zone_change_generation: generation_of(&engine, soldier),
             ability_index: 0,
             ..Default::default()
         })),

@@ -60,35 +60,16 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, case: &Case, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
@@ -105,7 +86,7 @@ fn cast_aura(e: &mut GameEngine, case: &Case, target: u32) {
 }
 
 fn activate_pump(e: &mut GameEngine, case: &Case, aura: u32) {
-    give_mana(e, 0, gift(&case.activation));
+    give_mana(e, 0, case.activation);
     apply_ability(e, 0, aura, 0, vec![])
         .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
@@ -229,7 +210,7 @@ fn q38_aura_pump_cards_require_a_creature_target() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(38_093_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))

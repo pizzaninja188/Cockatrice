@@ -8,37 +8,13 @@
 //! changeling, CR 702.8a for flash, CR 702.41a/601.2f for affinity, and the pinned 2019-05-03 Sky
 //! Theater Strix ruling for trigger-before-spell and trigger-through-counter.
 
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
-/// The active player's exact five-color plus colorless mana pool.
-fn q92_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn q92_gift(m: ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-/// Rebuild a `ManaGift` so a case field can be reused without moving it.
-fn q92_gift_copy(m: &ManaGift) -> ManaGift {
     ManaGift {
         w: m.w,
         u: m.u,
@@ -60,7 +36,11 @@ fn q92_cast(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         .expect("the injected card is in hand");
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("cast the spell");
-    assert_eq!(q92_pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -88,7 +68,7 @@ fn q92_activate_targeting(
     assert_eq!(e.state.stack.len(), 1, "{id}: one ability is on the stack");
     resolve_entire_stack_two_player(e);
     assert_eq!(
-        q92_pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{id}: exact activation cost"
     );
@@ -188,21 +168,13 @@ fn self_pump_cases() -> Vec<SelfPumpCase> {
 }
 
 fn q92_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -315,10 +287,10 @@ fn q92_two_mana_self_pump_canary_hardest_changeling_cda_and_cost() {
 fn q92_two_mana_self_pump_cards_pump_only_themselves_and_accumulate() {
     for (index, case) in self_pump_cases().into_iter().enumerate() {
         let mut e = q92_engine(92_011_000 + index as u64, case.id);
-        let creature = q92_cast(&mut e, case.id, q92_gift_copy(&case.cast));
+        let creature = q92_cast(&mut e, case.id, case.cast);
         let bystander = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
 
-        q92_activate(&mut e, creature, q92_gift_copy(&case.activation), case.id);
+        q92_activate(&mut e, creature, case.activation, case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + case.pump_power),
@@ -338,12 +310,7 @@ fn q92_two_mana_self_pump_cards_pump_only_themselves_and_accumulate() {
             case.id
         );
 
-        q92_activate(
-            &mut e,
-            creature,
-            q92_gift(q92_gift_copy(&case.activation)),
-            case.id,
-        );
+        q92_activate(&mut e, creature, q92_gift(case.activation), case.id);
         assert_eq!(
             e.effective_power(creature),
             Some(case.power + 2 * case.pump_power),
@@ -396,12 +363,16 @@ fn q92_two_mana_self_pump_requires_the_printed_symbol() {
             ..Default::default()
         },
     );
-    let before = q92_pool(&probe);
+    let before = first_player_mana(&probe);
     assert!(
         apply_ability(&mut probe, 0, blackguard, 0, vec![]).is_err(),
         "a single black mana cannot pay {{2}}{{B}}"
     );
-    assert_eq!(q92_pool(&probe), before, "no mana is spent on the refusal");
+    assert_eq!(
+        first_player_mana(&probe),
+        before,
+        "no mana is spent on the refusal"
+    );
     assert_eq!(
         probe.effective_power(blackguard),
         Some(2),
@@ -582,7 +553,11 @@ fn q92_tap_target_pump_canary_hardest_affinity_and_off_axis_pump() {
             ..Default::default()
         },
     );
-    assert_eq!(q92_pool(&e), (0, 0, 0, 0, 0, 0), "affinity cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "affinity cast cost"
+    );
 
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     // CR 302.6 is a creature rule: a noncreature artifact's {T} ability is not restricted, so this
@@ -614,7 +589,7 @@ fn q92_tap_target_pump_canary_hardest_affinity_and_off_axis_pump() {
 fn q92_tap_target_pump_cards_need_an_untapped_source() {
     for (index, case) in tap_pump_cases().into_iter().enumerate() {
         let mut e = q92_engine(92_021_000 + index as u64, case.id);
-        let source = q92_cast(&mut e, case.id, q92_gift_copy(&case.cast));
+        let source = q92_cast(&mut e, case.id, case.cast);
         let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         q92_clear_summoning_sickness(&mut e);
 
@@ -833,7 +808,7 @@ fn q92_noncreature_prowess_canary_hardest_two_colors() {
 fn q92_noncreature_prowess_cards_ignore_creature_spells() {
     for (index, case) in prowess_cases().into_iter().enumerate() {
         let mut e = q92_engine(92_031_000 + index as u64, case.id);
-        let creature = q92_cast(&mut e, case.id, q92_gift_copy(&case.cast));
+        let creature = q92_cast(&mut e, case.id, case.cast);
 
         // A creature spell does not trigger the noncreature watcher.
         give_mana(

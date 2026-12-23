@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 activates the ability and
 //! pays its printed mana; CR 509.1b makes a declared block illegal while the
 //! restriction applies; CR 611.2a ends the grant at cleanup.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -61,47 +62,28 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears", "savannah_lions"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears", "savannah_lions"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(e: &mut GameEngine, source: u32, target: u32, case: &Case) {
-    give_mana(e, 0, gift(&case.activation));
+    give_mana(e, 0, case.activation);
     e.apply_scenario_command(
         0,
         &activate_ability_for(e, source, 0, target_object(target)),
     )
     .unwrap_or_else(|error| panic!("activate {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert!(e.state.stack.is_empty(), "{}", case.id);
 }
@@ -206,8 +188,8 @@ fn targeted_evasion_batch_cards_reject_illegal_targets_and_missing_mana() {
         let mut e = engine(9_994_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let artifact = inject_permanent_on_battlefield(&mut e, 0, "bonesplitter");
-        give_mana(&mut e, 0, gift(&case.activation));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.activation);
+        let before = first_player_mana(&e);
         let command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(
@@ -218,7 +200,12 @@ fn targeted_evasion_batch_cards_reject_illegal_targets_and_missing_mana() {
             "{}: an artifact is not a creature target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
         assert!(
             zone_view_rules_annotation_labels(&mut e, 0, artifact).is_empty(),
@@ -238,7 +225,7 @@ fn targeted_evasion_batch_cards_reject_illegal_targets_and_missing_mana() {
             "{}: the printed mana is required",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(
             zone_view_rules_annotation_labels(&mut e, 0, target).is_empty(),
@@ -255,7 +242,7 @@ fn targeted_evasion_batch_cards_drop_a_stale_target_without_returning_it() {
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let target = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = move_ready_to_battlefield(&mut e, 0, "savannah_lions");
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         e.apply_scenario_command(
             0,
             &activate_ability_for(&e, source, 0, target_object(target)),
@@ -273,7 +260,7 @@ fn targeted_evasion_batch_cards_drop_a_stale_target_without_returning_it() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: cost remains paid",
             case.id

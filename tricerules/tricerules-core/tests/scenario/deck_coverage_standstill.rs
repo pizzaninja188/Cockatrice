@@ -1,4 +1,5 @@
 //! Actual Standstill: successful source sacrifice and frozen caster-relative draw.
+use super::helpers::stack_library_top;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{ContinuousEffectKind, ControllerReference, EffectDuration};
@@ -50,20 +51,6 @@ fn start_with_abundance(include_abundance: bool) -> (GameEngine, u32) {
     (engine, source)
 }
 
-fn put_cards_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn pending() -> (GameEngine, u32) {
     let (mut engine, source) = start();
     let slot = hand_index_for_card(&engine, 2, "lightning_bolt");
@@ -82,7 +69,7 @@ fn pending() -> (GameEngine, u32) {
 
 fn pending_with_abundance() -> (GameEngine, u32, Vec<u32>) {
     let (mut engine, source) = start_with_abundance(true);
-    let replacement_cards = put_cards_on_top(
+    let replacement_cards = stack_library_top(
         &mut engine,
         0,
         &["grizzly_bears", "storm_crow", "llanowar_elves"],

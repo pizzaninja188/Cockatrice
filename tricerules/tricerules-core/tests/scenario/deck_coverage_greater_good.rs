@@ -13,17 +13,10 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 const GREATER_GOOD: &str = "greater_good";
 
 fn greater_good_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn activate_greater_good(engine: &GameEngine, source: u32, creature: u32) -> RuledCommand {
@@ -123,19 +116,13 @@ fn greater_good_rejects_an_opponents_creature_or_a_noncreature_as_its_cost() {
 
 #[test]
 fn greater_good_with_zero_power_draws_zero_and_discards_a_smaller_hand() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_932,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["ornithopter"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = inject_permanent_on_battlefield(&mut engine, 0, GREATER_GOOD);
     let sacrificed = move_ready_to_battlefield(&mut engine, 0, "ornithopter");
     assert_eq!(engine.effective_power(sacrificed), Some(0));

@@ -1,20 +1,11 @@
+use super::helpers::choose_trigger_object;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     dev_command::Dev, permanent_moved, ruled_command::Cmd, AbilitySourceZone, ActivateAbility,
-    ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone, RuledCommand,
+    DevCommand, DevMoveCard, DevZone, RuledCommand,
 };
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
 
 fn dev_move(player_id: i32, zone: DevZone, card_name: &str) -> RuledCommand {
     RuledCommand {
@@ -123,20 +114,13 @@ fn departed_attachment_owner(engine: &GameEngine, source: u32, generation: u64) 
 
 #[test]
 fn issue_155_light_jammer_etb_attaches_and_grants_hexproof() {
-    let decks = Some(vec![
-        deck_with("island", &["illvoi_light_jammer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["illvoi_light_jammer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_in_hand(&mut engine, 0, "illvoi_light_jammer");
     give_mana(
@@ -155,7 +139,7 @@ fn issue_155_light_jammer_etb_attaches_and_grants_hexproof() {
         .expect("cast Illvoi Light Jammer");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the ETB attachment target");
     pass_both_players(&mut engine);
 
@@ -172,20 +156,13 @@ fn issue_155_light_jammer_etb_attaches_and_grants_hexproof() {
 #[test]
 fn issue_274_coral_sword_etb_revalidates_shared_target_and_expires_first_strike() {
     fn setup(seed: u64) -> (GameEngine, u32) {
-        let decks = Some(vec![
-            deck_with("mountain", &["coral_sword", "coral_sword"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("Coral Sword validates");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("mountain", &["coral_sword", "coral_sword"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
         ensure_in_hand(&mut engine, 0, "coral_sword");
         give_mana(
@@ -202,7 +179,7 @@ fn issue_274_coral_sword_etb_revalidates_shared_target_and_expires_first_strike(
             .expect("cast Coral Sword");
         pass_both_players(&mut engine);
         engine
-            .apply_scenario_command(0, &choose_trigger_target(creature))
+            .apply_scenario_command(0, &choose_trigger_object(creature))
             .expect("choose Coral Sword target");
         (engine, creature)
     }
@@ -253,20 +230,13 @@ fn issue_274_coral_sword_etb_revalidates_shared_target_and_expires_first_strike(
 
 #[test]
 fn issue_155_new_equipment_generation_does_not_receive_the_old_attach_effect() {
-    let decks = Some(vec![
-        deck_with("island", &["illvoi_light_jammer"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["illvoi_light_jammer"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_in_hand(&mut engine, 0, "illvoi_light_jammer");
     give_mana(
@@ -284,7 +254,7 @@ fn issue_155_new_equipment_generation_does_not_receive_the_old_attach_effect() {
         .expect("cast Illvoi Light Jammer");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("choose the ETB attachment target");
     let equipment = battlefield_object_for_card(&engine, 0, "illvoi_light_jammer");
     *engine
@@ -301,20 +271,13 @@ fn issue_155_new_equipment_generation_does_not_receive_the_old_attach_effect() {
 
 #[test]
 fn watery_grasp_uses_departed_attachment_owner_when_target_is_stale() {
-    let decks = Some(vec![
-        deck_with("island", &["watery_grasp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_051,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Watery Grasp validates");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["watery_grasp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let aura = cast_and_resolve_aura(
         &mut engine,
@@ -565,20 +528,13 @@ fn issue_155_merchant_returns_its_exact_graveyard_source_to_hand() {
 
 #[test]
 fn issue_155_path_uses_pre_sacrifice_attachment_and_the_creatures_owner() {
-    let decks = Some(vec![
-        deck_with("plains", &["path_to_redemption"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["path_to_redemption"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_under_foreign_control(&mut engine, 1, 0, "grizzly_bears");
     let aura = cast_and_resolve_aura(
         &mut engine,
@@ -623,20 +579,13 @@ fn issue_155_path_uses_pre_sacrifice_attachment_and_the_creatures_owner() {
 
 #[test]
 fn issue_155_watery_grasp_uses_the_current_attachment_at_resolution() {
-    let decks = Some(vec![
-        deck_with("island", &["watery_grasp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["watery_grasp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let first = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let second = inject_creature_under_foreign_control(&mut engine, 1, 0, "grizzly_bears");
     let aura = cast_and_resolve_aura(
@@ -672,20 +621,13 @@ fn issue_155_watery_grasp_uses_the_current_attachment_at_resolution() {
 
 #[test]
 fn issue_155_watery_grasp_old_source_generation_keeps_departure_attachment() {
-    let decks = Some(vec![
-        deck_with("island", &["watery_grasp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_052,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("Watery Grasp validates");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["watery_grasp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let departed_target = inject_creature_under_foreign_control(&mut engine, 1, 0, "grizzly_bears");
     let returned_source_target =
         inject_creature_under_foreign_control(&mut engine, 0, 1, "grizzly_bears");
@@ -752,20 +694,13 @@ fn issue_155_watery_grasp_old_source_generation_keeps_departure_attachment() {
 
 #[test]
 fn issue_155_target_departure_before_source_has_no_attachment_lki_or_shuffle() {
-    let decks = Some(vec![
-        deck_with("island", &["watery_grasp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["watery_grasp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let creature = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let aura = cast_and_resolve_aura(
         &mut engine,
@@ -805,20 +740,13 @@ fn issue_155_target_departure_before_source_has_no_attachment_lki_or_shuffle() {
 
 #[test]
 fn issue_155_library_move_does_not_leave_a_token_in_a_hidden_zone() {
-    let decks = Some(vec![
-        deck_with("island", &["watery_grasp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         155_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("issue #155 cards validate");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["watery_grasp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let token = inject_creature_on_battlefield(&mut engine, 0, "ally_w_1_1");
     let aura = cast_and_resolve_aura(
         &mut engine,
@@ -847,20 +775,13 @@ fn issue_155_library_move_does_not_leave_a_token_in_a_hidden_zone() {
 #[test]
 fn issue_155_attached_library_shuffle_replays_identically() {
     fn run() -> Vec<String> {
-        let decks = Some(vec![
-            deck_with("island", &["watery_grasp", "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             155_007,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("issue #155 cards validate");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("island", &["watery_grasp", "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let creature = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         let aura = cast_and_resolve_aura(
             &mut engine,

@@ -7,45 +7,19 @@
 //! CR 121.1 draws; CR 702.34a-d governs flashback and its exile; CR 509.1b makes a declaration
 //! of blockers illegal when a restriction is disobeyed; CR 701.13 exiles; CR 701.25 surveils;
 //! CR 119.3 gains life; and CR 608.2b fizzles a spell whose only target left.
+use super::helpers::{cast_named, flashback_cast, pass_to_declare_blockers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, BlockPair, CastMethod, CastSpell, ChoiceKind, RuledCommand,
-};
+use tricerules_proto::ruled::v1::{BlockPair, ChoiceKind};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn cast_named(
-    e: &mut GameEngine,
-    player: i32,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    inject_card_into_hand(e, player as usize, card);
-    give_mana(e, player, mana);
-    let slot = hand_index_for_card(e, player as usize, card);
-    semantic::accepted(e, player, &cast_spell(slot, targets));
-    e.state.stack.last().expect("cast spell on stack").id
 }
 
 fn mana_for(id: &str) -> ManaGift {
@@ -121,17 +95,6 @@ fn resolve_with_library_choice(e: &mut GameEngine) {
     assert!(e.state.pending_resolution.is_none());
 }
 
-fn flashback_cast(spell: u32, target: u32, generation: u64) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::CastSpell(CastSpell {
-            cast_method: CastMethod::Flashback as i32,
-            source: Some(graveyard_cast_source(spell, generation)),
-            targets: target_object(target),
-            ..Default::default()
-        })),
-    }
-}
-
 fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(0, &primitive_yield())
@@ -142,15 +105,6 @@ fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(1, &pass())
         .expect("defender passes in beginning of combat");
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {

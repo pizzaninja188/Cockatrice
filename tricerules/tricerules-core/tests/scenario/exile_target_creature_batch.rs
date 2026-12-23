@@ -42,21 +42,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card]),
-        deck_with("forest", &["grizzly_bears", "unsummon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card]),
+            deck_with("forest", &["grizzly_bears", "unsummon"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) {

@@ -3,19 +3,13 @@ use crate::helpers::*;
 use tricerules_core::Zone;
 
 fn game() -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         230,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["winternight_stories"]),
             deck_with("island", &["counterspell"]),
         ]),
-        true,
-    )
-    .expect("Winternight Stories is fully supported");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     for player in &mut engine.state.players {
         for oid in std::mem::take(&mut player.hand) {
             engine.state.objects.get_mut(&oid).unwrap().zone = Zone::Library;

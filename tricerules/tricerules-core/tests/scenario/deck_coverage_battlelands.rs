@@ -3,6 +3,7 @@
 //! Oracle text is pinned to the Scryfall corpus; the shared August 25, 2015 ruling was checked
 //! on the card reference. Expectations follow CR 305.6 and 305.8 (basic land type versus Basic
 //! supertype) and CR 614.1c (enter-tapped replacement).
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -35,18 +36,10 @@ const LANDS: [BattleLand; 4] = [
 ];
 
 fn land_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("mountain", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn add_basic_lands(engine: &mut GameEngine, player: usize, count: usize) {
@@ -69,18 +62,6 @@ fn mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
     };
     ability.mana_option_index = option;
     command
-}
-
-fn mana_pool(engine: &GameEngine) -> ManaOption {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
 }
 
 fn advance_to_controller_next_main1(engine: &mut GameEngine) {
@@ -121,7 +102,7 @@ fn deck_coverage_battlelands_check_basic_lands_controlled_by_the_entering_player
                 advance_to_controller_next_main1(&mut engine);
                 let command = mana_option(&engine, source, 0);
                 semantic::accepted(&mut engine, 0, &command);
-                assert_eq!(mana_pool(&engine), land.mana_options[0]);
+                assert_eq!(first_player_mana(&engine), land.mana_options[0]);
             }
         }
     }
@@ -138,7 +119,12 @@ fn deck_coverage_battlelands_produce_each_land_type_color_when_untapped() {
 
             let command = mana_option(&engine, source, option_index as u32);
             semantic::accepted(&mut engine, 0, &command);
-            assert_eq!(mana_pool(&engine), *expected, "{} mana option", land.card);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} mana option",
+                land.card
+            );
             assert!(
                 engine.state.stack.is_empty(),
                 "mana ability resolves at once"

@@ -4,6 +4,7 @@
 //! creature becomes a target; CR 603.3 and 608.1 put that trigger on top and
 //! resolve it before the targeting spell or ability; CR 701.21a sacrifices the source; CR 608.2b
 //! counters a spell or ability whose only target has left.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -71,41 +72,17 @@ fn canaries() -> Vec<Case> {
         .collect()
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "lightning_bolt", "grizzly_bears"]),
-        deck_with(
-            "mountain",
-            &["lightning_bolt", "sorins_thirst", "prodigal_sorcerer"],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "lightning_bolt", "grizzly_bears"]),
+            deck_with(
+                "mountain",
+                &["lightning_bolt", "sorins_thirst", "prodigal_sorcerer"],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn resolve_top_stack(e: &mut GameEngine) {
@@ -122,13 +99,13 @@ fn resolve_top_stack(e: &mut GameEngine) {
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     inject_card_into_hand(e, 0, case.id);
     let hand = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id

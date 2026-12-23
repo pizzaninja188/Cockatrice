@@ -1,3 +1,4 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
@@ -8,17 +9,6 @@ use tricerules_proto::ruled::v1::{
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
-
-fn choose_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
 
 fn issue_153_blackthorn_etb_trigger_on_stack(seed: u64, player_ids: &[i32]) -> (GameEngine, u32) {
     let mut decks = vec![
@@ -87,19 +77,13 @@ fn issue_153_three_player_blackthorn_choose_for_p1(seed: u64) -> (GameEngine, u3
 
 #[test]
 fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_103,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["chaos_spewer"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
     engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -130,7 +114,9 @@ fn issue_153_chaos_spewer_declining_without_a_creature_completes_blight() {
     pass_both_players(&mut engine);
     // Already-floating mana must remain available for explicit pip selection in the client.
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
-    let payment_batch = engine.apply_scenario_command(0, &choose_branch(0)).unwrap();
+    let payment_batch = engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     let payment = payment_batch
         .events
         .iter()
@@ -227,7 +213,7 @@ fn issue_153_departed_optional_program_payer_takes_otherwise_without_delegation(
     assert_eq!(menu, 1);
 
     let payment = engine
-        .apply_scenario_command(1, &choose_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("P1 selects the paid branch to open its optional payment");
     let payment_prompt = find_resolution_choice(&payment).expect("staged payment prompt");
     assert_eq!(payment_prompt.deciding_player_id, 1);
@@ -259,19 +245,13 @@ fn issue_153_departed_optional_program_payer_takes_otherwise_without_delegation(
 
 #[test]
 fn issue_153_parked_choose_survives_source_leave_and_same_oid_return() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_110,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["chaos_spewer"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
     engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -331,7 +311,7 @@ fn issue_153_parked_choose_survives_source_leave_and_same_oid_return() {
 
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     let payment = engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("the parked menu and controller survive source leave-return");
     assert_eq!(
         find_resolution_choice(&payment).unwrap().choice_kind,
@@ -532,7 +512,7 @@ fn program_choose_blight_completion_resumes_branch_and_parent_tails_once() {
         .expect("the ability offers its paid Blight branch");
     assert_eq!(offered.choice_kind, ChoiceKind::ResolutionBranch as i32);
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the Blight payment");
     let blight_cost = engine.state.pending_resolution.as_ref().unwrap();
     assert_eq!(
@@ -588,19 +568,13 @@ fn program_choose_blight_completion_resumes_branch_and_parent_tails_once() {
 
 #[test]
 fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_104,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["chaos_spewer"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
     engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -638,7 +612,7 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
     let second_mountain = inject_permanent_on_battlefield(&mut engine, 0, "mountain");
 
     let payment_batch = engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choosing Pay opens staged mana payment");
     let payment = payment_batch
         .events
@@ -727,19 +701,13 @@ fn issue_153_chaos_spewer_requires_blight_after_declining_mana() {
 
 #[test]
 fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_105,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["chaos_spewer"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "chaos_spewer");
     engine.state.players[0].mana_pool.ordinary_mut().red = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
@@ -759,7 +727,7 @@ fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
 
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choosing Pay opens the explicit mana-payment offer");
     let paid = submit_mana_resolution_decision(&mut engine, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay the exact generic {2} cost");
@@ -779,19 +747,13 @@ fn issue_153_chaos_spewer_paying_choose_cost_skips_blight() {
 
 #[test]
 fn issue_153_resolution_blight_parks_before_discard_and_defers_lethal_sba() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_102,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["dream_seizer", "grizzly_bears"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "dream_seizer");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine
@@ -808,7 +770,9 @@ fn issue_153_resolution_blight_parks_before_discard_and_defers_lethal_sba() {
         .unwrap();
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
-    engine.apply_scenario_command(0, &choose_branch(0)).unwrap();
+    engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     let pending = engine.state.pending_resolution.as_ref().unwrap();
     assert_eq!(
         pending.presentation.choice_kind,
@@ -854,18 +818,13 @@ fn blight_selection(cost_index: u32, object_id: u32, zone_change_generation: u64
 
 #[test]
 fn issue_153_rejected_blight_is_atomic_and_receipts_bind_the_incarnation() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         153_104,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["gristle_glutton"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
+    );
     engine
         .state
         .players
@@ -932,19 +891,13 @@ fn issue_153_rejected_blight_is_atomic_and_receipts_bind_the_incarnation() {
 
 #[test]
 fn issue_153_blackthorn_etb_pays_before_drawing_and_losing_life() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_105,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["blighted_blackthorn"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "blighted_blackthorn");
     engine.state.players[0].mana_pool.ordinary_mut().black = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
@@ -955,7 +908,9 @@ fn issue_153_blackthorn_etb_pays_before_drawing_and_losing_life() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     let before = engine.state.players[0].hand.len();
-    engine.apply_scenario_command(0, &choose_branch(0)).unwrap();
+    engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     assert_eq!(engine.state.players[0].hand.len(), before);
     let oid = engine
         .state
@@ -977,16 +932,10 @@ fn issue_153_blackthorn_etb_pays_before_drawing_and_losing_life() {
 
 #[test]
 fn issue_153_blackthorn_attack_trigger_pays_blight_and_runs_its_body_once() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         153_112,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut engine);
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
+    );
     let target = inject_creature_with_stats(&mut engine, 0, "grizzly_bears", 20, 20);
     let blackthorn = inject_creature_on_battlefield(&mut engine, 0, "blighted_blackthorn");
     engine
@@ -1002,7 +951,7 @@ fn issue_153_blackthorn_attack_trigger_pays_blight_and_runs_its_body_once() {
     assert_eq!(menu.presentation.choice_kind, ChoiceKind::ResolutionBranch);
     let draws_before = engine.state.turn_history.current.player(0).cards_drawn;
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select Blight from the actual attack trigger");
     let payment = engine
         .state
@@ -1097,7 +1046,7 @@ fn issue_153_program_blight_choice_rejects_wrong_stale_and_replayed_selection_at
     pass_priority_round(&mut engine);
     let draws_before = engine.state.turn_history.current.player(0).cards_drawn;
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the paid Blackthorn branch");
     let prompt = engine.state.pending_resolution.as_ref().unwrap();
     assert_eq!(prompt.presentation.choice_kind, ChoiceKind::CostObjects);
@@ -1195,7 +1144,7 @@ fn issue_153_blackthorn_payer_departure_clears_object_and_replacement_waits_with
     let (mut object_wait, blackthorn, target) =
         issue_153_three_player_blackthorn_choose_for_p1(153_116);
     object_wait
-        .apply_scenario_command(1, &choose_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("P1 selects Blackthorn's paid branch");
     let object_choice = object_wait.state.pending_resolution.as_ref().unwrap();
     assert_eq!(object_choice.deciding_player, 1);
@@ -1235,7 +1184,7 @@ fn issue_153_blackthorn_payer_departure_clears_object_and_replacement_waits_with
     inject_permanent_on_battlefield(&mut replacement_wait, 1, "doubling_season");
     inject_permanent_on_battlefield(&mut replacement_wait, 1, "doubling_season");
     replacement_wait
-        .apply_scenario_command(1, &choose_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("P1 selects Blackthorn's paid branch before replacement");
     replacement_wait
         .apply_scenario_command(1, &submit_resolution_choice(vec![target]))
@@ -1304,7 +1253,7 @@ fn issue_153_blackthorn_terminal_payer_departure_clears_both_blight_waits() {
 
         pass_priority_round(&mut engine);
         engine
-            .apply_scenario_command(0, &choose_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("P0 selects Blackthorn's paid branch");
         assert_eq!(
             engine
@@ -1373,7 +1322,7 @@ fn issue_153_blackthorn_program_choose_doubling_season_does_not_modify_its_bligh
     pass_priority_round(&mut engine);
     let draws_before = engine.state.turn_history.current.player(0).cards_drawn;
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select Blackthorn's optional Blight branch");
     let completed = engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![target]))
@@ -1417,7 +1366,7 @@ fn issue_153_blackthorn_program_choose_orders_laezel_and_doubling_season_then_re
     pass_priority_round(&mut engine);
     let draws_before = engine.state.turn_history.current.player(0).cards_drawn;
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select Blackthorn's optional Blight branch");
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![target]))
@@ -1496,7 +1445,7 @@ fn issue_153_dream_seizer_three_player_discard_collects_private_apnap_choices() 
     pass_priority_round(&mut engine);
     pass_priority_round(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select Dream Seizer's Blight branch");
     let dream_seizer = engine
         .state
@@ -1574,19 +1523,13 @@ fn cast_blight(
 
 #[test]
 fn issue_153_copied_cinder_inherits_payment_without_blighting_again() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_106,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["cinder_strike", "grizzly_bears"]),
             deck_with("island", &["twincast", "colossal_dreadmaw"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "cinder_strike");
     ensure_card_in_hand(&mut engine, 1, "twincast");
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
@@ -1636,19 +1579,13 @@ fn issue_153_copied_cinder_inherits_payment_without_blighting_again() {
 #[test]
 fn issue_153_wild_unraveling_requires_exactly_one_additional_payment() {
     for blight in [true, false] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             153_107,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("mountain", &["lightning_bolt"]),
                 deck_with("island", &["wild_unraveling", "grizzly_bears"]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         ensure_card_in_hand(&mut engine, 0, "lightning_bolt");
         ensure_card_in_hand(&mut engine, 1, "wild_unraveling");
         let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -1710,19 +1647,13 @@ fn issue_153_wild_unraveling_requires_exactly_one_additional_payment() {
 #[test]
 fn issue_153_cinder_strike_uses_paid_receipt_for_one_damage_instruction() {
     for paid in [false, true] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             153_101,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("mountain", &["cinder_strike", "grizzly_bears"]),
                 deck_with("forest", &["colossal_dreadmaw"]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         ensure_card_in_hand(&mut engine, 0, "cinder_strike");
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
@@ -1759,19 +1690,13 @@ fn issue_153_cinder_strike_uses_paid_receipt_for_one_damage_instruction() {
 
 #[test]
 fn issue_153_activation_publishes_one_creature_and_blights_without_targeting() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         153_100,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["gristle_glutton", "tatterkite"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "gristle_glutton", false);
     let prohibited = relocate_to_battlefield(&mut engine, 0, "tatterkite", false);
     let opponent = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);

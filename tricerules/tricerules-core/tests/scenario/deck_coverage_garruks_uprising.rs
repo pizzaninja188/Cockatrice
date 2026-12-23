@@ -11,17 +11,7 @@ fn game() -> GameEngine {
             .is_some(),
         "exact scoped card must be registered"
     );
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        2026093009,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(2026093009, Some([forest_only_deck(), forest_only_deck()]))
 }
 
 fn seed_creature(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {

@@ -4,6 +4,7 @@
 //! pay its costs; CR 701.21a moves the sacrificed artifact to its owner's graveyard as
 //! a cost; CR 115.1 chooses the target when the ability is activated; CR 608.2b
 //! fizzles the ability if the target has left.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -58,57 +59,29 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_artifact(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     slot
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -140,12 +113,12 @@ fn artifact_sac_ping_batch_cards_damage_the_target_creature_exactly() {
         let mut e = engine(10_031_000 + index as u64);
         let artifact = cast_artifact(&mut e, &case);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 6, 6);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, artifact, 0, target_object(target))
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
         pass_both_players(&mut e);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact activation cost",
             case.id
@@ -170,7 +143,7 @@ fn artifact_sac_ping_batch_cards_sacrifice_itself_as_a_cost() {
         let mut e = engine(10_032_000 + index as u64);
         let artifact = cast_artifact(&mut e, &case);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, artifact, 0, target_object(target))
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
         assert_eq!(
@@ -196,13 +169,18 @@ fn artifact_sac_ping_batch_cards_reject_activation_when_the_cost_cannot_be_paid(
         let mut e = engine(10_033_000 + index as u64);
         let artifact = cast_artifact(&mut e, &case);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, artifact, 0, target_object(target)).is_err(),
             "{}: the activation needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&artifact].zone,
             Zone::Battlefield,
@@ -225,7 +203,7 @@ fn artifact_sac_ping_batch_cards_stale_target_fizzles_after_the_creature_leaves(
         let artifact = cast_artifact(&mut e, &case);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.activation));
+        give_mana(&mut e, 0, case.activation);
         apply_ability(&mut e, 0, artifact, 0, target_object(target))
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
         assert_eq!(
@@ -234,7 +212,7 @@ fn artifact_sac_ping_batch_cards_stale_target_fizzles_after_the_creature_leaves(
             "{}: the cost is paid even if the target later leaves",
             case.id
         );
-        move_to_graveyard(&mut e, 0, target);
+        move_permanent_to_graveyard(&mut e, 0, target);
         pass_both_players(&mut e);
         assert_eq!(
             e.state.objects[&bystander].damage, 0,

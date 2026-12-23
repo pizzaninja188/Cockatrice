@@ -271,19 +271,13 @@ fn wizard_class_level_three_counters_only_its_controllers_draws() {
 
 #[test]
 fn wizard_class_level_up_ability_can_be_countered() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         716_003,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wizard_class", "tishanas_tidebinder"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .expect("Wizard Class and its ability counter are valid");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let class = inject_permanent_on_battlefield(&mut engine, 0, "wizard_class");
     ensure_in_hand(&mut engine, 0, "tishanas_tidebinder");
     give_mana(

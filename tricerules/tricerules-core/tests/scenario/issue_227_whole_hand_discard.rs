@@ -6,19 +6,13 @@ use tricerules_proto::ruled::v1 as rv1;
 const HEARTH: &str = "hearth_elemental_stoke_genius";
 
 fn game() -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         227,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &[HEARTH]),
             deck_with("island", &["counterspell"]),
         ]),
-        true,
-    )
-    .expect("Hearth Elemental is fully supported");
-    advance_to_main1_from_game_start(&mut e);
+    );
     // Keep the draw pile populated, but choose the exact hand independently of the shuffle.
     for player in &mut e.state.players {
         for oid in std::mem::take(&mut player.hand) {

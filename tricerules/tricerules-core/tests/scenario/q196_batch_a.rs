@@ -9,6 +9,9 @@
 //!
 //! Every expectation below is a printed Oracle value or a Comprehensive Rules consequence,
 //! never a value read back from the definition under test.
+use super::helpers::{
+    choose_trigger_targets, mana_gift, permanent_target, player_mana, put_ready, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,45 +19,19 @@ use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    BlockPair, CastMethod, CastSpell, ChoiceKind, ChooseTriggerTarget, RuledCommand,
-    SubmitResolutionChoice, TargetRef, TargetRefKind,
+    BlockPair, CastMethod, CastSpell, ChoiceKind, RuledCommand, SubmitResolutionChoice, TargetRef,
+    TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
 }
 
 fn player_target(player_id: i32) -> Vec<TargetRef> {
@@ -75,16 +52,6 @@ fn graveyard_target(oid: u32) -> Vec<TargetRef> {
     }]
 }
 
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
 fn cast_to_battlefield(e: &mut GameEngine, player: usize, card: &str, payment: ManaGift) -> u32 {
     let card_oid = inject_card_into_hand(e, player, card);
     give_mana(e, pid(e, player), payment);
@@ -92,7 +59,7 @@ fn cast_to_battlefield(e: &mut GameEngine, player: usize, card: &str, payment: M
     e.apply_scenario_command(pid(e, player), &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{card}: cast rejected: {error:?}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cast cost"
     );
@@ -156,12 +123,12 @@ fn q196_canary_adventure_simplest_young_red_dragon() {
     let mut e = engine(196_010_001);
     let p0 = pid(&e, 0);
     let card = inject_card_into_hand(&mut e, 0, "young_red_dragon_bathe_in_gold");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "young_red_dragon_bathe_in_gold");
     e.apply_scenario_command(p0, &cast_spell_face(slot, vec![], 1))
         .expect("cast Bathe in Gold for {1}{R}");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}}{{R}}");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}}{{R}}");
     assert_eq!(
         battlefield_token_oids(&e, 0, "treasure").len(),
         1,
@@ -174,7 +141,7 @@ fn q196_canary_adventure_simplest_young_red_dragon() {
     assert_eq!(e.state.objects[&card].zone, Zone::Exile);
     assert_adventure_exile_permission(&mut e, "young_red_dragon_bathe_in_gold", "Young Red Dragon");
 
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 3));
     let creature = cast_creature_from_adventure_exile(
         &mut e,
         "young_red_dragon_bathe_in_gold",
@@ -196,12 +163,12 @@ fn q196_canary_adventure_hardest_blessed_hippogriff() {
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "blessed_hippogriff_tyrs_blessing");
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "blessed_hippogriff_tyrs_blessing");
     e.apply_scenario_command(p0, &cast_spell_face(slot, permanent_target(target), 1))
         .expect("cast Tyr's Blessing for {W}");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(
         e.effective_has_keyword(target, Keyword::Indestructible),
         "Tyr's Blessing grants indestructible until end of turn"
@@ -213,7 +180,7 @@ fn q196_canary_adventure_hardest_blessed_hippogriff() {
         "Blessed Hippogriff",
     );
 
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 3));
     let creature = cast_creature_from_adventure_exile(
         &mut e,
         "blessed_hippogriff_tyrs_blessing",
@@ -236,7 +203,7 @@ fn q196_canary_adventure_hardest_blessed_hippogriff() {
 fn q196_canary_shrink_simplest_flowstone_hellion() {
     let mut e = engine(196_020_001);
     let p0 = pid(&e, 0);
-    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana(0, 0, 0, 1, 0, 4));
+    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana_gift(0, 0, 0, 1, 0, 4));
     assert_eq!(
         (e.effective_power(hellion), e.effective_toughness(hellion)),
         (Some(3), Some(3)),
@@ -247,7 +214,7 @@ fn q196_canary_shrink_simplest_flowstone_hellion() {
     e.apply_scenario_command(p0, &activate_ability_for(&e, hellion, 0, vec![]))
         .expect("activate {0}: +1/-1");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{0}} activation spends no mana"
     );
@@ -269,13 +236,13 @@ fn q196_canary_shrink_simplest_flowstone_hellion() {
 fn q196_canary_shrink_hardest_storm_gods_oracle() {
     let mut e = engine(196_020_002);
     let p0 = pid(&e, 0);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     assert_eq!(
         (e.effective_power(oracle), e.effective_toughness(oracle)),
         (Some(1), Some(3)),
         "printed 1/3 Enchantment Creature"
     );
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, oracle, 0, vec![]))
         .expect("activate {1}: +1/-1");
     resolve_entire_stack_two_player(&mut e);
@@ -286,7 +253,7 @@ fn q196_canary_shrink_hardest_storm_gods_oracle() {
     );
 
     // Two more activations take toughness to zero; the dies trigger deals 3 damage.
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     for _ in 0..2 {
         e.apply_scenario_command(p0, &activate_ability_for(&e, oracle, 0, vec![]))
             .expect("activate {1}: +1/-1");
@@ -302,7 +269,7 @@ fn q196_canary_shrink_hardest_storm_gods_oracle() {
         1,
         "the dies trigger waits for its target"
     );
-    e.apply_scenario_command(p0, &choose_trigger_target(player_target(pid(&e, 1))))
+    e.apply_scenario_command(p0, &choose_trigger_targets(player_target(pid(&e, 1))))
         .expect("choose the opposing player");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17, "exactly 3 damage");
@@ -319,11 +286,11 @@ fn q196_canary_cost_simplest_wizards_lightning() {
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     e.apply_scenario_command(p0, &cast_spell(slot, player_target(p1)))
         .expect("cast Wizard's Lightning for {2}{R} without a Wizard");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17, "exactly 3 damage");
 
@@ -332,11 +299,11 @@ fn q196_canary_cost_simplest_wizards_lightning() {
     let p1 = pid(&e, 1);
     inject_permanent_on_battlefield(&mut e, 0, "academy_journeymage");
     inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     e.apply_scenario_command(p0, &cast_spell(slot, player_target(p1)))
         .expect("a controlled Wizard reduces the cost to {R}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17, "exactly 3 damage");
 }
@@ -347,11 +314,11 @@ fn q196_canary_cost_hardest_revoke_demise() {
     let p0 = pid(&e, 0);
     let bear = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(bear)))
         .expect("a mana-value-2 creature target reduces Revoke Demise to {2}{B}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&bear].zone,
@@ -370,25 +337,6 @@ fn q196_canary_cost_hardest_revoke_demise() {
 // ============================================================================
 // Shared scenario helpers for the full queue-v196 family coverage
 // ============================================================================
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
-fn put_ready(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    inject_card_into_hand(e, player, card);
-    move_ready_to_battlefield(e, player, card)
-}
 
 fn submit_pending_resolution_choice(e: &GameEngine, chosen: Vec<u32>) -> RuledCommand {
     let pending = e
@@ -419,7 +367,7 @@ fn cast_spell_with_mana(
     e.apply_scenario_command(pid(e, player), &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{card}: cast rejected: {error:?}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cast cost"
     );
@@ -428,7 +376,7 @@ fn cast_spell_with_mana(
 
 fn kill_with_murder(e: &mut GameEngine, caster: usize, source: u32) {
     inject_card_into_hand(e, caster, "murder");
-    give_mana(e, pid(e, caster), mana(0, 0, 2, 0, 0, 1));
+    give_mana(e, pid(e, caster), mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(e, caster, "murder");
     e.apply_scenario_command(
         pid(e, caster),
@@ -542,21 +490,21 @@ fn q196_adventure_cards_cast_with_exact_characteristics() {
     let cases = [
         Case {
             id: "blessed_hippogriff_tyrs_blessing",
-            mana: mana(1, 0, 0, 0, 0, 3),
+            mana: mana_gift(1, 0, 0, 0, 0, 3),
             body: (2, 3),
             subtype: "Hippogriff",
             color: tricerules_cards::Color::White,
         },
         Case {
             id: "young_blue_dragon_sand_augury",
-            mana: mana(0, 1, 0, 0, 0, 4),
+            mana: mana_gift(0, 1, 0, 0, 0, 4),
             body: (3, 3),
             subtype: "Dragon",
             color: tricerules_cards::Color::Blue,
         },
         Case {
             id: "young_red_dragon_bathe_in_gold",
-            mana: mana(0, 0, 0, 1, 0, 3),
+            mana: mana_gift(0, 0, 0, 1, 0, 3),
             body: (3, 2),
             subtype: "Dragon",
             color: tricerules_cards::Color::Red,
@@ -571,7 +519,7 @@ fn q196_adventure_cards_cast_with_exact_characteristics() {
         e.apply_scenario_command(p0, &cast_spell_face(slot, vec![], 0))
             .unwrap_or_else(|error| panic!("{}: cast front face: {error:?}", case.id));
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact front cost",
             case.id
@@ -601,15 +549,15 @@ fn q196_young_blue_dragon_sand_augury_scries_then_draws() {
     for bottom in [false, true] {
         let mut e = engine(196_012_000 + u64::from(bottom));
         let p0 = pid(&e, 0);
-        let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
+        let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
         let opponent_hand_before = e.state.players[1].hand.len();
         let opponent_library_before = e.state.players[1].library.len();
         let card = inject_card_into_hand(&mut e, 0, "young_blue_dragon_sand_augury");
-        give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 1));
+        give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 1));
         let slot = hand_index_for_card(&e, 0, "young_blue_dragon_sand_augury");
         e.apply_scenario_command(p0, &cast_spell_face(slot, vec![], 1))
             .expect("cast Sand Augury for {1}{U}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}}{{U}}");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}}{{U}}");
         let hand_after_cast = e.state.players[0].hand.len();
         let library_before = e.state.players[0].library.clone();
         let batch = pass_both_players_with_batch(&mut e);
@@ -664,7 +612,7 @@ fn q196_young_blue_dragon_sand_augury_scries_then_draws() {
             "young_blue_dragon_sand_augury",
             "Young Blue Dragon",
         );
-        give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 4));
+        give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 4));
         let creature = cast_creature_from_adventure_exile(
             &mut e,
             "young_blue_dragon_sand_augury",
@@ -687,11 +635,11 @@ fn q196_blessed_hippogriff_indestructible_attack_trigger_and_expiry() {
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "blessed_hippogriff_tyrs_blessing");
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "blessed_hippogriff_tyrs_blessing");
     e.apply_scenario_command(p0, &cast_spell_face(slot, permanent_target(bear), 1))
         .expect("cast Tyr's Blessing for {W}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(bear, Keyword::Indestructible));
     kill_with_murder(&mut e, 0, bear);
@@ -716,7 +664,7 @@ fn q196_blessed_hippogriff_indestructible_attack_trigger_and_expiry() {
     let mut e = engine(196_013_002);
     let p0 = pid(&e, 0);
     inject_card_into_hand(&mut e, 0, "blessed_hippogriff_tyrs_blessing");
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "blessed_hippogriff_tyrs_blessing");
     let card = e.state.players[0].hand[slot];
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
@@ -727,7 +675,7 @@ fn q196_blessed_hippogriff_indestructible_attack_trigger_and_expiry() {
         .apply_scenario_command(p0, &cast_spell_face(slot, permanent_target(forest), 1))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // A target that leaves before resolution fizzles, is not exiled, and creates no permission.
@@ -735,7 +683,7 @@ fn q196_blessed_hippogriff_indestructible_attack_trigger_and_expiry() {
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "blessed_hippogriff_tyrs_blessing");
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "blessed_hippogriff_tyrs_blessing");
     let card = e.state.players[0].hand[slot];
     e.apply_scenario_command(p0, &cast_spell_face(slot, permanent_target(bear), 1))
@@ -769,16 +717,16 @@ fn q196_blessed_hippogriff_indestructible_attack_trigger_and_expiry() {
     assert_eq!(targets.groups[0].valid_permanent_ids, vec![ground]);
     for invalid in [hippo, flying, idle, opponent] {
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(permanent_target(invalid)))
+            e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(invalid)))
                 .is_err(),
             "invalid attack-trigger target {invalid} must be rejected"
         );
     }
     assert!(e
-        .apply_scenario_command(0, &choose_trigger_target(player_target(pid(&e, 1))))
+        .apply_scenario_command(0, &choose_trigger_targets(player_target(pid(&e, 1))))
         .is_err());
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(permanent_target(ground)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(ground)))
         .expect("choose the attacking ground creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(ground, Keyword::Flying));
@@ -843,7 +791,7 @@ fn q196_young_red_dragon_bathe_in_gold_and_cannot_block() {
         e.state.players[1].graveyard.len(),
     );
     let card = inject_card_into_hand(&mut e, 0, "young_red_dragon_bathe_in_gold");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "young_red_dragon_bathe_in_gold");
     e.apply_scenario_command(p0, &cast_spell_face(slot, vec![], 1))
         .expect("cast Bathe in Gold");
@@ -876,11 +824,11 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
     let target = inject_creature_with_stats(&mut e, 0, "craw_wurm", 6, 4);
     let bystander = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
         .expect("cast Flowstone Embrace for {1}{R}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     let aura = battlefield_object_for_card(&e, 0, "flowstone_embrace");
     assert_eq!(
@@ -893,7 +841,7 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
         e.state.objects[&aura].tapped,
         "the Aura's {{T}} cost is paid"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
@@ -930,13 +878,13 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
     let p1 = pid(&e, 1);
     let target = inject_creature_with_stats(&mut e, 0, "craw_wurm", 6, 4);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
         .expect("cast Flowstone Embrace");
     resolve_entire_stack_two_player(&mut e);
     let aura = battlefield_object_for_card(&e, 0, "flowstone_embrace");
-    give_mana(&mut e, p1, mana(2, 2, 2, 2, 2, 8));
+    give_mana(&mut e, p1, mana_gift(2, 2, 2, 2, 2, 8));
     let foreign_pool = format!("{:?}", e.state.players[1].mana_pool);
     e.apply_scenario_command(p0, &pass())
         .expect("P0 passes priority to P1");
@@ -959,7 +907,7 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
     let p1 = pid(&e, 1);
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     let card = e.state.players[0].hand[slot];
     assert!(e
@@ -969,25 +917,25 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
         .apply_scenario_command(p0, &cast_spell(slot, permanent_target(forest)))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 1));
     let mut e = engine(196_021_004);
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
             .is_err(),
         "missing generic mana must reject"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_021_006);
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
@@ -995,7 +943,7 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
         "colorless mana cannot pay the red pip of {{1}}{{R}}"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert!(e.state.stack.is_empty());
 
     // Pumping a 2/2 to toughness zero kills it and the unattached Aura goes to the graveyard.
@@ -1003,7 +951,7 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
     let p0 = pid(&e, 0);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
         .expect("cast Flowstone Embrace");
@@ -1021,7 +969,7 @@ fn q196_flowstone_embrace_pumps_only_the_enchanted_creature() {
 fn q196_flowstone_hellion_zero_toughness_and_haste() {
     let mut e = engine(196_022_001);
     let p0 = pid(&e, 0);
-    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana(0, 0, 0, 1, 0, 4));
+    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana_gift(0, 0, 0, 1, 0, 4));
     assert!(e.effective_has_keyword(hellion, Keyword::Haste));
     for (expected_power, expected_toughness) in [(4, 2), (5, 1)] {
         e.apply_scenario_command(p0, &activate_ability_for(&e, hellion, 0, vec![]))
@@ -1031,7 +979,7 @@ fn q196_flowstone_hellion_zero_toughness_and_haste() {
             (e.effective_power(hellion), e.effective_toughness(hellion)),
             (Some(expected_power), Some(expected_toughness))
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     }
     e.apply_scenario_command(p0, &activate_ability_for(&e, hellion, 0, vec![]))
         .expect("activate {0}: +1/-1 to zero toughness");
@@ -1051,7 +999,7 @@ fn q196_flowstone_hellion_zero_toughness_and_haste() {
 
     // Haste lets the creature cast this turn be declared as an attacker.
     let mut e = engine(196_022_002);
-    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana(0, 0, 0, 1, 0, 4));
+    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana_gift(0, 0, 0, 1, 0, 4));
     assert!(e.state.objects[&hellion].summoning_sick);
     advance_to_declare_attackers_without_injection(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![hellion]))
@@ -1060,7 +1008,7 @@ fn q196_flowstone_hellion_zero_toughness_and_haste() {
     // A source that leaves after activation makes the source-bound pump fizzle cleanly.
     let mut e = engine(196_022_003);
     let p0 = pid(&e, 0);
-    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana(0, 0, 0, 1, 0, 4));
+    let hellion = cast_to_battlefield(&mut e, 0, "flowstone_hellion", mana_gift(0, 0, 0, 1, 0, 4));
     e.apply_scenario_command(p0, &activate_ability_for(&e, hellion, 0, vec![]))
         .expect("activate {0}: +1/-1");
     move_permanent_to_graveyard(&mut e, 0, hellion);
@@ -1073,14 +1021,14 @@ fn q196_flowstone_hellion_zero_toughness_and_haste() {
 fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
     let mut e = engine(196_023_001);
     let p0 = pid(&e, 0);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     let characteristics = e.characteristics(oracle).expect("Oracle characteristics");
     assert!(characteristics.is_creature());
     assert!(characteristics.has_type("Enchantment"));
     assert!(characteristics.has_type("Human"));
     assert!(characteristics.has_type("Shaman"));
     assert_eq!(characteristics.colors.len(), 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, oracle, 0, vec![]))
         .expect("activate {1}: +1/-1");
     resolve_entire_stack_two_player(&mut e);
@@ -1097,11 +1045,11 @@ fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
 
     // Creature target: 3 damage kills a 2/2 while both players keep their life totals.
     let mut e = engine(196_023_002);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     kill_with_murder(&mut e, 0, oracle);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(permanent_target(bear)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(bear)))
         .expect("target the opposing creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
@@ -1109,7 +1057,7 @@ fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
 
     // Planeswalker target: damage removes three loyalty counters.
     let mut e = engine(196_023_003);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     let jace = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
     e.state
         .objects
@@ -1118,7 +1066,7 @@ fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
         .set_counter(CounterKind::Loyalty, 5);
     kill_with_murder(&mut e, 0, oracle);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(permanent_target(jace)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(jace)))
         .expect("target the planeswalker");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1131,13 +1079,13 @@ fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
 
     // A target that leaves before the trigger resolves is not damaged.
     let mut e = engine(196_023_004);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     kill_with_murder(&mut e, 0, oracle);
-    e.apply_scenario_command(0, &choose_trigger_target(permanent_target(bear)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(bear)))
         .expect("choose the creature");
     inject_card_into_hand(&mut e, 0, "unsummon");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
     let unsummon = hand_index_for_card(&e, 0, "unsummon");
     e.apply_scenario_command(0, &cast_spell(unsummon, permanent_target(bear)))
         .expect("bounce the trigger target in response");
@@ -1150,9 +1098,9 @@ fn q196_storm_gods_oracle_pump_dies_trigger_scope_and_stale() {
     // Exiling the Oracle is not dying and does not trigger the dies ability.
     let mut e = engine(196_023_005);
     let p0 = pid(&e, 0);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
     inject_card_into_hand(&mut e, 0, "swords_to_plowshares");
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     let swords = hand_index_for_card(&e, 0, "swords_to_plowshares");
     e.apply_scenario_command(p0, &cast_spell(swords, permanent_target(oracle)))
         .expect("exile the Oracle with Swords to Plowshares");
@@ -1173,14 +1121,14 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
     let mut e = engine(196_024_001);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     let card = e.state.players[0].hand[slot];
     assert!(e
         .apply_scenario_command(0, &cast_spell(slot, permanent_target(target)))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(2), Some(2))
@@ -1191,18 +1139,18 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
     let mut e = engine(196_024_002);
     let p0 = pid(&e, 0);
     let hellion = inject_card_into_hand(&mut e, 0, "flowstone_hellion");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 3));
     let slot = hand_index_for_card(&e, 0, "flowstone_hellion");
     assert!(e
         .apply_scenario_command(p0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(e.state.objects[&hellion].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 3));
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_024_006);
     let p0 = pid(&e, 0);
     let hellion = inject_card_into_hand(&mut e, 0, "flowstone_hellion");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 5));
     let slot = hand_index_for_card(&e, 0, "flowstone_hellion");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
@@ -1210,7 +1158,7 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
         "colorless mana cannot pay the red pip of {{4}}{{R}}"
     );
     assert_eq!(e.state.objects[&hellion].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 5));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 5));
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_024_003);
     let p0 = pid(&e, 0);
@@ -1232,16 +1180,16 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
     // Storm God's Oracle: missing generic/blue mana and foreign activation reject atomically.
     let mut e = engine(196_024_004);
     let oracle = inject_card_into_hand(&mut e, 0, "storm_gods_oracle");
-    give_mana(&mut e, 0, mana(0, 1, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "storm_gods_oracle");
     assert!(e
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
     assert_eq!(e.state.objects[&oracle].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 1, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 1, 0, 0));
     let mut e = engine(196_024_006);
     let oracle = inject_card_into_hand(&mut e, 0, "storm_gods_oracle");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&e, 0, "storm_gods_oracle");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1249,10 +1197,10 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
         "blue pip is required"
     );
     assert_eq!(e.state.objects[&oracle].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 2));
     let mut e = engine(196_024_007);
     let oracle = inject_card_into_hand(&mut e, 0, "storm_gods_oracle");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "storm_gods_oracle");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1260,12 +1208,12 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
         "red pip is required"
     );
     assert_eq!(e.state.objects[&oracle].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 2));
     let mut e = engine(196_024_005);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let oracle = put_ready(&mut e, 0, "storm_gods_oracle");
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 1));
     let foreign_pool = (0, 0, 0, 0, 0, 1);
     e.apply_scenario_command(p0, &pass())
         .expect("P0 passes priority to P1");
@@ -1274,7 +1222,7 @@ fn q196_shrink_pump_cards_reject_underfunded_scope_and_foreign_activations() {
             .is_err(),
         "a foreign player cannot activate Storm God's Oracle"
     );
-    assert_eq!(pool(&e, 1), foreign_pool);
+    assert_eq!(player_mana(&e, 1), foreign_pool);
     assert_eq!(
         (e.effective_power(oracle), e.effective_toughness(oracle)),
         (Some(1), Some(3))
@@ -1291,7 +1239,7 @@ fn q196_shrink_pump_cards_source_left_resolution() {
     let p1 = pid(&e, 1);
     let target = inject_creature_with_stats(&mut e, 0, "craw_wurm", 6, 4);
     inject_card_into_hand(&mut e, 0, "flowstone_embrace");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "flowstone_embrace");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(target)))
         .expect("cast Flowstone Embrace");
@@ -1300,7 +1248,7 @@ fn q196_shrink_pump_cards_source_left_resolution() {
     e.apply_scenario_command(p0, &activate_ability_for(&e, aura, 0, vec![]))
         .expect("activate +2/-2");
     inject_card_into_hand(&mut e, 0, "naturalize");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 1));
     let naturalize = hand_index_for_card(&e, 0, "naturalize");
     e.apply_scenario_command(p0, &cast_spell(naturalize, permanent_target(aura)))
         .expect("destroy the Aura in response");
@@ -1329,12 +1277,12 @@ fn q196_shrink_pump_cards_source_left_resolution() {
     let mut e = engine(196_025_002);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana(0, 1, 0, 1, 0, 1));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    let oracle = cast_to_battlefield(&mut e, 0, "storm_gods_oracle", mana_gift(0, 1, 0, 1, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, oracle, 0, vec![]))
         .expect("activate {1}: +1/-1");
     inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(&mut e, p0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(&e, 0, "murder");
     e.apply_scenario_command(p0, &cast_spell(murder, permanent_target(oracle)))
         .expect("cast Murder on the Oracle in response");
@@ -1342,7 +1290,7 @@ fn q196_shrink_pump_cards_source_left_resolution() {
     e.apply_scenario_command(p1, &pass()).expect("P1 pass");
     assert_eq!(e.state.objects[&oracle].zone, Zone::Graveyard);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(p0, &choose_trigger_target(player_target(p1)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(player_target(p1)))
         .expect("choose the opposing player for the dies trigger");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17, "dies trigger resolves");
@@ -1362,11 +1310,11 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
         .expect("cast Venom's Hunger for {4}{B}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
@@ -1392,10 +1340,10 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
         action.generic_cost_reduction
     };
     assert_eq!(reduction, 2);
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
         .expect("Villain-controlled cast at {2}{B}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert_eq!(e.state.players[0].life, 22);
@@ -1407,7 +1355,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     inject_permanent_on_battlefield(&mut e, 1, "symbiote_spawn");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
@@ -1415,7 +1363,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
         "opponent's Villain cannot reduce your spell"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 2));
     assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
@@ -1425,7 +1373,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     inject_permanent_on_battlefield(&mut e, 0, "symbiote_spawn");
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(own)))
         .expect("your own creature is a legal target");
@@ -1439,7 +1387,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
         .expect("cast Venom's Hunger");
@@ -1454,7 +1402,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     let p0 = pid(&e, 0);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
     inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     let card = e.state.players[0].hand[slot];
     assert!(e
@@ -1464,20 +1412,20 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
         .apply_scenario_command(p0, &cast_spell(slot, permanent_target(artifact)))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 4));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 4));
     let mut e = engine(196_031_007);
     let p0 = pid(&e, 0);
     inject_permanent_on_battlefield(&mut e, 0, "symbiote_spawn");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
             .is_err(),
         "reduced cost still needs {{2}}{{B}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 1));
     assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
     assert!(e.state.players[0]
         .hand
@@ -1489,7 +1437,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
     inject_permanent_on_battlefield(&mut e, 0, "symbiote_spawn");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let card = inject_card_into_hand(&mut e, 0, "venoms_hunger");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "venoms_hunger");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
@@ -1497,7 +1445,7 @@ fn q196_venoms_hunger_villain_reduction_destroy_and_life() {
         "colorless mana cannot pay the black pip of {{2}}{{B}}"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert_eq!(e.state.objects[&bear].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 }
@@ -1536,10 +1484,10 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
         .all(|entry| entry.kind == TargetRefKind::Graveyard as i32));
     let _ = (giant, angel, noncreature, opponent_card);
 
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(centaur)))
         .expect("mana-value-3 target reduces Revoke Demise to {2}{B}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     let stack_spell = e.state.stack.last().expect("Revoke Demise on stack").id;
     assert_eq!(
         e.characteristics(stack_spell)
@@ -1568,7 +1516,7 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
     let p0 = pid(&e, 0);
     let giant = inject_graveyard_card(&mut e, 0, "hill_giant");
     let card = inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(giant)))
@@ -1576,11 +1524,11 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
         "mana value 4 does not receive the reduction"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 2));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(giant)))
         .expect("full {4}{B} pays for the mana-value-4 target");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     let stack_spell = e.state.stack.last().expect("Revoke Demise on stack").id;
     assert_eq!(
         e.characteristics(stack_spell)
@@ -1603,7 +1551,7 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
     let noncreature = inject_graveyard_card(&mut e, 0, "opt");
     let opponent_card = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     let card = e.state.players[0].hand[slot];
     assert!(e
@@ -1613,26 +1561,26 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
         .apply_scenario_command(p0, &cast_spell(slot, graveyard_target(opponent_card)))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 4));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 4));
     let mut e = engine(196_033_004);
     let p0 = pid(&e, 0);
     let bear = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(bear)))
             .is_err(),
         "reduced cost still needs 2 generic plus black"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 1));
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_033_006);
     let p0 = pid(&e, 0);
     let bear = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let card = inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(bear)))
@@ -1640,7 +1588,7 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
         "colorless mana cannot pay the black pip of {{2}}{{B}}"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&bear].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
 
@@ -1649,7 +1597,7 @@ fn q196_revoke_demise_target_match_reduction_and_reanimate() {
     let p0 = pid(&e, 0);
     let bear = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let spell = inject_card_into_hand(&mut e, 0, "revoke_demise");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "revoke_demise");
     e.apply_scenario_command(p0, &cast_spell(slot, graveyard_target(bear)))
         .expect("cast Revoke Demise");
@@ -1681,14 +1629,14 @@ fn q196_affinity_cards_count_only_controlled_artifacts_and_keep_pips() {
         Case {
             id: "gearseeker_serpent",
             colored: (0, 2, 0, 0, 0),
-            reduced_payment: mana(0, 2, 0, 0, 0, 3),
+            reduced_payment: mana_gift(0, 2, 0, 0, 0, 3),
             body: (5, 6),
             color: tricerules_cards::Color::Blue,
         },
         Case {
             id: "slag_strider",
             colored: (0, 0, 0, 2, 0),
-            reduced_payment: mana(0, 0, 0, 2, 0, 3),
+            reduced_payment: mana_gift(0, 0, 0, 2, 0, 3),
             body: (3, 3),
             color: tricerules_cards::Color::Red,
         },
@@ -1722,7 +1670,7 @@ fn q196_affinity_cards_count_only_controlled_artifacts_and_keep_pips() {
         e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: reduced cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: reduced exact cost",
             case.id
@@ -1777,7 +1725,7 @@ fn q196_affinity_cards_count_only_controlled_artifacts_and_keep_pips() {
         give_mana(&mut e, p0, pips_only);
         e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: colored-only cast: {error:?}", case.id));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         assert_eq!(e.state.stack.len(), 1);
 
         // The colored pips cannot be paid with generic/colorless mana.
@@ -1795,14 +1743,14 @@ fn q196_affinity_cards_count_only_controlled_artifacts_and_keep_pips() {
             ..Default::default()
         };
         give_mana(&mut e, p0, short);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
                 .is_err(),
             "{}: reduced colored pips still require colored mana",
             case.id
         );
-        assert_eq!(pool(&e, 0), before);
+        assert_eq!(player_mana(&e, 0), before);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand);
         assert!(e.state.stack.is_empty());
     }
@@ -1815,10 +1763,10 @@ fn q196_gearseeker_serpent_activation_and_cost_lock_rulings() {
     let p0 = pid(&e, 0);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
     let blocker = put_ready(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 5));
     e.apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
         .expect("activate {5}{U}: can't be blocked");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(zone_view_rules_annotation_labels(&mut e, 0, serpent)
         .contains(&"Can't be blocked".to_string()));
@@ -1854,7 +1802,7 @@ fn q196_gearseeker_serpent_activation_and_cost_lock_rulings() {
         }]),
     )
     .expect("declare the block");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 5));
     e.apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
         .expect("activate after blockers are declared");
     resolve_entire_stack_two_player(&mut e);
@@ -1868,7 +1816,7 @@ fn q196_gearseeker_serpent_activation_and_cost_lock_rulings() {
     let mut e = engine(196_037_003);
     let p0 = pid(&e, 0);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 5));
     e.apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
         .expect("activate {5}{U}");
     resolve_entire_stack_two_player(&mut e);
@@ -1882,35 +1830,35 @@ fn q196_gearseeker_serpent_activation_and_cost_lock_rulings() {
     let mut e = engine(196_037_004);
     let p0 = pid(&e, 0);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 4));
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 4));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 4));
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_037_007);
     let p0 = pid(&e, 0);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 6));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 6));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
             .is_err(),
         "colorless mana cannot pay the blue pip of {{5}}{{U}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 6));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 6));
     assert!(e.state.stack.is_empty());
     let mut e = engine(196_037_005);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
-    give_mana(&mut e, p1, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, p1, mana_gift(0, 1, 0, 0, 0, 5));
     let foreign_pool = (0, 1, 0, 0, 0, 5);
     e.apply_scenario_command(p0, &pass())
         .expect("P0 passes priority to P1");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, serpent, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 1), foreign_pool);
+    assert_eq!(player_mana(&e, 1), foreign_pool);
     assert!(e.state.stack.is_empty());
 
     // Source leaves before resolution: the restriction has no source object left to affect.
@@ -1918,7 +1866,7 @@ fn q196_gearseeker_serpent_activation_and_cost_lock_rulings() {
     let p0 = pid(&e, 0);
     let serpent = put_ready(&mut e, 0, "gearseeker_serpent");
     let bystander = put_ready(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 5));
     e.apply_scenario_command(p0, &activate_ability_for(&e, serpent, 0, vec![]))
         .expect("activate {5}{U}");
     move_permanent_to_graveyard(&mut e, 0, serpent);
@@ -1938,7 +1886,13 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     let mut e = engine(196_038_001);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
-    let slug = cast_spell_with_mana(&mut e, 0, "slag_strider", mana(0, 0, 0, 2, 0, 5), vec![]);
+    let slug = cast_spell_with_mana(
+        &mut e,
+        0,
+        "slag_strider",
+        mana_gift(0, 0, 0, 2, 0, 5),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(slug), e.effective_toughness(slug)),
@@ -1946,7 +1900,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     );
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
     let opponent_artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         slug,
@@ -1956,7 +1910,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     );
     e.apply_scenario_command(p0, &command)
         .expect("pay {1} and sacrifice an artifact");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -1971,12 +1925,18 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     // A creature target takes exactly 1 damage; bystanders and players are untouched.
     let mut e = engine(196_038_002);
     let p0 = pid(&e, 0);
-    let slug = cast_spell_with_mana(&mut e, 0, "slag_strider", mana(0, 0, 0, 2, 0, 5), vec![]);
+    let slug = cast_spell_with_mana(
+        &mut e,
+        0,
+        "slag_strider",
+        mana_gift(0, 0, 0, 2, 0, 5),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut e);
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         slug,
@@ -2000,7 +1960,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     let opponent_artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     for invalid in [opponent_artifact, land, slug] {
         let command = with_costs(
             &e,
@@ -2022,7 +1982,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
         vec![permanent_cost_selection(1, own_artifact)],
     );
     assert!(e.apply_scenario_command(p0, &illegal_target).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert_eq!(e.state.objects[&own_artifact].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&opponent_artifact].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
@@ -2052,7 +2012,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         slug,
@@ -2074,7 +2034,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     let p1 = pid(&e, 1);
     let slug = put_ready(&mut e, 0, "slag_strider");
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &pass())
         .expect("P0 passes priority to P1");
     let foreign = with_costs(
@@ -2086,7 +2046,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     );
     assert!(e.apply_scenario_command(p1, &foreign).is_err());
     assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 1));
     assert!(e.state.stack.is_empty());
 
     // The ability is independent of its source; damage still resolves after Slag Strider leaves.
@@ -2095,7 +2055,7 @@ fn q196_slag_strider_sacrifice_artifact_damage_paths() {
     let p1 = pid(&e, 1);
     let slug = put_ready(&mut e, 0, "slag_strider");
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "sol_ring");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         slug,
@@ -2130,98 +2090,98 @@ fn q196_all_cards_reject_underfunded_casts_atomically() {
         Case {
             card: "blessed_hippogriff_tyrs_blessing",
             face: 0,
-            payment: mana(1, 0, 0, 0, 0, 2),
+            payment: mana_gift(1, 0, 0, 0, 0, 2),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "blessed_hippogriff_tyrs_blessing",
             face: 1,
-            payment: mana(0, 0, 0, 0, 0, 0),
+            payment: mana_gift(0, 0, 0, 0, 0, 0),
             target: "creature",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "young_blue_dragon_sand_augury",
             face: 0,
-            payment: mana(0, 1, 0, 0, 0, 3),
+            payment: mana_gift(0, 1, 0, 0, 0, 3),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "young_blue_dragon_sand_augury",
             face: 1,
-            payment: mana(0, 1, 0, 0, 0, 0),
+            payment: mana_gift(0, 1, 0, 0, 0, 0),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "young_red_dragon_bathe_in_gold",
             face: 0,
-            payment: mana(0, 0, 0, 1, 0, 2),
+            payment: mana_gift(0, 0, 0, 1, 0, 2),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "young_red_dragon_bathe_in_gold",
             face: 1,
-            payment: mana(0, 0, 0, 1, 0, 0),
+            payment: mana_gift(0, 0, 0, 1, 0, 0),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "flowstone_embrace",
             face: 0,
-            payment: mana(0, 0, 0, 1, 0, 0),
+            payment: mana_gift(0, 0, 0, 1, 0, 0),
             target: "creature",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "flowstone_hellion",
             face: 0,
-            payment: mana(0, 0, 0, 1, 0, 3),
+            payment: mana_gift(0, 0, 0, 1, 0, 3),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "storm_gods_oracle",
             face: 0,
-            payment: mana(0, 1, 0, 1, 0, 0),
+            payment: mana_gift(0, 1, 0, 1, 0, 0),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "wizards_lightning",
             face: 0,
-            payment: mana(0, 0, 0, 1, 0, 1),
+            payment: mana_gift(0, 0, 0, 1, 0, 1),
             target: "player",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "venoms_hunger",
             face: 0,
-            payment: mana(0, 0, 1, 0, 0, 3),
+            payment: mana_gift(0, 0, 1, 0, 0, 3),
             target: "creature",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "revoke_demise",
             face: 0,
-            payment: mana(0, 0, 1, 0, 0, 1),
+            payment: mana_gift(0, 0, 1, 0, 0, 1),
             target: "graveyard",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "gearseeker_serpent",
             face: 0,
-            payment: mana(0, 2, 0, 0, 0, 4),
+            payment: mana_gift(0, 2, 0, 0, 0, 4),
             target: "",
             expect_zone: Zone::Hand,
         },
         Case {
             card: "slag_strider",
             face: 0,
-            payment: mana(0, 0, 0, 2, 0, 4),
+            payment: mana_gift(0, 0, 0, 2, 0, 4),
             target: "",
             expect_zone: Zone::Hand,
         },
@@ -2240,7 +2200,7 @@ fn q196_all_cards_reject_underfunded_casts_atomically() {
             _ => vec![],
         };
         let slot = hand_index_for_card(&e, 0, case.card);
-        let before_pool = pool(&e, 0);
+        let before_pool = player_mana(&e, 0);
         let before_hand = (e.state.players[0].hand.len(), e.state.players[1].hand.len());
         let before_library = (
             e.state.players[0].library.len(),
@@ -2258,7 +2218,7 @@ fn q196_all_cards_reject_underfunded_casts_atomically() {
             case.face
         );
         assert_eq!(e.state.objects[&card].zone, case.expect_zone);
-        assert_eq!(pool(&e, 0), before_pool);
+        assert_eq!(player_mana(&e, 0), before_pool);
         assert_eq!(e.state.stack.len(), 0);
         assert_eq!(
             (e.state.players[0].hand.len(), e.state.players[1].hand.len()),
@@ -2292,7 +2252,7 @@ fn q196_wizards_lightning_target_scope_cost_lock_and_rejections() {
     let p1 = pid(&e, 1);
     inject_permanent_on_battlefield(&mut e, 1, "academy_journeymage");
     let card = inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     assert!(
         e.apply_scenario_command(p0, &cast_spell(slot, player_target(p1)))
@@ -2300,7 +2260,7 @@ fn q196_wizards_lightning_target_scope_cost_lock_and_rejections() {
         "opponent's Wizard cannot reduce your spell"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // Three controlled Wizards still reduce the cost by exactly {2}, not more.
@@ -2329,14 +2289,14 @@ fn q196_wizards_lightning_target_scope_cost_lock_and_rejections() {
     let p1 = pid(&e, 1);
     let wizard = inject_permanent_on_battlefield(&mut e, 0, "academy_journeymage");
     inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     e.apply_scenario_command(p0, &cast_spell(slot, player_target(p1)))
         .expect("cast the reduced Wizard's Lightning");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     // Announcing the spell left priority with P0; destroy the Wizard before Lightning resolves.
     inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(&mut e, p0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(&e, 0, "murder");
     e.apply_scenario_command(p0, &cast_spell(murder, permanent_target(wizard)))
         .expect("destroy the Wizard in response");
@@ -2353,18 +2313,18 @@ fn q196_wizards_lightning_target_scope_cost_lock_and_rejections() {
     let p0 = pid(&e, 0);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
     let card = inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     assert!(e
         .apply_scenario_command(p0, &cast_spell(slot, permanent_target(artifact)))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 2));
     let mut e = engine(196_039_104);
     let p0 = pid(&e, 0);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 2));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     e.apply_scenario_command(p0, &cast_spell(slot, permanent_target(bear)))
         .expect("cast at the creature");
@@ -2378,12 +2338,12 @@ fn q196_wizards_lightning_target_scope_cost_lock_and_rejections() {
     let mut e = engine(196_039_105);
     let p0 = pid(&e, 0);
     let card = inject_card_into_hand(&mut e, 0, "wizards_lightning");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "wizards_lightning");
     assert!(e
         .apply_scenario_command(p0, &cast_spell(slot, player_target(pid(&e, 1))))
         .is_err());
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(e.state.stack.is_empty());
 }

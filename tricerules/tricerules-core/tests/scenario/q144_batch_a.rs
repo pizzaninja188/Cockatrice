@@ -7,6 +7,7 @@
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
 
+use super::helpers::{activate_from_hand, choose_trigger_object, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,44 +15,18 @@ use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
-use tricerules_proto::ruled::v1::{
-    dev_command, AbilitySourceZone, ActivateAbility, DevCommand, DevMoveCard, DevZone, RuledCommand,
-};
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
+use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone, RuledCommand};
 
 // ── 01 can't block creatures with power 2 or greater ──────────────────────
 
 fn power_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears"]),
-        deck_with("mountain", &[card, "grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears"]),
+            deck_with("mountain", &[card, "grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn attack_and_reach_blockers_for(e: &mut GameEngine, active: i32, attackers: Vec<u32>) {
@@ -132,10 +107,10 @@ fn q144_power_canary_simplest_ironclaw_orcs_blocks_only_below_two() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             g: 1,
             ..Default::default()
-        }),
+        },
     );
     let hand_slot = e.state.players[0]
         .hand
@@ -185,14 +160,14 @@ fn q144_power_canary_hardest_ironclaw_buzzardiers_grants_flying_for_red() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             ..Default::default()
-        }),
+        },
     );
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the printed {R} ability");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the exact printed {{R}} cost is spent"
     );
@@ -249,10 +224,10 @@ fn q144_power_canary_hardest_ironclaw_buzzardiers_grants_flying_for_red() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             r: 1,
             ..Default::default()
-        }),
+        },
     );
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the printed {R} ability");
     resolve_entire_stack_two_player(&mut e);
@@ -292,47 +267,10 @@ fn q144_power_cards_share_the_printed_restriction_and_bodies() {
 // ── 02 exile target creature until this creature leaves ───────────────────
 
 fn exile_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("plains", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("plains", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn move_card_with_dev(e: &mut GameEngine, owner: i32, card: &str, zone: DevZone) {
@@ -379,12 +317,16 @@ fn exile_cast_mana(id: &str) -> ManaGift {
 }
 
 fn cast_exile_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let _slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {id}: {error:?}"));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     pass_priority_round(e);
     assert_eq!(
         e.state.pending_triggers.len(),
@@ -439,7 +381,7 @@ fn q144_exile_canary_simplest_banisher_priest_exiles_and_returns() {
         (Some(2), Some(2)),
         "printed 2/2 body"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the opponent's creature");
     pass_priority_round(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Exile, "target exiled");
@@ -480,7 +422,7 @@ fn q144_exile_canary_hardest_alabaster_host_intercessor_cycles_for_a_plains() {
         (Some(3), Some(4)),
         "printed 3/4 body"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the opponent's creature");
     pass_priority_round(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Exile, "target exiled");
@@ -506,19 +448,23 @@ fn q144_exile_canary_hardest_alabaster_host_intercessor_cycles_for_a_plains() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 2,
             ..Default::default()
-        }),
+        },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("activate Plainscycling");
     assert_eq!(
         e.state.objects[&source].zone,
         Zone::Graveyard,
         "discarding the card is the cost"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{2}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}} cost"
+    );
     e.apply_scenario_command(0, &pass())
         .expect("controller passes");
     let search = e
@@ -566,7 +512,7 @@ fn q144_exile_fairgrounds_warden_returns_the_chosen_creature() {
         (Some(1), Some(3)),
         "printed 1/3 body"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the opponent's creature");
     pass_priority_round(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Exile);
@@ -596,7 +542,7 @@ fn q144_exile_cards_reject_own_creatures_and_lands_as_targets() {
             };
             let _source = cast_exile_creature(&mut e, id, exile_cast_mana(id));
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(target))
+                e.apply_scenario_command(0, &choose_trigger_object(target))
                     .is_err(),
                 "{id}: {kind} is not a legal trigger target"
             );
@@ -623,7 +569,7 @@ fn q144_exile_cards_do_not_exile_when_the_source_left_first() {
         let mut e = exile_engine(144_023_000 + index as u64);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let _source = cast_exile_creature(&mut e, id, exile_cast_mana(id));
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("the creature is still a legal target");
         let generation = e
             .state
@@ -653,27 +599,23 @@ fn q144_exile_cards_do_not_exile_when_the_source_left_first() {
 // ── 03 Aura shrink and remove abilities ───────────────────────────────────
 
 fn aura_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_aura(e: &mut GameEngine, id: &str, mana: ManaGift, target: u32) -> u32 {
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     let _slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {id}: {error:?}"));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     let aura = battlefield_object_for_card(e, 0, id);
     assert_eq!(
@@ -882,7 +824,7 @@ fn q144_aura_cards_reject_noncreature_targets_without_spending_mana() {
                 ..Default::default()
             },
         };
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         let slot = inject_card_into_hand(&mut e, 0, id);
         let hand_slot = hand_index_for_card(&e, 0, id);
         assert!(
@@ -901,7 +843,7 @@ fn q144_aura_cards_reject_noncreature_targets_without_spending_mana() {
             "{id}: the land is unchanged"
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (mana.w, mana.u, mana.b, mana.r, mana.g, mana.c),
             "{id}: the failed cast spends nothing"
         );
@@ -940,11 +882,11 @@ fn q144_aura_fresh_start_fizzles_when_its_target_left_before_resolution() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 1,
             ..Default::default()
-        }),
+        },
     );
     let _slot = inject_card_into_hand(&mut e, 0, "fresh_start");
     let hand_slot = hand_index_for_card(&e, 0, "fresh_start");

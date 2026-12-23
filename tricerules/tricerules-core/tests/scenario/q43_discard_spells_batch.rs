@@ -46,29 +46,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[card]), deck_with("forest", &[])]),
+    );
     let hand = std::mem::take(&mut e.state.players[0].hand);
     e.state.players[0].library.extend(hand);
     let hand = std::mem::take(&mut e.state.players[1].hand);
@@ -83,7 +65,7 @@ fn clear_opponent_hand(e: &mut GameEngine) {
 
 fn cast_discard(e: &mut GameEngine, case: &Case) -> RuledEventBatch {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));

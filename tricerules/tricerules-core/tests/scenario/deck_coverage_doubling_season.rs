@@ -9,17 +9,10 @@ use tricerules_proto::ruled::v1::{ruled_command::Cmd, PaymentMana, PreviewPaymen
 const SEASON: &str = "doubling_season";
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("island", &[])]),
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn add_seasons(engine: &mut GameEngine, player: usize, count: usize) {

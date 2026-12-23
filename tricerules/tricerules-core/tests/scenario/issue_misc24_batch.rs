@@ -7,17 +7,10 @@ use super::helpers::*;
 use tricerules_cards::Keyword;
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -98,17 +91,10 @@ fn issue_misc24_wylie_duke_gains_and_draws_when_tapped() {
 
 #[test]
 fn issue_misc24_jeskai_shrinekeeper_rewards_combat_damage_to_player() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         824_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let dragon = inject_creature_with_stats(&mut e, 0, "jeskai_shrinekeeper", 3, 3);
     assert!(e.effective_has_keyword(dragon, Keyword::Flying));
     assert!(e.effective_has_keyword(dragon, Keyword::Haste));
@@ -187,17 +173,10 @@ fn issue_misc24_shroudstomper_has_entry_and_attack_occurrences() {
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (22, 18));
     assert_eq!(e.state.players[0].hand.len(), before_hand + 1);
 
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut attack = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut attack = engine_at_attack(
         824_015,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut attack);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let shroud = inject_creature_on_battlefield(&mut attack, 0, "shroudstomper");
     assert!(attack.effective_has_keyword(shroud, Keyword::Deathtouch));
     let before_hand = attack.state.players[0].hand.len();

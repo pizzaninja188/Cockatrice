@@ -9,6 +9,7 @@
 //! 702.21a-b (Ward, paid by the targeting spell's controller), 610.3 (linked exile), 508.1c/509.1b
 //! (combat restrictions), 603.6a/603.7 (entry and dies triggers), 106.1/605.1a (mana abilities)
 //! and 608.2c (printed instruction order).
+use super::helpers::spree_option;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -56,14 +57,6 @@ fn permanent_option(
             .get(&object_id)
             .copied()
             .unwrap_or(0),
-        ..Default::default()
-    }
-}
-
-fn option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
         ..Default::default()
     }
 }
@@ -161,20 +154,13 @@ fn issue_338_fanatical_offering_sacrifices_and_makes_a_map() {
     assert_eq!(engine.state.objects[&map].card_id, "map");
 
     // Creature branch.
-    let decks = Some(vec![
-        deck_with("swamp", &["fanatical_offering", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut creature_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut creature_engine = engine_at_main1(
         338_702,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut creature_engine);
+        Some([
+            deck_with("swamp", &["fanatical_offering", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut creature_engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut creature_engine, 0, "fanatical_offering");
     give_mana(
@@ -283,7 +269,7 @@ fn issue_338_betrayers_bargain_pays_and_exiles_any_fatal_creature() {
     mana_engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![option(1)]),
+            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![spree_option(1)]),
         )
         .expect("paying {2} pays the additional cost");
     assert_eq!(receipt_option(&mana_engine), "pay_mana");
@@ -362,20 +348,13 @@ fn issue_338_betrayers_bargain_pays_and_exiles_any_fatal_creature() {
     assert_eq!(later_engine.state.objects[&bystander].zone, Zone::Graveyard);
 
     // The enchantment alternative also pays the additional cost.
-    let decks = Some(vec![
-        deck_with("mountain", &["betrayers_bargain", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut enchant_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut enchant_engine = engine_at_main1(
         338_804,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut enchant_engine);
+        Some([
+            deck_with("mountain", &["betrayers_bargain", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let enchantment = inject_permanent_on_battlefield(&mut enchant_engine, 0, "crusade");
     let target = inject_creature_on_battlefield(&mut enchant_engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut enchant_engine, 0, "betrayers_bargain");
@@ -572,20 +551,13 @@ fn issue_338_dusk_rose_reliquary_wards_and_exiles_until_it_leaves() {
     assert_eq!(decline.state.objects[&victim].zone, Zone::Exile);
 
     // The artifact alternative also pays the additional cost.
-    let decks = Some(vec![
-        deck_with("plains", &["dusk_rose_reliquary"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut artifact_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut artifact_engine = engine_at_main1(
         338_903,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut artifact_engine);
+        Some([
+            deck_with("plains", &["dusk_rose_reliquary"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     let artifact = inject_permanent_on_battlefield(&mut artifact_engine, 0, "swiftfoot_boots");
     ensure_card_in_hand(&mut artifact_engine, 0, "dusk_rose_reliquary");
     give_mana(
@@ -715,27 +687,20 @@ fn issue_338_mudbutton_cursetosser_beholds_or_pays_and_punishes_on_death() {
     mana_engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, vec![], vec![option(1)]),
+            &cast_spell_with_cast_cost_groups(slot, vec![], vec![spree_option(1)]),
         )
         .expect("paying {2} pays the additional cost");
     assert_eq!(receipt_option(&mana_engine), "pay_mana");
 
     // A Goblin card in hand is also a legal behold choice; beholding reveals it and leaves it
     // in the hand.
-    let decks = Some(vec![
-        deck_with("swamp", &["mudbutton_cursetosser"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut hand_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut hand_engine = engine_at_main1(
         338_953,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut hand_engine);
+        Some([
+            deck_with("swamp", &["mudbutton_cursetosser"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let goblin_card = inject_card_into_hand(&mut hand_engine, 0, "crazed_goblin");
     ensure_card_in_hand(&mut hand_engine, 0, "mudbutton_cursetosser");
     give_mana(
@@ -861,20 +826,13 @@ fn issue_338_lys_alana_dignitary_mana_requires_an_elf_in_graveyard() {
     assert!(engine.state.objects[&dignitary].tapped);
 
     // The {2} alternative is published for the same group.
-    let decks = Some(vec![
-        deck_with("forest", &["lys_alana_dignitary"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut mana_cast_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut mana_cast_engine = engine_at_main1(
         338_972,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut mana_cast_engine);
+        Some([
+            deck_with("forest", &["lys_alana_dignitary"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut mana_cast_engine, 0, "lys_alana_dignitary");
     give_mana(
         &mut mana_cast_engine,
@@ -889,7 +847,7 @@ fn issue_338_lys_alana_dignitary_mana_requires_an_elf_in_graveyard() {
     mana_cast_engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, vec![], vec![option(1)]),
+            &cast_spell_with_cast_cost_groups(slot, vec![], vec![spree_option(1)]),
         )
         .expect("paying {2} pays the additional cost");
     assert_eq!(receipt_option(&mana_cast_engine), "pay_mana");

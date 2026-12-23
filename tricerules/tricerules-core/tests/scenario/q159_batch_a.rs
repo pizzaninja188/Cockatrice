@@ -7,11 +7,12 @@
 //! CR 111.1/111.4 (tokens), 400.3 (owner's library), 601.2b/702.34 (flashback), 702.40 (storm),
 //! 603.6a (entry triggers), 601.2f (target-matching cost reduction), 608.2b (stale targets) and
 //! 611.2a/514.2 (until-end-of-turn pump).
+use super::helpers::advance_main1_to_declare_attackers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{primitives::Keyword, Color};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{CastMethod, CastSpell, RuledCommand, TargetRef};
 
@@ -20,18 +21,10 @@ fn target(object_id: u32) -> Vec<TargetRef> {
 }
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", ours), deck_with("island", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", ours), deck_with("island", theirs)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn flashback_command(engine: &GameEngine, object_id: u32) -> RuledCommand {
@@ -333,19 +326,6 @@ fn q159_canary_hardest_hunting_pack_storm_copies_the_token_effect() {
         engine.state.turn_history.current.spells_cast, 2,
         "only Divination and the original Hunting Pack were cast"
     );
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 #[test]

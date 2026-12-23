@@ -18,18 +18,10 @@ use tricerules_proto::ruled::v1::{BlockPair, ChoiceKind};
 const COHORT: &[&str] = &["candlestick", "knife", "lead_pipe", "rope", "wrench"];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", COHORT), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", COHORT), deck_with("forest", &[])]),
     )
-    .expect("issue #415 engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn engine_with_card(seed: u64, card_id: &str) -> (GameEngine, u32) {

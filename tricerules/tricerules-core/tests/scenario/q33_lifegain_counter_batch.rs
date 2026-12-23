@@ -3,14 +3,10 @@
 //! Expectations are printed Oracle values. Revitalize is a shared, already
 //! reviewed life-gain source; CR 119.3 emits the life-gain event and CR 122.1
 //! puts one +1/+1 counter on the source for each event.
+use super::helpers::plus_one_counters;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
-
-fn plus_one_counters(e: &GameEngine, id: u32) -> u32 {
-    e.state.objects[&id].counter_count(CounterKind::PlusOnePlusOne)
-}
 
 struct Case {
     id: &'static str,
@@ -47,21 +43,13 @@ const CASES: [Case; 4] = [
 ];
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "revitalize", "revitalize"]),
-        deck_with("plains", &["revitalize"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "revitalize", "revitalize"]),
+            deck_with("plains", &["revitalize"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn gain_three(e: &mut GameEngine, player: usize, card: &str) {

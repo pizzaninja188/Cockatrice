@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3b make the targetless
 //! mana ability resolve immediately; CR 302.6 makes a summoning-sick creature
 //! unable to pay its `{T}` cost; CR 702.9a-b restricts blocking by fliers.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -44,47 +45,28 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "grizzly_bears"]),
-        deck_with("island", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "grizzly_bears"]),
+            deck_with("island", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     let source = battlefield_object_for_card(e, 0, case.id);
     assert_eq!(
@@ -122,7 +104,7 @@ fn flying_any_mana_batch_canary_cards_cast_and_offer_every_color() {
             let mut expected = [0u32; 6];
             expected[option as usize] = 1;
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (
                     expected[0],
                     expected[1],
@@ -162,7 +144,7 @@ fn flying_any_mana_batch_cards_apply_summoning_sickness_to_the_tap_cost() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(12_320_000 + index as u64, case.id);
         let source = cast_source(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
                 .is_err(),
@@ -170,7 +152,7 @@ fn flying_any_mana_batch_cards_apply_summoning_sickness_to_the_tap_cost() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected activation adds no mana",
             case.id
@@ -196,7 +178,7 @@ fn flying_any_mana_batch_cards_offer_all_five_colors() {
             let mut expected = [0u32; 6];
             expected[option as usize] = 1;
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (
                     expected[0],
                     expected[1],

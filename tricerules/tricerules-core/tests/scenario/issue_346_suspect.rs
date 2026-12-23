@@ -6,6 +6,7 @@
 //! until the permanent leaves the battlefield or an effect ends it (CR 701.60a). The 2024-02-02
 //! rulings add that losing all abilities removes menace and "can't block" without ending the
 //! designation. Expected values come from printed Oracle text and these rules, not engine output.
+use super::helpers::target_in_group;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_cards::PermanentDesignation::Suspected;
@@ -16,18 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("plains", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("plains", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn suspected(e: &GameEngine, oid: u32) -> bool {
@@ -68,14 +61,6 @@ fn choose_trigger_target(object_id: Option<u32>) -> RuledCommand {
             selected_modes: Vec::new(),
             targets: object_id.map(target_object).unwrap_or_default(),
         })),
-    }
-}
-
-fn target_in_group(object_id: u32, group_index: u32) -> TargetRef {
-    TargetRef {
-        object_id,
-        group_index,
-        ..Default::default()
     }
 }
 
@@ -471,7 +456,7 @@ fn issue_346_reasonable_doubt_suspects_its_creature_target_whether_or_not_the_ta
             1,
             &cast_spell(
                 slot,
-                vec![target_in_group(bolt, 0), target_in_group(bear, 1)],
+                vec![target_in_group(0, bolt), target_in_group(1, bear)],
             ),
         )
         .expect("target the Bolt and the bear");

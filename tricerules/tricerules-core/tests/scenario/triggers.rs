@@ -56,17 +56,7 @@ fn issue_171_crime_is_committed_only_after_a_successful_cast() {
 }
 
 fn issue_171_engine() -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        171_010,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
-    e
+    engine_at_main1(171_010, Some([forest_only_deck(), island_only_deck()]))
 }
 
 fn issue_171_bolt(e: &mut GameEngine, target: Vec<TargetRef>) -> RuledEventBatch {
@@ -332,17 +322,7 @@ fn combat_damage_trigger_lands_on_stack_and_requires_priority() {
         "island".into(),
     ];
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 10).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        77,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(77, Some([p0_deck, p1_deck]));
 
     // Cheat Scroll Thief onto P0's battlefield without summoning sickness.
     let thief_hand_idx = hand_index_for_card(&e, 0, "scroll_thief");
@@ -460,17 +440,7 @@ fn simultaneous_combat_damage_triggers_both_fire() {
         "island".into(),
     ];
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 12).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        8001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(8001, Some([p0_deck, p1_deck]));
 
     // Cheat both Scroll Thieves onto P0's battlefield without summoning sickness.
     let thief1_hand_idx = hand_index_for_card(&e, 0, "scroll_thief");
@@ -577,17 +547,7 @@ fn targeted_trigger_resolves_after_target_chosen() {
         "forest".into(),
         "forest".into(),
     ];
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        8003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(8003, Some([p0_deck, p1_deck]));
 
     // Get Grizzly Bears onto P1's battlefield (cheat it in).
     let bears_oid = {
@@ -670,17 +630,7 @@ fn argothian_enchantress_triggers_on_enchantment_cast() {
         .chain(std::iter::repeat_n("forest".into(), 13))
         .collect();
     let p1_deck: Vec<String> = std::iter::repeat_n("mountain".into(), 14).collect();
-    let decks = Some(vec![p0_deck, p1_deck]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(9004, Some([p0_deck, p1_deck]));
 
     // Inject Argothian Enchantress onto P0's battlefield (no summoning sickness needed).
     inject_creature_with_stats(&mut e, 0, "argothian_enchantress", 0, 1);
@@ -855,20 +805,13 @@ fn mass_etb_triggers_are_collected_as_one_simultaneous_group() {
 /// P0 chooses P1 as the drain target → P1 loses 1 life, P0 gains 1 life.
 #[test]
 fn blood_artist_triggers_on_opponent_creature_dying() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         8100,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let artist_oid = relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let bears_oid = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
@@ -937,20 +880,13 @@ fn blood_artist_triggers_on_opponent_creature_dying() {
 /// Blood Artist (0/1) takes 1 damage → lethal → Blood Artist dies → trigger fires.
 #[test]
 fn blood_artist_triggers_on_own_death() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         8101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     let artist_oid = relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let p0_life_before = e.state.players[0].life;
@@ -1008,20 +944,13 @@ fn blood_artist_triggers_on_own_death() {
 /// P0 has Blood Artist + Grizzly Bears; Bears take lethal damage → drain fires.
 #[test]
 fn blood_artist_triggers_on_own_creature_dying() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "grizzly_bears"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         8102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "grizzly_bears"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     let _artist = relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let bears_oid = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
@@ -1062,20 +991,13 @@ fn blood_artist_triggers_on_own_creature_dying() {
 /// both drain independently (net: target loses 2 life, P0 gains 2 life).
 #[test]
 fn two_blood_artists_both_trigger_on_one_death() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "blood_artist"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         8103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "blood_artist"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
@@ -1315,20 +1237,13 @@ fn pridemate_grows_on_spell_life_gain() {
 /// Two life-gain events are two triggers — the ability watches events, not totals.
 #[test]
 fn two_life_gain_events_trigger_separately() {
-    let decks = Some(vec![
-        deck_with("plains", &["angels_mercy", "angels_mercy"]),
-        island_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["angels_mercy", "angels_mercy"]),
+            island_only_deck(),
+        ]),
+    );
     let pridemate = inject_creature_on_battlefield(&mut e, 0, "ajanis_pridemate");
 
     for _ in 0..2 {
@@ -1345,20 +1260,13 @@ fn two_life_gain_events_trigger_separately() {
 
 #[test]
 fn issue_477_prior_gain_before_cat_collector_enters_suppresses_later_trigger() {
-    let decks = Some(vec![
-        deck_with("plains", &["angels_mercy", "angels_mercy", "cat_collector"]),
-        island_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         477_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["angels_mercy", "angels_mercy", "cat_collector"]),
+            island_only_deck(),
+        ]),
+    );
     grant_pool(&mut e, 0);
     ensure_in_hand(&mut e, 0, "angels_mercy");
     e.apply_scenario_command(
@@ -1411,20 +1319,13 @@ fn issue_477_cast_mercy(e: &mut GameEngine) {
 
 #[test]
 fn issue_477_complete_cat_collector_etb_and_first_own_turn_gain() {
-    let decks = Some(vec![
-        deck_with("plains", &["cat_collector", "angels_mercy", "angels_mercy"]),
-        island_only_deck(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         477_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["cat_collector", "angels_mercy", "angels_mercy"]),
+            island_only_deck(),
+        ]),
+    );
     grant_pool(&mut e, 0);
     ensure_in_hand(&mut e, 0, "cat_collector");
     e.apply_scenario_command(
@@ -1456,16 +1357,7 @@ fn issue_477_complete_cat_collector_etb_and_first_own_turn_gain() {
 
 #[test]
 fn issue_477_simultaneous_lifelink_gains_create_only_one_cat() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        477_003,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), island_only_deck()]),
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(477_003, Some([forest_only_deck(), island_only_deck()]));
     inject_creature_on_battlefield(&mut e, 0, "cat_collector");
     let vamp_a = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
     let vamp_b = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
@@ -1480,16 +1372,7 @@ fn issue_477_simultaneous_lifelink_gains_create_only_one_cat() {
 
 #[test]
 fn issue_477_first_gain_allows_additional_trigger_instances() {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        477_005,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), island_only_deck()]),
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(477_005, Some([forest_only_deck(), island_only_deck()]));
     let cat = inject_creature_on_battlefield(&mut e, 0, "cat_collector");
     // Bifur is the implemented additional-instance consumer. Give this Cat Collector the
     // matching Dwarf subtype so its first-gain trigger uses the same rule as Roaming Throne.
@@ -1548,17 +1431,7 @@ fn issue_477_zero_and_prohibited_gains_do_not_consume_first_event() {
 /// its own event — two attacking Children of Night grow the Pridemate twice, not once.
 #[test]
 fn pridemate_grows_once_per_lifelink_creature() {
-    let decks = Some(vec![forest_only_deck(), island_only_deck()]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        9103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut e);
+    let mut e = engine_at_attack(9103, Some([forest_only_deck(), island_only_deck()]));
     let pridemate = inject_creature_on_battlefield(&mut e, 0, "ajanis_pridemate");
     let vamp_a = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
     let vamp_b = inject_creature_on_battlefield(&mut e, 0, "child_of_night");
@@ -1640,18 +1513,10 @@ fn opponents_pridemate_does_not_grow_on_your_life_gain() {
 /// Two 20-card decks at Main 1 of P0's turn. Deliberately not `anthem_engine`, whose 7-card
 /// decks are entirely consumed by the opening hand — these tests count *library* movement.
 fn draw_step_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Advance from Main 1 of the active player's turn through the *next* player's draw step,
@@ -1828,20 +1693,13 @@ fn draw_step_trigger_can_deck_the_drawing_player() {
 /// intervening-"if" is re-checked against last known information, not against a vanished object.
 #[test]
 fn howling_mine_bounced_while_untapped_still_draws() {
-    let decks = Some(vec![
-        deck_with("plains", &[]),
-        deck_with("island", &["boomerang"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9307,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &[]),
+            deck_with("island", &["boomerang"]),
+        ]),
+    );
     let mine = inject_permanent_on_battlefield(&mut e, 0, "howling_mine");
 
     end_active_turn(&mut e, 0);
@@ -1876,20 +1734,13 @@ fn howling_mine_bounced_while_untapped_still_draws() {
 /// known information says tapped, so the ability still does nothing.
 #[test]
 fn howling_mine_bounced_while_tapped_does_nothing() {
-    let decks = Some(vec![
-        deck_with("plains", &[]),
-        deck_with("island", &["boomerang"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9308,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &[]),
+            deck_with("island", &["boomerang"]),
+        ]),
+    );
     let mine = inject_permanent_on_battlefield(&mut e, 0, "howling_mine");
 
     end_active_turn(&mut e, 0);
@@ -2348,20 +2199,13 @@ fn identical_triggers_still_raise_the_prompt() {
 /// on the stack, not for the whole block afterwards).
 #[test]
 fn each_picked_trigger_is_targeted_before_the_next_is_chosen() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "blood_artist"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         4457,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "blood_artist"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
@@ -2573,20 +2417,13 @@ fn sulfuric_vortex_upkeep_damage_can_kill() {
 /// the death is attributed to the controlling seat in the batch.
 #[test]
 fn dies_trigger_uses_last_controller_not_owner() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     let artist_oid = relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     // Owned by P1, controlled by P0 — a stolen creature.
@@ -2618,20 +2455,13 @@ fn dies_trigger_uses_last_controller_not_owner() {
 /// it. Bottle Gnomes sacrifices itself for its own ability; the drain must still happen.
 #[test]
 fn sacrifice_cost_fires_dies_triggers() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9302,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let gnomes = relocate_to_battlefield(&mut e, 0, "bottle_gnomes", false);
@@ -2660,20 +2490,13 @@ fn sacrifice_cost_fires_dies_triggers() {
 /// victims off the battlefield before scanning, which lost those triggers entirely.
 #[test]
 fn blood_artist_dying_in_a_wipe_still_sees_the_other_deaths() {
-    let decks = Some(vec![
-        deck_with("plains", &["wrath_of_god", "blood_artist"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9303,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["wrath_of_god", "blood_artist"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
@@ -2721,20 +2544,13 @@ fn blood_artist_dying_in_a_wipe_still_sees_the_other_deaths() {
 /// the prompt and strand the player with a trigger the engine was still waiting on.
 #[test]
 fn sacrifice_cost_trigger_prompt_follows_the_ability_on_the_stack() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9304,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let gnomes = relocate_to_battlefield(&mut e, 0, "bottle_gnomes", false);
 
@@ -2768,20 +2584,13 @@ fn sacrifice_cost_trigger_prompt_follows_the_ability_on_the_stack() {
 /// trigger-target prompt has been answered.
 #[test]
 fn stack_pushed_distinguishes_triggered_from_activated_abilities() {
-    let decks = Some(vec![
-        deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9305,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["blood_artist", "bottle_gnomes"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut e, 0, "blood_artist", false);
     let gnomes = relocate_to_battlefield(&mut e, 0, "bottle_gnomes", false);
 
@@ -2833,20 +2642,13 @@ fn stack_pushed_distinguishes_triggered_from_activated_abilities() {
 /// nothing could answer. Reachable by answering the wrong prompt when two triggers are queued.
 #[test]
 fn rejected_trigger_target_leaves_the_trigger_pending() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gravedigger"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9306,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["gravedigger"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     let bears = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 0, "gravedigger");
@@ -2913,20 +2715,13 @@ fn rejected_trigger_target_leaves_the_trigger_pending() {
 /// The same prompt must still be answerable normally after a rejection (the retry path).
 #[test]
 fn trigger_target_can_be_retried_after_a_rejection() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gravedigger"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         9307,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["gravedigger"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
 
     let bears = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 0, "gravedigger");
@@ -2976,20 +2771,13 @@ fn trigger_target_can_be_retried_after_a_rejection() {
 
 #[test]
 fn issue_47_bonecrusher_target_trigger_is_above_spell() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94701,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
 
     let giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     ensure_in_hand(&mut e, 1, "lightning_bolt");
@@ -3031,20 +2819,13 @@ fn issue_47_bonecrusher_target_trigger_is_above_spell() {
 
 #[test]
 fn issue_47_bonecrusher_trigger_resolves_after_targeting_spell_is_countered() {
-    let decks = Some(vec![
-        deck_with("island", &["bonecrusher_giant_stomp", "counterspell"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94703,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["bonecrusher_giant_stomp", "counterspell"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
 
     let giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     ensure_in_hand(&mut e, 0, "counterspell");
@@ -3100,20 +2881,13 @@ fn issue_47_bonecrusher_trigger_resolves_after_targeting_spell_is_countered() {
 
 #[test]
 fn issue_47_invalid_or_different_spell_target_emits_no_bonecrusher_trigger() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp"]),
-        deck_with("mountain", &["lightning_bolt", "forest"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94704,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp"]),
+            deck_with("mountain", &["lightning_bolt", "forest"]),
+        ]),
+    );
 
     let _giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     let forest = relocate_to_battlefield(&mut e, 1, "forest", false);
@@ -3156,20 +2930,13 @@ fn issue_47_invalid_or_different_spell_target_emits_no_bonecrusher_trigger() {
 
 #[test]
 fn issue_47_ability_target_does_not_match_bonecrushers_spell_filter() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp"]),
-        deck_with("mountain", &["prodigal_pyromancer"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94705,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp"]),
+            deck_with("mountain", &["prodigal_pyromancer"]),
+        ]),
+    );
 
     let giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     let pyromancer = relocate_to_battlefield(&mut e, 1, "prodigal_pyromancer", false);
@@ -3198,23 +2965,16 @@ fn issue_47_ability_target_does_not_match_bonecrushers_spell_filter() {
 
 #[test]
 fn issue_47_targeted_trigger_preserves_existing_placement_flow() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["bonecrusher_giant_stomp", "cavalry_drillmaster"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94706,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "plains",
+                &["bonecrusher_giant_stomp", "cavalry_drillmaster"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     ensure_in_hand(&mut e, 0, "cavalry_drillmaster");
@@ -3248,20 +3008,13 @@ fn issue_47_targeted_trigger_preserves_existing_placement_flow() {
 
 #[test]
 fn issue_47_spell_copy_targeting_bonecrusher_creates_a_new_trigger() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp", "lightning_bolt"]),
-        deck_with("island", &["twincast"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94707,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp", "lightning_bolt"]),
+            deck_with("island", &["twincast"]),
+        ]),
+    );
 
     let giant = relocate_to_battlefield(&mut e, 0, "bonecrusher_giant_stomp", false);
     ensure_in_hand(&mut e, 0, "lightning_bolt");
@@ -3342,23 +3095,16 @@ fn issue_47_spell_copy_targeting_bonecrusher_creates_a_new_trigger() {
 
 #[test]
 fn issue_49_spellgorger_trigger_resolves_above_only_noncreature_spells() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["spellgorger_weird", "bonesplitter", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94901,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "mountain",
+                &["spellgorger_weird", "bonesplitter", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let weird = relocate_to_battlefield(&mut e, 0, "spellgorger_weird", false);
     ensure_in_hand(&mut e, 0, "bonesplitter");
     ensure_in_hand(&mut e, 0, "grizzly_bears");
@@ -3398,20 +3144,13 @@ fn issue_49_spellgorger_trigger_resolves_above_only_noncreature_spells() {
 }
 
 fn issue_49_stack_len_after_cast(source: &str, spell: &str, seed: u64) -> usize {
-    let decks = Some(vec![
-        deck_with("island", &[source, spell]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &[source, spell]),
+            deck_with("forest", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut e, 0, source, false);
     ensure_in_hand(&mut e, 0, spell);
     grant_pool(&mut e, 0);
@@ -3447,20 +3186,13 @@ fn issue_49_cast_trigger_filters_distinguish_noncreature_from_instant_or_sorcery
 
 #[test]
 fn issue_49_cavalry_drillmaster_applies_both_effects_to_one_trigger_target() {
-    let decks = Some(vec![
-        deck_with("plains", &["cavalry_drillmaster", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94906,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["cavalry_drillmaster", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bears = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     ensure_in_hand(&mut e, 0, "cavalry_drillmaster");
     grant_pool(&mut e, 0);
@@ -3490,20 +3222,13 @@ fn issue_49_cavalry_drillmaster_applies_both_effects_to_one_trigger_target() {
 
 #[test]
 fn issue_49_skymarch_bloodletter_rejects_its_controller_as_target() {
-    let decks = Some(vec![
-        deck_with("swamp", &["skymarch_bloodletter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94907,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["skymarch_bloodletter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "skymarch_bloodletter");
     grant_pool(&mut e, 0);
     let idx = hand_index_for_card(&e, 0, "skymarch_bloodletter");
@@ -3548,28 +3273,21 @@ fn issue_49_skymarch_bloodletter_rejects_its_controller_as_target() {
 
 #[test]
 fn issue_49_steadfast_sentry_cannot_target_a_creature_that_died_with_it() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &[
-                "steadfast_sentry",
-                "darksteel_myr",
-                "grizzly_bears",
-                "wrath_of_god",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94908,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "plains",
+                &[
+                    "steadfast_sentry",
+                    "darksteel_myr",
+                    "grizzly_bears",
+                    "wrath_of_god",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut e, 0, "steadfast_sentry", false);
     let survivor = relocate_to_battlefield(&mut e, 0, "darksteel_myr", false);
     let died_too = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
@@ -3621,20 +3339,13 @@ fn issue_49_steadfast_sentry_cannot_target_a_creature_that_died_with_it() {
 
 #[test]
 fn issue_49_griffin_protector_triggers_once_for_each_simultaneous_entrant() {
-    let decks = Some(vec![
-        deck_with("plains", &["griffin_protector", "raise_the_alarm"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94909,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["griffin_protector", "raise_the_alarm"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let griffin = relocate_to_battlefield(&mut e, 0, "griffin_protector", false);
     ensure_in_hand(&mut e, 0, "raise_the_alarm");
     grant_pool(&mut e, 0);
@@ -3658,20 +3369,13 @@ fn issue_49_griffin_protector_triggers_once_for_each_simultaneous_entrant() {
 
 #[test]
 fn issue_49_inspiring_captain_pumps_creatures_present_when_the_trigger_resolves() {
-    let decks = Some(vec![
-        deck_with("plains", &["inspiring_captain", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94910,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["inspiring_captain", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let early = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     ensure_in_hand(&mut e, 0, "inspiring_captain");
@@ -3705,20 +3409,13 @@ fn issue_49_inspiring_captain_pumps_creatures_present_when_the_trigger_resolves(
 
 #[test]
 fn issue_49_audacious_thief_attack_trigger_resolves_before_blockers() {
-    let decks = Some(vec![
-        deck_with("swamp", &["audacious_thief"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94911,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["audacious_thief"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let thief = relocate_to_battlefield(&mut e, 0, "audacious_thief", false);
     let hand_before = e.state.players[0].hand.len();
     let life_before = e.state.players[0].life;
@@ -3748,20 +3445,13 @@ fn issue_49_audacious_thief_attack_trigger_resolves_before_blockers() {
 
 #[test]
 fn issue_49_spined_megalodon_attack_trigger_parks_for_private_scry() {
-    let decks = Some(vec![
-        deck_with("island", &["spined_megalodon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         94912,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["spined_megalodon"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let shark = relocate_to_battlefield(&mut e, 0, "spined_megalodon", false);
     let top = *e.state.players[0].library.front().expect("library top");
     e.apply_scenario_command(0, &primitive_yield())

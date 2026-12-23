@@ -8,6 +8,7 @@
 //! layer 6 the live counter-filtered trample anthem; CR 603.6a/611.2a/514.2 the Landfall self pump
 //! and its cleanup expiry; and CR 602.2/701.9 the {1}{U}, {T} draw-then-discard loot activation
 //! with a private discard.
+use super::helpers::resolve_entire_stack_three_player;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,21 +16,10 @@ use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn relocate_spell_to_hand(engine: &mut GameEngine, card: &str) -> usize {
@@ -37,36 +27,9 @@ fn relocate_spell_to_hand(engine: &mut GameEngine, card: &str) -> usize {
     hand_index_for_card(engine, 0, card)
 }
 
-fn resolve_entire_stack_three_player(engine: &mut GameEngine) {
-    loop {
-        answer_trigger_order_in_engine_order(engine);
-        if engine.state.stack.is_empty() {
-            break;
-        }
-        for _ in 0..engine.state.players.len() {
-            if engine.state.stack.is_empty() {
-                break;
-            }
-            let player = engine.state.priority_player_id();
-            engine
-                .apply_scenario_command(player, &pass())
-                .expect("three-player priority pass");
-        }
-    }
-}
-
 #[test]
 fn issue_335_pulse_tracker_drains_every_opponent_not_the_controller() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        335_001,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+    let mut engine = engine_at_attack(335_001, None);
     engine
         .state
         .players

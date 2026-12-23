@@ -20,6 +20,7 @@
 //! strike), 702.7 (first strike), 702.9 (flying), 702.10 (haste), 702.15 (lifelink), 702.16
 //! (protection), 702.17 (reach), 702.19 (trample), 702.20 (vigilance), 702.3 (defender),
 //! 702.80 (wither), 702.111 (menace) and 704.5f/704.5g (state-based actions).
+use super::helpers::{mana_gift, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -29,32 +30,15 @@ use tricerules_core::{GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{RuledCommand, TargetRef, TargetRefKind};
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn underfunded(mut m: ManaGift) -> ManaGift {
@@ -97,7 +81,7 @@ fn cast_from_hand(
     e.apply_scenario_command(p, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{card}: cast rejected: {error}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cast cost"
     );
@@ -227,7 +211,7 @@ fn move_graveyard_card_to_exile(e: &mut GameEngine, player: usize, object_id: u3
 fn q194_canary_protection_simplest_withered_wretch() {
     let mut e = engine(194_010_001);
     let p0 = pid(&e, 0);
-    let wretch = cast_to_battlefield(&mut e, 0, "withered_wretch", mana(0, 0, 2, 0, 0, 0));
+    let wretch = cast_to_battlefield(&mut e, 0, "withered_wretch", mana_gift(0, 0, 2, 0, 0, 0));
     let characteristics = e.characteristics(wretch).expect("characteristics");
     assert!(characteristics.is_creature());
     assert_eq!(
@@ -247,13 +231,13 @@ fn q194_canary_protection_simplest_withered_wretch() {
 
     let victim = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     let bystander = inject_graveyard_card(&mut e, 0, "forest");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, wretch, 0, graveyard_target(victim)),
     )
     .expect("activate {1}: exile target card from a graveyard");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
     assert_eq!(e.state.stack.len(), 1, "targeted ability uses the stack");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&victim].zone, Zone::Exile);
@@ -276,7 +260,7 @@ fn q194_canary_protection_hardest_apostle_of_purifying_light() {
         &mut e,
         0,
         "apostle_of_purifying_light",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
     );
     let characteristics = e.characteristics(apostle).expect("characteristics");
     assert_eq!(
@@ -299,7 +283,7 @@ fn q194_canary_protection_hardest_apostle_of_purifying_light() {
 
     // Protection from black: a black instant cannot target it.
     inject_card_into_hand(&mut e, 1, "murder");
-    give_mana(&mut e, p1, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, p1, mana_gift(0, 0, 2, 0, 0, 1));
     let murder_slot = hand_index_for_card(&e, 1, "murder");
     let hand_before = e.state.players[1].hand.len();
     e.apply_scenario_command(p0, &pass())
@@ -311,7 +295,7 @@ fn q194_canary_protection_hardest_apostle_of_purifying_light() {
     );
     assert_eq!(e.state.objects[&apostle].zone, Zone::Battlefield);
     assert_eq!(e.state.players[1].hand.len(), hand_before);
-    assert_eq!(pool(&e, 1), (0, 0, 2, 0, 0, 1));
+    assert_eq!(player_mana(&e, 1), (0, 0, 2, 0, 0, 1));
     assert!(e.state.stack.is_empty());
     e.apply_scenario_command(p1, &pass())
         .expect("p1 returns priority");
@@ -319,7 +303,7 @@ fn q194_canary_protection_hardest_apostle_of_purifying_light() {
 
     // {2}: exile target card from a graveyard.
     let victim = inject_graveyard_card(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, apostle, 0, graveyard_target(victim)),
@@ -345,7 +329,7 @@ fn q194_protection_cards_cast_with_exact_characteristics_and_protection_quality(
     let cases = [
         Case {
             id: "apostle_of_purifying_light",
-            cast: mana(1, 0, 0, 0, 0, 1),
+            cast: mana_gift(1, 0, 0, 0, 0, 1),
             types: &["Creature", "Human", "Cleric"],
             color: Color::White,
             power: 2,
@@ -354,7 +338,7 @@ fn q194_protection_cards_cast_with_exact_characteristics_and_protection_quality(
         },
         Case {
             id: "stromgald_crusader",
-            cast: mana(0, 0, 2, 0, 0, 0),
+            cast: mana_gift(0, 0, 2, 0, 0, 0),
             types: &["Creature", "Zombie", "Knight"],
             color: Color::Black,
             power: 2,
@@ -363,7 +347,7 @@ fn q194_protection_cards_cast_with_exact_characteristics_and_protection_quality(
         },
         Case {
             id: "white_shield_crusader",
-            cast: mana(2, 0, 0, 0, 0, 0),
+            cast: mana_gift(2, 0, 0, 0, 0, 0),
             types: &["Creature", "Human", "Knight"],
             color: Color::White,
             power: 2,
@@ -372,7 +356,7 @@ fn q194_protection_cards_cast_with_exact_characteristics_and_protection_quality(
         },
         Case {
             id: "withered_wretch",
-            cast: mana(0, 0, 2, 0, 0, 0),
+            cast: mana_gift(0, 0, 2, 0, 0, 0),
             types: &["Creature", "Zombie", "Cleric"],
             color: Color::Black,
             power: 2,
@@ -430,7 +414,7 @@ fn q194_protection_cards_protect_from_black_and_white_sources() {
         let p1 = pid(&e, 1);
         let protected = ready_creature(&mut e, 0, card);
         inject_card_into_hand(&mut e, 1, "murder");
-        give_mana(&mut e, p1, mana(0, 0, 2, 0, 0, 1));
+        give_mana(&mut e, p1, mana_gift(0, 0, 2, 0, 0, 1));
         let slot = hand_index_for_card(&e, 1, "murder");
         e.apply_scenario_command(p0, &pass()).expect("p0 passes");
         assert!(
@@ -448,7 +432,7 @@ fn q194_protection_cards_protect_from_black_and_white_sources() {
     let p1 = pid(&e, 1);
     let crusader = ready_creature(&mut e, 0, "stromgald_crusader");
     inject_card_into_hand(&mut e, 1, "swords_to_plowshares");
-    give_mana(&mut e, p1, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p1, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "swords_to_plowshares");
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(
@@ -556,11 +540,11 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
     let cases = [
         Case {
             id: "apostle_of_purifying_light",
-            cost: mana(0, 0, 0, 0, 0, 2),
+            cost: mana_gift(0, 0, 0, 0, 0, 2),
         },
         Case {
             id: "withered_wretch",
-            cost: mana(0, 0, 0, 0, 0, 1),
+            cost: mana_gift(0, 0, 0, 0, 0, 1),
         },
     ];
     for (index, case) in cases.into_iter().enumerate() {
@@ -577,7 +561,12 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
             &activate_ability_for(&e, source, 0, graveyard_target(victim)),
         )
         .expect("activate graveyard exile with exact cost");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&victim].zone, Zone::Exile);
         assert_eq!(e.state.objects[&own_bystander].zone, Zone::Graveyard);
@@ -611,7 +600,7 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
             let source = ready_creature(&mut e, 0, case.id);
             let victim = inject_graveyard_card(&mut e, 1, "grizzly_bears");
             let payment = if label == "underfunded" {
-                mana(0, 0, 0, 0, 0, 0)
+                mana_gift(0, 0, 0, 0, 0, 0)
             } else {
                 case.cost
             };
@@ -621,14 +610,19 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
                 _ => target_object(source),
             };
             give_mana(&mut e, p0, payment);
-            let before = pool(&e, 0);
+            let before = player_mana(&e, 0);
             assert!(
                 e.apply_scenario_command(p0, &activate_ability_for(&e, source, 0, targets),)
                     .is_err(),
                 "{}: {label} activation rejected",
                 case.id
             );
-            assert_eq!(pool(&e, 0), before, "{}: {label} preserves mana", case.id);
+            assert_eq!(
+                player_mana(&e, 0),
+                before,
+                "{}: {label} preserves mana",
+                case.id
+            );
             assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
             assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
             assert!(e.state.stack.is_empty());
@@ -641,7 +635,7 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
         let source = ready_creature(&mut e, 0, case.id);
         let victim = inject_graveyard_card(&mut e, 1, "grizzly_bears");
         give_mana(&mut e, p1, case.cost);
-        let before_pool = pool(&e, 1);
+        let before_pool = player_mana(&e, 1);
         e.apply_scenario_command(p0, &pass()).expect("p0 passes");
         assert!(
             e.apply_scenario_command(
@@ -653,7 +647,7 @@ fn q194_protection_cards_exile_graveyard_cards_with_exact_costs_scope_and_stale_
             case.id
         );
         assert_eq!(
-            pool(&e, 1),
+            player_mana(&e, 1),
             before_pool,
             "{}: foreign mana preserved",
             case.id
@@ -697,21 +691,21 @@ fn q194_protection_cards_grant_flying_pump_expire_and_reject_underfunded_foreign
     let cases = [
         Case {
             id: "stromgald_crusader",
-            cast: mana(0, 0, 2, 0, 0, 0),
+            cast: mana_gift(0, 0, 2, 0, 0, 0),
             protection: Color::White,
-            fly_cost: mana(0, 0, 1, 0, 0, 0),
-            pump_cost: mana(0, 0, 2, 0, 0, 0),
-            underfunded_fly: mana(0, 0, 0, 0, 0, 0),
-            underfunded_pump: mana(0, 0, 1, 0, 0, 0),
+            fly_cost: mana_gift(0, 0, 1, 0, 0, 0),
+            pump_cost: mana_gift(0, 0, 2, 0, 0, 0),
+            underfunded_fly: mana_gift(0, 0, 0, 0, 0, 0),
+            underfunded_pump: mana_gift(0, 0, 1, 0, 0, 0),
         },
         Case {
             id: "white_shield_crusader",
-            cast: mana(2, 0, 0, 0, 0, 0),
+            cast: mana_gift(2, 0, 0, 0, 0, 0),
             protection: Color::Black,
-            fly_cost: mana(1, 0, 0, 0, 0, 0),
-            pump_cost: mana(2, 0, 0, 0, 0, 0),
-            underfunded_fly: mana(0, 0, 0, 0, 0, 0),
-            underfunded_pump: mana(1, 0, 0, 0, 0, 0),
+            fly_cost: mana_gift(1, 0, 0, 0, 0, 0),
+            pump_cost: mana_gift(2, 0, 0, 0, 0, 0),
+            underfunded_fly: mana_gift(0, 0, 0, 0, 0, 0),
+            underfunded_pump: mana_gift(1, 0, 0, 0, 0, 0),
         },
     ];
     for (index, case) in cases.into_iter().enumerate() {
@@ -727,7 +721,7 @@ fn q194_protection_cards_grant_flying_pump_expire_and_reject_underfunded_foreign
         give_mana(&mut e, p0, case.fly_cost);
         e.apply_scenario_command(p0, &activate_ability_for(&e, source, 0, vec![]))
             .expect("activate flying grant");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(e.state.stack.len(), 1);
         resolve_entire_stack_two_player(&mut e);
         assert!(e.effective_has_keyword(source, Keyword::Flying));
@@ -776,14 +770,14 @@ fn q194_protection_cards_grant_flying_pump_expire_and_reject_underfunded_foreign
             let p0 = pid(&e, 0);
             let source = ready_creature(&mut e, 0, case.id);
             give_mana(&mut e, p0, payment);
-            let before = pool(&e, 0);
+            let before = player_mana(&e, 0);
             assert!(
                 e.apply_scenario_command(p0, &activate_ability_for(&e, source, ability, vec![]),)
                     .is_err(),
                 "{}: underfunded ability {ability} rejected",
                 case.id
             );
-            assert_eq!(pool(&e, 0), before, "{}", case.id);
+            assert_eq!(player_mana(&e, 0), before, "{}", case.id);
             assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
             assert!(e.state.stack.is_empty());
             assert!(!e.effective_has_keyword(source, Keyword::Flying));
@@ -824,7 +818,7 @@ fn q194_protection_cards_grant_flying_pump_expire_and_reject_underfunded_foreign
 fn q194_canary_self_modify_simplest_pavel_maliki() {
     let mut e = engine(194_020_001);
     let p0 = pid(&e, 0);
-    let pavel = cast_to_battlefield(&mut e, 0, "pavel_maliki", mana(0, 0, 1, 1, 0, 4));
+    let pavel = cast_to_battlefield(&mut e, 0, "pavel_maliki", mana_gift(0, 0, 1, 1, 0, 4));
     let characteristics = e.characteristics(pavel).expect("characteristics");
     assert_eq!(characteristics.supertypes, vec!["Legendary"]);
     assert_eq!(
@@ -842,10 +836,10 @@ fn q194_canary_self_modify_simplest_pavel_maliki() {
     );
     assert!(characteristics.keywords.is_empty());
 
-    give_mana(&mut e, p0, mana(0, 0, 1, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 1, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, pavel, 0, vec![]))
         .expect("activate {B}{R} pump");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -865,7 +859,12 @@ fn q194_canary_self_modify_simplest_pavel_maliki() {
 fn q194_canary_self_modify_hardest_rakhasa_deathdealer() {
     let mut e = engine(194_021_001);
     let p0 = pid(&e, 0);
-    let rakshasa = cast_to_battlefield(&mut e, 0, "rakshasa_deathdealer", mana(0, 0, 1, 0, 1, 0));
+    let rakshasa = cast_to_battlefield(
+        &mut e,
+        0,
+        "rakshasa_deathdealer",
+        mana_gift(0, 0, 1, 0, 1, 0),
+    );
     let characteristics = e.characteristics(rakshasa).expect("characteristics");
     assert_eq!(
         characteristics
@@ -881,11 +880,11 @@ fn q194_canary_self_modify_hardest_rakhasa_deathdealer() {
         (Some(2), Some(2))
     );
 
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, rakshasa, 0, vec![]))
         .expect("activate {B}{G} +2/+2");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{B}}{{G}} pump cost"
     );
@@ -895,11 +894,11 @@ fn q194_canary_self_modify_hardest_rakhasa_deathdealer() {
         (Some(4), Some(4))
     );
 
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, rakshasa, 1, vec![]))
         .expect("activate {B}{G} regenerate");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{B}}{{G}} regeneration cost"
     );
@@ -935,7 +934,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
     let cases = [
         Case {
             id: "duergar_cave-guard",
-            cast: mana(0, 0, 0, 1, 0, 3),
+            cast: mana_gift(0, 0, 0, 1, 0, 3),
             types: &["Creature", "Dwarf", "Warrior"],
             supertypes: &[],
             colors: &[Color::Red],
@@ -945,7 +944,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
         },
         Case {
             id: "pavel_maliki",
-            cast: mana(0, 0, 1, 1, 0, 4),
+            cast: mana_gift(0, 0, 1, 1, 0, 4),
             types: &["Creature", "Human"],
             supertypes: &["Legendary"],
             colors: &[Color::Black, Color::Red],
@@ -955,7 +954,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
         },
         Case {
             id: "rakshasa_deathdealer",
-            cast: mana(0, 0, 1, 0, 1, 0),
+            cast: mana_gift(0, 0, 1, 0, 1, 0),
             types: &["Creature", "Demon"],
             supertypes: &[],
             colors: &[Color::Black, Color::Green],
@@ -965,7 +964,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
         },
         Case {
             id: "trestle_troll",
-            cast: mana(0, 0, 1, 0, 1, 1),
+            cast: mana_gift(0, 0, 1, 0, 1, 1),
             types: &["Creature", "Troll"],
             supertypes: &[],
             colors: &[Color::Black, Color::Green],
@@ -975,7 +974,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
         },
         Case {
             id: "truefire_paladin",
-            cast: mana(1, 0, 0, 1, 0, 0),
+            cast: mana_gift(1, 0, 0, 1, 0, 0),
             types: &["Creature", "Human", "Knight"],
             supertypes: &[],
             colors: &[Color::Red, Color::White],
@@ -1017,7 +1016,7 @@ fn q194_self_modify_cards_cast_with_exact_characteristics_and_keywords() {
 #[test]
 fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
     // Duergar Cave-Guard: both halves of {R/W} pay for +1/+0.
-    for (index, payment) in [mana(0, 0, 0, 1, 0, 0), mana(1, 0, 0, 0, 0, 0)]
+    for (index, payment) in [mana_gift(0, 0, 0, 1, 0, 0), mana_gift(1, 0, 0, 0, 0, 0)]
         .into_iter()
         .enumerate()
     {
@@ -1027,7 +1026,7 @@ fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
         give_mana(&mut e, p0, payment);
         e.apply_scenario_command(p0, &activate_ability_for(&e, source, 0, vec![]))
             .expect("activate either hybrid half");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             (e.effective_power(source), e.effective_toughness(source)),
@@ -1044,10 +1043,14 @@ fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
     let mut e = engine(194_023_010);
     let p0 = pid(&e, 0);
     let pavel = ready_creature(&mut e, 0, "pavel_maliki");
-    give_mana(&mut e, p0, mana(0, 0, 1, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 1, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, pavel, 0, vec![]))
         .expect("activate Pavel Maliki");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{B}}{{R}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{B}}{{R}} cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(pavel), e.effective_toughness(pavel)),
@@ -1063,11 +1066,11 @@ fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
     let mut e = engine(194_023_020);
     let p0 = pid(&e, 0);
     let rakshasa = ready_creature(&mut e, 0, "rakshasa_deathdealer");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, rakshasa, 0, vec![]))
         .expect("activate +2/+2");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{B}}{{G}} pump cost"
     );
@@ -1088,11 +1091,11 @@ fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
     let mut e = engine(194_023_030);
     let p0 = pid(&e, 0);
     let paladin = ready_creature(&mut e, 0, "truefire_paladin");
-    give_mana(&mut e, p0, mana(1, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 1, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, paladin, 0, vec![]))
         .expect("activate +2/+0");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{R}}{{W}} pump cost"
     );
@@ -1101,11 +1104,11 @@ fn q194_self_modify_cards_pump_and_hybrid_activation_costs_and_expiry() {
         (e.effective_power(paladin), e.effective_toughness(paladin)),
         (Some(4), Some(2))
     );
-    give_mana(&mut e, p0, mana(1, 0, 0, 1, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 1, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, paladin, 1, vec![]))
         .expect("activate first strike grant");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{R}}{{W}} grant cost"
     );
@@ -1125,11 +1128,11 @@ fn q194_self_modify_cards_regenerate_wither_vigilance_and_combat_roles() {
     let mut e = engine(194_024_000);
     let p0 = pid(&e, 0);
     let rakshasa = ready_creature(&mut e, 0, "rakshasa_deathdealer");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, rakshasa, 1, vec![]))
         .expect("activate regeneration");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{B}}{{G}} regeneration cost"
     );
@@ -1146,11 +1149,11 @@ fn q194_self_modify_cards_regenerate_wither_vigilance_and_combat_roles() {
     let mut e = engine(194_024_010);
     let p0 = pid(&e, 0);
     let troll = ready_creature(&mut e, 0, "trestle_troll");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 1, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, troll, 0, vec![]))
         .expect("activate regen on Trestle Troll");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{1}}{{B}}{{G}} regeneration cost"
     );
@@ -1238,50 +1241,50 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
         (
             "duergar_cave-guard",
             0,
-            mana(0, 0, 0, 0, 0, 1),
-            mana(0, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 0, 0, 1),
+            mana_gift(0, 0, 0, 1, 0, 0),
         ),
         (
             "pavel_maliki",
             0,
-            mana(0, 0, 1, 0, 0, 0),
-            mana(0, 0, 1, 1, 0, 0),
+            mana_gift(0, 0, 1, 0, 0, 0),
+            mana_gift(0, 0, 1, 1, 0, 0),
         ),
         (
             "rakshasa_deathdealer",
             0,
-            mana(0, 0, 1, 0, 0, 0),
-            mana(0, 0, 1, 0, 1, 0),
+            mana_gift(0, 0, 1, 0, 0, 0),
+            mana_gift(0, 0, 1, 0, 1, 0),
         ),
         (
             "rakshasa_deathdealer",
             1,
-            mana(0, 0, 1, 0, 0, 0),
-            mana(0, 0, 1, 0, 1, 0),
+            mana_gift(0, 0, 1, 0, 0, 0),
+            mana_gift(0, 0, 1, 0, 1, 0),
         ),
         (
             "trestle_troll",
             0,
-            mana(0, 0, 1, 0, 1, 0),
-            mana(0, 0, 1, 0, 1, 1),
+            mana_gift(0, 0, 1, 0, 1, 0),
+            mana_gift(0, 0, 1, 0, 1, 1),
         ),
         (
             "truefire_paladin",
             0,
-            mana(0, 0, 0, 1, 0, 0),
-            mana(1, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 1, 0, 0),
+            mana_gift(1, 0, 0, 1, 0, 0),
         ),
         (
             "truefire_paladin",
             1,
-            mana(0, 0, 0, 1, 0, 0),
-            mana(1, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 1, 0, 0),
+            mana_gift(1, 0, 0, 1, 0, 0),
         ),
         (
             "trestle_troll",
             0,
-            mana(0, 0, 0, 0, 0, 1),
-            mana(0, 0, 1, 0, 1, 1),
+            mana_gift(0, 0, 0, 0, 0, 1),
+            mana_gift(0, 0, 1, 0, 1, 1),
         ),
     ];
     for (index, (card, ability, underfunded_payment, exact)) in cases.into_iter().enumerate() {
@@ -1289,13 +1292,13 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
         let p0 = pid(&e, 0);
         let source = ready_creature(&mut e, 0, card);
         give_mana(&mut e, p0, underfunded_payment);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(p0, &activate_ability_for(&e, source, ability, vec![]),)
                 .is_err(),
             "{card} ability {ability}: underfunded activation rejected"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: mana preserved");
+        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert_eq!(e.state.stack.len(), 0);
         assert_eq!(e.state.objects[&source].regeneration_shields, 0);
@@ -1306,7 +1309,7 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
         let p1 = pid(&e, 1);
         let source = ready_creature(&mut e, 0, card);
         give_mana(&mut e, p1, exact);
-        let before_pool = pool(&e, 1);
+        let before_pool = player_mana(&e, 1);
         let before_power = e.effective_power(source);
         let before_toughness = e.effective_toughness(source);
         let before_first_strike = e.effective_has_keyword(source, Keyword::FirstStrike);
@@ -1317,7 +1320,11 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
                 .is_err(),
             "{card} ability {ability}: foreign activation rejected"
         );
-        assert_eq!(pool(&e, 1), before_pool, "{card}: foreign mana preserved");
+        assert_eq!(
+            player_mana(&e, 1),
+            before_pool,
+            "{card}: foreign mana preserved"
+        );
         assert_eq!(e.effective_power(source), before_power, "{card}");
         assert_eq!(e.effective_toughness(source), before_toughness, "{card}");
         assert_eq!(
@@ -1338,13 +1345,13 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
 
     // Every self-modify activation whose source leaves before resolution has no stale effect.
     let stale_cases: [(&str, u32, ManaGift); 7] = [
-        ("duergar_cave-guard", 0, mana(0, 0, 0, 1, 0, 0)),
-        ("pavel_maliki", 0, mana(0, 0, 1, 1, 0, 0)),
-        ("rakshasa_deathdealer", 0, mana(0, 0, 1, 0, 1, 0)),
-        ("rakshasa_deathdealer", 1, mana(0, 0, 1, 0, 1, 0)),
-        ("trestle_troll", 0, mana(0, 0, 1, 0, 1, 1)),
-        ("truefire_paladin", 0, mana(1, 0, 0, 1, 0, 0)),
-        ("truefire_paladin", 1, mana(1, 0, 0, 1, 0, 0)),
+        ("duergar_cave-guard", 0, mana_gift(0, 0, 0, 1, 0, 0)),
+        ("pavel_maliki", 0, mana_gift(0, 0, 1, 1, 0, 0)),
+        ("rakshasa_deathdealer", 0, mana_gift(0, 0, 1, 0, 1, 0)),
+        ("rakshasa_deathdealer", 1, mana_gift(0, 0, 1, 0, 1, 0)),
+        ("trestle_troll", 0, mana_gift(0, 0, 1, 0, 1, 1)),
+        ("truefire_paladin", 0, mana_gift(1, 0, 0, 1, 0, 0)),
+        ("truefire_paladin", 1, mana_gift(1, 0, 0, 1, 0, 0)),
     ];
     for (index, (card, ability, cost)) in stale_cases.into_iter().enumerate() {
         let mut e = engine(194_025_090 + index as u64);
@@ -1354,7 +1361,11 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
         let effects_before = e.state.continuous_effects.len();
         e.apply_scenario_command(p0, &activate_ability_for(&e, source, ability, vec![]))
             .unwrap_or_else(|error| panic!("{card} ability {ability}: {error}"));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact cost paid");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{card}: exact cost paid"
+        );
         assert_eq!(e.state.stack.len(), 1, "{card}: uses the stack");
         move_permanent_to_graveyard(&mut e, 0, source);
         resolve_entire_stack_two_player(&mut e);
@@ -1385,7 +1396,7 @@ fn q194_self_modify_cards_reject_underfunded_foreign_and_stale_source() {
 fn q194_canary_mana_simplest_fire_sprites() {
     let mut e = engine(194_030_001);
     let p0 = pid(&e, 0);
-    let sprites = cast_to_battlefield(&mut e, 0, "fire_sprites", mana(0, 0, 0, 0, 1, 1));
+    let sprites = cast_to_battlefield(&mut e, 0, "fire_sprites", mana_gift(0, 0, 0, 0, 1, 1));
     let characteristics = e.characteristics(sprites).expect("characteristics");
     assert_eq!(
         characteristics
@@ -1403,9 +1414,9 @@ fn q194_canary_mana_simplest_fire_sprites() {
     assert!(e.effective_has_keyword(sprites, Keyword::Flying));
 
     advance_to_next_own_turn(&mut e);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     activate_mana(&mut e, 0, sprites, 0, 0).expect("activate {G}, {T}: Add {R}.");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.objects[&sprites].tapped);
     assert!(
         e.state.stack.is_empty(),
@@ -1417,7 +1428,7 @@ fn q194_canary_mana_simplest_fire_sprites() {
 #[test]
 fn q194_canary_mana_hardest_goldhound() {
     let mut e = engine(194_031_001);
-    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana(0, 0, 0, 1, 0, 0));
+    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana_gift(0, 0, 0, 1, 0, 0));
     let characteristics = e.characteristics(goldhound).expect("characteristics");
     assert_eq!(
         characteristics
@@ -1448,18 +1459,18 @@ fn q194_canary_mana_hardest_goldhound() {
     );
     assert_eq!(e.state.objects[&goldhound].zone, Zone::Battlefield);
     assert!(!e.state.objects[&goldhound].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     advance_to_next_own_turn(&mut e);
     activate_mana(&mut e, 0, goldhound, 0, 4).expect("Choose green mana");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert_eq!(e.state.objects[&goldhound].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
     assert!(
         activate_mana(&mut e, 0, goldhound, 0, 0).is_err(),
         "sacrificing the source ends the ability"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
 }
 
 #[test]
@@ -1478,7 +1489,7 @@ fn q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity() {
     let cases = [
         Case {
             id: "blood_celebrant",
-            cast: mana(0, 0, 1, 0, 0, 0),
+            cast: mana_gift(0, 0, 1, 0, 0, 0),
             is_land: false,
             types: &["Creature", "Human", "Cleric"],
             colors: &[Color::Black],
@@ -1489,7 +1500,7 @@ fn q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "crystal_vein",
-            cast: mana(0, 0, 0, 0, 0, 0),
+            cast: mana_gift(0, 0, 0, 0, 0, 0),
             is_land: true,
             types: &["Land"],
             colors: &[],
@@ -1500,7 +1511,7 @@ fn q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "fire_sprites",
-            cast: mana(0, 0, 0, 0, 1, 1),
+            cast: mana_gift(0, 0, 0, 0, 1, 1),
             is_land: false,
             types: &["Creature", "Faerie"],
             colors: &[Color::Green],
@@ -1511,7 +1522,7 @@ fn q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "goldhound",
-            cast: mana(0, 0, 0, 1, 0, 0),
+            cast: mana_gift(0, 0, 0, 1, 0, 0),
             is_land: false,
             types: &["Artifact", "Creature", "Treasure", "Dog"],
             colors: &[Color::Red],
@@ -1522,7 +1533,7 @@ fn q194_mana_cards_cast_or_play_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "skyshroud_elf",
-            cast: mana(0, 0, 0, 0, 1, 1),
+            cast: mana_gift(0, 0, 0, 0, 1, 1),
             is_land: false,
             types: &["Creature", "Elf", "Druid"],
             colors: &[Color::Green],
@@ -1573,7 +1584,7 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
         let mut e = engine(194_033_000 + u64::from(option));
         let p0 = pid(&e, 0);
         let source = ready_creature(&mut e, 0, "blood_celebrant");
-        give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+        give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
         e.state.players[0].life = 10;
         activate_mana(&mut e, 0, source, 0, option)
             .unwrap_or_else(|err| panic!("option {option}: {err}"));
@@ -1586,7 +1597,7 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
             4 => expected.4 = 1,
             _ => unreachable!(),
         }
-        assert_eq!(pool(&e, 0), expected, "option {option}");
+        assert_eq!(player_mana(&e, 0), expected, "option {option}");
         assert_eq!(e.state.players[0].life, 9);
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert!(e.state.stack.is_empty());
@@ -1594,10 +1605,10 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
     let mut e = engine(194_033_010);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "blood_celebrant");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     e.state.players[0].life = 10;
     assert!(activate_mana(&mut e, 0, source, 0, 5).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 0));
     assert_eq!(e.state.players[0].life, 10);
     assert!(e.state.stack.is_empty());
 
@@ -1616,14 +1627,14 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
             4 => expected.4 = 1,
             _ => unreachable!(),
         }
-        assert_eq!(pool(&e, 0), expected, "option {option}");
+        assert_eq!(player_mana(&e, 0), expected, "option {option}");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
         assert!(e.state.stack.is_empty());
     }
     let mut e = engine(194_033_110);
     let source = ready_creature(&mut e, 0, "goldhound");
     assert!(activate_mana(&mut e, 0, source, 0, 5).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(!e.state.objects[&source].tapped);
 
@@ -1631,47 +1642,47 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
     let mut e = engine(194_033_200);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "fire_sprites");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     activate_mana(&mut e, 0, source, 0, 0).expect("Fire Sprites red mana");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.objects[&source].tapped);
     let mut e = engine(194_033_201);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "fire_sprites");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     assert!(activate_mana(&mut e, 0, source, 0, 1).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(!e.state.objects[&source].tapped);
 
     // Skyshroud Elf: {T}: Add {G}, then {1}: Add {R} or {W}.
     let mut e = engine(194_033_300);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
     activate_mana(&mut e, 0, source, 0, 0).expect("Skyshroud Elf green mana");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(e.state.objects[&source].tapped);
     let mut e = engine(194_033_301);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     activate_mana(&mut e, 0, source, 1, 0).expect("Skyshroud Elf red option");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(!e.state.objects[&source].tapped);
     let mut e = engine(194_033_302);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     activate_mana(&mut e, 0, source, 1, 1).expect("Skyshroud Elf white option");
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     let mut e = engine(194_033_303);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(activate_mana(&mut e, 0, source, 1, 2).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     let mut e = engine(194_033_304);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     activate_mana(&mut e, 0, source, 1, 0).expect("the second ability does not tap");
     assert!(!e.state.objects[&source].tapped);
     activate_mana(&mut e, 0, source, 0, 0).expect("tap ability also works");
@@ -1680,20 +1691,20 @@ fn q194_mana_cards_produce_exact_mana_options_and_reject_extra_options() {
     let mut e = engine(194_033_400);
     let vein = play_land_card(&mut e, 0, "crystal_vein");
     activate_mana(&mut e, 0, vein, 0, 0).expect("Crystal Vein {C}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.objects[&vein].tapped);
     assert_eq!(e.state.objects[&vein].zone, Zone::Battlefield);
     let mut e = engine(194_033_401);
     let vein = play_land_card(&mut e, 0, "crystal_vein");
     activate_mana(&mut e, 0, vein, 1, 0).expect("Crystal Vein {C}{C}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&vein].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
     let mut e = engine(194_033_402);
     let vein = play_land_card(&mut e, 0, "crystal_vein");
     e.state.objects.get_mut(&vein).unwrap().tapped = true;
     assert!(activate_mana(&mut e, 0, vein, 1, 0).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&vein].zone, Zone::Battlefield);
 }
 
@@ -1702,15 +1713,15 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     // Fire Sprites: summoning-sick creature cannot pay {T}; next turn it can.
     let mut e = engine(194_034_000);
     let p0 = pid(&e, 0);
-    let sprites = cast_to_battlefield(&mut e, 0, "fire_sprites", mana(0, 0, 0, 0, 1, 1));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    let sprites = cast_to_battlefield(&mut e, 0, "fire_sprites", mana_gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     assert!(activate_mana(&mut e, 0, sprites, 0, 0).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(!e.state.objects[&sprites].tapped);
     advance_to_next_own_turn(&mut e);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     activate_mana(&mut e, 0, sprites, 0, 0).expect("next turn Fire Sprites activates");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.objects[&sprites].tapped);
 
     // A tapped ready Fire Sprites with green mana available is rejected atomically.
@@ -1718,10 +1729,10 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "fire_sprites");
     e.state.objects.get_mut(&source).unwrap().tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
+    let before = player_mana(&e, 0);
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
@@ -1730,10 +1741,10 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     let mut e = engine(194_034_002);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "fire_sprites");
-    give_mana(&mut e, p0, mana(0, 0, 0, 1, 0, 1));
-    let before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 1, 0, 1));
+    let before = player_mana(&e, 0);
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(!e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
@@ -1741,27 +1752,27 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     // Skyshroud Elf: summoning sickness blocks {T} but not the tap-free {1} ability.
     let mut e = engine(194_034_010);
     let p0 = pid(&e, 0);
-    let elf = cast_to_battlefield(&mut e, 0, "skyshroud_elf", mana(0, 0, 0, 0, 1, 1));
+    let elf = cast_to_battlefield(&mut e, 0, "skyshroud_elf", mana_gift(0, 0, 0, 0, 1, 1));
     assert!(activate_mana(&mut e, 0, elf, 0, 0).is_err());
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     activate_mana(&mut e, 0, elf, 1, 0)
         .expect("the tap-free {1} mana ability works while summoning sick");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(!e.state.objects[&elf].tapped);
     assert!(activate_mana(&mut e, 0, elf, 0, 0).is_err());
     advance_to_next_own_turn(&mut e);
     activate_mana(&mut e, 0, elf, 0, 0).expect("next turn the tap ability works");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert!(e.state.objects[&elf].tapped);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     activate_mana(&mut e, 0, elf, 1, 1).expect("the tap-free ability still works while tapped");
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 1, 0));
 
     // Skyshroud Elf's tap-free {1} ability rejects zero mana atomically.
     let mut e = engine(194_034_011);
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
     assert!(activate_mana(&mut e, 0, source, 1, 0).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(!e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
@@ -1771,7 +1782,7 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     let source = ready_creature(&mut e, 0, "skyshroud_elf");
     e.state.objects.get_mut(&source).unwrap().tapped = true;
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert!(e.state.objects[&source].tapped);
     assert!(e.state.stack.is_empty());
@@ -1783,22 +1794,22 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     e.state.players[0].life = 10;
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
     assert_eq!(e.state.players[0].life, 10);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
     activate_mana(&mut e, 0, source, 0, 0).expect("exact {B}+1 life");
     assert_eq!(e.state.players[0].life, 9);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // A non-black mana source cannot pay Blood Celebrant's {B} cost; life is preserved.
     let mut e = engine(194_034_021);
     let p0 = pid(&e, 0);
     let source = ready_creature(&mut e, 0, "blood_celebrant");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 0));
     e.state.players[0].life = 10;
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.players[0].life, 10);
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&source].regeneration_shields, 0);
@@ -1810,7 +1821,7 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
     e.state.objects.get_mut(&source).unwrap().tapped = true;
     assert!(activate_mana(&mut e, 0, source, 0, 0).is_err());
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     // Crystal Vein: tapped land cannot activate either ability, and remains in place.
     for ability in [0u32, 1u32] {
@@ -1818,7 +1829,7 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
         let source = inject_permanent_on_battlefield(&mut e, 0, "crystal_vein");
         e.state.objects.get_mut(&source).unwrap().tapped = true;
         assert!(activate_mana(&mut e, 0, source, ability, 0).is_err());
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     }
 }
@@ -1826,13 +1837,13 @@ fn q194_mana_cards_require_exact_costs_and_respect_summoning_sickness() {
 #[test]
 fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
     for (index, (card, ability, payment)) in [
-        ("blood_celebrant", 0u32, mana(0, 0, 1, 0, 0, 0)),
-        ("fire_sprites", 0, mana(0, 0, 0, 0, 1, 0)),
-        ("skyshroud_elf", 0, mana(0, 0, 0, 0, 0, 0)),
-        ("skyshroud_elf", 1, mana(0, 0, 0, 0, 0, 1)),
-        ("goldhound", 0, mana(0, 0, 0, 0, 0, 0)),
-        ("crystal_vein", 0, mana(0, 0, 0, 0, 0, 0)),
-        ("crystal_vein", 1, mana(0, 0, 0, 0, 0, 0)),
+        ("blood_celebrant", 0u32, mana_gift(0, 0, 1, 0, 0, 0)),
+        ("fire_sprites", 0, mana_gift(0, 0, 0, 0, 1, 0)),
+        ("skyshroud_elf", 0, mana_gift(0, 0, 0, 0, 0, 0)),
+        ("skyshroud_elf", 1, mana_gift(0, 0, 0, 0, 0, 1)),
+        ("goldhound", 0, mana_gift(0, 0, 0, 0, 0, 0)),
+        ("crystal_vein", 0, mana_gift(0, 0, 0, 0, 0, 0)),
+        ("crystal_vein", 1, mana_gift(0, 0, 0, 0, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -1846,7 +1857,7 @@ fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
             ready_creature(&mut e, 0, card)
         };
         give_mana(&mut e, p1, payment);
-        let before_pool = pool(&e, 1);
+        let before_pool = player_mana(&e, 1);
         let before_life0 = e.state.players[0].life;
         let before_life1 = e.state.players[1].life;
         e.apply_scenario_command(p0, &pass()).expect("p0 passes");
@@ -1854,7 +1865,11 @@ fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
             activate_mana(&mut e, 1, source, ability, 0).is_err(),
             "{card} ability {ability}: foreign player rejected"
         );
-        assert_eq!(pool(&e, 1), before_pool, "{card}: foreign mana preserved");
+        assert_eq!(
+            player_mana(&e, 1),
+            before_pool,
+            "{card}: foreign mana preserved"
+        );
         assert_eq!(
             e.state.players[0].life, before_life0,
             "{card}: controller life preserved"
@@ -1874,14 +1889,14 @@ fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
         let p0 = pid(&e, 0);
         let source = ready_creature(&mut e, 0, card);
         if card == "blood_celebrant" {
-            give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 0));
+            give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 0));
             e.state.players[0].life = 10;
         }
         assert!(activate_mana(&mut e, 0, source, 0, 5).is_err());
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert!(!e.state.objects[&source].tapped);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             if card == "blood_celebrant" {
                 (0, 0, 1, 0, 0, 0)
             } else {
@@ -1898,26 +1913,26 @@ fn q194_mana_cards_reject_foreign_activation_and_unsupported_costs() {
 #[test]
 fn q194_all_cards_reject_underfunded_casts_atomically() {
     let casts: [(&str, ManaGift); 13] = [
-        ("apostle_of_purifying_light", mana(1, 0, 0, 0, 0, 1)),
-        ("stromgald_crusader", mana(0, 0, 2, 0, 0, 0)),
-        ("white_shield_crusader", mana(2, 0, 0, 0, 0, 0)),
-        ("withered_wretch", mana(0, 0, 2, 0, 0, 0)),
-        ("duergar_cave-guard", mana(0, 0, 0, 1, 0, 3)),
-        ("pavel_maliki", mana(0, 0, 1, 1, 0, 4)),
-        ("rakshasa_deathdealer", mana(0, 0, 1, 0, 1, 0)),
-        ("trestle_troll", mana(0, 0, 1, 0, 1, 1)),
-        ("truefire_paladin", mana(1, 0, 0, 1, 0, 0)),
-        ("blood_celebrant", mana(0, 0, 1, 0, 0, 0)),
-        ("fire_sprites", mana(0, 0, 0, 0, 1, 1)),
-        ("goldhound", mana(0, 0, 0, 1, 0, 0)),
-        ("skyshroud_elf", mana(0, 0, 0, 0, 1, 1)),
+        ("apostle_of_purifying_light", mana_gift(1, 0, 0, 0, 0, 1)),
+        ("stromgald_crusader", mana_gift(0, 0, 2, 0, 0, 0)),
+        ("white_shield_crusader", mana_gift(2, 0, 0, 0, 0, 0)),
+        ("withered_wretch", mana_gift(0, 0, 2, 0, 0, 0)),
+        ("duergar_cave-guard", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("pavel_maliki", mana_gift(0, 0, 1, 1, 0, 4)),
+        ("rakshasa_deathdealer", mana_gift(0, 0, 1, 0, 1, 0)),
+        ("trestle_troll", mana_gift(0, 0, 1, 0, 1, 1)),
+        ("truefire_paladin", mana_gift(1, 0, 0, 1, 0, 0)),
+        ("blood_celebrant", mana_gift(0, 0, 1, 0, 0, 0)),
+        ("fire_sprites", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("goldhound", mana_gift(0, 0, 0, 1, 0, 0)),
+        ("skyshroud_elf", mana_gift(0, 0, 0, 0, 1, 1)),
     ];
     for (index, (card, cost)) in casts.into_iter().enumerate() {
         let mut e = engine(194_036_000 + index as u64);
         let p0 = pid(&e, 0);
         let oid = inject_card_into_hand(&mut e, 0, card);
         give_mana(&mut e, p0, underfunded(cost));
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let hand_before = e.state.players[0].hand.len();
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
@@ -1925,7 +1940,7 @@ fn q194_all_cards_reject_underfunded_casts_atomically() {
                 .is_err(),
             "{card}: underfunded cast rejected atomically"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: mana preserved");
+        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
         assert_eq!(
             e.state.objects[&oid].zone,
             Zone::Hand,
@@ -1941,13 +1956,13 @@ fn q194_all_cards_reject_underfunded_casts_atomically() {
 fn q194_goldhound_treasure_and_dog_subtypes_match_actual_card_predicates() {
     // Goldhound's Treasure subtype counts as a Treasure artifact for "any Treasure" effects.
     let mut e = engine(194_037_000);
-    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana(0, 0, 0, 1, 0, 0));
+    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana_gift(0, 0, 0, 1, 0, 0));
     let bear = ready_creature(&mut e, 0, "grizzly_bears");
     let spell = cast_from_hand(
         &mut e,
         0,
         "gold_rush",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(bear),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1961,12 +1976,12 @@ fn q194_goldhound_treasure_and_dog_subtypes_match_actual_card_predicates() {
 
     // Goldhound is also an artifact and a creature for ordinary type predicates.
     let mut e = engine(194_037_010);
-    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana(0, 0, 0, 1, 0, 0));
+    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana_gift(0, 0, 0, 1, 0, 0));
     let spell = cast_from_hand(
         &mut e,
         0,
         "shatter",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         target_object(goldhound),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1974,12 +1989,12 @@ fn q194_goldhound_treasure_and_dog_subtypes_match_actual_card_predicates() {
     assert_eq!(e.state.objects[&goldhound].zone, Zone::Graveyard);
 
     let mut e = engine(194_037_020);
-    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana(0, 0, 0, 1, 0, 0));
+    let goldhound = cast_to_battlefield(&mut e, 0, "goldhound", mana_gift(0, 0, 0, 1, 0, 0));
     let spell = cast_from_hand(
         &mut e,
         0,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(goldhound),
     );
     resolve_entire_stack_two_player(&mut e);

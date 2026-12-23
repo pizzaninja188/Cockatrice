@@ -5,6 +5,7 @@
 //! 608.2b, 611.2a, 613.1f, 514.2, 704.5m, and 400.7 govern Aura attachment,
 //! enters-the-battlefield triggers, attached-object resolution, temporary keyword expiry, static
 //! attached modifiers, Aura state-based cleanup, and leave/re-entry generations.
+use super::helpers::resolve_entire_stack_three_player;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,17 +14,7 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{dev_command, DevCommand, DevMoveCard, DevZone};
 
 fn aura_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn three_player_main1(seed: u64) -> GameEngine {
@@ -33,24 +24,6 @@ fn three_player_main1(seed: u64) -> GameEngine {
         .players
         .push(tricerules_core::state::PlayerState::new(2, 20));
     engine
-}
-
-fn resolve_entire_stack_three_player(engine: &mut GameEngine) {
-    loop {
-        answer_trigger_order_in_engine_order(engine);
-        if engine.state.stack.is_empty() {
-            break;
-        }
-        for _ in 0..engine.state.players.len() {
-            if engine.state.stack.is_empty() {
-                break;
-            }
-            let player = engine.state.priority_player_id();
-            engine
-                .apply_scenario_command(player, &pass())
-                .expect("three-player priority pass");
-        }
-    }
 }
 
 fn cast_and_resolve_aura(

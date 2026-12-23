@@ -1,5 +1,6 @@
 //! Issue #281 — the generated creature ETB recursion ability targets only a controller-owned
 //! instant or sorcery card and revalidates that exact graveyard object at resolution.
+use super::helpers::move_graveyard_object_to_exile;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -7,20 +8,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::TargetRefKind;
 
 fn engine_with_shipwreck(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["shipwreck_dowser"]),
             forest_only_deck(),
         ]),
-        true,
     )
-    .expect("new Shipwreck Dowser engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn choose_graveyard_target(engine: &mut GameEngine, object_id: u32) {
@@ -62,24 +56,6 @@ fn pending_graveyard_targets(engine: &GameEngine, batch: &RuledEventBatch) -> Ve
         .groups[0]
         .valid_graveyard_ids
         .clone()
-}
-
-fn move_graveyard_object_to_exile(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .graveyard
-        .retain(|id| *id != object_id);
-    engine.state.players[player].exile.push(object_id);
-    engine
-        .state
-        .objects
-        .get_mut(&object_id)
-        .expect("graveyard object")
-        .zone = Zone::Exile;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
 }
 
 fn return_exiled_object_to_graveyard(engine: &mut GameEngine, player: usize, object_id: u32) {

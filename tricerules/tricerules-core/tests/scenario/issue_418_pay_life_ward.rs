@@ -374,17 +374,10 @@ fn issue_418_replayed_offer_is_deterministic() {
 // Scryfall snapshot and rulings.
 
 fn card_engine(seed: u64, p0: &[&str], p1: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", p0), deck_with("swamp", p1)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", p0), deck_with("swamp", p1)]),
+    );
     grant_pool(&mut engine, 0);
     grant_pool(&mut engine, 1);
     engine

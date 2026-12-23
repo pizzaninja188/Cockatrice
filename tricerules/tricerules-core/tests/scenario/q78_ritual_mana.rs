@@ -4,6 +4,7 @@
 //! and 106.4 add exactly the printed mana on resolution; CR 500.4 empties unused mana at the end
 //! of the step. The pinned 2010-08-15 Pyretic Ritual rulings confirm a ritual is not a mana
 //! ability and can be responded to or countered.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -55,40 +56,16 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("swamp", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_ritual(e: &mut GameEngine, case: &Case) -> Result<u32, String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .map(|_| e.state.stack.last().expect("spell").id)
@@ -100,10 +77,18 @@ fn q78_ritual_mana_canary_simplest_dark_ritual_adds_three_black_on_resolution() 
     let case = &cases()[0];
     let mut e = engine(78_100_001);
     let spell = cast_ritual(&mut e, case).expect("cast Dark Ritual");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed {{B}} is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed {{B}} is spent"
+    );
     assert_eq!(e.state.stack.len(), 1, "the ritual uses the stack");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), case.expected, "exactly {{B}}{{B}}{{B}} is added");
+    assert_eq!(
+        first_player_mana(&e),
+        case.expected,
+        "exactly {{B}}{{B}}{{B}} is added"
+    );
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
 }
@@ -113,10 +98,14 @@ fn q78_ritual_mana_canary_hardest_channel_the_suns_adds_one_of_each_color() {
     let case = &cases()[3];
     let mut e = engine(78_100_002);
     let spell = cast_ritual(&mut e, case).expect("cast Channel the Suns");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cost is spent");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cost is spent"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         case.expected,
         "exactly {{W}}{{U}}{{B}}{{R}}{{G}} is added"
     );
@@ -129,9 +118,19 @@ fn q78_ritual_mana_cards_add_only_their_printed_mana() {
         let mut e = engine(78_101_000 + index as u64);
         let spell =
             cast_ritual(&mut e, &case).unwrap_or_else(|error| panic!("{}: {error}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: cost paid", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: cost paid",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(pool(&e), case.expected, "{}: printed output", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            case.expected,
+            "{}: printed output",
+            case.id
+        );
         assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
@@ -151,7 +150,7 @@ fn q78_ritual_mana_rejects_underfunded_casts_without_spending_mana() {
             c: case.mana.c.saturating_sub(1),
         };
         give_mana(&mut e, 0, underfunded);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let hand_before = e.state.players[0].hand.len();
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -160,7 +159,12 @@ fn q78_ritual_mana_rejects_underfunded_casts_without_spending_mana() {
             "{}: an underfunded cast is rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert_eq!(
             e.state.players[0].hand.len(),
@@ -177,11 +181,15 @@ fn q78_ritual_mana_empties_at_the_end_of_the_step() {
     let mut e = engine(78_103_000);
     cast_ritual(&mut e, case).expect("cast Dark Ritual");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 3, 0, 0, 0), "mana is in the pool");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 3, 0, 0, 0),
+        "mana is in the pool"
+    );
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "CR 500.4 empties unused mana when the step ends"
     );
@@ -207,7 +215,7 @@ fn q78_ritual_mana_pyretic_ritual_is_countered_and_adds_no_mana() {
     assert_eq!(e.state.stack.len(), 2, "both spells are on the stack");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the countered ritual adds no mana"
     );

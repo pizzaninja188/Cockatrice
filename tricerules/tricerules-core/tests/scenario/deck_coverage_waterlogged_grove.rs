@@ -1,38 +1,18 @@
 //! Actual-card behavior for Waterlogged Grove, checked against its pinned Oracle and rulings.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 
-type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn waterlogged_grove_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["waterlogged_grove"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["waterlogged_grove"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let grove = relocate_to_battlefield(&mut engine, 0, "waterlogged_grove", false);
     (engine, grove)
 }
@@ -56,7 +36,7 @@ fn waterlogged_grove_pays_one_life_and_immediately_adds_the_chosen_color() {
             .expect("activate Waterlogged Grove's mana ability");
 
         assert_eq!(engine.state.players[0].life, 19);
-        assert_eq!(mana_pool(&engine), expected_pool);
+        assert_eq!(first_player_mana(&engine), expected_pool);
         assert!(engine.state.objects[&grove].tapped);
         assert!(
             engine.state.stack.is_empty(),
@@ -69,14 +49,14 @@ fn waterlogged_grove_pays_one_life_and_immediately_adds_the_chosen_color() {
 fn waterlogged_grove_cannot_pay_its_mana_ability_life_cost_at_zero_life() {
     let (mut engine, grove) = waterlogged_grove_engine(202_609_272);
     engine.state.players[0].life = 0;
-    let before_pool = mana_pool(&engine);
+    let before_pool = first_player_mana(&engine);
 
     engine
         .apply_scenario_command(0, &activate_mana_option(&engine, grove, 0))
         .expect_err("a player at zero life cannot pay one life");
 
     assert_eq!(engine.state.players[0].life, 0);
-    assert_eq!(mana_pool(&engine), before_pool);
+    assert_eq!(first_player_mana(&engine), before_pool);
     assert!(!engine.state.objects[&grove].tapped);
     assert!(engine.state.stack.is_empty());
 }

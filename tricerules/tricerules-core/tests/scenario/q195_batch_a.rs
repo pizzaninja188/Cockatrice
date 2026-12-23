@@ -17,6 +17,9 @@
 //! 611.2c/613.4c (until-end-of-turn modifiers), 701.7a/701.21a (sacrifice and cost payment),
 //! 701.23/701.24 (search, shuffle), 702.3 (defender), 702.9a-b (flying), 702.114a (devoid),
 //! 903.4 (Commander color identity) and 704.5f (lethal damage).
+use super::helpers::{
+    choose_trigger_targets, mana_gift, permanent_target, player_mana, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -25,36 +28,18 @@ use tricerules_core::{EngineDeck, GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
 use tricerules_proto::ruled::v1::{
-    BlockPair, ChooseTriggerTarget, ResolutionChoiceRequired, RuledCommand, TargetRef,
-    TargetRefKind,
+    BlockPair, ResolutionChoiceRequired, RuledCommand, TargetRef, TargetRefKind,
 };
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
 
 fn pid(e: &GameEngine, player: usize) -> i32 {
     e.state.players[player].id
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 pub(crate) fn commander_engine(seed: u64, commanders: &[&str]) -> GameEngine {
@@ -111,15 +96,6 @@ fn underfunded(mut m: ManaGift) -> ManaGift {
     m
 }
 
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
-}
-
 fn player_target(player_id: i32) -> Vec<TargetRef> {
     vec![TargetRef {
         object_id: player_id as u32,
@@ -127,16 +103,6 @@ fn player_target(player_id: i32) -> Vec<TargetRef> {
         group_index: 0,
         ..Default::default()
     }]
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn mana_command(e: &GameEngine, source: u32, ability_index: u32, option: u32) -> RuledCommand {
@@ -183,7 +149,7 @@ fn cast_to_battlefield(e: &mut GameEngine, player: usize, card: &str, payment: M
     e.apply_scenario_command(p, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{card}: cast rejected: {error:?}"));
     assert_eq!(
-        pool(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card}: exact printed cast cost"
     );
@@ -252,20 +218,6 @@ fn reach_blockers(e: &mut GameEngine, active: usize, attacker: u32) {
     assert_eq!(e.state.turn_step, TurnStep::DeclareBlockers);
 }
 
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn shuffle_log_count(batch: &tricerules_proto::ruled::v1::RuledEventBatch) -> usize {
     batch
         .events
@@ -312,7 +264,7 @@ fn q195_canary_lands_simplest_sunscorched_desert() {
     let land = battlefield_object_for_card(&e, 0, "sunscorched_desert");
     assert!(!e.state.objects[&land].tapped, "enters untapped");
     assert_eq!(e.state.pending_triggers.len(), 1, "entry trigger waits");
-    e.apply_scenario_command(p0, &choose_trigger_target(player_target(p1)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(player_target(p1)))
         .expect("target the opponent");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 19, "exactly 1 damage");
@@ -320,7 +272,7 @@ fn q195_canary_lands_simplest_sunscorched_desert() {
 
     e.apply_scenario_command(p0, &activate_ability_for(&e, land, 0, vec![]))
         .expect("tap for {C}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.objects[&land].tapped);
     assert!(
         e.state.stack.is_empty(),
@@ -337,13 +289,13 @@ fn q195_canary_lands_hardest_rogues_passage() {
     assert!(!e.state.objects[&land].tapped);
     let attacker = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
     let blocker = ready_creature(&mut e, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, land, 1, permanent_target(attacker)),
     )
     .expect("activate {4}, {T}: target creature can't be blocked");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{4}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{4}} cost");
     assert!(e.state.objects[&land].tapped, "tap cost paid");
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -443,7 +395,12 @@ fn q195_land_cards_cast_or_play_with_exact_characteristics_and_mana() {
         mana_land
             .apply_scenario_command(0, &activate_ability_for(&mana_land, mana_source, 0, vec![]))
             .unwrap_or_else(|error| panic!("{}: mana ability: {error:?}", case.id));
-        assert_eq!(pool(&mana_land, 0), case.mana, "{}: printed mana", case.id);
+        assert_eq!(
+            player_mana(&mana_land, 0),
+            case.mana,
+            "{}: printed mana",
+            case.id
+        );
         assert!(mana_land.state.objects[&mana_source].tapped, "{}", case.id);
         assert!(mana_land.state.stack.is_empty(), "{}", case.id);
     }
@@ -464,7 +421,7 @@ fn q195_sunscorched_desert_targets_player_or_planeswalker_and_fizzles_stale_targ
     let slot = hand_index_for_card(&e, 0, "sunscorched_desert");
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Sunscorched Desert");
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(jace)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(jace)))
         .expect("target the planeswalker");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -487,7 +444,7 @@ fn q195_sunscorched_desert_targets_player_or_planeswalker_and_fizzles_stale_targ
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Sunscorched Desert");
     assert!(
-        e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(bear)))
+        e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(bear)))
             .is_err(),
         "a creature is not a legal target"
     );
@@ -511,7 +468,7 @@ fn q195_sunscorched_desert_targets_player_or_planeswalker_and_fizzles_stale_targ
     let slot = hand_index_for_card(&e, 0, "sunscorched_desert");
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Sunscorched Desert");
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(jace)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(jace)))
         .expect("target the planeswalker");
     move_permanent_to_graveyard(&mut e, 1, jace);
     resolve_entire_stack_two_player(&mut e);
@@ -534,7 +491,7 @@ fn q195_smoldering_spires_enters_tapped_and_restricts_the_chosen_creature() {
     let land = battlefield_object_for_card(&e, 0, "smoldering_spires");
     assert!(e.state.objects[&land].tapped, "enters tapped");
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
         .expect("target the blocking creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(
@@ -572,7 +529,7 @@ fn q195_smoldering_spires_enters_tapped_and_restricts_the_chosen_creature() {
         .apply_scenario_command(0, &play_land(expiry_slot))
         .expect("play Smoldering Spires");
     expiry
-        .apply_scenario_command(0, &choose_trigger_target(permanent_target(expiry_target)))
+        .apply_scenario_command(0, &choose_trigger_targets(permanent_target(expiry_target)))
         .expect("target the creature");
     resolve_entire_stack_two_player(&mut expiry);
     assert!(
@@ -607,7 +564,7 @@ fn q195_smoldering_spires_has_no_trigger_without_a_creature_and_fizzles_stale_ta
     let slot = hand_index_for_card(&e, 0, "smoldering_spires");
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Smoldering Spires");
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
         .expect("target the creature");
     move_permanent_to_graveyard(&mut e, 1, target);
     resolve_entire_stack_two_player(&mut e);
@@ -622,7 +579,7 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
     let p0 = pid(&e, 0);
     let creature = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
     let land = inject_permanent_on_battlefield(&mut e, 0, "rogues_passage");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, land, 1, permanent_target(creature)),
@@ -654,7 +611,7 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
         }]),
     )
     .expect("declare the block");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, land, 1, permanent_target(attacker)),
@@ -672,7 +629,7 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
     let p0 = pid(&e, 0);
     let land = inject_permanent_on_battlefield(&mut e, 0, "rogues_passage");
     let target = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, land, 1, permanent_target(target)),
@@ -689,7 +646,7 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
     let p1 = pid(&e, 1);
     let land = inject_permanent_on_battlefield(&mut e, 0, "rogues_passage");
     let target = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(
         e.apply_scenario_command(
             p0,
@@ -698,13 +655,13 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
         .is_err(),
         "three mana cannot pay {{4}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(!e.state.objects[&land].tapped);
     assert!(e.state.stack.is_empty());
 
     e.state.objects.get_mut(&land).unwrap().tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
-    let tapped_before = pool(&e, 0);
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
+    let tapped_before = player_mana(&e, 0);
     assert!(
         e.apply_scenario_command(
             p0,
@@ -713,11 +670,11 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
         .is_err(),
         "a tapped source cannot pay {{T}}"
     );
-    assert_eq!(pool(&e, 0), tapped_before);
+    assert_eq!(player_mana(&e, 0), tapped_before);
     assert!(e.state.stack.is_empty());
 
     e.state.objects.get_mut(&land).unwrap().tapped = false;
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(p0, &pass())
         .expect("p0 passes priority");
     assert!(
@@ -728,7 +685,7 @@ fn q195_rogues_passage_restriction_expires_fizzles_after_block_and_rejects_bad_a
         .is_err(),
         "foreign player cannot activate"
     );
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 4));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 4));
     assert!(!e.state.objects[&land].tapped);
     assert!(e.state.stack.is_empty());
 }
@@ -741,7 +698,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
     let land = inject_permanent_on_battlefield(&mut e, 0, "rogues_passage");
     let target = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
     let bystander = ready_creature(&mut e, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     e.apply_scenario_command(
         p0,
         &activate_ability_for(&e, land, 1, permanent_target(target)),
@@ -762,7 +719,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
     let land = inject_permanent_on_battlefield(&mut e, 0, "rogues_passage");
     let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let target = ready_creature(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 4));
     for (label, targets) in [
         ("empty", vec![]),
         ("player", player_target(p1)),
@@ -773,7 +730,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
                 .is_err(),
             "Rogue's Passage rejects {label} target"
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 4));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 4));
         assert!(!e.state.objects[&land].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -785,7 +742,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
             .is_err(),
         "Rogue's Passage tapped mana ability rejects"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 4));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 4));
     assert!(e.state.stack.is_empty());
     e.state.objects.get_mut(&land).unwrap().tapped = false;
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
@@ -795,7 +752,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         "Rogue's Passage foreign mana ability rejects"
     );
     assert!(!e.state.objects[&land].tapped);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // Smoldering Spires: ETB restriction persists if the land leaves; own creature is legal;
@@ -809,7 +766,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Smoldering Spires");
     let land = battlefield_object_for_card(&e, 0, "smoldering_spires");
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(target)))
         .expect("choose target");
     move_permanent_to_graveyard(&mut e, 0, land);
     resolve_entire_stack_two_player(&mut e);
@@ -837,7 +794,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         ("empty", vec![]),
     ] {
         assert!(
-            e.apply_scenario_command(p0, &choose_trigger_target(targets))
+            e.apply_scenario_command(p0, &choose_trigger_targets(targets))
                 .is_err(),
             "Smoldering Spires rejects {label} target"
         );
@@ -848,7 +805,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         e.state.objects[&land].tapped,
         "Smoldering Spires enters tapped"
     );
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(own_creature)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(own_creature)))
         .expect("own creature is legal");
     resolve_entire_stack_two_player(&mut e);
     assert!(zone_view_rules_annotation_labels(&mut e, 0, own_creature)
@@ -860,7 +817,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         "tapped Smoldering Spires mana ability rejects"
     );
     assert!(e.state.objects[&land].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     let mut e = engine(195_018_012);
@@ -874,7 +831,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         "foreign Smoldering Spires mana ability rejects"
     );
     assert!(!e.state.objects[&land].tapped);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // Sunscorched Desert: ETB damage and planeswalker loyalty loss persist if the land leaves.
@@ -886,7 +843,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Sunscorched Desert");
     let land = battlefield_object_for_card(&e, 0, "sunscorched_desert");
-    e.apply_scenario_command(p0, &choose_trigger_target(player_target(p1)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(player_target(p1)))
         .expect("choose player");
     move_permanent_to_graveyard(&mut e, 0, land);
     resolve_entire_stack_two_player(&mut e);
@@ -907,7 +864,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
     e.apply_scenario_command(p0, &play_land(slot))
         .expect("play Sunscorched Desert");
     let land = battlefield_object_for_card(&e, 0, "sunscorched_desert");
-    e.apply_scenario_command(p0, &choose_trigger_target(permanent_target(jace)))
+    e.apply_scenario_command(p0, &choose_trigger_targets(permanent_target(jace)))
         .expect("choose planeswalker");
     move_permanent_to_graveyard(&mut e, 0, land);
     resolve_entire_stack_two_player(&mut e);
@@ -927,7 +884,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
             .is_err(),
         "tapped Sunscorched Desert mana ability rejects"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
     let mut e = engine(195_018_023);
     let p0 = pid(&e, 0);
@@ -940,7 +897,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
         "foreign Sunscorched Desert mana ability rejects"
     );
     assert!(!e.state.objects[&land].tapped);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 }
 
@@ -952,7 +909,7 @@ fn q195_land_cards_source_left_scope_and_mana_rejections() {
 fn q195_canary_artifacts_simplest_murmuring_volume() {
     let mut e = engine(195_020_001);
     let p0 = pid(&e, 0);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     let characteristics = e.characteristics(volume).expect("characteristics");
     assert_eq!(
         characteristics
@@ -965,15 +922,15 @@ fn q195_canary_artifacts_simplest_murmuring_volume() {
     assert!(characteristics.colors.is_empty());
     e.apply_scenario_command(p0, &activate_ability_for(&e, volume, 0, vec![]))
         .expect("tap for one mana");
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&volume].tapped);
 
     let mut e = engine(195_020_002);
     let p0 = pid(&e, 0);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     let fodder = inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let p1_hand_before = e.state.players[1].hand.len();
@@ -987,7 +944,7 @@ fn q195_canary_artifacts_simplest_murmuring_volume() {
     );
     e.apply_scenario_command(p0, &command)
         .expect("pay {2}, tap and discard to draw");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&fodder].zone, Zone::Graveyard);
     assert!(e.state.objects[&volume].tapped);
     assert_eq!(e.state.stack.len(), 1);
@@ -1012,14 +969,14 @@ fn q195_canary_artifacts_hardest_commanders_sphere() {
     let mut e = commander_engine(195_021_001, &["atraxa,_praetors_voice"]);
     let sphere = inject_permanent_on_battlefield(&mut e, 0, "commanders_sphere");
     activate_mana(&mut e, 0, sphere, 0, 2).expect("choose black from WUBG identity");
-    assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 0));
     assert!(e.state.objects[&sphere].tapped);
     assert!(
         e.state.stack.is_empty(),
         "mana ability resolves immediately"
     );
 
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
     let hand_before = e.state.players[0].hand.len();
     e.apply_scenario_command(0, &activate_ability_for(&e, sphere, 1, vec![]))
         .expect("sacrifice the artifact to draw");
@@ -1042,7 +999,7 @@ fn q195_artifact_cards_cast_with_exact_characteristics_and_identity() {
     let cases = [
         Case {
             id: "commanders_sphere",
-            cost: mana(0, 0, 0, 0, 0, 3),
+            cost: mana_gift(0, 0, 0, 0, 0, 3),
             types: &["Artifact"],
             colors: &[],
             body: None,
@@ -1050,7 +1007,7 @@ fn q195_artifact_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "murmuring_volume",
-            cost: mana(0, 0, 0, 0, 0, 3),
+            cost: mana_gift(0, 0, 0, 0, 0, 3),
             types: &["Artifact", "Book"],
             colors: &[],
             body: None,
@@ -1058,7 +1015,7 @@ fn q195_artifact_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "snapping_voidcraw",
-            cost: mana(0, 1, 0, 0, 1, 1),
+            cost: mana_gift(0, 1, 0, 0, 1, 1),
             types: &["Creature", "Eldrazi", "Turtle"],
             colors: &[],
             body: Some((1, 3)),
@@ -1066,7 +1023,7 @@ fn q195_artifact_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "savvy_profiteer",
-            cost: mana(0, 0, 0, 1, 0, 1),
+            cost: mana_gift(0, 0, 0, 1, 0, 1),
             types: &["Creature", "Ferengi", "Rogue"],
             colors: &[Color::Red],
             body: Some((2, 1)),
@@ -1118,26 +1075,27 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
     ];
     for (index, expected) in colors.into_iter().enumerate() {
         let mut e = engine(195_023_000 + index as u64);
-        let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+        let volume =
+            cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
         activate_mana(&mut e, 0, volume, 0, index as u32)
             .unwrap_or_else(|error| panic!("option {index}: {error:?}"));
-        assert_eq!(pool(&e, 0), expected, "option {index}");
+        assert_eq!(player_mana(&e, 0), expected, "option {index}");
         assert!(e.state.objects[&volume].tapped);
         assert!(e.state.stack.is_empty());
     }
 
     // An extra printed option is rejected atomically.
     let mut e = engine(195_023_010);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     assert!(activate_mana(&mut e, 0, volume, 0, 5).is_err());
     assert!(!e.state.objects[&volume].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // The discard-and-draw ability requires a card in hand and exact {2} plus tap.
     let mut e = engine(195_023_020);
     let p0 = pid(&e, 0);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, volume, 1, vec![]))
             .is_err(),
@@ -1149,9 +1107,9 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
     // Empty hand cannot pay the discard cost even with exact mana.
     let mut e = engine(195_023_021);
     let p0 = pid(&e, 0);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     e.state.players[0].hand.clear();
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(
         e.apply_scenario_command(
             p0,
@@ -1160,16 +1118,16 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
         .is_err(),
         "empty hand"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert!(!e.state.objects[&volume].tapped);
     assert!(e.state.stack.is_empty());
 
     // Underfunded mana preserves hand and source.
     let mut e = engine(195_023_022);
     let p0 = pid(&e, 0);
-    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana(0, 0, 0, 0, 0, 3));
+    let volume = cast_to_battlefield(&mut e, 0, "murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3));
     let fodder = inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         volume,
@@ -1178,7 +1136,7 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
         vec![hand_cost_selection(2, hand_slot(&e, 0, fodder))],
     );
     assert!(e.apply_scenario_command(p0, &command).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert_eq!(e.state.objects[&fodder].zone, Zone::Hand);
     assert!(!e.state.objects[&volume].tapped);
     assert!(e.state.stack.is_empty());
@@ -1190,7 +1148,7 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
     let volume = inject_permanent_on_battlefield(&mut e, 0, "murmuring_volume");
     let fodder = inject_card_into_hand(&mut e, 0, "grizzly_bears");
     e.state.objects.get_mut(&volume).unwrap().tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     let command = with_costs(
         &e,
         volume,
@@ -1199,13 +1157,13 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
         vec![hand_cost_selection(2, hand_slot(&e, 0, fodder))],
     );
     assert!(e.apply_scenario_command(p0, &command).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&fodder].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
 
     e.state.objects.get_mut(&volume).unwrap().tapped = false;
     let p1_fodder = inject_card_into_hand(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, volume, 0, vec![]))
@@ -1225,7 +1183,7 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
     assert!(!e.state.objects[&volume].tapped);
     assert_eq!(e.state.objects[&fodder].zone, Zone::Hand);
     assert_eq!(e.state.objects[&p1_fodder].zone, Zone::Hand);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 2));
     assert!(e.state.stack.is_empty());
 
     // The draw still resolves if the Volume leaves before resolution.
@@ -1233,8 +1191,8 @@ fn q195_murmuring_volume_offers_each_color_and_rejects_invalid_costs() {
     let p0 = pid(&e, 0);
     let volume = inject_permanent_on_battlefield(&mut e, 0, "murmuring_volume");
     let fodder = inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     let command = with_costs(
         &e,
         volume,
@@ -1263,7 +1221,7 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         let mut e = commander_engine(195_024_000 + index as u64, &["atraxa,_praetors_voice"]);
         let sphere = inject_permanent_on_battlefield(&mut e, 0, "commanders_sphere");
         activate_mana(&mut e, 0, sphere, 0, option).expect("activate legal identity option");
-        assert_eq!(pool(&e, 0), expected, "Atraxa option {option}");
+        assert_eq!(player_mana(&e, 0), expected, "Atraxa option {option}");
         assert!(e.state.objects[&sphere].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -1274,7 +1232,7 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         "WUBG has four options"
     );
     assert!(!e.state.objects[&sphere].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // Two commanders union their color identities: WUBRG offers all five choices.
@@ -1292,7 +1250,11 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         );
         let sphere = inject_permanent_on_battlefield(&mut e, 0, "commanders_sphere");
         activate_mana(&mut e, 0, sphere, 0, option).expect("activate combined-color option");
-        assert_eq!(pool(&e, 0), expected, "two-commander option {option}");
+        assert_eq!(
+            player_mana(&e, 0),
+            expected,
+            "two-commander option {option}"
+        );
         assert!(e.state.objects[&sphere].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -1306,7 +1268,7 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         "two commanders still offer only five colors"
     );
     assert!(!e.state.objects[&sphere].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     // No commander and a colorless commander produce no mana and do not produce {C}.
@@ -1316,7 +1278,11 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         let sphere = inject_permanent_on_battlefield(&mut e, 0, "commanders_sphere");
         assert!(activate_mana(&mut e, 0, sphere, 0, 0).is_ok());
         assert!(e.state.objects[&sphere].tapped);
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "produces no mana at all");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "produces no mana at all"
+        );
         assert!(e.state.stack.is_empty());
     }
 
@@ -1329,11 +1295,11 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
         "already tapped"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (1, 0, 0, 0, 0, 0),
         "rejected activation adds nothing"
     );
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
     let hand_before = e.state.players[0].hand.len();
     let p1_hand_before = e.state.players[1].hand.len();
     e.apply_scenario_command(0, &activate_ability_for(&e, sphere, 1, vec![]))
@@ -1350,12 +1316,12 @@ fn q195_commanders_sphere_commander_identity_rulings_and_activation_paths() {
 
     let mut e = engine(195_024_050);
     let sphere = inject_card_into_hand(&mut e, 0, "commanders_sphere");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "commanders_sphere");
     assert!(e
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&sphere].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
 
@@ -1387,11 +1353,11 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
             .is_empty(),
         "Devoid is colorless in hand"
     );
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "snapping_voidcraw");
     e.apply_scenario_command(p0, &cast_spell(slot, vec![]))
         .expect("cast Snapping Voidcraw");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&in_hand].zone, Zone::Stack);
     assert!(
         e.characteristics(in_hand)
@@ -1434,20 +1400,20 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
     // Summoning sickness blocks the {T} abilities on the casting turn.
     let mut e = engine(195_025_002);
     let p0 = pid(&e, 0);
-    let craw = cast_to_battlefield(&mut e, 0, "snapping_voidcraw", mana(0, 1, 0, 0, 1, 1));
+    let craw = cast_to_battlefield(&mut e, 0, "snapping_voidcraw", mana_gift(0, 1, 0, 0, 1, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 0, vec![]))
             .is_err(),
         "summoning sick cannot tap for mana"
     );
     assert!(!e.state.objects[&craw].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     advance_to_next_own_turn(&mut e);
     e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 0, vec![]))
         .expect("tap for {C}{C}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert!(e.state.objects[&craw].tapped);
     assert!(e.state.stack.is_empty());
     assert!(
@@ -1459,16 +1425,20 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
     // {3}{C}, {T}: Draw a card; colored mana cannot pay the {C} symbol.
     let mut e = engine(195_025_003);
     let p0 = pid(&e, 0);
-    let craw = cast_to_battlefield(&mut e, 0, "snapping_voidcraw", mana(0, 1, 0, 0, 1, 1));
+    let craw = cast_to_battlefield(&mut e, 0, "snapping_voidcraw", mana_gift(0, 1, 0, 0, 1, 1));
     advance_to_next_own_turn(&mut e);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 0, 3, 0, 1));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 3, 0, 1));
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let p1_hand_before = e.state.players[1].hand.len();
     e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 1, vec![]))
         .expect("activate {3}{C}, {T}: draw");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{3}}{{C}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}}{{C}} cost"
+    );
     assert!(e.state.objects[&craw].tapped);
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -1485,14 +1455,14 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
     let mut e = engine(195_025_004);
     let p0 = pid(&e, 0);
     let craw = inject_creature_with_stats(&mut e, 0, "snapping_voidcraw", 1, 3);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 0, 4, 0, 0));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 4, 0, 0));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 1, vec![]))
             .is_err(),
         "four red mana cannot pay {{C}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 4, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 4, 0, 0));
     assert!(!e.state.objects[&craw].tapped);
     assert!(e.state.stack.is_empty());
     assert_eq!(e.state.objects[&top].zone, Zone::Library);
@@ -1500,13 +1470,13 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
     let mut e = engine(195_025_005);
     let p0 = pid(&e, 0);
     let craw = inject_creature_with_stats(&mut e, 0, "snapping_voidcraw", 1, 3);
-    give_mana(&mut e, p0, mana(0, 0, 0, 2, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 2, 0, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 1, vec![]))
             .is_err(),
         "underfunded generic component"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 2, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 2, 0, 1));
     assert!(e.state.stack.is_empty());
 
     let mut e = engine(195_025_006);
@@ -1514,17 +1484,17 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
     let p1 = pid(&e, 1);
     let craw = inject_creature_with_stats(&mut e, 0, "snapping_voidcraw", 1, 3);
     e.state.objects.get_mut(&craw).unwrap().tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 3, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 3, 0, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 1, vec![]))
             .is_err(),
         "tapped source"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 3, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 3, 0, 1));
     assert!(e.state.stack.is_empty());
 
     e.state.objects.get_mut(&craw).unwrap().tapped = false;
-    give_mana(&mut e, p1, mana(0, 0, 0, 3, 0, 1));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 3, 0, 1));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, craw, 0, vec![]))
@@ -1534,15 +1504,15 @@ fn q195_snapping_voidcraw_is_colorless_in_all_zones_and_requires_colorless_mana(
         .is_err());
     assert_eq!(e.state.objects[&craw].zone, Zone::Battlefield);
     assert!(!e.state.objects[&craw].tapped);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 3, 0, 1));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 3, 0, 1));
     assert!(e.state.stack.is_empty());
 
     // The draw still resolves if the source leaves the battlefield before resolution.
     let mut e = engine(195_025_007);
     let p0 = pid(&e, 0);
     let craw = inject_creature_with_stats(&mut e, 0, "snapping_voidcraw", 1, 3);
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 0, 3, 0, 1));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 3, 0, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, craw, 1, vec![]))
         .expect("activate the draw");
     move_permanent_to_graveyard(&mut e, 0, craw);
@@ -1556,7 +1526,7 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
     // Cast this turn: both {T} abilities are blocked by summoning sickness.
     let mut e = engine(195_026_001);
     let p0 = pid(&e, 0);
-    let profiteer = cast_to_battlefield(&mut e, 0, "savvy_profiteer", mana(0, 0, 0, 1, 0, 1));
+    let profiteer = cast_to_battlefield(&mut e, 0, "savvy_profiteer", mana_gift(0, 0, 0, 1, 0, 1));
     assert!(!e.state.objects[&profiteer].tapped);
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 0, vec![]))
@@ -1564,14 +1534,14 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
         "summoning sick mana ability"
     );
     assert!(!e.state.objects[&profiteer].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 1, vec![]))
             .is_err(),
         "summoning sick treasure ability"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(battlefield_token_oids(&e, 0, "treasure").is_empty());
     assert!(e.state.stack.is_empty());
 
@@ -1579,19 +1549,19 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
     advance_to_next_own_turn(&mut e);
     e.apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 0, vec![]))
         .expect("tap for red");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert!(e.state.objects[&profiteer].tapped);
     assert!(e.state.stack.is_empty());
 
     // Next turn: {3}, {T} creates exactly one Treasure token for the controller.
     let mut e = engine(195_026_002);
     let p0 = pid(&e, 0);
-    let profiteer = cast_to_battlefield(&mut e, 0, "savvy_profiteer", mana(0, 0, 0, 1, 0, 1));
+    let profiteer = cast_to_battlefield(&mut e, 0, "savvy_profiteer", mana_gift(0, 0, 0, 1, 0, 1));
     advance_to_next_own_turn(&mut e);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     e.apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 1, vec![]))
         .expect("activate treasure creation");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&profiteer].tapped);
     assert_eq!(e.state.stack.len(), 1);
     assert!(battlefield_token_oids(&e, 0, "treasure").is_empty());
@@ -1610,11 +1580,11 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
     let mut e = engine(195_026_003);
     let p0 = pid(&e, 0);
     let profiteer = inject_creature_with_stats(&mut e, 0, "savvy_profiteer", 2, 1);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 2));
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 1, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2));
     assert!(e.state.stack.is_empty());
     assert!(battlefield_token_oids(&e, 0, "treasure").is_empty());
 
@@ -1623,15 +1593,15 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
     let p1 = pid(&e, 1);
     let profiteer = inject_creature_with_stats(&mut e, 0, "savvy_profiteer", 2, 1);
     e.state.objects.get_mut(&profiteer).unwrap().tapped = true;
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 1, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(battlefield_token_oids(&e, 0, "treasure").is_empty());
 
     e.state.objects.get_mut(&profiteer).unwrap().tapped = false;
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 0, 3));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, profiteer, 0, vec![]))
@@ -1640,14 +1610,14 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
         .apply_scenario_command(p1, &activate_ability_for(&e, profiteer, 1, vec![]))
         .is_err());
     assert!(!e.state.objects[&profiteer].tapped);
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 0, 3));
     assert!(e.state.stack.is_empty());
 
     // If the source leaves before resolution, the Treasure is still created.
     let mut e = engine(195_026_005);
     let p0 = pid(&e, 0);
     let profiteer = inject_creature_with_stats(&mut e, 0, "savvy_profiteer", 2, 1);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     e.apply_scenario_command(p0, &activate_ability_for(&e, profiteer, 1, vec![]))
         .expect("activate treasure creation");
     move_permanent_to_graveyard(&mut e, 0, profiteer);
@@ -1664,7 +1634,7 @@ fn q195_savvy_profiteer_respects_summoning_sickness_and_creates_one_treasure() {
 fn q195_canary_sacrifice_simplest_dedicated_martyr() {
     let mut e = engine(195_030_001);
     let p0 = pid(&e, 0);
-    let martyr = cast_to_battlefield(&mut e, 0, "dedicated_martyr", mana(1, 0, 0, 0, 0, 0));
+    let martyr = cast_to_battlefield(&mut e, 0, "dedicated_martyr", mana_gift(1, 0, 0, 0, 0, 0));
     let characteristics = e.characteristics(martyr).expect("characteristics");
     assert_eq!(
         characteristics
@@ -1675,10 +1645,10 @@ fn q195_canary_sacrifice_simplest_dedicated_martyr() {
         vec!["Creature", "Human", "Cleric"]
     );
     assert_eq!(characteristics.colors, vec![Color::White]);
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, martyr, 0, vec![]))
         .expect("sacrifice for 3 life");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&martyr].zone, Zone::Graveyard);
     assert_eq!(e.state.players[0].life, 20, "life is gained on resolution");
     assert_eq!(e.state.stack.len(), 1);
@@ -1691,17 +1661,17 @@ fn q195_canary_sacrifice_simplest_dedicated_martyr() {
 fn q195_canary_sacrifice_hardest_dawntreader_elk() {
     let mut e = engine(195_031_001);
     let p0 = pid(&e, 0);
-    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana(0, 0, 0, 0, 1, 1));
+    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana_gift(0, 0, 0, 0, 1, 1));
     assert_eq!(
         (e.effective_power(elk), e.effective_toughness(elk)),
         (Some(2), Some(2))
     );
     let forest = inject_library_card(&mut e, 0, "island");
     let taiga = inject_library_card(&mut e, 0, "taiga");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, elk, 0, vec![]))
         .expect("sacrifice Elk for a basic land");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&elk].zone, Zone::Graveyard);
     assert_eq!(e.state.stack.len(), 1);
 
@@ -1747,7 +1717,7 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
     let cases = [
         Case {
             id: "cephalid_scout",
-            cost: mana(0, 1, 0, 0, 0, 1),
+            cost: mana_gift(0, 1, 0, 0, 0, 1),
             types: &["Creature", "Octopus", "Wizard", "Scout"],
             colors: &[Color::Blue],
             body: Some((1, 1)),
@@ -1755,7 +1725,7 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "dawntreader_elk",
-            cost: mana(0, 0, 0, 0, 1, 1),
+            cost: mana_gift(0, 0, 0, 0, 1, 1),
             types: &["Creature", "Elk"],
             colors: &[Color::Green],
             body: Some((2, 2)),
@@ -1763,7 +1733,7 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "dedicated_martyr",
-            cost: mana(1, 0, 0, 0, 0, 0),
+            cost: mana_gift(1, 0, 0, 0, 0, 0),
             types: &["Creature", "Human", "Cleric"],
             colors: &[Color::White],
             body: Some((1, 1)),
@@ -1771,7 +1741,7 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "font_of_fortunes",
-            cost: mana(0, 1, 0, 0, 0, 1),
+            cost: mana_gift(0, 1, 0, 0, 0, 1),
             types: &["Enchantment"],
             colors: &[Color::Blue],
             body: None,
@@ -1779,7 +1749,7 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
         },
         Case {
             id: "gibbering_barricade",
-            cost: mana(0, 0, 1, 0, 0, 2),
+            cost: mana_gift(0, 0, 1, 0, 0, 2),
             types: &["Creature", "Nightmare", "Wall"],
             colors: &[Color::Black],
             body: Some((2, 4)),
@@ -1824,14 +1794,14 @@ fn q195_sacrifice_cards_cast_with_exact_characteristics_and_identity() {
 fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let mut e = engine(195_033_001);
     let p0 = pid(&e, 0);
-    let scout = cast_to_battlefield(&mut e, 0, "cephalid_scout", mana(0, 1, 0, 0, 0, 1));
+    let scout = cast_to_battlefield(&mut e, 0, "cephalid_scout", mana_gift(0, 1, 0, 0, 0, 1));
     assert!(e.effective_has_keyword(scout, Keyword::Flying));
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let p1_hand_before = e.state.players[1].hand.len();
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 2));
     let command = with_costs(
         &e,
         scout,
@@ -1841,7 +1811,11 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     );
     e.apply_scenario_command(p0, &command)
         .expect("pay {2}{U} and sacrifice a land");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}}{{U}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{U}} cost"
+    );
     assert_eq!(e.state.objects[&land].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&scout].zone, Zone::Battlefield);
     assert_eq!(e.state.stack.len(), 1);
@@ -1862,7 +1836,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let scout = inject_creature_with_stats(&mut e, 0, "cephalid_scout", 1, 1);
     let own_bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opponent_land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 2));
     for (index, invalid) in [own_bear, opponent_land].into_iter().enumerate() {
         let command = with_costs(
             &e,
@@ -1875,7 +1849,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
             e.apply_scenario_command(p0, &command).is_err(),
             "invalid sacrifice {index}"
         );
-        assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 2));
+        assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 2));
         assert_eq!(e.state.objects[&invalid].zone, Zone::Battlefield);
         assert_eq!(e.state.objects[&scout].zone, Zone::Battlefield);
         assert!(e.state.stack.is_empty());
@@ -1885,7 +1859,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let p0 = pid(&e, 0);
     let scout = inject_creature_with_stats(&mut e, 0, "cephalid_scout", 1, 1);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 1));
     let command = with_costs(
         &e,
         scout,
@@ -1897,7 +1871,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
         e.apply_scenario_command(p0, &command).is_err(),
         "underfunded"
     );
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 1));
     assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
@@ -1905,7 +1879,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let p0 = pid(&e, 0);
     let scout = inject_creature_with_stats(&mut e, 0, "cephalid_scout", 1, 1);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 3));
     let command = with_costs(
         &e,
         scout,
@@ -1917,7 +1891,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
         e.apply_scenario_command(p0, &command).is_err(),
         "three colorless cannot pay the blue pip"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert_eq!(e.state.objects[&land].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
@@ -1926,7 +1900,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let p1 = pid(&e, 1);
     let scout = inject_creature_with_stats(&mut e, 0, "cephalid_scout", 1, 1);
     let p1_land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-    give_mana(&mut e, p1, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, p1, mana_gift(0, 1, 0, 0, 0, 2));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     let command = with_costs(
         &e,
@@ -1939,7 +1913,7 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
         e.apply_scenario_command(p1, &command).is_err(),
         "foreign activation"
     );
-    assert_eq!(pool(&e, 1), (0, 1, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 1), (0, 1, 0, 0, 0, 2));
     assert_eq!(e.state.objects[&p1_land].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&scout].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
@@ -1949,8 +1923,8 @@ fn q195_cephalid_scout_sacrifices_only_a_controlled_land_and_draws_one() {
     let p0 = pid(&e, 0);
     let scout = inject_creature_with_stats(&mut e, 0, "cephalid_scout", 1, 1);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 2));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 2));
     let command = with_costs(
         &e,
         scout,
@@ -1969,9 +1943,9 @@ fn q195_dawntreader_elk_requires_exact_cost_and_can_fail_to_find_and_still_shuff
     // Failing to find finds nothing and still shuffles once.
     let mut e = engine(195_034_001);
     let p0 = pid(&e, 0);
-    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana(0, 0, 0, 0, 1, 1));
+    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana_gift(0, 0, 0, 0, 1, 1));
     let available = inject_library_card(&mut e, 0, "forest");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, elk, 0, vec![]))
         .expect("activate search");
     e.apply_scenario_command(p0, &pass())
@@ -2006,7 +1980,7 @@ fn q195_dawntreader_elk_requires_exact_cost_and_can_fail_to_find_and_still_shuff
             .is_err(),
         "no mana cannot pay {{G}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&elk].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
@@ -2014,30 +1988,30 @@ fn q195_dawntreader_elk_requires_exact_cost_and_can_fail_to_find_and_still_shuff
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let elk = inject_creature_with_stats(&mut e, 0, "dawntreader_elk", 2, 2);
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, elk, 0, vec![]))
             .is_err(),
         "one colorless cannot pay {{G}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert_eq!(e.state.objects[&elk].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
-    give_mana(&mut e, p1, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p1, mana_gift(0, 0, 0, 0, 1, 0));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, elk, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 1), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 1), (0, 0, 0, 0, 1, 0));
     assert_eq!(e.state.objects[&elk].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
     // A sacrificed source cannot activate from the graveyard.
     let mut e = engine(195_034_003);
     let p0 = pid(&e, 0);
-    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana(0, 0, 0, 0, 1, 1));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    let elk = cast_to_battlefield(&mut e, 0, "dawntreader_elk", mana_gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, elk, 0, vec![]))
         .expect("activate");
     assert_eq!(e.state.objects[&elk].zone, Zone::Graveyard);
@@ -2052,13 +2026,13 @@ fn q195_dawntreader_elk_requires_exact_cost_and_can_fail_to_find_and_still_shuff
         &submit_resolution_choice(vec![choice.candidate_object_ids[0]]),
     )
     .expect("choose a basic land");
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 1, 0));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, elk, 0, vec![]))
             .is_err(),
         "source is in the graveyard"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 0));
     assert_eq!(e.state.objects[&elk].zone, Zone::Graveyard);
     assert!(e.state.stack.is_empty());
 }
@@ -2068,21 +2042,21 @@ fn q195_dedicated_martyr_and_font_of_fortunes_exact_costs_and_effects() {
     // Dedicated Martyr: {W} + sacrifice self => exactly 3 life to controller.
     let mut e = engine(195_035_001);
     let p0 = pid(&e, 0);
-    let martyr = cast_to_battlefield(&mut e, 0, "dedicated_martyr", mana(1, 0, 0, 0, 0, 0));
-    give_mana(&mut e, p0, mana(0, 0, 0, 0, 0, 1));
+    let martyr = cast_to_battlefield(&mut e, 0, "dedicated_martyr", mana_gift(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         e.apply_scenario_command(p0, &activate_ability_for(&e, martyr, 0, vec![]))
             .is_err(),
         "colorless cannot pay {{W}}"
     );
     assert_eq!(e.state.objects[&martyr].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
 
-    give_mana(&mut e, p0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(1, 0, 0, 0, 0, 0));
     e.apply_scenario_command(p0, &activate_ability_for(&e, martyr, 0, vec![]))
         .expect("pay {W} and sacrifice");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "only the printed white mana spent"
     );
@@ -2101,7 +2075,7 @@ fn q195_dedicated_martyr_and_font_of_fortunes_exact_costs_and_effects() {
             .is_err(),
         "zero mana cannot pay {{W}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&martyr].zone, Zone::Battlefield);
     assert_eq!(e.state.players[0].life, 20);
     assert!(e.state.stack.is_empty());
@@ -2110,12 +2084,12 @@ fn q195_dedicated_martyr_and_font_of_fortunes_exact_costs_and_effects() {
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let martyr = inject_creature_with_stats(&mut e, 0, "dedicated_martyr", 1, 1);
-    give_mana(&mut e, p1, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, p1, mana_gift(1, 0, 0, 0, 0, 0));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, martyr, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 1), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 1), (1, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&martyr].zone, Zone::Battlefield);
     assert_eq!(e.state.players[1].life, 20);
     assert!(e.state.stack.is_empty());
@@ -2123,15 +2097,15 @@ fn q195_dedicated_martyr_and_font_of_fortunes_exact_costs_and_effects() {
     // Font of Fortunes: {1}{U} + sacrifice self => exactly two cards to controller.
     let mut e = engine(195_035_003);
     let p0 = pid(&e, 0);
-    let font = cast_to_battlefield(&mut e, 0, "font_of_fortunes", mana(0, 1, 0, 0, 0, 1));
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant"]);
+    let font = cast_to_battlefield(&mut e, 0, "font_of_fortunes", mana_gift(0, 1, 0, 0, 0, 1));
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let p1_hand_before = e.state.players[1].hand.len();
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &activate_ability_for(&e, font, 0, vec![]))
         .expect("pay {1}{U} and sacrifice Font");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&font].zone, Zone::Graveyard);
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -2149,24 +2123,24 @@ fn q195_dedicated_martyr_and_font_of_fortunes_exact_costs_and_effects() {
     let mut e = engine(195_035_004);
     let p0 = pid(&e, 0);
     let font = inject_permanent_on_battlefield(&mut e, 0, "font_of_fortunes");
-    give_mana(&mut e, p0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, p0, mana_gift(0, 1, 0, 0, 0, 0));
     assert!(e
         .apply_scenario_command(p0, &activate_ability_for(&e, font, 0, vec![]))
         .is_err());
     assert_eq!(e.state.objects[&font].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 
     let mut e = engine(195_035_005);
     let p0 = pid(&e, 0);
     let p1 = pid(&e, 1);
     let font = inject_permanent_on_battlefield(&mut e, 0, "font_of_fortunes");
-    give_mana(&mut e, p1, mana(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, p1, mana_gift(0, 1, 0, 0, 0, 1));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     assert!(e
         .apply_scenario_command(p1, &activate_ability_for(&e, font, 0, vec![]))
         .is_err());
-    assert_eq!(pool(&e, 1), (0, 1, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 1), (0, 1, 0, 0, 0, 1));
     assert_eq!(e.state.objects[&font].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 }
@@ -2176,13 +2150,18 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     // Another creature: gain 1 life and draw 1 on resolution.
     let mut e = engine(195_036_001);
     let p0 = pid(&e, 0);
-    let barricade = cast_to_battlefield(&mut e, 0, "gibbering_barricade", mana(0, 0, 1, 0, 0, 2));
+    let barricade = cast_to_battlefield(
+        &mut e,
+        0,
+        "gibbering_barricade",
+        mana_gift(0, 0, 1, 0, 0, 2),
+    );
     assert!(e.effective_has_keyword(barricade, Keyword::Defender));
     let victim = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
     let hand_before = e.state.players[0].hand.len();
     let p1_hand_before = e.state.players[1].hand.len();
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let command = with_costs(
         &e,
         barricade,
@@ -2192,7 +2171,11 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     );
     e.apply_scenario_command(p0, &command)
         .expect("sacrifice another creature");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}}{{B}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{B}} cost"
+    );
     assert_eq!(e.state.objects[&victim].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&barricade].zone, Zone::Battlefield);
     assert_eq!(e.state.players[0].life, 20, "life is gained on resolution");
@@ -2207,9 +2190,14 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     // Pinned 2022-09-09 ruling: Barricade may sacrifice itself to its own ability.
     let mut e = engine(195_036_002);
     let p0 = pid(&e, 0);
-    let barricade = cast_to_battlefield(&mut e, 0, "gibbering_barricade", mana(0, 0, 1, 0, 0, 2));
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    let barricade = cast_to_battlefield(
+        &mut e,
+        0,
+        "gibbering_barricade",
+        mana_gift(0, 0, 1, 0, 0, 2),
+    );
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let command = with_costs(
         &e,
         barricade,
@@ -2220,7 +2208,7 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     e.apply_scenario_command(p0, &command)
         .expect("sacrifice the Barricade itself");
     assert_eq!(e.state.objects[&barricade].zone, Zone::Graveyard);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].life, 21);
@@ -2234,7 +2222,7 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     let barricade = inject_creature_with_stats(&mut e, 0, "gibbering_barricade", 2, 4);
     let own_land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let opponent_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     for invalid in [own_land, opponent_bear] {
         let command = with_costs(
             &e,
@@ -2244,7 +2232,7 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
             vec![permanent_cost_selection(1, invalid)],
         );
         assert!(e.apply_scenario_command(p0, &command).is_err());
-        assert_eq!(pool(&e, 0), (0, 0, 1, 0, 0, 2));
+        assert_eq!(player_mana(&e, 0), (0, 0, 1, 0, 0, 2));
         assert_eq!(e.state.objects[&invalid].zone, Zone::Battlefield);
         assert_eq!(e.state.objects[&barricade].zone, Zone::Battlefield);
         assert!(e.state.stack.is_empty());
@@ -2254,7 +2242,7 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     let mut under = engine(195_036_004);
     let barricade = inject_creature_with_stats(&mut under, 0, "gibbering_barricade", 2, 4);
     let victim = inject_creature_on_battlefield(&mut under, 0, "grizzly_bears");
-    give_mana(&mut under, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut under, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let command = with_costs(
         &under,
         barricade,
@@ -2263,11 +2251,11 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
         vec![permanent_cost_selection(1, victim)],
     );
     assert!(under.apply_scenario_command(0, &command).is_err());
-    assert_eq!(pool(&under, 0), (0, 0, 1, 0, 0, 1));
+    assert_eq!(player_mana(&under, 0), (0, 0, 1, 0, 0, 1));
     assert_eq!(under.state.objects[&victim].zone, Zone::Battlefield);
     assert!(under.state.stack.is_empty());
 
-    give_mana(&mut e, p1, mana(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, p1, mana_gift(0, 0, 1, 0, 0, 2));
     e.apply_scenario_command(p0, &pass()).expect("p0 passes");
     let command = with_costs(
         &e,
@@ -2280,7 +2268,7 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
         e.apply_scenario_command(p1, &command).is_err(),
         "foreign activation"
     );
-    assert_eq!(pool(&e, 1), (0, 0, 1, 0, 0, 2));
+    assert_eq!(player_mana(&e, 1), (0, 0, 1, 0, 0, 2));
     assert_eq!(e.state.objects[&p1_bear].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&barricade].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
@@ -2292,8 +2280,8 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
     let p0 = pid(&e, 0);
     let barricade = inject_creature_with_stats(&mut e, 0, "gibbering_barricade", 2, 4);
     let victim = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
-    give_mana(&mut e, p0, mana(0, 0, 1, 0, 0, 2));
+    let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
+    give_mana(&mut e, p0, mana_gift(0, 0, 1, 0, 0, 2));
     let command = with_costs(
         &e,
         barricade,
@@ -2312,22 +2300,22 @@ fn q195_gibbering_barricade_sacrifices_any_controlled_creature_including_itself(
 #[test]
 fn q195_all_cards_reject_underfunded_casts_atomically() {
     let casts: [(&str, ManaGift); 9] = [
-        ("commanders_sphere", mana(0, 0, 0, 0, 0, 3)),
-        ("murmuring_volume", mana(0, 0, 0, 0, 0, 3)),
-        ("snapping_voidcraw", mana(0, 1, 0, 0, 1, 1)),
-        ("savvy_profiteer", mana(0, 0, 0, 1, 0, 1)),
-        ("cephalid_scout", mana(0, 1, 0, 0, 0, 1)),
-        ("dawntreader_elk", mana(0, 0, 0, 0, 1, 1)),
-        ("dedicated_martyr", mana(1, 0, 0, 0, 0, 0)),
-        ("font_of_fortunes", mana(0, 1, 0, 0, 0, 1)),
-        ("gibbering_barricade", mana(0, 0, 1, 0, 0, 2)),
+        ("commanders_sphere", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("murmuring_volume", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("snapping_voidcraw", mana_gift(0, 1, 0, 0, 1, 1)),
+        ("savvy_profiteer", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("cephalid_scout", mana_gift(0, 1, 0, 0, 0, 1)),
+        ("dawntreader_elk", mana_gift(0, 0, 0, 0, 1, 1)),
+        ("dedicated_martyr", mana_gift(1, 0, 0, 0, 0, 0)),
+        ("font_of_fortunes", mana_gift(0, 1, 0, 0, 0, 1)),
+        ("gibbering_barricade", mana_gift(0, 0, 1, 0, 0, 2)),
     ];
     for (index, (card, cost)) in casts.into_iter().enumerate() {
         let mut e = engine(195_037_000 + index as u64);
         let p0 = pid(&e, 0);
         let oid = inject_card_into_hand(&mut e, 0, card);
         give_mana(&mut e, p0, underfunded(cost));
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let hand_before = e.state.players[0].hand.len();
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
@@ -2335,7 +2323,7 @@ fn q195_all_cards_reject_underfunded_casts_atomically() {
                 .is_err(),
             "{card}: underfunded cast rejected atomically"
         );
-        assert_eq!(pool(&e, 0), before, "{card}: mana preserved");
+        assert_eq!(player_mana(&e, 0), before, "{card}: mana preserved");
         assert_eq!(
             e.state.objects[&oid].zone,
             Zone::Hand,

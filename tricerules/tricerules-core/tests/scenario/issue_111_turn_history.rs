@@ -16,27 +16,21 @@ fn ensure_copies_in_hand(engine: &mut GameEngine, player: usize, card_id: &str, 
 
 #[test]
 fn second_committed_cast_triggers_flurry_exactly_once_for_that_player() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[
-                "poised_practitioner",
-                "life_goes_on",
-                "life_goes_on",
-                "life_goes_on",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         11101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+        Some([
+            deck_with(
+                "forest",
+                &[
+                    "poised_practitioner",
+                    "life_goes_on",
+                    "life_goes_on",
+                    "life_goes_on",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let practitioner = relocate_to_battlefield(&mut engine, 0, "poised_practitioner", false);
     ensure_copies_in_hand(&mut engine, 0, "life_goes_on", 3);
     give_mana(
@@ -96,19 +90,13 @@ fn second_committed_cast_triggers_flurry_exactly_once_for_that_player() {
 
 #[test]
 fn successful_primitive_draws_are_ordinal_events_but_opening_cards_are_not() {
-    let decks = Some(vec![
-        deck_with("island", &["erudite_wizard", "divination"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         11102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+        Some([
+            deck_with("island", &["erudite_wizard", "divination"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     assert_eq!(engine.state.turn_history.current.player(0).cards_drawn, 0);
     advance_to_main1_from_game_start(&mut engine);
     let wizard = relocate_to_battlefield(&mut engine, 0, "erudite_wizard", false);
@@ -139,23 +127,16 @@ fn successful_primitive_draws_are_ordinal_events_but_opening_cards_are_not() {
 
 #[test]
 fn erudite_wizard_only_needs_to_observe_the_second_draw() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["erudite_wizard", "elvish_visionary", "elvish_visionary"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11108,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &["erudite_wizard", "elvish_visionary", "elvish_visionary"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_copies_in_hand(&mut engine, 0, "elvish_visionary", 2);
     give_mana(
         &mut engine,
@@ -191,17 +172,10 @@ fn erudite_wizard_only_needs_to_observe_the_second_draw() {
 
 #[test]
 fn normal_turn_draws_are_recorded_for_only_the_drawing_player() {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     assert_eq!(engine.state.turn_history.current.player(0).cards_drawn, 0);
 
     end_active_turn(&mut engine, 0);
@@ -213,20 +187,13 @@ fn normal_turn_draws_are_recorded_for_only_the_drawing_player() {
 
 #[test]
 fn failed_empty_library_draw_attempts_do_not_increment_draw_history() {
-    let decks = Some(vec![
-        deck_with("island", &["divination"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         11107,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["divination"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "divination");
     engine.state.players[0].library.clear();
     give_mana(
@@ -251,16 +218,10 @@ fn failed_empty_library_draw_attempts_do_not_increment_draw_history() {
 
 #[test]
 fn only_a_committed_nonempty_declaration_sets_the_attack_fact() {
-    let mut attacking = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut attacking = engine_at_attack(
         11104,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut attacking);
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+    );
     let attacker = battlefield_object_for_card(&attacking, 0, "grizzly_bears");
     attacking
         .apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -268,16 +229,10 @@ fn only_a_committed_nonempty_declaration_sets_the_attack_fact() {
     assert!(attacking.state.turn_history.current.player(0).attacked);
     assert!(!attacking.state.turn_history.current.player(1).attacked);
 
-    let mut empty = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut empty = engine_at_attack(
         11105,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut empty);
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
+    );
     empty
         .apply_scenario_command(0, &declare_attackers(vec![]))
         .expect("declare no attackers");
@@ -286,19 +241,13 @@ fn only_a_committed_nonempty_declaration_sets_the_attack_fact() {
 
 #[test]
 fn focus_the_mind_reduction_reads_prior_casts_not_the_current_spell() {
-    let decks = Some(vec![
-        deck_with("island", &["focus_the_mind", "life_goes_on"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         11106,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+        Some([
+            deck_with("island", &["focus_the_mind", "life_goes_on"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "focus_the_mind");
     ensure_in_hand(&mut engine, 0, "life_goes_on");
     give_mana(

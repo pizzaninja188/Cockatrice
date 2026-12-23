@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 and 118.3 govern the
 //! mana activation; CR 611.2a/514.2 give the keyword grant its duration and
 //! CR 613 layer 6 applies it to the source only.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -46,46 +47,19 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("forest", &[card]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[card])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate(e: &mut GameEngine, case: &Case, player: i32, source: u32) {
-    give_mana(e, player, gift(&case.cost));
+    give_mana(e, player, case.cost);
     apply_ability(e, player, source, 0, vec![])
         .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -164,7 +138,7 @@ fn q35_self_first_strike_cards_reject_foreign_controllers() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_032_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 1, gift(&case.cost));
+        give_mana(&mut e, 1, case.cost);
         e.apply_scenario_command(0, &pass())
             .expect("controller passes");
         assert!(

@@ -4,6 +4,7 @@
 //! cast; CR 611.2a/514.2 end keyword and pump effects at cleanup; CR 701.26 untaps;
 //! CR 701.8 destroys; CR 119.3/119.5 apply life loss and gain; CR 608.2b fizzles a spell
 //! whose only target is illegal.
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -171,44 +172,11 @@ fn land_cases() -> [LandCase; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("swamp", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -216,12 +184,12 @@ fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
 
 fn cast_keyword(e: &mut GameEngine, case: &KeywordCase, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     assert_eq!(
-        pool(e, 0),
+        player_mana(e, 0),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -332,9 +300,9 @@ fn q56_a_keyword_cantrips_reject_a_player_target() {
     for (index, case) in keyword_cases().iter().enumerate() {
         let mut e = engine(56_102_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
                 .is_err(),
@@ -342,7 +310,7 @@ fn q56_a_keyword_cantrips_reject_a_player_target() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             before,
             "{}: rejected cast spends no mana",
             case.id
@@ -360,7 +328,7 @@ fn q56_a_keyword_cantrips_fizzle_without_drawing_when_the_target_leaves() {
         cast_keyword(&mut e, case, target);
         // The cast card leaves the hand, so the resolved hand counts that movement too.
         let after_cast = e.state.players[0].hand.len();
-        move_to_graveyard(&mut e, 0, target);
+        move_permanent_to_graveyard(&mut e, 0, target);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.players[0].hand.len(),
@@ -385,11 +353,16 @@ fn q56_a_keyword_cantrips_fizzle_without_drawing_when_the_target_leaves() {
 
 fn cast_pump(e: &mut GameEngine, case: &PumpCase, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
 }
 
 fn check_pump(e: &GameEngine, object: u32, case: &PumpCase, expect: bool) {
@@ -459,7 +432,7 @@ fn q56_a_pump_untap_cards_fizzle_when_the_target_leaves() {
         let mut e = engine(56_202_000 + index as u64);
         let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         cast_pump(&mut e, case, target);
-        move_to_graveyard(&mut e, 0, target);
+        move_permanent_to_graveyard(&mut e, 0, target);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&target].zone,
@@ -483,9 +456,9 @@ fn q56_a_pump_untap_cards_reject_a_player_target() {
     for (index, case) in pump_cases().iter().enumerate() {
         let mut e = engine(56_203_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
                 .is_err(),
@@ -493,7 +466,7 @@ fn q56_a_pump_untap_cards_reject_a_player_target() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             before,
             "{}: rejected cast spends no mana",
             case.id
@@ -522,11 +495,16 @@ fn q56_a_savage_surge_accepts_an_already_untapped_creature() {
 
 fn cast_land(e: &mut GameEngine, case: &LandCase, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
 }
 
 #[test]
@@ -591,8 +569,8 @@ fn q56_a_land_destruction_cards_reject_nonland_targets() {
         let mut e = engine(56_302_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e, 0);
+        give_mana(&mut e, 0, case.mana);
+        let before = player_mana(&e, 0);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
@@ -601,7 +579,7 @@ fn q56_a_land_destruction_cards_reject_nonland_targets() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             before,
             "{}: rejected cast spends no mana",
             case.id

@@ -4,6 +4,7 @@
 //! Expectations are printed Oracle values. CR 602.2 governs activation, CR 118.3 fixes the
 //! payment, CR 701.21a sacrifices as a cost, CR 701.8 destroys, and CR 611.2c/613.4c expire the
 //! until-end-of-turn modifier at cleanup (CR 514.2).
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::TargetRef;
@@ -120,35 +121,11 @@ fn shrink_cases() -> [ShrinkCase; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(
@@ -157,7 +134,7 @@ fn activate(
     target: u32,
     mana: &ManaGift,
 ) -> Result<(), tricerules_core::EngineError> {
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     let result = apply_ability(e, 0, source, 0, target_object(target)).map(|_| ());
     if result.is_ok() {
         resolve_entire_stack_two_player(e);
@@ -181,7 +158,7 @@ fn q41_activated_pump_canary_simplest_pumps_a_chosen_creature() {
         "the printed +1/+1 applies to the chosen creature"
     );
     assert!(e.state.objects[&source].tapped);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
 }
 
@@ -194,14 +171,18 @@ fn q41_activated_pump_canary_hardest_pays_eight_and_pumps_six() {
     let mut e = engine(41_060_002, case.id);
     let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
     let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, gift(&case.mana));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 8));
+    give_mana(&mut e, 0, case.mana);
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 8));
     activate(&mut e, source, target, &ManaGift::default()).expect("activate the pump");
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(8), Some(8))
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact eight generic");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact eight generic"
+    );
 }
 
 #[test]
@@ -218,7 +199,12 @@ fn q41_activated_pump_cards_apply_their_printed_values() {
             case.id
         );
         assert!(e.state.objects[&source].tapped, "{}", case.id);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
     }
 }
 
@@ -245,23 +231,23 @@ fn q41_activated_pump_cards_require_a_creature_target_and_one_activation() {
         let mut e = engine(41_063_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "accorders_shield");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(artifact)).is_err(),
             "{}: a noncreature is not a legal target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "{}: the pump needs a target",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         let target = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         activate(&mut e, source, target, &case.mana).expect("first activation");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         assert!(
             apply_ability(&mut e, 0, source, 0, target_object(target)).is_err(),
             "{}: the tapped source cannot activate again even with mana available",
@@ -277,7 +263,7 @@ fn q41_activated_pump_cards_fizzle_a_target_that_left() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let before = (e.effective_power(source), e.effective_toughness(source));
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, 0, target_object(target)).expect("activate");
         e.state.players[1].battlefield.retain(|id| *id != target);
         e.state.players[1].graveyard.push(target);
@@ -359,7 +345,12 @@ fn q41_activated_shrink_cards_apply_their_printed_values() {
             "{}: the printed sacrifice cost",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
     }
 }
 
@@ -401,7 +392,7 @@ fn q41_sacrifice_destroy_enchantment_canary_destroys_the_chosen_aura() {
         Zone::Graveyard,
         "the source is sacrificed as a cost"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -443,10 +434,10 @@ fn q41_sacrifice_destroy_enchantment_cards_use_their_printed_mana() {
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard, "{card}");
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard, "{card}");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{card}");
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{card}");
         if use_white {
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (0, 0, 0, 0, 0, 0),
                 "the hybrid cost accepts white"
             );
@@ -471,7 +462,7 @@ fn q41_sacrifice_destroy_enchantment_canary_hardest_uses_white_hybrid() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&aura].zone, Zone::Graveyard);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]

@@ -7,58 +7,22 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{
+    mana_gift, permanent_target, player_mana, select_resolution_branch, stack_library_top,
+    underfunded_generic_first,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
-    TargetRefKind,
-};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
+use tricerules_proto::ruled::v1::{ChoiceKind, ResolutionChoiceDecision, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn give_pool(e: &mut GameEngine, player: i32, gift: ManaGift) {
@@ -106,7 +70,11 @@ fn cast_card_to_battlefield(e: &mut GameEngine, card: &str, payment: ManaGift) -
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&card_oid].zone,
@@ -130,37 +98,6 @@ fn cast_targeted_spell(
     oid
 }
 
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else {
-        m.g -= 1;
-    }
-    m
-}
-
 struct UpkeepCase {
     id: &'static str,
     cast_cost: ManaGift,
@@ -173,22 +110,22 @@ fn upkeep_cases() -> [UpkeepCase; 3] {
     [
         UpkeepCase {
             id: "junun_efreet",
-            cast_cost: mana(0, 0, 2, 0, 0, 1),
-            upkeep_cost: mana(0, 0, 2, 0, 0, 0),
+            cast_cost: mana_gift(0, 0, 2, 0, 0, 1),
+            upkeep_cost: mana_gift(0, 0, 2, 0, 0, 0),
             body: (3, 3),
             flying: true,
         },
         UpkeepCase {
             id: "whipstitched_zombie",
-            cast_cost: mana(0, 0, 1, 0, 0, 1),
-            upkeep_cost: mana(0, 0, 1, 0, 0, 0),
+            cast_cost: mana_gift(0, 0, 1, 0, 0, 1),
+            upkeep_cost: mana_gift(0, 0, 1, 0, 0, 0),
             body: (2, 2),
             flying: false,
         },
         UpkeepCase {
             id: "wild_leotau",
-            cast_cost: mana(0, 0, 0, 0, 2, 2),
-            upkeep_cost: mana(0, 0, 0, 0, 1, 0),
+            cast_cost: mana_gift(0, 0, 0, 0, 2, 2),
+            upkeep_cost: mana_gift(0, 0, 0, 0, 1, 0),
             body: (5, 4),
             flying: false,
         },
@@ -203,7 +140,8 @@ fn upkeep_cases() -> [UpkeepCase; 3] {
 fn q189_canary_upkeep_simplest_whipstitched_zombie() {
     // Exact printed cast and body.
     let mut e = engine(189_010_001);
-    let zombie = cast_card_to_battlefield(&mut e, "whipstitched_zombie", mana(0, 0, 1, 0, 0, 1));
+    let zombie =
+        cast_card_to_battlefield(&mut e, "whipstitched_zombie", mana_gift(0, 0, 1, 0, 0, 1));
     assert_eq!(
         (e.effective_power(zombie), e.effective_toughness(zombie)),
         (Some(2), Some(2))
@@ -214,12 +152,12 @@ fn q189_canary_upkeep_simplest_whipstitched_zombie() {
     let mut e = engine(189_010_002);
     let source = inject_permanent_on_battlefield(&mut e, 0, "whipstitched_zombie");
     advance_to_active_player_upkeep(&mut e, 0);
-    give_pool(&mut e, 0, mana(0, 0, 1, 0, 0, 0));
+    give_pool(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("upkeep pay-or-sacrifice branch");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
     assert_eq!(choice.deciding_player_id, 0);
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the printed {B} payment");
     assert_eq!(
         e.state
@@ -233,7 +171,11 @@ fn q189_canary_upkeep_simplest_whipstitched_zombie() {
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {B} and finish the trigger");
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "the exact cost was paid");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the exact cost was paid"
+    );
     assert!(e.state.players[0].graveyard.is_empty());
     assert!(e.state.stack.is_empty());
     assert!(e.state.pending_resolution.is_none());
@@ -258,7 +200,7 @@ fn q189_canary_upkeep_simplest_whipstitched_zombie() {
 fn q189_canary_upkeep_hardest_junun_efreet() {
     // Exact printed cast as a flying 3/3 Efreet for {1}{B}{B}.
     let mut e = engine(189_011_001);
-    let efreet = cast_card_to_battlefield(&mut e, "junun_efreet", mana(0, 0, 2, 0, 0, 1));
+    let efreet = cast_card_to_battlefield(&mut e, "junun_efreet", mana_gift(0, 0, 2, 0, 0, 1));
     assert_eq!(
         (e.effective_power(efreet), e.effective_toughness(efreet)),
         (Some(3), Some(3))
@@ -270,16 +212,16 @@ fn q189_canary_upkeep_hardest_junun_efreet() {
     let source = inject_permanent_on_battlefield(&mut e, 0, "junun_efreet");
     assert!(e.effective_has_keyword(source, Keyword::Flying));
     advance_to_active_player_upkeep(&mut e, 0);
-    give_pool(&mut e, 0, mana(0, 0, 2, 0, 0, 0));
+    give_pool(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 0));
     let batch = pass_both_players_with_batch(&mut e);
     let choice = find_resolution_choice(&batch).expect("upkeep pay-or-sacrifice branch");
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the printed {B}{B} payment");
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {B}{B} and finish the trigger");
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.effective_has_keyword(source, Keyword::Flying));
     assert!(e.state.stack.is_empty());
     assert!(e.state.pending_resolution.is_none());
@@ -288,10 +230,10 @@ fn q189_canary_upkeep_hardest_junun_efreet() {
     let mut e = engine(189_011_003);
     let source = inject_permanent_on_battlefield(&mut e, 0, "junun_efreet");
     advance_to_active_player_upkeep(&mut e, 0);
-    give_pool(&mut e, 0, mana(0, 0, 1, 0, 0, 1));
+    give_pool(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let batch = pass_both_players_with_batch(&mut e);
     assert!(find_resolution_choice(&batch).is_some());
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select the printed {B}{B} payment");
     assert_eq!(
         e.state
@@ -308,7 +250,7 @@ fn q189_canary_upkeep_hardest_junun_efreet() {
     );
     assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 1, 0, 0, 1),
         "rejected payment leaves the mana pool untouched"
     );
@@ -347,7 +289,7 @@ fn q189_upkeep_cards_pay_printed_cost_or_are_sacrificed() {
             "{}",
             case.id
         );
-        e.apply_scenario_command(0, &select_branch(0))
+        e.apply_scenario_command(0, &select_resolution_branch(0))
             .unwrap_or_else(|error| panic!("{}: select pay: {error:?}", case.id));
         assert_eq!(
             e.state
@@ -368,7 +310,12 @@ fn q189_upkeep_cards_pay_printed_cost_or_are_sacrificed() {
             "{}: paid and survived",
             case.id
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(e.state.pending_resolution.is_none(), "{}", case.id);
 
@@ -418,14 +365,14 @@ fn q189_upkeep_cards_pay_printed_cost_or_are_sacrificed() {
         let mut e = engine(189_012_004 + index as u64 * 10);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         advance_to_active_player_upkeep(&mut e, 0);
-        give_pool(&mut e, 0, mana(2, 0, 0, 0, 0, 0));
+        give_pool(&mut e, 0, mana_gift(2, 0, 0, 0, 0, 0));
         let batch = pass_both_players_with_batch(&mut e);
         assert!(
             find_resolution_choice(&batch).is_some(),
             "{}: branch",
             case.id
         );
-        e.apply_scenario_command(0, &select_branch(0))
+        e.apply_scenario_command(0, &select_resolution_branch(0))
             .unwrap_or_else(|error| panic!("{}: select pay: {error:?}", case.id));
         assert_eq!(
             e.state
@@ -450,7 +397,7 @@ fn q189_upkeep_cards_pay_printed_cost_or_are_sacrificed() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (2, 0, 0, 0, 0, 0),
             "{}: rejected payment leaves the mana pool untouched",
             case.id
@@ -467,7 +414,8 @@ fn q189_upkeep_cards_pay_printed_cost_or_are_sacrificed() {
 fn q189_canary_devoid_simplest_prophet_of_distortion() {
     // Cast for {U}: a colorless 1/2 Eldrazi Drone despite the blue pip in its cost.
     let mut e = engine(189_020_001);
-    let prophet = cast_card_to_battlefield(&mut e, "prophet_of_distortion", mana(0, 1, 0, 0, 0, 0));
+    let prophet =
+        cast_card_to_battlefield(&mut e, "prophet_of_distortion", mana_gift(0, 1, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(prophet), e.effective_toughness(prophet)),
         (Some(1), Some(2))
@@ -482,12 +430,16 @@ fn q189_canary_devoid_simplest_prophet_of_distortion() {
     assert!(characteristics.has_type("Drone"));
 
     // {3}{C}: draw one card.
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 4));
     apply_ability(&mut e, 0, prophet, 0, vec![]).expect("activate Prophet of Distortion");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{3}}{{C}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}}{{C}} cost"
+    );
     assert!(!e.state.objects[&prophet].tapped, "no tap cost");
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
@@ -501,28 +453,28 @@ fn q189_canary_devoid_simplest_prophet_of_distortion() {
     // Colored mana alone cannot pay {3}{C}; insufficient colorless is rejected atomically.
     let mut e = engine(189_020_002);
     let prophet = inject_permanent_on_battlefield(&mut e, 0, "prophet_of_distortion");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
-    give_mana(&mut e, 0, mana(0, 4, 0, 0, 0, 0));
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
+    give_mana(&mut e, 0, mana_gift(0, 4, 0, 0, 0, 0));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, prophet, 0, vec![]).is_err(),
         "four blue mana cannot satisfy the printed {{C}} symbol"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 4, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 4, 0, 0, 0, 0));
     assert!(e.state.stack.is_empty());
     assert_eq!(e.state.objects[&top[0]].zone, Zone::Library);
 
     let mut e = engine(189_020_003);
     let prophet = inject_permanent_on_battlefield(&mut e, 0, "prophet_of_distortion");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears"]);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears"]);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(apply_ability(&mut e, 0, prophet, 0, vec![]).is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(e.state.stack.is_empty());
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, prophet, 0, vec![]).expect("activate with exact four colorless");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&top[0]].zone, Zone::Hand);
 
@@ -550,7 +502,7 @@ fn q189_canary_devoid_simplest_prophet_of_distortion() {
 fn q189_canary_devoid_hardest_blinding_drone() {
     // Cast for {1}{U}: a colorless 1/3 Eldrazi Drone.
     let mut e = engine(189_021_001);
-    let drone = cast_card_to_battlefield(&mut e, "blinding_drone", mana(0, 1, 0, 0, 0, 1));
+    let drone = cast_card_to_battlefield(&mut e, "blinding_drone", mana_gift(0, 1, 0, 0, 0, 1));
     assert_eq!(
         (e.effective_power(drone), e.effective_toughness(drone)),
         (Some(1), Some(3))
@@ -569,10 +521,10 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let enemy_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, drone, 0, permanent_target(enemy_bear))
         .expect("activate Blinding Drone");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
     assert!(
         e.state.objects[&drone].tapped,
         "the tap symbol is an activation cost"
@@ -590,14 +542,14 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 20));
 
     // While tapped, a second activation is rejected even with colorless mana available.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, drone, 0, permanent_target(own_bear)).is_err(),
         "the tap cost cannot be paid twice"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.stack.is_empty());
     assert!(!e.state.objects[&own_bear].tapped);
 
@@ -605,7 +557,7 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let mut e = engine(189_021_003);
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, drone, 0, permanent_target(own_bear)).expect("tap own creature");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.objects[&own_bear].tapped);
@@ -615,10 +567,10 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
     let land = inject_permanent_on_battlefield(&mut e, 1, "island");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     for targets in [permanent_target(artifact), permanent_target(land), vec![]] {
         assert!(apply_ability(&mut e, 0, drone, 0, targets).is_err());
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
         assert!(!e.state.objects[&drone].tapped);
         assert!(e.state.stack.is_empty());
     }
@@ -627,11 +579,11 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let mut e = engine(189_021_005);
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
     let before = e.state.command_index;
     assert!(apply_ability(&mut e, 0, drone, 0, permanent_target(target)).is_err());
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 1, 0, 0, 0, 0));
     assert!(!e.state.objects[&drone].tapped);
     let mut e = engine(189_021_007);
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
@@ -639,7 +591,7 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let before = e.state.command_index;
     assert!(apply_ability(&mut e, 0, drone, 0, permanent_target(target)).is_err());
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(!e.state.objects[&drone].tapped);
     assert!(!e.state.objects[&target].tapped);
     assert!(e.state.stack.is_empty());
@@ -649,7 +601,7 @@ fn q189_canary_devoid_hardest_blinding_drone() {
     let drone = inject_creature_on_battlefield(&mut e, 0, "blinding_drone");
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, drone, 0, permanent_target(target))
         .expect("activate on a legal target");
     move_permanent_to_graveyard(&mut e, 1, target);
@@ -667,7 +619,7 @@ fn q189_canary_devoid_hardest_blinding_drone() {
 fn q189_devoid_sower_and_maw_pump_until_cleanup() {
     // Havoc Sower: {3}{B} 3/3 colorless, {1}{C}: +2/+1 until cleanup.
     let mut e = engine(189_022_001);
-    let sower = cast_card_to_battlefield(&mut e, "havoc_sower", mana(0, 0, 1, 0, 0, 3));
+    let sower = cast_card_to_battlefield(&mut e, "havoc_sower", mana_gift(0, 0, 1, 0, 0, 3));
     assert_eq!(
         (e.effective_power(sower), e.effective_toughness(sower)),
         (Some(3), Some(3))
@@ -681,9 +633,13 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
     let mut e = engine(189_022_002);
     let sower = inject_creature_with_stats(&mut e, 0, "havoc_sower", 3, 3);
     for expected in [(5, 4), (7, 5)] {
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
         apply_ability(&mut e, 0, sower, 0, vec![]).expect("activate Havoc Sower");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}}{{C}} cost");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{1}}{{C}} cost"
+        );
         assert!(!e.state.objects[&sower].tapped, "no tap cost");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -701,14 +657,14 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
     // Colored-only and underfunded activations are rejected atomically.
     let mut e = engine(189_022_003);
     let sower = inject_creature_with_stats(&mut e, 0, "havoc_sower", 3, 3);
-    give_mana(&mut e, 0, mana(0, 0, 2, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 0));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, sower, 0, vec![]).is_err(),
         "black mana cannot pay {{C}}"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 2, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 2, 0, 0, 0));
     assert_eq!(
         (e.effective_power(sower), e.effective_toughness(sower)),
         (Some(3), Some(3))
@@ -717,17 +673,17 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
 
     let mut e = engine(189_022_004);
     let sower = inject_creature_with_stats(&mut e, 0, "havoc_sower", 3, 3);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(
         apply_ability(&mut e, 0, sower, 0, vec![]).is_err(),
         "one mana is insufficient for {{1}}{{C}}"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.stack.is_empty());
 
     // Maw of Kozilek: {3}{R} 2/5 colorless, {C}: +2/-2 until cleanup.
     let mut e = engine(189_022_010);
-    let maw = cast_card_to_battlefield(&mut e, "maw_of_kozilek", mana(0, 0, 0, 1, 0, 3));
+    let maw = cast_card_to_battlefield(&mut e, "maw_of_kozilek", mana_gift(0, 0, 0, 1, 0, 3));
     assert_eq!(
         (e.effective_power(maw), e.effective_toughness(maw)),
         (Some(2), Some(5))
@@ -741,9 +697,9 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
     let mut e = engine(189_022_011);
     let maw = inject_creature_with_stats(&mut e, 0, "maw_of_kozilek", 2, 5);
     for expected in [(4, 3), (6, 1)] {
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
         apply_ability(&mut e, 0, maw, 0, vec![]).expect("activate Maw of Kozilek");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
         assert!(!e.state.objects[&maw].tapped, "no tap cost");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -760,14 +716,14 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
 
     let mut e = engine(189_022_012);
     let maw = inject_creature_with_stats(&mut e, 0, "maw_of_kozilek", 2, 5);
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, maw, 0, vec![]).is_err(),
         "red mana cannot pay {{C}}"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 1, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 1, 0, 0));
     assert_eq!(
         (e.effective_power(maw), e.effective_toughness(maw)),
         (Some(2), Some(5))
@@ -781,7 +737,7 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
         "no mana cannot pay {{C}}"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         (e.effective_power(maw), e.effective_toughness(maw)),
         (Some(2), Some(5))
@@ -792,7 +748,7 @@ fn q189_devoid_sower_and_maw_pump_until_cleanup() {
 #[test]
 fn q189_devoid_slaughter_drone_grants_deathtouch() {
     let mut e = engine(189_023_001);
-    let drone = cast_card_to_battlefield(&mut e, "slaughter_drone", mana(0, 0, 1, 0, 0, 1));
+    let drone = cast_card_to_battlefield(&mut e, "slaughter_drone", mana_gift(0, 0, 1, 0, 0, 1));
     assert_eq!(
         (e.effective_power(drone), e.effective_toughness(drone)),
         (Some(2), Some(2))
@@ -808,9 +764,9 @@ fn q189_devoid_slaughter_drone_grants_deathtouch() {
     let drone = inject_creature_on_battlefield(&mut e, 0, "slaughter_drone");
     let other = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     assert!(!e.effective_has_keyword(drone, Keyword::Deathtouch));
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, drone, 0, vec![]).expect("activate Slaughter Drone");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{C}} cost");
     assert!(!e.state.objects[&drone].tapped, "no tap cost");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(drone, Keyword::Deathtouch));
@@ -823,14 +779,14 @@ fn q189_devoid_slaughter_drone_grants_deathtouch() {
 
     let mut e = engine(189_023_003);
     let drone = inject_creature_on_battlefield(&mut e, 0, "slaughter_drone");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, drone, 0, vec![]).is_err(),
         "white mana cannot pay {{C}}"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     assert!(!e.effective_has_keyword(drone, Keyword::Deathtouch));
     assert!(e.state.stack.is_empty());
     let mut e = engine(189_023_004);
@@ -841,7 +797,7 @@ fn q189_devoid_slaughter_drone_grants_deathtouch() {
         "no mana cannot pay {{C}}"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(!e.effective_has_keyword(drone, Keyword::Deathtouch));
     assert!(e.state.stack.is_empty());
 }
@@ -854,7 +810,7 @@ fn q189_devoid_slaughter_drone_grants_deathtouch() {
 fn q189_canary_scry_simplest_crystal_ball() {
     // Exact printed cast as a colorless {3} Artifact with no creature body.
     let mut e = engine(189_030_001);
-    let ball = cast_card_to_battlefield(&mut e, "crystal_ball", mana(0, 0, 0, 0, 0, 3));
+    let ball = cast_card_to_battlefield(&mut e, "crystal_ball", mana_gift(0, 0, 0, 0, 0, 3));
     let characteristics = e.characteristics(ball).expect("artifact characteristics");
     assert!(characteristics.has_type("Artifact"));
     assert!(!characteristics.has_type("Creature"));
@@ -865,14 +821,14 @@ fn q189_canary_scry_simplest_crystal_ball() {
     );
 
     // {1}, {T}: Scry 2. Only the top two cards are offered, privately to the activating player.
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
     );
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, ball, 0, vec![]).expect("activate Crystal Ball");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
     assert!(
         e.state.objects[&ball].tapped,
         "the tap symbol is an activation cost"
@@ -912,13 +868,13 @@ fn q189_canary_scry_simplest_crystal_ball() {
     // Choosing zero keeps the top card and leaves the library order unchanged.
     let mut e = engine(189_030_002);
     let ball = inject_permanent_on_battlefield(&mut e, 0, "crystal_ball");
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
     );
     let library_before = e.state.players[0].library.clone();
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, ball, 0, vec![]).expect("activate Crystal Ball");
     let batch = resolve_top_stack(&mut e);
     let choice = find_resolution_choice(&batch).expect("Scry 2 choice");
@@ -939,7 +895,7 @@ fn q189_canary_scry_simplest_crystal_ball() {
 fn q189_canary_scry_hardest_seers_lantern() {
     // Exact printed cast as a colorless {3} Artifact.
     let mut e = engine(189_031_001);
-    let lantern = cast_card_to_battlefield(&mut e, "seers_lantern", mana(0, 0, 0, 0, 0, 3));
+    let lantern = cast_card_to_battlefield(&mut e, "seers_lantern", mana_gift(0, 0, 0, 0, 0, 3));
     let characteristics = e
         .characteristics(lantern)
         .expect("artifact characteristics");
@@ -955,7 +911,7 @@ fn q189_canary_scry_hardest_seers_lantern() {
     // for the scry activation.
     apply_ability(&mut e, 0, lantern, 0, vec![]).expect("tap Seer's Lantern for {C}");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "exactly one colorless mana"
     );
@@ -964,27 +920,27 @@ fn q189_canary_scry_hardest_seers_lantern() {
         e.state.stack.is_empty(),
         "mana abilities resolve immediately"
     );
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     let before = e.state.command_index;
     assert!(
         apply_ability(&mut e, 0, lantern, 1, vec![]).is_err(),
         "the tapped artifact cannot also pay the scry activation's tap cost"
     );
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 3));
     assert!(e.state.stack.is_empty());
 
     // {2}, {T}: Scry 1 moves the top card to the bottom when chosen.
     let mut e = engine(189_031_002);
     let lantern = inject_permanent_on_battlefield(&mut e, 0, "seers_lantern");
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
     );
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     apply_ability(&mut e, 0, lantern, 1, vec![]).expect("activate Seer's Lantern scry");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}} cost");
     assert!(
         e.state.objects[&lantern].tapped,
         "the tap symbol is an activation cost"
@@ -1018,7 +974,8 @@ fn q189_canary_scry_hardest_seers_lantern() {
 fn q189_scry_darksteel_pendant_indestructible_and_scry_one() {
     // Cast for {2}: colorless Artifact with Indestructible and {1}, {T}: Scry 1.
     let mut e = engine(189_032_001);
-    let pendant = cast_card_to_battlefield(&mut e, "darksteel_pendant", mana(0, 0, 0, 0, 0, 2));
+    let pendant =
+        cast_card_to_battlefield(&mut e, "darksteel_pendant", mana_gift(0, 0, 0, 0, 0, 2));
     let characteristics = e
         .characteristics(pendant)
         .expect("artifact characteristics");
@@ -1032,7 +989,7 @@ fn q189_scry_darksteel_pendant_indestructible_and_scry_one() {
     cast_targeted_spell(
         &mut e,
         "shatter",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         permanent_target(pendant),
     );
     assert_eq!(
@@ -1043,20 +1000,20 @@ fn q189_scry_darksteel_pendant_indestructible_and_scry_one() {
     cast_targeted_spell(
         &mut e,
         "shatter",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         permanent_target(control),
     );
     assert_eq!(e.state.objects[&control].zone, Zone::Graveyard);
 
     // {1}, {T}: Scry 1; exact cost, tap restriction and one-card candidate set.
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
     );
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, pendant, 0, vec![]).expect("activate Darksteel Pendant");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{1}} cost");
     assert!(e.state.objects[&pendant].tapped);
     assert_eq!(e.state.stack.len(), 1);
     let batch = resolve_top_stack(&mut e);
@@ -1077,11 +1034,11 @@ fn q189_scry_darksteel_pendant_indestructible_and_scry_one() {
     assert_eq!(e.state.players[0].library.back(), Some(&top[0]));
     assert!(e.state.stack.is_empty());
     // The tapped artifact cannot activate Scry 1 again until it untaps.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     let before = e.state.command_index;
     assert!(apply_ability(&mut e, 0, pendant, 0, vec![]).is_err());
     assert_eq!(e.state.command_index, before);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.stack.is_empty());
 }
 
@@ -1098,27 +1055,27 @@ fn q189_scry_artifacts_require_printed_activation_costs() {
         // Underfunded activation is rejected atomically.
         let mut e = engine(189_033_000 + index as u64 * 10);
         let artifact = inject_permanent_on_battlefield(&mut e, 0, id);
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, cost - 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, cost - 1));
         let before = e.state.command_index;
         assert!(
             apply_ability(&mut e, 0, artifact, ability_index, vec![]).is_err(),
             "{id}: underfunded activation"
         );
         assert_eq!(e.state.command_index, before, "{id}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, cost - 1), "{id}");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, cost - 1), "{id}");
         assert!(!e.state.objects[&artifact].tapped, "{id}");
         assert!(e.state.stack.is_empty(), "{id}");
 
         // Exact activation succeeds, taps the source, and parks the printed scry count.
-        let top = seat_on_top(
+        let top = stack_library_top(
             &mut e,
             0,
             &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
         );
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
         apply_ability(&mut e, 0, artifact, ability_index, vec![])
             .unwrap_or_else(|error| panic!("{id}: exact activation: {error:?}"));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
         assert!(e.state.objects[&artifact].tapped, "{id}");
         assert_eq!(e.state.stack.len(), 1, "{id}");
         let batch = resolve_top_stack(&mut e);
@@ -1135,14 +1092,14 @@ fn q189_scry_artifacts_require_printed_activation_costs() {
         assert!(e.state.stack.is_empty(), "{id}");
 
         // A second activation is rejected while the source is tapped.
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, cost));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, cost));
         let before = e.state.command_index;
         assert!(
             apply_ability(&mut e, 0, artifact, ability_index, vec![]).is_err(),
             "{id}: tapped activation"
         );
         assert_eq!(e.state.command_index, before, "{id}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, cost), "{id}");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, cost), "{id}");
         assert!(e.state.stack.is_empty(), "{id}");
     }
 }
@@ -1150,24 +1107,24 @@ fn q189_scry_artifacts_require_printed_activation_costs() {
 #[test]
 fn q189_all_cards_reject_underfunded_casts_atomically() {
     let cases: [(&str, ManaGift); 11] = [
-        ("junun_efreet", mana(0, 0, 2, 0, 0, 1)),
-        ("whipstitched_zombie", mana(0, 0, 1, 0, 0, 1)),
-        ("wild_leotau", mana(0, 0, 0, 0, 2, 2)),
-        ("blinding_drone", mana(0, 1, 0, 0, 0, 1)),
-        ("havoc_sower", mana(0, 0, 1, 0, 0, 3)),
-        ("maw_of_kozilek", mana(0, 0, 0, 1, 0, 3)),
-        ("prophet_of_distortion", mana(0, 1, 0, 0, 0, 0)),
-        ("slaughter_drone", mana(0, 0, 1, 0, 0, 1)),
-        ("crystal_ball", mana(0, 0, 0, 0, 0, 3)),
-        ("darksteel_pendant", mana(0, 0, 0, 0, 0, 2)),
-        ("seers_lantern", mana(0, 0, 0, 0, 0, 3)),
+        ("junun_efreet", mana_gift(0, 0, 2, 0, 0, 1)),
+        ("whipstitched_zombie", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("wild_leotau", mana_gift(0, 0, 0, 0, 2, 2)),
+        ("blinding_drone", mana_gift(0, 1, 0, 0, 0, 1)),
+        ("havoc_sower", mana_gift(0, 0, 1, 0, 0, 3)),
+        ("maw_of_kozilek", mana_gift(0, 0, 0, 1, 0, 3)),
+        ("prophet_of_distortion", mana_gift(0, 1, 0, 0, 0, 0)),
+        ("slaughter_drone", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("crystal_ball", mana_gift(0, 0, 0, 0, 0, 3)),
+        ("darksteel_pendant", mana_gift(0, 0, 0, 0, 0, 2)),
+        ("seers_lantern", mana_gift(0, 0, 0, 0, 0, 3)),
     ];
     for (index, (card, payment)) in cases.into_iter().enumerate() {
         let mut e = engine(189_090_000 + index as u64);
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded(payment));
+        give_mana(&mut e, 0, underfunded_generic_first(payment));
         let slot = hand_index_for_card(&e, 0, card);
-        let before_pool = pool(&e, 0);
+        let before_pool = player_mana(&e, 0);
         let before = (
             e.state.players[0].hand.len(),
             e.state.players[0].library.len(),
@@ -1186,7 +1143,7 @@ fn q189_all_cards_reject_underfunded_casts_atomically() {
             "{card}: underfunded cast must be rejected"
         );
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert_eq!(pool(&e, 0), before_pool, "{card}: no mana spent");
+        assert_eq!(player_mana(&e, 0), before_pool, "{card}: no mana spent");
         assert!(e.state.stack.is_empty(), "{card}: no stack item");
         assert_eq!(
             (

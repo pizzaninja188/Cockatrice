@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activation; CR 118.3 pays
 //! the printed mana and tap; CR 509.1b rejects an illegal block; CR 611.2a/514.2 end the
 //! until-end-of-turn restriction at cleanup.
+use super::helpers::attack_all_and_reach_blockers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -47,37 +48,18 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn activate(e: &mut GameEngine, source: u32, target: u32, mana: &ManaGift, index: u32) {
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     apply_ability(e, 0, source, index, target_object(target))
         .unwrap_or_else(|error| panic!("activate {index}: {error:?}"));
     resolve_entire_stack_two_player(e);
@@ -91,15 +73,6 @@ fn activate(e: &mut GameEngine, source: u32, target: u32, mana: &ManaGift, index
         (0, 0, 0, 0, 0, 0),
         "the exact printed mana is spent"
     );
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
 }
 
 #[test]
@@ -132,7 +105,7 @@ fn q43_power_unblockable_cards_apply_the_printed_power_limit() {
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", case.limit, case.limit);
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         activate(&mut e, source, target, &case.mana, case.ability);
-        attack_and_reach_blockers(&mut e, &[target]);
+        attack_all_and_reach_blockers(&mut e, &[target]);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             !legal
@@ -170,7 +143,7 @@ fn q43_power_unblockable_cards_require_the_printed_mana_and_respect_the_power_li
             "{}: the source stays",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         assert!(
             apply_ability(&mut e, 0, source, case.ability, target_object(target)).is_err(),
             "{}: the tapped source cannot activate again",
@@ -191,7 +164,7 @@ fn q43_power_unblockable_cards_recheck_the_power_limit_at_resolution() {
         let mut e = engine(43_053_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", case.limit, case.limit);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         apply_ability(&mut e, 0, source, case.ability, target_object(target))
             .expect("activate the restriction");
         inject_card_into_hand(&mut e, 0, "giant_growth");

@@ -63,17 +63,6 @@ fn cases() -> Vec<Case> {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn spell_target(object_id: u32) -> TargetRef {
     TargetRef {
         counter_amount: 0,
@@ -86,21 +75,13 @@ fn spell_target(object_id: u32) -> TargetRef {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt"]),
-        deck_with("island", &[card]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &["lightning_bolt"]),
+            deck_with("island", &[card]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_counter_over_bolt(e: &mut GameEngine, case: &Case) -> (u32, u32) {
@@ -121,7 +102,7 @@ fn cast_counter_over_bolt(e: &mut GameEngine, case: &Case) -> (u32, u32) {
         .expect("active player passes");
 
     inject_card_into_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let counter_slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(counter_slot, vec![spell_target(bolt)]))
         .expect("cast the soft counter");
@@ -216,7 +197,7 @@ fn mindstatic_batch_cards_reject_a_cast_with_no_spell_on_the_stack() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(872_000 + index as u64, case.id);
         inject_card_into_hand(&mut e, 1, case.id);
-        give_mana(&mut e, 1, gift(&case.mana));
+        give_mana(&mut e, 1, case.mana);
         let slot = hand_index_for_card(&e, 1, case.id);
         let pool_before = {
             let p = &e.state.players[1].mana_pool.unrestricted();

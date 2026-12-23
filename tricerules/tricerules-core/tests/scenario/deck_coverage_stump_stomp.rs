@@ -4,6 +4,7 @@
 //! CR 712.12 governs choosing the land face. CR 120.2b identifies the creature as the damage
 //! source, CR 608.2b rechecks both targets at resolution, CR 614.1c governs entering tapped, and
 //! CR 605.1a/605.3b govern the land's immediate mana ability.
+use super::helpers::move_battlefield_to_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -26,30 +27,7 @@ fn stump_targets(source: u32, recipient: u32) -> Vec<TargetRef> {
 }
 
 fn stump_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn leave_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
+    engine_at_main1(seed, None)
 }
 
 fn mana_option(engine: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -173,9 +151,9 @@ fn stump_stomp_deals_no_damage_if_either_target_leaves_before_resolution() {
         );
 
         if invalid_group == 0 {
-            leave_battlefield_to_hand(&mut engine, 0, source);
+            move_battlefield_to_hand(&mut engine, 0, source);
         } else {
-            leave_battlefield_to_hand(&mut engine, 1, walker);
+            move_battlefield_to_hand(&mut engine, 1, walker);
         }
         resolve_entire_stack_two_player(&mut engine);
 

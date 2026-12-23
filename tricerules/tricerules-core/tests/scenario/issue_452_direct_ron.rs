@@ -5,6 +5,7 @@
 //! none of its effects happen. CR 115.1a declares one creature target, CR 608.2b rechecks target
 //! legality on resolution, CR 701.8 destroys, CR 611.2c/613.4 keeps the +1/+1 until end of turn,
 //! and CR 121.1/118.1 cover the draw and life gain.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,33 +14,16 @@ use tricerules_core::Zone;
 fn spell_engine(seed: u64) -> GameEngine {
     // Explicit land-only decks keep the default grizzly_bears/library fixtures out of the
     // opening hand so injected fixture identities stay unique.
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn prepare_spell(engine: &mut GameEngine, card_id: &str) -> usize {
     inject_card_into_hand(engine, 0, card_id);
     grant_pool(engine, 0);
     hand_index_for_card(engine, 0, card_id)
-}
-
-fn put_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|object_id| *object_id != object);
-    engine.state.players[player].library.push_front(object);
-    object
 }
 
 #[test]
@@ -147,7 +131,7 @@ fn issue_452_stand_up_for_yourself_fizzles_when_power_drops_below_the_bound() {
 fn issue_452_oracles_restoration_pumps_draws_and_gains_for_its_controller() {
     let mut engine = spell_engine(452_403);
     let target = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
-    let drawn = put_on_top(&mut engine, 0, "forest");
+    let drawn = put_on_library_top(&mut engine, 0, "forest");
     let slot = prepare_spell(&mut engine, "oracles_restoration");
     let source = engine.state.players[0].hand[slot];
     let generation = semantic::generation(&engine, source);

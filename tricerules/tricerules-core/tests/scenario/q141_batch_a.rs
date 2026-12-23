@@ -24,29 +24,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_from_hand(
@@ -165,7 +146,7 @@ fn q141_divided_members_deal_their_printed_amounts() {
             &mut e,
             0,
             id,
-            gift(&mana),
+            mana,
             targets_with_damage(vec![(target, amount)]),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -735,7 +716,7 @@ fn q141_cant_block_cards_apply_the_restriction_and_print_their_riders() {
         let mut e = engine(141_031_000 + index as u64);
         let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let hand_before = e.state.players[0].hand.len();
-        cast_from_hand(&mut e, 0, id, gift(&mana), vec![spell_target(bear)]);
+        cast_from_hand(&mut e, 0, id, mana, vec![spell_target(bear)]);
         resolve_declining_offers(&mut e);
         assert!(
             zone_view_rules_annotation_labels(&mut e, 1, bear).contains(&"Can't block".to_string()),

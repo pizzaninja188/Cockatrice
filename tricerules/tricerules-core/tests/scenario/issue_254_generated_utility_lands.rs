@@ -4,6 +4,7 @@
 //! Oracle and rulings checked 2026-09-11. Current CR 115.1d and 603.3d govern triggered
 //! targets, 608.2b revalidates them, 701.22 and 701.25 define scry and surveil, 120.1
 //! preserves the land as damage source, and 605.1a/605.3b govern the mana ability.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -22,15 +23,6 @@ fn choose_trigger_targets(targets: Vec<TargetRef>) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
 }
 
 fn resolve_top_two_player(engine: &mut GameEngine) -> RuledEventBatch {
@@ -54,20 +46,13 @@ fn add_third_player(engine: &mut GameEngine) {
 
 #[test]
 fn generated_lifeland_gains_exactly_once_on_entry() {
-    let decks = Some(vec![
-        deck_with("plains", &["scoured_barrens"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         254_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["scoured_barrens"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "scoured_barrens");
     assert_eq!(engine.state.stack.len(), 1);
@@ -83,21 +68,14 @@ fn generated_lifeland_gains_exactly_once_on_entry() {
 
 #[test]
 fn generated_scry_and_surveil_keep_private_exact_library_identity_and_emit_surveil() {
-    let scry_decks = Some(vec![
-        deck_with("island", &["crystal_grotto"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut scry = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut scry = engine_at_main1(
         254_002,
-        &[0, 1],
-        20,
-        scry_decks,
-        true,
-    )
-    .expect("scry engine");
-    advance_to_main1_from_game_start(&mut scry);
-    let scried = seat_on_top(&mut scry, 0, "storm_crow");
+        Some([
+            deck_with("island", &["crystal_grotto"]),
+            deck_with("forest", &[]),
+        ]),
+    );
+    let scried = put_on_library_top(&mut scry, 0, "storm_crow");
     move_ready_to_battlefield(&mut scry, 0, "crystal_grotto");
     let batch = resolve_top_two_player(&mut scry);
     let choice = find_resolution_choice(&batch).expect("private scry choice");
@@ -109,21 +87,14 @@ fn generated_scry_and_surveil_keep_private_exact_library_identity_and_emit_surve
         .expect("put the exact card on bottom");
     assert_eq!(scry.state.players[0].library.back(), Some(&scried));
 
-    let surveil_decks = Some(vec![
-        deck_with("swamp", &["conduit_pylons"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut surveil = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut surveil = engine_at_main1(
         254_003,
-        &[0, 1],
-        20,
-        surveil_decks,
-        true,
-    )
-    .expect("surveil engine");
-    advance_to_main1_from_game_start(&mut surveil);
-    let surveilled = seat_on_top(&mut surveil, 0, "storm_crow");
+        Some([
+            deck_with("swamp", &["conduit_pylons"]),
+            deck_with("forest", &[]),
+        ]),
+    );
+    let surveilled = put_on_library_top(&mut surveil, 0, "storm_crow");
     let observer = inject_creature_on_battlefield(&mut surveil, 0, "grizzly_bears");
     let mut observer_ability = tricerules_cards::registry::global()
         .get("audacious_thief")
@@ -163,20 +134,13 @@ fn generated_scry_and_surveil_keep_private_exact_library_identity_and_emit_surve
 
 #[test]
 fn generated_desert_targets_one_chosen_opponent_and_attributes_land_damage() {
-    let decks = Some(vec![
-        deck_with("island", &["lonely_arroyo"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         254_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["lonely_arroyo"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     add_third_player(&mut engine);
     let land = move_ready_to_battlefield(&mut engine, 0, "lonely_arroyo");
     assert_eq!(engine.state.pending_triggers.len(), 1);
@@ -220,20 +184,13 @@ fn generated_desert_targets_one_chosen_opponent_and_attributes_land_damage() {
 
 #[test]
 fn generated_desert_revalidates_a_departed_player_target_before_resolution() {
-    let decks = Some(vec![
-        deck_with("swamp", &["jagged_barrens"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         254_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["jagged_barrens"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     add_third_player(&mut engine);
     move_ready_to_battlefield(&mut engine, 0, "jagged_barrens");
     engine
@@ -261,16 +218,7 @@ fn generated_paid_mana_ability_is_atomic_and_offers_exactly_five_outputs() {
         (3, [0, 0, 0, 1, 0]),
         (4, [0, 0, 0, 0, 1]),
     ] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            254_100 + option as u64,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(254_100 + option as u64, None);
         let land = inject_permanent_on_battlefield(&mut engine, 0, "crystal_grotto");
 
         let mut command = activate_ability_for(&engine, land, 1, vec![]);

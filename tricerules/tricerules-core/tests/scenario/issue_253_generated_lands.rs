@@ -48,16 +48,7 @@ fn generated_two_and_three_color_lands_offer_each_printed_option_in_order() {
         (253_103, "nomad_outpost", 1, (0, 0, 1, 0, 0)),
         (253_104, "nomad_outpost", 2, (1, 0, 0, 0, 0)),
     ] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            seed,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(seed, None);
         let land = inject_permanent_on_battlefield(&mut engine, 0, card_id);
         let mut command = activate_ability_for(&engine, land, 0, vec![]);
         let Some(Cmd::ActivateAbility(ability)) = command.cmd.as_mut() else {

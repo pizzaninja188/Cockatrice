@@ -1,4 +1,5 @@
 //! Actual-card coverage for Mirrorworks' per-entry optional payment and event-object copy.
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -6,19 +7,8 @@ use tricerules_core::state::CopiableValues;
 use tricerules_core::{EngineError, Zone};
 use tricerules_proto::ruled::v1::{
     dev_command::Dev, ruled_command::Cmd, ChoiceKind, DevCommand, DevMoveCard, DevZone,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ResolutionChoiceDecision, RuledCommand,
 };
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
 
 fn hand_index_for_object(engine: &GameEngine, player: usize, object_id: u32) -> usize {
     engine.state.players[player]
@@ -295,7 +285,9 @@ fn mirrorworks_pays_per_trigger_and_copies_the_exact_entering_artifact_lki() {
         ChoiceKind::ResolutionBranch
     );
     let before_wrong_player = format!("{:?}", engine.state);
-    assert!(engine.apply_scenario_command(9, &select_branch(0)).is_err());
+    assert!(engine
+        .apply_scenario_command(9, &select_resolution_branch(0))
+        .is_err());
     assert_eq!(format!("{:?}", engine.state), before_wrong_player);
     engine
         .apply_scenario_command(
@@ -320,7 +312,7 @@ fn mirrorworks_pays_per_trigger_and_copies_the_exact_entering_artifact_lki() {
         },
     );
     engine
-        .apply_scenario_command(4, &select_branch(0))
+        .apply_scenario_command(4, &select_resolution_branch(0))
         .expect("choose the optional {2} copy branch");
     assert_eq!(
         engine

@@ -10,33 +10,14 @@ use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 
 fn pupu_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn pupu_engine_with_basic(seed: u64, basic: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(basic, &[]), deck_with(basic, &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([deck_with(basic, &[]), deck_with(basic, &[])]))
 }
 
 #[test]

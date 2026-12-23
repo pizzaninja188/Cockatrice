@@ -15,17 +15,10 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn engine(seed: u64, own: &[&str]) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", own), deck_with("swamp", &[])]),
-        true,
+        Some([deck_with("plains", own), deck_with("swamp", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn set_tapped(e: &mut GameEngine, oid: u32, tapped: bool) {

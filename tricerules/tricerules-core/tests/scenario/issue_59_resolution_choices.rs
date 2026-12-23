@@ -1,26 +1,19 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_proto::ruled::v1::{
     dev_command::Dev, ruled_command::Cmd, DevCommand, DevMoveCard, DevZone,
-    ResolutionChoiceDecision, RuledCommand, SelectedSpellMode, SubmitResolutionChoice,
+    ResolutionChoiceDecision, RuledCommand, SelectedSpellMode,
 };
 
 fn engine() -> GameEngine {
-    let decks = Some(vec![
-        std::iter::repeat_n("forest".to_string(), 20).collect(),
-        std::iter::repeat_n("mountain".to_string(), 20).collect(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         5900,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            std::iter::repeat_n("forest".to_string(), 20).collect(),
+            std::iter::repeat_n("mountain".to_string(), 20).collect(),
+        ]),
     )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn three_player_crypt_lurker_branch_choice(seed: u64) -> (GameEngine, u32) {
@@ -186,24 +179,6 @@ fn open_reflexive_program_choice(engine: &mut GameEngine) {
     assert_eq!(choice.choice_kind(), ChoiceKind::ResolutionBranch);
 }
 
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            flex_payments: vec![],
-            resolution_prompt_id: 0,
-            chosen_object_ids: Vec::new(),
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            cast_spell: None,
-            spell_cast_announcement: None,
-            chosen_combat_defender: None,
-            payment: None,
-            restricted_mana: vec![],
-            chosen_player_ids: vec![],
-        })),
-    }
-}
-
 fn cast_crypt_lurker_until_branch_choice(engine: &mut GameEngine, crypt_lurker: u32) {
     let index = hand_index_for_card(engine, 0, "crypt_lurker");
     assert_eq!(engine.state.players[0].hand[index], crypt_lurker);
@@ -242,7 +217,7 @@ fn ability_program_reflexive_damage_uses_a_fresh_target_and_resumes_its_tail_onc
     let mut any_target = reflexive_program_engine(5_901);
     open_reflexive_program_choice(&mut any_target);
     any_target
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose fixed 3 AnyTarget damage");
     assert_eq!(
         any_target.state.players[0].life, 21,
@@ -271,7 +246,7 @@ fn ability_program_reflexive_damage_uses_a_fresh_target_and_resumes_its_tail_onc
     let target = inject_creature_with_stats(&mut creature, 1, "test_six_toughness_creature", 0, 6);
     open_reflexive_program_choice(&mut creature);
     creature
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose fixed 4 opposing-Creature damage");
     assert_eq!(
         creature.state.players[0].life, 21,
@@ -306,7 +281,7 @@ fn ability_program_resultless_reflexive_child_destroys_its_fresh_target() {
     let target = inject_creature_with_stats(&mut engine, 1, "test_six_toughness_creature", 0, 6);
     open_reflexive_program_choice(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(2))
+        .apply_scenario_command(0, &select_resolution_branch(2))
         .expect("choose the reflexive destroy branch");
     assert_eq!(
         engine.state.players[0].life, 21,
@@ -340,7 +315,7 @@ fn ability_program_reflexive_creature_child_is_removed_without_a_legal_target() 
     let mut engine = reflexive_program_engine(5_903);
     open_reflexive_program_choice(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose the filtered Creature child with no opposing creature available");
 
     assert_eq!(
@@ -357,7 +332,7 @@ fn ability_program_reflexive_target_does_not_follow_a_new_zone_generation() {
     let target = inject_creature_with_stats(&mut engine, 1, "test_six_toughness_creature", 0, 6);
     open_reflexive_program_choice(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose the filtered Creature child");
     engine
         .apply_scenario_command(
@@ -439,9 +414,14 @@ fn issue_171_apothecary_targets_first_and_chooses_keyword_at_resolution() {
                 .choice_kind,
             ChoiceKind::ResolutionBranch
         );
-        assert!(e.apply_scenario_command(0, &select_branch(99)).is_err());
-        assert!(e.apply_scenario_command(1, &select_branch(choice)).is_err());
-        e.apply_scenario_command(0, &select_branch(choice)).unwrap();
+        assert!(e
+            .apply_scenario_command(0, &select_resolution_branch(99))
+            .is_err());
+        assert!(e
+            .apply_scenario_command(1, &select_resolution_branch(choice))
+            .is_err());
+        e.apply_scenario_command(0, &select_resolution_branch(choice))
+            .unwrap();
         assert!(e
             .characteristics(apothecary)
             .unwrap()
@@ -449,7 +429,8 @@ fn issue_171_apothecary_targets_first_and_chooses_keyword_at_resolution() {
             .contains(&keyword));
         assert_eq!(e.state.turn_history.current.player(0).crimes_committed, 1);
         assert!(
-            e.apply_scenario_command(0, &select_branch(choice)).is_err(),
+            e.apply_scenario_command(0, &select_resolution_branch(choice))
+                .is_err(),
             "no repeated continuation"
         );
         resolve_entire_stack_two_player(&mut e);
@@ -496,7 +477,8 @@ fn issue_171_servant_sacrifices_only_itself_then_searches() {
             .choice_kind,
         ChoiceKind::ResolutionBranch
     );
-    e.apply_scenario_command(0, &select_branch(0)).unwrap();
+    e.apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     let payment = e
         .state
         .pending_resolution
@@ -555,7 +537,7 @@ fn issue_171_servant_search_commander_uses_903_9b_hand_or_command_zone() {
             .unwrap_or(0);
 
         pass_both_players(&mut e);
-        e.apply_scenario_command(0, &select_branch(0))
+        e.apply_scenario_command(0, &select_resolution_branch(0))
             .expect("choose Servant's optional sacrifice branch");
         let payment_prompt_id = e
             .state
@@ -718,7 +700,7 @@ fn issue_171_servant_can_decline_its_optional_sacrifice_payment() {
     let (mut e, servant, _) = servant_combat_trigger(true);
     let hand_before = e.state.players[0].hand.len();
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the optional sacrifice branch");
     let payment = &e.state.pending_resolution.as_ref().unwrap().presentation;
     assert_eq!(payment.choice_kind, ChoiceKind::CostObjects);
@@ -780,7 +762,8 @@ fn issue_171_servant_checks_condition_and_never_searches_without_payment() {
 fn issue_171_servant_rejects_a_returned_source_during_payment() {
     let (mut e, servant, _) = servant_combat_trigger(true);
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &select_branch(0)).unwrap();
+    e.apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     e.state.zone_change_generation.insert(servant, 1);
     let history = e.state.turn_history.clone();
     assert!(e
@@ -920,7 +903,7 @@ fn crypt_lurker_discard_branch_pays_then_draws() {
         ResolutionContinuation::ProgramChoose { .. }
     ));
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose discard branch");
     let discard_payment = engine
         .state
@@ -1023,7 +1006,7 @@ fn crypt_lurker_self_sacrifice_pays_and_its_trigger_draws_once() {
         .unwrap_or(0);
 
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the sacrifice branch");
     let payment = engine
         .state
@@ -1098,7 +1081,7 @@ fn crypt_lurker_optional_menu_and_both_costs_can_be_declined_or_left_empty() {
             cast_crypt_lurker_until_branch_choice(&mut engine, crypt_lurker);
             let library_before = engine.state.players[0].library.len();
             engine
-                .apply_scenario_command(0, &select_branch(branch))
+                .apply_scenario_command(0, &select_resolution_branch(branch))
                 .expect("select one optional payment branch");
             let payment = &engine
                 .state
@@ -1146,7 +1129,9 @@ fn crypt_lurker_does_not_offer_fiery_temper_as_a_creature_discard_cost() {
     );
     cast_crypt_lurker_until_branch_choice(&mut engine, crypt_lurker);
     let before = format!("{:?}", engine.state);
-    assert!(engine.apply_scenario_command(0, &select_branch(1)).is_err());
+    assert!(engine
+        .apply_scenario_command(0, &select_resolution_branch(1))
+        .is_err());
     assert_eq!(format!("{:?}", engine.state), before);
     assert_eq!(
         engine.state.objects[&fiery_temper].zone,
@@ -1173,7 +1158,7 @@ fn crypt_lurker_filtered_discard_answers_reject_invalid_objects_atomically() {
     );
     cast_crypt_lurker_until_branch_choice(&mut engine, crypt_lurker);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose the creature-discard branch");
 
     let mut unrelated = submit_resolution_choice(vec![creature]);
@@ -1236,7 +1221,7 @@ fn crypt_lurker_cost_discard_ignores_library_of_leng_and_resolves_madness_after_
     );
     cast_crypt_lurker_until_branch_choice(&mut engine, crypt_lurker);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose the creature-discard branch");
     let hand_before_payment = engine.state.players[0].hand.len();
     let library_before_payment = engine.state.players[0].library.len();
@@ -1313,7 +1298,7 @@ fn crypt_lurker_trigger_resolves_after_unsummon_returns_its_source() {
 
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("the resolving trigger keeps its optional Program");
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![creature_card]))
@@ -1383,7 +1368,7 @@ fn crypt_lurker_payer_concession_does_not_delegate_or_draw_in_three_player_game(
 fn crypt_lurker_payer_concession_does_not_delegate_or_draw_during_discard_payment() {
     let (mut engine, discard_candidate) = three_player_crypt_lurker_branch_choice(59_004);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose the optional creature-discard branch");
     let payment = engine
         .state
@@ -1463,7 +1448,7 @@ fn crypt_lurker_sacrifice_branch_uses_optional_cost_object_payment() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the optional sacrifice branch");
 
     let payment = &engine
@@ -1512,7 +1497,7 @@ fn crypt_lurker_rejects_a_stale_discard_without_consuming_the_choice() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(1))
+        .apply_scenario_command(0, &select_resolution_branch(1))
         .expect("choose discard branch");
 
     let offered_generation = engine
@@ -1577,7 +1562,7 @@ fn sparktongue_payment_creates_a_separately_targeted_reflexive_trigger() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose mana branch");
     let continuation = &engine
         .state
@@ -1642,7 +1627,7 @@ fn sparktongue_reflexive_damage_can_target_an_opposing_permanent() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the {2}{R} branch");
     give_mana(
         &mut engine,
@@ -1700,7 +1685,7 @@ fn sparktongue_reflexive_damage_does_not_follow_a_same_object_reentry() {
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose mana branch");
     give_mana(
         &mut engine,

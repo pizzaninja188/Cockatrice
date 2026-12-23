@@ -61,30 +61,11 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn put_ready(e: &mut GameEngine, case: &Case) -> u32 {
@@ -144,7 +125,7 @@ fn q30_tap_looters_cards_cast_with_exact_cost_and_body() {
         let mut e = engine(30_041_000 + index as u64);
         if let Some(mana) = &case.mana {
             inject_card_into_hand(&mut e, 0, case.id);
-            give_mana(&mut e, 0, gift(mana));
+            give_mana(&mut e, 0, *mana);
             let slot = hand_index_for_card(&e, 0, case.id);
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                 .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));

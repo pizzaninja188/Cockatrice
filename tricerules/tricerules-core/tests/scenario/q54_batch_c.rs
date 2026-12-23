@@ -4,50 +4,18 @@
 //! attached modifiers, CR 510.2 combat damage, CR 111.10a Treasure, CR 611.2a/514.2 pump
 //! duration, CR 702.29 cycling, CR 603.6c dies triggers, CR 101.4/701.21a edicts and
 //! CR 115.1 targeting.
+use super::helpers::{activate_first_from_hand, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{GameEngine, Zone};
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn cycle_from_hand(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
 
 fn engine(seed: u64, p0: &[&str], p1: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", p0), deck_with("forest", p1)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", p0), deck_with("forest", p1)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 // ---------------------------------------------------------------------------
@@ -81,7 +49,11 @@ fn q54_canary_simplest_darksteel_axe_equips_for_two_and_pumps_two() {
     );
     apply_ability(&mut e, 0, axe, 0, target_object(bear)).expect("equip");
     pass_both_players(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}} equip cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}} equip cost"
+    );
     assert_eq!(
         e.state.objects[&axe].attached_to,
         Some(AttachmentRecipient::Object(bear)),
@@ -98,20 +70,13 @@ fn q54_canary_simplest_darksteel_axe_equips_for_two_and_pumps_two() {
 
 #[test]
 fn q54_canary_hardest_prying_blade_makes_a_treasure_on_combat_damage() {
-    let decks = Some(vec![
-        deck_with("island", &["prying_blade"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         54_070_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["prying_blade"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "prying_blade");
     give_mana(
@@ -137,7 +102,11 @@ fn q54_canary_hardest_prying_blade_makes_a_treasure_on_combat_damage() {
     );
     apply_ability(&mut e, 0, blade, 0, target_object(bear)).expect("equip");
     pass_both_players(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}} equip cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}} equip cost"
+    );
     assert_eq!(e.effective_power(bear), Some(3), "+1/+0 from the Equipment");
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to begin combat");
@@ -191,7 +160,11 @@ fn q54_no_dachi_grants_two_power_and_first_strike_for_three() {
     );
     apply_ability(&mut e, 0, sword, 0, target_object(bear)).expect("equip");
     pass_both_players(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{3}} equip cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{3}} equip cost"
+    );
     assert_eq!(e.effective_power(bear), Some(4));
     assert_eq!(e.effective_toughness(bear), Some(2));
     assert!(e.effective_has_keyword(bear, Keyword::FirstStrike));
@@ -288,7 +261,11 @@ fn q54_canary_simplest_spatial_contortion_three_minus_three_kills_a_bear() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
         .expect("cast Spatial Contortion");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}}{{C}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{C}} cost"
+    );
     assert_eq!(
         e.state.objects[&bear].zone,
         Zone::Graveyard,
@@ -314,7 +291,11 @@ fn q54_canary_hardest_sokkas_sword_training_pumps_and_makes_a_clue() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
         .expect("cast Sokka's Sword Training");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}}{{W}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}}{{W}} cost"
+    );
     assert_eq!(e.effective_power(bear), Some(4));
     assert_eq!(e.effective_toughness(bear), Some(4));
     assert_eq!(
@@ -342,7 +323,11 @@ fn q54_iron_will_pumps_zero_four_and_cycles_for_two() {
     e.apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
         .expect("cast Iron Will");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{W}} cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{W}} cost"
+    );
     assert_eq!(e.effective_power(bear), Some(2));
     assert_eq!(e.effective_toughness(bear), Some(6));
 
@@ -360,7 +345,7 @@ fn q54_iron_will_pumps_zero_four_and_cycles_for_two() {
     let source = e.state.players[0].hand[slot];
     let hand = e.state.players[0].hand.len();
     let library = e.state.players[0].library.len();
-    e.apply_scenario_command(0, &cycle_from_hand(&e, source))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .expect("cycle Iron Will");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].hand.len(), hand, "discard one, draw one");
@@ -602,6 +587,6 @@ fn q54_innocent_blood_with_no_creatures_resolves_without_choices() {
         .expect("cast Innocent Blood");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.state.pending_resolution.is_none());
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert_eq!(count_card_id_in_graveyard(&e, 0, "innocent_blood"), 1);
 }

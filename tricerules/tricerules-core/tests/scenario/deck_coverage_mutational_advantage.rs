@@ -37,16 +37,10 @@ fn set_fixture_controller(engine: &mut GameEngine, object_id: u32, from: usize, 
 
 #[test]
 fn protection_uses_one_resolution_snapshot_before_proliferate_then_prevents_later_damage() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_261_006,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
+    );
 
     let protected = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let unprotected = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");

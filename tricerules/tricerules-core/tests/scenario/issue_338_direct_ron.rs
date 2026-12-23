@@ -7,6 +7,7 @@
 //! and total cost), 701.16 (discard), 701.9 (sacrifice), 119.3/119.4 (life loss and gain),
 //! 121.1 (draw), 111.10a (Treasure), 608.2c (printed instruction order), 613 layer 6 and 122.1
 //! (keyword grants and counters), 603.6a and 700.2 (entry triggers and player-set recipients).
+use super::helpers::spree_option;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -35,14 +36,6 @@ fn object_cost(engine: &GameEngine, option_index: u32, objects: &[u32]) -> CastC
         battlefield_objects: Some(CostObjectRefs {
             objects: objects.iter().map(|oid| object_ref(engine, *oid)).collect(),
         }),
-        ..Default::default()
-    }
-}
-
-fn option(option_index: u32) -> CastCostGroupSelection {
-    CastCostGroupSelection {
-        group_index: 0,
-        option_index,
         ..Default::default()
     }
 }
@@ -140,20 +133,13 @@ fn issue_338_worthy_cost_pays_a_sacrifice_and_exiles_a_creature_or_planeswalker(
     assert_eq!(engine.state.objects[&target].zone, Zone::Exile);
 
     // A planeswalker is a legal target for the same clause.
-    let decks = Some(vec![
-        deck_with("swamp", &["worthy_cost", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut walker_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut walker_engine = engine_at_main1(
         338_102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut walker_engine);
+        Some([
+            deck_with("swamp", &["worthy_cost", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut walker_engine, 0, "grizzly_bears");
     let walker = inject_permanent_on_battlefield(&mut walker_engine, 1, "jace_beleren");
     walker_engine
@@ -237,20 +223,13 @@ fn issue_338_eaten_alive_accepts_either_payment_and_exiles() {
     assert_eq!(engine.state.objects[&target].zone, Zone::Exile);
 
     // {3}{B} branch.
-    let decks = Some(vec![
-        deck_with("swamp", &["eaten_alive", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut mana_engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut mana_engine = engine_at_main1(
         338_202,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut mana_engine);
+        Some([
+            deck_with("swamp", &["eaten_alive", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut mana_engine, 1, "grizzly_bears");
     ensure_card_in_hand(&mut mana_engine, 0, "eaten_alive");
     give_mana(
@@ -266,7 +245,7 @@ fn issue_338_eaten_alive_accepts_either_payment_and_exiles() {
     mana_engine
         .apply_scenario_command(
             0,
-            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![option(1)]),
+            &cast_spell_with_cast_cost_groups(slot, target_object(target), vec![spree_option(1)]),
         )
         .expect("paying {3}{B} pays the additional cost");
     assert_eq!(receipt_option(&mana_engine), "pay_mana");
@@ -276,20 +255,13 @@ fn issue_338_eaten_alive_accepts_either_payment_and_exiles() {
 
 #[test]
 fn issue_338_seize_the_spoils_discards_and_draws_with_a_treasure() {
-    let decks = Some(vec![
-        deck_with("mountain", &["seize_the_spoils", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["seize_the_spoils", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "seize_the_spoils");
     ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
     give_mana(
@@ -336,20 +308,13 @@ fn issue_338_seize_the_spoils_discards_and_draws_with_a_treasure() {
 
 #[test]
 fn issue_338_duty_beyond_death_grants_indestructible_and_a_counter() {
-    let decks = Some(vec![
-        deck_with("plains", &["duty_beyond_death", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_401,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["duty_beyond_death", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let own = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -399,20 +364,13 @@ fn issue_338_duty_beyond_death_grants_indestructible_and_a_counter() {
 
 #[test]
 fn issue_338_arbiter_of_woe_etb_drains_each_opponent() {
-    let decks = Some(vec![
-        deck_with("swamp", &["arbiter_of_woe", "grizzly_bears"]),
-        deck_with("forest", &["island"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         338_601,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["arbiter_of_woe", "grizzly_bears"]),
+            deck_with("forest", &["island"]),
+        ]),
+    );
     let fodder = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     ensure_card_in_hand(&mut engine, 0, "arbiter_of_woe");
     let opponent_card = inject_card_into_hand(&mut engine, 1, "island");

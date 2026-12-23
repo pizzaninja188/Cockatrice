@@ -11,15 +11,7 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn setup() -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        234_001,
-        &[0, 1],
-        20,
-        Some(vec![forest_only_deck(), forest_only_deck()]),
-        true,
-    )
-    .expect("Ghost Vacuum is registered");
+    let mut engine = engine_at_start(234_001, Some([forest_only_deck(), forest_only_deck()]));
     pass_both_players(&mut engine);
     pass_both_players(&mut engine);
     assert_eq!(engine.state.turn_step, TurnStep::Main1);

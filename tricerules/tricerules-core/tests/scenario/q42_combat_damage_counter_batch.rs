@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 510.1b/510.2 assign and deal combat damage to
 //! the player only when the attacker is unblocked; CR 603.2 triggers on that event and CR 122.1
 //! makes the +1/+1 counter a permanent counter.
+use super::helpers::enter_combat;
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 
@@ -43,30 +44,13 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn enter_combat(e: &mut GameEngine) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to begin combat");
-    e.apply_scenario_command(0, &pass())
-        .expect("ap pass begin combat");
-    e.apply_scenario_command(1, &pass())
-        .expect("nap pass begin combat");
 }
 
 #[test]

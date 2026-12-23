@@ -1,4 +1,5 @@
 //! Actual Tamiyo with prepared zones/mana/loyalty.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -35,11 +36,6 @@ fn activate(engine: &mut GameEngine, source: u32, index: u32, targets: Vec<rv1::
     engine.apply_scenario_command(0, &command).unwrap();
     pass_priority_round(engine);
 }
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-}
 
 #[test]
 fn tamiyo_actual_cast_enters_with_four_and_plus_one_allows_zero_or_two_distinct_creatures() {
@@ -68,7 +64,7 @@ fn tamiyo_actual_cast_enters_with_four_and_plus_one_allows_zero_or_two_distinct_
     let mut duplicate = target_object(first);
     duplicate.extend(target_object(first));
     let command = activate_ability_for(&engine, source, 0, duplicate);
-    reject(&mut engine, 0, &command);
+    reject_unchanged(&mut engine, 0, &command);
     let mut targets = target_object(first);
     targets.extend(target_object(second));
     activate(&mut engine, source, 0, targets);
@@ -78,7 +74,7 @@ fn tamiyo_actual_cast_enters_with_four_and_plus_one_allows_zero_or_two_distinct_
         5
     );
     let command = activate_ability_for(&engine, source, 0, vec![]);
-    reject(&mut engine, 0, &command); // One loyalty activation each turn.
+    reject_unchanged(&mut engine, 0, &command); // One loyalty activation each turn.
     let mut zero = game();
     let source = tamiyo(&mut zero, 4);
     activate(&mut zero, source, 0, vec![]);
@@ -147,7 +143,7 @@ fn tamiyo_actual_minus_two_taps_noncreature_nonlands_and_skips_only_next_untap()
     let creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let command = activate_ability_for(&engine, source, 1, target_object(land));
-    reject(&mut engine, 0, &command);
+    reject_unchanged(&mut engine, 0, &command);
     let mut targets = target_object(ring);
     targets.extend(target_object(creature));
     activate(&mut engine, source, 1, targets);
@@ -203,14 +199,14 @@ fn tamiyo_actual_rejects_wrong_actor_insufficient_loyalty_and_three_targets_atom
     let mut engine = game();
     let source = tamiyo(&mut engine, 4);
     let command = activate_ability_for(&engine, source, 0, vec![]);
-    reject(&mut engine, 1, &command);
+    reject_unchanged(&mut engine, 1, &command);
     let command = activate_ability_for(&engine, source, 2, vec![]);
-    reject(&mut engine, 0, &command);
+    reject_unchanged(&mut engine, 0, &command);
     let mut targets = Vec::new();
     for _ in 0..3 {
         let creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
         targets.extend(target_object(creature));
     }
     let command = activate_ability_for(&engine, source, 0, targets);
-    reject(&mut engine, 0, &command);
+    reject_unchanged(&mut engine, 0, &command);
 }

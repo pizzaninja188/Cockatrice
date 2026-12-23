@@ -6,6 +6,7 @@
 //! 601.2c), a spell with only illegal targets does not resolve (CR 608.2b), damage follows
 //! CR 120.3, and discard follows CR 701.9.
 use super::helpers::*;
+use super::helpers::{move_permanent_to_graveyard, player_mana, put_on_library_top};
 use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration, Keyword};
 use tricerules_cards::CounterKind;
 use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
@@ -84,43 +85,10 @@ fn cycle_cases() -> [CycleCase; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn remove_all_abilities(e: &mut GameEngine, object: u32) {
@@ -137,8 +105,8 @@ fn remove_all_abilities(e: &mut GameEngine, object: u32) {
 
 fn assert_rejected(e: &mut GameEngine, card: &str, mana: &ManaGift, targets: Vec<TargetRef>) {
     let object = inject_card_into_hand(e, 0, card);
-    give_mana(e, 0, gift(mana));
-    let before = pool(e, 0);
+    give_mana(e, 0, *mana);
+    let before = player_mana(e, 0);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(e, 0, card);
     let error = e
@@ -148,22 +116,17 @@ fn assert_rejected(e: &mut GameEngine, card: &str, mana: &ManaGift, targets: Vec
         matches!(error, tricerules_core::EngineError::Illegal(_)),
         "{card}: expected an illegal-input error, got {error:?}"
     );
-    assert_eq!(pool(e, 0), before, "{card}: rejected cast spends nothing");
+    assert_eq!(
+        player_mana(e, 0),
+        before,
+        "{card}: rejected cast spends nothing"
+    );
     assert_eq!(
         e.state.players[0].hand, hand_before,
         "{card}: rejected cast keeps the card in hand"
     );
     assert_eq!(e.state.objects[&object].zone, Zone::Hand, "{card}");
     assert!(e.state.stack.is_empty(), "{card}: no stack object");
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
@@ -185,10 +148,10 @@ fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
 
 fn cycle_from_hand(e: &mut GameEngine, id: &str, cost: &ManaGift) {
     let card = inject_card_into_hand(e, 0, id);
-    let drawn = put_on_top(e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(e, 0, "grizzly_bears");
     let hand_before = e.state.players[0].hand.len();
     let opponent_hand = e.state.players[1].hand.clone();
-    give_mana(e, 0, gift(cost));
+    give_mana(e, 0, *cost);
     e.apply_scenario_command(0, &hand_ability(e, card))
         .unwrap_or_else(|error| panic!("{id}: cycle: {error:?}"));
     assert_eq!(
@@ -196,7 +159,11 @@ fn cycle_from_hand(e: &mut GameEngine, id: &str, cost: &ManaGift) {
         Zone::Graveyard,
         "{id}: cycling discards itself"
     );
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact cycling cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cycling cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{id}: draws one");
     assert_eq!(
@@ -216,12 +183,12 @@ fn q74_cycling_canary_simplest_flame_jet_damages_the_chosen_player_and_cycles() 
     let mut e = engine(74_100_001);
     let spell = inject_card_into_hand(&mut e, 0, case.id);
     let life = e.state.players[1].life;
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("cast Flame Jet at the opponent");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
     assert_eq!(e.state.players[1].life, life - 3, "exactly three damage");
     assert_eq!(e.state.players[0].life, 20, "the caster is not damaged");
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
@@ -236,7 +203,7 @@ fn q74_cycling_canary_hardest_wander_in_death_returns_two_and_cycles() {
     let second = inject_graveyard_card(&mut e, 0, "storm_crow");
     let stranger = inject_graveyard_card(&mut e, 0, "hill_giant");
     let spell = inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -244,7 +211,7 @@ fn q74_cycling_canary_hardest_wander_in_death_returns_two_and_cycles() {
     )
     .expect("cast Wander in Death with two targets");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
     for object in [first, second] {
         assert_eq!(e.state.objects[&object].zone, Zone::Hand);
         assert!(e.state.players[0].hand.contains(&object));
@@ -264,7 +231,7 @@ fn q74_cycling_control_cards_apply_their_printed_bodies_and_cycle() {
     for (index, case) in cycle_cases().into_iter().enumerate() {
         let mut e = engine(74_101_000 + index as u64);
         let spell = inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         match case.id {
             "flame_jet" => {
@@ -344,7 +311,7 @@ fn q74_cycling_control_cards_apply_their_printed_bodies_and_cycle() {
             other => panic!("unhandled {other}"),
         }
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -436,7 +403,7 @@ fn q74_cycling_control_rejects_missing_wrong_targets_and_unfunded_cycling() {
                 g: case.cycle.g.saturating_sub(1),
             },
         );
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         let error = e
             .apply_scenario_command(0, &hand_ability(&e, card))
             .expect_err(&format!("{}: cycling needs its full printed mana", case.id));
@@ -447,7 +414,7 @@ fn q74_cycling_control_rejects_missing_wrong_targets_and_unfunded_cycling() {
         );
         assert!(e.state.stack.is_empty(), "{}: no stack object", case.id);
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             before,
             "{}: rejected cycling spends nothing",
             case.id
@@ -466,7 +433,7 @@ fn q74_cycling_control_thornado_rechecks_flying_at_resolution() {
     let mut e = engine(74_102_201);
     let flier = inject_creature_with_stats(&mut e, 1, "ravenous_skirge", 2, 2);
     let spell = inject_card_into_hand(&mut e, 0, "thornado");
-    give_mana(&mut e, 0, gift(&cycle_cases()[2].mana));
+    give_mana(&mut e, 0, cycle_cases()[2].mana);
     let slot = hand_index_for_card(&e, 0, "thornado");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(flier)))
         .expect("cast Thornado at the flier");
@@ -491,19 +458,19 @@ fn q74_cycling_control_wander_in_death_handles_zero_one_and_stale_targets() {
     // Zero targets is legal for "up to two".
     let mut e = engine(74_103_101);
     inject_card_into_hand(&mut e, 0, "wander_in_death");
-    give_mana(&mut e, 0, gift(&cycle_cases()[4].mana));
+    give_mana(&mut e, 0, cycle_cases()[4].mana);
     let slot = hand_index_for_card(&e, 0, "wander_in_death");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast with zero targets");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     // One target returns exactly that card.
     let mut e = engine(74_103_102);
     let one = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let other = inject_graveyard_card(&mut e, 0, "storm_crow");
     inject_card_into_hand(&mut e, 0, "wander_in_death");
-    give_mana(&mut e, 0, gift(&cycle_cases()[4].mana));
+    give_mana(&mut e, 0, cycle_cases()[4].mana);
     let slot = hand_index_for_card(&e, 0, "wander_in_death");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(one)))
         .expect("cast with one target");
@@ -518,8 +485,8 @@ fn q74_cycling_control_wander_in_death_handles_zero_one_and_stale_targets() {
         .map(|card| inject_graveyard_card(&mut e, 0, card))
         .collect();
     let spell = inject_card_into_hand(&mut e, 0, "wander_in_death");
-    give_mana(&mut e, 0, gift(&cycle_cases()[4].mana));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, cycle_cases()[4].mana);
+    let before = player_mana(&e, 0);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "wander_in_death");
     let targets = three
@@ -530,7 +497,7 @@ fn q74_cycling_control_wander_in_death_handles_zero_one_and_stale_targets() {
         .apply_scenario_command(0, &cast_spell(slot, targets))
         .expect_err("three graveyard targets exceed the printed up-to-two");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before, "rejected cast spends no mana");
+    assert_eq!(player_mana(&e, 0), before, "rejected cast spends no mana");
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -539,7 +506,7 @@ fn q74_cycling_control_wander_in_death_handles_zero_one_and_stale_targets() {
     let mut e = engine(74_103_104);
     let stale = inject_graveyard_card(&mut e, 0, "grizzly_bears");
     let spell = inject_card_into_hand(&mut e, 0, "wander_in_death");
-    give_mana(&mut e, 0, gift(&cycle_cases()[4].mana));
+    give_mana(&mut e, 0, cycle_cases()[4].mana);
     let slot = hand_index_for_card(&e, 0, "wander_in_death");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(stale)))
         .expect("cast at the graveyard card");
@@ -561,11 +528,11 @@ fn q74_cycling_control_fizzles_a_stale_bounce_target() {
     let mut e = engine(74_103_001);
     let creature = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let spell = inject_card_into_hand(&mut e, 0, "rescind");
-    give_mana(&mut e, 0, gift(&cycle_cases()[1].mana));
+    give_mana(&mut e, 0, cycle_cases()[1].mana);
     let slot = hand_index_for_card(&e, 0, "rescind");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("cast at the creature");
-    move_to_graveyard(&mut e, 1, creature);
+    move_permanent_to_graveyard(&mut e, 1, creature);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&creature].zone,

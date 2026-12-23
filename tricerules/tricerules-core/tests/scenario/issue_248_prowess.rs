@@ -9,18 +9,10 @@ use super::helpers::*;
 fn engine_with(spells: &[&str], seed: u64) -> GameEngine {
     let mut cards = vec!["agent_of_atlas"];
     cards.extend_from_slice(spells);
-    let decks = Some(vec![deck_with("plains", &cards), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &cards), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 #[test]

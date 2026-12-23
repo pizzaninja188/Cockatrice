@@ -17,17 +17,10 @@ fn eternalize_command(e: &GameEngine, source: u32) -> RuledCommand {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("island", &[])]),
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, name: &str, targets: Vec<TargetRef>) -> u32 {

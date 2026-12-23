@@ -270,17 +270,7 @@ fn choose_trigger_target_groups(targets: &[(u32, u32)]) -> RuledCommand {
 }
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn four_player_setup(seed: u64) -> GameEngine {

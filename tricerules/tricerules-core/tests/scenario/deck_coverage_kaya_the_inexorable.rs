@@ -1,4 +1,5 @@
 //! Actual Kaya with prepared zones/mana/loyalty; strict normal and network evidence are separate.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -32,11 +33,6 @@ fn activate(e: &mut GameEngine, source: u32, index: u32, targets: Vec<rv1::Targe
     let cmd = activate_ability_for(e, source, index, targets);
     e.apply_scenario_command(0, &cmd).unwrap();
     pass_priority_round(e);
-}
-fn reject(e: &mut GameEngine, actor: i32, cmd: &RuledCommand) {
-    let before = e.diagnostic_snapshot().unwrap();
-    assert!(e.apply_scenario_command(actor, cmd).is_err());
-    assert_eq!(e.diagnostic_snapshot().unwrap(), before);
 }
 fn advance(e: &mut GameEngine, step: TurnStep, after: u64) {
     for _ in 0..200 {
@@ -97,11 +93,11 @@ fn kaya_actual_cast_enters_with_five_and_zero_target_plus_one_uses_loyalty_once(
     pass_priority_round(&mut e);
     assert_eq!(e.state.objects[&id].counter_count(CounterKind::Loyalty), 5);
     let ultimate = activate_ability_for(&e, id, 2, vec![]);
-    reject(&mut e, 0, &ultimate);
+    reject_unchanged(&mut e, 0, &ultimate);
     activate(&mut e, id, 0, vec![]);
     assert_eq!(e.state.objects[&id].counter_count(CounterKind::Loyalty), 6);
     let again = activate_ability_for(&e, id, 0, vec![]);
-    reject(&mut e, 0, &again);
+    reject_unchanged(&mut e, 0, &again);
     assert_eq!(spirits(&e, 0), 0);
 }
 
@@ -112,10 +108,10 @@ fn kaya_actual_plus_one_accepts_opponents_nontoken_and_its_controller_gets_the_s
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let token = inject_permanent_on_battlefield(&mut e, 0, "spirit_w_1_1_flying");
     let bad = activate_ability_for(&e, source, 0, target_object(token));
-    reject(&mut e, 0, &bad);
+    reject_unchanged(&mut e, 0, &bad);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let bad = activate_ability_for(&e, source, 0, target_object(land));
-    reject(&mut e, 0, &bad);
+    reject_unchanged(&mut e, 0, &bad);
     activate(&mut e, source, 0, target_object(target));
     assert_eq!(
         e.state.objects[&target].counter_count(CounterKind::Ghostform),
@@ -192,22 +188,22 @@ fn kaya_actual_minus_three_exiles_each_nonland_type_and_rejects_land_stale_actor
     let source = kaya(&mut e, 2);
     let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
     let bad = activate_ability_for(&e, source, 1, target_object(land));
-    reject(&mut e, 0, &bad);
+    reject_unchanged(&mut e, 0, &bad);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let cmd = activate_ability_for(&e, source, 1, target_object(target));
-    reject(&mut e, 0, &cmd);
+    reject_unchanged(&mut e, 0, &cmd);
     e.state
         .objects
         .get_mut(&source)
         .unwrap()
         .set_counter(CounterKind::Loyalty, 5);
-    reject(&mut e, 1, &cmd);
+    reject_unchanged(&mut e, 1, &cmd);
     let mut bad = cmd.clone();
     let Some(rv1::ruled_command::Cmd::ActivateAbility(activation)) = bad.cmd.as_mut() else {
         unreachable!()
     };
     activation.targets[0].expected_zone_change_generation = Some(999);
-    reject(&mut e, 0, &bad);
+    reject_unchanged(&mut e, 0, &bad);
 }
 
 #[test]

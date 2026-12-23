@@ -6,32 +6,21 @@
 //! counterspells; CR 603.6a/701.26/122.1f govern entering taps and stun counters;
 //! CR 605/106/118 govern mana abilities; CR 701.8/105.2 govern filtered mass
 //! destruction; CR 702.19/702.21/702.29 govern the landcycling creatures.
+use super::helpers::{
+    activate_from_hand, choose_trigger_object, first_player_mana, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, ChooseTriggerTarget, RuledCommand,
-};
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_named(
@@ -46,63 +35,6 @@ fn cast_named(
     let slot = hand_index_for_card(e, player as usize, card);
     e.apply_scenario_command(player, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card}: {error:?}"));
-}
-
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn choose_target(oid: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(oid),
-        })),
-    }
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 // ── 01 team anthem ─────────────────────────────────────────────────────────
@@ -309,7 +241,7 @@ fn q48_team_anthem_cards_apply_their_printed_scope() {
 #[test]
 fn q48_scry_draw_canary_simplest_bottoms_both_then_draws() {
     let mut e = main1_engine(48_020_001, &["deliberate"], &[]);
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
     let hand_before = e.state.players[0].hand.len();
     let batch = cast_instant_and_resolve(
         &mut e,
@@ -336,7 +268,7 @@ fn q48_scry_draw_canary_simplest_bottoms_both_then_draws() {
 #[test]
 fn q48_scry_draw_canary_hardest_keeps_four_then_draws_two() {
     let mut e = main1_engine(48_020_002, &["foresee"], &[]);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &[
@@ -429,7 +361,7 @@ fn q48_scry_draw_cards_draw_their_printed_count() {
             "storm_crow",
         ][..scry + draw]
             .to_vec();
-        let top = seat_on_top(&mut e, 0, &cards);
+        let top = stack_library_top(&mut e, 0, &cards);
         let batch = cast_instant_and_resolve(&mut e, 0, id, mana);
         let hand_after_cast = e.state.players[0].hand.len();
         let choice = find_resolution_choice(&batch).expect("scry parks");
@@ -460,7 +392,7 @@ fn cycle_from_hand(e: &mut GameEngine, card: &str, cost: ManaGift) {
     let source = inject_card_into_hand(e, 0, card);
     let hand_before = e.state.players[0].hand.len();
     give_mana(e, 0, cost);
-    e.apply_scenario_command(0, &hand_ability(e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(e, source, 0))
         .unwrap_or_else(|error| panic!("cycle {card}: {error:?}"));
     resolve_entire_stack_two_player(e);
     assert_eq!(
@@ -836,7 +768,7 @@ fn cast_support_spell(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
 
 fn cast_counter(e: &mut GameEngine, case: &CounterCase, target: u32) -> Result<(), String> {
     ensure_in_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     let command = cast_spell(slot, target_object(target));
     let _ = case.hybrid_green;
@@ -918,7 +850,7 @@ fn q48_typed_counters_cards_counter_their_printed_filter() {
             &[case.legal, case.wrong, "lightning_bolt"],
             &[case.id, case.id],
         );
-        let legal = cast_support_spell(&mut e, case.legal, gift(&case.legal_mana));
+        let legal = cast_support_spell(&mut e, case.legal, case.legal_mana);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_counter(&mut e, &case, legal).unwrap_or_else(|error| panic!("{}: {error}", case.id));
         resolve_entire_stack_two_player(&mut e);
@@ -928,7 +860,7 @@ fn q48_typed_counters_cards_counter_their_printed_filter() {
             "{}: legal spell countered",
             case.id
         );
-        let wrong = cast_support_spell(&mut e, case.wrong, gift(&case.wrong_mana));
+        let wrong = cast_support_spell(&mut e, case.wrong, case.wrong_mana);
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         assert!(
             cast_counter(&mut e, &case, wrong).is_err(),
@@ -952,7 +884,7 @@ fn q48_typed_counters_cards_counter_their_printed_filter() {
 // ── 06 entering tap ────────────────────────────────────────────────────────
 
 fn resolve_etb_target(e: &mut GameEngine, target: u32) {
-    e.apply_scenario_command(0, &choose_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .unwrap_or_else(|error| panic!("choose ETB target: {error:?}"));
     resolve_entire_stack_two_player(e);
 }
@@ -1110,7 +1042,7 @@ fn q48_any_color_mana_canary_simplest_produces_the_chosen_color() {
     ability.mana_option_index = 1;
     e.apply_scenario_command(0, &command)
         .expect("activate for blue");
-    assert_eq!(pool(&e), (0, 1, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 1, 0, 0, 0, 0));
     assert!(!e.state.objects[&source].tapped, "no tap cost");
 }
 
@@ -1128,7 +1060,7 @@ fn q48_any_color_mana_canary_hardest_gains_life_then_taps_for_a_color() {
     ability.mana_option_index = 4;
     e.apply_scenario_command(0, &command)
         .expect("activate for green");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 1, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 1, 0));
     assert!(e.state.objects[&source].tapped);
 }
 
@@ -1156,7 +1088,7 @@ fn q48_any_color_mana_cards_offer_all_five_colors() {
             let mut expected = [0u32; 6];
             expected[option as usize] = 1;
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (
                     expected[0],
                     expected[1],
@@ -1188,7 +1120,11 @@ fn q48_any_color_mana_lands_also_tap_for_colorless() {
         let source = inject_permanent_on_battlefield(&mut e, 0, id);
         e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, vec![]))
             .unwrap_or_else(|error| panic!("{id}: {error:?}"));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 1), "{id}: one colorless mana");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 1),
+            "{id}: one colorless mana"
+        );
         assert!(e.state.objects[&source].tapped, "{id}: tap cost");
         assert!(
             e.state.stack.is_empty(),
@@ -1384,7 +1320,7 @@ fn cycle_creature(e: &mut GameEngine, id: &str) {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(e, source, 0))
         .expect("activate basic landcycling");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     e.apply_scenario_command(0, &pass())

@@ -5,6 +5,7 @@
 //! of the "other lands" count; CR 605.1a and 605.3b cover the mana ability.
 //! The pinned rulings state the zero-to-two-other-lands boundary and the
 //! simultaneous-entry case.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -35,31 +36,11 @@ const CASES: [Case; 4] = [
     },
 ];
 
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn play_with_other_lands(seed: u64, id: &str, other_lands: usize) -> (GameEngine, u32) {
@@ -126,7 +107,12 @@ fn fast_lands_batch_cards_produce_each_printed_color() {
                 .apply_scenario_command(0, &activate_mana_option(&engine, land, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
 
-            assert_eq!(mana_pool(&engine), *expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(engine.state.objects[&land].tapped, "{}", case.id);
             assert!(
                 engine.state.stack.is_empty(),

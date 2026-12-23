@@ -28,19 +28,13 @@ fn stack_target(oid: u32) -> Vec<TargetRef> {
 }
 
 fn setup(counter: &str, spell: &str) -> (GameEngine, u32, usize) {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         231010,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &[spell]),
             deck_with("island", &[counter]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+    );
     ensure_in_hand(&mut e, 0, spell);
     ensure_in_hand(&mut e, 1, counter);
     fund(&mut e, 0);
@@ -161,16 +155,10 @@ fn issue_231_flashfreeze_rechecks_color_and_exact_stack_generation() {
 }
 
 fn get_out_setup() -> (GameEngine, u32, u32, u32) {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         231020,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &["get_out"]), forest_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &["get_out"]), forest_only_deck()]),
+    );
     ensure_in_hand(&mut e, 0, "get_out");
     fund(&mut e, 0);
     let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");

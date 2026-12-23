@@ -54,33 +54,14 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, counter: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &["lightning_bolt", "divination", "grizzly_bears"]),
-        deck_with("island", &[counter]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &["lightning_bolt", "divination", "grizzly_bears"]),
+            deck_with("island", &[counter]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_from_hand(e: &mut GameEngine, player: i32, card: &str, mana: ManaGift) -> u32 {
@@ -98,7 +79,7 @@ fn cast_from_hand(e: &mut GameEngine, player: i32, card: &str, mana: ManaGift) -
 
 fn counter_spell(e: &mut GameEngine, case: &Case, target: u32) -> Result<(), String> {
     ensure_in_hand(e, 1, case.id);
-    give_mana(e, 1, gift(&case.mana));
+    give_mana(e, 1, case.mana);
     let slot = hand_index_for_card(e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, target_object(target)))
         .map(|_| ())

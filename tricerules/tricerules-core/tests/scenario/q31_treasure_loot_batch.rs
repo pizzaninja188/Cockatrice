@@ -45,36 +45,17 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["big_score", "pirates_pillage", "unexpected_windfall"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "mountain",
+                &["big_score", "pirates_pillage", "unexpected_windfall"],
+            ),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn discard_option(hand_index: usize) -> CastCostGroupSelection {
@@ -89,7 +70,7 @@ fn discard_option(hand_index: usize) -> CastCostGroupSelection {
 fn cast_with_discard(e: &mut GameEngine, case: &Case) -> usize {
     ensure_card_in_hand(e, 0, case.id);
     inject_card_into_hand(e, 0, "grizzly_bears");
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     let fodder_slot = hand_index_for_card(e, 0, "grizzly_bears");
     let fodder = e.state.players[0].hand[fodder_slot];
@@ -158,7 +139,7 @@ fn q31_treasure_loot_cards_require_the_discard_cost() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(31_082_000 + index as u64);
         ensure_card_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))

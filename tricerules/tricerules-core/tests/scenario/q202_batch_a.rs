@@ -10,6 +10,7 @@
 //!
 //! Expectations are printed Oracle values or Comprehensive Rules consequences, never values
 //! read back from the definition under test.
+use super::helpers::{mana_gift, move_permanent_to_graveyard, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -17,17 +18,8 @@ use tricerules_cards::{registry, Color, Keyword};
 use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
 use tricerules_proto::ruled::v1::BlockPair;
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn pid(player: usize) -> i32 {
     player as i32
-}
-
-fn pool_of(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn fresh_engine(seed: u64) -> GameEngine {
@@ -62,7 +54,7 @@ fn cast_from_hand_with_targets(
     e.apply_scenario_command(pid(player), &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
     assert_eq!(
-        pool_of(e, player),
+        player_mana(e, player),
         (0, 0, 0, 0, 0, 0),
         "{card_id}: exact printed mana cost is spent"
     );
@@ -96,15 +88,6 @@ fn cast_aura(e: &mut GameEngine, card_id: &str, payment: ManaGift, target: u32) 
     object
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|oid| *oid != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn underfunded(payment: &ManaGift) -> ManaGift {
     let mut m = *payment;
     if m.w > 0 {
@@ -134,13 +117,13 @@ fn assert_cast_rejected(
     let card = inject_card_into_hand(e, 0, card_id);
     give_mana(e, pid(0), payment);
     let slot = hand_index_for_card(e, 0, card_id);
-    let before = pool_of(e, 0);
+    let before = player_mana(e, 0);
     assert!(
         e.apply_scenario_command(pid(0), &cast_spell(slot, targets))
             .is_err(),
         "{card_id}: the illegal cast must be rejected"
     );
-    assert_eq!(pool_of(e, 0), before, "{card_id}: no mana is spent");
+    assert_eq!(player_mana(e, 0), before, "{card_id}: no mana is spent");
     assert!(
         e.state.stack.is_empty(),
         "{card_id}: nothing reaches the stack"
@@ -178,9 +161,9 @@ fn try_block(e: &mut GameEngine, attacker: u32, blocker: u32) -> bool {
 
 fn tap_snow_land(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
     let land = inject_permanent_on_battlefield(e, player, card_id);
-    let before = pool_of(e, player);
+    let before = player_mana(e, player);
     apply_ability(e, pid(player), land, 0, vec![]).expect("tap snow land for snow mana");
-    let after = pool_of(e, player);
+    let after = player_mana(e, player);
     assert_eq!(
         after.0 + after.1 + after.2 + after.3 + after.4 + after.5,
         before.0 + before.1 + before.2 + before.3 + before.4 + before.5 + 1,
@@ -220,7 +203,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keywords: &[Keyword::Flying],
             granted_keyword: Some(Keyword::Hexproof),
-            payment: mana(1, 1, 0, 0, 0, 1),
+            payment: mana_gift(1, 1, 0, 0, 0, 1),
         },
         LordCase {
             id: "knight_exemplar",
@@ -233,7 +216,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keywords: &[Keyword::FirstStrike],
             granted_keyword: Some(Keyword::Indestructible),
-            payment: mana(2, 0, 0, 0, 0, 1),
+            payment: mana_gift(2, 0, 0, 0, 0, 1),
         },
         LordCase {
             id: "stromkirk_captain",
@@ -246,7 +229,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keywords: &[Keyword::FirstStrike],
             granted_keyword: Some(Keyword::FirstStrike),
-            payment: mana(0, 0, 1, 1, 0, 1),
+            payment: mana_gift(0, 0, 1, 1, 0, 1),
         },
         LordCase {
             id: "oathsworn_giant",
@@ -259,7 +242,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 2,
             printed_keywords: &[Keyword::Vigilance],
             granted_keyword: Some(Keyword::Vigilance),
-            payment: mana(2, 0, 0, 0, 0, 4),
+            payment: mana_gift(2, 0, 0, 0, 0, 4),
         },
         LordCase {
             id: "battleground_geist",
@@ -272,7 +255,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 0,
             printed_keywords: &[Keyword::Flying],
             granted_keyword: None,
-            payment: mana(0, 1, 0, 0, 0, 4),
+            payment: mana_gift(0, 1, 0, 0, 0, 4),
         },
         LordCase {
             id: "chief_of_the_foundry",
@@ -285,7 +268,7 @@ fn lord_cases() -> Vec<LordCase> {
             delta_toughness: 1,
             printed_keywords: &[],
             granted_keyword: None,
-            payment: mana(0, 0, 0, 0, 0, 3),
+            payment: mana_gift(0, 0, 0, 0, 0, 3),
         },
     ]
 }
@@ -312,7 +295,7 @@ fn all_keywords() -> [Keyword; 6] {
 #[test]
 fn q202_canary_lords_simplest_battleground_geist_pumps_only_another_spirit() {
     let mut e = fresh_engine(202_010_001);
-    let source = cast_permanent(&mut e, "battleground_geist", mana(0, 1, 0, 0, 0, 4));
+    let source = cast_permanent(&mut e, "battleground_geist", mana_gift(0, 1, 0, 0, 0, 4));
     let spirit = inject_creature_with_stats(&mut e, 0, "accursed_spirit", 2, 2);
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opposing_spirit = inject_creature_with_stats(&mut e, 1, "accursed_spirit", 2, 2);
@@ -347,7 +330,7 @@ fn q202_canary_lords_simplest_battleground_geist_pumps_only_another_spirit() {
 #[test]
 fn q202_canary_lords_hardest_knight_exemplar_grants_indestructible_and_survives_destruction() {
     let mut e = fresh_engine(202_010_002);
-    let source = cast_permanent(&mut e, "knight_exemplar", mana(2, 0, 0, 0, 0, 1));
+    let source = cast_permanent(&mut e, "knight_exemplar", mana_gift(2, 0, 0, 0, 0, 1));
     let knight = inject_creature_with_stats(&mut e, 0, "galinas_knight", 2, 2);
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opposing_knight = inject_creature_with_stats(&mut e, 1, "galinas_knight", 2, 2);
@@ -389,7 +372,7 @@ fn q202_canary_lords_hardest_knight_exemplar_grants_indestructible_and_survives_
 
     // Destroy effects cannot destroy the indestructible Knight while Exemplar is present.
     let murder = inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(&mut e, pid(0), mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 2, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "murder");
     e.apply_scenario_command(pid(0), &cast_spell(slot, target_object(knight)))
         .expect("cast Murder targeting the indestructible Knight");
@@ -410,7 +393,7 @@ fn q202_canary_lords_hardest_knight_exemplar_grants_indestructible_and_survives_
         "2 damage on a 3/3 indestructible Knight is not lethal while Exemplar remains"
     );
     let murder_source = inject_card_into_hand(&mut e, 0, "murder");
-    give_mana(&mut e, pid(0), mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 2, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "murder");
     e.apply_scenario_command(pid(0), &cast_spell(slot, target_object(source)))
         .expect("cast Murder targeting Knight Exemplar");
@@ -539,7 +522,7 @@ fn q202_lords_apply_dynamically_stack_and_stop_when_source_leaves() {
             "{}: a later entry gains the anthem dynamically",
             case.id
         );
-        move_to_graveyard(&mut e, 0, first);
+        move_permanent_to_graveyard(&mut e, 0, first);
         assert_eq!(
             (e.effective_power(late), e.effective_toughness(late)),
             (Some(2), Some(2)),
@@ -622,26 +605,26 @@ fn q202_lords_cast_costs_and_underfunded_rejections() {
 #[test]
 fn q202_lords_hexproof_prevents_opponent_targeting_and_allows_controller_targeting() {
     let mut e = fresh_engine(202_015_001);
-    let captain = cast_permanent(&mut e, "drogskol_captain", mana(1, 1, 0, 0, 0, 1));
+    let captain = cast_permanent(&mut e, "drogskol_captain", mana_gift(1, 1, 0, 0, 0, 1));
     let spirit = inject_creature_with_stats(&mut e, 0, "accursed_spirit", 2, 2);
 
     // Opponent cannot target the hexproof Spirit.
     let bounce = inject_card_into_hand(&mut e, 1, "unsummon");
-    give_mana(&mut e, pid(1), mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, pid(1), mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "unsummon");
-    let before = pool_of(&e, 1);
+    let before = player_mana(&e, 1);
     assert!(
         e.apply_scenario_command(pid(1), &cast_spell(slot, target_object(spirit)))
             .is_err(),
         "hexproof prevents an opponent's spell from targeting the Spirit"
     );
-    assert_eq!(pool_of(&e, 1), before);
+    assert_eq!(player_mana(&e, 1), before);
     assert!(e.state.players[1].hand.contains(&bounce));
     assert!(e.state.stack.is_empty());
 
     // The controller may still target its own hexproof Spirit.
     let own_bounce = inject_card_into_hand(&mut e, 0, "unsummon");
-    give_mana(&mut e, pid(0), mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, pid(0), mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "unsummon");
     e.apply_scenario_command(pid(0), &cast_spell(slot, target_object(spirit)))
         .expect("hexproof does not stop its controller from targeting");
@@ -656,10 +639,10 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
     // Ruling 2010-08-15: simultaneous destroy of Exemplar and another Knight destroys only the
     // Exemplar (the other Knight is indestructible; the Exemplar does not pump itself).
     let mut e = fresh_engine(202_016_001);
-    let exemplar = cast_permanent(&mut e, "knight_exemplar", mana(2, 0, 0, 0, 0, 1));
+    let exemplar = cast_permanent(&mut e, "knight_exemplar", mana_gift(2, 0, 0, 0, 0, 1));
     let other_knight = inject_creature_with_stats(&mut e, 0, "galinas_knight", 2, 2);
     let bear = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    cast_from_hand_with_targets(&mut e, 0, "damnation", mana(0, 0, 2, 0, 0, 2), vec![]);
+    cast_from_hand_with_targets(&mut e, 0, "damnation", mana_gift(0, 0, 2, 0, 0, 2), vec![]);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.objects[&exemplar].zone,
@@ -679,13 +662,13 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
 
     // Ruling 2013-07-01: toughness 0 destroys an indestructible creature.
     let mut zero = fresh_engine(202_016_002);
-    cast_permanent(&mut zero, "knight_exemplar", mana(2, 0, 0, 0, 0, 1));
+    cast_permanent(&mut zero, "knight_exemplar", mana_gift(2, 0, 0, 0, 0, 1));
     let fragile = inject_creature_with_stats(&mut zero, 0, "galinas_knight", 1, 1);
     cast_from_hand_with_targets(
         &mut zero,
         0,
         "disfigure",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(fragile),
     );
     resolve_entire_stack_two_player(&mut zero);
@@ -697,8 +680,8 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
 
     // Ruling 2013-07-01: two Exemplars grant each other +1/+1 and indestructible.
     let mut pair = fresh_engine(202_016_003);
-    let first = cast_permanent(&mut pair, "knight_exemplar", mana(2, 0, 0, 0, 0, 1));
-    let second = cast_permanent(&mut pair, "knight_exemplar", mana(2, 0, 0, 0, 0, 1));
+    let first = cast_permanent(&mut pair, "knight_exemplar", mana_gift(2, 0, 0, 0, 0, 1));
+    let second = cast_permanent(&mut pair, "knight_exemplar", mana_gift(2, 0, 0, 0, 0, 1));
     for copy in [first, second] {
         assert_eq!(
             (pair.effective_power(copy), pair.effective_toughness(copy)),
@@ -707,7 +690,7 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
         );
         assert!(pair.effective_has_keyword(copy, Keyword::Indestructible));
     }
-    move_to_graveyard(&mut pair, 0, first);
+    move_permanent_to_graveyard(&mut pair, 0, first);
     assert_eq!(
         (
             pair.effective_power(second),
@@ -720,7 +703,11 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
     // Chief of the Foundry's pinned 2020-08-07 ruling: nonlethal damage on an artifact creature
     // becomes lethal if the Chief leaves the battlefield during that turn.
     let mut foundry = fresh_engine(202_016_004);
-    let chief = cast_permanent(&mut foundry, "chief_of_the_foundry", mana(0, 0, 0, 0, 0, 3));
+    let chief = cast_permanent(
+        &mut foundry,
+        "chief_of_the_foundry",
+        mana_gift(0, 0, 0, 0, 0, 3),
+    );
     let myr = inject_creature_with_stats(&mut foundry, 0, "alloy_myr", 2, 2);
     assert_eq!(
         (
@@ -734,7 +721,7 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
         &mut foundry,
         0,
         "shock",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_object(myr),
     );
     resolve_entire_stack_two_player(&mut foundry);
@@ -744,7 +731,7 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
         &mut foundry,
         0,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(chief),
     );
     resolve_entire_stack_two_player(&mut foundry);
@@ -759,7 +746,7 @@ fn q202_knight_exemplar_rulings_and_chief_of_the_foundry_marked_damage() {
 #[test]
 fn q202_stromkirk_captain_first_strike_and_losing_it_after_first_strike_damage() {
     let mut e = fresh_engine(202_017_001);
-    let captain = cast_permanent(&mut e, "stromkirk_captain", mana(0, 0, 1, 1, 0, 1));
+    let captain = cast_permanent(&mut e, "stromkirk_captain", mana_gift(0, 0, 1, 1, 0, 1));
     let vampire = inject_creature_with_stats(&mut e, 0, "child_of_night", 1, 2);
     let blocker = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 3);
     assert_eq!(
@@ -792,7 +779,7 @@ fn q202_stromkirk_captain_first_strike_and_losing_it_after_first_strike_damage()
     // Pinned 2011-01-22 ruling: the Vampire dealt first-strike damage; remove the Captain before
     // the regular combat damage step. It must not deal combat damage a second time. (Fixture
     // removal: the engine does not currently admit instant casts in the FirstStrikeDamage step.)
-    move_to_graveyard(&mut e, 0, captain);
+    move_permanent_to_graveyard(&mut e, 0, captain);
     assert_eq!(e.state.objects[&captain].zone, Zone::Graveyard);
     assert_eq!(
         (e.effective_power(vampire), e.effective_toughness(vampire)),
@@ -838,7 +825,7 @@ fn aura_cases() -> Vec<AuraCase> {
     vec![
         AuraCase {
             id: "cast_into_darkness",
-            payment: mana(0, 0, 1, 0, 0, 1),
+            payment: mana_gift(0, 0, 1, 0, 0, 1),
             delta_power: -2,
             delta_toughness: 0,
             keywords: &[],
@@ -849,7 +836,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "defensive_stance",
-            payment: mana(0, 1, 0, 0, 0, 0),
+            payment: mana_gift(0, 1, 0, 0, 0, 0),
             delta_power: -1,
             delta_toughness: 1,
             keywords: &[],
@@ -860,7 +847,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "sinister_strength",
-            payment: mana(0, 0, 1, 0, 0, 1),
+            payment: mana_gift(0, 0, 1, 0, 0, 1),
             delta_power: 3,
             delta_toughness: 1,
             keywords: &[],
@@ -871,7 +858,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "call_to_serve",
-            payment: mana(1, 0, 0, 0, 0, 1),
+            payment: mana_gift(1, 0, 0, 0, 0, 1),
             delta_power: 1,
             delta_toughness: 2,
             keywords: &[Keyword::Flying],
@@ -882,7 +869,7 @@ fn aura_cases() -> Vec<AuraCase> {
         },
         AuraCase {
             id: "tall_as_a_beanstalk",
-            payment: mana(0, 0, 0, 0, 1, 3),
+            payment: mana_gift(0, 0, 0, 0, 1, 3),
             delta_power: 3,
             delta_toughness: 3,
             keywords: &[Keyword::Reach],
@@ -907,7 +894,12 @@ fn q202_canary_auras_simplest_defensive_stance_changes_stats() {
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 1);
     let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "defensive_stance", mana(0, 1, 0, 0, 0, 0), target);
+    let aura = cast_aura(
+        &mut e,
+        "defensive_stance",
+        mana_gift(0, 1, 0, 0, 0, 0),
+        target,
+    );
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(1), Some(3)),
@@ -946,12 +938,12 @@ fn q202_canary_auras_hardest_call_to_serve_grants_angel_flying_and_nonblack_rest
     assert_cast_rejected(
         &mut rejected,
         "call_to_serve",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         target_object(black_creature),
     );
     let mut e = fresh_engine(202_020_003);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "call_to_serve", mana(1, 0, 0, 0, 0, 1), target);
+    let aura = cast_aura(&mut e, "call_to_serve", mana_gift(1, 0, 0, 0, 0, 1), target);
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(3), Some(4)),
@@ -971,7 +963,12 @@ fn q202_canary_auras_hardest_call_to_serve_grants_angel_flying_and_nonblack_rest
 
     // The colorless artifact creature is nonblack and a legal enchant target.
     let memnite = inject_creature_with_stats(&mut e, 0, "memnite", 1, 1);
-    let second = cast_aura(&mut e, "call_to_serve", mana(1, 0, 0, 0, 0, 1), memnite);
+    let second = cast_aura(
+        &mut e,
+        "call_to_serve",
+        mana_gift(1, 0, 0, 0, 0, 1),
+        memnite,
+    );
     assert_eq!(
         (e.effective_power(memnite), e.effective_toughness(memnite)),
         (Some(2), Some(3))
@@ -988,7 +985,12 @@ fn q202_canary_auras_hardest_call_to_serve_grants_angel_flying_and_nonblack_rest
 
     // Pinned 2012-05-01 ruling: if the enchanted creature becomes black, Call to Serve is put
     // into its owner's graveyard by state-based actions.
-    cast_aura(&mut e, "sinister_strength", mana(0, 0, 1, 0, 0, 1), target);
+    cast_aura(
+        &mut e,
+        "sinister_strength",
+        mana_gift(0, 0, 1, 0, 0, 1),
+        target,
+    );
     assert_eq!(
         e.state.objects[&target].zone,
         Zone::Battlefield,
@@ -1129,7 +1131,7 @@ fn q202_aura_modifiers_ii_each_card_applies_printed_stats_keywords_types_and_res
             &mut e,
             0,
             "revoke_existence",
-            mana(1, 0, 0, 0, 0, 1),
+            mana_gift(1, 0, 0, 0, 0, 1),
             target_object(aura),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1183,7 +1185,7 @@ fn q202_aura_modifiers_ii_reject_illegal_targets_and_fizzle_stale_targets() {
             case.payment,
             target_object(target),
         );
-        move_to_graveyard(&mut stale, 1, target);
+        move_permanent_to_graveyard(&mut stale, 1, target);
         resolve_entire_stack_two_player(&mut stale);
         assert_eq!(
             stale.state.objects[&aura].zone,
@@ -1220,7 +1222,7 @@ fn q202_aura_modifiers_ii_cast_costs_and_underfunded_rejections() {
         let mut e = fresh_engine(202_024_500 + index as u64);
         let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         cast_aura(&mut e, case.id, case.payment, target);
-        assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     }
 }
 
@@ -1258,7 +1260,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     cast_aura(
         &mut e,
         "cast_into_darkness",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         blocker,
     );
     let attacker = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
@@ -1274,7 +1276,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     cast_aura(
         &mut attack_engine,
         "cast_into_darkness",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         dark_attacker,
     );
     reach_declare_attackers_from_main1(&mut attack_engine);
@@ -1286,7 +1288,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     let mut color_engine = fresh_engine(202_025_012);
     let bear = inject_creature_with_stats(&mut color_engine, 0, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut color_engine, 0, "doom_blade");
-    give_mana(&mut color_engine, pid(0), mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut color_engine, pid(0), mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&color_engine, 0, "doom_blade");
     color_engine
         .apply_scenario_command(pid(0), &cast_spell(slot, target_object(bear)))
@@ -1299,7 +1301,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     cast_aura(
         &mut color_engine,
         "sinister_strength",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         bear,
     );
     assert_eq!(
@@ -1312,7 +1314,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     assert_cast_rejected(
         &mut color_engine,
         "doom_blade",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(bear),
     );
 
@@ -1330,7 +1332,7 @@ fn q202_aura_modifiers_ii_can_enchant_opponent_creatures_and_apply_combat_restri
     cast_aura(
         &mut reach_engine,
         "tall_as_a_beanstalk",
-        mana(0, 0, 0, 0, 1, 3),
+        mana_gift(0, 0, 0, 0, 1, 3),
         blocker,
     );
     let flyer = inject_creature_with_stats(&mut reach_engine, 0, "storm_crow", 1, 2);
@@ -1357,56 +1359,56 @@ fn snow_cast_cases() -> Vec<SnowCastCase> {
     vec![
         SnowCastCase {
             id: "frost_raptor",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             colors: &[Color::Blue],
             body: (2, 2),
             keywords: &[Keyword::Flying],
         },
         SnowCastCase {
             id: "ohran_yeti",
-            payment: mana(0, 0, 0, 1, 0, 3),
+            payment: mana_gift(0, 0, 0, 1, 0, 3),
             colors: &[Color::Red],
             body: (3, 3),
             keywords: &[],
         },
         SnowCastCase {
             id: "icebind_pillar",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             colors: &[Color::Blue],
             body: (0, 0),
             keywords: &[],
         },
         SnowCastCase {
             id: "phyrexian_snowcrusher",
-            payment: mana(0, 0, 0, 0, 0, 6),
+            payment: mana_gift(0, 0, 0, 0, 0, 6),
             colors: &[],
             body: (6, 5),
             keywords: &[],
         },
         SnowCastCase {
             id: "goblin_rimerunner",
-            payment: mana(0, 0, 0, 1, 0, 2),
+            payment: mana_gift(0, 0, 0, 1, 0, 2),
             colors: &[Color::Red],
             body: (2, 2),
             keywords: &[],
         },
         SnowCastCase {
             id: "thermopod",
-            payment: mana(0, 0, 0, 1, 0, 4),
+            payment: mana_gift(0, 0, 0, 1, 0, 4),
             colors: &[Color::Red],
             body: (4, 3),
             keywords: &[],
         },
         SnowCastCase {
             id: "diamond_faerie",
-            payment: mana(1, 1, 0, 0, 1, 2),
+            payment: mana_gift(1, 1, 0, 0, 1, 2),
             colors: &[Color::Green, Color::White, Color::Blue],
             body: (3, 3),
             keywords: &[Keyword::Flying],
         },
         SnowCastCase {
             id: "icehide_troll",
-            payment: mana(0, 0, 0, 0, 1, 2),
+            payment: mana_gift(0, 0, 0, 0, 1, 2),
             colors: &[Color::Green],
             body: (2, 3),
             keywords: &[],
@@ -1417,7 +1419,7 @@ fn snow_cast_cases() -> Vec<SnowCastCase> {
 #[test]
 fn q202_canary_snow_simplest_frost_raptor_grants_shroud_with_two_snow_mana() {
     let mut e = fresh_engine(202_030_001);
-    let raptor = cast_permanent(&mut e, "frost_raptor", mana(0, 1, 0, 0, 0, 2));
+    let raptor = cast_permanent(&mut e, "frost_raptor", mana_gift(0, 1, 0, 0, 0, 2));
     let characteristics = e.characteristics(raptor).expect("characteristics");
     assert!(characteristics.supertypes.iter().any(|s| s == "Snow"));
     assert_eq!(characteristics.colors, vec![Color::Blue]);
@@ -1430,24 +1432,24 @@ fn q202_canary_snow_simplest_frost_raptor_grants_shroud_with_two_snow_mana() {
 
     tap_snow_land(&mut e, 0, "snow-covered_island");
     tap_snow_land(&mut e, 0, "snow-covered_island");
-    assert_eq!(pool_of(&e, 0), (0, 2, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 2, 0, 0, 0, 0));
     apply_ability(&mut e, pid(0), raptor, 0, vec![]).expect("pay {S}{S} with snow mana");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(raptor, Keyword::Shroud));
 
     for (caster, label) in [(1usize, "opponent"), (0usize, "controller")] {
         let bounce = inject_card_into_hand(&mut e, caster, "unsummon");
-        give_mana(&mut e, pid(caster), mana(0, 1, 0, 0, 0, 0));
+        give_mana(&mut e, pid(caster), mana_gift(0, 1, 0, 0, 0, 0));
         let slot = hand_index_for_card(&e, caster, "unsummon");
-        let before = pool_of(&e, caster);
+        let before = player_mana(&e, caster);
         assert!(
             e.apply_scenario_command(pid(caster), &cast_spell(slot, target_object(raptor)))
                 .is_err(),
             "{label}: shroud prevents targeting the Raptor"
         );
-        assert_eq!(pool_of(&e, caster), before);
+        assert_eq!(player_mana(&e, caster), before);
         assert!(e.state.players[caster].hand.contains(&bounce));
         assert!(e.state.stack.is_empty());
     }
@@ -1462,7 +1464,7 @@ fn q202_canary_snow_simplest_frost_raptor_grants_shroud_with_two_snow_mana() {
 #[test]
 fn q202_canary_snow_hardest_icehide_troll_activates_while_tapped_and_survives_destruction() {
     let mut e = fresh_engine(202_030_002);
-    let troll = cast_permanent(&mut e, "icehide_troll", mana(0, 0, 0, 0, 1, 2));
+    let troll = cast_permanent(&mut e, "icehide_troll", mana_gift(0, 0, 0, 0, 1, 2));
     let characteristics = e.characteristics(troll).expect("characteristics");
     assert!(characteristics.supertypes.iter().any(|s| s == "Snow"));
     assert_eq!(
@@ -1473,9 +1475,9 @@ fn q202_canary_snow_hardest_icehide_troll_activates_while_tapped_and_survives_de
 
     tap_snow_land(&mut e, 0, "snow-covered_forest");
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 2, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 2, 0));
     apply_ability(&mut e, pid(0), troll, 0, vec![]).expect("pay {S}{S} with snow mana");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1504,7 +1506,7 @@ fn q202_canary_snow_hardest_icehide_troll_activates_while_tapped_and_survives_de
         &mut e,
         0,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(troll),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1519,7 +1521,7 @@ fn q202_canary_snow_hardest_icehide_troll_activates_while_tapped_and_survives_de
 
     // The bonuses expire at cleanup.
     let mut expiry = fresh_engine(202_030_003);
-    let troll = cast_permanent(&mut expiry, "icehide_troll", mana(0, 0, 0, 0, 1, 2));
+    let troll = cast_permanent(&mut expiry, "icehide_troll", mana_gift(0, 0, 0, 0, 1, 2));
     tap_snow_land(&mut expiry, 0, "snow-covered_forest");
     tap_snow_land(&mut expiry, 0, "snow-covered_forest");
     apply_ability(&mut expiry, pid(0), troll, 0, vec![]).expect("activate Icehide Troll");
@@ -1599,7 +1601,7 @@ fn q202_snow_cards_cast_costs_and_underfunded_rejections() {
 
         let mut e = fresh_engine(202_032_500 + index as u64);
         cast_permanent(&mut e, case.id, case.payment);
-        assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     }
 }
 
@@ -1613,30 +1615,30 @@ fn q202_ohran_yeti_targets_only_snow_creatures_and_grants_first_strike_until_cle
     let snow_land = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_plains");
 
     // Illegal targets are rejected without spending mana.
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 2));
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), yeti, 0, target_object(non_snow)).is_err(),
         "a nonsnow creature is not a legal target"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(
         apply_ability(&mut e, pid(0), yeti, 0, target_object(snow_land)).is_err(),
         "a snow land is not a snow creature"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(e.state.stack.is_empty());
 
     apply_ability(&mut e, pid(0), yeti, 0, target_object(snow_creature))
         .expect("target snow creature gains first strike");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(snow_creature, Keyword::FirstStrike));
     assert!(!e.effective_has_keyword(non_snow, Keyword::FirstStrike));
 
     // The target may be an opponent's snow creature.
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 2));
     tap_snow_land(&mut e, 0, "snow-covered_forest");
     apply_ability(&mut e, pid(0), yeti, 0, target_object(opposing_snow))
         .expect("an opponent's snow creature is a legal target");
@@ -1666,7 +1668,7 @@ fn q202_icebind_pillar_taps_target_artifact_or_creature_with_snow_and_tap_cost()
         tap_snow_land(&mut e, 0, "snow-covered_forest");
         apply_ability(&mut e, pid(0), pillar, 0, target_object(target))
             .unwrap_or_else(|error| panic!("{label}: {error:?}"));
-        assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         assert!(e.state.objects[&pillar].tapped, "{label}: {{T}} is paid");
         assert_eq!(e.state.stack.len(), 1);
         resolve_entire_stack_two_player(&mut e);
@@ -1676,34 +1678,34 @@ fn q202_icebind_pillar_taps_target_artifact_or_creature_with_snow_and_tap_cost()
     // A land is neither an artifact nor a creature: rejected without paying {S} or {T}.
     e.state.objects.get_mut(&pillar).unwrap().tapped = false;
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), pillar, 0, target_object(land)).is_err(),
         "a land is not a legal target"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.state.objects[&pillar].tapped);
     assert!(!e.state.objects[&land].tapped);
 
     // A tapped Pillar cannot pay the {T} cost again.
     e.state.objects.get_mut(&pillar).unwrap().tapped = true;
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), pillar, 0, target_object(artifact)).is_err(),
         "a tapped source cannot pay the tap cost"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
 }
 
 #[test]
 fn q202_phyrexian_snowcrusher_must_attack_and_pumps_until_cleanup() {
     let mut e = fresh_engine(202_035_001);
-    let crusher = cast_permanent(&mut e, "phyrexian_snowcrusher", mana(0, 0, 0, 0, 0, 6));
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 1));
+    let crusher = cast_permanent(&mut e, "phyrexian_snowcrusher", mana_gift(0, 0, 0, 0, 0, 6));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 1));
     tap_snow_land(&mut e, 0, "snow-covered_forest");
     apply_ability(&mut e, pid(0), crusher, 0, vec![]).expect("pay {1}{S}");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(crusher), e.effective_toughness(crusher)),
@@ -1777,7 +1779,7 @@ fn q202_goblin_rimerunner_restricts_blocking_and_grants_haste() {
     let rimerunner = cast_permanent(
         &mut haste_engine,
         "goblin_rimerunner",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
     );
     let bear = inject_creature_with_stats(&mut haste_engine, 1, "grizzly_bears", 2, 2);
     assert!(
@@ -1828,7 +1830,7 @@ fn q202_goblin_rimerunner_restricts_blocking_and_grants_haste() {
     let rimerunner = cast_permanent(
         &mut attack_engine,
         "goblin_rimerunner",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
     );
     tap_snow_land(&mut attack_engine, 0, "snow-covered_forest");
     apply_ability(&mut attack_engine, pid(0), rimerunner, 1, vec![]).expect("pay {S}: gains haste");
@@ -1862,7 +1864,7 @@ fn q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana() {
     assert_eq!(e.state.objects[&thermopod].zone, Zone::Battlefield);
     assert!(e.state.stack.is_empty());
 
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     e.apply_scenario_command(
         pid(0),
         &activate_ability_with_costs(
@@ -1879,7 +1881,7 @@ fn q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana() {
         e.state.stack.is_empty(),
         "the targetless mana ability resolves immediately"
     );
-    let after = pool_of(&e, 0);
+    let after = player_mana(&e, 0);
     assert_eq!(
         (after.0, after.1, after.2, after.3, after.4, after.5),
         (
@@ -1895,7 +1897,7 @@ fn q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana() {
     // Thermopod can sacrifice itself to pay the cost.
     let mut self_sac = fresh_engine(202_037_002);
     let thermopod = inject_permanent_on_battlefield(&mut self_sac, 0, "thermopod");
-    let before = pool_of(&self_sac, 0);
+    let before = player_mana(&self_sac, 0);
     self_sac
         .apply_scenario_command(
             pid(0),
@@ -1908,13 +1910,13 @@ fn q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana() {
         )
         .expect("Thermopod may sacrifice itself for mana");
     assert_eq!(self_sac.state.objects[&thermopod].zone, Zone::Graveyard);
-    let after = pool_of(&self_sac, 0);
+    let after = player_mana(&self_sac, 0);
     assert_eq!(after.3, before.3 + 1);
     assert!(self_sac.state.stack.is_empty());
 
     // {S}: gains haste until end of turn; before that, a summoning-sick Thermopod cannot attack.
     let mut haste_engine = fresh_engine(202_037_003);
-    let thermopod = cast_permanent(&mut haste_engine, "thermopod", mana(0, 0, 0, 1, 0, 4));
+    let thermopod = cast_permanent(&mut haste_engine, "thermopod", mana_gift(0, 0, 0, 1, 0, 4));
     assert!(haste_engine.state.objects[&thermopod].summoning_sick);
     tap_snow_land(&mut haste_engine, 0, "snow-covered_forest");
     apply_ability(&mut haste_engine, pid(0), thermopod, 0, vec![]).expect("pay {S}: gains haste");
@@ -1927,7 +1929,7 @@ fn q202_thermopod_grants_haste_and_sacrifices_a_creature_for_red_mana() {
 
     // The haste grant expires at cleanup.
     let mut expiry = fresh_engine(202_037_004);
-    let thermopod = cast_permanent(&mut expiry, "thermopod", mana(0, 0, 0, 1, 0, 4));
+    let thermopod = cast_permanent(&mut expiry, "thermopod", mana_gift(0, 0, 0, 1, 0, 4));
     tap_snow_land(&mut expiry, 0, "snow-covered_forest");
     apply_ability(&mut expiry, pid(0), thermopod, 0, vec![]).expect("pay {S}: gains haste");
     resolve_entire_stack_two_player(&mut expiry);
@@ -1943,10 +1945,10 @@ fn q202_diamond_faerie_pumps_only_controlled_snow_creatures() {
     let own_snow = inject_creature_with_stats(&mut e, 0, "boreal_centaur", 2, 2);
     let own_non_snow = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opposing_snow = inject_creature_with_stats(&mut e, 1, "boreal_centaur", 2, 2);
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 1));
     tap_snow_land(&mut e, 0, "snow-covered_forest");
     apply_ability(&mut e, pid(0), faerie, 0, vec![]).expect("pay {1}{S}");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(faerie), e.effective_toughness(faerie)),
@@ -1975,7 +1977,7 @@ fn q202_diamond_faerie_pumps_only_controlled_snow_creatures() {
         "an opponent's snow creature is unaffected"
     );
 
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 1));
     tap_snow_land(&mut e, 0, "snow-covered_forest");
     apply_ability(&mut e, pid(0), faerie, 0, vec![]).expect("second activation");
     resolve_entire_stack_two_player(&mut e);
@@ -2003,10 +2005,10 @@ fn q202_mouth_of_ronom_produces_snow_mana_and_pings_a_creature_at_sacrifice_cost
     let mouth = inject_permanent_on_battlefield(&mut e, 0, "mouth_of_ronom");
     let shade = inject_permanent_on_battlefield(&mut e, 0, "chilling_shade");
     apply_ability(&mut e, pid(0), mouth, 0, vec![]).expect("tap Mouth of Ronom for {C}");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.objects[&mouth].tapped);
     apply_ability(&mut e, pid(0), shade, 0, vec![]).expect("the colorless snow mana pays {S}");
-    assert_eq!(pool_of(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(shade), e.effective_toughness(shade)),
@@ -2017,11 +2019,11 @@ fn q202_mouth_of_ronom_produces_snow_mana_and_pings_a_creature_at_sacrifice_cost
     let mut ping = fresh_engine(202_039_002);
     let mouth = inject_permanent_on_battlefield(&mut ping, 0, "mouth_of_ronom");
     let target = inject_creature_with_stats(&mut ping, 1, "grizzly_bears", 2, 6);
-    give_mana(&mut ping, pid(0), mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut ping, pid(0), mana_gift(0, 0, 0, 0, 0, 4));
     tap_snow_land(&mut ping, 0, "snow-covered_forest");
     apply_ability(&mut ping, pid(0), mouth, 1, target_object(target))
         .expect("activate the damage ability");
-    assert_eq!(pool_of(&ping, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&ping, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(
         ping.state.objects[&mouth].zone,
         Zone::Graveyard,
@@ -2040,9 +2042,9 @@ fn q202_mouth_of_ronom_produces_snow_mana_and_pings_a_creature_at_sacrifice_cost
     let mut illegal = fresh_engine(202_039_003);
     let mouth = inject_permanent_on_battlefield(&mut illegal, 0, "mouth_of_ronom");
     let land = inject_permanent_on_battlefield(&mut illegal, 0, "forest");
-    give_mana(&mut illegal, pid(0), mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut illegal, pid(0), mana_gift(0, 0, 0, 0, 0, 4));
     tap_snow_land(&mut illegal, 0, "snow-covered_forest");
-    let before = pool_of(&illegal, 0);
+    let before = player_mana(&illegal, 0);
     assert!(
         apply_ability(&mut illegal, pid(0), mouth, 1, target_player(1)).is_err(),
         "the damage ability cannot target a player"
@@ -2051,7 +2053,7 @@ fn q202_mouth_of_ronom_produces_snow_mana_and_pings_a_creature_at_sacrifice_cost
         apply_ability(&mut illegal, pid(0), mouth, 1, target_object(land)).is_err(),
         "the damage ability cannot target a land"
     );
-    assert_eq!(pool_of(&illegal, 0), before);
+    assert_eq!(player_mana(&illegal, 0), before);
     assert_eq!(illegal.state.objects[&mouth].zone, Zone::Battlefield);
     assert!(!illegal.state.objects[&mouth].tapped);
     assert!(illegal.state.stack.is_empty());
@@ -2060,11 +2062,11 @@ fn q202_mouth_of_ronom_produces_snow_mana_and_pings_a_creature_at_sacrifice_cost
     let mut stale = fresh_engine(202_039_004);
     let mouth = inject_permanent_on_battlefield(&mut stale, 0, "mouth_of_ronom");
     let target = inject_creature_with_stats(&mut stale, 1, "grizzly_bears", 2, 6);
-    give_mana(&mut stale, pid(0), mana(0, 0, 0, 0, 0, 4));
+    give_mana(&mut stale, pid(0), mana_gift(0, 0, 0, 0, 0, 4));
     tap_snow_land(&mut stale, 0, "snow-covered_forest");
     apply_ability(&mut stale, pid(0), mouth, 1, target_object(target))
         .expect("activate the damage ability");
-    move_to_graveyard(&mut stale, 1, target);
+    move_permanent_to_graveyard(&mut stale, 1, target);
     resolve_entire_stack_two_player(&mut stale);
     assert_eq!(stale.state.objects[&mouth].zone, Zone::Graveyard);
     assert_eq!(stale.state.objects[&target].zone, Zone::Graveyard);
@@ -2077,37 +2079,37 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
     // Every {S} ability rejects ordinary mana without changing state.
     let mut e = fresh_engine(202_040_001);
     let raptor = inject_permanent_on_battlefield(&mut e, 0, "frost_raptor");
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 2, 0));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 2, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), raptor, 0, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.effective_has_keyword(raptor, Keyword::Shroud));
 
     let mut e = fresh_engine(202_040_002);
     let yeti = inject_permanent_on_battlefield(&mut e, 0, "ohran_yeti");
     let snow_creature = inject_creature_with_stats(&mut e, 0, "boreal_centaur", 2, 2);
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 2));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 2));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), yeti, 0, target_object(snow_creature)).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.effective_has_keyword(snow_creature, Keyword::FirstStrike));
 
     let mut e = fresh_engine(202_040_003);
     let pillar = inject_permanent_on_battlefield(&mut e, 0, "icebind_pillar");
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "fellwar_stone");
-    give_mana(&mut e, pid(0), mana(0, 1, 0, 0, 0, 0));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 1, 0, 0, 0, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), pillar, 0, target_object(artifact)).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.state.objects[&pillar].tapped);
     assert!(!e.state.objects[&artifact].tapped);
 
     let mut e = fresh_engine(202_040_004);
     let crusher = inject_permanent_on_battlefield(&mut e, 0, "phyrexian_snowcrusher");
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 1));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 1));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), crusher, 0, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(
         (e.effective_power(crusher), e.effective_toughness(crusher)),
         (Some(6), Some(5))
@@ -2115,27 +2117,27 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
 
     let mut e = fresh_engine(202_040_005);
     let rimerunner = inject_permanent_on_battlefield(&mut e, 0, "goblin_rimerunner");
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 1, 0));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 1, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), rimerunner, 1, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.effective_has_keyword(rimerunner, Keyword::Haste));
 
     let mut e = fresh_engine(202_040_006);
     let thermopod = inject_permanent_on_battlefield(&mut e, 0, "thermopod");
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 1, 0, 0));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 1, 0, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), thermopod, 0, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.effective_has_keyword(thermopod, Keyword::Haste));
 
     let mut e = fresh_engine(202_040_007);
     let faerie = inject_permanent_on_battlefield(&mut e, 0, "diamond_faerie");
     let snow = inject_creature_with_stats(&mut e, 0, "boreal_centaur", 2, 2);
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 1));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 1));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), faerie, 0, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(
         (e.effective_power(snow), e.effective_toughness(snow)),
         (Some(2), Some(2))
@@ -2143,10 +2145,10 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
 
     let mut e = fresh_engine(202_040_008);
     let troll = inject_permanent_on_battlefield(&mut e, 0, "icehide_troll");
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 2, 0));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 2, 0));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), troll, 0, vec![]).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(
         (e.effective_power(troll), e.effective_toughness(troll)),
         (Some(2), Some(3))
@@ -2156,10 +2158,10 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
     let mut e = fresh_engine(202_040_009);
     let mouth = inject_permanent_on_battlefield(&mut e, 0, "mouth_of_ronom");
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 6);
-    give_mana(&mut e, pid(0), mana(0, 0, 0, 0, 0, 4));
-    let before = pool_of(&e, 0);
+    give_mana(&mut e, pid(0), mana_gift(0, 0, 0, 0, 0, 4));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, pid(0), mouth, 1, target_object(target)).is_err());
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&mouth].zone, Zone::Battlefield);
     assert!(!e.state.objects[&mouth].tapped);
     assert_eq!(e.state.objects[&target].damage, 0);
@@ -2169,12 +2171,12 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
     let yeti = inject_permanent_on_battlefield(&mut e, 0, "ohran_yeti");
     let snow_creature = inject_creature_with_stats(&mut e, 0, "boreal_centaur", 2, 2);
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), yeti, 0, target_object(snow_creature)).is_err(),
         "{{2}}{{S}} requires two generic mana in addition to the snow mana"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.effective_has_keyword(snow_creature, Keyword::FirstStrike));
 
     let mut e = fresh_engine(202_040_011);
@@ -2182,12 +2184,12 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
     let artifact = inject_permanent_on_battlefield(&mut e, 0, "fellwar_stone");
     e.state.objects.get_mut(&pillar).unwrap().tapped = true;
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), pillar, 0, target_object(artifact)).is_err(),
         "a tapped Pillar cannot pay {{T}}"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.state.objects[&artifact].tapped);
 
     let mut e = fresh_engine(202_040_012);
@@ -2206,12 +2208,12 @@ fn q202_snow_activated_costs_reject_nonsnow_and_missing_resources() {
     let mouth = inject_permanent_on_battlefield(&mut e, 0, "mouth_of_ronom");
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 6);
     tap_snow_land(&mut e, 0, "snow-covered_forest");
-    let before = pool_of(&e, 0);
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, pid(0), mouth, 1, target_object(target)).is_err(),
         "the damage ability needs four generic mana plus {{S}}"
     );
-    assert_eq!(pool_of(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert_eq!(e.state.objects[&mouth].zone, Zone::Battlefield);
     assert!(!e.state.objects[&mouth].tapped);
 }

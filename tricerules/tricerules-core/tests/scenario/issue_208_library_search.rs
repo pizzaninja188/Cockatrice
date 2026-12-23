@@ -1,12 +1,8 @@
+use super::helpers::plus_one_counters;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1 as rv1;
-
-fn counter_count(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
-}
 
 fn engine_with_wan(seed: u64, controller: usize, search_cards: &[&str]) -> (GameEngine, u32) {
     let decks = if controller == 0 {
@@ -90,19 +86,13 @@ fn activate_say_its_name_search(
 
 #[test]
 fn wan_etb_retains_cast_x_until_its_trigger_resolves() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         208_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wan_shi_tong,_librarian"]),
             deck_with("swamp", &[]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "wan_shi_tong,_librarian");
     give_mana(
         &mut engine,
@@ -121,7 +111,11 @@ fn wan_etb_retains_cast_x_until_its_trigger_resolves() {
     pass_both_players(&mut engine);
 
     assert_eq!(engine.state.objects[&wan].zone, Zone::Battlefield);
-    assert_eq!(counter_count(&engine, wan), 0, "ETB is not a replacement");
+    assert_eq!(
+        plus_one_counters(&engine, wan),
+        0,
+        "ETB is not a replacement"
+    );
     assert_eq!(engine.state.stack.len(), 1, "ETB trigger is waiting");
     assert_eq!(
         engine.state.stack[0].chosen_x, 5,
@@ -130,25 +124,19 @@ fn wan_etb_retains_cast_x_until_its_trigger_resolves() {
     let hand_before_trigger = engine.state.players[0].hand.len();
 
     pass_both_players(&mut engine);
-    assert_eq!(counter_count(&engine, wan), 5);
+    assert_eq!(plus_one_counters(&engine, wan), 5);
     assert_eq!(engine.state.players[0].hand.len(), hand_before_trigger + 2);
 }
 
 #[test]
 fn wan_etb_draw_keeps_x_if_the_source_leaves_before_resolution() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         208_002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["wan_shi_tong,_librarian"]),
             deck_with("swamp", &[]),
         ]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "wan_shi_tong,_librarian");
     give_mana(
         &mut engine,
@@ -177,7 +165,7 @@ fn wan_etb_draw_keeps_x_if_the_source_leaves_before_resolution() {
 
     pass_both_players(&mut engine);
     assert_eq!(
-        counter_count(&engine, wan),
+        plus_one_counters(&engine, wan),
         0,
         "departed source gets no counters"
     );
@@ -248,9 +236,13 @@ fn opponent_own_library_search_triggers_once_including_failure_to_find() {
             .expect("complete search");
 
         assert_eq!(engine.state.stack.len(), 1, "one search trigger");
-        assert_eq!(counter_count(&engine, wan), 0, "trigger has not resolved");
+        assert_eq!(
+            plus_one_counters(&engine, wan),
+            0,
+            "trigger has not resolved"
+        );
         pass_both_players(&mut engine);
-        assert_eq!(counter_count(&engine, wan), 1);
+        assert_eq!(plus_one_counters(&engine, wan), 1);
         assert_eq!(engine.state.players[1].hand.len(), opponent_hand_before + 1);
     }
 }
@@ -284,7 +276,7 @@ fn controller_search_does_not_trigger_wan() {
         .apply_scenario_command(0, &submit_resolution_choice(vec![chosen]))
         .expect("complete own search");
     assert!(engine.state.stack.is_empty());
-    assert_eq!(counter_count(&engine, wan), 0);
+    assert_eq!(plus_one_counters(&engine, wan), 0);
 }
 
 #[test]
@@ -345,7 +337,7 @@ fn gifts_search_trigger_waits_until_the_whole_spell_finishes() {
     );
     let hand_before_trigger = engine.state.players[1].hand.len();
     pass_both_players(&mut engine);
-    assert_eq!(counter_count(&engine, wan), 1);
+    assert_eq!(plus_one_counters(&engine, wan), 1);
     assert_eq!(engine.state.players[1].hand.len(), hand_before_trigger + 1);
 }
 
@@ -408,7 +400,7 @@ fn gifts_empty_library_search_has_no_cohort_prompt_and_stages_one_trigger_before
     assert_eq!(engine.state.stack[0].card_id, "wan_shi_tong,_librarian");
     assert_eq!(engine.state.staged_trigger_groups.len(), 0);
     assert_eq!(
-        counter_count(&engine, wan),
+        plus_one_counters(&engine, wan),
         0,
         "the trigger waits until after Gifts"
     );
@@ -448,7 +440,7 @@ fn gifts_empty_library_search_has_no_cohort_prompt_and_stages_one_trigger_before
 
     pass_both_players(&mut engine);
     assert_eq!(
-        counter_count(&engine, wan),
+        plus_one_counters(&engine, wan),
         1,
         "the one staged search trigger resolves"
     );
@@ -544,7 +536,7 @@ fn gifts_target_that_leaves_before_resolution_does_not_search_or_trigger_wan() {
     assert!(engine.state.pending_resolution.is_none());
     assert_eq!(count_card_id_in_graveyard(&engine, 0, "gifts_ungiven"), 1);
     assert_eq!(
-        counter_count(&engine, wan),
+        plus_one_counters(&engine, wan),
         0,
         "no search observer triggered"
     );
@@ -676,7 +668,7 @@ fn gifts_controller_departing_during_retained_search_fires_one_search_trigger_th
 
     let hand_before_trigger = engine.state.players[1].hand.len();
     pass_priority_round(&mut engine);
-    assert_eq!(counter_count(&engine, wan), 1);
+    assert_eq!(plus_one_counters(&engine, wan), 1);
     assert_eq!(engine.state.players[1].hand.len(), hand_before_trigger + 1);
 }
 
@@ -715,13 +707,13 @@ fn multi_zone_search_triggers_only_when_library_is_in_the_chosen_scope() {
         if include_library {
             assert_eq!(engine.state.stack.len(), 1, "library scope triggers Wan");
             pass_both_players(&mut engine);
-            assert_eq!(counter_count(&engine, wan), 1);
+            assert_eq!(plus_one_counters(&engine, wan), 1);
         } else {
             assert!(
                 engine.state.stack.is_empty(),
                 "hand-only scope is not a library search"
             );
-            assert_eq!(counter_count(&engine, wan), 0);
+            assert_eq!(plus_one_counters(&engine, wan), 0);
         }
     }
 }

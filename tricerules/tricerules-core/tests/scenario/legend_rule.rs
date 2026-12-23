@@ -9,20 +9,13 @@ use crate::helpers::*;
 #[test]
 fn legend_rule_controller_chooses_which_to_keep() {
     // Build a small engine; Isamaru (legendary 2/2 Dog, no triggers) is in both libraries.
-    let decks = Some(vec![
-        std::iter::repeat_n("isamaru,_hound_of_konda".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         42,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            std::iter::repeat_n("isamaru,_hound_of_konda".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
 
     // Put two copies of Isamaru on P0's battlefield directly.
     let oid_a = deploy_to_battlefield(&mut e, 0, "isamaru,_hound_of_konda", false);
@@ -95,20 +88,13 @@ fn legend_rule_controller_chooses_which_to_keep() {
 /// Kokusho's trigger must be placed on the stack.
 #[test]
 fn legend_rule_ltb_trigger_fires_on_removed_legend() {
-    let decks = Some(vec![
-        std::iter::repeat_n("kokusho,_the_evening_star".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         43,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            std::iter::repeat_n("kokusho,_the_evening_star".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
 
     let oid_a = deploy_to_battlefield(&mut e, 0, "kokusho,_the_evening_star", false);
     let _oid_b = deploy_to_battlefield(&mut e, 0, "kokusho,_the_evening_star", false);
@@ -153,20 +139,13 @@ fn legend_rule_ltb_trigger_fires_on_removed_legend() {
 /// SBA runs repeatedly (one conflict per SBA pass) until only one remains.
 #[test]
 fn legend_rule_reduces_to_one_with_multiple_copies() {
-    let decks = Some(vec![
-        std::iter::repeat_n("isamaru,_hound_of_konda".to_string(), 20).collect::<Vec<_>>(),
-        std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         44,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            std::iter::repeat_n("isamaru,_hound_of_konda".to_string(), 20).collect::<Vec<_>>(),
+            std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
 
     let oid_a = deploy_to_battlefield(&mut e, 0, "isamaru,_hound_of_konda", false);
     let oid_b = deploy_to_battlefield(&mut e, 0, "isamaru,_hound_of_konda", false);
@@ -217,20 +196,13 @@ fn legend_rule_reduces_to_one_with_multiple_copies() {
 /// The legend rule does not apply to non-legendary permanents.
 #[test]
 fn legend_rule_does_not_apply_to_non_legendary() {
-    let decks = Some(vec![
-        std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
-        std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         45,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            std::iter::repeat_n("grizzly_bears".to_string(), 10).collect::<Vec<_>>(),
+            std::iter::repeat_n("forest".to_string(), 10).collect::<Vec<_>>(),
+        ]),
+    );
 
     // Two Grizzly Bears on the battlefield — not legendary, no legend SBA.
     let _oid_a = deploy_to_battlefield(&mut e, 0, "grizzly_bears", false);

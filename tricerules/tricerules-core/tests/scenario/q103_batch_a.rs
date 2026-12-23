@@ -61,38 +61,19 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 /// Cast a chosen subset of the printed modes in printed order.
 fn cast_modes(e: &mut GameEngine, case: &Case, modes: Vec<(u32, Vec<TargetRef>)>) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_modal_spell(slot, modes))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -199,7 +180,7 @@ fn q103_modal_one_or_both_stale_target_in_one_mode_leaves_the_other_mode_resolvi
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "letter_of_acceptance");
     let doomed_enchantment = inject_permanent_on_battlefield(&mut e, 1, "fervor");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -277,7 +258,7 @@ fn q103_modal_one_or_both_artifact_mode_rejects_a_creature() {
     let mut e = engine(103_010_006, case.id);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     assert!(
         e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(0, target_object(bear))]),)
@@ -330,7 +311,7 @@ fn q103_modal_one_or_both_winterflame_keeps_the_damage_mode_when_the_tap_target_
     let leaves = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let survives = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -368,7 +349,7 @@ fn q103_modal_one_or_both_subtle_strike_keeps_the_counter_when_the_pump_target_l
     let leaves = inject_creature_with_stats(&mut e, 1, "hill_giant", 3, 3);
     let grows = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(
         0,

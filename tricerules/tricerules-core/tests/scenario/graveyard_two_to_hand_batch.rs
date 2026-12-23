@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1d defines the optional
 //! "up to two" targets; CR 601.2c requires them at cast; CR 608.2b leaves a
 //! stale target in its zone; CR 400.7 makes the returned card a new object.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -42,38 +43,16 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, case: &Case) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[case.id]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[case.id]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<u32>) -> Result<(), String> {
     ensure_in_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(
         0,
@@ -81,11 +60,6 @@ fn cast_at(e: &mut GameEngine, case: &Case, targets: Vec<u32>) -> Result<(), Str
     )
     .map(|_| ())
     .map_err(|error| error.to_string())
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -128,8 +102,8 @@ fn graveyard_two_to_hand_batch_cards_reject_illegal_targets_and_three_targets() 
             inject_graveyard_card(&mut e, 0, "hill_giant"),
         ];
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let before = first_player_mana(&e);
 
         for targets in [vec![spell], vec![theirs], three.to_vec()] {
             let slot = hand_index_for_card(&e, 0, case.id);
@@ -143,7 +117,7 @@ fn graveyard_two_to_hand_batch_cards_reject_illegal_targets_and_three_targets() 
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 before,
                 "{}: the rejected cast spends no mana",
                 case.id

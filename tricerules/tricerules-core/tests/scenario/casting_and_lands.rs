@@ -49,36 +49,29 @@ fn play_land_moves_card_from_hand_to_battlefield() {
 
 #[test]
 fn cast_lightning_bolt_resolves_to_graveyard_after_double_pass() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         13,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
@@ -306,36 +299,29 @@ fn x_value_on_non_x_spell_rejected() {
 
 #[test]
 fn casting_spell_keeps_priority_with_caster() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         13,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
     let mountain_idx = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_idx))
         .expect("play mountain");
@@ -359,36 +345,29 @@ fn casting_spell_keeps_priority_with_caster() {
 
 #[test]
 fn caster_can_cast_second_spell_before_passing_priority() {
-    let decks = Some(vec![
-        vec![
-            "mountain".into(),
-            "mountain".into(),
-            "lightning_bolt".into(),
-            "lightning_bolt".into(),
-            "mountain".into(),
-            "mountain".into(),
-            "mountain".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         333,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "mountain".into(),
+                "mountain".into(),
+                "lightning_bolt".into(),
+                "lightning_bolt".into(),
+                "mountain".into(),
+                "mountain".into(),
+                "mountain".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let mountain_a = hand_index_for_card(&e, 0, "mountain");
     e.apply_scenario_command(0, &play_land(mountain_a))
@@ -465,36 +444,29 @@ fn nonactive_player_cannot_play_land_in_opponents_main() {
 
 #[test]
 fn can_cast_new_vanilla_creature_with_swamp() {
-    let decks = Some(vec![
-        vec![
-            "swamp".into(),
-            "walking_corpse".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-            "swamp".into(),
-        ],
-        vec![
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-            "forest".into(),
-        ],
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         905,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            vec![
+                "swamp".into(),
+                "walking_corpse".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+                "swamp".into(),
+            ],
+            vec![
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+                "forest".into(),
+            ],
+        ]),
+    );
 
     let seeded_swamp_idx = hand_index_for_card(&e, 0, "swamp");
     let seeded_swamp = e.state.players[0].hand.remove(seeded_swamp_idx);
@@ -791,20 +763,13 @@ fn two_explorations_allow_three_lands_per_turn() {
 /// froze Jayemdae Tome and Icy Manipulator on the turn they resolved.
 #[test]
 fn noncreature_artifact_can_tap_the_turn_it_resolves() {
-    let decks = Some(vec![
-        deck_with("island", &["jayemdae_tome"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1710,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["jayemdae_tome"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_in_hand(&mut e, 0, "jayemdae_tome");
     give_mana(
@@ -846,20 +811,13 @@ fn noncreature_artifact_can_tap_the_turn_it_resolves() {
 /// then rejects — and a noncreature artifact must still report true the turn it resolves.
 #[test]
 fn tap_ability_activatability_tracks_the_tap_cost() {
-    let decks = Some(vec![
-        deck_with("island", &["jayemdae_tome", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         1711,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["jayemdae_tome", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_in_hand(&mut e, 0, "jayemdae_tome");
     give_mana(

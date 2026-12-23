@@ -6,6 +6,7 @@
 //! conditions and Descend), CR 119 (life-change history), CR 122.1 (+1/+1 counters), CR 701.21
 //! (sacrifice cost), CR 701.22 (scry), CR 701.25 (surveil), CR 702.15 (lifelink), and CR 702.110
 //! (menace).
+use super::helpers::{generation_of, kill_with_murder};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,17 +15,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{RuledCommand, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -32,14 +26,6 @@ fn engine(seed: u64) -> GameEngine {
 
 fn tap(e: &mut GameEngine, object_id: u32) {
     e.state.objects.get_mut(&object_id).expect("object").tapped = true;
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn activate_on(
@@ -54,17 +40,8 @@ fn activate_on(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
-}
-
-fn kill_with_murder(e: &mut GameEngine, source: u32) {
-    inject_card_into_hand(e, 0, "murder");
-    let slot = hand_index_for_card(e, 0, "murder");
-    semantic::accepted(e, 0, &cast_spell(slot, target_object(source)));
-    e.apply_scenario_command(0, &pass()).expect("p0 pass");
-    e.apply_scenario_command(1, &pass())
-        .expect("murder resolves");
 }
 
 fn advance_to_end_step(e: &mut GameEngine, active: i32) {

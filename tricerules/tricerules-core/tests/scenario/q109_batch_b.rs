@@ -9,6 +9,7 @@
 //! each scenario asserts the token's own name, types, color and power/toughness rather than only the
 //! count.
 use super::helpers::*;
+use super::helpers::{mana_gift, player_mana};
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
 
@@ -27,15 +28,11 @@ struct Case {
     token_keywords: &'static [Keyword],
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 5] {
     [
         Case {
             id: "wakandan_shield_guard",
-            mana: gift(1, 0, 0, 0, 0, 1),
+            mana: mana_gift(1, 0, 0, 0, 0, 1),
             power: 1,
             toughness: 1,
             keywords: &[],
@@ -49,7 +46,7 @@ fn cases() -> [Case; 5] {
         },
         Case {
             id: "attended_knight",
-            mana: gift(1, 0, 0, 0, 0, 2),
+            mana: mana_gift(1, 0, 0, 0, 0, 2),
             power: 2,
             toughness: 2,
             keywords: &[Keyword::FirstStrike],
@@ -63,7 +60,7 @@ fn cases() -> [Case; 5] {
         },
         Case {
             id: "voice_of_the_provinces",
-            mana: gift(2, 0, 0, 0, 0, 4),
+            mana: mana_gift(2, 0, 0, 0, 0, 4),
             power: 3,
             toughness: 3,
             keywords: &[Keyword::Flying],
@@ -77,7 +74,7 @@ fn cases() -> [Case; 5] {
         },
         Case {
             id: "aspiring_aeronaut",
-            mana: gift(0, 1, 0, 0, 0, 3),
+            mana: mana_gift(0, 1, 0, 0, 0, 3),
             power: 1,
             toughness: 2,
             keywords: &[Keyword::Flying],
@@ -91,7 +88,7 @@ fn cases() -> [Case; 5] {
         },
         Case {
             id: "broodmate_dragon",
-            mana: gift(0, 0, 1, 1, 1, 3),
+            mana: mana_gift(0, 0, 1, 1, 1, 3),
             power: 4,
             toughness: 4,
             keywords: &[Keyword::Flying],
@@ -111,28 +108,13 @@ fn engine(seed: u64) -> GameEngine {
 }
 
 fn engine_with(seed: u64, p0_specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", p0_specials),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("plains", p0_specials), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn battlefield_card_ids(e: &GameEngine, player: usize) -> Vec<String> {
@@ -149,9 +131,9 @@ fn q109_etb_token_riders_cast_with_exact_printed_characteristics() {
         let mut e = engine(109_020_000 + index as u64);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         semantic::accepted(&mut e, 0, &cast_spell(hand_slot, vec![]));
-        let after = pool(&e, 0);
+        let after = player_mana(&e, 0);
         assert_eq!(
             (
                 before.0 - after.0,
@@ -293,7 +275,7 @@ fn q109_etb_token_riders_trigger_once_per_entry_and_not_on_a_nonentry_zone_chang
 
     let guard = battlefield_object_for_card(&e, 0, "wakandan_shield_guard");
     inject_card_into_hand(&mut e, 1, "murder");
-    give_mana(&mut e, 1, gift(0, 0, 2, 0, 0, 1));
+    give_mana(&mut e, 1, mana_gift(0, 0, 2, 0, 0, 1));
     // The active player holds priority after the second resolution; pass it so the defending
     // player may announce the removal spell during the same main phase.
     semantic::accepted(&mut e, 0, &pass());

@@ -1,3 +1,4 @@
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{AttackLimitAffected, CounterKind, StaticAbilityDef};
@@ -54,12 +55,6 @@ fn declare_to(engine: &mut GameEngine, destinations: &[(u32, TargetRefKind, u32)
                 .collect(),
         })),
     }
-}
-
-fn reject_unchanged(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
 }
 
 fn limit_fixture(

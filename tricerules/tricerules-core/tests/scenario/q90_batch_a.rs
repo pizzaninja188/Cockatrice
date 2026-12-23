@@ -163,21 +163,13 @@ fn activate_with_tap(
 fn land_engine(seed: u64) -> GameEngine {
     // The tested land is injected into hand by `play_this_land`, so the deck must not also
     // pre-place a copy: `inject_card_into_hand` is the only instance under test.
-    let decks = Some(vec![
-        deck_with("forest", &[]),
-        deck_with("island", &[PLANESWALKER]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[]),
+            deck_with("island", &[PLANESWALKER]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Play this land from hand and return its battlefield object. The hand slot is the raw hand
@@ -342,18 +334,10 @@ const MANA_CREATURES: &[ManaCase] = &[
 ];
 
 fn mana_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Canary: the simplest card — a second untapped creature pays the tap half and the source then
@@ -663,18 +647,10 @@ const TAP_CREATURES: &[TapCase] = &[
 ];
 
 fn tap_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn give_activation(e: &mut GameEngine, player: i32, activation: &str) {

@@ -5,11 +5,11 @@
 //! battlefield for the graveyard; CR 603.6c triggers from that event; CR 115.1
 //! makes any target a target chosen when the trigger is put on the stack; CR
 //! 608.2b leaves a departed target undamaged.
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -38,34 +38,16 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[card, "murder", "unsummon", "swords_to_plowshares"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "swamp",
+                &[card, "murder", "unsummon", "swords_to_plowshares"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn kill_source(e: &mut GameEngine, source: u32) {
@@ -98,7 +80,7 @@ fn dies_damage_any_target_batch_cards_deal_their_printed_damage_to_players() {
             case.id
         );
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("choose the opposing player");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -119,7 +101,7 @@ fn dies_damage_any_target_batch_cards_can_target_creatures() {
         let bear = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
         kill_source(&mut e, source);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("choose the opposing creature");
         resolve_entire_stack_two_player(&mut e);
         if case.damage >= 2 {
@@ -147,7 +129,7 @@ fn dies_damage_any_target_batch_cards_do_not_damage_a_departed_target() {
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         let bear = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
         kill_source(&mut e, source);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(bear)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(bear)))
             .expect("choose the creature");
         ensure_in_hand(&mut e, 0, "unsummon");
         give_mana(

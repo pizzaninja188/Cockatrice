@@ -3,6 +3,7 @@
 //! Both cards are `[Scry, Draw]`: the scry suspends resolution for the player's decision and the
 //! draw runs when it resumes, so these also exercise the effect-tail resume that `docs/issues.md`
 //! #36 tracked (its own regression test lives in `spell_effects.rs`).
+use super::helpers::select_resolution_branch;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -10,7 +11,7 @@ use tricerules_cards::CardRegistry;
 use tricerules_core::EngineDeck;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ruled_command::Cmd, ChoiceKind, RuledCommand, SubmitResolutionChoice,
 };
 
 const PROGRAM_SCRY2_DRAW_FIXTURE: &str = r#"(
@@ -265,16 +266,6 @@ fn program_scry_three_player_engine(seed: u64) -> GameEngine {
             .expect("three-player Program Scry engine");
     advance_to_main1_from_game_start(&mut engine);
     engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn resolution_choice_with_prompt(prompt_id: u64, chosen: Vec<u32>) -> RuledCommand {
@@ -937,7 +928,7 @@ fn program_scry_nested_in_choose_and_if_resumes_the_outer_tail_once() {
     assert_eq!(req.choice_kind(), ChoiceKind::ResolutionBranch);
 
     let scry_batch = e
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select nested Scry branch");
     let req = find_resolution_choice(&scry_batch).expect("nested If reaches Scry");
     assert_eq!(req.candidate_object_ids, vec![scried]);

@@ -6,15 +6,13 @@
 //! (intervening-if), CR 603.6a (entry trigger), CR 610.3 (exile until source leaves), CR 611.2c/
 //! 613.4c (P/T and keywords), CR 700.2a/c (modal choice), CR 701.8 (destroy), CR 701.9 (discard),
 //! CR 702.3b (defender exception), CR 702.10 (haste), CR 702.17 (reach), and CR 702.19 (trample).
+use super::helpers::{battlefield_object_for_card, choose_trigger_permanent};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::dev_command::Dev;
-use tricerules_proto::ruled::v1::{
-    ChooseTriggerTarget, DevCommand, DevPutCardInZone, DevZone, RuledCommand, TargetRef,
-    TargetRefKind,
-};
+use tricerules_proto::ruled::v1::{DevCommand, DevPutCardInZone, DevZone, RuledCommand, TargetRef};
 
 fn dev_put_ready(e: &mut GameEngine, player: i32, card_name: &str) {
     e.apply_scenario_command(
@@ -46,17 +44,10 @@ fn roll_into_declare_attackers(e: &mut GameEngine, active: i32) {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -99,33 +90,6 @@ fn cast_modal(e: &mut GameEngine, player: i32, card_id: &str, modes: Vec<(u32, V
     semantic::accepted(e, player, &cast_modal_spell(slot, modes));
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
 fn advance_to_end_step(engine: &mut GameEngine, active: i32) {
     engine
         .apply_scenario_command(active, &primitive_yield())
@@ -160,7 +124,7 @@ fn issue_misc14_bristlepack_sentry_needs_a_power_four_creature_to_attack() {
     let mut allowed = engine(814_001);
     allowed.enable_dev_commands();
     dev_put_ready(&mut allowed, 0, "Bristlepack Sentry");
-    let sentry = battlefield_object(&allowed, 0, "bristlepack_sentry");
+    let sentry = battlefield_object_for_card(&allowed, 0, "bristlepack_sentry");
     dev_put_ready(&mut allowed, 0, "Air Elemental");
     roll_into_declare_attackers(&mut allowed, 0);
     allowed
@@ -172,7 +136,7 @@ fn issue_misc14_bristlepack_sentry_needs_a_power_four_creature_to_attack() {
     let mut blocked = engine(814_011);
     blocked.enable_dev_commands();
     dev_put_ready(&mut blocked, 0, "Bristlepack Sentry");
-    let sentry = battlefield_object(&blocked, 0, "bristlepack_sentry");
+    let sentry = battlefield_object_for_card(&blocked, 0, "bristlepack_sentry");
     dev_put_ready(&mut blocked, 0, "Grizzly Bears");
     roll_into_declare_attackers(&mut blocked, 0);
     assert!(
@@ -216,7 +180,7 @@ fn issue_misc14_shipwreck_sentry_needs_an_artifact_entry_to_attack() {
     allowed.enable_dev_commands();
     dev_put_ready(&mut allowed, 0, "Swiftfoot Boots");
     dev_put_ready(&mut allowed, 0, "Shipwreck Sentry");
-    let sentry = battlefield_object(&allowed, 0, "shipwreck_sentry");
+    let sentry = battlefield_object_for_card(&allowed, 0, "shipwreck_sentry");
     dev_put_ready(&mut allowed, 0, "Grizzly Bears");
     roll_into_declare_attackers(&mut allowed, 0);
     allowed
@@ -228,7 +192,7 @@ fn issue_misc14_shipwreck_sentry_needs_an_artifact_entry_to_attack() {
     let mut blocked = engine(814_013);
     blocked.enable_dev_commands();
     dev_put_ready(&mut blocked, 0, "Shipwreck Sentry");
-    let sentry = battlefield_object(&blocked, 0, "shipwreck_sentry");
+    let sentry = battlefield_object_for_card(&blocked, 0, "shipwreck_sentry");
     dev_put_ready(&mut blocked, 0, "Grizzly Bears");
     roll_into_declare_attackers(&mut blocked, 0);
     assert!(
@@ -243,7 +207,7 @@ fn issue_misc14_shipwreck_sentry_needs_an_artifact_entry_to_attack() {
 fn issue_misc14_stormcatch_mentor_has_prowess_and_reduces_instants() {
     let mut e = engine(814_004);
     inject_creature_on_battlefield(&mut e, 0, "stormcatch_mentor");
-    let mentor = battlefield_object(&e, 0, "stormcatch_mentor");
+    let mentor = battlefield_object_for_card(&e, 0, "stormcatch_mentor");
     let power = e.effective_power(mentor).expect("power");
     cast(&mut e, 0, "divination", vec![]);
     assert_eq!(e.effective_power(mentor), Some(power + 1), "prowess");
@@ -293,13 +257,13 @@ fn issue_misc14_lassoed_by_the_law_exiles_and_makes_a_mercenary() {
     let their_creature = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast(&mut e, 0, "lassoed_by_the_law", vec![]);
     answer_trigger_order_in_engine_order(&mut e);
-    semantic::accepted(&mut e, 0, &choose_trigger_target(their_creature));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(their_creature));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&their_creature].zone, Zone::Exile);
     assert_eq!(battlefield_token_oids(&e, 0, "mercenary_r_1_1").len(), 1);
 
     // Leaving the battlefield returns the exiled permanent.
-    let lassoed = battlefield_object(&e, 0, "lassoed_by_the_law");
+    let lassoed = battlefield_object_for_card(&e, 0, "lassoed_by_the_law");
     cast(&mut e, 0, "disenchant", target_object(lassoed));
     assert_eq!(e.state.objects[&their_creature].zone, Zone::Battlefield);
     assert_eq!(e.state.objects[&their_creature].controller, 1);

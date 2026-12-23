@@ -5,6 +5,7 @@
 //! values. CR 122.1 (counters), 613.4c (layer-7c P/T), 613.6 (keyword grants) and 702.2/702.19/
 //! 702.111 (deathtouch, trample, menace) govern. Hagra's pinned 2020-09-25 ruling confirms
 //! multiple menace instances are redundant; no other card has a pinned ruling.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,29 +21,25 @@ struct Case {
     granted_keyword: Keyword,
 }
 
-const fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [Case; 3] {
     [
         Case {
             id: "crowned_ceratok",
-            mana: mana(0, 0, 0, 0, 1, 3),
+            mana: mana_gift(0, 0, 0, 0, 1, 3),
             body: (4, 3),
             printed_keyword: Some(Keyword::Trample),
             granted_keyword: Keyword::Trample,
         },
         Case {
             id: "bushmaster,_coiled_henchman",
-            mana: mana(0, 0, 0, 0, 1, 1),
+            mana: mana_gift(0, 0, 0, 0, 1, 1),
             body: (2, 1),
             printed_keyword: Some(Keyword::Deathtouch),
             granted_keyword: Keyword::Deathtouch,
         },
         Case {
             id: "hagra_constrictor",
-            mana: mana(0, 0, 1, 0, 0, 2),
+            mana: mana_gift(0, 0, 1, 0, 0, 2),
             body: (2, 2),
             printed_keyword: None,
             granted_keyword: Keyword::Menace,
@@ -58,34 +55,15 @@ fn case(id: &str) -> Case {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));

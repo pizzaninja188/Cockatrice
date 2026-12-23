@@ -7,42 +7,21 @@
 //! and 701.21 govern the each-end-step sacrifice; CR 107.5 and 701.9 govern the tap-plus-discard
 //! activation cost; CR 608.2h governs the ETB mass counter snapshot excluding the source; and
 //! CR 603.6c/700.4 govern the another-creature-dies counter trigger and its controller scope.
+use super::helpers::{advance_to_end_step, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
 
 fn main1_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, None)
 }
 
 fn spell_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("island", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("island", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn enter_declare_attackers(engine: &mut GameEngine) {
@@ -64,31 +43,6 @@ fn advance_to_main2(engine: &mut GameEngine) {
         }
     }
     panic!("combat did not reach main2");
-}
-
-fn advance_to_end_step(engine: &mut GameEngine, active: i32) {
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 1 to beginning of combat");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("beginning of combat advance");
-    if engine.state.turn_step == TurnStep::DeclareAttackers {
-        engine
-            .apply_scenario_command(active, &primitive_yield())
-            .expect("declare no attackers");
-    }
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("end combat to main 2");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 2 to end step");
-    assert_eq!(engine.state.turn_step, TurnStep::EndStep);
-}
-
-fn plus_one_counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
 }
 
 #[test]

@@ -6,11 +6,12 @@
 //! 107.4j ({C} is colorless mana), 602.1a/602.2 (activated ability and printed cost), 602.5b
 //! (printed activation limit), 611.2c/613.4c (self pump), 702.9a (flying), 702.7 (first strike),
 //! 702.73 (changeling CDA), 702.114a (devoid CDA) and 514.2 (cleanup).
+use super::helpers::advance_to_next_own_main1;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{CharacteristicDefiningAbility, Color, Keyword};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -75,50 +76,24 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "snow-covered_forest",
-            &[
-                "boreal_centaur",
-                "frostwalla",
-                "stalking_drone",
-                "roterothopter",
-                "wild_aesthir",
-                "fire-belly_changeling",
-                "grizzly_bears",
-            ],
-        ),
-        deck_with("snow-covered_forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "snow-covered_forest",
+                &[
+                    "boreal_centaur",
+                    "frostwalla",
+                    "stalking_drone",
+                    "roterothopter",
+                    "wild_aesthir",
+                    "fire-belly_changeling",
+                    "grizzly_bears",
+                ],
+            ),
+            deck_with("snow-covered_forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn advance_to_next_own_main1(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..320 {
-        if e.state.turn_instance > starting_turn
-            && e.state.active_player_id() == 0
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.priority_player_id() == 0
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next own main phase");
-    }
-    panic!("turn advancement stalled before the next own main phase");
 }
 
 /// Tap a snow-covered Forest for one green mana with snow provenance.

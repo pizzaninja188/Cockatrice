@@ -6,6 +6,7 @@
 //! CR 602.2 and 118.3 govern activation and costs; CR 115.1/115.3 target count and distinctness;
 //! CR 120.3 damage; CR 603.6a entry triggers; CR 122.1 counters; CR 701.8 destruction; CR 608.2b
 //! removes an ability whose only target is illegal at resolution.
+use super::helpers::{first_player_mana, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,30 +16,6 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     ruled_command::Cmd, ChooseTriggerTarget, RuledCommand, TargetRef,
 };
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn plus_one(e: &GameEngine, object: u32) -> u32 {
-    e.state.objects[&object]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
-}
 
 fn cast_named(
     e: &mut GameEngine,
@@ -67,7 +44,7 @@ fn choose_trigger(targets: Vec<TargetRef>) -> RuledCommand {
 fn cast_to_pending_etb(e: &mut GameEngine, card: &str, mana: ManaGift) -> u32 {
     let source = inject_card_into_hand(e, 0, card);
     let slot = hand_index_for_card(e, 0, card);
-    give_mana(e, 0, gift(&mana));
+    give_mana(e, 0, mana);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
     for _ in 0..e.state.players.len() {
         let player = e.state.priority_player_id();
@@ -135,7 +112,11 @@ fn q65_ping_canary_simplest_goblin_fireslinger_hits_a_player() {
         },
         vec![],
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&slinger].zone, Zone::Battlefield);
     assert_eq!(
@@ -251,7 +232,11 @@ fn q65_ping_cards_apply_printed_damage_costs_and_target_scope() {
     activate(&mut e, 0, invoker, 0, target_player(1));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 17);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{8}} activation");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{8}} activation"
+    );
     assert!(
         !e.state.objects[&invoker].tapped,
         "the ability does not tap it"
@@ -282,7 +267,11 @@ fn q65_ping_cards_apply_printed_damage_costs_and_target_scope() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[1].life, 18);
     assert_eq!(e.state.objects[&artifact].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{1}} activation");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{1}} activation"
+    );
 
     // Goblin Fireslinger cannot target a creature; its printed scope is player or planeswalker.
     let mut e = semantic::main_phase(65_011_003);
@@ -371,18 +360,26 @@ fn q65_counters_canary_simplest_supply_line_cranes_counters_a_chosen_creature() 
         },
         target_object(target),
     );
-    assert_eq!(plus_one(&e, target), 1);
+    assert_eq!(plus_one_counters(&e, target), 1);
     assert_eq!(
         (e.effective_power(target), e.effective_toughness(target)),
         (Some(3), Some(3))
     );
-    assert_eq!(plus_one(&e, cranes), 0, "the source itself is unchanged");
+    assert_eq!(
+        plus_one_counters(&e, cranes),
+        0,
+        "the source itself is unchanged"
+    );
     assert_eq!(
         (e.effective_power(cranes), e.effective_toughness(cranes)),
         (Some(2), Some(4))
     );
     assert!(e.effective_has_keyword(cranes, Keyword::Flying));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
 }
 
 #[test]
@@ -428,10 +425,10 @@ fn q65_counters_canary_hardest_basris_acolyte_two_distinct_other_creatures() {
         &choose_trigger(vec![target_object(first)[0], target_object(second)[0]]),
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(plus_one(&e, first), 1);
-    assert_eq!(plus_one(&e, second), 1);
-    assert_eq!(plus_one(&e, enemy), 0);
-    assert_eq!(plus_one(&e, acolyte), 0);
+    assert_eq!(plus_one_counters(&e, first), 1);
+    assert_eq!(plus_one_counters(&e, second), 1);
+    assert_eq!(plus_one_counters(&e, enemy), 0);
+    assert_eq!(plus_one_counters(&e, acolyte), 0);
 }
 
 #[test]
@@ -450,9 +447,9 @@ fn q65_counters_cards_apply_their_printed_target_scopes() {
         },
         vec![target_object(mine)[0], target_object(theirs)[0]],
     );
-    assert_eq!(plus_one(&e, mine), 1);
-    assert_eq!(plus_one(&e, theirs), 1);
-    assert_eq!(plus_one(&e, source), 0);
+    assert_eq!(plus_one_counters(&e, mine), 1);
+    assert_eq!(plus_one_counters(&e, theirs), 1);
+    assert_eq!(plus_one_counters(&e, source), 0);
 
     let mut e = semantic::main_phase(65_021_002);
     let source = resolve_etb_with_targets(
@@ -465,7 +462,7 @@ fn q65_counters_cards_apply_their_printed_target_scopes() {
         },
         vec![],
     );
-    assert_eq!(plus_one(&e, source), 0, "zero targets is legal");
+    assert_eq!(plus_one_counters(&e, source), 0, "zero targets is legal");
 
     // Keen-Eyed Raven: another creature you control, not itself and not an opponent's creature.
     let mut e = semantic::main_phase(65_021_003);
@@ -494,10 +491,10 @@ fn q65_counters_cards_apply_their_printed_target_scopes() {
     );
     semantic::accepted(&mut e, 0, &choose_trigger(target_object(mine)));
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(plus_one(&e, mine), 1);
-    assert_eq!(plus_one(&e, source), 0);
+    assert_eq!(plus_one_counters(&e, mine), 1);
+    assert_eq!(plus_one_counters(&e, source), 0);
     assert_eq!(
-        plus_one(&e, raven),
+        plus_one_counters(&e, raven),
         0,
         "the pre-existing Raven is not the chosen target"
     );
@@ -554,9 +551,9 @@ fn q65_counters_partial_stale_targets_still_counter_the_remaining_creature() {
     );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&bounced].zone, Zone::Hand);
-    assert_eq!(plus_one(&e, bounced), 0);
+    assert_eq!(plus_one_counters(&e, bounced), 0);
     assert_eq!(
-        plus_one(&e, kept),
+        plus_one_counters(&e, kept),
         1,
         "the remaining legal target still gets its counter"
     );
@@ -578,7 +575,7 @@ fn q65_destroy_canary_simplest_universal_solvent_activates_and_sacrifices() {
         },
         vec![],
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     give_mana(
         &mut e,
@@ -605,7 +602,11 @@ fn q65_destroy_canary_simplest_universal_solvent_activates_and_sacrifices() {
         e.state.players[1].graveyard.contains(&target),
         "the destroyed creature reaches its owner's graveyard"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{7}} activation");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{7}} activation"
+    );
     assert!(e.state.stack.is_empty());
 }
 
@@ -625,7 +626,11 @@ fn q65_destroy_canary_hardest_vindicate_any_permanent_and_stale_target() {
         },
         target_object(land),
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&land].zone, Zone::Graveyard);
     assert!(e.state.players[1].graveyard.contains(&land));
@@ -686,7 +691,7 @@ fn q65_destroy_cards_destroy_their_printed_permanent_types() {
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&ring].zone, Zone::Graveyard);
     assert!(e.state.players[1].graveyard.contains(&ring));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
 
     // Vindicate destroys an artifact and it reaches its owner's graveyard.
     let mut e = semantic::main_phase(65_031_003);
@@ -753,7 +758,7 @@ fn q65_destroy_spells_reject_nonpermanent_targets() {
         },
     );
     let slot = hand_index_for_card(&e, 0, "vindicate");
-    let pool_before = pool(&e);
+    let pool_before = first_player_mana(&e);
     let hand_before = e.state.players[0].hand.len();
     let command_index_before = e.state.command_index;
     assert!(
@@ -761,7 +766,11 @@ fn q65_destroy_spells_reject_nonpermanent_targets() {
             .is_err(),
         "a player is not a permanent"
     );
-    assert_eq!(pool(&e), pool_before, "no mana spent on the rejected cast");
+    assert_eq!(
+        first_player_mana(&e),
+        pool_before,
+        "no mana spent on the rejected cast"
+    );
     assert_eq!(
         e.state.players[0].hand.len(),
         hand_before,

@@ -13,38 +13,22 @@
 //! per spell), 115.1 (targets announced), 119.3 (life gain), 121.1 (draw), 701.17 (mill),
 //! 701.22 (scry), 608.2b (stale targets), 509.1b (blocking restrictions), 611.2a/514.2
 //! (until-end-of-turn expiry), 602.1/602.2 (activated abilities) and 601.2f-h (exact costs).
+use super::helpers::{
+    attack_all_and_reach_blockers, choose_trigger_targets, first_player_mana, mana_gift,
+    plus_one_counters, stack_library_top, stack_target,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::{CounterKind, Keyword};
+use tricerules_cards::Keyword;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{
-    BlockPair, ChoiceKind, ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind,
-};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
+use tricerules_proto::ruled::v1::{BlockPair, ChoiceKind, TargetRef};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn underfunded(mut m: ManaGift) -> ManaGift {
@@ -62,24 +46,6 @@ fn underfunded(mut m: ManaGift) -> ManaGift {
         m.g -= 1;
     }
     m
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 fn cast_to_stack(
@@ -116,23 +82,13 @@ fn cast_to_parked_etb(e: &mut GameEngine, card_id: &str, payment: ManaGift) -> u
 fn cast_hero(e: &mut GameEngine, id: &str, payment: ManaGift) -> u32 {
     let card = cast_to_stack(e, 0, id, payment, vec![]);
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield, "{id}");
     card
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn card_keywords(e: &GameEngine, card: u32) -> Vec<Keyword> {
@@ -146,23 +102,6 @@ fn card_types(e: &GameEngine, card: u32) -> Vec<String> {
         .expect("card characteristics")
         .types
         .to_vec()
-}
-
-fn counter_count(e: &GameEngine, card: u32) -> u32 {
-    e.state.objects[&card]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
-}
-
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
 }
 
 fn legal_block_pair(e: &mut GameEngine, player: i32, attacker: u32, blocker: u32) -> bool {
@@ -231,7 +170,7 @@ fn mill_cases() -> [MillCase; 3] {
     [
         MillCase {
             id: "merrow_witsniper",
-            mana: mana(0, 1, 0, 0, 0, 0),
+            mana: mana_gift(0, 1, 0, 0, 0, 0),
             power: 1,
             toughness: 1,
             keywords: &[],
@@ -240,7 +179,7 @@ fn mill_cases() -> [MillCase; 3] {
         },
         MillCase {
             id: "desperate_bloodseeker",
-            mana: mana(0, 0, 1, 0, 0, 1),
+            mana: mana_gift(0, 0, 1, 0, 0, 1),
             power: 2,
             toughness: 2,
             keywords: &[Keyword::Lifelink],
@@ -249,7 +188,7 @@ fn mill_cases() -> [MillCase; 3] {
         },
         MillCase {
             id: "drownyard_amalgam",
-            mana: mana(0, 1, 0, 0, 0, 4),
+            mana: mana_gift(0, 1, 0, 0, 0, 4),
             power: 3,
             toughness: 6,
             keywords: &[],
@@ -262,15 +201,19 @@ fn mill_cases() -> [MillCase; 3] {
 #[test]
 fn q181_canary_etb_mill_simplest_merrow_witsniper_mills_one_card() {
     let mut e = engine(181_010_001);
-    let top = seat_on_top(&mut e, 1, &["storm_crow", "grizzly_bears", "hill_giant"]);
+    let top = stack_library_top(&mut e, 1, &["storm_crow", "grizzly_bears", "hill_giant"]);
     let hand0 = e.state.players[0].hand.len();
     let lib0 = e.state.players[0].library.len();
     let hand1 = e.state.players[1].hand.len();
     let lib1 = e.state.players[1].library.len();
     let grave0 = e.state.players[0].graveyard.len();
     let grave1 = e.state.players[1].graveyard.len();
-    let card = cast_to_parked_etb(&mut e, "merrow_witsniper", mana(0, 1, 0, 0, 0, 0));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{U}} cost");
+    let card = cast_to_parked_etb(&mut e, "merrow_witsniper", mana_gift(0, 1, 0, 0, 0, 0));
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{U}} cost"
+    );
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(1), Some(1)),
@@ -278,7 +221,7 @@ fn q181_canary_etb_mill_simplest_merrow_witsniper_mills_one_card() {
     );
     assert_eq!(card_keywords(&e, card), Vec::<Keyword>::new());
     assert_eq!(card_types(&e, card), vec!["Creature", "Merfolk", "Rogue"]);
-    e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
         .expect("target player may be the opponent");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -314,7 +257,7 @@ fn q181_canary_etb_mill_simplest_merrow_witsniper_mills_one_card() {
 #[test]
 fn q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unblockable() {
     let mut e = engine(181_010_002);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         1,
         &[
@@ -331,9 +274,9 @@ fn q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unbloc
     let grave1 = e.state.players[1].graveyard.len();
     let lib1 = e.state.players[1].library.len();
     let hand1 = e.state.players[1].hand.len();
-    let card = cast_to_parked_etb(&mut e, "drownyard_amalgam", mana(0, 1, 0, 0, 0, 4));
+    let card = cast_to_parked_etb(&mut e, "drownyard_amalgam", mana_gift(0, 1, 0, 0, 0, 4));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{4}}{{U}} cost"
     );
@@ -344,7 +287,7 @@ fn q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unbloc
     );
     assert_eq!(card_keywords(&e, card), Vec::<Keyword>::new());
     assert_eq!(card_types(&e, card), vec!["Creature", "Zombie", "Horror"]);
-    e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
         .expect("target the opponent");
     resolve_entire_stack_two_player(&mut e);
     for object in &top[..3] {
@@ -373,10 +316,10 @@ fn q181_canary_etb_mill_hardest_drownyard_amalgam_mills_three_and_becomes_unbloc
     assert!(e.state.pending_triggers.is_empty());
 
     // Printed activated ability: {2}{U}: This creature can't be blocked this turn.
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     apply_ability(&mut e, 0, card, 0, vec![]).expect("activate the unblockable ability");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed activation cost"
     );
@@ -396,12 +339,12 @@ fn q181_etb_mill_cards_cast_at_exact_costs_and_mill_both_player_scopes() {
     for (index, case) in mill_cases().iter().enumerate() {
         for (target_index, target_is_own) in [(0_i32, true), (1_i32, false)] {
             let mut e = engine(181_011_000 + index as u64 * 10 + target_index as u64);
-            let own_top = seat_on_top(
+            let own_top = stack_library_top(
                 &mut e,
                 0,
                 &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
             );
-            let opp_top = seat_on_top(
+            let opp_top = stack_library_top(
                 &mut e,
                 1,
                 &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
@@ -411,7 +354,12 @@ fn q181_etb_mill_cards_cast_at_exact_costs_and_mill_both_player_scopes() {
             let hand1 = e.state.players[1].hand.len();
             let lib1 = e.state.players[1].library.len();
             let card = cast_to_parked_etb(&mut e, case.id, case.mana);
-            assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+            assert_eq!(
+                first_player_mana(&e),
+                (0, 0, 0, 0, 0, 0),
+                "{}: exact cost",
+                case.id
+            );
             assert_eq!(
                 (e.effective_power(card), e.effective_toughness(card)),
                 (Some(case.power), Some(case.toughness)),
@@ -427,13 +375,13 @@ fn q181_etb_mill_cards_cast_at_exact_costs_and_mill_both_player_scopes() {
             assert_eq!(card_types(&e, card), case.types.to_vec(), "{}", case.id);
             assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(target_player(99)))
+                e.apply_scenario_command(0, &choose_trigger_targets(target_player(99)))
                     .is_err(),
                 "{}: nonexistent target player rejected",
                 case.id
             );
             assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-            e.apply_scenario_command(0, &choose_trigger_target(target_player(target_index)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_player(target_index)))
                 .unwrap_or_else(|error| panic!("{}: choose target player: {error:?}", case.id));
             resolve_entire_stack_two_player(&mut e);
             let (
@@ -520,8 +468,8 @@ fn q181_etb_mill_cards_mill_short_libraries_without_losing() {
     {
         let mut e = engine(181_012_001);
         e.state.players[1].library.clear();
-        let card = cast_to_parked_etb(&mut e, "merrow_witsniper", mana(0, 1, 0, 0, 0, 0));
-        e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+        let card = cast_to_parked_etb(&mut e, "merrow_witsniper", mana_gift(0, 1, 0, 0, 0, 0));
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("target the opponent");
         resolve_entire_stack_two_player(&mut e);
         assert!(e.state.players[1].library.is_empty());
@@ -534,9 +482,9 @@ fn q181_etb_mill_cards_mill_short_libraries_without_losing() {
     {
         let mut e = engine(181_012_002);
         e.state.players[1].library.clear();
-        let top = seat_on_top(&mut e, 1, &["storm_crow", "grizzly_bears"]);
-        let card = cast_to_parked_etb(&mut e, "drownyard_amalgam", mana(0, 1, 0, 0, 0, 4));
-        e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+        let top = stack_library_top(&mut e, 1, &["storm_crow", "grizzly_bears"]);
+        let card = cast_to_parked_etb(&mut e, "drownyard_amalgam", mana_gift(0, 1, 0, 0, 0, 4));
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("target the opponent");
         resolve_entire_stack_two_player(&mut e);
         for object in &top {
@@ -556,7 +504,7 @@ fn q181_etb_mill_cards_reject_underfunded_casts_atomically() {
         let mut e = engine(181_013_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let hand_before = e.state.players[0].hand.len();
         let lib0 = e.state.players[0].library.len();
         let lib1 = e.state.players[1].library.len();
@@ -567,7 +515,7 @@ fn q181_etb_mill_cards_reject_underfunded_casts_atomically() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
         assert_eq!(e.state.players[0].library.len(), lib0, "{}", case.id);
@@ -587,9 +535,13 @@ fn q181_drownyard_amalgam_activated_ability_restricts_only_itself_and_expires() 
         let source = inject_creature_on_battlefield(&mut e, 0, "drownyard_amalgam");
         let ordinary = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+        give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
         apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the ability");
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact {{2}}{{U}} activation");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "exact {{2}}{{U}} activation"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert!(zone_view_rules_annotation_labels(&mut e, 0, source)
             .iter()
@@ -597,7 +549,7 @@ fn q181_drownyard_amalgam_activated_ability_restricts_only_itself_and_expires() 
         assert!(!zone_view_rules_annotation_labels(&mut e, 0, ordinary)
             .iter()
             .any(|label| label == "Can't be blocked"));
-        attack_and_reach_blockers(&mut e, &[source, ordinary]);
+        attack_all_and_reach_blockers(&mut e, &[source, ordinary]);
         assert!(
             !legal_block_pair(&mut e, 1, source, blocker),
             "the restricted source is not offered as blockable"
@@ -631,7 +583,7 @@ fn q181_drownyard_amalgam_activated_ability_restricts_only_itself_and_expires() 
     {
         let mut e = engine(181_014_003);
         let source = inject_creature_on_battlefield(&mut e, 0, "drownyard_amalgam");
-        give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 2));
+        give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
         apply_ability(&mut e, 0, source, 0, vec![]).expect("activate the ability");
         resolve_entire_stack_two_player(&mut e);
         assert!(zone_view_rules_annotation_labels(&mut e, 0, source)
@@ -649,13 +601,17 @@ fn q181_drownyard_amalgam_activated_ability_restricts_only_itself_and_expires() 
     {
         let mut e = engine(181_014_002);
         let source = inject_creature_on_battlefield(&mut e, 0, "drownyard_amalgam");
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
-        let before = pool(&e);
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "missing blue mana rejects the activation"
         );
-        assert_eq!(pool(&e), before, "no mana spent on rejected activation");
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "no mana spent on rejected activation"
+        );
         assert!(e.state.stack.is_empty());
         assert!(!zone_view_rules_annotation_labels(&mut e, 0, source)
             .iter()
@@ -682,7 +638,7 @@ fn cant_block_cases() -> [CantBlockCase; 3] {
     [
         CantBlockCase {
             id: "panic_attack",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             max_targets: 3,
             is_spell: true,
             power: None,
@@ -692,7 +648,7 @@ fn cant_block_cases() -> [CantBlockCase; 3] {
         },
         CantBlockCase {
             id: "unearthly_blizzard",
-            mana: mana(0, 0, 0, 1, 0, 2),
+            mana: mana_gift(0, 0, 0, 1, 0, 2),
             max_targets: 3,
             is_spell: true,
             power: None,
@@ -702,7 +658,7 @@ fn cant_block_cases() -> [CantBlockCase; 3] {
         },
         CantBlockCase {
             id: "markov_warlord",
-            mana: mana(0, 0, 0, 1, 0, 5),
+            mana: mana_gift(0, 0, 0, 1, 0, 5),
             max_targets: 2,
             is_spell: false,
             power: Some(4),
@@ -720,7 +676,7 @@ fn cast_cant_block(e: &mut GameEngine, case: &CantBlockCase, targets: Vec<Target
         spell
     } else {
         let card = cast_to_parked_etb(e, case.id, case.mana);
-        e.apply_scenario_command(0, &choose_trigger_target(targets))
+        e.apply_scenario_command(0, &choose_trigger_targets(targets))
             .unwrap_or_else(|error| panic!("{}: choose entry trigger targets: {error:?}", case.id));
         resolve_entire_stack_two_player(e);
         card
@@ -742,7 +698,7 @@ fn q181_canary_cant_block_simplest_panic_attack_restricts_up_to_three_creatures(
         &mut e,
         0,
         "panic_attack",
-        mana(0, 0, 0, 1, 0, 2),
+        mana_gift(0, 0, 0, 1, 0, 2),
         [
             target_object(blockers[0]),
             target_object(blockers[1]),
@@ -751,7 +707,7 @@ fn q181_canary_cant_block_simplest_panic_attack_restricts_up_to_three_creatures(
         .concat(),
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{2}}{{R}} cost"
     );
@@ -759,7 +715,7 @@ fn q181_canary_cant_block_simplest_panic_attack_restricts_up_to_three_creatures(
     assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
     assert_eq!(e.state.players[0].life, 20);
     assert_eq!(e.state.players[1].life, 20);
-    attack_and_reach_blockers(&mut e, &[attacker]);
+    attack_all_and_reach_blockers(&mut e, &[attacker]);
     for &blocker in &blockers[..3] {
         assert!(
             !legal_block_pair(&mut e, 1, attacker, blocker),
@@ -800,9 +756,9 @@ fn q181_canary_cant_block_hardest_markov_warlord_restricts_up_to_two_on_entry() 
         .map(|_| inject_creature_on_battlefield(&mut e, 1, "grizzly_bears"))
         .collect();
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "sol_ring");
-    let card = cast_to_parked_etb(&mut e, "markov_warlord", mana(0, 0, 0, 1, 0, 5));
+    let card = cast_to_parked_etb(&mut e, "markov_warlord", mana_gift(0, 0, 0, 1, 0, 5));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{5}}{{R}} cost"
     );
@@ -817,7 +773,7 @@ fn q181_canary_cant_block_hardest_markov_warlord_restricts_up_to_two_on_entry() 
     assert!(
         e.apply_scenario_command(
             0,
-            &choose_trigger_target(
+            &choose_trigger_targets(
                 [
                     target_object(blockers[0]),
                     target_object(blockers[1]),
@@ -830,19 +786,19 @@ fn q181_canary_cant_block_hardest_markov_warlord_restricts_up_to_two_on_entry() 
         "three targets exceed the printed up-to-two limit"
     );
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(artifact)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(artifact)))
             .is_err(),
         "a noncreature permanent is not a legal target"
     );
     assert_eq!(e.state.pending_triggers.len(), 1);
     e.apply_scenario_command(
         0,
-        &choose_trigger_target([target_object(blockers[0]), target_object(blockers[1])].concat()),
+        &choose_trigger_targets([target_object(blockers[0]), target_object(blockers[1])].concat()),
     )
     .expect("choose two creatures");
     resolve_entire_stack_two_player(&mut e);
     // Haste lets Markov Warlord attack immediately; its restriction applies to blocking any attacker.
-    attack_and_reach_blockers(&mut e, &[card, attacker]);
+    attack_all_and_reach_blockers(&mut e, &[card, attacker]);
     for &chosen in &blockers[..2] {
         assert!(
             !legal_block_pair(&mut e, 1, card, chosen),
@@ -895,7 +851,12 @@ fn q181_up_to_n_cant_block_cards_cast_at_exact_costs_and_restrict_chosen_creatur
                 .flat_map(|blocker| target_object(*blocker))
                 .collect(),
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         if case.is_spell {
             assert_eq!(
                 e.state.objects[&source].zone,
@@ -924,7 +885,7 @@ fn q181_up_to_n_cant_block_cards_cast_at_exact_costs_and_restrict_chosen_creatur
             assert_eq!(card_types(&e, source), case.types.to_vec());
         }
         let attacker_used = if case.is_spell { attacker } else { source };
-        attack_and_reach_blockers(&mut e, &[attacker_used]);
+        attack_all_and_reach_blockers(&mut e, &[attacker_used]);
         for &chosen in &blockers[..case.max_targets] {
             assert!(
                 !legal_block_pair(&mut e, 1, attacker_used, chosen),
@@ -964,7 +925,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
             .map(|_| inject_creature_on_battlefield(&mut e, 1, "grizzly_bears"))
             .collect();
         cast_cant_block(&mut e, case, vec![]);
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         for &blocker in &blockers {
             assert!(
                 legal_block_pair(&mut e, 1, attacker, blocker),
@@ -978,7 +939,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
         let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         cast_cant_block(&mut e, case, target_object(chosen));
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         assert!(
             !legal_block_pair(&mut e, 1, attacker, chosen),
             "{}",
@@ -993,7 +954,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
                 .collect();
             let card = inject_card_into_hand(&mut e, 0, case.id);
             give_mana(&mut e, 0, case.mana);
-            let before = pool(&e);
+            let before = first_player_mana(&e);
             let slot = hand_index_for_card(&e, 0, case.id);
             let targets: Vec<TargetRef> = blockers
                 .iter()
@@ -1006,7 +967,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 before,
                 "{}: rejected cast spends no mana",
                 case.id
@@ -1025,7 +986,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
                 .expect("cast Markov Warlord");
             pass_both_players(&mut e);
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (0, 0, 0, 0, 0, 0),
                 "{}: exact cast spent all given mana",
                 case.id
@@ -1042,13 +1003,13 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
                 .flat_map(|blocker| target_object(*blocker))
                 .collect();
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(targets))
+                e.apply_scenario_command(0, &choose_trigger_targets(targets))
                     .is_err(),
                 "{}: over-max trigger targets rejected",
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (0, 0, 0, 0, 0, 0),
                 "{}: rejection spends no further mana",
                 case.id
@@ -1061,7 +1022,7 @@ fn q181_up_to_n_cant_block_cards_allow_zero_one_and_legal_target_counts() {
             );
             assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
             assert_eq!(e.state.players[1].life, 20, "{}", case.id);
-            e.apply_scenario_command(0, &choose_trigger_target(vec![]))
+            e.apply_scenario_command(0, &choose_trigger_targets(vec![]))
                 .expect("zero targets remain legal after over-max rejection");
             resolve_entire_stack_two_player(&mut e);
             assert!(e.state.stack.is_empty(), "{}", case.id);
@@ -1084,7 +1045,7 @@ fn q181_up_to_n_cant_block_cards_restriction_blocks_any_attacker_and_expires() {
             "{}: restriction is published",
             case.id
         );
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         assert!(
             !legal_block_pair(&mut e, 1, attacker, chosen),
             "{}: the chosen creature cannot block another attacker",
@@ -1137,14 +1098,14 @@ fn q181_up_to_n_cant_block_cards_keep_surviving_target_when_one_leaves() {
             cast_to_parked_etb(&mut e, case.id, case.mana);
             e.apply_scenario_command(
                 0,
-                &choose_trigger_target([target_object(kept), target_object(departed)].concat()),
+                &choose_trigger_targets([target_object(kept), target_object(departed)].concat()),
             )
             .expect("choose two targets");
             move_permanent_to_graveyard(&mut e, 1, departed);
             resolve_entire_stack_two_player(&mut e);
         }
         assert_eq!(e.state.objects[&departed].zone, Zone::Graveyard);
-        attack_and_reach_blockers(&mut e, &[attacker]);
+        attack_all_and_reach_blockers(&mut e, &[attacker]);
         assert!(
             !legal_block_pair(&mut e, 1, attacker, kept),
             "{}: surviving target remains restricted",
@@ -1164,7 +1125,7 @@ fn q181_up_to_n_cant_block_cards_reject_underfunded_casts_and_noncreature_target
         let mut e = engine(181_025_000 + index as u64 * 10);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1172,7 +1133,7 @@ fn q181_up_to_n_cant_block_cards_reject_underfunded_casts_and_noncreature_target
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert!(e.state.pending_triggers.is_empty(), "{}", case.id);
@@ -1182,7 +1143,7 @@ fn q181_up_to_n_cant_block_cards_reject_underfunded_casts_and_noncreature_target
         if case.is_spell {
             let card = inject_card_into_hand(&mut e, 0, case.id);
             give_mana(&mut e, 0, case.mana);
-            let before = pool(&e);
+            let before = first_player_mana(&e);
             let slot = hand_index_for_card(&e, 0, case.id);
             assert!(
                 e.apply_scenario_command(0, &cast_spell(slot, target_object(artifact)))
@@ -1191,7 +1152,7 @@ fn q181_up_to_n_cant_block_cards_reject_underfunded_casts_and_noncreature_target
                 case.id
             );
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 before,
                 "{}: no mana spent on rejected target",
                 case.id
@@ -1200,13 +1161,13 @@ fn q181_up_to_n_cant_block_cards_reject_underfunded_casts_and_noncreature_target
         } else {
             cast_to_parked_etb(&mut e, case.id, case.mana);
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(target_object(artifact)))
+                e.apply_scenario_command(0, &choose_trigger_targets(target_object(artifact)))
                     .is_err(),
                 "{}: noncreature permanent is not a legal trigger target",
                 case.id
             );
             assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-            e.apply_scenario_command(0, &choose_trigger_target(vec![]))
+            e.apply_scenario_command(0, &choose_trigger_targets(vec![]))
                 .expect("complete the trigger with zero targets");
             resolve_entire_stack_two_player(&mut e);
         }
@@ -1233,7 +1194,7 @@ fn heroic_cases() -> [HeroicCase; 5] {
     [
         HeroicCase {
             id: "centaur_battlemaster",
-            mana: mana(0, 0, 0, 0, 2, 3),
+            mana: mana_gift(0, 0, 0, 0, 2, 3),
             power: 3,
             toughness: 3,
             keywords: &[],
@@ -1241,7 +1202,7 @@ fn heroic_cases() -> [HeroicCase; 5] {
         },
         HeroicCase {
             id: "setessan_battle_priest",
-            mana: mana(1, 0, 0, 0, 0, 1),
+            mana: mana_gift(1, 0, 0, 0, 0, 1),
             power: 1,
             toughness: 3,
             keywords: &[],
@@ -1249,7 +1210,7 @@ fn heroic_cases() -> [HeroicCase; 5] {
         },
         HeroicCase {
             id: "triton_fortune_hunter",
-            mana: mana(0, 1, 0, 0, 0, 2),
+            mana: mana_gift(0, 1, 0, 0, 0, 2),
             power: 2,
             toughness: 2,
             keywords: &[],
@@ -1257,7 +1218,7 @@ fn heroic_cases() -> [HeroicCase; 5] {
         },
         HeroicCase {
             id: "chorus_of_the_tides",
-            mana: mana(0, 1, 0, 0, 0, 3),
+            mana: mana_gift(0, 1, 0, 0, 0, 3),
             power: 3,
             toughness: 2,
             keywords: &[Keyword::Flying],
@@ -1265,7 +1226,7 @@ fn heroic_cases() -> [HeroicCase; 5] {
         },
         HeroicCase {
             id: "labyrinth_champion",
-            mana: mana(0, 0, 0, 1, 0, 3),
+            mana: mana_gift(0, 0, 0, 1, 0, 3),
             power: 2,
             toughness: 2,
             keywords: &[],
@@ -1281,7 +1242,7 @@ fn choose_heroic_damage_target_if_needed(e: &mut GameEngine, id: &str) {
             1,
             "Labyrinth Champion's damage trigger requires a target"
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_player(1)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
             .expect("choose an any-target for the damage trigger");
     }
 }
@@ -1293,11 +1254,11 @@ fn q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_s
         &mut e,
         0,
         "centaur_battlemaster",
-        mana(0, 0, 0, 0, 2, 3),
+        mana_gift(0, 0, 0, 0, 2, 3),
         vec![],
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{3}}{{G}}{{G}} cost"
     );
@@ -1316,7 +1277,7 @@ fn q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_s
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     assert_eq!(
@@ -1325,7 +1286,7 @@ fn q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_s
         "heroic trigger is on the stack"
     );
     pass_both_players(&mut e);
-    assert_eq!(counter_count(&e, card), 3, "three +1/+1 counters");
+    assert_eq!(plus_one_counters(&e, card), 3, "three +1/+1 counters");
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(6), Some(6)),
@@ -1337,7 +1298,7 @@ fn q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_s
         "Giant Growth is still on the stack"
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(counter_count(&e, card), 3);
+    assert_eq!(plus_one_counters(&e, card), 3);
     assert_eq!(
         (e.effective_power(card), e.effective_toughness(card)),
         (Some(9), Some(9)),
@@ -1358,7 +1319,7 @@ fn q181_canary_heroic_simplest_centaur_battlemaster_puts_three_counters_before_s
 #[test]
 fn q181_canary_heroic_hardest_chorus_of_the_tides_flies_and_scries_before_spell() {
     let mut e = engine(181_030_002);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["storm_crow", "grizzly_bears", "hill_giant", "forest"],
@@ -1367,11 +1328,11 @@ fn q181_canary_heroic_hardest_chorus_of_the_tides_flies_and_scries_before_spell(
         &mut e,
         0,
         "chorus_of_the_tides",
-        mana(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         vec![],
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed {{3}}{{U}} cost"
     );
@@ -1389,7 +1350,7 @@ fn q181_canary_heroic_hardest_chorus_of_the_tides_flies_and_scries_before_spell(
         &mut e,
         0,
         "giant_growth",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(card),
     );
     let batch = pass_both_players_with_batch(&mut e);
@@ -1450,9 +1411,14 @@ fn q181_canary_heroic_hardest_chorus_of_the_tides_flies_and_scries_before_spell(
 fn q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell() {
     for (index, case) in heroic_cases().iter().enumerate() {
         let mut e = engine(181_031_000 + index as u64);
-        let top = seat_on_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow", "grizzly_bears"]);
         let card = cast_to_stack(&mut e, 0, case.id, case.mana, vec![]);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
@@ -1475,7 +1441,7 @@ fn q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell() {
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         choose_heroic_damage_target_if_needed(&mut e, case.id);
@@ -1489,7 +1455,7 @@ fn q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell() {
         }
         match case.id {
             "centaur_battlemaster" => {
-                assert_eq!(counter_count(&e, card), 3);
+                assert_eq!(plus_one_counters(&e, card), 3);
                 assert_eq!(
                     (e.effective_power(card), e.effective_toughness(card)),
                     (Some(6), Some(6))
@@ -1537,7 +1503,7 @@ fn q181_heroic_cards_cast_at_exact_costs_and_resolve_before_targeting_spell() {
         resolve_entire_stack_two_player(&mut e);
         match case.id {
             "centaur_battlemaster" => {
-                assert_eq!(counter_count(&e, card), 3);
+                assert_eq!(plus_one_counters(&e, card), 3);
                 assert_eq!(
                     (e.effective_power(card), e.effective_toughness(card)),
                     (Some(9), Some(9))
@@ -1614,7 +1580,7 @@ fn q181_heroic_cards_ignore_non_targeting_and_opponent_spells() {
             &mut e,
             0,
             "lightning_bolt",
-            mana(0, 0, 0, 1, 0, 0),
+            mana_gift(0, 0, 0, 1, 0, 0),
             target_player(1),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1624,7 +1590,7 @@ fn q181_heroic_cards_ignore_non_targeting_and_opponent_spells() {
             "{}: no heroic effect for a spell aimed elsewhere",
             case.id
         );
-        assert_eq!(counter_count(&e, card), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, card), 0, "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
         assert_eq!(e.state.players[1].life, 17, "{}", case.id);
         assert_eq!(e.state.players[0].hand.len(), hand0, "{}", case.id);
@@ -1643,7 +1609,7 @@ fn q181_heroic_cards_ignore_non_targeting_and_opponent_spells() {
             &mut e,
             1,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         resolve_entire_stack_two_player(&mut e);
@@ -1653,7 +1619,7 @@ fn q181_heroic_cards_ignore_non_targeting_and_opponent_spells() {
             "{}: opponent's Giant Growth resolves without a heroic trigger",
             case.id
         );
-        assert_eq!(counter_count(&e, card), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, card), 0, "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
         assert_eq!(e.state.players[1].life, 20, "{}", case.id);
         assert_eq!(e.state.players[0].hand.len(), hand0, "{}", case.id);
@@ -1668,7 +1634,7 @@ fn q181_heroic_cards_ignore_non_targeting_and_opponent_spells() {
 fn q181_heroic_trigger_fires_once_for_multiple_target_references() {
     for (index, case) in heroic_cases().iter().enumerate() {
         let mut e = engine(181_033_000 + index as u64);
-        let top = seat_on_top(&mut e, 0, &["storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["storm_crow"]);
         let card = cast_hero(&mut e, case.id, case.mana);
         let hand0 = e.state.players[0].hand.len();
         let hand1 = e.state.players[1].hand.len();
@@ -1676,7 +1642,7 @@ fn q181_heroic_trigger_fires_once_for_multiple_target_references() {
         let lib1 = e.state.players[1].library.len();
         // Seeds of Strength has three independent target-creature instances; all may name the hero.
         let seeds = inject_card_into_hand(&mut e, 0, "seeds_of_strength");
-        give_mana(&mut e, 0, mana(1, 0, 0, 0, 1, 0));
+        give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 1, 0));
         let slot = hand_index_for_card(&e, 0, "seeds_of_strength");
         let targets: Vec<TargetRef> = (0..3)
             .map(|group_index| TargetRef {
@@ -1697,7 +1663,7 @@ fn q181_heroic_trigger_fires_once_for_multiple_target_references() {
         );
         match case.id {
             "centaur_battlemaster" => {
-                assert_eq!(counter_count(&e, card), 3, "one trigger, not three");
+                assert_eq!(plus_one_counters(&e, card), 3, "one trigger, not three");
                 assert_eq!(
                     (e.effective_power(card), e.effective_toughness(card)),
                     (Some(9), Some(9))
@@ -1777,7 +1743,7 @@ fn q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell() {
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         choose_heroic_damage_target_if_needed(&mut e, case.id);
@@ -1785,7 +1751,7 @@ fn q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell() {
             &mut e,
             0,
             "twincast",
-            mana(0, 2, 0, 0, 0, 0),
+            mana_gift(0, 2, 0, 0, 0, 0),
             stack_target(growth),
         );
         let batch = pass_both_players_with_batch(&mut e);
@@ -1805,7 +1771,7 @@ fn q181_heroic_trigger_does_not_repeat_for_a_copied_targeting_spell() {
         );
         match case.id {
             "centaur_battlemaster" => {
-                assert_eq!(counter_count(&e, card), 3, "copy adds no trigger");
+                assert_eq!(plus_one_counters(&e, card), 3, "copy adds no trigger");
                 assert_eq!(
                     (e.effective_power(card), e.effective_toughness(card)),
                     (Some(12), Some(12))
@@ -1877,7 +1843,7 @@ fn q181_heroic_cards_reject_underfunded_casts_atomically() {
         let mut e = engine(181_035_000 + index as u64);
         let card = inject_card_into_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, underfunded(case.mana));
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let hand_before = e.state.players[0].hand.len();
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -1886,7 +1852,7 @@ fn q181_heroic_cards_reject_underfunded_casts_atomically() {
             "{}: underfunded cast rejected",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana spent", case.id);
+        assert_eq!(first_player_mana(&e), before, "{}: no mana spent", case.id);
         assert_eq!(e.state.objects[&card].zone, Zone::Hand, "{}", case.id);
         assert_eq!(e.state.players[0].hand.len(), hand_before, "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
@@ -1902,17 +1868,17 @@ fn q181_labyrinth_champion_heroic_damage_targets_creatures_and_fizzles_on_stale_
     // Any target includes a creature; 2 damage is marked and the source is not tapped.
     {
         let mut e = engine(181_036_001);
-        let card = cast_hero(&mut e, "labyrinth_champion", mana(0, 0, 0, 1, 0, 3));
+        let card = cast_hero(&mut e, "labyrinth_champion", mana_gift(0, 0, 0, 1, 0, 3));
         let victim = inject_creature_with_stats(&mut e, 1, "windborn_muse", 2, 3);
         cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         assert_eq!(e.state.pending_triggers.len(), 1);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(victim)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(victim)))
             .expect("choose a creature for the any-target damage trigger");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&victim].damage, 2);
@@ -1930,17 +1896,17 @@ fn q181_labyrinth_champion_heroic_damage_targets_creatures_and_fizzles_on_stale_
     // If the chosen target leaves in response, the trigger finishes without damaging anything.
     {
         let mut e = engine(181_036_002);
-        let card = cast_hero(&mut e, "labyrinth_champion", mana(0, 0, 0, 1, 0, 3));
+        let card = cast_hero(&mut e, "labyrinth_champion", mana_gift(0, 0, 0, 1, 0, 3));
         let victim = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         cast_to_stack(
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(victim)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(victim)))
             .expect("choose the victim");
         move_permanent_to_graveyard(&mut e, 1, victim);
         resolve_entire_stack_two_player(&mut e);
@@ -1971,7 +1937,7 @@ fn q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_counter
             &mut e,
             0,
             "giant_growth",
-            mana(0, 0, 0, 0, 1, 0),
+            mana_gift(0, 0, 0, 0, 1, 0),
             target_object(card),
         );
         choose_heroic_damage_target_if_needed(&mut e, case.id);
@@ -1981,7 +1947,7 @@ fn q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_counter
             &mut e,
             1,
             "counterspell",
-            mana(0, 2, 0, 0, 0, 0),
+            mana_gift(0, 2, 0, 0, 0, 0),
             stack_target(growth),
         );
         let scry_prompts = resolve_stack_with_scry(&mut e, false);
@@ -2001,7 +1967,7 @@ fn q181_heroic_trigger_resolves_before_giant_growth_when_giant_growth_is_counter
         assert_eq!(e.state.players[1].hand.len(), hand1, "{}", case.id);
         match case.id {
             "centaur_battlemaster" => {
-                assert_eq!(counter_count(&e, card), 3);
+                assert_eq!(plus_one_counters(&e, card), 3);
                 assert_eq!(
                     (e.effective_power(card), e.effective_toughness(card)),
                     (Some(6), Some(6))

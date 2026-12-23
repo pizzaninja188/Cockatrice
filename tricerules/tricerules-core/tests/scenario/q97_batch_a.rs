@@ -8,6 +8,7 @@
 //! qualifying cast this turn. CR 707.10a-d: the copy is put on the stack rather than cast, so it
 //! raises no cast trigger and never counts itself as a cast. CR 707.2: the copy takes the
 //! original's choices, modes and X. CR 514.2: the delayed trigger expires at cleanup.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -69,42 +70,18 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[deck_card]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[deck_card]),
+            deck_with("mountain", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// Cast `id` from hand for its printed cost with `targets`, then resolve it completely.
 fn cast_and_resolve(e: &mut GameEngine, case: &Case, targets: Vec<TargetRef>) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -143,7 +120,11 @@ fn q97_next_spell_copy_canary_simplest_doublecast_copies_a_targetless_instant_on
     let mut e = engine(97_010_000, "doublecast");
     inject_card_into_hand(&mut e, 0, case.id);
     cast_and_resolve(&mut e, case, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(
         e.state.active_event_observers.len(),
         1,
@@ -190,7 +171,7 @@ fn q97_next_spell_copy_canary_hardest_teach_by_example_pays_either_hybrid_half()
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("teach_by_example: red-only hybrid cast: {error:?}"));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "both hybrid symbols paid with red"
     );
@@ -225,11 +206,15 @@ fn q97_next_spell_copy_galvanic_iteration_prints_flashback_and_pays_the_alternat
     give_mana(
         &mut e,
         0,
-        gift(case.flashback.as_ref().expect("flashback cost")),
+        *(case.flashback.as_ref().expect("flashback cost")),
     );
     e.apply_scenario_command(0, &flashback_cast(graveyard, generation))
         .unwrap_or_else(|error| panic!("galvanic_iteration: flashback cast: {error:?}"));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed flashback cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed flashback cost"
+    );
     let stack_value = e
         .state
         .stack

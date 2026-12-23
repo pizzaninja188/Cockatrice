@@ -4,6 +4,7 @@
 //! effect created by the activated ability; the shield taps the creature, removes it from
 //! combat and clears lethal damage when it is consumed. The printed keyword static is checked
 //! in derived characteristics.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
@@ -107,30 +108,21 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: &str) {
     give_mana(e, 0, mana);
     apply_ability(e, 0, creature, 0, vec![]).expect("activate regeneration");
     pass_both_players(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact regeneration cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact regeneration cost"
+    );
     assert_eq!(
         e.state.objects[&creature].regeneration_shields, 1,
         "{id}: one shield"

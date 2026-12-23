@@ -4,6 +4,7 @@
 //! activation cost; CR 605.1a/605.3b resolve a targetless mana ability immediately;
 //! CR 602.2 puts other abilities on the stack. The source is in the graveyard before
 //! the ability resolves.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -88,45 +89,21 @@ fn cases() -> [Case; 8] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast(e: &mut GameEngine, case: &Case) -> u32 {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
     battlefield_object_for_card(e, 0, case.id)
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -136,7 +113,7 @@ fn q30_free_sac_outlets_canary_simplest() {
     let source = cast(&mut e, case);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("sacrifice for black mana");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
-    assert_eq!(pool(&e), (0, 0, 1, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 1, 0, 0, 0));
 }
 
 #[test]
@@ -179,7 +156,7 @@ fn q30_free_sac_outlets_cards_cast_with_exact_cost_and_body() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -224,10 +201,10 @@ fn q30_free_sac_outlets_cards_sacrifice_as_cost_and_resolve() {
         );
         resolve_entire_stack_two_player(&mut e);
         match case.id {
-            "blood_pet" => assert_eq!(pool(&e), (0, 0, 1, 0, 0, 0), "{}", case.id),
-            "blood_vassal" => assert_eq!(pool(&e), (0, 0, 2, 0, 0, 0), "{}", case.id),
+            "blood_pet" => assert_eq!(first_player_mana(&e), (0, 0, 1, 0, 0, 0), "{}", case.id),
+            "blood_vassal" => assert_eq!(first_player_mana(&e), (0, 0, 2, 0, 0, 0), "{}", case.id),
             "catalyst_elemental" | "reckless_barbarian" => {
-                assert_eq!(pool(&e), (0, 0, 0, 2, 0, 0), "{}", case.id)
+                assert_eq!(first_player_mana(&e), (0, 0, 0, 2, 0, 0), "{}", case.id)
             }
             "alchemists_apprentice" => {
                 assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{}", case.id);

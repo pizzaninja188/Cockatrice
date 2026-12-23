@@ -2,24 +2,11 @@
 //!
 //! Oracle and rulings checked 2026-09-25. CR 614.12 governs Copperline Gorge's conditional
 //! entry replacement. CR 605.1a and 605.3a-b govern Prismatic Lens's activated mana abilities.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::GameEngine;
-
-type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
 
 fn activate_with_mana_option(
     engine: &GameEngine,
@@ -36,20 +23,13 @@ fn activate_with_mana_option(
 }
 
 fn copperline_engine(seed: u64, controller_lands: usize) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["copperline_gorge"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["copperline_gorge"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     for _ in 0..controller_lands {
         inject_permanent_on_battlefield(&mut engine, 0, "island");
@@ -66,20 +46,13 @@ fn copperline_engine(seed: u64, controller_lands: usize) -> (GameEngine, u32) {
 }
 
 fn prismatic_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["prismatic_lens"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["prismatic_lens"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     let lens = relocate_to_battlefield(&mut engine, 0, "prismatic_lens", false);
     (engine, lens)
 }
@@ -101,7 +74,11 @@ fn deck_coverage_copperline_gorge_counts_only_its_controllers_other_lands() {
         if let Some(option) = option {
             let command = activate_with_mana_option(&engine, land, 0, option);
             semantic::accepted(&mut engine, 0, &command);
-            assert_eq!(mana_pool(&engine), expected_pool, "mana choice {option}");
+            assert_eq!(
+                first_player_mana(&engine),
+                expected_pool,
+                "mana choice {option}"
+            );
             assert!(engine.state.objects[&land].tapped);
             assert!(
                 engine.state.stack.is_empty(),
@@ -113,7 +90,7 @@ fn deck_coverage_copperline_gorge_counts_only_its_controllers_other_lands() {
                 .apply_scenario_command(0, &activate_with_mana_option(&engine, land, 0, 0))
                 .expect_err("three other controlled lands make Copperline enter tapped");
             assert_eq!(engine.state.command_index, before);
-            assert_eq!(mana_pool(&engine), expected_pool);
+            assert_eq!(first_player_mana(&engine), expected_pool);
             assert!(engine.state.objects[&land].tapped);
             assert!(engine.state.stack.is_empty());
         }
@@ -126,7 +103,7 @@ fn deck_coverage_prismatic_lens_taps_for_one_colorless_mana_immediately() {
     let command = activate_with_mana_option(&engine, lens, 0, 0);
     semantic::accepted(&mut engine, 0, &command);
 
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 1));
     assert!(engine.state.objects[&lens].tapped);
     assert!(
         engine.state.stack.is_empty(),
@@ -147,11 +124,15 @@ fn deck_coverage_prismatic_lens_pays_one_and_adds_each_color_option() {
     for (option, expected) in colors.into_iter().enumerate() {
         let (mut engine, lens) = prismatic_engine(20_260_930 + option as u64);
         let unfunded = activate_with_mana_option(&engine, lens, 1, option as u32);
-        let before = mana_pool(&engine);
+        let before = first_player_mana(&engine);
         engine
             .apply_scenario_command(0, &unfunded)
             .expect_err("the colored-mana ability requires one generic mana");
-        assert_eq!(mana_pool(&engine), before, "failed activation pays nothing");
+        assert_eq!(
+            first_player_mana(&engine),
+            before,
+            "failed activation pays nothing"
+        );
         assert!(!engine.state.objects[&lens].tapped);
         assert!(engine.state.stack.is_empty());
 
@@ -165,7 +146,11 @@ fn deck_coverage_prismatic_lens_pays_one_and_adds_each_color_option() {
         );
         let command = activate_with_mana_option(&engine, lens, 1, option as u32);
         semantic::accepted(&mut engine, 0, &command);
-        assert_eq!(mana_pool(&engine), expected, "colored option {option}");
+        assert_eq!(
+            first_player_mana(&engine),
+            expected,
+            "colored option {option}"
+        );
         assert!(engine.state.objects[&lens].tapped);
         assert!(
             engine.state.stack.is_empty(),

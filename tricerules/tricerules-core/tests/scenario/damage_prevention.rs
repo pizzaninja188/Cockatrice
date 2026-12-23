@@ -17,20 +17,13 @@ fn damage_effect_ids(pending: &PendingResolution) -> &[u32] {
 /// reduces the damage nor loses any of its remaining capacity.
 #[test]
 fn stomp_bypasses_prevention_shield_without_consuming_it() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4801,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     engine.state.add_damage_prevention_shield(1, 3);
     ensure_in_hand(&mut engine, 0, "bonecrusher_giant_stomp");
@@ -63,23 +56,16 @@ fn stomp_bypasses_prevention_shield_without_consuming_it() {
 
 #[test]
 fn anti_venom_prevents_direct_damage_and_gets_attempted_damage_counters() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["anti-venom,_horrifying_healer", "lightning_bolt"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4802,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["anti-venom,_horrifying_healer", "lightning_bolt"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_in_hand(&mut engine, 0, "anti-venom,_horrifying_healer");
     give_mana(
@@ -131,20 +117,13 @@ fn anti_venom_prevents_direct_damage_and_gets_attempted_damage_counters() {
 }
 
 fn anti_venom_with_shield_awaiting_five_damage(seed: u64) -> (GameEngine, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with("plains", &["anti-venom,_horrifying_healer", "blaze"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["anti-venom,_horrifying_healer", "blaze"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "anti-venom,_horrifying_healer");
     give_mana(
         &mut engine,
@@ -340,20 +319,13 @@ fn unpreventable_ordered_damage_applies_every_effect_without_consuming_the_shiel
 
 #[test]
 fn finite_prevention_annotation_tracks_remaining_capacity_and_zone_changes() {
-    let decks = Some(vec![
-        deck_with("mountain", &["blaze", "unsummon"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4814,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["blaze", "unsummon"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bears = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     engine.state.add_damage_prevention_shield(bears, 3);
     assert_eq!(
@@ -464,20 +436,13 @@ fn invalid_prevention_order_answers_preserve_the_parked_damage() {
 
 #[test]
 fn lethal_damage_runs_state_based_actions_after_the_ordering_choice() {
-    let decks = Some(vec![
-        deck_with("mountain", &["blaze"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4812,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["blaze"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bears = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     engine.state.add_damage_prevention_shield(bears, 1);
     engine.state.add_damage_prevention_shield(bears, 1);
@@ -529,20 +494,13 @@ fn lethal_damage_runs_state_based_actions_after_the_ordering_choice() {
 
 #[test]
 fn combat_prevention_choice_parks_and_then_commits_the_entire_damage_batch() {
-    let decks = Some(vec![
-        deck_with("plains", &["anti-venom,_horrifying_healer"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4806,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["anti-venom,_horrifying_healer"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "anti-venom,_horrifying_healer");
     give_mana(
         &mut engine,
@@ -621,23 +579,16 @@ fn combat_prevention_choice_parks_and_then_commits_the_entire_damage_batch() {
 
 #[test]
 fn stomp_damage_still_gives_anti_venom_attempted_damage_counters() {
-    let decks = Some(vec![
-        deck_with(
-            "plains",
-            &["anti-venom,_horrifying_healer", "bonecrusher_giant_stomp"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4807,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "plains",
+                &["anti-venom,_horrifying_healer", "bonecrusher_giant_stomp"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "anti-venom,_horrifying_healer");
     give_mana(
         &mut engine,
@@ -691,20 +642,13 @@ fn stomp_damage_still_gives_anti_venom_attempted_damage_counters() {
 
 #[test]
 fn first_strike_damage_grows_anti_venom_before_normal_combat_damage() {
-    let decks = Some(vec![
-        deck_with("plains", &["anti-venom,_horrifying_healer"]),
-        deck_with("forest", &["youthful_knight"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4808,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["anti-venom,_horrifying_healer"]),
+            deck_with("forest", &["youthful_knight"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "anti-venom,_horrifying_healer");
     give_mana(
         &mut engine,
@@ -770,20 +714,13 @@ fn first_strike_damage_grows_anti_venom_before_normal_combat_damage() {
 
 #[test]
 fn cleanup_clears_stomps_prevention_prohibition() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4809,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "bonecrusher_giant_stomp");
     give_mana(
         &mut engine,
@@ -811,20 +748,13 @@ fn cleanup_clears_stomps_prevention_prohibition() {
 
 #[test]
 fn stomp_bypasses_fog_for_later_combat_damage() {
-    let decks = Some(vec![
-        deck_with("mountain", &["bonecrusher_giant_stomp", "grizzly_bears"]),
-        deck_with("forest", &["fog"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4810,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["bonecrusher_giant_stomp", "grizzly_bears"]),
+            deck_with("forest", &["fog"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "bonecrusher_giant_stomp");
     give_mana(
         &mut engine,
@@ -879,20 +809,13 @@ fn stomp_bypasses_fog_for_later_combat_damage() {
 /// instruction without hiding it behind the global Fog path.
 #[test]
 fn fleeting_flight_prevents_combat_damage_to_its_target() {
-    let decks = Some(vec![
-        deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4815,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
 
     let attacker = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -952,20 +875,13 @@ fn fleeting_flight_prevents_combat_damage_to_its_target() {
 
 #[test]
 fn fleeting_flight_does_not_prevent_noncombat_damage() {
-    let decks = Some(vec![
-        deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
-        deck_with("mountain", &["lightning_bolt"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4816,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
+            deck_with("mountain", &["lightning_bolt"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "fleeting_flight");
     give_mana(
@@ -1008,20 +924,13 @@ fn fleeting_flight_does_not_prevent_noncombat_damage() {
 }
 
 fn combat_with_fleeting_flight_and_finite_shield(seed: u64) -> (GameEngine, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let finite_effect = engine.state.next_damage_prevention_effect_id;
@@ -1109,20 +1018,13 @@ fn fleeting_flight_uses_cr_616_ordering_with_finite_shields() {
 
 #[test]
 fn fleeting_flight_scope_does_not_follow_a_returned_object() {
-    let decks = Some(vec![
-        deck_with("island", &["fleeting_flight", "grizzly_bears", "unsummon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4819,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["fleeting_flight", "grizzly_bears", "unsummon"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "fleeting_flight");
     give_mana(
@@ -1171,20 +1073,13 @@ fn fleeting_flight_scope_does_not_follow_a_returned_object() {
 
 #[test]
 fn fleeting_flight_scope_expires_at_cleanup() {
-    let decks = Some(vec![
-        deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         4820,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["fleeting_flight", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "fleeting_flight");
     give_mana(

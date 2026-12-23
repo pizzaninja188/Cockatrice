@@ -15,6 +15,7 @@
 //! 702.19 (trample), 702.20 (vigilance), 702.29a-b (cycling), 702.128 (embalm) and 707.2
 //! (copiable values).
 use super::helpers::*;
+use super::helpers::{first_player_mana, mana_gift, shuffle_log_count};
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::AbilitySourceZone;
 use tricerules_cards::{Color, CounterKind, Keyword};
@@ -25,26 +26,8 @@ use tricerules_proto::ruled::v1::{
     ChoiceKind, ResolutionChoiceDecision, RuledCommand, RuledEventBatch,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut e);
+    let mut e = engine_at_main1(seed, None);
     for player in 0..2 {
         let mut removed: Vec<u32> = Vec::new();
         removed.append(&mut e.state.players[player].hand);
@@ -76,19 +59,6 @@ fn advance_to_next_own_main(e: &mut GameEngine) {
         0,
         "back on the controller's turn"
     );
-}
-
-fn shuffle_log_count(batch: &RuledEventBatch, player: i32) -> usize {
-    batch
-        .events
-        .iter()
-        .filter(|event| {
-            matches!(
-                &event.ev,
-                Some(Ev::Log(log)) if log.text == format!("P{player} shuffles their library.")
-            )
-        })
-        .count()
 }
 
 fn revealed_card(batch: &RuledEventBatch, object_id: u32, card_name: &str) -> bool {
@@ -196,8 +166,13 @@ fn q173_canary_simplest_screaming_seahawk_searches_named_card() {
     let target = inject_library_card(&mut e, 0, "screaming_seahawk");
     let distractor = inject_library_card(&mut e, 0, "grizzly_bears");
     let opponent_copy = inject_library_card(&mut e, 1, "screaming_seahawk");
-    let seahawk = cast_etb_search_creature(&mut e, "screaming_seahawk", mana(0, 1, 0, 0, 0, 4));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    let seahawk =
+        cast_etb_search_creature(&mut e, "screaming_seahawk", mana_gift(0, 1, 0, 0, 0, 4));
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(
         (e.effective_power(seahawk), e.effective_toughness(seahawk)),
         (Some(2), Some(2)),
@@ -242,8 +217,12 @@ fn q173_canary_simplest_screaming_seahawk_searches_named_card() {
 fn q173_canary_hardest_embermage_goblin_searches_and_pings() {
     let mut e = engine(173_010_002);
     let target = inject_library_card(&mut e, 0, "embermage_goblin");
-    let goblin = cast_etb_search_creature(&mut e, "embermage_goblin", mana(0, 0, 0, 1, 0, 3));
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    let goblin = cast_etb_search_creature(&mut e, "embermage_goblin", mana_gift(0, 0, 0, 1, 0, 3));
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     assert_eq!(
         (e.effective_power(goblin), e.effective_toughness(goblin)),
         (Some(1), Some(1)),
@@ -286,28 +265,37 @@ fn q173_named_etb_search_cards_match_printed_costs_bodies_and_keywords() {
     let cases = [
         (
             "screaming_seahawk",
-            mana(0, 1, 0, 0, 0, 4),
+            mana_gift(0, 1, 0, 0, 0, 4),
             (2, 2),
             Some(Keyword::Flying),
         ),
         (
             "avarax",
-            mana(0, 0, 0, 2, 0, 3),
+            mana_gift(0, 0, 0, 2, 0, 3),
             (3, 3),
             Some(Keyword::Haste),
         ),
         (
             "daru_cavalier",
-            mana(1, 0, 0, 0, 0, 3),
+            mana_gift(1, 0, 0, 0, 0, 3),
             (2, 2),
             Some(Keyword::FirstStrike),
         ),
-        ("embermage_goblin", mana(0, 0, 0, 1, 0, 3), (1, 1), None),
+        (
+            "embermage_goblin",
+            mana_gift(0, 0, 0, 1, 0, 3),
+            (1, 1),
+            None,
+        ),
     ];
     for (index, (id, payment, pt, keyword)) in cases.into_iter().enumerate() {
         let mut e = engine(173_011_000 + index as u64);
         let card = cast_etb_search_creature(&mut e, id, payment);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact printed cost"
+        );
         assert_eq!(
             (e.effective_power(card), e.effective_toughness(card)),
             (Some(pt.0), Some(pt.1)),
@@ -336,10 +324,10 @@ fn q173_named_etb_search_cards_match_printed_costs_bodies_and_keywords() {
 #[test]
 fn q173_named_etb_search_cards_find_only_their_named_card() {
     for (index, (id, payment)) in [
-        ("screaming_seahawk", mana(0, 1, 0, 0, 0, 4)),
-        ("avarax", mana(0, 0, 0, 2, 0, 3)),
-        ("daru_cavalier", mana(1, 0, 0, 0, 0, 3)),
-        ("embermage_goblin", mana(0, 0, 0, 1, 0, 3)),
+        ("screaming_seahawk", mana_gift(0, 1, 0, 0, 0, 4)),
+        ("avarax", mana_gift(0, 0, 0, 2, 0, 3)),
+        ("daru_cavalier", mana_gift(1, 0, 0, 0, 0, 3)),
+        ("embermage_goblin", mana_gift(0, 0, 0, 1, 0, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -390,10 +378,10 @@ fn q173_named_etb_search_cards_find_only_their_named_card() {
 #[test]
 fn q173_named_etb_search_cards_may_decline_without_searching() {
     for (index, (id, payment)) in [
-        ("screaming_seahawk", mana(0, 1, 0, 0, 0, 4)),
-        ("avarax", mana(0, 0, 0, 2, 0, 3)),
-        ("daru_cavalier", mana(1, 0, 0, 0, 0, 3)),
-        ("embermage_goblin", mana(0, 0, 0, 1, 0, 3)),
+        ("screaming_seahawk", mana_gift(0, 1, 0, 0, 0, 4)),
+        ("avarax", mana_gift(0, 0, 0, 2, 0, 3)),
+        ("daru_cavalier", mana_gift(1, 0, 0, 0, 0, 3)),
+        ("embermage_goblin", mana_gift(0, 0, 0, 1, 0, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -418,7 +406,7 @@ fn q173_named_etb_search_cards_may_decline_without_searching() {
 fn q173_named_etb_search_may_fail_to_find_and_still_shuffles() {
     let mut e = engine(173_014_001);
     let distractor = inject_library_card(&mut e, 0, "grizzly_bears");
-    let _card = cast_etb_search_creature(&mut e, "screaming_seahawk", mana(0, 1, 0, 0, 0, 4));
+    let _card = cast_etb_search_creature(&mut e, "screaming_seahawk", mana_gift(0, 1, 0, 0, 0, 4));
     choose_search_branch(&mut e);
     let pending = e.state.pending_resolution.as_ref().expect("search choice");
     assert!(pending.presentation.candidates.is_empty());
@@ -435,14 +423,14 @@ fn q173_named_etb_search_may_fail_to_find_and_still_shuffles() {
 fn q173_named_etb_search_cards_exercise_avarax_pump_and_embermage_ping() {
     // Avarax: {1}{R}: this creature gets +1/+0 until end of turn, and it has printed Haste.
     let mut e = engine(173_015_001);
-    let avarax = cast_etb_search_creature(&mut e, "avarax", mana(0, 0, 0, 2, 0, 3));
+    let avarax = cast_etb_search_creature(&mut e, "avarax", mana_gift(0, 0, 0, 2, 0, 3));
     decline_search_branch(&mut e);
     assert!(e.effective_has_keyword(avarax, Keyword::Haste));
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 1));
     apply_ability(&mut e, 0, avarax, 0, vec![]).expect("activate Avarax pump");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact {{1}}{{R}} activation cost"
     );
@@ -461,8 +449,11 @@ fn q173_named_etb_search_cards_exercise_avarax_pump_and_embermage_ping() {
 
     // Embermage Goblin: {T}: this creature deals 1 damage to any target.
     let mut goblin_game = engine(173_015_002);
-    let goblin =
-        cast_etb_search_creature(&mut goblin_game, "embermage_goblin", mana(0, 0, 0, 1, 0, 3));
+    let goblin = cast_etb_search_creature(
+        &mut goblin_game,
+        "embermage_goblin",
+        mana_gift(0, 0, 0, 1, 0, 3),
+    );
     decline_search_branch(&mut goblin_game);
     let victim = inject_creature_on_battlefield(&mut goblin_game, 1, "grizzly_bears");
     advance_to_next_own_main(&mut goblin_game);
@@ -499,7 +490,7 @@ fn tutor_cases() -> Vec<TutorCase> {
     vec![
         TutorCase {
             id: "call_the_gatewatch",
-            payment: mana(1, 0, 0, 0, 0, 2),
+            payment: mana_gift(1, 0, 0, 0, 0, 2),
             positives: &["jace_beleren"],
             distractors: &["grizzly_bears", "pacifism", "sol_ring"],
             choose: "jace_beleren",
@@ -507,7 +498,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "cateran_summons",
-            payment: mana(0, 0, 1, 0, 0, 0),
+            payment: mana_gift(0, 0, 1, 0, 0, 0),
             positives: &["rathi_fiend"],
             distractors: &["grizzly_bears", "sol_ring"],
             choose: "rathi_fiend",
@@ -515,7 +506,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "eerie_procession",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             positives: &["rend_flesh"],
             distractors: &["lightning_bolt", "divination", "grizzly_bears"],
             choose: "rend_flesh",
@@ -523,7 +514,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "eladamris_call",
-            payment: mana(1, 0, 0, 0, 1, 0),
+            payment: mana_gift(1, 0, 0, 0, 1, 0),
             positives: &["grizzly_bears"],
             distractors: &["sol_ring", "pacifism", "lightning_bolt"],
             choose: "grizzly_bears",
@@ -531,7 +522,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "fabricate",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             positives: &["sol_ring"],
             distractors: &["grizzly_bears", "pacifism", "lightning_bolt"],
             choose: "sol_ring",
@@ -539,7 +530,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "idyllic_tutor",
-            payment: mana(1, 0, 0, 0, 0, 2),
+            payment: mana_gift(1, 0, 0, 0, 0, 2),
             positives: &["pacifism"],
             distractors: &["bonesplitter", "lightning_bolt", "grizzly_bears"],
             choose: "pacifism",
@@ -547,7 +538,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "merchant_scroll",
-            payment: mana(0, 1, 0, 0, 0, 1),
+            payment: mana_gift(0, 1, 0, 0, 0, 1),
             positives: &["counterspell"],
             distractors: &["divination", "lightning_bolt", "grizzly_bears"],
             choose: "counterspell",
@@ -555,7 +546,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "open_the_armory",
-            payment: mana(1, 0, 0, 0, 0, 1),
+            payment: mana_gift(1, 0, 0, 0, 0, 1),
             positives: &["pacifism", "bonesplitter"],
             distractors: &["sol_ring", "lightning_bolt", "grizzly_bears"],
             choose: "pacifism",
@@ -563,7 +554,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "open_the_gates",
-            payment: mana(0, 0, 0, 0, 1, 0),
+            payment: mana_gift(0, 0, 0, 0, 1, 0),
             positives: &["plains", "gateway_plaza"],
             distractors: &["orzhov_basilica", "grizzly_bears", "sol_ring"],
             choose: "gateway_plaza",
@@ -571,7 +562,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "safewright_quest",
-            payment: mana(0, 0, 0, 0, 1, 0),
+            payment: mana_gift(0, 0, 0, 0, 1, 0),
             positives: &["forest", "plains"],
             distractors: &["island", "mountain", "grizzly_bears"],
             choose: "forest",
@@ -579,7 +570,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "sarkhans_triumph",
-            payment: mana(0, 0, 0, 1, 0, 2),
+            payment: mana_gift(0, 0, 0, 1, 0, 2),
             positives: &["shivan_dragon"],
             distractors: &["grizzly_bears", "jace_beleren", "sol_ring"],
             choose: "shivan_dragon",
@@ -587,7 +578,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "solve_the_equation",
-            payment: mana(0, 1, 0, 0, 0, 2),
+            payment: mana_gift(0, 1, 0, 0, 0, 2),
             positives: &["counterspell", "divination"],
             distractors: &["grizzly_bears", "pacifism", "sol_ring", "plains"],
             choose: "divination",
@@ -595,7 +586,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "steelshapers_gift",
-            payment: mana(1, 0, 0, 0, 0, 0),
+            payment: mana_gift(1, 0, 0, 0, 0, 0),
             positives: &["bonesplitter"],
             distractors: &["sol_ring", "lightning_bolt", "grizzly_bears"],
             choose: "bonesplitter",
@@ -603,7 +594,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "sylvan_scrying",
-            payment: mana(0, 0, 0, 0, 1, 1),
+            payment: mana_gift(0, 0, 0, 0, 1, 1),
             positives: &["gateway_plaza", "forest"],
             distractors: &["grizzly_bears", "sol_ring", "lightning_bolt"],
             choose: "gateway_plaza",
@@ -611,7 +602,7 @@ fn tutor_cases() -> Vec<TutorCase> {
         },
         TutorCase {
             id: "time_of_need",
-            payment: mana(0, 0, 0, 0, 1, 1),
+            payment: mana_gift(0, 0, 0, 0, 1, 1),
             positives: &["akroma,_angel_of_wrath"],
             distractors: &["grizzly_bears", "jace_beleren", "sol_ring"],
             choose: "akroma,_angel_of_wrath",
@@ -647,7 +638,11 @@ fn q173_canary_simplest_sylvan_scrying_searches_a_land() {
     let land = inject_library_card(&mut e, 0, "gateway_plaza");
     let bear = inject_library_card(&mut e, 0, "grizzly_bears");
     let batch = cast_tutor(&mut e, "sylvan_scrying", case.payment);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     let choice = find_resolution_choice(&batch).expect("library search choice");
     assert_eq!(choice.deciding_player_id, 0);
     assert_eq!(choice.choice_kind(), ChoiceKind::LibrarySearch);
@@ -680,7 +675,11 @@ fn q173_canary_hardest_open_the_armory_searches_aura_or_equipment() {
     let artifact = inject_library_card(&mut e, 0, "sol_ring");
     let bear = inject_library_card(&mut e, 0, "grizzly_bears");
     let batch = cast_tutor(&mut e, "open_the_armory", case.payment);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cast cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cast cost"
+    );
     let choice = find_resolution_choice(&batch).expect("library search choice");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibrarySearch);
     assert!(choice.candidate_object_ids.contains(&aura));
@@ -705,7 +704,7 @@ fn q173_single_card_tutor_spells_cast_and_filter_each_printed_clause() {
         let mut e = engine(173_021_000 + index as u64);
         let (positives, distractors, opponent_copy, batch) = cast_tutor_with_library(&mut e, &case);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -800,7 +799,7 @@ fn q173_single_card_tutor_spells_require_printed_colored_costs() {
             + case.payment.r
             + case.payment.g
             + case.payment.c;
-        give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, total));
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, total));
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -812,7 +811,7 @@ fn q173_single_card_tutor_spells_require_printed_colored_costs() {
         assert!(e.state.players[0].hand.contains(&card), "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, total),
             "{}: rejected cast spends no mana",
             case.id
@@ -861,7 +860,7 @@ fn q173_single_card_tutor_spells_may_fail_to_find_and_still_shuffle() {
 
 #[test]
 fn q173_safewright_quest_accepts_either_hybrid_half() {
-    for (index, payment) in [mana(0, 0, 0, 0, 1, 0), mana(1, 0, 0, 0, 0, 0)]
+    for (index, payment) in [mana_gift(0, 0, 0, 0, 1, 0), mana_gift(1, 0, 0, 0, 0, 0)]
         .into_iter()
         .enumerate()
     {
@@ -870,7 +869,7 @@ fn q173_safewright_quest_accepts_either_hybrid_half() {
         let island = inject_library_card(&mut e, 0, "island");
         let batch = cast_tutor(&mut e, "safewright_quest", payment);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "either half pays the hybrid cost"
         );
@@ -907,8 +906,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "tah-crop_skirmisher",
             name: "Tah-Crop Skirmisher",
-            cast: mana(0, 1, 0, 0, 0, 1),
-            embalm: mana(0, 1, 0, 0, 0, 3),
+            cast: mana_gift(0, 1, 0, 0, 0, 1),
+            embalm: mana_gift(0, 1, 0, 0, 0, 3),
             power: 2,
             toughness: 1,
             keywords: &[],
@@ -919,8 +918,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "sacred_cat",
             name: "Sacred Cat",
-            cast: mana(1, 0, 0, 0, 0, 0),
-            embalm: mana(1, 0, 0, 0, 0, 0),
+            cast: mana_gift(1, 0, 0, 0, 0, 0),
+            embalm: mana_gift(1, 0, 0, 0, 0, 0),
             power: 1,
             toughness: 1,
             keywords: &[Keyword::Lifelink],
@@ -931,8 +930,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "oketras_attendant",
             name: "Oketra's Attendant",
-            cast: mana(2, 0, 0, 0, 0, 3),
-            embalm: mana(2, 0, 0, 0, 0, 3),
+            cast: mana_gift(2, 0, 0, 0, 0, 3),
+            embalm: mana_gift(2, 0, 0, 0, 0, 3),
             power: 3,
             toughness: 3,
             keywords: &[Keyword::Flying],
@@ -943,8 +942,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "aven_initiate",
             name: "Aven Initiate",
-            cast: mana(0, 1, 0, 0, 0, 3),
-            embalm: mana(0, 1, 0, 0, 0, 6),
+            cast: mana_gift(0, 1, 0, 0, 0, 3),
+            embalm: mana_gift(0, 1, 0, 0, 0, 6),
             power: 3,
             toughness: 2,
             keywords: &[Keyword::Flying],
@@ -955,8 +954,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "honored_hydra",
             name: "Honored Hydra",
-            cast: mana(0, 0, 0, 0, 1, 5),
-            embalm: mana(0, 0, 0, 0, 1, 3),
+            cast: mana_gift(0, 0, 0, 0, 1, 5),
+            embalm: mana_gift(0, 0, 0, 0, 1, 3),
             power: 6,
             toughness: 6,
             keywords: &[Keyword::Trample],
@@ -967,8 +966,8 @@ fn embalm_cases() -> Vec<EmbalmCase> {
         EmbalmCase {
             id: "unwavering_initiate",
             name: "Unwavering Initiate",
-            cast: mana(1, 0, 0, 0, 0, 2),
-            embalm: mana(1, 0, 0, 0, 0, 4),
+            cast: mana_gift(1, 0, 0, 0, 0, 2),
+            embalm: mana_gift(1, 0, 0, 0, 0, 4),
             power: 3,
             toughness: 2,
             keywords: &[Keyword::Vigilance],
@@ -1025,7 +1024,7 @@ fn activate_embalm(e: &mut GameEngine, case: &EmbalmCase, source: u32) -> u32 {
         case.id
     );
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact embalm cost",
         case.id
@@ -1122,7 +1121,7 @@ fn q173_embalm_cards_match_printed_costs_bodies_and_keywords() {
         let rejected_card = inject_card_into_hand(&mut rejected, 0, case.id);
         let total =
             case.cast.w + case.cast.u + case.cast.b + case.cast.r + case.cast.g + case.cast.c;
-        give_mana(&mut rejected, 0, mana(0, 0, 0, 0, 0, total));
+        give_mana(&mut rejected, 0, mana_gift(0, 0, 0, 0, 0, total));
         let slot = hand_index_for_card(&rejected, 0, case.id);
         assert!(
             rejected
@@ -1143,13 +1142,18 @@ fn q173_embalm_cards_match_printed_costs_bodies_and_keywords() {
             case.id
         );
         assert!(rejected.state.stack.is_empty(), "{}", case.id);
-        assert_eq!(pool(&rejected), (0, 0, 0, 0, 0, total), "{}", case.id);
+        assert_eq!(
+            first_player_mana(&rejected),
+            (0, 0, 0, 0, 0, total),
+            "{}",
+            case.id
+        );
         assert!(rejected.state.pending_resolution.is_none(), "{}", case.id);
 
         let mut e = engine(173_032_000 + index as u64);
         let card = cast_embalm_card(&mut e, &case);
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -1267,7 +1271,7 @@ fn q173_oketras_attendant_cycles_for_two_mana_and_draws_one() {
     let mut e = engine(173_035_001);
     let oketra = inject_card_into_hand(&mut e, 0, "oketras_attendant");
     let draw = inject_library_card(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(
         0,
         &graveyard_ability_command(&e, oketra, 0, AbilitySourceZone::Hand),
@@ -1280,7 +1284,7 @@ fn q173_oketras_attendant_cycles_for_two_mana_and_draws_one() {
     );
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
     assert!(
         e.state.players[0].hand.contains(&draw),
         "draw exactly one card"

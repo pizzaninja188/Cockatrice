@@ -11,6 +11,7 @@
 //! CR 611.2a/514.2 (until-end-of-turn) and CR 702.7 (first strike), plus each card's pinned
 //! rulings.
 
+use super::helpers::{choose_trigger_object, first_player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -22,42 +23,11 @@ use tricerules_proto::ruled::v1::{
     ResolutionChoiceDecision, ResolutionChoiceRequired, RuledCommand, RuledEventBatch,
 };
 
-fn q93_gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn q93_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn q93_engine(seed: u64, p0: &[&str], p1: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", p0), deck_with("forest", p1)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", p0), deck_with("forest", p1)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn q93_move_with_dev(e: &mut GameEngine, owner: i32, card: &str, zone: DevZone) {
@@ -80,18 +50,6 @@ fn q93_move_with_dev(e: &mut GameEngine, owner: i32, card: &str, zone: DevZone) 
         },
     )
     .expect("dev move");
-}
-
-fn q93_choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
 }
 
 /// A hand-zone activated ability needs its source zone and the current generation, exactly as the
@@ -161,7 +119,7 @@ fn q93_cast_exile(e: &mut GameEngine, case: &ExileCase) -> u32 {
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("cast the linked-exile enchantment");
     assert_eq!(
-        q93_pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cast cost",
         case.id
@@ -190,7 +148,7 @@ fn q93_exile_canary_simplest_conclave_tribunal_exiles_and_returns() {
     let bystander = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
     let source = q93_cast_exile(&mut e, case);
 
-    e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the opponent's creature");
     pass_priority_round(&mut e);
     assert_eq!(
@@ -289,7 +247,7 @@ fn q93_exile_canary_hardest_cast_out_flash_and_cycling() {
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("flash lets Cast Out be cast on the opponent's turn");
     assert_eq!(
-        q93_pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cast cost",
         case.id
@@ -301,7 +259,7 @@ fn q93_exile_canary_hardest_cast_out_flash_and_cycling() {
         .copied()
         .find(|oid| e.state.objects[oid].card_id == case.id)
         .expect("the flash-cast enchantment resolved onto the battlefield");
-    e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the opponent's creature");
     pass_priority_round(&mut e);
     assert_eq!(
@@ -345,7 +303,7 @@ fn q93_exile_canary_hardest_cast_out_flash_and_cycling() {
     )
     .unwrap_or_else(|error| panic!("{}: activate cycling from hand: {error:?}", case.id));
     assert_eq!(
-        q93_pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: cycling costs exactly {{W}}",
         case.id
@@ -380,7 +338,7 @@ fn q93_exile_cards_exile_and_return_the_chosen_permanent() {
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let bystander = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
         let source = q93_cast_exile(&mut e, case);
-        e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the opponent's creature");
         pass_priority_round(&mut e);
         assert_eq!(e.state.objects[&target].zone, Zone::Exile, "{}", case.id);
@@ -456,7 +414,7 @@ fn q93_exile_cards_reject_land_and_own_permanent_targets() {
             };
             let _source = q93_cast_exile(&mut e, case);
             assert!(
-                e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+                e.apply_scenario_command(0, &choose_trigger_object(target))
                     .is_err(),
                 "{}: {kind} is not a legal trigger target",
                 case.id
@@ -485,7 +443,7 @@ fn q93_exile_cards_do_not_exile_when_the_source_left_before_the_trigger() {
         let mut e = q93_engine(93_130_000 + index as u64, &[], &[]);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let source = q93_cast_exile(&mut e, case);
-        e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the target");
         let generation = e
             .state
@@ -532,7 +490,7 @@ fn q93_exile_cards_fizzle_when_the_target_left_before_the_trigger() {
         let mut e = q93_engine(93_140_000 + index as u64, &[], &[]);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         let source = q93_cast_exile(&mut e, case);
-        e.apply_scenario_command(0, &q93_choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the target");
         q93_move_with_dev(&mut e, 1, "grizzly_bears", DevZone::Graveyard);
         assert_eq!(
@@ -653,7 +611,7 @@ fn q93_cast_creature(e: &mut GameEngine, case_id: &str, blue: u32, colorless: u3
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .expect("cast the creature");
     assert_eq!(
-        q93_pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{case_id}: exact printed cast cost"
     );
@@ -962,11 +920,11 @@ fn strike_cases() -> [StrikeCase; 3] {
 }
 
 fn q93_activate(e: &mut GameEngine, source: u32, cost: &ManaGift, id: &str) {
-    give_mana(e, 0, q93_gift(cost));
+    give_mana(e, 0, *cost);
     apply_ability(e, 0, source, 0, vec![])
         .unwrap_or_else(|error| panic!("{id}: activate: {error:?}"));
     assert_eq!(
-        q93_pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{id}: exact printed activation cost"
     );
@@ -1016,8 +974,8 @@ fn q93_first_strike_cards_require_the_exact_printed_cost() {
             b: 3,
             ..Default::default()
         };
-        give_mana(&mut e, 0, q93_gift(&wrong));
-        let pool_before = q93_pool(&e);
+        give_mana(&mut e, 0, wrong);
+        let pool_before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, source, 0, vec![]).is_err(),
             "{}: an off-color pool cannot pay the printed activation",
@@ -1034,7 +992,7 @@ fn q93_first_strike_cards_require_the_exact_printed_cost() {
             case.id
         );
         assert_eq!(
-            q93_pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{}: the pool is unchanged",
             case.id

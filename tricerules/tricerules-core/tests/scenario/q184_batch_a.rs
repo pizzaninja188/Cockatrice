@@ -10,60 +10,31 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{
+    advance_to_next_upkeep, choose_trigger_targets, first_player_mana, mana_gift, put_ready,
+    resolve_stack_all_pass, underfunded_generic_first,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Evasion, Keyword};
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
+use tricerules_proto::ruled::v1::{RuledCommand, TargetRef, TargetRefKind};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn choose_permanent_target(object_id: u32) -> RuledCommand {
-    choose_trigger_target(vec![TargetRef {
+    choose_trigger_targets(vec![TargetRef {
         object_id,
         kind: TargetRefKind::Permanent as i32,
         group_index: 0,
         ..Default::default()
     }])
-}
-
-fn put_ready(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    inject_card_into_hand(e, player, card);
-    move_ready_to_battlefield(e, player, card)
 }
 
 fn assert_battlefield(e: &GameEngine, ids: &[u32], label: &str) {
@@ -86,7 +57,11 @@ fn cast_creature_at_cost(e: &mut GameEngine, card: &str, payment: ManaGift) -> u
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&card_oid].zone,
@@ -98,7 +73,7 @@ fn cast_creature_at_cost(e: &mut GameEngine, card: &str, payment: ManaGift) -> u
 
 fn kill_with_murder(e: &mut GameEngine, caster: usize, source: u32) {
     inject_card_into_hand(e, caster, "murder");
-    give_mana(e, caster as i32, mana(0, 0, 2, 0, 0, 1));
+    give_mana(e, caster as i32, mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(e, caster, "murder");
     e.apply_scenario_command(caster as i32, &cast_spell(murder, target_object(source)))
         .expect("destroy the source");
@@ -141,55 +116,13 @@ fn advance_to_postcombat_main(e: &mut GameEngine) {
     panic!("turn advancement stalled before the postcombat main");
 }
 
-fn advance_to_next_upkeep(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..240 {
-        if e.state.turn_instance > starting_turn && e.state.turn_step == TurnStep::Upkeep {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next upkeep");
-    }
-    panic!("turn advancement stalled before the next upkeep");
-}
-
 fn choose_player_target(player_index: usize) -> RuledCommand {
-    choose_trigger_target(vec![TargetRef {
+    choose_trigger_targets(vec![TargetRef {
         object_id: player_index as u32,
         kind: TargetRefKind::Player as i32,
         group_index: 0,
         ..Default::default()
     }])
-}
-
-fn resolve_entire_stack_all(e: &mut GameEngine) {
-    loop {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.stack.is_empty() {
-            break;
-        }
-        pass_priority_round(e);
-    }
-}
-
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else {
-        m.g -= 1;
-    }
-    m
 }
 
 // ============================================================================
@@ -213,25 +146,25 @@ fn attack_flying_cases() -> [AttackFlyingCase; 4] {
     [
         AttackFlyingCase {
             id: "trained_condor",
-            cost: mana(0, 1, 0, 0, 0, 2),
+            cost: mana_gift(0, 1, 0, 0, 0, 2),
             body: (2, 1),
             scope: FlyingTargetScope::AnotherControlled,
         },
         AttackFlyingCase {
             id: "heavenly_qilin",
-            cost: mana(1, 0, 0, 0, 0, 2),
+            cost: mana_gift(1, 0, 0, 0, 0, 2),
             body: (2, 2),
             scope: FlyingTargetScope::AnotherControlled,
         },
         AttackFlyingCase {
             id: "trusted_pegasus",
-            cost: mana(1, 0, 0, 0, 0, 2),
+            cost: mana_gift(1, 0, 0, 0, 0, 2),
             body: (2, 2),
             scope: FlyingTargetScope::AttackingWithoutFlying,
         },
         AttackFlyingCase {
             id: "roc_charger",
-            cost: mana(1, 0, 0, 0, 0, 2),
+            cost: mana_gift(1, 0, 0, 0, 0, 2),
             body: (1, 3),
             scope: FlyingTargetScope::AttackingWithoutFlying,
         },
@@ -551,37 +484,37 @@ fn dies_simple_cases() -> [DiesSimpleCase; 7] {
     [
         DiesSimpleCase {
             id: "tattered_mummy",
-            cost: mana(0, 0, 1, 0, 0, 1),
+            cost: mana_gift(0, 0, 1, 0, 0, 1),
             body: (1, 2),
         },
         DiesSimpleCase {
             id: "blistergrub",
-            cost: mana(0, 0, 1, 0, 0, 2),
+            cost: mana_gift(0, 0, 1, 0, 0, 2),
             body: (2, 2),
         },
         DiesSimpleCase {
             id: "sell-sword_brute",
-            cost: mana(0, 0, 0, 1, 0, 1),
+            cost: mana_gift(0, 0, 0, 1, 0, 1),
             body: (2, 2),
         },
         DiesSimpleCase {
             id: "smoldering_efreet",
-            cost: mana(0, 0, 0, 1, 0, 1),
+            cost: mana_gift(0, 0, 0, 1, 0, 1),
             body: (2, 2),
         },
         DiesSimpleCase {
             id: "youthful_scholar",
-            cost: mana(0, 1, 0, 0, 0, 3),
+            cost: mana_gift(0, 1, 0, 0, 0, 3),
             body: (2, 2),
         },
         DiesSimpleCase {
             id: "bogardan_firefiend",
-            cost: mana(0, 0, 0, 1, 0, 2),
+            cost: mana_gift(0, 0, 0, 1, 0, 2),
             body: (2, 1),
         },
         DiesSimpleCase {
             id: "infectious_host",
-            cost: mana(0, 0, 1, 0, 0, 2),
+            cost: mana_gift(0, 0, 1, 0, 0, 2),
             body: (1, 1),
         },
     ]
@@ -613,11 +546,11 @@ fn q184_dies_simple_cards_cast_at_exact_costs_and_printed_bodies() {
 #[test]
 fn q184_dies_simple_untargeted_cards_apply_printed_effects() {
     for (index, case) in [
-        ("tattered_mummy", mana(0, 0, 1, 0, 0, 1)),
-        ("blistergrub", mana(0, 0, 1, 0, 0, 2)),
-        ("sell-sword_brute", mana(0, 0, 0, 1, 0, 1)),
-        ("smoldering_efreet", mana(0, 0, 0, 1, 0, 1)),
-        ("youthful_scholar", mana(0, 1, 0, 0, 0, 3)),
+        ("tattered_mummy", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("blistergrub", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("sell-sword_brute", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("smoldering_efreet", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("youthful_scholar", mana_gift(0, 1, 0, 0, 0, 3)),
     ]
     .into_iter()
     .enumerate()
@@ -690,11 +623,11 @@ fn q184_dies_simple_effects_use_controller_scope_in_three_players() {
         advance_to_main1_from_game_start(&mut e);
         let source = put_ready(&mut e, 0, card);
         inject_card_into_hand(&mut e, 0, "murder");
-        give_mana(&mut e, 0, mana(0, 0, 2, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 1));
         let murder = hand_index_for_card(&e, 0, "murder");
         e.apply_scenario_command(0, &cast_spell(murder, target_object(source)))
             .expect("destroy the source");
-        resolve_entire_stack_all(&mut e);
+        resolve_stack_all_pass(&mut e);
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard, "{}", card);
         assert_eq!(e.state.players[0].life, 20, "{}: controller", card);
         assert_eq!(e.state.players[1].life, 18, "{}: first opponent", card);
@@ -719,11 +652,11 @@ fn q184_dies_simple_effects_use_controller_scope_in_three_players() {
         advance_to_main1_from_game_start(&mut e);
         let source = put_ready(&mut e, 1, card);
         inject_card_into_hand(&mut e, 0, "murder");
-        give_mana(&mut e, 0, mana(0, 0, 2, 0, 0, 1));
+        give_mana(&mut e, 0, mana_gift(0, 0, 2, 0, 0, 1));
         let murder = hand_index_for_card(&e, 0, "murder");
         e.apply_scenario_command(0, &cast_spell(murder, target_object(source)))
             .expect("destroy the other player's source");
-        resolve_entire_stack_all(&mut e);
+        resolve_stack_all_pass(&mut e);
         assert_eq!(e.state.objects[&source].zone, Zone::Graveyard, "{}", card);
         assert_eq!(e.state.players[1].life, 20, "{}: source controller", card);
         assert_eq!(e.state.players[0].life, 18, "{}: destroying opponent", card);
@@ -735,24 +668,17 @@ fn q184_dies_simple_effects_use_controller_scope_in_three_players() {
 fn q184_dies_simple_controller_scoped_effects_follow_the_source_controller() {
     // The source's controller is player 1, its destroyer is player 0.
     for (index, (card, cost)) in [
-        ("sell-sword_brute", mana(0, 0, 0, 1, 0, 1)),
-        ("smoldering_efreet", mana(0, 0, 0, 1, 0, 1)),
-        ("youthful_scholar", mana(0, 1, 0, 0, 0, 3)),
+        ("sell-sword_brute", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("smoldering_efreet", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("youthful_scholar", mana_gift(0, 1, 0, 0, 0, 3)),
     ]
     .into_iter()
     .enumerate()
     {
-        let decks = Some(vec![deck_with("island", &[card]), deck_with("island", &[])]);
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut e = engine_at_main1(
             184_033_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("two-player engine");
-        advance_to_main1_from_game_start(&mut e);
+            Some([deck_with("island", &[card]), deck_with("island", &[])]),
+        );
         let _ = cost;
         let source = put_ready(&mut e, 1, card);
         let p0_hand_before = e.state.players[0].hand.len();
@@ -787,7 +713,8 @@ fn q184_dies_simple_controller_scoped_effects_follow_the_source_controller() {
 fn q184_dies_simple_targeted_cards_choose_printed_targets() {
     // Bogardan Firefiend: target creature.
     let mut e = engine(184_034_001);
-    let firefiend = cast_creature_at_cost(&mut e, "bogardan_firefiend", mana(0, 0, 0, 1, 0, 2));
+    let firefiend =
+        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
     let opposing_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     kill_with_murder(&mut e, 0, firefiend);
     assert_eq!(e.state.pending_triggers.len(), 1);
@@ -812,7 +739,8 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
     // Ruling 2004-10-04: a target creature is required even when its controller is the only
     // player with creatures; targeting one's own creature is legal.
     let mut e = engine(184_034_002);
-    let firefiend = cast_creature_at_cost(&mut e, "bogardan_firefiend", mana(0, 0, 0, 1, 0, 2));
+    let firefiend =
+        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     kill_with_murder(&mut e, 0, firefiend);
     assert_eq!(e.state.pending_triggers.len(), 1);
@@ -825,7 +753,8 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
 
     // No legal creature target: the mandatory-target trigger is not put on the stack.
     let mut e = engine(184_034_003);
-    let firefiend = cast_creature_at_cost(&mut e, "bogardan_firefiend", mana(0, 0, 0, 1, 0, 2));
+    let firefiend =
+        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
     kill_with_murder(&mut e, 0, firefiend);
     resolve_entire_stack_two_player(&mut e);
     assert!(
@@ -837,7 +766,7 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
 
     // Infectious Host: target player, including any player.
     let mut e = engine(184_034_004);
-    let host = cast_creature_at_cost(&mut e, "infectious_host", mana(0, 0, 1, 0, 0, 2));
+    let host = cast_creature_at_cost(&mut e, "infectious_host", mana_gift(0, 0, 1, 0, 0, 2));
     let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     kill_with_murder(&mut e, 0, host);
     assert_eq!(e.state.pending_triggers.len(), 1);
@@ -855,7 +784,7 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
     assert_eq!(e.state.objects[&bystander].zone, Zone::Battlefield);
 
     let mut e = engine(184_034_005);
-    let host = cast_creature_at_cost(&mut e, "infectious_host", mana(0, 0, 1, 0, 0, 2));
+    let host = cast_creature_at_cost(&mut e, "infectious_host", mana_gift(0, 0, 1, 0, 0, 2));
     kill_with_murder(&mut e, 0, host);
     e.apply_scenario_command(0, &choose_player_target(0))
         .expect("choose the source's own controller");
@@ -867,7 +796,8 @@ fn q184_dies_simple_targeted_cards_choose_printed_targets() {
 #[test]
 fn q184_dies_simple_stale_target_fizzles() {
     let mut e = engine(184_035_001);
-    let firefiend = cast_creature_at_cost(&mut e, "bogardan_firefiend", mana(0, 0, 0, 1, 0, 2));
+    let firefiend =
+        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
     let chosen = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let other = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     kill_with_murder(&mut e, 0, firefiend);
@@ -952,7 +882,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
     [
         EtbModifierCase {
             id: "viashino_firstblade",
-            cost: mana(1, 0, 0, 1, 0, 1),
+            cost: mana_gift(1, 0, 0, 1, 0, 1),
             body: (2, 2),
             printed_keyword: Keyword::Haste,
             self_power_delta: 2,
@@ -964,7 +894,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "minotaur_skullcleaver",
-            cost: mana(0, 0, 0, 1, 0, 2),
+            cost: mana_gift(0, 0, 0, 1, 0, 2),
             body: (2, 2),
             printed_keyword: Keyword::Haste,
             self_power_delta: 2,
@@ -976,7 +906,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "dawnfeather_eagle",
-            cost: mana(1, 0, 0, 0, 0, 4),
+            cost: mana_gift(1, 0, 0, 0, 0, 4),
             body: (3, 3),
             printed_keyword: Keyword::Flying,
             self_power_delta: 1,
@@ -988,7 +918,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "angel_of_the_dawn",
-            cost: mana(1, 0, 0, 0, 0, 4),
+            cost: mana_gift(1, 0, 0, 0, 0, 4),
             body: (3, 3),
             printed_keyword: Keyword::Flying,
             self_power_delta: 1,
@@ -1000,7 +930,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "drogskol_shieldmate",
-            cost: mana(1, 0, 0, 0, 0, 2),
+            cost: mana_gift(1, 0, 0, 0, 0, 2),
             body: (2, 3),
             printed_keyword: Keyword::Flash,
             self_power_delta: 0,
@@ -1012,7 +942,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "loxodon_sergeant",
-            cost: mana(1, 0, 0, 0, 0, 3),
+            cost: mana_gift(1, 0, 0, 0, 0, 3),
             body: (3, 3),
             printed_keyword: Keyword::Vigilance,
             self_power_delta: 0,
@@ -1024,7 +954,7 @@ fn etb_modifier_cases() -> [EtbModifierCase; 7] {
         },
         EtbModifierCase {
             id: "thundering_ceratok",
-            cost: mana(0, 0, 0, 0, 1, 4),
+            cost: mana_gift(0, 0, 0, 0, 1, 4),
             body: (4, 5),
             printed_keyword: Keyword::Trample,
             self_power_delta: 0,
@@ -1168,7 +1098,7 @@ fn q184_loxodon_sergeant_vigilance_after_attack_does_not_untap() {
     assert_eq!(e.state.turn_step, TurnStep::Main2);
     assert!(e.state.objects[&bear].tapped, "the Bear is still tapped");
     let sergeant_oid = inject_card_into_hand(&mut e, 0, "loxodon_sergeant");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "loxodon_sergeant");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
     resolve_entire_stack_two_player(&mut e);
@@ -1194,39 +1124,39 @@ fn q184_loxodon_sergeant_vigilance_after_attack_does_not_untap() {
 #[test]
 fn q184_all_cards_reject_underfunded_casts_atomically() {
     for (index, (card, payment)) in [
-        ("trained_condor", mana(0, 1, 0, 0, 0, 2)),
-        ("heavenly_qilin", mana(1, 0, 0, 0, 0, 2)),
-        ("trusted_pegasus", mana(1, 0, 0, 0, 0, 2)),
-        ("roc_charger", mana(1, 0, 0, 0, 0, 2)),
-        ("tattered_mummy", mana(0, 0, 1, 0, 0, 1)),
-        ("blistergrub", mana(0, 0, 1, 0, 0, 2)),
-        ("sell-sword_brute", mana(0, 0, 0, 1, 0, 1)),
-        ("smoldering_efreet", mana(0, 0, 0, 1, 0, 1)),
-        ("youthful_scholar", mana(0, 1, 0, 0, 0, 3)),
-        ("bogardan_firefiend", mana(0, 0, 0, 1, 0, 2)),
-        ("infectious_host", mana(0, 0, 1, 0, 0, 2)),
-        ("viashino_firstblade", mana(1, 0, 0, 1, 0, 1)),
-        ("minotaur_skullcleaver", mana(0, 0, 0, 1, 0, 2)),
-        ("dawnfeather_eagle", mana(1, 0, 0, 0, 0, 4)),
-        ("angel_of_the_dawn", mana(1, 0, 0, 0, 0, 4)),
-        ("drogskol_shieldmate", mana(1, 0, 0, 0, 0, 2)),
-        ("loxodon_sergeant", mana(1, 0, 0, 0, 0, 3)),
-        ("thundering_ceratok", mana(0, 0, 0, 0, 1, 4)),
+        ("trained_condor", mana_gift(0, 1, 0, 0, 0, 2)),
+        ("heavenly_qilin", mana_gift(1, 0, 0, 0, 0, 2)),
+        ("trusted_pegasus", mana_gift(1, 0, 0, 0, 0, 2)),
+        ("roc_charger", mana_gift(1, 0, 0, 0, 0, 2)),
+        ("tattered_mummy", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("blistergrub", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("sell-sword_brute", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("smoldering_efreet", mana_gift(0, 0, 0, 1, 0, 1)),
+        ("youthful_scholar", mana_gift(0, 1, 0, 0, 0, 3)),
+        ("bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("infectious_host", mana_gift(0, 0, 1, 0, 0, 2)),
+        ("viashino_firstblade", mana_gift(1, 0, 0, 1, 0, 1)),
+        ("minotaur_skullcleaver", mana_gift(0, 0, 0, 1, 0, 2)),
+        ("dawnfeather_eagle", mana_gift(1, 0, 0, 0, 0, 4)),
+        ("angel_of_the_dawn", mana_gift(1, 0, 0, 0, 0, 4)),
+        ("drogskol_shieldmate", mana_gift(1, 0, 0, 0, 0, 2)),
+        ("loxodon_sergeant", mana_gift(1, 0, 0, 0, 0, 3)),
+        ("thundering_ceratok", mana_gift(0, 0, 0, 0, 1, 4)),
     ]
     .into_iter()
     .enumerate()
     {
         let mut e = engine(184_050_000 + index as u64);
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded(payment));
-        let before = pool(&e);
+        give_mana(&mut e, 0, underfunded_generic_first(payment));
+        let before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, card);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                 .is_err(),
             "{card}: underfunded cast rejected"
         );
-        assert_eq!(pool(&e), before, "{card}: no mana spent");
+        assert_eq!(first_player_mana(&e), before, "{card}: no mana spent");
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
         assert!(e.state.stack.is_empty(), "{card}");
         assert_eq!(e.state.players[0].life, 20, "{card}");
@@ -1249,7 +1179,7 @@ fn q184_all_cards_reject_underfunded_casts_atomically() {
 #[test]
 fn q184_canary_attack_flying_simplest_roc_charger() {
     let mut e = engine(184_010_001);
-    let charger = cast_creature_at_cost(&mut e, "roc_charger", mana(1, 0, 0, 0, 0, 2));
+    let charger = cast_creature_at_cost(&mut e, "roc_charger", mana_gift(1, 0, 0, 0, 0, 2));
     assert_eq!(
         (e.effective_power(charger), e.effective_toughness(charger)),
         (Some(1), Some(3)),
@@ -1284,7 +1214,7 @@ fn q184_canary_attack_flying_simplest_roc_charger() {
 #[test]
 fn q184_canary_attack_flying_hardest_trained_condor() {
     let mut e = engine(184_010_002);
-    let condor = cast_creature_at_cost(&mut e, "trained_condor", mana(0, 1, 0, 0, 0, 2));
+    let condor = cast_creature_at_cost(&mut e, "trained_condor", mana_gift(0, 1, 0, 0, 0, 2));
     assert_eq!(
         (e.effective_power(condor), e.effective_toughness(condor)),
         (Some(2), Some(1)),
@@ -1313,7 +1243,7 @@ fn q184_canary_attack_flying_hardest_trained_condor() {
 #[test]
 fn q184_canary_dies_simple_simplest_sell_sword_brute() {
     let mut e = engine(184_010_003);
-    let brute = cast_creature_at_cost(&mut e, "sell-sword_brute", mana(0, 0, 0, 1, 0, 1));
+    let brute = cast_creature_at_cost(&mut e, "sell-sword_brute", mana_gift(0, 0, 0, 1, 0, 1));
     assert_eq!(
         (e.effective_power(brute), e.effective_toughness(brute)),
         (Some(2), Some(2)),
@@ -1334,7 +1264,8 @@ fn q184_canary_dies_simple_simplest_sell_sword_brute() {
 #[test]
 fn q184_canary_dies_simple_hardest_bogardan_firefiend() {
     let mut e = engine(184_010_004);
-    let firefiend = cast_creature_at_cost(&mut e, "bogardan_firefiend", mana(0, 0, 0, 1, 0, 2));
+    let firefiend =
+        cast_creature_at_cost(&mut e, "bogardan_firefiend", mana_gift(0, 0, 0, 1, 0, 2));
     assert_eq!(
         (
             e.effective_power(firefiend),
@@ -1368,7 +1299,8 @@ fn q184_canary_dies_simple_hardest_bogardan_firefiend() {
 #[test]
 fn q184_canary_etb_pump_simplest_minotaur_skullcleaver() {
     let mut e = engine(184_010_005);
-    let minotaur = cast_creature_at_cost(&mut e, "minotaur_skullcleaver", mana(0, 0, 0, 1, 0, 2));
+    let minotaur =
+        cast_creature_at_cost(&mut e, "minotaur_skullcleaver", mana_gift(0, 0, 0, 1, 0, 2));
     assert!(e.effective_has_keyword(minotaur, Keyword::Haste));
     assert_eq!(
         (e.effective_power(minotaur), e.effective_toughness(minotaur)),
@@ -1389,7 +1321,7 @@ fn q184_canary_etb_pump_hardest_dawnfeather_eagle() {
     let mut e = engine(184_010_006);
     let own_bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let opposing_bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    let eagle = cast_creature_at_cost(&mut e, "dawnfeather_eagle", mana(1, 0, 0, 0, 0, 4));
+    let eagle = cast_creature_at_cost(&mut e, "dawnfeather_eagle", mana_gift(1, 0, 0, 0, 0, 4));
     assert!(e.effective_has_keyword(eagle, Keyword::Flying));
     assert_eq!(
         (e.effective_power(eagle), e.effective_toughness(eagle)),

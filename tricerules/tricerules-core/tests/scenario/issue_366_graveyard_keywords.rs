@@ -4,6 +4,7 @@
 //! alternative cost, then exile it. CR 702.128a: embalm is a sorcery-timed activated ability that
 //! exiles the card as a cost. CR 702.1b: "equal to its mana cost" is read from the card. CR 400.7:
 //! a card that changes zones loses the grant. Expected values are the printed Oracle values.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -18,17 +19,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![vec!["island".into(); 30], vec!["forest".into(); 30]]),
-        true,
+        Some([vec!["island".into(); 30], vec!["forest".into(); 30]]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana(e: &mut GameEngine, gift: ManaGift) {
@@ -40,14 +34,6 @@ fn red(amount: u32) -> ManaGift {
         r: amount,
         ..Default::default()
     }
-}
-
-fn generation(e: &GameEngine, oid: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&oid)
-        .copied()
-        .unwrap_or(0)
 }
 
 /// The graveyard casts the engine offers `player` for `oid`.
@@ -260,7 +246,7 @@ fn issue_366_a_grant_ends_at_cleanup_and_with_the_card_object() {
     mana(&mut e, red(1));
     assert!(cast(&mut e, cast_command(&stale, target_player(1), 0)).is_err());
     let relabeled = LegalZoneCastAction {
-        zone_change_generation: generation(&e, bolt),
+        zone_change_generation: generation_of(&e, bolt),
         ..stale
     };
     assert!(cast(&mut e, cast_command(&relabeled, target_player(1), 0)).is_err());
@@ -386,7 +372,7 @@ fn issue_366_songcrafter_mage_grants_harmonize_with_its_tap_reduction() {
         group_index: 0,
         option_index: 0,
         selected_object: Some(SelectedObject::PermanentId(mage)),
-        expected_zone_change_generation: generation(&e, mage),
+        expected_zone_change_generation: generation_of(&e, mage),
         battlefield_objects: None,
     }];
     assert!(cast(&mut e, command.clone()).is_err());
@@ -652,7 +638,7 @@ fn issue_366_iroh_leaving_during_payment_does_not_undo_the_cast() {
                     expected_state_revision: e.state.command_index,
                     source: Some(CostObjectRef {
                         object_id: bolt,
-                        zone_change_generation: generation(&e, bolt),
+                        zone_change_generation: generation_of(&e, bolt),
                     }),
                     mana: Some(PaymentMana {
                         r: 1,

@@ -5,6 +5,7 @@
 //! keyword. Every expectation is a printed Oracle value or a Comprehensive Rules citation, never
 //! a value read back from the engine.
 
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,37 +14,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::CastCostGroupSelection;
 
 fn engine(seed: u64, player0: &str, player1: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(player0, &["grizzly_bears"]),
-        deck_with(player1, &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(player0, &["grizzly_bears"]),
+            deck_with(player1, &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn generic_cost_reduction(e: &mut GameEngine, card_id: &str) -> u32 {
@@ -200,10 +177,10 @@ fn q95_affinity_canary_simplest_myr_enforcer_casts_for_printed_cost_with_no_arti
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             c: 7,
             ..Default::default()
-        }),
+        },
     );
     inject_card_into_hand(&mut e, 0, "myr_enforcer");
     assert_eq!(
@@ -214,7 +191,11 @@ fn q95_affinity_canary_simplest_myr_enforcer_casts_for_printed_cost_with_no_arti
     let spell = hand_index_for_card(&e, 0, "myr_enforcer");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
         .expect("cast Myr Enforcer");
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     resolve_entire_stack_two_player(&mut e);
     let permanent = battlefield_object_for_card(&e, 0, "myr_enforcer");
     assert_eq!(
@@ -246,17 +227,17 @@ fn q95_affinity_canary_hardest_brine_giant_counts_only_its_own_enchantments_and_
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 1,
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "brine_giant");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
         .expect("cast Brine Giant");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the blue pip and the two-reduced generic were paid exactly"
     );
@@ -302,12 +283,12 @@ fn q95_affinity_cards_count_only_their_own_class_you_control() {
             "{}: only the two matching permanents reduce the cost",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.with_two));
+        give_mana(&mut e, 0, case.with_two);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: reduced cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: paid the reduced total exactly",
             case.id
@@ -346,7 +327,7 @@ fn q95_affinity_cards_ignore_opponents_permanents() {
             case.id
         );
         // With no reduction the full printed cost is the only legal payment.
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         let spell = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -355,7 +336,7 @@ fn q95_affinity_cards_ignore_opponents_permanents() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (
                 case.colored_only.w,
                 case.colored_only.u,
@@ -370,15 +351,15 @@ fn q95_affinity_cards_ignore_opponents_permanents() {
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 c: case.generic,
                 ..Default::default()
-            }),
+            },
         );
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: full-cost cast: {error:?}", case.id));
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -400,12 +381,12 @@ fn q95_affinity_cards_floor_at_zero_and_never_require_negative_generic() {
             "{}: every matching permanent is counted before the floor applies",
             case.id
         );
-        give_mana(&mut e, 0, gift(&case.colored_only));
+        give_mana(&mut e, 0, case.colored_only);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: colored-only cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: only the colored pips remained payable",
             case.id
@@ -419,7 +400,7 @@ fn q95_affinity_cards_leave_opponent_hidden_zones_and_life_untouched() {
         let mut e = engine(95_050_000 + index as u64, "plains", "island");
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         inject_card_into_hand(&mut e, 0, case.id);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -542,11 +523,11 @@ fn q95_kicker_canary_simplest_academy_drake_enters_with_two_counters_only_when_k
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 u: 1,
                 c: if kicked { 6 } else { 2 },
                 ..Default::default()
-            }),
+            },
         );
         let spell = hand_index_for_card(&e, 0, "academy_drake");
         let selections = if kicked { mana_kicker() } else { Vec::new() };
@@ -600,12 +581,12 @@ fn q95_kicker_canary_hardest_shalais_acolyte_charges_its_green_fee_on_a_white_bo
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             w: 1,
             g: 1,
             c: 5,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "shalais_acolyte");
     e.apply_scenario_command(
@@ -614,7 +595,7 @@ fn q95_kicker_canary_hardest_shalais_acolyte_charges_its_green_fee_on_a_white_bo
     )
     .expect("cast kicked Shalai's Acolyte");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "base {{4}}{{W}} plus {{1}}{{G}} was paid exactly"
     );
@@ -644,7 +625,7 @@ fn q95_kicker_cards_take_exactly_two_extra_for_the_same_two_counters() {
             give_mana(
                 &mut e,
                 0,
-                gift(if kicked {
+                *(if kicked {
                     &case.kicked_total
                 } else {
                     &case.base_total
@@ -669,7 +650,7 @@ fn q95_kicker_cards_take_exactly_two_extra_for_the_same_two_counters() {
             )
             .unwrap_or_else(|error| panic!("{}: kicked={kicked}: cast: {error:?}", case.id));
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 (0, 0, 0, 0, 0, 0),
                 "{}: kicked={kicked}: exact total cost",
                 case.id
@@ -709,10 +690,10 @@ fn q95_kicker_cards_reject_the_kicker_fee_when_it_cannot_be_paid() {
     for (index, case) in kicker_cases().into_iter().enumerate() {
         let mut e = engine(95_120_000 + index as u64, "plains", "island");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.base_total));
+        give_mana(&mut e, 0, case.base_total);
         // Snapshot the pre-cast state so the assertions do not depend on the shuffled opener.
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let battlefield_before = e.state.players[0].battlefield.len();
         let spell = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -731,7 +712,7 @@ fn q95_kicker_cards_reject_the_kicker_fee_when_it_cannot_be_paid() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{}: the rejected cast spends no mana",
             case.id
@@ -751,7 +732,7 @@ fn q95_kicker_cards_leave_opponents_untouched() {
         let mut e = engine(95_130_000 + index as u64, "plains", "island");
         let opponent_hand = e.state.players[1].hand.len();
         let opponent_library = e.state.players[1].library.len();
-        give_mana(&mut e, 0, gift(&case.kicked_total));
+        give_mana(&mut e, 0, case.kicked_total);
         inject_card_into_hand(&mut e, 0, case.id);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(
@@ -826,11 +807,11 @@ fn q95_enters_tapped_canary_simplest_carrion_crow_enters_tapped_with_flying() {
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             b: 1,
             c: 2,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "carrion_crow");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -874,11 +855,11 @@ fn q95_enters_tapped_canary_hardest_undersea_invader_is_flash_castable_and_still
     give_mana(
         &mut e,
         0,
-        gift(&ManaGift {
+        ManaGift {
             u: 2,
             c: 4,
             ..Default::default()
-        }),
+        },
     );
     let spell = hand_index_for_card(&e, 0, "undersea_invader");
     e.apply_scenario_command(0, &cast_spell(spell, vec![]))
@@ -909,7 +890,7 @@ fn q95_enters_tapped_cards_enter_tapped_and_keep_their_printed_characteristics()
     for (index, case) in tapped_cases().into_iter().enumerate() {
         let mut e = engine(95_210_000 + index as u64, "island", "mountain");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -948,7 +929,7 @@ fn q95_enters_tapped_cards_untap_during_their_controllers_next_untap_step() {
     for (index, case) in tapped_cases().into_iter().enumerate() {
         let mut e = engine(95_215_000 + index as u64, "island", "mountain");
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -1001,15 +982,15 @@ fn q95_enters_tapped_cards_do_not_tap_other_permanents_or_the_opponent() {
         );
         inject_card_into_hand(&mut e, 0, case.id);
         inject_card_into_hand(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.full));
+        give_mana(&mut e, 0, case.full);
         give_mana(
             &mut e,
             0,
-            gift(&ManaGift {
+            ManaGift {
                 g: 1,
                 c: 1,
                 ..Default::default()
-            }),
+            },
         );
         let spell = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(spell, vec![]))

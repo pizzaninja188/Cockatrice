@@ -10,6 +10,7 @@
 //! CR 106.1a-b, 115.1a, 118.3, 119.3, 121.1, 302.6, 303.4a, 508.1, 509.1, 514.2, 602.1/602.2,
 //! 603.6a, 605.1a/605.3b, 608.2b, 611.2a, 613.4c, 701.8, 701.21a, 702.2a-c, 702.9a-b,
 //! 702.51a-c and 704.5m.
+use super::helpers::{mana_gift, player_mana};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -23,30 +24,10 @@ use tricerules_proto::ruled::v1::{ruled_command::Cmd, CastMethod, RuledCommand};
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn hand_size(e: &GameEngine, player: usize) -> usize {
@@ -137,7 +118,7 @@ fn cast_aura(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) -> u32
 fn q126_aura_canary_riot_spikes_attaches_and_pumps() {
     let mut e = engine(126_010_001, &["riot_spikes"], &[]);
     let target = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "riot_spikes", gift(0, 0, 1, 0, 0, 0), target);
+    let aura = cast_aura(&mut e, "riot_spikes", mana_gift(0, 0, 1, 0, 0, 0), target);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(target)),
@@ -149,14 +130,14 @@ fn q126_aura_canary_riot_spikes_attaches_and_pumps() {
         "the printed +2/-1 applies to the attached 2/2"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the hybrid {{B/R}} cost was paid exactly"
     );
 
     let mut lethal = engine(126_010_002, &["riot_spikes"], &[]);
     let one_one = inject_creature_with_stats(&mut lethal, 0, "grizzly_bears", 1, 1);
-    give_mana(&mut lethal, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut lethal, 0, mana_gift(0, 0, 0, 1, 0, 0));
     inject_card_into_hand(&mut lethal, 0, "riot_spikes");
     let slot = hand_index_for_card(&lethal, 0, "riot_spikes");
     let aura_slot = lethal.state.players[0].hand[slot];
@@ -252,7 +233,7 @@ fn q126_aura_hardest_astral_wingspan_convokes_draws_and_pumps() {
         "the opponent's library is unchanged"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "convoke paid the whole cost without mana"
     );
@@ -263,9 +244,9 @@ fn q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires() {
     let mut e = engine(126_012_001, &["shivs_embrace", "naturalize"], &[]);
     let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let second = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "shivs_embrace", gift(0, 0, 0, 2, 0, 2), first);
+    let aura = cast_aura(&mut e, "shivs_embrace", mana_gift(0, 0, 0, 2, 0, 2), first);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{2}}{{R}}{{R}} cost was paid exactly"
     );
@@ -297,10 +278,10 @@ fn q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires() {
     e.apply_scenario_command(1, &pass())
         .expect("return priority to the Aura's controller");
 
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, aura, 0, Vec::new()).expect("activate the {{R}} pump");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the printed {{R}} activation cost was paid exactly"
     );
@@ -318,10 +299,10 @@ fn q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires() {
         "the former recipient loses the static modifier and is not pumped"
     );
 
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, aura, 0, Vec::new()).expect("activate again");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the second activation cost was paid exactly"
     );
@@ -332,10 +313,10 @@ fn q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires() {
         "a second activation stacks on the current recipient"
     );
 
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     apply_ability(&mut e, 0, aura, 0, Vec::new()).expect("activate a third time");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the third activation cost was paid exactly"
     );
@@ -343,7 +324,7 @@ fn q126_aura_shivs_embrace_activation_follows_the_attachment_and_expires() {
         &mut e,
         0,
         "naturalize",
-        gift(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         target_object(aura),
     );
     assert_eq!(
@@ -386,7 +367,7 @@ fn q126_colorless_mana_canary_sea_scryer_produces_exact_mana() {
     e.apply_scenario_command(0, &activate_with_mana_option(&e, scryer, 0, 0))
         .expect("activate the {{T}} colorless mana ability");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "exactly one colorless mana"
     );
@@ -395,11 +376,15 @@ fn q126_colorless_mana_canary_sea_scryer_produces_exact_mana() {
     untap(&mut e, scryer);
     e.apply_scenario_command(0, &activate_with_mana_option(&e, scryer, 1, 0))
         .expect("activate the {{1}}, {{T}} blue mana ability");
-    assert_eq!(pool(&e, 0), (0, 1, 0, 0, 0, 0), "one blue mana for {{1}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 1, 0, 0, 0, 0),
+        "one blue mana for {{1}}"
+    );
     assert!(e.state.objects[&scryer].tapped);
 
     assert_eq!(
-        pool(&e, 1),
+        player_mana(&e, 1),
         (0, 0, 0, 0, 0, 0),
         "the opponent gains no mana"
     );
@@ -411,17 +396,17 @@ fn q126_colorless_mana_hardest_unstable_obelisk_sacrifices_and_destroys() {
     let obelisk = move_ready_to_battlefield(&mut e, 0, "unstable_obelisk");
     e.apply_scenario_command(0, &activate_with_mana_option(&e, obelisk, 0, 0))
         .expect("activate the {{T}} colorless mana ability");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.objects[&obelisk].tapped);
 
     untap(&mut e, obelisk);
     e.state.players[0].mana_pool = Default::default();
     let target = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 7));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 7));
     apply_ability(&mut e, 0, obelisk, 1, target_object(target))
         .expect("activate the sacrifice-destroy ability");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exactly the printed {{7}} is consumed"
     );
@@ -440,7 +425,7 @@ fn q126_colorless_mana_hardest_unstable_obelisk_sacrifices_and_destroys() {
     let mut rejected = engine(126_021_002, &["unstable_obelisk"], &[]);
     let obelisk = move_ready_to_battlefield(&mut rejected, 0, "unstable_obelisk");
     let bystander = inject_creature_on_battlefield(&mut rejected, 1, "hill_giant");
-    give_mana(&mut rejected, 0, gift(0, 0, 0, 0, 0, 6));
+    give_mana(&mut rejected, 0, mana_gift(0, 0, 0, 0, 0, 6));
     let before = format!("{:?}", rejected.state);
     assert!(
         apply_ability(&mut rejected, 0, obelisk, 1, target_object(bystander)).is_err(),
@@ -477,7 +462,7 @@ fn q126_colorless_mana_nightshade_dryad_two_abilities_and_deathtouch() {
         e.apply_scenario_command(0, &activate_with_mana_option(&e, dryad, 0, 0))
             .expect("activate the {{T}} colorless mana ability");
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 1),
             "exactly one colorless mana"
         );
@@ -488,12 +473,12 @@ fn q126_colorless_mana_nightshade_dryad_two_abilities_and_deathtouch() {
         e.apply_scenario_command(0, &activate_with_mana_option(&e, dryad, 1, option))
             .expect("activate the {{T}} any-color mana ability");
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             expected_pool,
             "option {option} produces exactly its printed color"
         );
         assert_eq!(
-            pool(&e, 1),
+            player_mana(&e, 1),
             (0, 0, 0, 0, 0, 0),
             "the opponent gains no mana"
         );
@@ -524,7 +509,7 @@ fn q126_etb_life_hardest_pious_interdiction_fizzles_without_gaining() {
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let own_life = e.state.players[0].life;
     inject_card_into_hand(&mut e, 0, "pious_interdiction");
-    give_mana(&mut e, 0, gift(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "pious_interdiction");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast at the creature");
@@ -553,7 +538,7 @@ fn q126_etb_life_hardest_pious_interdiction_fizzles_without_gaining() {
     let aura = cast_aura(
         &mut success,
         "pious_interdiction",
-        gift(1, 0, 0, 0, 0, 3),
+        mana_gift(1, 0, 0, 0, 0, 3),
         target,
     );
     assert_eq!(

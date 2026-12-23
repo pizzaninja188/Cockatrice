@@ -24,16 +24,7 @@ fn reduction(engine: &mut GameEngine, player: usize, card: &str) -> u32 {
 
 #[test]
 fn anarchomancer_matches_each_color_once_only_for_its_controller_and_preserves_pips() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        202609321,
-        &[0, 1],
-        20,
-        Some(vec![island_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(202609321, Some([island_only_deck(), island_only_deck()]));
     inject_creature_on_battlefield(&mut engine, 0, "goblin_anarchomancer");
     for card in [
         "hill_giant",
@@ -201,16 +192,7 @@ fn mastermind_enters_after_first_draw_and_tracks_each_opponents_second_not_third
 
 #[test]
 fn mastermind_flash_casts_on_opponent_turn_and_draw_history_resets() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        202609323,
-        &[0, 1],
-        20,
-        Some(vec![island_only_deck(), island_only_deck()]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(202609323, Some([island_only_deck(), island_only_deck()]));
     end_active_turn(&mut engine, 0);
     pass_both_players(&mut engine); // normal turn draw is opponent's first draw
     pass_both_players(&mut engine); // opponent main1

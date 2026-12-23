@@ -165,18 +165,10 @@ fn issue_167_descending_during_the_end_step_does_not_create_a_retroactive_trigge
 }
 
 fn end_step_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn advance_to_end_step(engine: &mut GameEngine, active: i32) {
@@ -271,20 +263,13 @@ fn sabertooth_mauler_triggers_once_after_one_or_more_creature_deaths() {
 
 #[test]
 fn twinblade_assassins_draws_once_when_a_creature_died() {
-    let decks = Some(vec![
-        deck_with("swamp", &["murder"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         6002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("swamp", &["murder"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     inject_creature_on_battlefield(&mut engine, 0, "twinblade_assassins");
     let bear = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "murder");
@@ -395,20 +380,13 @@ fn simultaneous_end_step_triggers_use_the_normal_ordering_flow() {
 
 #[test]
 fn source_that_changes_object_generation_gets_neither_mauler_effect() {
-    let decks = Some(vec![
-        deck_with("forest", &["sabertooth_mauler"]),
-        deck_with("island", &["boomerang"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         6008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["sabertooth_mauler"]),
+            deck_with("island", &["boomerang"]),
+        ]),
+    );
     let mauler = relocate_to_battlefield(&mut engine, 0, "sabertooth_mauler", true);
     ensure_in_hand(&mut engine, 1, "boomerang");
     engine.state.turn_history.current.creatures_died = 1;

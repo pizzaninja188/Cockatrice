@@ -8,28 +8,17 @@
 //! self-attachment; CR 614.1c/122/508.1 the conditional Raid entry counter; CR 603.6/508.1/120 the
 //! intervening Raid damage trigger; and CR 603.6/701.14/115.1 the Aura fight with its up-to-one
 //! target.
+use super::helpers::{plus_one_counters, stack_target};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn choose_trigger_targets(ids: &[u32], decline: bool) -> RuledCommand {
@@ -47,18 +36,6 @@ fn choose_trigger_targets(ids: &[u32], decline: bool) -> RuledCommand {
                 .collect(),
         })),
     }
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
-}
-
-fn plus_one_counters(engine: &GameEngine, object_id: u32) -> u32 {
-    engine.state.objects[&object_id].counter_count(CounterKind::PlusOnePlusOne)
 }
 
 #[test]

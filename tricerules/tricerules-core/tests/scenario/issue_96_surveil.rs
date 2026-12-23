@@ -1,4 +1,5 @@
 //! Issue #96 — CR 701.25 surveil and bounded top-library partitions.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -18,21 +19,6 @@ fn black_mana(amount: u32) -> ManaGift {
         c: amount.saturating_sub(1),
         ..Default::default()
     }
-}
-
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn move_library_to_graveyard(e: &mut GameEngine, player: usize, object_id: u32) {
@@ -117,7 +103,7 @@ fn issue_96_cruel_truths_moves_the_chosen_card_then_resumes_its_tail() {
     .expect("new engine");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "cruel_truths");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
     let (to_graveyard, kept, next) = (top[0], top[1], top[2]);
     let moved_generation = e
         .state
@@ -190,7 +176,7 @@ fn issue_96_surveillance_waits_for_top_order_before_later_effects() {
     .expect("new engine");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "cruel_truths");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
     let hand_before = e.state.players[0].hand.len();
 
     cast_instant_and_resolve(&mut e, 0, "cruel_truths", black_mana(4));
@@ -230,7 +216,7 @@ fn issue_96_surveil_rejects_illegal_submissions_atomically() {
     .expect("new engine");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "cruel_truths");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow", "hill_giant"]);
     let (a, b, below_window) = (top[0], top[1], top[2]);
 
     cast_instant_and_resolve(&mut e, 0, "cruel_truths", black_mana(4));
@@ -299,7 +285,7 @@ fn issue_96_surveillance_rejects_a_stale_choose_destination_without_consuming_th
     .expect("new engine");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "cruel_truths");
-    let stale = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow"])[0];
+    let stale = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow"])[0];
 
     cast_instant_and_resolve(&mut e, 0, "cruel_truths", black_mana(4));
     let pending_before = format!("{:?}", e.state.pending_resolution);
@@ -344,7 +330,7 @@ fn issue_96_surveil_trigger_fires_only_after_the_complete_action() {
     .expect("new engine");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "cruel_truths");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
     let observer = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     grant_surveil_trigger(&mut e, observer);
 
@@ -386,7 +372,7 @@ fn issue_96_surveillance_rejects_stale_order_top_before_trigger_and_valid_flow_c
         .expect("new engine");
         advance_to_main1_from_game_start(&mut e);
         ensure_in_hand(&mut e, 0, "cruel_truths");
-        let top = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
+        let top = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
         let observer = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         grant_surveil_trigger(&mut e, observer);
         cast_instant_and_resolve(&mut e, 0, "cruel_truths", black_mana(4));
@@ -490,7 +476,7 @@ fn issue_96_gutless_plunderer_requires_raid_and_handles_a_short_library() {
     advance_to_main2(&mut raid);
     ensure_in_hand(&mut raid, 0, "gutless_plunderer");
     raid.state.players[0].library.clear();
-    let top = seat_on_top(&mut raid, 0, &["storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut raid, 0, &["storm_crow", "hill_giant"]);
 
     cast_creature_and_resolve(&mut raid, "gutless_plunderer", black_mana(3));
     let trigger = raid.state.stack.last().expect("raid ETB trigger");
@@ -520,7 +506,7 @@ fn issue_96_wary_creatures_surveil_on_entry() {
         )
         .expect("new engine");
         advance_to_main1_from_game_start(&mut e);
-        let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+        let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
         cast_creature_and_resolve(
             &mut e,
             card_id,
@@ -547,18 +533,9 @@ fn issue_96_surveillance_creatures_surveil_when_they_attack() {
         .into_iter()
         .enumerate()
     {
-        let mut e = GameEngine::new(
-            tricerules_cards::registry::global(),
-            96_020 + offset as u64,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .expect("new engine");
-        advance_to_declare_attackers(&mut e);
+        let mut e = engine_at_attack(96_020 + offset as u64, None);
         let source = inject_creature_on_battlefield(&mut e, 0, card_id);
-        let top = seat_on_top(&mut e, 0, &["storm_crow"])[0];
+        let top = stack_library_top(&mut e, 0, &["storm_crow"])[0];
         e.apply_scenario_command(0, &declare_attackers(vec![source]))
             .expect("declare the surveil creature as an attacker");
         assert!(e

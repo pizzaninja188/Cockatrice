@@ -7,6 +7,7 @@
 //! CR 207.2c (ability words have no rules meaning), 508.1a (an attacking creature), 602.1/602.2
 //! (activated abilities), 701.8 (discard as a cost), 611.2a/514.2 (until-end-of-turn duration) and
 //! 613.4c (layer-7c pump). No card has a pinned ruling.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -23,15 +24,11 @@ struct BloodrushCase {
     pump_toughness: i32,
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [BloodrushCase; 3] {
     [
         BloodrushCase {
             id: "rubblebelt_maaka",
-            mana: gift(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
             power: 3,
             toughness: 3,
             pump_power: 3,
@@ -39,7 +36,7 @@ fn cases() -> [BloodrushCase; 3] {
         },
         BloodrushCase {
             id: "skinbrand_goblin",
-            mana: gift(0, 0, 0, 1, 0, 0),
+            mana: mana_gift(0, 0, 0, 1, 0, 0),
             power: 2,
             toughness: 1,
             pump_power: 2,
@@ -47,7 +44,7 @@ fn cases() -> [BloodrushCase; 3] {
         },
         BloodrushCase {
             id: "slaughterhorn",
-            mana: gift(0, 0, 0, 0, 1, 0),
+            mana: mana_gift(0, 0, 0, 0, 1, 0),
             power: 3,
             toughness: 2,
             pump_power: 3,
@@ -64,21 +61,10 @@ fn case(id: &str) -> BloodrushCase {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, card]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card, card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn hand_ability(e: &GameEngine, source: u32, targets: Vec<TargetRef>) -> RuledCommand {

@@ -41,20 +41,13 @@ fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
 
 #[test]
 fn dark_endurance_reduces_only_for_a_blocking_target() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("swamp", &["dark_endurance", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("swamp", &["dark_endurance", "grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 1, "dark_endurance");
     let attacker = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -119,23 +112,16 @@ fn dark_endurance_reduces_only_for_a_blocking_target() {
 
 #[test]
 fn blocker_power_evasion_uses_derived_power_and_composes_with_flying() {
-    let decks = Some(vec![
-        deck_with("forest", &["foggy_swamp_vinebender"]),
-        deck_with(
-            "forest",
-            &["giant_spider", "giant_spider", "elfsworn_giant"],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["foggy_swamp_vinebender"]),
+            deck_with(
+                "forest",
+                &["giant_spider", "giant_spider", "elfsworn_giant"],
+            ),
+        ]),
+    );
     let vinebender = move_ready_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender");
     let low_reach = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
     let boosted_reach = relocate_to_battlefield(&mut engine, 1, "giant_spider", false);
@@ -192,20 +178,13 @@ fn blocker_power_evasion_uses_derived_power_and_composes_with_flying() {
 
 #[test]
 fn maximum_blocker_count_rejects_two_without_mutating_combat() {
-    let decks = Some(vec![
-        deck_with("forest", &["safewright_cavalry"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["safewright_cavalry"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let cavalry = move_ready_to_battlefield(&mut engine, 0, "safewright_cavalry");
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -252,20 +231,13 @@ fn maximum_blocker_count_rejects_two_without_mutating_combat() {
 
 #[test]
 fn maximum_one_plus_menace_makes_blocking_impossible_even_with_requirements() {
-    let decks = Some(vec![
-        deck_with("forest", &["safewright_cavalry"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["safewright_cavalry"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let cavalry = move_ready_to_battlefield(&mut engine, 0, "safewright_cavalry");
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -349,20 +321,13 @@ fn blocker_caps_are_per_attacker_and_player_ids_are_not_seat_indices() {
 
 #[test]
 fn removing_safewright_cavalrys_abilities_removes_its_blocker_cap() {
-    let decks = Some(vec![
-        deck_with("forest", &["safewright_cavalry"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["safewright_cavalry"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let cavalry = move_ready_to_battlefield(&mut engine, 0, "safewright_cavalry");
     let first = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -400,23 +365,16 @@ fn removing_safewright_cavalrys_abilities_removes_its_blocker_cap() {
 
 #[test]
 fn safewright_cavalry_targets_only_an_elf_with_its_pump_ability() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["safewright_cavalry", "llanowar_elves", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         160_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &["safewright_cavalry", "llanowar_elves", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let cavalry = move_ready_to_battlefield(&mut engine, 0, "safewright_cavalry");
     let elf = relocate_to_battlefield(&mut engine, 0, "llanowar_elves", false);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);

@@ -1,5 +1,6 @@
 //! Actual-card coverage for Sorin, Grim Nemesis.
 
+use super::helpers::stack_library_top;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::CounterKind;
@@ -112,20 +113,6 @@ fn activate_sorin(
     engine.apply_scenario_command(actor, &command)
 }
 
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
-}
-
 fn pass_to_resolution(engine: &mut GameEngine) -> Vec<RuledEventBatch> {
     let mut batches = Vec::new();
     let max_steps = engine
@@ -236,7 +223,7 @@ fn dev_move(
 fn sorin_plus_one_reveals_the_same_card_then_each_opponent_loses_its_mana_value() {
     let mut engine = setup(&[10, 20, 30]);
     let source = put_sorin(&mut engine, 0, 6);
-    let top = set_library_top(&mut engine, 0, &["grizzly_bears"])[0];
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears"])[0];
     let original_generation = engine
         .state
         .zone_change_generation
@@ -379,7 +366,7 @@ fn sorin_plus_one_uses_library_mana_value_with_x_rules() {
     for (card_id, expected_mana_value) in [("endless_one", 0), ("blaze", 1)] {
         let mut engine = setup(&[10, 20, 30]);
         let source = put_sorin(&mut engine, 0, 6);
-        let top = set_library_top(&mut engine, 0, &[card_id])[0];
+        let top = stack_library_top(&mut engine, 0, &[card_id])[0];
         let before = engine
             .state
             .players

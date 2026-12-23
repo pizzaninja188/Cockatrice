@@ -87,30 +87,11 @@ fn cases() -> [Case; 6] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -123,7 +104,7 @@ fn inject_case_creature(e: &mut GameEngine, player: usize, card: &str) -> u32 {
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) -> Result<u32, String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .map(|_| e.state.stack.last().expect("spell").id)
@@ -208,7 +189,7 @@ fn q30_exile_creature_filtered_cards_reject_illegal_targets_without_spending_man
         let mut e = engine(30_093_000 + index as u64);
         let illegal = inject_case_creature(&mut e, 1, case.illegal);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let before = {
             let pool = &e.state.players[0].mana_pool.unrestricted();
             (

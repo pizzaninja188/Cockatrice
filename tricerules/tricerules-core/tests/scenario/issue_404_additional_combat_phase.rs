@@ -19,21 +19,13 @@ const FOMO: &str = "fear_of_missing_out";
 const AURELIA: &str = "aurelia,_the_warleader";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[FOMO, AURELIA, "battle-rattle_shaman"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[FOMO, AURELIA, "battle-rattle_shaman"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Graveyard cards of `types` distinct card types (CR 205.2a): creature, instant, sorcery, land.

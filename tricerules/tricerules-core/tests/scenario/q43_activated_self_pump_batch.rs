@@ -2,6 +2,7 @@
 //!
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activation; CR 118.3 pays
 //! the printed mana; CR 611.2a/613.4c apply the temporary pump and CR 514.2 ends it at cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 
 struct Case {
@@ -47,42 +48,18 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(e: &mut GameEngine, creature: u32, mana: &ManaGift, id: &str) {
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     apply_ability(e, 0, creature, 0, vec![])
         .unwrap_or_else(|error| panic!("{id}: activate: {error:?}"));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
+    assert_eq!(first_player_mana(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost");
     assert!(!e.state.objects[&creature].tapped, "{id}: no tap cost");
 }
 
@@ -100,7 +77,7 @@ fn q43_activated_self_pump_canary_applies_the_printed_pump() {
         ),
         "the printed pump applies"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact cost");
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "exact cost");
 }
 
 #[test]

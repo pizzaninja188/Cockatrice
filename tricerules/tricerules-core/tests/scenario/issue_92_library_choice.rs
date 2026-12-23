@@ -1,5 +1,6 @@
 //! Issue #92: look at a bounded library window, optionally choose a matching card for hand, and
 //! put the rest on the bottom in either a deterministic random order or a player-chosen order.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::*;
@@ -11,21 +12,6 @@ fn green_deck_with(card: &str) -> Option<Vec<Vec<String>>> {
         deck_with("forest", &[card]),
         vec!["island".into(); 20],
     ])
-}
-
-/// Put `card_ids` on top, first entry first, without changing zones or generations.
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 fn green_mana() -> ManaGift {
@@ -218,7 +204,7 @@ fn issue_228_sleight_requires_one_private_card() {
     .unwrap();
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "sleight_of_hand");
-    let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain"]);
+    let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain"]);
     let batch = cast_instant_and_resolve(
         &mut e,
         0,
@@ -356,19 +342,13 @@ fn look_choose_tail_engine(seed: u64, card_id: &str) -> GameEngine {
 fn owner_library_choice_publicly_logs_the_selected_bottom_placement() {
     use tricerules_proto::ruled::v1::{ruled_event::Ev, ResolutionChoiceDecision, TargetRef};
 
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         22834,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["misleading_motes"]),
             vec!["grizzly_bears".into(); 20],
         ]),
-        true,
-    )
-    .expect("engine starts");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "misleading_motes");
 
@@ -875,7 +855,7 @@ fn stale_commander_destination_offer_cannot_move_or_shuffle() {
 fn issue_92_program_library_look_resumes_tail_after_chosen_bottom_order() {
     let card = "look_choose_tail_three_fixture";
     let mut engine = look_choose_tail_engine(22831, card);
-    let top = seat_on_top(&mut engine, 0, &["forest", "island", "mountain"]);
+    let top = stack_library_top(&mut engine, 0, &["forest", "island", "mountain"]);
     let life_before = engine.state.players[0].life;
     let batch = cast_instant_and_resolve(&mut engine, 0, card, ManaGift::default());
     let pick = find_resolution_choice(&batch).expect("the private selection prompt is offered");
@@ -912,7 +892,7 @@ fn issue_92_program_library_look_resumes_tail_after_chosen_bottom_order() {
 fn issue_92_program_library_look_resumes_tail_with_one_card_to_bottom() {
     let card = "look_choose_tail_two_fixture";
     let mut engine = look_choose_tail_engine(22832, card);
-    let top = seat_on_top(&mut engine, 0, &["forest", "island"]);
+    let top = stack_library_top(&mut engine, 0, &["forest", "island"]);
     let life_before = engine.state.players[0].life;
     let batch = cast_instant_and_resolve(&mut engine, 0, card, ManaGift::default());
     let pick = find_resolution_choice(&batch).expect("the private selection prompt is offered");
@@ -963,7 +943,7 @@ fn issue_228_flow_state_checks_each_graveyard_type_and_orders_the_remaining_card
         // The opponent's types never satisfy "your graveyard".
         inject_graveyard_card(&mut e, 1, "lightning_bolt");
         inject_graveyard_card(&mut e, 1, "divination");
-        let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain", "forest"]);
+        let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain", "forest"]);
         let batch = issue_228_resolve(&mut e, "flow_state");
         let choice = find_resolution_choice(&batch).unwrap();
         let count = if instant && sorcery { 2 } else { 1 };
@@ -1004,7 +984,7 @@ fn issue_228_short_libraries_do_as_much_as_possible_without_drawing() {
             let mut e = issue_228_engine(card);
             inject_graveyard_card(&mut e, 0, "lightning_bolt");
             inject_graveyard_card(&mut e, 0, "divination");
-            let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain"][..size]);
+            let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain"][..size]);
             // Remove surplus library objects consistently from this focused fixture.
             let surplus: Vec<_> = e.state.players[0]
                 .library
@@ -1051,7 +1031,7 @@ fn issue_228_short_libraries_do_as_much_as_possible_without_drawing() {
 #[test]
 fn issue_228_flow_state_condition_is_evaluated_at_resolution_and_then_locked() {
     let mut e = issue_228_engine("flow_state");
-    let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain"]);
+    let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain"]);
     give_mana(
         &mut e,
         0,
@@ -1082,7 +1062,7 @@ fn issue_228_flow_state_condition_is_evaluated_at_resolution_and_then_locked() {
 #[test]
 fn issue_228_illegal_and_stale_choices_are_atomic_in_both_stages() {
     let mut e = issue_228_engine("flow_state");
-    let top = seat_on_top(&mut e, 0, &["forest", "island", "mountain"]);
+    let top = stack_library_top(&mut e, 0, &["forest", "island", "mountain"]);
     issue_228_resolve(&mut e, "flow_state");
     let before = serde_json::to_string(&e.state).unwrap();
     assert!(matches!(
@@ -1142,7 +1122,7 @@ fn issue_228_two_card_selection_rejects_duplicates_and_replays_deterministically
         let mut e = issue_228_engine("flow_state");
         inject_graveyard_card(&mut e, 0, "lightning_bolt");
         inject_graveyard_card(&mut e, 0, "divination");
-        let top = seat_on_top(&mut e, 0, &["forest", "forest", "forest"]);
+        let top = stack_library_top(&mut e, 0, &["forest", "forest", "forest"]);
         issue_228_resolve(&mut e, "flow_state");
         let before = serde_json::to_value(&e.state).unwrap();
         assert!(e
@@ -1172,7 +1152,7 @@ fn commune_uses_images_for_all_looked_cards_then_orders_the_remainder() {
     .expect("new");
     advance_to_main1_from_game_start(&mut e);
     ensure_in_hand(&mut e, 0, "commune_with_nature");
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &[
@@ -1281,7 +1261,7 @@ fn brightwood_rejects_noncreatures_and_random_order_is_replay_deterministic() {
         .expect("new");
         advance_to_main1_from_game_start(&mut e);
         let tracker = relocate_to_battlefield(&mut e, 0, "brightwood_tracker", false);
-        let top = seat_on_top(
+        let top = stack_library_top(
             &mut e,
             0,
             &[
@@ -1453,7 +1433,7 @@ fn assert_narset_phase_a_no_public_library_identity(batch: &RuledEventBatch) {
 fn narset_phase_a_eligible_decline_keeps_full_library_order_and_identity() {
     let card = "narset_phase_a_private_look_fixture";
     let mut engine = narset_phase_a_engine(92701);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -1647,7 +1627,7 @@ fn narset_phase_a_accept_reveals_exact_top_and_puts_it_into_hand_without_draw() 
     let card_id = "narset_phase_a_behavior_fixture";
     let mut engine =
         narset_phase_a_profile_engine(92702, NarsetPhaseAProfileFilter::NonlandNoncreature);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -1742,7 +1722,7 @@ fn assert_narset_phase_a_nonmatching_top(
 ) {
     let card_id = "narset_phase_a_behavior_fixture";
     let mut engine = narset_phase_a_profile_engine(seed, filter);
-    let top = seat_on_top(&mut engine, 0, top_cards);
+    let top = stack_library_top(&mut engine, 0, top_cards);
     let library_before_cast = narset_phase_a_library_identity_snapshot(&engine, 0);
     let life_before = engine.state.players[0].life;
     let cards_drawn_before_cast = engine.state.turn_history.current.player(0).cards_drawn;
@@ -1928,7 +1908,7 @@ fn narset_phase_a_invalid_and_stale_answers_are_atomic() {
     let card_id = "narset_phase_a_behavior_fixture";
     let mut engine =
         narset_phase_a_profile_engine(92708, NarsetPhaseAProfileFilter::NonlandNoncreature);
-    let first_top = seat_on_top(
+    let first_top = stack_library_top(
         &mut engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -1976,7 +1956,7 @@ fn narset_phase_a_invalid_and_stale_answers_are_atomic() {
 
     let second_source = inject_library_card(&mut engine, 0, card_id);
     assert_eq!(relocate_to_hand(&mut engine, 0, card_id), second_source);
-    let second_top = seat_on_top(
+    let second_top = stack_library_top(
         &mut engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -2011,7 +1991,7 @@ fn narset_phase_a_invalid_and_stale_answers_are_atomic() {
     let mut stale_generation_engine =
         narset_phase_a_profile_engine(92709, NarsetPhaseAProfileFilter::NonlandNoncreature);
     let generation_life_before = stale_generation_engine.state.players[0].life;
-    let generation_top = seat_on_top(
+    let generation_top = stack_library_top(
         &mut stale_generation_engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -2075,7 +2055,7 @@ fn narset_phase_a_invalid_and_stale_answers_are_atomic() {
     let mut ineligible_engine =
         narset_phase_a_profile_engine(92710, NarsetPhaseAProfileFilter::Creature);
     let ineligible_life_before = ineligible_engine.state.players[0].life;
-    let ineligible_top = seat_on_top(
+    let ineligible_top = stack_library_top(
         &mut ineligible_engine,
         0,
         &["opt", "grizzly_bears", "island", "forest", "mountain"],
@@ -2178,7 +2158,7 @@ fn narset_phase_a_activated_effect_list_creature_accepts_without_draw() {
         .get(&source)
         .copied()
         .unwrap_or_default();
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut engine,
         0,
         &["grizzly_bears", "island", "forest", "mountain"],

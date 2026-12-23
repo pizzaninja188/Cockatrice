@@ -10,6 +10,7 @@
 //! (P/T modification), 704.5f (zero toughness), 702.20 (vigilance), 702.9 (flying),
 //! 702.111 (menace), 702.19 (trample), 702.3 (defender), 702.2 (deathtouch), and
 //! 702.73 with 205.3m (changeling is every creature type) govern.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -76,26 +77,13 @@ fn shield_cases() -> [ShieldCase; 4] {
 }
 
 fn shield_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &["lightning_bolt"]),
-        deck_with("mountain", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &["lightning_bolt"]),
+            deck_with("mountain", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn shield_case(id: &str) -> ShieldCase {
@@ -103,17 +91,6 @@ fn shield_case(id: &str) -> ShieldCase {
         .into_iter()
         .find(|case| case.id == id)
         .expect("known shield case")
-}
-
-fn shield_gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 #[test]
@@ -250,7 +227,7 @@ fn q85_shield_cards_require_a_target_and_reject_a_second_activation() {
             "{}: the rejected activation adds no shield",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
 }
 
@@ -277,7 +254,7 @@ fn q85_shield_cards_expire_at_cleanup() {
 fn q85_shield_cards_apply_summoning_sickness_to_the_tap_cost() {
     for (index, case) in shield_cases().iter().enumerate() {
         let mut e = shield_engine(20_854_000 + index as u64);
-        give_mana(&mut e, 0, shield_gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -305,13 +282,13 @@ fn q85_shield_cards_apply_summoning_sickness_to_the_tap_cost() {
 fn q85_shield_cards_cast_with_their_exact_printed_characteristics() {
     for (index, case) in shield_cases().iter().enumerate() {
         let mut e = shield_engine(20_855_000 + index as u64);
-        give_mana(&mut e, 0, shield_gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         inject_card_into_hand(&mut e, 0, case.id);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -414,39 +391,22 @@ fn pump_cases() -> [PumpCase; 3] {
 }
 
 fn pump_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pump_gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn activate_pump(e: &mut GameEngine, source: u32, case: &PumpCase) {
-    give_mana(e, 0, pump_gift(&case.activation));
+    give_mana(e, 0, case.activation);
     e.apply_scenario_command(0, &activate_ability_for(e, source, 0, vec![]))
         .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert!(e.state.stack.is_empty(), "{}", case.id);
     assert!(!e.state.objects[&source].tapped, "{}: no tap cost", case.id);
@@ -583,7 +543,7 @@ fn q85_pump_cards_reject_activation_without_the_printed_mana() {
             case.id
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(
             (e.effective_power(source), e.effective_toughness(source)),
             (Some(case.body.0), Some(case.body.1)),
@@ -679,39 +639,25 @@ fn deathtouch_cases() -> [DeathtouchCase; 3] {
 }
 
 fn deathtouch_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &["grizzly_bears"]),
-        deck_with("mountain", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &["grizzly_bears"]),
+            deck_with("mountain", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn deathtouch_gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn activate_deathtouch(e: &mut GameEngine, source: u32, case: &DeathtouchCase) {
-    give_mana(e, 0, deathtouch_gift(&case.activation));
+    give_mana(e, 0, case.activation);
     e.apply_scenario_command(0, &activate_ability_for(e, source, 0, vec![]))
         .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
 }
 
@@ -792,7 +738,7 @@ fn q85_deathtouch_cards_reject_activation_without_black_mana() {
             case.id
         );
         assert_eq!(e.state.command_index, command_index, "{}", case.id);
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(
             !e.effective_has_keyword(source, Keyword::Deathtouch),
             "{}: no grant is applied",

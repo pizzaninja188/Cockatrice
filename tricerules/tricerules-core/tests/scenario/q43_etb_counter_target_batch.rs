@@ -57,17 +57,6 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn choose_trigger_object(object_id: u32) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ChooseTriggerTarget(
@@ -83,7 +72,7 @@ fn choose_trigger_object(object_id: u32) -> RuledCommand {
 fn cast_to_pending_trigger(engine: &mut GameEngine, case: &Case) -> u32 {
     let source = inject_card_into_hand(engine, 0, case.id);
     let slot = hand_index_for_card(engine, 0, case.id);
-    give_mana(engine, 0, gift(&case.mana));
+    give_mana(engine, 0, case.mana);
     semantic::accepted(engine, 0, &cast_spell(slot, vec![]));
     for _ in 0..engine.state.players.len() {
         let player = engine.state.priority_player_id();

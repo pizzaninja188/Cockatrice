@@ -24,26 +24,19 @@ fn any_target_candidates(engine: &mut GameEngine, hand_slot: usize) -> Vec<u32> 
 
 #[test]
 fn any_target_publishes_planeswalkers_and_battles_but_not_lands() {
-    let decks = Some(vec![
-        deck_with("mountain", &["lightning_bolt"]),
-        deck_with(
-            "forest",
-            &[
-                "jace_beleren",
-                "invasion_of_ulgrotha_grandmother_ravi_sengir",
-            ],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         72_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["lightning_bolt"]),
+            deck_with(
+                "forest",
+                &[
+                    "jace_beleren",
+                    "invasion_of_ulgrotha_grandmother_ravi_sengir",
+                ],
+            ),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "lightning_bolt");
     let jace = relocate_to_battlefield(&mut engine, 1, "jace_beleren", false);
     let battle = relocate_to_battlefield(
@@ -100,28 +93,21 @@ fn cast_bolt_at(engine: &mut GameEngine, target: u32) {
 
 #[test]
 fn damage_removes_loyalty_and_defense_counters() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "lightning_bolt",
-                "lightning_bolt",
-                "jace_beleren",
-                "invasion_of_ulgrotha_grandmother_ravi_sengir",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         72_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "lightning_bolt",
+                    "lightning_bolt",
+                    "jace_beleren",
+                    "invasion_of_ulgrotha_grandmother_ravi_sengir",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "jace_beleren");
     give_mana(
         &mut engine,
@@ -210,20 +196,13 @@ fn damage_removes_loyalty_and_defense_counters() {
 
 #[test]
 fn loyalty_cost_is_atomic_sorcery_speed_and_shared_across_abilities() {
-    let decks = Some(vec![
-        deck_with("island", &["jace_beleren"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         72_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["jace_beleren"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "jace_beleren");
     give_mana(
         &mut engine,
@@ -256,19 +235,13 @@ fn loyalty_cost_is_atomic_sorcery_speed_and_shared_across_abilities() {
 
 #[test]
 fn siege_protector_is_chosen_before_the_battle_enters() {
-    let mut duel = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut duel = engine_at_main1(
         72_004,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["invasion_of_ulgrotha_grandmother_ravi_sengir"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("duel");
-    advance_to_main1_from_game_start(&mut duel);
+    );
     ensure_in_hand(&mut duel, 0, "invasion_of_ulgrotha_grandmother_ravi_sengir");
     give_mana(
         &mut duel,
@@ -307,12 +280,9 @@ fn siege_protector_is_chosen_before_the_battle_enters() {
 }
 
 fn siege_ready_to_choose(seed: u64) -> (GameEngine, u32, u64) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "swamp",
                 &[
@@ -322,10 +292,7 @@ fn siege_ready_to_choose(seed: u64) -> (GameEngine, u32, u64) {
             ),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let battle = relocate_to_battlefield(
         &mut engine,
         0,
@@ -547,12 +514,9 @@ fn published_attack_assignment(
 
 #[test]
 fn split_attackers_damage_player_planeswalker_and_battle() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         72_007,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &[]),
             deck_with(
                 "island",
@@ -562,10 +526,7 @@ fn split_attackers_damage_player_planeswalker_and_battle() {
                 ],
             ),
         ]),
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+    );
     let attack_player = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let attack_jace = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let attack_battle = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -638,12 +599,9 @@ fn split_attackers_damage_player_planeswalker_and_battle() {
 #[test]
 fn scorch_spitter_damages_attacked_planeswalker_but_not_battle() {
     let make_engine = |seed| {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_attack(
             seed,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("mountain", &["scorch_spitter"]),
                 deck_with(
                     "island",
@@ -653,10 +611,7 @@ fn scorch_spitter_damages_attacked_planeswalker_but_not_battle() {
                     ],
                 ),
             ]),
-            true,
-        )
-        .expect("new");
-        advance_to_declare_attackers(&mut engine);
+        );
         let spitter = relocate_to_battlefield(&mut engine, 0, "scorch_spitter", false);
         (engine, spitter)
     };
@@ -729,19 +684,13 @@ fn scorch_spitter_damages_attacked_planeswalker_but_not_battle() {
 
 #[test]
 fn attacker_stays_in_combat_but_deals_no_damage_when_permanent_defender_disappears() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         72_010,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &[]),
             deck_with("island", &["jace_beleren"]),
         ]),
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+    );
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let jace = relocate_to_battlefield(&mut engine, 1, "jace_beleren", false);
     engine

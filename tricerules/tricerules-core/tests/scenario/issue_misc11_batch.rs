@@ -7,27 +7,21 @@
 //! CR 701.8 (discard), CR 502.3 (untap step), CR 603.6a (entry trigger), CR 610.3/608.2b (exile
 //! until source leaves), CR 301.5/702.6 (Equipment and equip), CR 701.22 (scry), CR 702.122
 //! (crew), CR 614.1c/d (enters tapped), CR 702.12b (indestructible), and CR 700.4 ("dies").
+use super::helpers::{battlefield_object_for_card, choose_trigger_permanent, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    cost_selection::Selection, ChoiceKind, ChooseTriggerTarget, CostObjectRef, CostObjectRefs,
-    CostSelection, ResolutionChoiceRequired, RuledCommand, TargetRef, TargetRefKind,
+    cost_selection::Selection, ChoiceKind, CostObjectRef, CostObjectRefs, CostSelection,
+    ResolutionChoiceRequired, RuledCommand, TargetRef,
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("swamp", &[]), deck_with("island", &[])]),
+    );
     grant_pool(&mut e, 0);
     grant_pool(&mut e, 1);
     e
@@ -39,41 +33,6 @@ fn cast(e: &mut GameEngine, player: i32, card_id: &str, targets: Vec<TargetRef>)
     let slot = hand_index_for_card(e, player as usize, card_id);
     semantic::accepted(e, player, &cast_spell(slot, targets));
     resolve_entire_stack_two_player(e);
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
-
-fn battlefield_object(e: &GameEngine, player: usize, card_id: &str) -> u32 {
-    *e.state.players[player]
-        .battlefield
-        .iter()
-        .find(|id| e.state.objects[id].card_id == card_id)
-        .unwrap_or_else(|| panic!("{card_id} on battlefield"))
-}
-
-fn generation(e: &GameEngine, object_id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
 }
 
 /// Drives passes until the engine parks on a resolution choice.
@@ -97,7 +56,7 @@ fn object_cost_selection(cost_index: u32, e: &GameEngine, objects: &[u32]) -> Co
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(e, *object_id),
+                    zone_change_generation: generation_of(e, *object_id),
                 })
                 .collect(),
         })),
@@ -120,7 +79,7 @@ fn activate_on(
     else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, object_id);
+    activation.expected_zone_change_generation = generation_of(e, object_id);
     command
 }
 
@@ -156,20 +115,13 @@ fn issue_misc11_thirst_for_identity_draws_three_then_discards_a_creature() {
 
 #[test]
 fn issue_misc11_thousand_moons_infantry_untaps_on_another_players_untap_step() {
-    let decks = Some(vec![
-        deck_with("plains", &["thousand_moons_infantry"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         811_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["thousand_moons_infantry"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let infantry = relocate_to_battlefield(&mut e, 0, "thousand_moons_infantry", true);
     assert!(e.state.objects[&infantry].tapped);
 
@@ -196,13 +148,13 @@ fn issue_misc11_henchbots_exiles_a_tapped_creature_until_it_leaves() {
     cast(&mut e, 0, "henchbots", vec![]);
     assert_eq!(e.state.pending_triggers.len(), 1, "the entry trigger waits");
     assert!(
-        e.apply_scenario_command(0, &choose_trigger_target(untapped))
+        e.apply_scenario_command(0, &choose_trigger_permanent(untapped))
             .is_err(),
         "an untapped creature is not a legal target"
     );
-    semantic::accepted(&mut e, 0, &choose_trigger_target(their_creature));
+    semantic::accepted(&mut e, 0, &choose_trigger_permanent(their_creature));
     resolve_entire_stack_two_player(&mut e);
-    let henchbots = battlefield_object(&e, 0, "henchbots");
+    let henchbots = battlefield_object_for_card(&e, 0, "henchbots");
     assert_eq!(e.state.objects[&their_creature].zone, Zone::Exile);
 
     // When the source leaves, the exiled card returns under its owner's control.
@@ -219,7 +171,7 @@ fn issue_misc11_well_worn_spatula_gains_life_and_equips() {
     cast(&mut e, 0, "well-worn_spatula", vec![]);
     assert_eq!(e.state.players[0].life, life_before + 2, "ETB gain 2 life");
 
-    let spatula = battlefield_object(&e, 0, "well-worn_spatula");
+    let spatula = battlefield_object_for_card(&e, 0, "well-worn_spatula");
     let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let base_power = e.effective_power(bear).expect("power");
     let base_toughness = e.effective_toughness(bear).expect("toughness");
@@ -267,7 +219,7 @@ fn issue_misc11_spotcycle_scouter_scries_then_crews() {
     );
 
     // Crew 1: tap one creature with power 1 or more to animate the Vehicle for the turn.
-    let scouter = battlefield_object(&e, 0, "spotcycle_scouter");
+    let scouter = battlefield_object_for_card(&e, 0, "spotcycle_scouter");
     let pilot = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     assert!(!e.characteristics(scouter).unwrap().is_creature());
     let crew_cost = object_cost_selection(0, &e, &[pilot]);
@@ -290,7 +242,7 @@ fn issue_misc11_agna_qela_enters_tapped_and_loots() {
     inject_card_into_hand(&mut tapped, 0, "agna_qela");
     let slot = hand_index_for_card(&tapped, 0, "agna_qela");
     semantic::accepted(&mut tapped, 0, &play_land(slot));
-    let agna = battlefield_object(&tapped, 0, "agna_qela");
+    let agna = battlefield_object_for_card(&tapped, 0, "agna_qela");
     assert!(
         tapped.state.objects[&agna].tapped,
         "no basic land -> tapped"
@@ -302,7 +254,7 @@ fn issue_misc11_agna_qela_enters_tapped_and_loots() {
     inject_card_into_hand(&mut untapped, 0, "agna_qela");
     let slot = hand_index_for_card(&untapped, 0, "agna_qela");
     semantic::accepted(&mut untapped, 0, &play_land(slot));
-    let agna = battlefield_object(&untapped, 0, "agna_qela");
+    let agna = battlefield_object_for_card(&untapped, 0, "agna_qela");
     assert!(
         !untapped.state.objects[&agna].tapped,
         "a controlled basic land keeps it untapped"
@@ -329,7 +281,7 @@ fn issue_misc11_agna_qela_enters_tapped_and_loots() {
 fn issue_misc11_nutrient_block_sacrifices_for_life_and_draws() {
     let mut e = engine(811_007);
     cast(&mut e, 0, "nutrient_block", vec![]);
-    let block = battlefield_object(&e, 0, "nutrient_block");
+    let block = battlefield_object_for_card(&e, 0, "nutrient_block");
     let life_before = e.state.players[0].life;
     let hand_before = e.state.players[0].hand.len();
     let sac_cmd = activate_on(&e, block, 0, vec![], vec![]);
@@ -350,7 +302,7 @@ fn issue_misc11_scene_of_the_crime_enters_tapped_and_sacrifices_to_draw() {
     inject_card_into_hand(&mut e, 0, "scene_of_the_crime");
     let slot = hand_index_for_card(&e, 0, "scene_of_the_crime");
     semantic::accepted(&mut e, 0, &play_land(slot));
-    let scene = battlefield_object(&e, 0, "scene_of_the_crime");
+    let scene = battlefield_object_for_card(&e, 0, "scene_of_the_crime");
     assert!(
         e.state.objects[&scene].tapped,
         "Scene of the Crime enters tapped"

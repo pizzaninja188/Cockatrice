@@ -1,6 +1,7 @@
 //! Actual-card scenarios for five pinned Standard token and graveyard identities.
 //! Scryfall Oracle and rulings checked 2026-09-22; no card-specific rulings.
 //! CR 111.2–111.4, 602, 603.6a, and 702.122 govern the selected behavior.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -11,17 +12,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     grant_pool(&mut e, 0);
     e
 }
@@ -39,20 +33,12 @@ fn cast(e: &mut GameEngine, card_id: &str) -> u32 {
         .unwrap_or_else(|| panic!("{card_id} on battlefield"))
 }
 
-fn generation(e: &GameEngine, id: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn activate_on(e: &GameEngine, id: u32, costs: Vec<CostSelection>) -> RuledCommand {
     let mut cmd = activate_ability_with_costs(id, 0, vec![], costs);
     let Some(Cmd::ActivateAbility(activation)) = cmd.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(e, id);
+    activation.expected_zone_change_generation = generation_of(e, id);
     cmd
 }
 
@@ -61,7 +47,7 @@ fn activate_graveyard(e: &GameEngine, id: u32) -> RuledCommand {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: id,
             source_zone: AbilitySourceZone::Graveyard as i32,
-            expected_zone_change_generation: generation(e, id),
+            expected_zone_change_generation: generation_of(e, id),
             ability_index: 0,
             ..Default::default()
         })),
@@ -164,7 +150,7 @@ fn issue_misc28_rambler_uses_own_thopter_to_crew() {
         selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id: thopter,
-                zone_change_generation: generation(&e, thopter),
+                zone_change_generation: generation_of(&e, thopter),
             }],
         })),
     };

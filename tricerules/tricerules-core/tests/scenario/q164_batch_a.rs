@@ -7,6 +7,7 @@
 //!   Bog Glider.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{first_player_mana, mana_gift, stack_target};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -14,35 +15,11 @@ use tricerules_cards::primitives::Evasion;
 use tricerules_cards::{Color, CounterKind, Keyword};
 use tricerules_core::{EngineError, TurnStep, Zone};
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
-    )
-}
-
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("swamp", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("swamp", &[]), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn cast_from_hand(
@@ -81,14 +58,6 @@ fn seat_library(engine: &mut GameEngine, player: usize, cards: &[&str]) -> Vec<u
         .collect()
 }
 
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
-}
-
 fn activate_with_costs(
     engine: &GameEngine,
     source: u32,
@@ -115,7 +84,7 @@ fn cast_murder(engine: &mut GameEngine, target: u32) {
         engine,
         0,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         target_object(target),
     );
 }
@@ -148,11 +117,15 @@ fn q164_canary_simplest_relentless_advance_amasses_zombies_three() {
         &mut engine,
         0,
         "relentless_advance",
-        mana(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let armies = battlefield_token_oids(&engine, 0, "zombie_army_b_0_0");
     let [army] = armies.as_slice() else {
         panic!("Amass Zombies 3 must create exactly one Zombie Army token");
@@ -184,14 +157,18 @@ fn q164_canary_simplest_relentless_advance_amasses_zombies_three() {
     // Underfunded cast is rejected atomically.
     let mut poor = game(164_010_002);
     let card = inject_card_into_hand(&mut poor, 0, "relentless_advance");
-    give_mana(&mut poor, 0, mana(0, 1, 0, 0, 0, 2));
-    let before = pool(&poor);
+    give_mana(&mut poor, 0, mana_gift(0, 1, 0, 0, 0, 2));
+    let before = first_player_mana(&poor);
     let slot = hand_index_for_card(&poor, 0, "relentless_advance");
     let error = poor
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect_err("Relentless Advance needs {3}{U}");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&poor), before, "rejected cast spends no mana");
+    assert_eq!(
+        first_player_mana(&poor),
+        before,
+        "rejected cast spends no mana"
+    );
     assert_eq!(poor.state.objects[&card].zone, Zone::Hand);
     assert!(poor.state.stack.is_empty());
     assert!(battlefield_token_oids(&poor, 0, "zombie_army_b_0_0").is_empty());
@@ -208,7 +185,7 @@ fn q164_canary_hardest_toll_of_the_invasion_reveals_and_discards_and_amasses() {
         &mut engine,
         0,
         "toll_of_the_invasion",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         target_player(1),
     );
     let batch = pass_both_players_with_batch(&mut engine);
@@ -251,7 +228,11 @@ fn q164_canary_hardest_toll_of_the_invasion_reveals_and_discards_and_amasses() {
         .apply_scenario_command(0, &submit_resolution_choice(vec![bear]))
         .expect("controller chooses the nonland card");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(engine.state.objects[&bear].zone, Zone::Graveyard);
     assert_eq!(engine.state.objects[&land].zone, Zone::Hand);
     let armies = battlefield_token_oids(&engine, 0, "zombie_army_b_0_0");
@@ -272,14 +253,14 @@ fn q164_canary_hardest_toll_of_the_invasion_reveals_and_discards_and_amasses() {
     // "Target opponent" cannot target the controller.
     let mut self_target = game(164_010_012);
     let card = inject_card_into_hand(&mut self_target, 0, "toll_of_the_invasion");
-    give_mana(&mut self_target, 0, mana(0, 0, 1, 0, 0, 2));
-    let before = pool(&self_target);
+    give_mana(&mut self_target, 0, mana_gift(0, 0, 1, 0, 0, 2));
+    let before = first_player_mana(&self_target);
     let slot = hand_index_for_card(&self_target, 0, "toll_of_the_invasion");
     let error = self_target
         .apply_scenario_command(0, &cast_spell(slot, target_player(0)))
         .expect_err("Toll of the Invasion must target an opponent");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&self_target), before);
+    assert_eq!(first_player_mana(&self_target), before);
     assert_eq!(self_target.state.objects[&card].zone, Zone::Hand);
     assert!(self_target.state.stack.is_empty());
 }
@@ -294,7 +275,7 @@ fn q164_amass_zombie_spells_toll_hand_without_nonland_still_amasses() {
         &mut engine,
         0,
         "toll_of_the_invasion",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         target_player(1),
     );
     let batch = pass_both_players_with_batch(&mut engine);
@@ -325,7 +306,7 @@ fn q164_amass_zombie_spells_toll_hand_without_nonland_still_amasses() {
         engine.state.objects[army].counter_count(CounterKind::PlusOnePlusOne),
         1
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
     assert!(engine.state.stack.is_empty());
 
     // Completely empty hand follows the same ruling.
@@ -336,7 +317,7 @@ fn q164_amass_zombie_spells_toll_hand_without_nonland_still_amasses() {
         &mut empty,
         0,
         "toll_of_the_invasion",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         target_player(1),
     );
     let batch = pass_both_players_with_batch(&mut empty);
@@ -352,7 +333,7 @@ fn q164_amass_zombie_spells_toll_hand_without_nonland_still_amasses() {
     }
     resolve_entire_stack_two_player(&mut empty);
     assert!(!battlefield_token_oids(&empty, 0, "zombie_army_b_0_0").is_empty());
-    assert_eq!(pool(&empty), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&empty), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -360,7 +341,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
     // Decline the {2} payment: the target spell is countered and Crush Dissent still amasses 2.
     let mut engine = game(164_012_001);
     inject_card_into_hand(&mut engine, 0, "lightning_bolt");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&engine, 0, "lightning_bolt");
     engine
         .apply_scenario_command(0, &cast_spell(bolt_slot, target_player(1)))
@@ -370,7 +351,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
         .apply_scenario_command(0, &pass())
         .expect("active player passes");
     inject_card_into_hand(&mut engine, 1, "crush_dissent");
-    give_mana(&mut engine, 1, mana(0, 1, 0, 0, 0, 3));
+    give_mana(&mut engine, 1, mana_gift(0, 1, 0, 0, 0, 3));
     let crush_slot = hand_index_for_card(&engine, 1, "crush_dissent");
     engine
         .apply_scenario_command(1, &cast_spell(crush_slot, stack_target(bolt)))
@@ -418,7 +399,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
     // Pay {2}: the targeted spell resolves and Crush Dissent still amasses 2.
     let mut paid = game(164_012_002);
     inject_card_into_hand(&mut paid, 0, "lightning_bolt");
-    give_mana(&mut paid, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut paid, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&paid, 0, "lightning_bolt");
     paid.apply_scenario_command(0, &cast_spell(bolt_slot, target_player(1)))
         .expect("cast Lightning Bolt");
@@ -426,7 +407,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
     paid.apply_scenario_command(0, &pass())
         .expect("active player passes");
     inject_card_into_hand(&mut paid, 1, "crush_dissent");
-    give_mana(&mut paid, 1, mana(0, 1, 0, 0, 0, 3));
+    give_mana(&mut paid, 1, mana_gift(0, 1, 0, 0, 0, 3));
     let crush_slot = hand_index_for_card(&paid, 1, "crush_dissent");
     paid.apply_scenario_command(1, &cast_spell(crush_slot, stack_target(bolt)))
         .expect("cast Crush Dissent");
@@ -437,11 +418,11 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
         .expect("target controller passes to resolution");
     let choice = find_resolution_choice(&parked).expect("payment choice");
     assert_eq!(choice.generic_mana_cost, 2);
-    give_mana(&mut paid, 0, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut paid, 0, mana_gift(0, 0, 0, 0, 0, 2));
     submit_mana_resolution_decision(&mut paid, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay {2}");
     assert_eq!(
-        pool(&paid),
+        first_player_mana(&paid),
         (0, 0, 0, 0, 0, 0),
         "the {{2}} payment is deducted from the target spell's controller"
     );
@@ -470,7 +451,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
         .expect("Goblin Army")
         .set_counter(CounterKind::PlusOnePlusOne, 1);
     inject_card_into_hand(&mut existing, 0, "lightning_bolt");
-    give_mana(&mut existing, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut existing, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&existing, 0, "lightning_bolt");
     existing
         .apply_scenario_command(0, &cast_spell(bolt_slot, target_player(1)))
@@ -480,7 +461,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
         .apply_scenario_command(0, &pass())
         .expect("active player passes");
     inject_card_into_hand(&mut existing, 1, "crush_dissent");
-    give_mana(&mut existing, 1, mana(0, 1, 0, 0, 0, 3));
+    give_mana(&mut existing, 1, mana_gift(0, 1, 0, 0, 0, 3));
     let crush_slot = hand_index_for_card(&existing, 1, "crush_dissent");
     existing
         .apply_scenario_command(1, &cast_spell(crush_slot, stack_target(bolt)))
@@ -508,7 +489,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
     // A stale sole target makes Crush Dissent fail to resolve, so no Zombies are amassed.
     let mut stale = game(164_012_004);
     inject_card_into_hand(&mut stale, 0, "lightning_bolt");
-    give_mana(&mut stale, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut stale, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&stale, 0, "lightning_bolt");
     stale
         .apply_scenario_command(0, &cast_spell(bolt_slot, target_player(1)))
@@ -518,7 +499,7 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
         .apply_scenario_command(0, &pass())
         .expect("active player passes");
     inject_card_into_hand(&mut stale, 1, "crush_dissent");
-    give_mana(&mut stale, 1, mana(0, 1, 0, 0, 0, 3));
+    give_mana(&mut stale, 1, mana_gift(0, 1, 0, 0, 0, 3));
     let crush_slot = hand_index_for_card(&stale, 1, "crush_dissent");
     stale
         .apply_scenario_command(1, &cast_spell(crush_slot, stack_target(bolt)))
@@ -547,14 +528,14 @@ fn q164_amass_zombie_spells_crush_dissent_counters_or_takes_payment_and_amasses(
     let mut wrong_target = game(164_012_005);
     let bear = inject_creature_on_battlefield(&mut wrong_target, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut wrong_target, 0, "crush_dissent");
-    give_mana(&mut wrong_target, 0, mana(0, 1, 0, 0, 0, 3));
-    let before = pool(&wrong_target);
+    give_mana(&mut wrong_target, 0, mana_gift(0, 1, 0, 0, 0, 3));
+    let before = first_player_mana(&wrong_target);
     let slot = hand_index_for_card(&wrong_target, 0, "crush_dissent");
     let error = wrong_target
         .apply_scenario_command(0, &cast_spell(slot, target_object(bear)))
         .expect_err("Crush Dissent cannot target a permanent");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&wrong_target), before);
+    assert_eq!(first_player_mana(&wrong_target), before);
     assert_eq!(wrong_target.state.objects[&card].zone, Zone::Hand);
     assert!(wrong_target.state.stack.is_empty());
 }
@@ -567,11 +548,15 @@ fn q164_amass_zombie_spells_callous_dismissal_bounces_nonland_and_amasses() {
         &mut engine,
         0,
         "callous_dismissal",
-        mana(0, 1, 0, 0, 0, 1),
+        mana_gift(0, 1, 0, 0, 0, 1),
         target_object(bear),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     assert_eq!(engine.state.objects[&bear].zone, Zone::Hand);
     assert!(engine.state.players[1].hand.contains(&bear));
     assert!(!engine.state.players[1].battlefield.contains(&bear));
@@ -593,14 +578,14 @@ fn q164_amass_zombie_spells_callous_dismissal_bounces_nonland_and_amasses() {
     let mut land_target = game(164_013_002);
     let land = inject_permanent_on_battlefield(&mut land_target, 1, "forest");
     let card = inject_card_into_hand(&mut land_target, 0, "callous_dismissal");
-    give_mana(&mut land_target, 0, mana(0, 1, 0, 0, 0, 1));
-    let before = pool(&land_target);
+    give_mana(&mut land_target, 0, mana_gift(0, 1, 0, 0, 0, 1));
+    let before = first_player_mana(&land_target);
     let slot = hand_index_for_card(&land_target, 0, "callous_dismissal");
     let error = land_target
         .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
         .expect_err("Callous Dismissal cannot target a land");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&land_target), before);
+    assert_eq!(first_player_mana(&land_target), before);
     assert_eq!(land_target.state.objects[&card].zone, Zone::Hand);
     assert!(land_target.state.stack.is_empty());
     assert!(battlefield_token_oids(&land_target, 0, "zombie_army_b_0_0").is_empty());
@@ -612,7 +597,7 @@ fn q164_amass_zombie_spells_callous_dismissal_bounces_nonland_and_amasses() {
         &mut stale,
         0,
         "callous_dismissal",
-        mana(0, 1, 0, 0, 0, 1),
+        mana_gift(0, 1, 0, 0, 0, 1),
         target_object(bear),
     );
     move_permanent_to_graveyard(&mut stale, 1, bear);
@@ -647,7 +632,7 @@ fn q164_amass_zombie_spells_existing_multiple_and_opponent_armies() {
         &mut engine,
         0,
         "relentless_advance",
-        mana(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         vec![],
     );
     for _ in 0..8 {
@@ -706,7 +691,7 @@ fn q164_amass_zombie_spells_existing_multiple_and_opponent_armies() {
         battlefield_token_oids(&engine, 0, "zombie_army_b_0_0").len(),
         1
     );
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -721,11 +706,15 @@ fn q164_canary_simplest_carapace_pumps_and_sacrifices_for_regeneration() {
         &mut engine,
         0,
         "carapace",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(bears),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let aura = battlefield_object_for_card(&engine, 0, "carapace");
     assert_eq!(
         engine.state.objects[&aura].attached_to,
@@ -786,7 +775,7 @@ fn q164_canary_simplest_carapace_pumps_and_sacrifices_for_regeneration() {
         &mut lethal,
         0,
         "carapace",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         target_object(bears),
     );
     resolve_entire_stack_two_player(&mut lethal);
@@ -818,11 +807,15 @@ fn q164_canary_hardest_thrull_retainer_leaves_before_shield_resolves() {
         &mut engine,
         0,
         "thrull_retainer",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bears),
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let aura = battlefield_object_for_card(&engine, 0, "thrull_retainer");
     assert_eq!(
         engine.state.objects[&aura].attached_to,
@@ -866,7 +859,7 @@ fn q164_canary_hardest_thrull_retainer_leaves_before_shield_resolves() {
         &mut normal,
         0,
         "thrull_retainer",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target_object(bears),
     );
     resolve_entire_stack_two_player(&mut normal);
@@ -893,9 +886,14 @@ fn q164_canary_hardest_thrull_retainer_leaves_before_shield_resolves() {
 #[test]
 fn q164_aura_regeneration_cycle_modifiers_vigilance_and_shield_expiry() {
     let cases = [
-        ("thrull_retainer", mana(0, 0, 1, 0, 0, 0), (3, 3), false),
-        ("stamina", mana(0, 0, 0, 0, 1, 2), (2, 2), true),
-        ("carapace", mana(0, 0, 0, 0, 1, 0), (2, 4), false),
+        (
+            "thrull_retainer",
+            mana_gift(0, 0, 1, 0, 0, 0),
+            (3, 3),
+            false,
+        ),
+        ("stamina", mana_gift(0, 0, 0, 0, 1, 2), (2, 2), true),
+        ("carapace", mana_gift(0, 0, 0, 0, 1, 0), (2, 4), false),
     ];
     for (index, (id, gift, expected_pt, vigilance)) in cases.into_iter().enumerate() {
         let mut engine = game(164_022_000 + index as u64);
@@ -903,7 +901,7 @@ fn q164_aura_regeneration_cycle_modifiers_vigilance_and_shield_expiry() {
         cast_from_hand(&mut engine, 0, id, gift, target_object(bears));
         resolve_entire_stack_two_player(&mut engine);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cast cost"
         );
@@ -959,9 +957,9 @@ fn q164_aura_regeneration_cycle_modifiers_vigilance_and_shield_expiry() {
 #[test]
 fn q164_aura_regeneration_cycle_reject_land_and_stale_targets() {
     let cases = [
-        ("thrull_retainer", mana(0, 0, 1, 0, 0, 0)),
-        ("stamina", mana(0, 0, 0, 0, 1, 2)),
-        ("carapace", mana(0, 0, 0, 0, 1, 0)),
+        ("thrull_retainer", mana_gift(0, 0, 1, 0, 0, 0)),
+        ("stamina", mana_gift(0, 0, 0, 0, 1, 2)),
+        ("carapace", mana_gift(0, 0, 0, 0, 1, 0)),
     ];
     for (index, (id, gift)) in cases.into_iter().enumerate() {
         // Enchant creature cannot target a land.
@@ -969,14 +967,14 @@ fn q164_aura_regeneration_cycle_reject_land_and_stale_targets() {
         let land = inject_permanent_on_battlefield(&mut land_target, 0, "forest");
         let card = inject_card_into_hand(&mut land_target, 0, id);
         give_mana(&mut land_target, 0, gift);
-        let before = pool(&land_target);
+        let before = first_player_mana(&land_target);
         let slot = hand_index_for_card(&land_target, 0, id);
         let error = land_target
             .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
             .expect_err("Enchant creature cannot target a land");
         assert!(matches!(error, EngineError::Illegal(_)), "{id}: {error:?}");
         assert_eq!(
-            pool(&land_target),
+            first_player_mana(&land_target),
             before,
             "{id}: rejected cast spends no mana"
         );
@@ -1049,11 +1047,15 @@ fn q164_canary_simplest_cateran_slaver_swampwalks_and_searches() {
         &mut engine,
         0,
         "cateran_slaver",
-        mana(0, 0, 2, 0, 0, 4),
+        mana_gift(0, 0, 2, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let slaver = battlefield_object_for_card(&engine, 0, "cateran_slaver");
     assert_eq!(
         (
@@ -1083,9 +1085,9 @@ fn q164_canary_simplest_cateran_slaver_swampwalks_and_searches() {
     )[..] else {
         unreachable!()
     };
-    let candidates = search_candidates(&mut engine, slaver, 0, mana(0, 0, 0, 0, 0, 5));
+    let candidates = search_candidates(&mut engine, slaver, 0, mana_gift(0, 0, 0, 0, 0, 5));
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "exact {{5}} activation cost"
     );
@@ -1120,11 +1122,15 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         &mut engine,
         0,
         "rathi_assassin",
-        mana(0, 0, 2, 0, 0, 2),
+        mana_gift(0, 0, 2, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let assassin = battlefield_object_for_card(&engine, 0, "rathi_assassin");
     assert_eq!(
         (
@@ -1143,11 +1149,11 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         .get_mut(&tapped_nonblack)
         .expect("bear")
         .tapped = true;
-    give_mana(&mut engine, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 2, 0, 0, 1));
     apply_ability(&mut engine, 0, assassin, 0, target_object(tapped_nonblack))
         .expect("destroy target tapped nonblack creature");
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "exact {{1}}{{B}}{{B}} cost"
     );
@@ -1158,12 +1164,16 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
     assert_eq!(engine.state.objects[&assassin].zone, Zone::Battlefield);
 
     // A tapped source cannot pay the second ability's tap cost.
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&engine);
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = first_player_mana(&engine);
     let error = apply_ability(&mut engine, 0, assassin, 1, vec![])
         .expect_err("a tapped source cannot activate its tap ability");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&engine), before, "rejected activation pays nothing");
+    assert_eq!(
+        first_player_mana(&engine),
+        before,
+        "rejected activation pays nothing"
+    );
     assert!(engine.state.stack.is_empty());
 
     engine
@@ -1180,9 +1190,9 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         unreachable!()
     };
     // The rejected tapped activation kept the {3} already in the pool.
-    let candidates = search_candidates(&mut engine, assassin, 1, mana(0, 0, 0, 0, 0, 0));
+    let candidates = search_candidates(&mut engine, assassin, 1, mana_gift(0, 0, 0, 0, 0, 0));
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "exact {{3}} activation cost"
     );
@@ -1209,7 +1219,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         &mut untap_stale,
         0,
         "rathi_assassin",
-        mana(0, 0, 2, 0, 0, 2),
+        mana_gift(0, 0, 2, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut untap_stale);
@@ -1222,11 +1232,11 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         .get_mut(&bear)
         .expect("bear")
         .tapped = true;
-    give_mana(&mut untap_stale, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut untap_stale, 0, mana_gift(0, 0, 2, 0, 0, 1));
     apply_ability(&mut untap_stale, 0, assassin, 0, target_object(bear))
         .expect("activate on a legal tapped nonblack creature");
     assert_eq!(
-        pool(&untap_stale),
+        first_player_mana(&untap_stale),
         (0, 0, 0, 0, 0, 0),
         "exact {{1}}{{B}}{{B}} cost"
     );
@@ -1246,7 +1256,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
     );
     assert_eq!(untap_stale.state.objects[&assassin].zone, Zone::Battlefield);
     assert!(untap_stale.state.objects[&assassin].tapped);
-    assert_eq!(pool(&untap_stale), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&untap_stale), (0, 0, 0, 0, 0, 0));
     assert!(untap_stale.state.stack.is_empty());
 
     // A target that already left the battlefield is not destroyed again.
@@ -1255,7 +1265,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         &mut gone_stale,
         0,
         "rathi_assassin",
-        mana(0, 0, 2, 0, 0, 2),
+        mana_gift(0, 0, 2, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut gone_stale);
@@ -1268,7 +1278,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         .get_mut(&bear)
         .expect("bear")
         .tapped = true;
-    give_mana(&mut gone_stale, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut gone_stale, 0, mana_gift(0, 0, 2, 0, 0, 1));
     apply_ability(&mut gone_stale, 0, assassin, 0, target_object(bear))
         .expect("activate on a legal tapped nonblack creature");
     move_permanent_to_graveyard(&mut gone_stale, 1, bear);
@@ -1280,7 +1290,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
     );
     assert_eq!(gone_stale.state.objects[&bear].zone, Zone::Graveyard);
     assert!(gone_stale.state.objects[&assassin].tapped);
-    assert_eq!(pool(&gone_stale), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&gone_stale), (0, 0, 0, 0, 0, 0));
     assert!(gone_stale.state.stack.is_empty());
 
     // Illegal targets reject atomically without tapping or spending mana.
@@ -1297,7 +1307,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
             &mut rejected,
             0,
             "rathi_assassin",
-            mana(0, 0, 2, 0, 0, 2),
+            mana_gift(0, 0, 2, 0, 0, 2),
             vec![],
         );
         resolve_entire_stack_two_player(&mut rejected);
@@ -1316,12 +1326,16 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
                 .expect("target")
                 .tapped = true;
         }
-        give_mana(&mut rejected, 0, mana(0, 0, 2, 0, 0, 1));
-        let before = pool(&rejected);
+        give_mana(&mut rejected, 0, mana_gift(0, 0, 2, 0, 0, 1));
+        let before = first_player_mana(&rejected);
         let error = apply_ability(&mut rejected, 0, assassin, 0, target_object(target))
             .expect_err("not a legal tapped nonblack creature");
         assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-        assert_eq!(pool(&rejected), before, "rejected activation pays nothing");
+        assert_eq!(
+            first_player_mana(&rejected),
+            before,
+            "rejected activation pays nothing"
+        );
         assert!(!rejected.state.objects[&assassin].tapped);
         assert_eq!(rejected.state.objects[&target].zone, Zone::Battlefield);
         assert!(rejected.state.stack.is_empty());
@@ -1333,7 +1347,7 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
         &mut poor,
         0,
         "rathi_assassin",
-        mana(0, 0, 2, 0, 0, 2),
+        mana_gift(0, 0, 2, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut poor);
@@ -1341,12 +1355,12 @@ fn q164_canary_hardest_rathi_assassin_destroys_filtered_creature_and_searches() 
     make_ready(&mut poor, assassin);
     let bear = inject_creature_on_battlefield(&mut poor, 1, "grizzly_bears");
     poor.state.objects.get_mut(&bear).expect("bear").tapped = true;
-    give_mana(&mut poor, 0, mana(0, 0, 0, 0, 0, 1));
-    let before = pool(&poor);
+    give_mana(&mut poor, 0, mana_gift(0, 0, 0, 0, 0, 1));
+    let before = first_player_mana(&poor);
     let error = apply_ability(&mut poor, 0, assassin, 0, target_object(bear))
         .expect_err("the first ability needs its two black mana");
     assert!(matches!(error, EngineError::Illegal(_)), "{error:?}");
-    assert_eq!(pool(&poor), before);
+    assert_eq!(first_player_mana(&poor), before);
     assert!(!poor.state.objects[&assassin].tapped);
     assert_eq!(poor.state.objects[&bear].zone, Zone::Battlefield);
     assert!(poor.state.stack.is_empty());
@@ -1359,11 +1373,15 @@ fn q164_mercenary_search_rathi_fiend_loses_life_and_searches() {
         &mut engine,
         0,
         "rathi_fiend",
-        mana(0, 0, 1, 0, 0, 3),
+        mana_gift(0, 0, 1, 0, 0, 3),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let fiend = battlefield_object_for_card(&engine, 0, "rathi_fiend");
     assert_eq!(
         (
@@ -1383,9 +1401,9 @@ fn q164_mercenary_search_rathi_fiend_loses_life_and_searches() {
     )[..] else {
         unreachable!()
     };
-    let candidates = search_candidates(&mut engine, fiend, 0, mana(0, 0, 0, 0, 0, 3));
+    let candidates = search_candidates(&mut engine, fiend, 0, mana_gift(0, 0, 0, 0, 0, 3));
     assert_eq!(
-        pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 0),
         "exact {{3}} activation cost"
     );
@@ -1407,14 +1425,20 @@ fn q164_mercenary_search_rathi_fiend_loses_life_and_searches() {
 
     // A search with a stated quality may fail to find and still shuffles (2004-10-04).
     let mut empty = game(164_032_002);
-    cast_from_hand(&mut empty, 0, "rathi_fiend", mana(0, 0, 1, 0, 0, 3), vec![]);
+    cast_from_hand(
+        &mut empty,
+        0,
+        "rathi_fiend",
+        mana_gift(0, 0, 1, 0, 0, 3),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut empty);
     let fiend = battlefield_object_for_card(&empty, 0, "rathi_fiend");
     make_ready(&mut empty, fiend);
     let [non_mercenary] = seat_library(&mut empty, 0, &["grizzly_bears"])[..] else {
         unreachable!()
     };
-    let candidates = search_candidates(&mut empty, fiend, 0, mana(0, 0, 0, 0, 0, 3));
+    let candidates = search_candidates(&mut empty, fiend, 0, mana_gift(0, 0, 0, 0, 0, 3));
     assert!(candidates.is_empty(), "no Mercenary is offered");
     let batch = empty
         .apply_scenario_command(0, &submit_resolution_choice(vec![]))
@@ -1445,11 +1469,15 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
         &mut engine,
         0,
         "cateran_overlord",
-        mana(0, 0, 3, 0, 0, 4),
+        mana_gift(0, 0, 3, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let overlord = battlefield_object_for_card(&engine, 0, "cateran_overlord");
     assert_eq!(
         (
@@ -1495,7 +1523,7 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
         &mut self_sac,
         0,
         "cateran_overlord",
-        mana(0, 0, 3, 0, 0, 4),
+        mana_gift(0, 0, 3, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut self_sac);
@@ -1527,7 +1555,7 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
         &mut opposing,
         0,
         "cateran_overlord",
-        mana(0, 0, 3, 0, 0, 4),
+        mana_gift(0, 0, 3, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut opposing);
@@ -1556,7 +1584,7 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
         &mut search,
         0,
         "cateran_overlord",
-        mana(0, 0, 3, 0, 0, 4),
+        mana_gift(0, 0, 3, 0, 0, 4),
         vec![],
     );
     resolve_entire_stack_two_player(&mut search);
@@ -1569,9 +1597,9 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
     )[..] else {
         unreachable!()
     };
-    let candidates = search_candidates(&mut search, overlord, 1, mana(0, 0, 0, 0, 0, 6));
+    let candidates = search_candidates(&mut search, overlord, 1, mana_gift(0, 0, 0, 0, 0, 6));
     assert_eq!(
-        pool(&search),
+        first_player_mana(&search),
         (0, 0, 0, 0, 0, 0),
         "exact {{6}} activation cost"
     );
@@ -1595,9 +1623,19 @@ fn q164_mercenary_search_cateran_overlord_sacrifices_regenerates_and_searches() 
 #[test]
 fn q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search() {
     let mut engine = game(164_034_001);
-    cast_from_hand(&mut engine, 0, "bog_glider", mana(0, 0, 1, 0, 0, 2), vec![]);
+    cast_from_hand(
+        &mut engine,
+        0,
+        "bog_glider",
+        mana_gift(0, 0, 1, 0, 0, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(
+        first_player_mana(&engine),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed cost"
+    );
     let glider = battlefield_object_for_card(&engine, 0, "bog_glider");
     assert_eq!(
         (
@@ -1659,7 +1697,7 @@ fn q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search() {
     assert_eq!(engine.state.objects[&at_cap].controller, 0);
     assert_eq!(engine.state.objects[&above_cap].zone, Zone::Library);
     assert_eq!(engine.state.objects[&non_mercenary].zone, Zone::Library);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
 
     // Sacrificing a nonland, an opponent's land, or paying no selection is rejected atomically.
     for (index, (target_owner, target_card)) in [(0usize, "grizzly_bears"), (1, "forest")]
@@ -1671,7 +1709,7 @@ fn q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search() {
             &mut rejected,
             0,
             "bog_glider",
-            mana(0, 0, 1, 0, 0, 2),
+            mana_gift(0, 0, 1, 0, 0, 2),
             vec![],
         );
         resolve_entire_stack_two_player(&mut rejected);
@@ -1705,7 +1743,7 @@ fn q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search() {
         &mut no_selection,
         0,
         "bog_glider",
-        mana(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut no_selection);
@@ -1725,7 +1763,13 @@ fn q164_mercenary_search_bog_glider_sacrifices_land_for_capped_search() {
 
     // A tapped source cannot pay the tap cost even with a legal land.
     let mut tapped = game(164_034_201);
-    cast_from_hand(&mut tapped, 0, "bog_glider", mana(0, 0, 1, 0, 0, 2), vec![]);
+    cast_from_hand(
+        &mut tapped,
+        0,
+        "bog_glider",
+        mana_gift(0, 0, 1, 0, 0, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut tapped);
     let glider = battlefield_object_for_card(&tapped, 0, "bog_glider");
     make_ready(&mut tapped, glider);
@@ -1761,7 +1805,7 @@ fn q164_mercenary_search_cateran_slaver_swampwalk_blocking_restriction() {
             &mut engine,
             0,
             "cateran_slaver",
-            mana(0, 0, 2, 0, 0, 4),
+            mana_gift(0, 0, 2, 0, 0, 4),
             vec![],
         );
         resolve_entire_stack_two_player(&mut engine);

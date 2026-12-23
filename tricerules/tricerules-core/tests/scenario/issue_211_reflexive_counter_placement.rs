@@ -1,21 +1,12 @@
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    dev_command, ruled_command::Cmd, ChooseTriggerTarget, DevCommand, DevMoveCard,
-    DevPutCardInZone, DevZone, RuledCommand,
+    dev_command, ruled_command::Cmd, DevCommand, DevMoveCard, DevPutCardInZone, DevZone,
+    RuledCommand,
 };
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
 
 fn move_ascension_to(zone: DevZone) -> RuledCommand {
     RuledCommand {
@@ -327,7 +318,7 @@ fn earthbender_ascension_etb_earthbends_then_searches_and_landfalls() {
     let ascension = move_ready_to_battlefield(&mut engine, 0, "earthbender_ascension");
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(land))
+        .apply_scenario_command(0, &choose_trigger_object(land))
         .expect("choose land to earthbend");
     let first = engine.state.priority_player_id();
     let second = if first == 0 { 1 } else { 0 };
@@ -381,7 +372,7 @@ fn fourth_quest_counter_creates_a_targeted_reflexive_trigger() {
     );
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("target controlled creature");
     pass_both_players(&mut engine);
 
@@ -441,7 +432,7 @@ fn replacement_choices_resume_one_counter_receipt_and_one_reflexive_trigger() {
         "the replacement-expanded placement produces exactly one reflexive event"
     );
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("target controlled creature");
     pass_both_players(&mut engine);
     let choice = engine
@@ -488,7 +479,7 @@ fn reflexive_intervening_if_is_rechecked_on_resolution() {
         .expect("play Forest");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("target controlled creature");
     engine
         .state
@@ -521,7 +512,7 @@ fn reflexive_trigger_uses_last_known_counters_after_its_source_leaves() {
         .expect("play Forest");
     pass_both_players(&mut engine);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(creature))
+        .apply_scenario_command(0, &choose_trigger_object(creature))
         .expect("target controlled creature");
     engine.enable_dev_commands();
     engine
@@ -552,7 +543,7 @@ fn reflexive_intervening_if_uses_departed_generation_not_returned_counters() {
             engine.apply_scenario_command(0, &play_land(slot)).unwrap();
             pass_both_players(&mut engine);
             engine
-                .apply_scenario_command(0, &choose_trigger_target(creature))
+                .apply_scenario_command(0, &choose_trigger_object(creature))
                 .unwrap();
             assert_eq!(engine.state.stack.len(), 1);
             let generation = engine
@@ -588,7 +579,7 @@ fn reflexive_intervening_if_uses_departed_generation_not_returned_counters() {
             // cards so no fresh landfall can change its counters or create another reflexive.
             assert_eq!(engine.state.pending_triggers.len(), 1);
             engine
-                .apply_scenario_command(0, &choose_trigger_target(forest))
+                .apply_scenario_command(0, &choose_trigger_object(forest))
                 .unwrap();
             pass_both_players(&mut engine);
             engine

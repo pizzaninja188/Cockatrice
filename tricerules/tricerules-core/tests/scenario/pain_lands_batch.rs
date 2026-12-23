@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3a-b make the targetless
 //! mana abilities resolve immediately; CR 120.3a deals the printed 1 damage to
 //! the ability's controller; CR 118.3 requires the tap cost.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -62,23 +63,10 @@ fn cases() -> [Case; 8] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> Pool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mask(color: char) -> Pool {
@@ -123,7 +111,7 @@ fn pain_lands_batch_cards_add_colorless_or_each_color_and_deal_one_damage() {
         let source = inject_permanent_on_battlefield(&mut colorless, 0, case.id);
         activate(&mut colorless, source, 0, 0);
         assert_eq!(
-            pool(&colorless, 0),
+            player_mana(&colorless, 0),
             (0, 0, 0, 0, 0, 1),
             "{}: one colorless mana",
             case.id
@@ -141,7 +129,7 @@ fn pain_lands_batch_cards_add_colorless_or_each_color_and_deal_one_damage() {
             let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
             activate(&mut e, source, 1, option);
             assert_eq!(
-                pool(&e, 0),
+                player_mana(&e, 0),
                 mask(color),
                 "{} option {option}: exact printed color",
                 case.id
@@ -183,7 +171,7 @@ fn pain_lands_batch_cards_require_tap_and_untapped_source() {
             "{}: a tapped source cannot use the pain ability",
             case.id
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
         assert_eq!(e.state.players[0].life, 20, "{}", case.id);
 
         let mut foreign = engine(10_230_000 + index as u64, case.id);
@@ -195,7 +183,7 @@ fn pain_lands_batch_cards_require_tap_and_untapped_source() {
             "{}: another player cannot activate it",
             case.id
         );
-        assert_eq!(pool(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&foreign, 1), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(foreign.state.players[1].life, 20, "{}", case.id);
         assert!(
             !foreign.state.objects[&foreign_source].tapped,
@@ -212,7 +200,7 @@ fn pain_lands_batch_cards_do_not_damage_when_activation_is_rejected() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         activate(&mut e, source, 1, 0);
         assert_eq!(e.state.players[0].life, 19, "{}", case.id);
-        assert_eq!(pool(&e, 0), mask(case.first), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), mask(case.first), "{}", case.id);
         assert!(
             !try_activate(&mut e, source, 1, 1),
             "{}: the tapped source cannot deal damage again",
@@ -224,7 +212,7 @@ fn pain_lands_batch_cards_do_not_damage_when_activation_is_rejected() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             mask(case.first),
             "{}: a rejected activation adds no mana",
             case.id

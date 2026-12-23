@@ -4,10 +4,10 @@
 //! spell is cast with this creature among its targets; CR 603.2c produces one
 //! trigger per spell even if the same creature is named more than once; CR 122
 //! places the printed number of +1/+1 counters.
+use super::helpers::plus_one_counters;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_cards::CounterKind;
 use tricerules_core::Zone;
 
 fn put_card(e: &mut GameEngine, player: i32, card_name: &str, card_id: &str) -> u32 {
@@ -119,40 +119,13 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["giant_growth", "lightning_bolt"]),
-        deck_with("forest", &["giant_growth"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["giant_growth", "lightning_bolt"]),
+            deck_with("forest", &["giant_growth"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn counter_count(e: &GameEngine, card: u32) -> u32 {
-    e.state.objects[&card]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn cast_pump_at(e: &mut GameEngine, caster: i32, card: u32) {
@@ -177,7 +150,7 @@ fn q31_heroic_canary_simplest() {
     );
     cast_pump_at(&mut e, 0, hero);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(counter_count(&e, hero), 1);
+    assert_eq!(plus_one_counters(&e, hero), 1);
     assert_eq!(e.effective_power(hero), Some(4));
     assert_eq!(e.effective_toughness(hero), Some(8));
 }
@@ -197,7 +170,7 @@ fn q31_heroic_canary_hardest() {
     );
     cast_pump_at(&mut e, 0, hero);
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(counter_count(&e, hero), 2);
+    assert_eq!(plus_one_counters(&e, hero), 2);
     assert_eq!(e.effective_power(hero), Some(8));
     assert_eq!(e.effective_toughness(hero), Some(9));
 }
@@ -218,7 +191,7 @@ fn q31_heroic_cards_place_their_printed_counter_count() {
         cast_pump_at(&mut e, 0, hero);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
-            counter_count(&e, hero),
+            plus_one_counters(&e, hero),
             case.counters,
             "{}: printed counters",
             case.id
@@ -278,7 +251,7 @@ fn q31_heroic_does_not_trigger_for_a_spell_that_does_not_target_it() {
         e.apply_scenario_command(0, &cast_spell(bolt, target_player(1)))
             .expect("cast at the opponent");
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(counter_count(&e, hero), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, hero), 0, "{}", case.id);
         assert_eq!(e.effective_power(hero), Some(case.body.0), "{}", case.id);
     }
 }
@@ -300,7 +273,7 @@ fn q31_heroic_does_not_trigger_for_an_opponents_targeting_spell() {
         e.apply_scenario_command(0, &pass()).expect("pass priority");
         cast_pump_at(&mut e, 1, hero);
         resolve_entire_stack_two_player(&mut e);
-        assert_eq!(counter_count(&e, hero), 0, "{}", case.id);
+        assert_eq!(plus_one_counters(&e, hero), 0, "{}", case.id);
         assert_eq!(
             e.effective_power(hero),
             Some(case.body.0 + 3),
@@ -315,7 +288,7 @@ fn q31_heroic_cards_enter_through_their_exact_mana_cost() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(31_065_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
             .unwrap_or_else(|error| panic!("{}: {error:?}", case.id));

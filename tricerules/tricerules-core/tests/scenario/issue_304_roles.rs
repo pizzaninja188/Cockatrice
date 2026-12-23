@@ -6,13 +6,14 @@
 //! controller), 608.2b (illegal targets) and 603.12 (reflexive triggers). Rulings 2023-09-01:
 //! Roles controlled by different players coexist, and an effect that did not target its host
 //! ignores hexproof and shroud but not protection. Expected values are printed Oracle values.
+use super::helpers::{hand_size, plus_one_counters};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{
     ContinuousEffectKind, EffectDuration, ProtectionCardType, ProtectionQuality,
 };
-use tricerules_cards::{CounterKind, Keyword};
+use tricerules_cards::Keyword;
 use tricerules_core::state::{AffectedScope, ContinuousEffect};
 use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
@@ -23,17 +24,10 @@ use tricerules_proto::ruled::v1::{
 const BEARS: &str = "grizzly_bears";
 
 fn new_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", &[]), deck_with("plains", &[])]),
-        true,
+        Some([deck_with("plains", &[]), deck_with("plains", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// A printed 2/2 without summoning sickness.
@@ -152,20 +146,8 @@ fn life(engine: &GameEngine, player: usize) -> i32 {
     engine.state.players[player].life
 }
 
-fn hand(engine: &GameEngine, player: usize) -> usize {
-    engine.state.players[player].hand.len()
-}
-
 fn zone(engine: &GameEngine, object: u32) -> Option<Zone> {
     engine.state.objects.get(&object).map(|object| object.zone)
-}
-
-fn counters(engine: &GameEngine, object: u32) -> u32 {
-    engine.state.objects[&object]
-        .counters
-        .get(&CounterKind::PlusOnePlusOne)
-        .copied()
-        .unwrap_or(0)
 }
 
 fn protect_from_enchantments(engine: &mut GameEngine, object: u32) {
@@ -573,7 +555,13 @@ fn issue_304_young_hero_role_grows_only_a_small_creature() {
     attack(&mut engine, vec![small, large]);
     assert_eq!(engine.state.stack.len(), 1, "toughness 5 does not trigger");
     resolve_all(&mut engine);
-    assert_eq!((counters(&engine, small), counters(&engine, large)), (1, 0));
+    assert_eq!(
+        (
+            plus_one_counters(&engine, small),
+            plus_one_counters(&engine, large)
+        ),
+        (1, 0)
+    );
     assert_size(&engine, small, 3, 3);
 }
 
@@ -593,9 +581,9 @@ fn issue_304_living_lectern_draws_only_if_a_chosen_target_is_still_legal() {
         if remove {
             cast(&mut engine, "lightning_bolt", target_object(host));
         }
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         pass_priority_round(&mut engine);
-        assert_eq!(hand(&engine, 0) - before, usize::from(!remove));
+        assert_eq!(hand_size(&engine, 0) - before, usize::from(!remove));
         assert_eq!(roles_of(&engine, 0).len(), usize::from(choose && !remove));
     }
 }
@@ -678,7 +666,7 @@ fn issue_304_diminisher_witch_curses_only_when_bargained() {
 fn issue_304_eriettes_whisper_discards_and_makes_a_wicked_role() {
     let mut engine = new_engine(304_043);
     let host = bears(&mut engine, 0);
-    let before = hand(&engine, 1);
+    let before = hand_size(&engine, 1);
     assert!(before >= 2);
     let mut opponent = target_player(1).remove(0);
     opponent.group_index = 0;
@@ -693,7 +681,7 @@ fn issue_304_eriettes_whisper_discards_and_makes_a_wicked_role() {
     engine
         .apply_scenario_command(1, &submit_resolution_choice(chosen))
         .expect("P1 discards two cards");
-    assert_eq!(hand(&engine, 1), before - 2);
+    assert_eq!(hand_size(&engine, 1), before - 2);
     assert_roles(&engine, 0, &[("wicked_role", host)]);
 }
 
@@ -704,12 +692,12 @@ fn issue_304_witchs_mark_makes_its_role_whether_or_not_a_card_is_discarded() {
         let host = bears(&mut engine, 0);
         let fodder = inject_card_into_hand(&mut engine, 0, BEARS);
         cast(&mut engine, "witchs_mark", target_object(host));
-        let before = hand(&engine, 0);
+        let before = hand_size(&engine, 0);
         let answer = if discard { vec![fodder] } else { vec![] };
         engine
             .apply_scenario_command(0, &submit_resolution_choice(answer))
             .expect("answer the optional discard");
-        assert_eq!(hand(&engine, 0), before + usize::from(discard));
+        assert_eq!(hand_size(&engine, 0), before + usize::from(discard));
         assert_roles(&engine, 0, &[("wicked_role", host)]);
     }
 }
@@ -844,13 +832,13 @@ fn issue_304_charming_scoundrel_offers_three_modes() {
     let mut engine = new_engine(304_054);
     cast(&mut engine, "charming_scoundrel", vec![]);
     trigger_mode(&mut engine, 0, vec![]);
-    let before = hand(&engine, 0);
+    let before = hand_size(&engine, 0);
     let card = engine.state.players[0].hand[0];
     engine
         .apply_scenario_command(0, &submit_resolution_choice(vec![card]))
         .expect("discard a card");
     assert_eq!(zone(&engine, card), Some(Zone::Graveyard));
-    assert_eq!(hand(&engine, 0), before, "discarded one, drew one");
+    assert_eq!(hand_size(&engine, 0), before, "discarded one, drew one");
 }
 
 #[test]

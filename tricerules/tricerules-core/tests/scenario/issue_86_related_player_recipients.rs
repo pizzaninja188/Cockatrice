@@ -14,20 +14,13 @@ use tricerules_proto::ruled::v1::{
 
 #[test]
 fn chandras_outrage_damages_the_creature_and_its_controller() {
-    let decks = Some(vec![
-        deck_with("mountain", &["chandras_outrage"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         86_100,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["chandras_outrage"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     ensure_in_hand(&mut engine, 0, "chandras_outrage");
     give_mana(
@@ -51,20 +44,13 @@ fn chandras_outrage_damages_the_creature_and_its_controller() {
 
 #[test]
 fn chandras_outrage_uses_the_targets_current_controller() {
-    let decks = Some(vec![
-        deck_with("mountain", &["chandras_outrage"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         86_105,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["chandras_outrage"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     ensure_in_hand(&mut engine, 0, "chandras_outrage");
     give_mana(
@@ -95,20 +81,13 @@ fn chandras_outrage_uses_the_targets_current_controller() {
 
 #[test]
 fn chandras_outrage_does_no_player_damage_when_its_target_is_illegal() {
-    let decks = Some(vec![
-        deck_with("mountain", &["chandras_outrage"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         86_106,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["chandras_outrage"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     ensure_in_hand(&mut engine, 0, "chandras_outrage");
     give_mana(
@@ -141,20 +120,13 @@ fn chandras_outrage_does_no_player_damage_when_its_target_is_illegal() {
 
 #[test]
 fn scorch_spitter_keeps_the_event_time_defender_after_its_source_leaves() {
-    let decks = Some(vec![
-        deck_with("mountain", &["scorch_spitter"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         86_101,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["scorch_spitter"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let spitter = relocate_to_battlefield(&mut engine, 0, "scorch_spitter", false);
 
     engine
@@ -193,20 +165,13 @@ fn attach_curse_to_player(engine: &mut GameEngine, card_id: &str, player_id: i32
 
 #[test]
 fn curse_of_opulence_triggers_once_for_multiple_attackers_and_gives_both_rewards() {
-    let decks = Some(vec![
-        deck_with("mountain", &["curse_of_opulence"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         86_102,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["curse_of_opulence"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     attach_curse_to_player(&mut engine, "curse_of_opulence", 1);
     let mut attackers = engine.state.players[0]
         .battlefield
@@ -266,20 +231,13 @@ fn curse_of_opulence_triggers_once_for_multiple_attackers_and_gives_both_rewards
 
 #[test]
 fn curse_attacking_reward_is_skipped_when_no_attacker_remains() {
-    let decks = Some(vec![
-        deck_with("mountain", &["curse_of_opulence"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         86_103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("mountain", &["curse_of_opulence"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     attach_curse_to_player(&mut engine, "curse_of_opulence", 1);
     let attacker = engine.state.players[0]
         .battlefield
@@ -401,20 +359,13 @@ fn curse_attacking_reward_ignores_attackers_at_a_different_multiplayer_defender(
 
 #[test]
 fn curse_of_disturbance_uses_the_same_two_recipient_rewards() {
-    let decks = Some(vec![
-        deck_with("swamp", &["curse_of_disturbance"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         86_104,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &["curse_of_disturbance"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     attach_curse_to_player(&mut engine, "curse_of_disturbance", 1);
     let attacker = engine.state.players[0]
         .battlefield

@@ -7,6 +7,7 @@
 //! CR 603.6a (entry trigger), 702.9a-b (flying), 701.20e (look privately at the top cards),
 //! 401.4 (library order) and 609.3 (a short library is looked at as far as possible). No card has a
 //! pinned ruling.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,27 +21,23 @@ struct OwlCase {
     toughness: u32,
 }
 
-const fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn cases() -> [OwlCase; 3] {
     [
         OwlCase {
             id: "sage_aven",
-            mana: gift(0, 1, 0, 0, 0, 3),
+            mana: mana_gift(0, 1, 0, 0, 0, 3),
             power: 1,
             toughness: 3,
         },
         OwlCase {
             id: "sage_owl",
-            mana: gift(0, 1, 0, 0, 0, 1),
+            mana: mana_gift(0, 1, 0, 0, 0, 1),
             power: 1,
             toughness: 1,
         },
         OwlCase {
             id: "spire_owl",
-            mana: gift(0, 1, 0, 0, 0, 1),
+            mana: mana_gift(0, 1, 0, 0, 0, 1),
             power: 1,
             toughness: 1,
         },
@@ -55,17 +52,10 @@ fn case(id: &str) -> OwlCase {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
+    );
     e.state.players[0].library.clear();
     e
 }

@@ -13,6 +13,7 @@
 //! resolution-time target revalidation (CR 603.2/603.3, 608.2b, 113.7a,
 //! 400.7). Rescue Skiff is intentionally not generated or exercised here;
 //! blocker #312 owns its Aura-return attachment-choice surface.
+use super::helpers::{append_third_player, generation_of, move_battlefield_to_hand};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,15 +21,6 @@ use prost::Message;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{CanonicalGameplayCommand, ChooseTriggerTarget, TargetRef};
-
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
 
 fn trigger_target(object_id: u32, kind: TargetRefKind) -> TargetRef {
     TargetRef {
@@ -60,7 +52,7 @@ fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
                 tricerules_proto::ruled::v1::CostObjectRefs {
                     objects: vec![tricerules_proto::ruled::v1::CostObjectRef {
                         object_id,
-                        zone_change_generation: generation(engine, object_id),
+                        zone_change_generation: generation_of(engine, object_id),
                     }],
                 },
             ),
@@ -74,48 +66,18 @@ fn activate_station(engine: &GameEngine, source: u32, crew: u32) -> RuledCommand
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
 }
 
-fn move_battlefield_to_hand(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].hand.push(object_id);
-    engine.state.objects.get_mut(&object_id).unwrap().zone = Zone::Hand;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
-}
-
-fn append_third_player(engine: &mut GameEngine) {
-    let mut third = engine.state.players[1].clone();
-    third.id = 2;
-    third.battlefield.clear();
-    third.hand.clear();
-    third.library.clear();
-    third.graveyard.clear();
-    third.exile.clear();
-    engine.state.players.push(third);
-}
-
 fn station_engine(seed: u64, card_id: &str) -> (GameEngine, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &[card_id]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("generated Station card must be registered");
-    advance_to_main1_from_game_start(&mut engine);
+    );
 
     // Put the entry trigger's legal target in place before the Spacecraft enters.
     let warmaker_target = (card_id == "warmaker_gunship")
@@ -236,10 +198,10 @@ fn issue_311_station_revalidates_source_and_payment_generations() {
         .get_mut(&source)
         .unwrap()
         .set_counter(CounterKind::Charge, 6);
-    let source_generation = generation(&source_stale, source);
+    let source_generation = generation_of(&source_stale, source);
     let command = activate_station(&source_stale, source, crew);
     move_battlefield_to_hand(&mut source_stale, 0, source);
-    assert!(generation(&source_stale, source) > source_generation);
+    assert!(generation_of(&source_stale, source) > source_generation);
     assert!(source_stale.apply_scenario_command(0, &command).is_err());
     assert!(!source_stale.state.objects[&crew].tapped);
 
@@ -308,19 +270,13 @@ fn issue_311_station_activation_uses_current_controller_and_payment_power() {
 
 #[test]
 fn issue_311_pinnacle_allows_zero_or_one_creature_and_revalidates_target() {
-    let mut zero = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut zero = engine_at_main1(
         311_010,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["pinnacle_kill-ship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Pinnacle engine");
-    advance_to_main1_from_game_start(&mut zero);
+    );
     let target = inject_creature_on_battlefield(&mut zero, 1, "grizzly_bears");
     let source = move_ready_to_battlefield(&mut zero, 0, "pinnacle_kill-ship");
     let key = u64::from(source) << 32;
@@ -333,19 +289,13 @@ fn issue_311_pinnacle_allows_zero_or_one_creature_and_revalidates_target() {
     resolve_entire_stack_two_player(&mut zero);
     assert_eq!(zero.state.objects[&target].zone, Zone::Battlefield);
 
-    let mut one = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut one = engine_at_main1(
         311_011,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["pinnacle_kill-ship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Pinnacle engine");
-    advance_to_main1_from_game_start(&mut one);
+    );
     let own = inject_creature_on_battlefield(&mut one, 0, "grizzly_bears");
     let opponent = inject_creature_on_battlefield(&mut one, 1, "grizzly_bears");
     let source = move_ready_to_battlefield(&mut one, 0, "pinnacle_kill-ship");
@@ -367,26 +317,20 @@ fn issue_311_pinnacle_allows_zero_or_one_creature_and_revalidates_target() {
         &choose_trigger_targets(vec![trigger_target(opponent, TargetRefKind::Permanent)]),
     )
     .expect("opponent creature is legal");
-    let source_generation = generation(&one, source);
+    let source_generation = generation_of(&one, source);
     move_battlefield_to_hand(&mut one, 0, source);
-    assert!(generation(&one, source) > source_generation);
+    assert!(generation_of(&one, source) > source_generation);
     resolve_entire_stack_two_player(&mut one);
     assert_eq!(one.state.objects[&opponent].zone, Zone::Graveyard);
     assert_eq!(one.state.objects[&source].zone, Zone::Hand);
 
-    let mut stale = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut stale = engine_at_main1(
         311_012,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["pinnacle_kill-ship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Pinnacle engine");
-    advance_to_main1_from_game_start(&mut stale);
+    );
     let target = inject_creature_on_battlefield(&mut stale, 1, "grizzly_bears");
     let source = move_ready_to_battlefield(&mut stale, 0, "pinnacle_kill-ship");
     stale
@@ -400,19 +344,13 @@ fn issue_311_pinnacle_allows_zero_or_one_creature_and_revalidates_target() {
     assert_eq!(stale.state.objects[&target].zone, Zone::Hand);
     assert_eq!(stale.state.objects[&source].zone, Zone::Battlefield);
 
-    let mut controlled = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut controlled = engine_at_main1(
         311_024,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["warmaker_gunship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Warmaker engine");
-    advance_to_main1_from_game_start(&mut controlled);
+    );
     let own_artifact = inject_permanent_on_battlefield(&mut controlled, 0, "short_sword");
     let target = inject_creature_on_battlefield(&mut controlled, 1, "grizzly_bears");
     controlled.state.objects.get_mut(&target).unwrap().toughness = Some(20);
@@ -452,19 +390,13 @@ fn issue_311_pinnacle_allows_zero_or_one_creature_and_revalidates_target() {
 #[test]
 fn issue_311_pinnacle_is_player_set_generic_and_replays_deterministically() {
     fn run(seed: u64) -> (Vec<Vec<u8>>, Zone, u32) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("island", &["pinnacle_kill-ship"]),
                 forest_only_deck(),
             ]),
-            true,
-        )
-        .expect("Pinnacle engine");
-        advance_to_main1_from_game_start(&mut engine);
+        );
         append_third_player(&mut engine);
         let first = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
         let second = inject_creature_on_battlefield(&mut engine, 2, "grizzly_bears");
@@ -504,19 +436,13 @@ fn issue_311_pinnacle_is_player_set_generic_and_replays_deterministically() {
 
 #[test]
 fn issue_311_warmaker_counts_controlled_artifacts_on_resolution_and_targets_only_opponents() {
-    let mut increased = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut increased = engine_at_main1(
         311_020,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["warmaker_gunship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Warmaker engine");
-    advance_to_main1_from_game_start(&mut increased);
+    );
     let own_creature = inject_creature_on_battlefield(&mut increased, 0, "grizzly_bears");
     let initial_artifact = inject_permanent_on_battlefield(&mut increased, 0, "short_sword");
     let opponent_artifact = inject_permanent_on_battlefield(&mut increased, 1, "short_sword");
@@ -555,19 +481,13 @@ fn issue_311_warmaker_counts_controlled_artifacts_on_resolution_and_targets_only
     assert!(increased.state.objects.contains_key(&added_artifact));
     assert!(increased.state.objects.contains_key(&opponent_artifact));
 
-    let mut decreased = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut decreased = engine_at_main1(
         311_021,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["warmaker_gunship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Warmaker engine");
-    advance_to_main1_from_game_start(&mut decreased);
+    );
     let artifact = inject_permanent_on_battlefield(&mut decreased, 0, "short_sword");
     let opponent = inject_creature_on_battlefield(&mut decreased, 1, "grizzly_bears");
     decreased
@@ -595,19 +515,13 @@ fn issue_311_warmaker_counts_controlled_artifacts_on_resolution_and_targets_only
     assert_eq!(decreased.state.objects[&source].zone, Zone::Hand);
     assert_eq!(decreased.state.objects[&artifact].zone, Zone::Battlefield);
 
-    let mut stale = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut stale = engine_at_main1(
         311_022,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["warmaker_gunship"]),
             forest_only_deck(),
         ]),
-        true,
-    )
-    .expect("Warmaker engine");
-    advance_to_main1_from_game_start(&mut stale);
+    );
     let target = inject_creature_on_battlefield(&mut stale, 1, "grizzly_bears");
     stale.state.objects.get_mut(&target).unwrap().toughness = Some(20);
     let source = move_ready_to_battlefield(&mut stale, 0, "warmaker_gunship");
@@ -626,19 +540,13 @@ fn issue_311_warmaker_counts_controlled_artifacts_on_resolution_and_targets_only
 #[test]
 fn issue_311_warmaker_is_player_set_generic_and_replays_deterministically() {
     fn run(seed: u64) -> (Vec<Vec<u8>>, u32) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("island", &["warmaker_gunship"]),
                 forest_only_deck(),
             ]),
-            true,
-        )
-        .expect("Warmaker engine");
-        advance_to_main1_from_game_start(&mut engine);
+        );
         append_third_player(&mut engine);
         let first = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
         let second = inject_creature_on_battlefield(&mut engine, 2, "grizzly_bears");

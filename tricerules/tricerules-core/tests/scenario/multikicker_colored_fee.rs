@@ -56,16 +56,10 @@ const CARDS: [Card; 3] = [
 ];
 
 fn game(card: &Card, seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with(card.basic, &[]), deck_with("island", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with(card.basic, &[]), deck_with("island", &[])]),
+    );
     e.enable_dev_commands();
     e
 }

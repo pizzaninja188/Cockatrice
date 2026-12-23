@@ -3,20 +3,13 @@ use crate::helpers::*;
 
 #[test]
 fn issue_174_fae_court_draws_then_creates_a_restricted_faerie_and_clone_keeps_it() {
-    let decks = Some(vec![
-        deck_with("island", &["into_the_fae_court", "clone"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         174_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["into_the_fae_court", "clone"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "into_the_fae_court");
     grant_pool(&mut engine, 0);
     let slot = hand_index_for_card(&engine, 0, "into_the_fae_court");
@@ -226,23 +219,16 @@ fn call_the_cavalry_token_identity_carries_keywords() {
 /// both mechanically active and included in the public token identity used by the client.
 #[test]
 fn goblin_wizardry_tokens_carry_and_trigger_prowess() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["goblin_wizardry", "lightning_bolt", "grizzly_bears"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         66,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "mountain",
+                &["goblin_wizardry", "lightning_bolt", "grizzly_bears"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     ensure_in_hand(&mut e, 0, "goblin_wizardry");
     grant_pool(&mut e, 0);

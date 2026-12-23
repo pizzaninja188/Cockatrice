@@ -4,6 +4,7 @@
 //! immediate; CR 602.1 pays all costs on activation; CR 701.23b/e covers the hidden-zone
 //! search; CR 701.24a requires the shuffle; CR 614.1c taps the found basic land; and
 //! CR 702.29a defines Cycling as a hand ability paid with the printed mana and discard.
+use super::helpers::player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -145,35 +146,11 @@ fn cases() -> Vec<Case> {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn hand_ability(e: &GameEngine, source: u32, index: u32) -> RuledCommand {
@@ -226,12 +203,12 @@ fn q37_cycling_fetch_lands_canary_simplest() {
     let drawn = inject_library_card(&mut e, 0, "grizzly_bears");
     e.state.players[0].library.retain(|o| *o != drawn);
     e.state.players[0].library.push_front(drawn);
-    give_mana(&mut e, 0, gift(&case.cycling));
+    give_mana(&mut e, 0, case.cycling);
     e.apply_scenario_command(0, &hand_ability(&e, card, 2))
         .expect("activate Cycling");
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed cycling cost"
     );
@@ -267,11 +244,11 @@ fn q37_cycling_fetch_lands_cards_tap_for_colorless_and_fetch_only_printed_types(
         let land = move_ready_to_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &activate_ability_for(&e, land, 0, vec![]))
             .expect("tap for colorless");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1), "{}", case.id);
         assert!(e.state.stack.is_empty());
         e.apply_scenario_command(0, &undo_mana_ability())
             .expect("undo");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert!(!e.state.objects[&land].tapped);
 
         let mut good_ids = Vec::new();
@@ -304,10 +281,15 @@ fn q37_cycling_fetch_lands_cards_cycle_for_the_printed_cost_and_draw_one() {
         let drawn = inject_library_card(&mut e, 0, "grizzly_bears");
         e.state.players[0].library.retain(|o| *o != drawn);
         e.state.players[0].library.push_front(drawn);
-        give_mana(&mut e, 0, gift(&case.cycling));
+        give_mana(&mut e, 0, case.cycling);
         e.apply_scenario_command(0, &hand_ability(&e, card, 2))
             .expect("activate Cycling");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(e.state.objects[&drawn].zone, Zone::Hand, "{}", case.id);

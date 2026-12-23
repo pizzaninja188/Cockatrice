@@ -1,4 +1,5 @@
 //! Wildsear's hand-enchantment grant and the captured Cascade resolution.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -156,32 +157,9 @@ fn stack_target(object_id: u32) -> Vec<rv1::TargetRef> {
 
 fn wildsear_engine(seed: u64) -> GameEngine {
     let deck = deck_with("forest", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new Wildsear scenario game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(seed, Some([deck.clone(), deck]));
     engine.enable_dev_commands();
     engine
-}
-
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn move_wildsear_to_graveyard(engine: &mut GameEngine, player: i32) {
@@ -230,7 +208,7 @@ fn wildsear_grants_cascade_to_hand_enchantments_and_decline_random_bottoms_the_e
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     let _wildsear = inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let cohort = set_library_top(
+    let cohort = stack_library_top(
         &mut engine,
         caster_index,
         &["forest", "garruks_uprising", "opt"],
@@ -479,7 +457,7 @@ fn wildsear_cascade_casts_the_hit_for_free_and_bottoms_only_the_uncast_prefix() 
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let [prefix, found] = set_library_top(&mut engine, caster_index, &["forest", "opt"])
+    let [prefix, found] = stack_library_top(&mut engine, caster_index, &["forest", "opt"])
         .try_into()
         .expect("two-card Cascade prefix");
     let initial_library_len = engine.state.players[caster_index].library.len();
@@ -833,7 +811,7 @@ fn wildsear_trigger_resolves_after_its_source_enchantment_is_countered() {
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let [prefix, hit] = set_library_top(&mut engine, caster_index, &["forest", "opt"])
+    let [prefix, hit] = stack_library_top(&mut engine, caster_index, &["forest", "opt"])
         .try_into()
         .expect("Cascade prefix and qualifying spell");
     let source = inject_card_into_hand(&mut engine, caster_index, "garruks_uprising");
@@ -903,7 +881,7 @@ fn wildsear_cascade_restricts_adventure_faces_by_the_committed_spells_mana_value
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let [adventure] = set_library_top(
+    let [adventure] = stack_library_top(
         &mut engine,
         caster_index,
         &["cascade_adventure_face_fixture"],
@@ -945,7 +923,7 @@ fn wildsear_cascade_bottoms_a_hit_when_its_mandatory_additional_cost_cannot_be_p
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let hit = set_library_top(
+    let hit = stack_library_top(
         &mut engine,
         caster_index,
         &["wildsear_cascade_cost_fixture"],
@@ -997,7 +975,7 @@ fn wildsear_cascade_free_cast_still_pays_a_mandatory_additional_cost() {
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
     let sacrifice = inject_creature_on_battlefield(&mut engine, caster_index, "grizzly_bears");
-    let [prefix, hit] = set_library_top(
+    let [prefix, hit] = stack_library_top(
         &mut engine,
         caster_index,
         &["forest", "wildsear_cascade_cost_fixture"],
@@ -1093,7 +1071,7 @@ fn wildsear_cascade_on_a_cascade_hit_resolves_as_a_nested_trigger() {
     let caster_index = engine.state.active_player_idx;
     let caster = engine.state.active_player_id();
     inject_creature_on_battlefield(&mut engine, caster_index, WILDSEAR);
-    let [prefix, nested_hit, nested_found] = set_library_top(
+    let [prefix, nested_hit, nested_found] = stack_library_top(
         &mut engine,
         caster_index,
         &["forest", "nested_cascade_hit_fixture", "opt"],

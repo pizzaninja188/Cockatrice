@@ -7,6 +7,7 @@
 //! CR 701.22a-b scry; CR 602.1/602.2 and 118.3 activation and costs; CR 611.2a/613.4c/514.2 pumps
 //! and grants; CR 115.1 targets; CR 701.26 tap; CR 605.1a/605.3b mana abilities; CR 603.6a enters
 //! triggers; CR 701.21a sacrifice; CR 400.7 and 406.1 graveyard-to-exile movement.
+use super::helpers::{hand_size, player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,41 +17,10 @@ use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        e.state.players[player].library.push_front(oid);
-    }
-    oids
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn cast_from_hand(
@@ -124,7 +94,7 @@ fn resolve_top_stack(e: &mut GameEngine) -> tricerules_proto::ruled::v1::RuledEv
 #[test]
 fn q69_draw_two_life_canary_simplest_nights_whisper_draws_two_and_loses_two() {
     let mut e = engine(69_010_001, "nights_whisper");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
     let hand_before = hand_size(&e, 0);
     let library_before = e.state.players[0].library.len();
 
@@ -142,7 +112,11 @@ fn q69_draw_two_life_canary_simplest_nights_whisper_draws_two_and_loses_two() {
         find_resolution_choice(&batch).is_none(),
         "Night's Whisper has no choice"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{B}}"
+    );
     assert_eq!(e.state.players[0].life, 18, "printed lose 2 life");
     assert_eq!(
         hand_size(&e, 0),
@@ -164,7 +138,7 @@ fn q69_draw_two_life_canary_simplest_nights_whisper_draws_two_and_loses_two() {
 #[test]
 fn q69_draw_two_life_canary_hardest_read_the_bones_scries_then_draws_and_loses_two() {
     let mut e = engine(69_010_002, "read_the_bones");
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &[
@@ -195,7 +169,11 @@ fn q69_draw_two_life_canary_hardest_read_the_bones_scries_then_draws_and_loses_t
     assert_eq!(choice.candidate_object_ids, top[..2].to_vec());
     semantic::accepted(&mut e, 0, &submit_resolution_choice(vec![top[1], top[0]]));
     assert!(e.state.pending_resolution.is_none());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}{{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}{{B}}"
+    );
     assert_eq!(e.state.players[0].life, 18, "printed lose 2 life");
     for card in &top[2..4] {
         assert_eq!(
@@ -220,7 +198,7 @@ fn q69_draw_two_life_canary_hardest_read_the_bones_scries_then_draws_and_loses_t
 #[test]
 fn q69_draw_two_life_demons_due_is_an_instant_with_printed_scry_two() {
     let mut e = engine(69_011_001, "demons_due");
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &["grizzly_bears", "cloud_spirit", "island", "savannah_lions"],
@@ -241,7 +219,7 @@ fn q69_draw_two_life_demons_due_is_an_instant_with_printed_scry_two() {
     assert_eq!(e.state.players[0].life, 18);
     assert_eq!(e.state.objects[&top[2]].zone, Zone::Hand);
     assert_eq!(e.state.objects[&top[3]].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -251,7 +229,7 @@ fn q69_draw_two_life_cards_require_their_exact_mana_and_leave_state_unchanged() 
         .enumerate()
     {
         let mut e = engine(69_012_000 + index as u64, card);
-        let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
+        let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
         let hand_before = hand_size(&e, 0);
         let library_before = e.state.players[0].library.len();
         inject_card_into_hand(&mut e, 0, card);
@@ -291,7 +269,11 @@ fn q69_guildmage_canary_simplest_armorer_pumps_both_stats_and_expires() {
         },
     );
     activate(&mut e, 0, source, 0, target_object(bear));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{B}}"
+    );
     assert!(e.state.objects[&source].tapped, "the {{T}} cost is paid");
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -324,7 +306,11 @@ fn q69_guildmage_canary_simplest_armorer_pumps_both_stats_and_expires() {
         },
     );
     activate(&mut e, 0, source, 1, target_object(bear));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{G}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{G}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(bear), e.effective_toughness(bear)),
@@ -346,13 +332,17 @@ fn q69_guildmage_canary_hardest_senate_gains_life_and_loots_privately() {
         },
     );
     activate(&mut e, 0, source, 0, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{W}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{W}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.players[0].life, 22, "printed gain 2 life");
 
     let mut e = engine(69_021_002, "senate_guildmage");
     let source = move_ready_to_battlefield(&mut e, 0, "senate_guildmage");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
     let hand_before = hand_size(&e, 0);
     let opponent_hand = hand_size(&e, 1);
     let library_before = e.state.players[0].library.len();
@@ -365,7 +355,11 @@ fn q69_guildmage_canary_hardest_senate_gains_life_and_loots_privately() {
         },
     );
     activate(&mut e, 0, source, 1, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{U}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     let pending = e
         .state
@@ -448,7 +442,7 @@ fn q69_guildmage_bant_grants_trample_and_flying_until_cleanup() {
         assert!(!e.effective_has_keyword(bear, keyword));
         give_mana(&mut e, 0, mana);
         activate(&mut e, 0, source, ability, target_object(bear));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
         resolve_entire_stack_two_player(&mut e);
         assert!(
             e.effective_has_keyword(bear, keyword),
@@ -592,7 +586,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
             "{id}: no tap cost is paid"
         );
         assert!(e.state.stack.is_empty(), "{id}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}");
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "{id}");
 
         let wrong = match first_mana {
             "w" => "u",
@@ -606,7 +600,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
         let source = move_ready_to_battlefield(&mut e, 0, id);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         give_mana(&mut e, 0, mana(wrong));
-        let pool_before = pool(&e, 0);
+        let pool_before = player_mana(&e, 0);
         let command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &activate_ability_for(&e, source, 0, targets(bear)))
@@ -619,7 +613,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
             "{id}: no tap cost is paid for the wrong color"
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             pool_before,
             "{id}: the wrong color is not spent"
         );
@@ -629,7 +623,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
             let source = move_ready_to_battlefield(&mut e, 0, id);
             let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
             give_mana(&mut e, 0, mana(first_mana));
-            let pool_before = pool(&e, 0);
+            let pool_before = player_mana(&e, 0);
             let command_index = e.state.command_index;
             assert!(
                 e.apply_scenario_command(
@@ -644,7 +638,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
                 !e.state.objects[&source].tapped,
                 "{id}: no tap cost is paid"
             );
-            assert_eq!(pool(&e, 0), pool_before, "{id}: no mana is spent");
+            assert_eq!(player_mana(&e, 0), pool_before, "{id}: no mana is spent");
         }
 
         let mut e = engine(69_025_002 + index as u64 * 10, id);
@@ -673,7 +667,7 @@ fn q69_guildmage_cards_reject_unfunded_wrong_target_and_tapped_source() {
 #[test]
 fn q69_rocks_canary_simplest_mana_geode_enters_scries_one_then_makes_any_color() {
     let mut e = engine(69_030_001, "mana_geode");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
     let source = move_ready_to_battlefield(&mut e, 0, "mana_geode");
     let library_at_choice = e.state.players[0].library.len();
     let batch = resolve_top_stack(&mut e);
@@ -693,7 +687,7 @@ fn q69_rocks_canary_simplest_mana_geode_enters_scries_one_then_makes_any_color()
 
     mana_activate(&mut e, 0, source, 0);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (1, 0, 0, 0, 0, 0),
         "the chosen white option is produced"
     );
@@ -715,7 +709,11 @@ fn q69_rocks_canary_hardest_honored_heirloom_exiles_a_graveyard_card() {
         },
     );
     activate(&mut e, 0, source, 1, target_object(card));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}"
+    );
     assert!(e.state.objects[&source].tapped);
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -771,7 +769,7 @@ fn q69_rocks_canary_hardest_honored_heirloom_exiles_a_graveyard_card() {
         "a battlefield permanent is not a graveyard card"
     );
     assert!(!e.state.objects[&source].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 2), "no mana is spent");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 2), "no mana is spent");
 }
 
 #[test]
@@ -787,7 +785,7 @@ fn q69_rocks_each_card_offers_its_printed_any_color_option() {
     .enumerate()
     {
         let mut e = engine(69_032_000 + index as u64, id);
-        let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
+        let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
         let source = move_ready_to_battlefield(&mut e, 0, id);
         if id == "mana_geode" || id == "bronze_walrus" {
             let batch = resolve_top_stack(&mut e);
@@ -796,7 +794,11 @@ fn q69_rocks_each_card_offers_its_printed_any_color_option() {
             semantic::accepted(&mut e, 0, &submit_resolution_choice(top[..1].to_vec()));
         }
         mana_activate(&mut e, 0, source, option);
-        assert_eq!(pool(&e, 0), expected, "{id}: printed option {option}");
+        assert_eq!(
+            player_mana(&e, 0),
+            expected,
+            "{id}: printed option {option}"
+        );
         assert!(e.state.objects[&source].tapped, "{id}");
     }
 }
@@ -804,7 +806,7 @@ fn q69_rocks_each_card_offers_its_printed_any_color_option() {
 #[test]
 fn q69_rocks_bronze_walrus_scries_two_on_entry() {
     let mut e = engine(69_033_001, "bronze_walrus");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit", "island"]);
     let source = move_ready_to_battlefield(&mut e, 0, "bronze_walrus");
     assert_eq!(e.effective_power(source), Some(2));
     assert_eq!(e.effective_toughness(source), Some(2));
@@ -832,7 +834,11 @@ fn q69_rocks_spinning_wheel_taps_a_target_creature() {
         },
     );
     activate(&mut e, 0, source, 1, target_object(bear));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{5}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{5}}"
+    );
     assert!(e.state.objects[&source].tapped);
     assert!(!e.state.objects[&bear].tapped, "tap waits for resolution");
     resolve_entire_stack_two_player(&mut e);
@@ -855,14 +861,14 @@ fn q69_rocks_spinning_wheel_taps_a_target_creature() {
         "a land is not a creature target"
     );
     assert!(!e.state.objects[&source].tapped);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 5), "no mana is spent");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 5), "no mana is spent");
 }
 
 #[test]
 fn q69_rocks_letter_of_acceptance_sacrifices_itself_to_draw() {
     let mut e = engine(69_035_001, "letter_of_acceptance");
     let source = move_ready_to_battlefield(&mut e, 0, "letter_of_acceptance");
-    let top = seat_on_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
+    let top = stack_library_top(&mut e, 0, &["grizzly_bears", "cloud_spirit"]);
     let hand_before = hand_size(&e, 0);
     let library_before = e.state.players[0].library.len();
     give_mana(
@@ -874,7 +880,11 @@ fn q69_rocks_letter_of_acceptance_sacrifices_itself_to_draw() {
         },
     );
     activate(&mut e, 0, source, 1, vec![]);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{2}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{2}}"
+    );
     assert_eq!(
         e.state.objects[&source].zone,
         Zone::Graveyard,
@@ -917,6 +927,10 @@ fn q69_rocks_mana_abilities_reject_a_tapped_source_without_producing() {
             "{id}: a tapped source cannot pay {{T}}"
         );
         assert_eq!(e.state.command_index, command_index, "{id}");
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: no mana is produced");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: no mana is produced"
+        );
     }
 }

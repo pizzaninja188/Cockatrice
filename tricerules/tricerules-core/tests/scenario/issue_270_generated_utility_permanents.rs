@@ -50,20 +50,13 @@ fn activate_with_mana_option(
 
 #[test]
 fn candy_trail_scry_is_private_then_sacrifice_gains_and_draws_in_order() {
-    let decks = Some(vec![
-        deck_with("island", &["candy_trail"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         270_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["candy_trail"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let top = seat_on_top(&mut engine, 0, &["storm_crow", "grizzly_bears"]);
 
     let candy = move_ready_to_battlefield(&mut engine, 0, "candy_trail");
@@ -185,20 +178,13 @@ fn giant_boulder_destroys_exact_target_after_sacrificing() {
 
 #[test]
 fn hot_dog_cart_and_omni_cheese_use_tokens_and_selectable_mana_paths() {
-    let decks = Some(vec![
-        deck_with("mountain", &["hot_dog_cart", "omni-cheese_pizza"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         270_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["hot_dog_cart", "omni-cheese_pizza"]),
+            deck_with("island", &[]),
+        ]),
+    );
 
     let cart = move_ready_to_battlefield(&mut engine, 0, "hot_dog_cart");
     resolve_entire_stack_two_player(&mut engine);

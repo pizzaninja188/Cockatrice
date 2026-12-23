@@ -16,6 +16,7 @@
 //! unfiltered count of its owner's graveyard, itself included. Its 2024-07-26 rulings: as it
 //! returns its controller chooses which player, planeswalker or battle it attacks (CR 508.4),
 //! and it was never declared as an attacker.
+use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -33,17 +34,10 @@ const MINER: &str = "forsaken_miner";
 const MARSHSTALKER: &str = "persistent_marshstalker";
 
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]),
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn decision(decision: ResolutionChoiceDecision) -> RuledCommand {
@@ -55,14 +49,6 @@ fn decision(decision: ResolutionChoiceDecision) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-fn generation(e: &GameEngine, object: u32) -> u64 {
-    e.state
-        .zone_change_generation
-        .get(&object)
-        .copied()
-        .unwrap_or(0)
 }
 
 /// Move from the first main phase into the active player's beginning of combat (CR 506.1).
@@ -79,7 +65,7 @@ fn assert_graveyard_trigger_on_stack(e: &GameEngine, source: u32, owner: i32) {
     let item = e.state.stack.last().expect("trigger");
     assert!(item.is_triggered);
     assert_eq!(item.source_permanent_id, Some(source));
-    assert_eq!(item.source_zone_change, generation(e, source));
+    assert_eq!(item.source_zone_change, generation_of(e, source));
     assert_eq!(item.controller, owner, "CR 108.4a / 603.3a: its owner");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
 }
@@ -117,7 +103,7 @@ fn flamewake_pays_red_to_return_from_the_graveyard_then_must_attack() {
     let mut e = engine(349_100_001);
     inject_permanent_on_battlefield(&mut e, 0, "colossal_dreadmaw");
     let phoenix = inject_graveyard_card(&mut e, 0, FLAMEWAKE);
-    let old_generation = generation(&e, phoenix);
+    let old_generation = generation_of(&e, phoenix);
 
     enter_beginning_of_combat(&mut e);
     assert_graveyard_trigger_on_stack(&e, phoenix, 0);
@@ -136,7 +122,7 @@ fn flamewake_pays_red_to_return_from_the_graveyard_then_must_attack() {
     assert!(e.state.players[0].battlefield.contains(&phoenix));
     assert!(!e.state.players[0].graveyard.contains(&phoenix));
     assert_eq!(
-        generation(&e, phoenix),
+        generation_of(&e, phoenix),
         old_generation + 1,
         "CR 400.7: one zone change"
     );
@@ -493,7 +479,7 @@ fn assert_attacking(e: &GameEngine, object: u32, defender: CombatDefenderTarget)
     assert_eq!(assignment.attacker.object_id, object);
     assert_eq!(
         assignment.attacker.zone_change_generation,
-        generation(e, object)
+        generation_of(e, object)
     );
 }
 
@@ -501,7 +487,7 @@ fn assert_attacking(e: &GameEngine, object: u32, defender: CombatDefenderTarget)
 fn marshstalker_pays_to_return_tapped_and_attacking_at_exactly_seven_cards() {
     // Itself plus six others: seven, the inclusive threshold.
     let (mut e, rat, stalker) = marshstalker_setup(396_000_001, "innocuous_rat", 6);
-    let old_generation = generation(&e, stalker);
+    let old_generation = generation_of(&e, stalker);
     enter_declare_attackers(&mut e);
     attack_player(&mut e, &[rat]);
     assert_graveyard_trigger_on_stack(&e, stalker, 0);
@@ -527,7 +513,7 @@ fn marshstalker_pays_to_return_tapped_and_attacking_at_exactly_seven_cards() {
     );
     assert_eq!(e.state.objects[&stalker].zone, Zone::Battlefield);
     assert!(e.state.players[0].battlefield.contains(&stalker));
-    assert_eq!(generation(&e, stalker), old_generation + 1, "CR 400.7");
+    assert_eq!(generation_of(&e, stalker), old_generation + 1, "CR 400.7");
     assert!(e.state.objects[&stalker].tapped, "enters tapped");
     // With one player to attack, that is the only choice (CR 508.4).
     assert_attacking(&e, stalker, CombatDefenderTarget::Player(1));

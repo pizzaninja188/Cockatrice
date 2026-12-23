@@ -28,18 +28,8 @@ fn choose_trigger_target(object_id: u32) -> RuledCommand {
     }
 }
 
-fn engine_at_main1(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+fn main1_engine(seed: u64) -> GameEngine {
+    engine_at_main1(seed, None)
 }
 
 fn advance_from_main1_to_main2(engine: &mut GameEngine, active: i32) -> RuledEventBatch {
@@ -92,7 +82,7 @@ fn refire_second_main(engine: &mut GameEngine, active: usize) -> RuledEventBatch
 
 #[test]
 fn riling_dawnbreaker_targets_before_priority_and_pumps_only_another_controlled_creature() {
-    let mut engine = engine_at_main1(128_001);
+    let mut engine = main1_engine(128_001);
     let riling =
         inject_creature_on_battlefield(&mut engine, 0, "riling_dawnbreaker_signaling_roar");
     let friendly = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
@@ -150,7 +140,7 @@ fn riling_dawnbreaker_targets_before_priority_and_pumps_only_another_controlled_
 
 #[test]
 fn riling_dawnbreaker_is_controller_turn_only_and_does_not_retroactively_observe_combat() {
-    let mut opponent_turn = engine_at_main1(128_002);
+    let mut opponent_turn = main1_engine(128_002);
     inject_creature_on_battlefield(&mut opponent_turn, 0, "riling_dawnbreaker_signaling_roar");
     inject_creature_on_battlefield(&mut opponent_turn, 0, "grizzly_bears");
     opponent_turn.state.active_player_idx = 1;
@@ -161,7 +151,7 @@ fn riling_dawnbreaker_is_controller_turn_only_and_does_not_retroactively_observe
     assert!(opponent_turn.state.pending_triggers.is_empty());
     assert!(opponent_turn.state.stack.is_empty());
 
-    let mut late_source = engine_at_main1(128_003);
+    let mut late_source = main1_engine(128_003);
     late_source
         .apply_scenario_command(0, &primitive_yield())
         .expect("enter combat without Riling");
@@ -173,7 +163,7 @@ fn riling_dawnbreaker_is_controller_turn_only_and_does_not_retroactively_observe
 
 #[test]
 fn riling_dawnbreaker_skips_no_target_events_and_revalidates_target_generation() {
-    let mut no_target = engine_at_main1(128_004);
+    let mut no_target = main1_engine(128_004);
     inject_creature_on_battlefield(&mut no_target, 0, "riling_dawnbreaker_signaling_roar");
     let batch = no_target
         .apply_scenario_command(0, &primitive_yield())
@@ -182,7 +172,7 @@ fn riling_dawnbreaker_skips_no_target_events_and_revalidates_target_generation()
     assert!(no_target.state.stack.is_empty());
     assert_eq!(priority_changes_in(&batch), [0]);
 
-    let mut stale = engine_at_main1(128_005);
+    let mut stale = main1_engine(128_005);
     inject_creature_on_battlefield(&mut stale, 0, "riling_dawnbreaker_signaling_roar");
     let target = inject_creature_on_battlefield(&mut stale, 0, "grizzly_bears");
     stale
@@ -206,13 +196,13 @@ fn riling_dawnbreaker_skips_no_target_events_and_revalidates_target_generation()
 
 #[test]
 fn acrobatic_cheerleader_requires_tapped_and_rechecks_before_resolution() {
-    let mut untapped = engine_at_main1(128_010);
+    let mut untapped = main1_engine(128_010);
     inject_creature_on_battlefield(&mut untapped, 0, "acrobatic_cheerleader");
     advance_from_main1_to_main2(&mut untapped, 0);
     assert!(untapped.state.stack.is_empty());
     assert!(untapped.state.triggered_once.is_empty());
 
-    let mut changes = engine_at_main1(128_011);
+    let mut changes = main1_engine(128_011);
     let cheerleader = inject_creature_on_battlefield(&mut changes, 0, "acrobatic_cheerleader");
     changes.state.objects.get_mut(&cheerleader).unwrap().tapped = true;
     let batch = advance_from_main1_to_main2(&mut changes, 0);
@@ -230,7 +220,7 @@ fn acrobatic_cheerleader_requires_tapped_and_rechecks_before_resolution() {
 
 #[test]
 fn acrobatic_cheerleader_spends_its_allowance_before_resolution() {
-    let mut engine = engine_at_main1(128_012);
+    let mut engine = main1_engine(128_012);
     let cheerleader = inject_creature_on_battlefield(&mut engine, 0, "acrobatic_cheerleader");
     engine.state.objects.get_mut(&cheerleader).unwrap().tapped = true;
     advance_from_main1_to_main2(&mut engine, 0);
@@ -253,7 +243,7 @@ fn acrobatic_cheerleader_spends_its_allowance_before_resolution() {
 
 #[test]
 fn acrobatic_cheerleader_remains_exhausted_across_turns_counter_removal_and_control_change() {
-    let mut engine = engine_at_main1(128_014);
+    let mut engine = main1_engine(128_014);
     let cheerleader = inject_creature_on_battlefield(&mut engine, 0, "acrobatic_cheerleader");
     engine.state.objects.get_mut(&cheerleader).unwrap().tapped = true;
     advance_from_main1_to_main2(&mut engine, 0);
@@ -288,7 +278,7 @@ fn acrobatic_cheerleader_remains_exhausted_across_turns_counter_removal_and_cont
 
 #[test]
 fn acrobatic_cheerleader_uses_tap_lki_and_a_returned_object_is_fresh() {
-    let mut engine = engine_at_main1(128_013);
+    let mut engine = main1_engine(128_013);
     let cheerleader = inject_creature_on_battlefield(&mut engine, 0, "acrobatic_cheerleader");
     let unsummon = inject_card_into_hand(&mut engine, 1, "unsummon");
     engine.state.objects.get_mut(&cheerleader).unwrap().tapped = true;
@@ -339,15 +329,7 @@ fn acrobatic_cheerleader_uses_tap_lki_and_a_returned_object_is_fresh() {
 
 #[test]
 fn simultaneous_phase_triggers_use_apnap_order_before_priority() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        128_020,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new engine");
+    let mut engine = engine_at_start(128_020, None);
     // Product session creation is intentionally still two-player. Add one synthetic seat only in
     // this scenario so the player-set-generic APNAP implementation proves the nonactive seats do
     // not collapse into one boolean rank.
@@ -458,7 +440,7 @@ fn refire_begin_combat(engine: &mut GameEngine) -> RuledEventBatch {
 
 #[test]
 fn issue_164_intervening_if_and_real_turn_rollover_preserve_trigger_caps() {
-    let mut engine = engine_at_main1(164_101);
+    let mut engine = main1_engine(164_101);
     let mut ability = tricerules_cards::registry::global()
         .get("acrobatic_cheerleader")
         .unwrap()
@@ -512,7 +494,7 @@ fn issue_164_intervening_if_and_real_turn_rollover_preserve_trigger_caps() {
 
 #[test]
 fn issue_164_decline_rejected_target_and_refresh_do_not_refund_a_trigger() {
-    let mut engine = engine_at_main1(164_102);
+    let mut engine = main1_engine(164_102);
     let ability = tricerules_cards::registry::global()
         .get("gravedigger")
         .unwrap()
@@ -546,7 +528,7 @@ fn issue_164_decline_rejected_target_and_refresh_do_not_refund_a_trigger() {
 
 #[test]
 fn issue_164_no_legal_targets_still_spends_the_trigger_allowance() {
-    let mut engine = engine_at_main1(164_103);
+    let mut engine = main1_engine(164_103);
     let mut ability = tricerules_cards::registry::global()
         .get("gravedigger")
         .unwrap()
@@ -577,7 +559,7 @@ fn issue_164_no_legal_targets_still_spends_the_trigger_allowance() {
 
 #[test]
 fn issue_164_target_leaving_before_resolution_does_not_refund_the_cap() {
-    let mut engine = engine_at_main1(164_104);
+    let mut engine = main1_engine(164_104);
     let ability = tricerules_cards::registry::global()
         .get("riling_dawnbreaker_signaling_roar")
         .unwrap()

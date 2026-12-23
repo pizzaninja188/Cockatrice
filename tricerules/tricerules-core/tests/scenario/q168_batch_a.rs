@@ -5,16 +5,13 @@
 //! * `q168-03-team-pump-trample`: Overcome, Spectral Hunt-Caller, Earthshaker Giant.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{mana_gift, printed_mana_value};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::ProtectionQuality;
 use tricerules_cards::{Color, CounterKind, Keyword};
 use tricerules_core::{GameEngine, Zone};
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
 
 fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
     let plain = engine.state.players[0].mana_pool.unrestricted();
@@ -29,18 +26,10 @@ fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
 }
 
 fn game(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn clear_hands(engine: &mut GameEngine) {
@@ -51,15 +40,6 @@ fn clear_hands(engine: &mut GameEngine) {
             engine.state.players[player].library.push_back(oid);
         }
     }
-}
-
-fn mana_value(id: &str) -> u32 {
-    tricerules_cards::registry::global()
-        .get(id)
-        .expect("definition")
-        .primary_face()
-        .mana_cost
-        .mana_value()
 }
 
 // ---------------------------------------------------------------------------
@@ -74,7 +54,7 @@ fn q168_canary_simplest_ghoultree_reduces_cost_by_creature_cards_in_your_graveya
     }
     let spell = inject_card_into_hand(&mut engine, 0, "ghoultree");
     // Four creature cards reduce {7}{G} to {3}{G}.
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 3));
     let slot = hand_index_for_card(&engine, 0, "ghoultree");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -100,7 +80,7 @@ fn q168_canary_simplest_ghoultree_reduces_cost_by_creature_cards_in_your_graveya
         "printed 10/10 body"
     );
     assert_eq!(
-        mana_value("ghoultree"),
+        printed_mana_value("ghoultree"),
         8,
         "the reduction does not change the printed mana value"
     );
@@ -117,7 +97,7 @@ fn q168_canary_simplest_mystic_zealot_turns_on_threshold_at_seven() {
     let mut engine = game(168_002_001);
     clear_hands(&mut engine);
     let spell = inject_card_into_hand(&mut engine, 0, "mystic_zealot");
-    give_mana(&mut engine, 0, mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&engine, 0, "mystic_zealot");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -177,7 +157,7 @@ fn q168_canary_simplest_overcome_pumps_team_and_grants_trample() {
     let own_lion = inject_creature_with_stats(&mut engine, 0, "savannah_lions", 2, 1);
     let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "overcome");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 2, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 2, 3));
     let slot = hand_index_for_card(&engine, 0, "overcome");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -264,7 +244,7 @@ fn q168_canary_hardest_overwhelming_remorse_reduces_and_exiles_creature_or_plane
     let victim = inject_creature_on_battlefield(&mut creature_engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut creature_engine, 0, "overwhelming_remorse");
     // Three creature cards reduce {4}{B} to {1}{B}; only creature cards count.
-    give_mana(&mut creature_engine, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut creature_engine, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&creature_engine, 0, "overwhelming_remorse");
     creature_engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(victim)))
@@ -279,7 +259,7 @@ fn q168_canary_hardest_overwhelming_remorse_reduces_and_exiles_creature_or_plane
     assert!(creature_engine.state.players[1].exile.contains(&victim));
     assert_eq!(creature_engine.state.objects[&spell].zone, Zone::Graveyard);
     assert_eq!(
-        mana_value("overwhelming_remorse"),
+        printed_mana_value("overwhelming_remorse"),
         5,
         "the reduction does not change the printed mana value"
     );
@@ -298,7 +278,7 @@ fn q168_canary_hardest_overwhelming_remorse_reduces_and_exiles_creature_or_plane
         .set_counter(CounterKind::Loyalty, 3);
     let spell = inject_card_into_hand(&mut planeswalker_engine, 0, "overwhelming_remorse");
     // Four creature cards reduce the printed {4} generic fully; {B} is the floor.
-    give_mana(&mut planeswalker_engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut planeswalker_engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&planeswalker_engine, 0, "overwhelming_remorse");
     planeswalker_engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(walker)))
@@ -322,7 +302,7 @@ fn q168_canary_hardest_mystic_crusader_has_two_protections_and_threshold() {
     let mut engine = game(168_012_001);
     clear_hands(&mut engine);
     let spell = inject_card_into_hand(&mut engine, 0, "mystic_crusader");
-    give_mana(&mut engine, 0, mana(2, 0, 0, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(2, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "mystic_crusader");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -370,8 +350,8 @@ fn q168_canary_hardest_mystic_crusader_has_two_protections_and_threshold() {
     assert!(engine.effective_has_keyword(spell, Keyword::Flying));
 
     for (target_spell, gift) in [
-        ("murder", mana(0, 0, 2, 0, 0, 1)),
-        ("lightning_bolt", mana(0, 0, 0, 1, 0, 0)),
+        ("murder", mana_gift(0, 0, 2, 0, 0, 1)),
+        ("lightning_bolt", mana_gift(0, 0, 0, 1, 0, 0)),
     ] {
         let card = inject_card_into_hand(&mut engine, 0, target_spell);
         give_mana(&mut engine, 0, gift);
@@ -394,7 +374,7 @@ fn q168_canary_hardest_mystic_crusader_has_two_protections_and_threshold() {
 
     let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let pyroclasm = inject_card_into_hand(&mut engine, 0, "pyroclasm");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "pyroclasm");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -424,7 +404,7 @@ fn q168_canary_hardest_earthshaker_giant_pumps_other_creatures_only() {
     let giant = inject_card_into_hand(&mut engine, 0, "earthshaker_giant");
     let own = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opposing = inject_creature_with_stats(&mut engine, 1, "savannah_lions", 2, 1);
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 2, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 2, 4));
     let slot = hand_index_for_card(&engine, 0, "earthshaker_giant");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -495,7 +475,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 0, "lightning_bolt");
     }
     let card = inject_card_into_hand(&mut engine, 0, "ghoultree");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let before = pool(&engine);
     let slot = hand_index_for_card(&engine, 0, "ghoultree");
     assert!(
@@ -514,7 +494,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 1, "grizzly_bears");
     }
     let card = inject_card_into_hand(&mut engine, 0, "ghoultree");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&engine, 0, "ghoultree");
     assert!(
         engine
@@ -531,7 +511,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 0, "grizzly_bears");
     }
     inject_card_into_hand(&mut engine, 0, "ghoultree");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&engine, 0, "ghoultree");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -550,7 +530,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 0, "lightning_bolt");
     }
     let card = inject_card_into_hand(&mut engine, 0, "writhing_necromass");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "writhing_necromass");
     assert!(
         engine
@@ -566,7 +546,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 1, "grizzly_bears");
     }
     inject_card_into_hand(&mut engine, 0, "writhing_necromass");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "writhing_necromass");
     assert!(
         engine
@@ -581,7 +561,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
         inject_graveyard_card(&mut engine, 0, "grizzly_bears");
     }
     inject_card_into_hand(&mut engine, 0, "writhing_necromass");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "writhing_necromass");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -601,7 +581,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
     }
     let victim = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let card = inject_card_into_hand(&mut engine, 0, "overwhelming_remorse");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let before = pool(&engine);
     let slot = hand_index_for_card(&engine, 0, "overwhelming_remorse");
     assert!(
@@ -620,7 +600,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
     }
     let victim = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "overwhelming_remorse");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "overwhelming_remorse");
     assert!(
         engine
@@ -636,7 +616,7 @@ fn q168_graveyard_creature_reduction_counts_only_owned_creature_cards_and_floors
     }
     let victim = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "overwhelming_remorse");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "overwhelming_remorse");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(victim)))
@@ -655,7 +635,7 @@ fn q168_writhing_necromass_has_deathtouch_and_printed_body_after_reduction() {
     }
     let spell = inject_card_into_hand(&mut engine, 0, "writhing_necromass");
     // Two creature cards reduce {6}{B} to {4}{B}.
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 4));
     let slot = hand_index_for_card(&engine, 0, "writhing_necromass");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -683,7 +663,7 @@ fn q168_writhing_necromass_has_deathtouch_and_printed_body_after_reduction() {
         engine.effective_has_keyword(spell, Keyword::Deathtouch),
         "printed Deathtouch"
     );
-    assert_eq!(mana_value("writhing_necromass"), 7);
+    assert_eq!(printed_mana_value("writhing_necromass"), 7);
 }
 
 #[test]
@@ -696,7 +676,7 @@ fn q168_overwhelming_remorse_exiles_only_creature_or_planeswalker_and_fizzles_st
         clear_hands(&mut engine);
         let target = inject_permanent_on_battlefield(&mut engine, 1, target_card);
         let spell = inject_card_into_hand(&mut engine, 0, "overwhelming_remorse");
-        give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 4));
+        give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 4));
         let before = pool(&engine);
         let slot = hand_index_for_card(&engine, 0, "overwhelming_remorse");
         assert!(
@@ -718,7 +698,7 @@ fn q168_overwhelming_remorse_exiles_only_creature_or_planeswalker_and_fizzles_st
     }
     let target = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "overwhelming_remorse");
-    give_mana(&mut engine, 0, mana(0, 0, 1, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let slot = hand_index_for_card(&engine, 0, "overwhelming_remorse");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
@@ -755,7 +735,7 @@ fn q168_threshold_mystics_apply_printed_bonus_and_keywords() {
     let cases = [
         Case {
             id: "mystic_zealot",
-            gift: mana(1, 0, 0, 0, 0, 3),
+            gift: mana_gift(1, 0, 0, 0, 0, 3),
             base: (2, 4),
             bonus: 1,
             colors: &[Color::White],
@@ -764,7 +744,7 @@ fn q168_threshold_mystics_apply_printed_bonus_and_keywords() {
         },
         Case {
             id: "mystic_crusader",
-            gift: mana(2, 0, 0, 0, 0, 1),
+            gift: mana_gift(2, 0, 0, 0, 0, 1),
             base: (2, 1),
             bonus: 1,
             colors: &[Color::White],
@@ -773,7 +753,7 @@ fn q168_threshold_mystics_apply_printed_bonus_and_keywords() {
         },
         Case {
             id: "mystic_enforcer",
-            gift: mana(1, 0, 0, 0, 1, 2),
+            gift: mana_gift(1, 0, 0, 0, 1, 2),
             base: (3, 3),
             bonus: 3,
             colors: &[Color::Green, Color::White],
@@ -782,7 +762,7 @@ fn q168_threshold_mystics_apply_printed_bonus_and_keywords() {
         },
         Case {
             id: "mystic_penitent",
-            gift: mana(1, 0, 0, 0, 0, 0),
+            gift: mana_gift(1, 0, 0, 0, 0, 0),
             base: (1, 1),
             bonus: 1,
             colors: &[Color::White],
@@ -902,7 +882,7 @@ fn q168_mystic_enforcer_protects_only_from_black_with_threshold() {
     let mut engine = game(168_031_001);
     clear_hands(&mut engine);
     let enforcer = inject_card_into_hand(&mut engine, 0, "mystic_enforcer");
-    give_mana(&mut engine, 0, mana(1, 0, 0, 0, 1, 2));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 1, 2));
     let slot = hand_index_for_card(&engine, 0, "mystic_enforcer");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -940,7 +920,7 @@ fn q168_mystic_enforcer_protects_only_from_black_with_threshold() {
     assert!(engine.effective_has_keyword(enforcer, Keyword::Flying));
 
     let murder = inject_card_into_hand(&mut engine, 0, "murder");
-    give_mana(&mut engine, 0, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 2, 0, 0, 1));
     let before = pool(&engine);
     let slot = hand_index_for_card(&engine, 0, "murder");
     assert!(
@@ -954,7 +934,7 @@ fn q168_mystic_enforcer_protects_only_from_black_with_threshold() {
     assert!(engine.state.stack.is_empty());
 
     let bolt = inject_card_into_hand(&mut engine, 0, "lightning_bolt");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "lightning_bolt");
     engine
         .apply_scenario_command(0, &cast_spell(slot, target_object(enforcer)))
@@ -973,13 +953,13 @@ fn q168_threshold_mystics_marked_damage_becomes_lethal_below_seven() {
     for (index, (id, gift, threshold_power, threshold_toughness, base_power, base_toughness)) in [
         (
             "mystic_zealot",
-            mana(1, 0, 0, 0, 0, 3),
+            mana_gift(1, 0, 0, 0, 0, 3),
             3u32,
             5u32,
             2u32,
             4u32,
         ),
-        ("mystic_enforcer", mana(1, 0, 0, 0, 1, 2), 6, 6, 3, 3),
+        ("mystic_enforcer", mana_gift(1, 0, 0, 0, 1, 2), 6, 6, 3, 3),
     ]
     .into_iter()
     .enumerate()
@@ -1044,7 +1024,7 @@ fn q168_spectral_hunt_caller_activates_repeatedly_for_printed_cost_and_pump() {
     let caller = inject_card_into_hand(&mut engine, 0, "spectral_hunt-caller");
     let own = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 4));
     let slot = hand_index_for_card(&engine, 0, "spectral_hunt-caller");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1076,7 +1056,7 @@ fn q168_spectral_hunt_caller_activates_repeatedly_for_printed_cost_and_pump() {
     assert!(engine.state.stack.is_empty());
 
     for activation in 1..=2u32 {
-        give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 5));
+        give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 5));
         apply_ability(&mut engine, 0, caller, 0, vec![]).expect("activate the team pump");
         assert_eq!(
             pool(&engine),
@@ -1143,19 +1123,19 @@ fn q168_team_pump_trample_cards_apply_exact_printed_bonus_to_controlled_creature
     let cases = [
         Case {
             id: "overcome",
-            mana: mana(0, 0, 0, 0, 2, 3),
+            mana: mana_gift(0, 0, 0, 0, 2, 3),
             pump: 2,
             affects_self: true,
         },
         Case {
             id: "earthshaker_giant",
-            mana: mana(0, 0, 0, 0, 2, 4),
+            mana: mana_gift(0, 0, 0, 0, 2, 4),
             pump: 3,
             affects_self: false,
         },
         Case {
             id: "spectral_hunt-caller",
-            mana: mana(0, 0, 0, 0, 1, 4),
+            mana: mana_gift(0, 0, 0, 0, 1, 4),
             pump: 1,
             affects_self: true,
         },
@@ -1188,7 +1168,7 @@ fn q168_team_pump_trample_cards_apply_exact_printed_bonus_to_controlled_creature
                 apply_ability(&mut engine, 0, source, 0, vec![]).is_err(),
                 "the activated reference is unpaid"
             );
-            give_mana(&mut engine, 0, mana(0, 0, 0, 0, 1, 5));
+            give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 1, 5));
             apply_ability(&mut engine, 0, source, 0, vec![])
                 .expect("activate Spectral Hunt-Caller");
             resolve_entire_stack_two_player(&mut engine);
@@ -1256,7 +1236,7 @@ fn q168_overcome_trample_deals_excess_combat_damage_through_a_blocker() {
     let attacker = inject_creature_with_stats(&mut engine, 0, "savannah_lions", 2, 1);
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     let spell = inject_card_into_hand(&mut engine, 0, "overcome");
-    give_mana(&mut engine, 0, mana(0, 0, 0, 0, 2, 3));
+    give_mana(&mut engine, 0, mana_gift(0, 0, 0, 0, 2, 3));
     let slot = hand_index_for_card(&engine, 0, "overcome");
     engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))

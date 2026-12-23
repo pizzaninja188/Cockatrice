@@ -118,20 +118,13 @@ fn two_mana_reflections_compound_to_four_green_mana_from_one_forest() {
 
 #[test]
 fn an_opponents_mana_reflection_does_not_change_the_active_players_forest_mana() {
-    let decks = Some(vec![
-        deck_with("forest", &[]),
-        deck_with("forest", &["mana_reflection"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         342_103,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &[]),
+            deck_with("forest", &["mana_reflection"]),
+        ]),
+    );
     let opponents_reflection = move_ready_to_battlefield(&mut engine, 1, "mana_reflection");
     let forest = inject_permanent_on_battlefield(&mut engine, 0, "forest");
 

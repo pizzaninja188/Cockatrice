@@ -35,20 +35,13 @@ fn cast_and_resolve_equipment(
 /// Equip Bonesplitter to a creature you control — creature gets +2/+0 bonus (layer 7c).
 #[test]
 fn bonesplitter_equip_adds_bonus() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     // Cast Bonesplitter ({1}) so emit_static_abilities_on_enter fires.
     let splitter = cast_and_resolve_equipment(
@@ -103,20 +96,13 @@ fn bonesplitter_equip_adds_bonus() {
 /// Equip target publication uses activated-ability legality, not the spell-only target path.
 #[test]
 fn bonesplitter_publishes_controlled_merfolk_as_equip_target() {
-    let decks = Some(vec![
-        deck_with("island", &["bonesplitter", "merfolk_of_the_pearl_trident"]),
-        deck_with("island", &["merfolk_of_the_pearl_trident"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["bonesplitter", "merfolk_of_the_pearl_trident"]),
+            deck_with("island", &["merfolk_of_the_pearl_trident"]),
+        ]),
+    );
 
     let splitter = cast_and_resolve_equipment(
         &mut e,
@@ -170,20 +156,13 @@ fn bonesplitter_publishes_controlled_merfolk_as_equip_target() {
 /// CR 702.6: the equipment detaches from the previous host automatically.
 #[test]
 fn bonesplitter_reequip_shifts_bonus() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     let splitter = cast_and_resolve_equipment(
         &mut e,
@@ -241,20 +220,13 @@ fn bonesplitter_reequip_shifts_bonus() {
 /// Lethal damage → SBAs run on the next priority pass → bear dies → equipment unattaches.
 #[test]
 fn equipment_falls_off_when_creature_dies() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     let splitter = cast_and_resolve_equipment(
         &mut e,
@@ -317,20 +289,13 @@ fn equipment_falls_off_when_creature_dies() {
 /// CR 702.6a: equip can only target "a creature you control" — opponent's creature is illegal.
 #[test]
 fn equip_cannot_target_opponent_creature() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     let splitter = cast_and_resolve_equipment(
         &mut e,
@@ -365,20 +330,13 @@ fn equip_cannot_target_opponent_creature() {
 /// Vulshok Morningstar grants +2/+2 (layer 7c).
 #[test]
 fn vulshok_morningstar_adds_power_and_toughness() {
-    let decks = Some(vec![
-        equipment_deck("vulshok_morningstar"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("vulshok_morningstar"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     let star = cast_and_resolve_equipment(
         &mut e,
@@ -423,20 +381,13 @@ fn vulshok_morningstar_adds_power_and_toughness() {
 /// is not empty — or on the opponent's turn — is illegal, even with the mana available.
 #[test]
 fn equip_is_rejected_at_instant_speed() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5099,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
 
     let splitter = cast_and_resolve_equipment(
         &mut e,
@@ -480,20 +431,13 @@ fn equip_is_rejected_at_instant_speed() {
 /// and the engine rejects the command it produced.
 #[test]
 fn equip_is_reported_unactivatable_at_instant_speed() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5098,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
     let splitter = cast_and_resolve_equipment(
         &mut e,
         0,
@@ -524,20 +468,13 @@ fn equip_is_reported_unactivatable_at_instant_speed() {
 
 #[test]
 fn swiftfoot_boots_moves_both_keywords_on_reequip() {
-    let decks = Some(vec![
-        equipment_deck("swiftfoot_boots"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("swiftfoot_boots"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
     let boots = cast_and_resolve_equipment(
         &mut e,
         0,
@@ -604,20 +541,13 @@ fn swiftfoot_boots_moves_both_keywords_on_reequip() {
 
 #[test]
 fn equipment_unattaches_when_host_stops_being_a_creature() {
-    let decks = Some(vec![
-        equipment_deck("bonesplitter"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5011,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("bonesplitter"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
     let splitter = cast_and_resolve_equipment(
         &mut e,
         0,
@@ -658,20 +588,13 @@ fn equipment_unattaches_when_host_stops_being_a_creature() {
 
 #[test]
 fn short_sword_grants_its_printed_pt_bonus() {
-    let decks = Some(vec![
-        equipment_deck("short_sword"),
-        equipment_deck("grizzly_bears"),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5012,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            equipment_deck("short_sword"),
+            equipment_deck("grizzly_bears"),
+        ]),
+    );
     let sword = cast_and_resolve_equipment(
         &mut e,
         0,

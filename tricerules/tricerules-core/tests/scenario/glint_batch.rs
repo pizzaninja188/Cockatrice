@@ -5,6 +5,7 @@
 //! layer 7c pump and CR 613.1f applies the layer 6 hexproof grant. CR 601.2c and
 //! 702.11b reject an opponent's target at cast time; CR 608.2b fizzles a spell whose
 //! only target is no longer a creature the caster controls at resolution.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -54,27 +55,20 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let own = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     (e, own, opposing)
 }
 
 fn cast_resolve(e: &mut GameEngine, case: &Case, target: u32) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
@@ -165,10 +159,10 @@ fn glint_batch_cards_pump_and_grant_hexproof_until_end_of_turn() {
 fn glint_batch_cards_reject_an_opponents_creature() {
     for (index, case) in cases().into_iter().enumerate() {
         let (mut e, _, opposing) = engine(801_000 + index as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let pool_before = mana_pool(&e);
+        let pool_before = first_player_mana(&e);
         let error = e
             .apply_scenario_command(0, &cast_spell(hand_slot, target_object(opposing)))
             .expect_err("an opponent's creature is not a legal target");
@@ -178,7 +172,7 @@ fn glint_batch_cards_reject_an_opponents_creature() {
             case.id
         );
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
-        assert_eq!(mana_pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -187,7 +181,7 @@ fn glint_batch_cards_reject_an_opponents_creature() {
 fn glint_batch_cards_fizzle_if_the_creature_changes_controller() {
     for (index, case) in cases().into_iter().enumerate() {
         let (mut e, own, _) = engine(802_000 + index as u64);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(own)))
@@ -212,21 +206,5 @@ fn glint_batch_cards_fizzle_if_the_creature_changes_controller() {
             case.id
         );
         assert_eq!(e.state.objects[&slot].zone, Zone::Graveyard, "{}", case.id);
-    }
-}
-
-fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

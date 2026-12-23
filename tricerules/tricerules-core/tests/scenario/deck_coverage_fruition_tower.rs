@@ -28,17 +28,8 @@ fn set_hand_size(engine: &mut GameEngine, player: usize, count: usize) {
 #[test]
 fn ivory_tower_uses_live_controller_hand_and_clamps_below_four() {
     for (at_trigger, at_resolution, gain) in [(7, 6, 2), (3, 7, 3), (7, 4, 0), (7, 2, 0)] {
-        let decks = Some(vec![island_only_deck(), island_only_deck()]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            202_609_310,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine =
+            engine_at_main1(202_609_310, Some([island_only_deck(), island_only_deck()]));
         let source = inject_permanent_on_battlefield(&mut engine, 1, "ivory_tower");
         let generation = engine.state.zone_change_generation.get(&source).copied();
         set_hand_size(&mut engine, 1, at_trigger);
@@ -81,17 +72,7 @@ fn ivory_tower_uses_live_controller_hand_and_clamps_below_four() {
 
 #[test]
 fn ivory_tower_does_not_trigger_on_opponent_upkeep() {
-    let decks = Some(vec![island_only_deck(), island_only_deck()]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        202_609_311,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(202_609_311, Some([island_only_deck(), island_only_deck()]));
     inject_permanent_on_battlefield(&mut engine, 0, "ivory_tower");
     set_hand_size(&mut engine, 0, 7);
     end_active_turn(&mut engine, 0);

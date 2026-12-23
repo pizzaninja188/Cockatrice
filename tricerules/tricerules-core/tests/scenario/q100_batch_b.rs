@@ -10,14 +10,12 @@
 //! CR 118.8 and 601.2f-h: Diabolic Intent's sacrifice is paid while casting, before the spell is on
 //! the stack. CR 702.29a-b: Razaketh's Rite's cycling is a hand-zone activated ability costing the
 //! printed mana and the card itself. CR 121.1: cycling draws one card.
+use super::helpers::{activate_first_from_hand, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ruled_event::Ev, AbilitySourceZone, ActivateAbility, RuledCommand,
-    RuledEventBatch,
-};
+use tricerules_proto::ruled::v1::{ruled_event::Ev, RuledEventBatch};
 
 /// One cohort member: printed id, printed mana gift, printed mana value, and whether it carries the
 /// mandatory sacrifice cost.
@@ -67,30 +65,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 fn put_at_bottom(e: &mut GameEngine, player: usize, card: &str) -> u32 {
@@ -112,29 +93,12 @@ fn shuffle_count(batch: &RuledEventBatch) -> usize {
         .count()
 }
 
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
-
 /// Cast `case` for its printed cost, optionally paying the mandatory sacrifice with `fodder`, and
 /// resolve it. The library search's private choice is answered with `card_id` (a stacked top card).
 /// Every assertion the cohort shares lives here so each member's own test adds only its delta.
 fn cast_and_search(e: &mut GameEngine, case: &Case, fodder: Option<u32>, card_id: &str) {
     ensure_in_hand(e, 0, case.id);
-    let known = put_on_top(e, 0, card_id);
+    let known = put_on_library_top(e, 0, card_id);
     give_mana(e, 0, case.mana);
     let hand = hand_index_for_card(e, 0, case.id);
     let cast = match fodder {
@@ -170,7 +134,7 @@ fn q100_tutor_canary_diabolic_tutor_finds_any_card_and_shuffles() {
     // The chosen card is stacked at the BOTTOM and a different card is on top, so an
     // implementation that ignored the submitted choice and took the top card would fail here.
     let known = put_at_bottom(&mut e, 0, "grizzly_bears");
-    let decoy = put_on_top(&mut e, 0, "crusade");
+    let decoy = put_on_library_top(&mut e, 0, "crusade");
     give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
@@ -253,7 +217,7 @@ fn q100_tutor_diabolic_intent_requires_exactly_one_sacrifice() {
     let first = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 0, case.id);
-    put_on_top(&mut e, 0, "grizzly_bears");
+    put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     assert!(
@@ -287,7 +251,7 @@ fn q100_tutor_diabolic_intent_sacrifice_is_paid_before_the_spell_resolves() {
     let mut e = engine(100_023_001, case.id);
     let fodder = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     ensure_in_hand(&mut e, 0, case.id);
-    put_on_top(&mut e, 0, "grizzly_bears");
+    put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(&mut e, 0, case.mana);
     let hand = hand_index_for_card(&e, 0, case.id);
     let hand_before = e.state.players[0].hand.len();
@@ -315,7 +279,7 @@ fn q100_tutor_hardest_razakeths_rite_cycles_from_hand() {
     let mut e = engine(100_024_001, case.id);
     ensure_in_hand(&mut e, 0, case.id);
     let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
-    let drawn = put_on_top(&mut e, 0, "grizzly_bears");
+    let drawn = put_on_library_top(&mut e, 0, "grizzly_bears");
     give_mana(
         &mut e,
         0,
@@ -325,7 +289,7 @@ fn q100_tutor_hardest_razakeths_rite_cycles_from_hand() {
         },
     );
     let hand_before = e.state.players[0].hand.len();
-    e.apply_scenario_command(0, &hand_ability(&e, card))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
         .expect("activate cycling from the hand");
     assert_eq!(
         e.state.objects[&card].zone,

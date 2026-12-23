@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 120.2b keeps the resolving spell
 //! as the damage source; CR 115.1a requires a declared creature target; CR 608.2b
 //! rechecks target legality on resolution; CR 704.5g handles lethal damage.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -73,29 +74,9 @@ fn cases() -> [Case; 6] {
 }
 
 fn spell_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("mountain", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("mountain", &[]), deck_with("mountain", &[])]),
     )
 }
 
@@ -134,7 +115,7 @@ fn damage_target_creature_batch_cards_deal_exact_damage_from_the_resolving_spell
         semantic::accepted(&mut engine, 0, &cast_spell(slot, target_object(target)));
         assert_eq!(engine.state.stack.len(), 1);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{}: exact cost consumed",
             case.id
@@ -168,7 +149,7 @@ fn damage_target_creature_batch_cards_reject_players_and_noncreatures_as_targets
         let mut engine = spell_engine(452_200 + index as u64);
         let artifact = inject_permanent_on_battlefield(&mut engine, 1, "short_sword");
         let slot = prepare_spell(&mut engine, &case);
-        let before_pool = pool(&engine);
+        let before_pool = first_player_mana(&engine);
         for illegal in [target_player(1), target_object(artifact)] {
             let before = engine.state.command_index;
             engine
@@ -180,7 +161,7 @@ fn damage_target_creature_batch_cards_reject_players_and_noncreatures_as_targets
                 case.id
             );
             assert_eq!(
-                pool(&engine),
+                first_player_mana(&engine),
                 before_pool,
                 "{}: rejected cast spends no mana",
                 case.id

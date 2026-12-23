@@ -4,6 +4,7 @@
 //! conditional land mana abilities; CR 602.1/118.3 govern activated costs; CR 701.21a covers
 //! sacrificing as a cost; CR 701.23b/e and 701.24a cover hidden-zone searches and shuffling;
 //! CR 303.4a and 613.1f cover attached keyword grants; CR 513.1a/513.2 covers the end-step return.
+use super::helpers::stack_target;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -13,9 +14,7 @@ use tricerules_core::state::AttachmentRecipient;
 use tricerules_core::GameEngine;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_event::Ev;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChoiceKind, RuledCommand, TargetRef, TargetRefKind,
-};
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChoiceKind, RuledCommand, TargetRef};
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
@@ -48,27 +47,11 @@ fn activate_option(e: &GameEngine, source: u32, index: u32, option: u32) -> Rule
     command
 }
 
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
-}
-
 fn base_engine(seed: u64, extra: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", extra), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", extra), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn put_card(e: &mut GameEngine, player: i32, card_id: &str) -> u32 {

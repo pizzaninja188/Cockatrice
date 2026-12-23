@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 614.1d makes the land enter
 //! tapped, CR 605.1a/605.3b resolve the mana ability immediately, and
 //! CR 701.22a-b govern the four-mana scry 1 activation.
+use super::helpers::{first_player_mana, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -43,11 +44,6 @@ fn cases() -> [Case; 5] {
     ]
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn expected(index: u32) -> (u32, u32, u32, u32, u32, u32) {
     let mut values = [0u32; 6];
     values[index as usize] = 1;
@@ -57,18 +53,10 @@ fn expected(index: u32) -> (u32, u32, u32, u32, u32, u32) {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -78,20 +66,6 @@ fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
     };
     ability.mana_option_index = option;
     command
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 #[test]
@@ -106,7 +80,11 @@ fn q35_campus_lands_canary_simplest() {
     let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
     e.apply_scenario_command(0, &mana_command(&e, source, 0))
         .expect("activate the first mana option");
-    assert_eq!(pool(&e), expected(case.first), "first printed color");
+    assert_eq!(
+        first_player_mana(&e),
+        expected(case.first),
+        "first printed color"
+    );
 }
 
 #[test]
@@ -116,7 +94,11 @@ fn q35_campus_lands_canary_hardest() {
     let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
     e.apply_scenario_command(0, &mana_command(&e, source, 1))
         .expect("activate the second mana option");
-    assert_eq!(pool(&e), expected(case.second), "second printed color");
+    assert_eq!(
+        first_player_mana(&e),
+        expected(case.second),
+        "second printed color"
+    );
 }
 
 #[test]
@@ -141,7 +123,7 @@ fn q35_campus_lands_cards_enter_tapped_and_produce_the_printed_pair() {
             e.apply_scenario_command(0, &mana_command(&e, source, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 expected(color),
                 "{}: option {option} produces exactly one mana",
                 case.id
@@ -161,7 +143,7 @@ fn q35_campus_lands_cards_scry_for_four_mana_and_a_tap() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(35_062_000 + index as u64, case.id);
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
-        let seated = seat_on_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
+        let seated = stack_library_top(&mut e, 0, &["grizzly_bears", "storm_crow"]);
         let scried = seated[0];
         let next = seated[1];
         give_mana(
@@ -175,7 +157,7 @@ fn q35_campus_lands_cards_scry_for_four_mana_and_a_tap() {
         apply_ability(&mut e, 0, source, 1, vec![])
             .unwrap_or_else(|error| panic!("{}: scry activation: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: four generic mana",
             case.id

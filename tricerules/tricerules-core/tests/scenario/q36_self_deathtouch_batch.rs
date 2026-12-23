@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the mana activation;
 //! CR 611.2a/514.2 end the keyword grant; CR 613.1f applies it in layer 6 and CR 702.2
 //! defines deathtouch.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 
@@ -44,35 +45,11 @@ fn cases() -> [Case; 4] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 #[test]
@@ -81,10 +58,10 @@ fn q36_self_deathtouch_canary_simplest() {
     let mut e = engine(36_060_001);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
     let other = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    give_mana(&mut e, 0, gift(&case.cost));
+    give_mana(&mut e, 0, case.cost);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate deathtouch");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed activation cost"
     );
@@ -110,10 +87,10 @@ fn q36_self_deathtouch_canary_hardest() {
     let mut e = engine(36_060_002);
     let source = inject_creature_on_battlefield(&mut e, 0, case.id);
     let other = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    give_mana(&mut e, 0, gift(&case.cost));
+    give_mana(&mut e, 0, case.cost);
     apply_ability(&mut e, 0, source, 0, vec![]).expect("activate deathtouch");
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "exact printed activation cost"
     );
@@ -135,7 +112,7 @@ fn q36_self_deathtouch_cards_grant_the_keyword_only_to_the_source() {
         let source = inject_creature_on_battlefield(&mut e, 0, case.id);
         let own_other = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let opponent = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         apply_ability(&mut e, 0, source, 0, vec![]).expect("activate deathtouch");
         resolve_entire_stack_two_player(&mut e);
         assert!(

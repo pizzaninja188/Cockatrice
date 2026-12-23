@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a/605.3b resolve the
 //! mana ability immediately; CR 702.29a-b define cycling as a hand-zone
 //! activated ability; CR 118.3 requires the printed costs.
+use super::helpers::{player_mana, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -41,11 +42,6 @@ const CASES: [Case; 5] = [
 
 type ManaPool = (u32, u32, u32, u32, u32, u32);
 
-fn pool(e: &GameEngine, player: usize) -> ManaPool {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn mask(color: char) -> ManaPool {
     match color {
         'w' => (1, 0, 0, 0, 0, 0),
@@ -58,18 +54,10 @@ fn mask(color: char) -> ManaPool {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_crystal(e: &mut GameEngine, case: &Case) -> u32 {
@@ -93,7 +81,12 @@ fn cast_crystal(e: &mut GameEngine, case: &Case) -> u32 {
         "{}",
         case.id
     );
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     source
 }
 
@@ -123,15 +116,6 @@ fn hand_cycling(e: &GameEngine, source: u32) -> RuledCommand {
     }
 }
 
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
 #[test]
 fn q32_crystal_cycle_canary_simplest() {
     let case = &CASES[0];
@@ -141,7 +125,7 @@ fn q32_crystal_cycle_canary_simplest() {
         let probe = inject_permanent_on_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &mana_command(&e, probe, option as u32))
             .expect("activate the printed color");
-        assert_eq!(pool(&e, 0), mask(color), "option {option}");
+        assert_eq!(player_mana(&e, 0), mask(color), "option {option}");
         assert!(e.state.objects[&probe].tapped);
         e.state.players[0].mana_pool = Default::default();
     }
@@ -154,7 +138,7 @@ fn q32_crystal_cycle_canary_hardest() {
     let source = cast_crystal(&mut e, case);
     e.apply_scenario_command(0, &mana_command(&e, source, 1))
         .expect("green");
-    assert_eq!(pool(&e, 0), mask('g'));
+    assert_eq!(player_mana(&e, 0), mask('g'));
     assert!(e.state.stack.is_empty());
 }
 
@@ -167,7 +151,12 @@ fn q32_crystal_cycle_cards_offer_three_colors_and_cycle_for_two() {
             let probe = inject_permanent_on_battlefield(&mut e, 0, case.id);
             e.apply_scenario_command(0, &mana_command(&e, probe, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
-            assert_eq!(pool(&e, 0), mask(color), "{} option {option}", case.id);
+            assert_eq!(
+                player_mana(&e, 0),
+                mask(color),
+                "{} option {option}",
+                case.id
+            );
             assert!(e.state.objects[&probe].tapped, "{}", case.id);
             assert!(e.state.stack.is_empty(), "{}", case.id);
             e.state.players[0].mana_pool = Default::default();
@@ -176,7 +165,7 @@ fn q32_crystal_cycle_cards_offer_three_colors_and_cycle_for_two() {
         let mut cycling = engine(32_042_000 + index as u64);
         inject_card_into_hand(&mut cycling, 0, case.id);
         let card = cycling.state.players[0].hand[hand_index_for_card(&cycling, 0, case.id)];
-        let drawn = put_on_top(&mut cycling, 0, "grizzly_bears");
+        let drawn = put_on_library_top(&mut cycling, 0, "grizzly_bears");
         let hand_before = cycling.state.players[0].hand.len();
         let library_before = cycling.state.players[0].library.len();
         let opponent_hand = cycling.state.players[1].hand.clone();
@@ -197,7 +186,7 @@ fn q32_crystal_cycle_cards_offer_three_colors_and_cycle_for_two() {
             "{}",
             case.id
         );
-        assert_eq!(pool(&cycling, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(player_mana(&cycling, 0), (0, 0, 0, 0, 0, 0), "{}", case.id);
         resolve_entire_stack_two_player(&mut cycling);
         assert_eq!(
             cycling.state.objects[&drawn].zone,

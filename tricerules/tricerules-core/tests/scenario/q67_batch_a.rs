@@ -7,6 +7,7 @@
 //! 611.2a/613.4c and 514.2 the until-end-of-turn pump; CR 303.4/502.3 the attached untap lock;
 //! CR 603.6a the Aura entry triggers; CR 120.4b/704.5f damage destruction; CR 601.2f/700.4 the
 //! conditional cost reduction; CR 702.21a-c Ward.
+use super::helpers::{cast_from_hand, first_player_mana, hand_size};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -15,27 +16,10 @@ use tricerules_core::{AttachmentRecipient, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ResolutionChoiceDecision, TargetRef};
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn hand_size(e: &GameEngine, player: usize) -> usize {
-    e.state.players[player].hand.len()
 }
 
 fn target_object(object_id: u32) -> Vec<TargetRef> {
@@ -61,20 +45,6 @@ fn activate(
         player,
         &activate_ability_for(e, permanent, ability, targets),
     );
-}
-
-fn cast_from_hand(
-    e: &mut GameEngine,
-    player: usize,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    let id = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, mana);
-    let slot = hand_index_for_card(e, player, card);
-    semantic::accepted(e, player as i32, &cast_spell(slot, targets));
-    id
 }
 
 #[track_caller]
@@ -162,7 +132,11 @@ fn q67_pump_canary_simplest_anointed_chorister_pumps_and_expires() {
     );
 
     activate(&mut e, 0, cleric, 0, vec![]);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "exact printed {{4}}{{W}}");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{4}}{{W}}"
+    );
     assert!(
         !e.state.objects[&cleric].tapped,
         "the activation does not tap"
@@ -204,13 +178,13 @@ fn q67_pump_canary_simplest_anointed_chorister_pumps_and_expires() {
             ..Default::default()
         },
     );
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     assert!(
         e.apply_scenario_command(0, &activate_ability_for(&e, cleric, 0, vec![]))
             .is_err(),
         "three generic plus {{W}} cannot pay {{4}}{{W}}"
     );
-    assert_eq!(pool(&e), before, "no mana was spent");
+    assert_eq!(first_player_mana(&e), before, "no mana was spent");
     assert_eq!(
         (e.effective_power(cleric), e.effective_toughness(cleric)),
         (Some(1), Some(1))
@@ -242,7 +216,7 @@ fn q67_pump_canary_hardest_rakdos_trumpeter_uses_its_off_color_cost() {
 
     activate(&mut e, 0, trumpeter, 0, vec![]);
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "printed {{3}}{{R}} paid in red"
     );

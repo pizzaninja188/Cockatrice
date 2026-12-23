@@ -1,10 +1,10 @@
 //! Deterministic board-complexity guard for the characteristics hot path.
+use super::helpers::{engine_at_main1, engine_at_start};
 use crate::helpers::ScenarioCommandExt;
 
 use crate::helpers::{
-    advance_to_main1_from_game_start, declare_attackers, declare_blockers,
-    inject_creature_on_battlefield, inject_permanent_on_battlefield, pass_both_players,
-    primitive_yield, BlockPair, GameEngine,
+    declare_attackers, declare_blockers, inject_creature_on_battlefield,
+    inject_permanent_on_battlefield, pass_both_players, primitive_yield, BlockPair,
 };
 use std::time::{Duration, Instant};
 use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration, Keyword};
@@ -15,16 +15,7 @@ fn big_board_characteristics_full_turn_stays_bounded() {
     const CREATURES_PER_PLAYER: usize = 100;
     const ANTHEM_PAIRS: usize = 10;
 
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        0x613_0704,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(0x613_0704, None);
 
     let attackers: Vec<u32> = (0..CREATURES_PER_PLAYER)
         .map(|_| inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"))
@@ -120,15 +111,7 @@ fn early_layer_board_characteristics_stays_bounded() {
         BasicLandType, ObjectFilter, PermanentTypeFilter, TargetKind, TypeLineAddition,
         TypeLineReplacement,
     };
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        0x305_6138,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
+    let mut engine = engine_at_start(0x305_6138, None);
     let creatures = (0..24)
         .map(|index| inject_creature_on_battlefield(&mut engine, index % 2, "grizzly_bears"))
         .collect::<Vec<_>>();

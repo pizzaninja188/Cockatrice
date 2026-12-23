@@ -16,6 +16,9 @@
 //! (linked exile), 701.9 (discard), 701.21a (sacrifice as cost), 701.26 (tap cost), 702.3b-c
 //! (Defender), 702.7 (first strike), 702.8a (Flash), 702.9 (flying), 702.19 (trample),
 //! 702.51a-c (convoke) and 702.111 (menace).
+use super::helpers::{
+    choose_trigger_targets, mana_gift, permanent_target, player_mana, stack_library_top,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -25,33 +28,16 @@ use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    dev_command, CastMethod, CastSpell, ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone,
+    dev_command, CastMethod, CastSpell, DevCommand, DevMoveCard, DevZone,
     ObjectPaymentContribution, ObjectPaymentKind, PaymentMana, PaymentSelection, RuledCommand,
     TargetRef, TargetRefKind,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn underfunded(mut m: ManaGift) -> ManaGift {
@@ -71,15 +57,6 @@ fn underfunded(mut m: ManaGift) -> ManaGift {
     m
 }
 
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
-}
-
 fn player_target(pid: i32) -> Vec<TargetRef> {
     vec![TargetRef {
         object_id: pid as u32,
@@ -89,22 +66,16 @@ fn player_target(pid: i32) -> Vec<TargetRef> {
     }]
 }
 
-fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
 fn cast_to_battlefield(e: &mut GameEngine, card: &str, payment: ManaGift) -> u32 {
     let card_oid = inject_card_into_hand(e, 0, card);
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&card_oid].zone,
@@ -119,7 +90,11 @@ fn cast_to_parked_etb(e: &mut GameEngine, card: &str, payment: ManaGift) -> u32 
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     pass_both_players(e);
     assert_eq!(
         e.state.objects[&card_oid].zone,
@@ -132,20 +107,6 @@ fn cast_to_parked_etb(e: &mut GameEngine, card: &str, payment: ManaGift) -> u32 
         "{card}: entry trigger parked"
     );
     card_oid
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn move_card_with_dev(e: &mut GameEngine, owner: i32, card: &str, zone: DevZone) {
@@ -241,8 +202,8 @@ fn damage_cases() -> [DamageCase; 4] {
     [
         DamageCase {
             id: "aladdins_ring",
-            cast: || mana(0, 0, 0, 0, 0, 8),
-            activation: || mana(0, 0, 0, 0, 0, 8),
+            cast: || mana_gift(0, 0, 0, 0, 0, 8),
+            activation: || mana_gift(0, 0, 0, 0, 0, 8),
             amount: 4,
             creature: false,
             body: None,
@@ -254,8 +215,8 @@ fn damage_cases() -> [DamageCase; 4] {
         },
         DamageCase {
             id: "rod_of_ruin",
-            cast: || mana(0, 0, 0, 0, 0, 4),
-            activation: || mana(0, 0, 0, 0, 0, 3),
+            cast: || mana_gift(0, 0, 0, 0, 0, 4),
+            activation: || mana_gift(0, 0, 0, 0, 0, 3),
             amount: 1,
             creature: false,
             body: None,
@@ -267,8 +228,8 @@ fn damage_cases() -> [DamageCase; 4] {
         },
         DamageCase {
             id: "stinging_barrier",
-            cast: || mana(0, 2, 0, 0, 0, 2),
-            activation: || mana(0, 1, 0, 0, 0, 0),
+            cast: || mana_gift(0, 2, 0, 0, 0, 2),
+            activation: || mana_gift(0, 1, 0, 0, 0, 0),
             amount: 1,
             creature: true,
             body: Some((0, 4)),
@@ -280,8 +241,8 @@ fn damage_cases() -> [DamageCase; 4] {
         },
         DamageCase {
             id: "lightning-core_excavator",
-            cast: || mana(0, 0, 0, 0, 0, 1),
-            activation: || mana(0, 0, 0, 0, 0, 5),
+            cast: || mana_gift(0, 0, 0, 0, 0, 1),
+            activation: || mana_gift(0, 0, 0, 0, 0, 5),
             amount: 3,
             creature: true,
             body: Some((0, 3)),
@@ -297,16 +258,16 @@ fn damage_cases() -> [DamageCase; 4] {
 #[test]
 fn q192_canary_damage_simplest_rod_of_ruin() {
     let mut e = engine(192_010_001);
-    let artifact = cast_to_battlefield(&mut e, "rod_of_ruin", mana(0, 0, 0, 0, 0, 4));
+    let artifact = cast_to_battlefield(&mut e, "rod_of_ruin", mana_gift(0, 0, 0, 0, 0, 4));
     assert_eq!(
         e.effective_power(artifact),
         None,
         "Rod of Ruin is not a creature"
     );
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
     apply_ability(&mut e, 0, artifact, 0, player_target(1)).expect("ping the opponent");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{3}} activation cost"
     );
@@ -321,13 +282,17 @@ fn q192_canary_damage_simplest_rod_of_ruin() {
     assert!(e.state.stack.is_empty());
 
     // Tapped source cannot be activated again even with mana.
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 3));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 3));
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, 0, artifact, 0, player_target(1)).is_err(),
         "a tapped source cannot pay {{T}} again"
     );
-    assert_eq!(pool(&e, 0), before, "rejected activation spends no mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        before,
+        "rejected activation spends no mana"
+    );
     assert_eq!((e.state.players[0].life, e.state.players[1].life), (20, 19));
     assert!(e.state.stack.is_empty());
 }
@@ -336,7 +301,11 @@ fn q192_canary_damage_simplest_rod_of_ruin() {
 fn q192_canary_damage_hardest_lightning_core_excavator() {
     // Cast: exact {1}, artifact creature 0/3; summoning sickness blocks a same-turn {T} cost.
     let mut e = engine(192_011_001);
-    let excavator = cast_to_battlefield(&mut e, "lightning-core_excavator", mana(0, 0, 0, 0, 0, 1));
+    let excavator = cast_to_battlefield(
+        &mut e,
+        "lightning-core_excavator",
+        mana_gift(0, 0, 0, 0, 0, 1),
+    );
     assert_eq!(
         (
             e.effective_power(excavator),
@@ -348,13 +317,17 @@ fn q192_canary_damage_hardest_lightning_core_excavator() {
     assert!(characteristics.has_type("Artifact"));
     assert!(characteristics.is_creature());
     assert!(characteristics.colors.is_empty());
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 5));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 5));
+    let before = player_mana(&e, 0);
     assert!(
         apply_ability(&mut e, 0, excavator, 0, player_target(1)).is_err(),
         "a summoning-sick creature cannot pay the tap activation cost"
     );
-    assert_eq!(pool(&e, 0), before, "rejected activation spends no mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        before,
+        "rejected activation spends no mana"
+    );
     assert!(!e.state.objects[&excavator].tapped);
     assert_eq!(
         e.state.objects[&excavator].zone,
@@ -368,10 +341,10 @@ fn q192_canary_damage_hardest_lightning_core_excavator() {
     let mut e = engine(192_011_002);
     let excavator = inject_permanent_on_battlefield(&mut e, 0, "lightning-core_excavator");
     let target = inject_creature_with_stats(&mut e, 1, "hill_giant", 5, 5);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 5));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 5));
     apply_ability(&mut e, 0, excavator, 0, permanent_target(target)).expect("deal 3 damage");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact {{5}} activation cost"
     );
@@ -441,7 +414,12 @@ fn q192_damage_cards_activate_for_printed_damage_and_tap() {
         give_mana(&mut e, 0, (case.activation)());
         apply_ability(&mut e, 0, source, 0, player_target(1))
             .unwrap_or_else(|error| panic!("{}: activate at player: {error:?}", case.id));
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
         assert_eq!(e.state.stack.len(), 1, "{}: ability on stack", case.id);
         if case.sacrifices {
             assert_eq!(
@@ -509,13 +487,13 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
         give_mana(&mut e, 0, underfunded((case.activation)()));
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, source, 0, permanent_target(target)).is_err(),
             "{}: underfunded activation is rejected",
             case.id
         );
-        assert_eq!(pool(&e, 0), before, "{}: mana is preserved", case.id);
+        assert_eq!(player_mana(&e, 0), before, "{}: mana is preserved", case.id);
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert!(!e.state.objects[&source].tapped);
         assert_eq!(e.state.objects[&target].damage, 0);
@@ -526,14 +504,14 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
         let source = inject_permanent_on_battlefield(&mut e, 0, case.id);
         let artifact = inject_permanent_on_battlefield(&mut e, 1, "short_sword");
         give_mana(&mut e, 0, (case.activation)());
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         for targets in [vec![], permanent_target(artifact)] {
             assert!(
                 apply_ability(&mut e, 0, source, 0, targets).is_err(),
                 "{}: illegal any-target selection is rejected",
                 case.id
             );
-            assert_eq!(pool(&e, 0), before);
+            assert_eq!(player_mana(&e, 0), before);
             assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
             assert!(!e.state.objects[&source].tapped);
             assert_eq!(e.state.objects[&artifact].zone, Zone::Battlefield);
@@ -544,10 +522,10 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
     // Colored activation costs reject colorless mana specifically.
     let mut e = engine(192_014_050);
     let barrier = inject_permanent_on_battlefield(&mut e, 0, "stinging_barrier");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
+    let before = player_mana(&e, 0);
     assert!(apply_ability(&mut e, 0, barrier, 0, player_target(1)).is_err());
-    assert_eq!(pool(&e, 0), before);
+    assert_eq!(player_mana(&e, 0), before);
     assert!(!e.state.objects[&barrier].tapped);
     assert!(e.state.stack.is_empty());
 
@@ -558,17 +536,21 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
         .map(|case| (case.id, inject_permanent_on_battlefield(&mut e, 0, case.id)))
         .collect();
     let bystander = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    give_mana(&mut e, 1, mana(2, 2, 2, 2, 2, 8));
+    give_mana(&mut e, 1, mana_gift(2, 2, 2, 2, 2, 8));
     e.apply_scenario_command(0, &pass())
         .expect("P0 passes priority to the foreign player");
     assert_eq!(e.state.priority_player_id(), e.state.players[1].id);
-    let foreign_pool = pool(&e, 1);
+    let foreign_pool = player_mana(&e, 1);
     for (id, source) in &sources {
         assert!(
             apply_ability(&mut e, 1, *source, 0, player_target(0)).is_err(),
             "{id}: only the controller may activate the ability"
         );
-        assert_eq!(pool(&e, 1), foreign_pool, "{id}: foreign mana preserved");
+        assert_eq!(
+            player_mana(&e, 1),
+            foreign_pool,
+            "{id}: foreign mana preserved"
+        );
         assert_eq!(e.state.objects[source].zone, Zone::Battlefield);
         assert!(!e.state.objects[source].tapped);
         assert_eq!(e.state.objects[&bystander].zone, Zone::Battlefield);
@@ -580,13 +562,13 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
     for (index, (id, payment, activation)) in [
         (
             "stinging_barrier",
-            mana(0, 2, 0, 0, 0, 2),
-            mana(0, 1, 0, 0, 0, 0),
+            mana_gift(0, 2, 0, 0, 0, 2),
+            mana_gift(0, 1, 0, 0, 0, 0),
         ),
         (
             "lightning-core_excavator",
-            mana(0, 0, 0, 0, 0, 1),
-            mana(0, 0, 0, 0, 0, 5),
+            mana_gift(0, 0, 0, 0, 0, 1),
+            mana_gift(0, 0, 0, 0, 0, 5),
         ),
     ]
     .into_iter()
@@ -595,12 +577,12 @@ fn q192_damage_cards_reject_underfunded_illegal_foreign_and_sick_activations() {
         let mut e = engine(192_014_070 + index as u64);
         let source = cast_to_battlefield(&mut e, id, payment);
         give_mana(&mut e, 0, activation);
-        let before = pool(&e, 0);
+        let before = player_mana(&e, 0);
         assert!(
             apply_ability(&mut e, 0, source, 0, player_target(1)).is_err(),
             "{id}: a summoning-sick creature cannot activate {{T}}"
         );
-        assert_eq!(pool(&e, 0), before);
+        assert_eq!(player_mana(&e, 0), before);
         assert_eq!(e.state.objects[&source].zone, Zone::Battlefield);
         assert!(!e.state.objects[&source].tapped);
         assert!(e.state.stack.is_empty());
@@ -618,7 +600,7 @@ fn q192_damage_cards_fizzle_on_stale_targets_preserving_costs_and_bystanders() {
         apply_ability(&mut e, 0, source, 0, permanent_target(target))
             .unwrap_or_else(|error| panic!("{}: activate: {error:?}", case.id));
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact activation cost is paid",
             case.id
@@ -685,35 +667,35 @@ fn snow_cases() -> [SnowCase; 5] {
     [
         SnowCase {
             id: "boreal_griffin",
-            cast: || mana(2, 0, 0, 0, 0, 3),
+            cast: || mana_gift(2, 0, 0, 0, 0, 3),
             body: (3, 2),
             keywords: &[Keyword::Flying],
             color: Color::White,
         },
         SnowCase {
             id: "frostpeak_yeti",
-            cast: || mana(0, 1, 0, 0, 0, 3),
+            cast: || mana_gift(0, 1, 0, 0, 0, 3),
             body: (3, 3),
             keywords: &[],
             color: Color::Blue,
         },
         SnowCase {
             id: "grim_draugr",
-            cast: || mana(0, 0, 1, 0, 0, 2),
+            cast: || mana_gift(0, 0, 1, 0, 0, 2),
             body: (3, 2),
             keywords: &[],
             color: Color::Black,
         },
         SnowCase {
             id: "hailstorm_valkyrie",
-            cast: || mana(0, 0, 1, 0, 0, 3),
+            cast: || mana_gift(0, 0, 1, 0, 0, 3),
             body: (2, 2),
             keywords: &[Keyword::Flying, Keyword::Trample],
             color: Color::Black,
         },
         SnowCase {
             id: "pilfering_hawk",
-            cast: || mana(0, 1, 0, 0, 0, 1),
+            cast: || mana_gift(0, 1, 0, 0, 0, 1),
             body: (1, 2),
             keywords: &[Keyword::Flying],
             color: Color::Blue,
@@ -728,7 +710,7 @@ fn tap_land(e: &mut GameEngine, land: u32) {
 #[test]
 fn q192_canary_snow_simplest_boreal_griffin() {
     let mut e = engine(192_020_001);
-    let griffin = cast_to_battlefield(&mut e, "boreal_griffin", mana(2, 0, 0, 0, 0, 3));
+    let griffin = cast_to_battlefield(&mut e, "boreal_griffin", mana_gift(2, 0, 0, 0, 0, 3));
     let characteristics = e.characteristics(griffin).expect("characteristics");
     assert_eq!(characteristics.supertypes, vec!["Snow"]);
     assert_eq!(characteristics.colors, vec![Color::White]);
@@ -742,9 +724,9 @@ fn q192_canary_snow_simplest_boreal_griffin() {
     // Snow-Covered Plains produces snow-provenance white mana that pays {S}.
     let snow_plains = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_plains");
     tap_land(&mut e, snow_plains);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 0));
     apply_ability(&mut e, 0, griffin, 0, vec![]).expect("pay {S} with snow mana");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.stack.len(), 1);
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(griffin, Keyword::FirstStrike));
@@ -762,7 +744,7 @@ fn q192_canary_snow_simplest_boreal_griffin() {
     // Ordinary white mana carries no snow provenance and cannot pay {S}.
     let mut e = engine(192_020_002);
     let griffin = inject_permanent_on_battlefield(&mut e, 0, "boreal_griffin");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let before = format!("{:?}", e.state.players[0].mana_pool);
     assert!(
         apply_ability(&mut e, 0, griffin, 0, vec![]).is_err(),
@@ -776,7 +758,7 @@ fn q192_canary_snow_simplest_boreal_griffin() {
 #[test]
 fn q192_canary_snow_hardest_hailstorm_valkyrie() {
     let mut e = engine(192_021_001);
-    let valkyrie = cast_to_battlefield(&mut e, "hailstorm_valkyrie", mana(0, 0, 1, 0, 0, 3));
+    let valkyrie = cast_to_battlefield(&mut e, "hailstorm_valkyrie", mana_gift(0, 0, 1, 0, 0, 3));
     let characteristics = e.characteristics(valkyrie).expect("characteristics");
     assert_eq!(characteristics.supertypes, vec!["Snow"]);
     assert_eq!(characteristics.colors, vec![Color::Black]);
@@ -791,9 +773,9 @@ fn q192_canary_snow_hardest_hailstorm_valkyrie() {
     let second = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_swamp");
     tap_land(&mut e, first);
     tap_land(&mut e, second);
-    assert_eq!(pool(&e, 0), (0, 0, 2, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 2, 0, 0, 0));
     apply_ability(&mut e, 0, valkyrie, 0, vec![]).expect("pay {S}{S} with snow mana");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(valkyrie), e.effective_toughness(valkyrie)),
@@ -857,9 +839,9 @@ fn q192_snow_cards_activate_printed_snow_abilities() {
     let yeti = inject_permanent_on_battlefield(&mut e, 0, "frostpeak_yeti");
     let snow_island = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_island");
     tap_land(&mut e, snow_island);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, yeti, 0, vec![]).expect("pay {1}{S}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert!(
         zone_view_rules_annotation_labels(&mut e, 0, yeti)
@@ -881,9 +863,9 @@ fn q192_snow_cards_activate_printed_snow_abilities() {
     let other = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let snow_swamp = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_swamp");
     tap_land(&mut e, snow_swamp);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     apply_ability(&mut e, 0, draugr, 0, vec![]).expect("pay {1}{S}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         (e.effective_power(draugr), e.effective_toughness(draugr)),
@@ -908,13 +890,13 @@ fn q192_snow_cards_activate_printed_snow_abilities() {
     let mut e = engine(192_023_003);
     let hawk = inject_permanent_on_battlefield(&mut e, 0, "pilfering_hawk");
     let snow_island = inject_permanent_on_battlefield(&mut e, 0, "snow-covered_island");
-    let top = seat_on_top(&mut e, 0, &["forest"]);
+    let top = stack_library_top(&mut e, 0, &["forest"]);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let other_hand = e.state.players[1].hand.clone();
     tap_land(&mut e, snow_island);
     apply_ability(&mut e, 0, hawk, 0, vec![]).expect("pay {S}, {T}");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.objects[&hawk].tapped, "tap cost paid");
     pass_both_players(&mut e);
     assert_eq!(
@@ -947,11 +929,11 @@ fn q192_snow_cards_activate_printed_snow_abilities() {
 #[test]
 fn q192_snow_cards_reject_nonsnow_mana_tapped_and_foreign_activations() {
     for (index, (id, payment)) in [
-        ("boreal_griffin", mana(1, 0, 0, 0, 0, 0)),
-        ("frostpeak_yeti", mana(0, 1, 0, 0, 0, 1)),
-        ("grim_draugr", mana(0, 0, 1, 0, 0, 1)),
-        ("hailstorm_valkyrie", mana(0, 0, 2, 0, 0, 0)),
-        ("pilfering_hawk", mana(0, 1, 0, 0, 0, 0)),
+        ("boreal_griffin", mana_gift(1, 0, 0, 0, 0, 0)),
+        ("frostpeak_yeti", mana_gift(0, 1, 0, 0, 0, 1)),
+        ("grim_draugr", mana_gift(0, 0, 1, 0, 0, 1)),
+        ("hailstorm_valkyrie", mana_gift(0, 0, 2, 0, 0, 0)),
+        ("pilfering_hawk", mana_gift(0, 1, 0, 0, 0, 0)),
     ]
     .into_iter()
     .enumerate()
@@ -1028,7 +1010,7 @@ fn q192_snow_cards_reject_nonsnow_mana_tapped_and_foreign_activations() {
         .iter()
         .map(|id| inject_permanent_on_battlefield(&mut e, 0, id))
         .collect();
-    give_mana(&mut e, 1, mana(2, 2, 2, 2, 2, 8));
+    give_mana(&mut e, 1, mana_gift(2, 2, 2, 2, 2, 8));
     e.apply_scenario_command(0, &pass())
         .expect("P0 passes priority to P1");
     assert_eq!(e.state.priority_player_id(), e.state.players[1].id);
@@ -1051,15 +1033,15 @@ fn q192_snow_cards_reject_nonsnow_mana_tapped_and_foreign_activations() {
 
 fn exile_cast_payment(id: &str) -> ManaGift {
     match id {
-        "stasis_snare" => mana(2, 0, 0, 0, 0, 1),
-        "thopter_arrest" => mana(1, 0, 0, 0, 0, 2),
-        "vault_guardsman" => mana(1, 0, 0, 0, 0, 5),
+        "stasis_snare" => mana_gift(2, 0, 0, 0, 0, 1),
+        "thopter_arrest" => mana_gift(1, 0, 0, 0, 0, 2),
+        "vault_guardsman" => mana_gift(1, 0, 0, 0, 0, 5),
         other => panic!("unexpected exile card {other}"),
     }
 }
 
 fn choose_and_resolve_exile(e: &mut GameEngine, target: u32) {
-    e.apply_scenario_command(0, &choose_trigger_target(permanent_target(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
         .expect("choose the printed legal target");
     pass_priority_round(e);
 }
@@ -1132,12 +1114,12 @@ fn q192_canary_exile_hardest_vault_guardsman_convoke() {
         outlets.push((oid, ObjectPaymentKind::Generic));
     }
     let target = inject_creature_on_battlefield(&mut e, 1, "hill_giant");
-    let payment = mana(1, 0, 0, 0, 0, 3);
+    let payment = mana_gift(1, 0, 0, 0, 0, 3);
     give_mana(&mut e, 0, payment);
     let cast = convoke_cast(&e, "vault_guardsman", &outlets, &payment);
     semantic::accepted(&mut e, 0, &cast);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "{{5}}{{W}} is paid with two generic convoke taps plus {{3}}{{W}}"
     );
@@ -1220,10 +1202,10 @@ fn q192_exile_cards_cast_flash_convoke_and_exact_costs() {
         .expect("active player passes priority");
     assert_eq!(e.state.priority_player_id(), e.state.players[0].id);
     let card = inject_card_into_hand(&mut e, 0, "stasis_snare");
-    give_mana(&mut e, 0, mana(2, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(2, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "stasis_snare");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert_eq!(e.state.objects[&card].zone, Zone::Stack);
 
     // A sorcery-speed Thopter Arrest cannot be cast in that same opponent main phase; the
@@ -1234,7 +1216,7 @@ fn q192_exile_cards_cast_flash_convoke_and_exact_costs() {
     e.apply_scenario_command(1, &pass())
         .expect("active player passes priority");
     let card = inject_card_into_hand(&mut e, 0, "thopter_arrest");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "thopter_arrest");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -1242,7 +1224,7 @@ fn q192_exile_cards_cast_flash_convoke_and_exact_costs() {
         "sorcery-speed enchantment cannot be cast in the opponent's main phase"
     );
     assert_eq!(e.state.objects[&card].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 2));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 2));
     assert!(e.state.stack.is_empty());
 
     // Vault Guardsman convoke is mandatory to pay the shortfall: {3}{W} without convoke fails.
@@ -1253,13 +1235,13 @@ fn q192_exile_cards_cast_flash_convoke_and_exact_costs() {
         let oid = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         outlets.push((oid, ObjectPaymentKind::Generic));
     }
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 3));
-    let short = convoke_cast(&e, "vault_guardsman", &[], &mana(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
+    let short = convoke_cast(&e, "vault_guardsman", &[], &mana_gift(1, 0, 0, 0, 0, 3));
     assert!(
         e.apply_scenario_command(0, &short).is_err(),
         "without convoke, {{3}}{{W}} cannot pay {{5}}{{W}}"
     );
-    assert_eq!(pool(&e, 0), (1, 0, 0, 0, 0, 3));
+    assert_eq!(player_mana(&e, 0), (1, 0, 0, 0, 0, 3));
     for (oid, _) in &outlets {
         assert!(
             !e.state.objects[oid].tapped,
@@ -1293,7 +1275,7 @@ fn q192_exile_cards_target_filters_reject_illegal_targets() {
         }
         for targets in illegal {
             assert!(
-                e.apply_scenario_command(0, &choose_trigger_target(targets.clone()))
+                e.apply_scenario_command(0, &choose_trigger_targets(targets.clone()))
                     .is_err(),
                 "{id}: rejects illegal trigger target {targets:?}"
             );
@@ -1350,7 +1332,7 @@ fn q192_exile_cards_source_left_first_stale_target_and_return() {
             .copied()
             .unwrap_or(0);
         let _source = cast_to_parked_etb(&mut e, id, exile_cast_payment(id));
-        e.apply_scenario_command(0, &choose_trigger_target(permanent_target(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
             .expect("target is legal while the trigger is pending");
         move_card_with_dev(&mut e, 0, id, DevZone::Graveyard);
         pass_priority_round(&mut e);
@@ -1377,7 +1359,7 @@ fn q192_exile_cards_source_left_first_stale_target_and_return() {
             inject_permanent_on_battlefield(&mut e, 1, "short_sword")
         };
         let _source = cast_to_parked_etb(&mut e, id, exile_cast_payment(id));
-        e.apply_scenario_command(0, &choose_trigger_target(permanent_target(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(permanent_target(target)))
             .expect("target is legal while the trigger is pending");
         move_card_with_dev(
             &mut e,
@@ -1486,7 +1468,7 @@ fn q192_exile_cards_reject_foreign_trigger_target_choice_and_convoke_contributor
         let source = cast_to_parked_etb(&mut e, id, exile_cast_payment(id));
         assert_eq!(e.state.pending_triggers.len(), 1);
         assert!(
-            e.apply_scenario_command(1, &choose_trigger_target(permanent_target(target)))
+            e.apply_scenario_command(1, &choose_trigger_targets(permanent_target(target)))
                 .is_err(),
             "{id}: only the trigger controller may choose its entry target"
         );
@@ -1512,7 +1494,7 @@ fn q192_exile_cards_reject_foreign_trigger_target_choice_and_convoke_contributor
     let guardsman = inject_card_into_hand(&mut e, 0, "vault_guardsman");
     let own_outlet = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
     let foreign_outlet = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-    let payment = mana(1, 0, 0, 0, 0, 3);
+    let payment = mana_gift(1, 0, 0, 0, 0, 3);
     give_mana(&mut e, 0, payment);
     let before_pool = format!("{:?}", e.state.players[0].mana_pool);
     let attempt = convoke_cast(
@@ -1540,18 +1522,18 @@ type CostFn = fn() -> ManaGift;
 #[test]
 fn q192_all_cards_reject_underfunded_casts_atomically() {
     let cases: [(&str, CostFn); 12] = [
-        ("aladdins_ring", || mana(0, 0, 0, 0, 0, 8)),
-        ("rod_of_ruin", || mana(0, 0, 0, 0, 0, 4)),
-        ("stinging_barrier", || mana(0, 2, 0, 0, 0, 2)),
-        ("lightning-core_excavator", || mana(0, 0, 0, 0, 0, 1)),
-        ("boreal_griffin", || mana(2, 0, 0, 0, 0, 3)),
-        ("frostpeak_yeti", || mana(0, 1, 0, 0, 0, 3)),
-        ("grim_draugr", || mana(0, 0, 1, 0, 0, 2)),
-        ("hailstorm_valkyrie", || mana(0, 0, 1, 0, 0, 3)),
-        ("pilfering_hawk", || mana(0, 1, 0, 0, 0, 1)),
-        ("stasis_snare", || mana(2, 0, 0, 0, 0, 1)),
-        ("thopter_arrest", || mana(1, 0, 0, 0, 0, 2)),
-        ("vault_guardsman", || mana(1, 0, 0, 0, 0, 5)),
+        ("aladdins_ring", || mana_gift(0, 0, 0, 0, 0, 8)),
+        ("rod_of_ruin", || mana_gift(0, 0, 0, 0, 0, 4)),
+        ("stinging_barrier", || mana_gift(0, 2, 0, 0, 0, 2)),
+        ("lightning-core_excavator", || mana_gift(0, 0, 0, 0, 0, 1)),
+        ("boreal_griffin", || mana_gift(2, 0, 0, 0, 0, 3)),
+        ("frostpeak_yeti", || mana_gift(0, 1, 0, 0, 0, 3)),
+        ("grim_draugr", || mana_gift(0, 0, 1, 0, 0, 2)),
+        ("hailstorm_valkyrie", || mana_gift(0, 0, 1, 0, 0, 3)),
+        ("pilfering_hawk", || mana_gift(0, 1, 0, 0, 0, 1)),
+        ("stasis_snare", || mana_gift(2, 0, 0, 0, 0, 1)),
+        ("thopter_arrest", || mana_gift(1, 0, 0, 0, 0, 2)),
+        ("vault_guardsman", || mana_gift(1, 0, 0, 0, 0, 5)),
     ];
     for (index, (id, cost)) in cases.into_iter().enumerate() {
         let mut e = engine(192_036_000 + index as u64);

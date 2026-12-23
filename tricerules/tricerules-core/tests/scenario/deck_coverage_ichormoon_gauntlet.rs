@@ -1,11 +1,12 @@
+use super::helpers::choose_trigger_object;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::AbilityCost;
 use tricerules_cards::{registry, CounterKind};
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::{
-    dev_command, ruled_command::Cmd, ChoiceKind, ChooseTriggerTarget, DevCommand, DevMoveCard,
-    DevZone, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    dev_command, ruled_command::Cmd, ChoiceKind, DevCommand, DevMoveCard, DevZone,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
 
 const ICHORMOON_GAUNTLET: &str = "ichormoon_gauntlet";
@@ -23,16 +24,6 @@ fn main_phase(seed: u64) -> GameEngine {
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     engine
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
 }
 
 fn cast_bolt(engine: &mut GameEngine, caster: i32, defender: i32) {
@@ -227,7 +218,7 @@ fn cast_ichormoon(engine: &mut GameEngine, previous_provider_trigger_target: Opt
         let target = previous_provider_trigger_target
             .expect("a previous Gauntlet trigger needs a permanent target");
         engine
-            .apply_scenario_command(0, &choose_trigger_target(target))
+            .apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose a target for the previous Gauntlet's cast trigger");
     }
     if engine.state.stack.iter().any(|item| item.is_triggered) {
@@ -338,7 +329,7 @@ fn ichormoon_noncreature_cast_targets_on_stack_then_adds_one_chosen_kind_after_s
 
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose a target permanent when the triggered ability is put on the stack");
     assert!(engine.state.pending_triggers.is_empty());
     assert!(engine.state.pending_resolution.is_none());
@@ -419,7 +410,7 @@ fn ichormoon_counterless_target_is_legal_and_resolves_without_a_counter_choice()
 
     assert_eq!(engine.state.pending_triggers.len(), 1);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(target))
+        .apply_scenario_command(0, &choose_trigger_object(target))
         .expect("a permanent with no counters is still a legal target");
     pass_both_players(&mut engine);
 

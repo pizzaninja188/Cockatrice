@@ -4,38 +4,18 @@
 //! rulings. CR 107.4c/107.4e and 107.5 govern its colorless/hybrid symbols and tap cost, CR
 //! 602.2b/601.2h govern payment, and CR 605.1a/605.3b classify and immediately resolve both mana
 //! abilities.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 
-type ManaPool = (u32, u32, u32, u32, u32, u32);
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn fire_lit_thicket_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     inject_card_into_hand(&mut engine, 0, "fire-lit_thicket");
     let slot = hand_index_for_card(&engine, 0, "fire-lit_thicket");
     engine
@@ -67,7 +47,7 @@ fn fire_lit_thicket_taps_for_colorless_without_using_the_stack() {
         .expect("activate Fire-Lit Thicket's colorless mana ability");
 
     assert_eq!(
-        mana_pool(&engine),
+        first_player_mana(&engine),
         (0, 0, 0, 0, 0, 1),
         "the first ability adds exactly one colorless mana"
     );
@@ -147,7 +127,7 @@ fn fire_lit_thicket_pays_red_or_green_for_each_of_its_three_mana_choices() {
             .expect("pay either half of {R/G}, tap, and choose the mana output");
 
         assert_eq!(
-            mana_pool(&engine),
+            first_player_mana(&engine),
             expected_pool,
             "mana output option {option}, paid with {payment_color}"
         );
@@ -176,7 +156,7 @@ fn fire_lit_thicket_rejects_unpaid_or_invalid_hybrid_activations_atomically() {
         .apply_scenario_command(0, &activate_mana_option(&engine, thicket, 1, 0))
         .expect_err("colorless mana cannot pay the {R/G} hybrid cost");
     assert_eq!(engine.state.command_index, before_command);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 0, 0, 1));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 1));
     assert!(!engine.state.objects[&thicket].tapped);
     assert!(engine.state.stack.is_empty());
 
@@ -202,7 +182,7 @@ fn fire_lit_thicket_rejects_unpaid_or_invalid_hybrid_activations_atomically() {
         "unexpected rejection: {error:?}"
     );
     assert_eq!(engine.state.command_index, before_command);
-    assert_eq!(mana_pool(&engine), (0, 0, 0, 1, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 1, 0, 0));
     assert!(!engine.state.objects[&thicket].tapped);
     assert!(engine.state.stack.is_empty());
 }

@@ -516,23 +516,16 @@ fn issue_207_prepared_protected_tidebinder_command_tail_replays_deterministicall
 }
 
 fn setup_tidebinder_over_hellhound(seed: u64) -> (GameEngine, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &["fiery_hellhound", "tishanas_tidebinder", "unsummon"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &["fiery_hellhound", "tishanas_tidebinder", "unsummon"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let hellhound = relocate_to_battlefield(&mut engine, 0, "fiery_hellhound", false);
     ensure_in_hand(&mut engine, 0, "tishanas_tidebinder");
     give_mana(
@@ -564,27 +557,20 @@ fn setup_tidebinder_over_hellhound(seed: u64) -> (GameEngine, u32, u32, u32) {
 }
 
 fn setup_tidebinder_over_teferi(seed: u64, tidebinder_count: usize) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "teferi,_temporal_pilgrim",
-                "tishanas_tidebinder",
-                "tishanas_tidebinder",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "teferi,_temporal_pilgrim",
+                    "tishanas_tidebinder",
+                    "tishanas_tidebinder",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let teferi = relocate_to_battlefield(&mut engine, 0, "teferi,_temporal_pilgrim", false);
     engine
         .state
@@ -746,20 +732,13 @@ fn issue_207_tidebinder_leaving_before_resolution_prevents_only_the_ability_loss
 }
 
 fn setup_wasp(seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["the_wondrous_wasp", "unsummon"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["the_wondrous_wasp", "unsummon"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 0, "fiery_hellhound");
     ensure_in_hand(&mut engine, 0, "the_wondrous_wasp");
     give_mana(
@@ -838,20 +817,13 @@ fn issue_207_optional_wasp_target_can_be_declined() {
 
 #[test]
 fn issue_207_tidebinder_can_counter_a_triggered_ability_and_affect_its_source() {
-    let decks = Some(vec![
-        deck_with("island", &["the_wondrous_wasp", "tishanas_tidebinder"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         207_020,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["the_wondrous_wasp", "tishanas_tidebinder"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let target = inject_creature_on_battlefield(&mut engine, 0, "fiery_hellhound");
     ensure_in_hand(&mut engine, 0, "the_wondrous_wasp");
     ensure_in_hand(&mut engine, 0, "tishanas_tidebinder");

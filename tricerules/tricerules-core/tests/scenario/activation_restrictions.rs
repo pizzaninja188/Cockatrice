@@ -164,20 +164,13 @@ fn attached_activation_prohibition_keeps_abilities_but_rejects_commands_and_foll
 
 #[test]
 fn attached_activation_prohibition_preserves_keywords_static_and_triggered_abilities() {
-    let decks = Some(vec![
-        deck_with("mountain", &["glimmerlight", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5406,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["glimmerlight", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let equipment = move_ready_to_battlefield(&mut e, 0, "glimmerlight");
     resolve_entire_stack_two_player(&mut e);
     let aura = inject_permanent_on_battlefield(&mut e, 0, "confiscate");

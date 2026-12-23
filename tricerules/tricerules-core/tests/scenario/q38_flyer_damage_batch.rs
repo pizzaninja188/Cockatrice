@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1/601.2c choose the target while casting;
 //! CR 702.9 supplies the flying filter; CR 120.3 deals the printed damage; CR 608.2b fizzles a
 //! stale target and rejects a nonflying target at cast time.
+use super::helpers::move_permanent_to_graveyard;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -45,30 +46,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_at(
@@ -77,22 +59,13 @@ fn cast_at(
     target: Vec<tricerules_proto::ruled::v1::TargetRef>,
 ) -> Result<(), String> {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target))
         .map(|_| ())
         .map_err(|error| format!("{error:?}"))?;
     resolve_entire_stack_two_player(e);
     Ok(())
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -162,12 +135,12 @@ fn q38_flyer_damage_cards_reject_player_targets_and_fizzle_on_stale_targets() {
         let mut stale = engine(38_034_000 + index as u64);
         let flier = inject_creature_with_stats(&mut stale, 1, "serra_angel", 6, 6);
         inject_card_into_hand(&mut stale, 0, case.id);
-        give_mana(&mut stale, 0, gift(&case.mana));
+        give_mana(&mut stale, 0, case.mana);
         let slot = hand_index_for_card(&stale, 0, case.id);
         stale
             .apply_scenario_command(0, &cast_spell(slot, target_object(flier)))
             .expect("cast at the flier");
-        move_to_graveyard(&mut stale, 1, flier);
+        move_permanent_to_graveyard(&mut stale, 1, flier);
         resolve_entire_stack_two_player(&mut stale);
         assert!(stale.state.stack.is_empty(), "{}", case.id);
         assert_eq!(stale.state.players[1].life, 20, "{}", case.id);

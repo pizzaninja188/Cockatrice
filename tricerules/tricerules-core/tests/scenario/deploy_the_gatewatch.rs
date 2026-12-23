@@ -147,19 +147,13 @@ fn actual_deploy_random_bottom_keeps_unselected_declared_commander_in_the_same_l
 
 #[test]
 fn actual_deploy_requires_two_white_mana_and_rejects_unaffordable_cast_atomically() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_093,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["deploy_the_gatewatch"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "deploy_the_gatewatch");
     let index = hand_index_for_card(&engine, 0, "deploy_the_gatewatch");
     give_mana(

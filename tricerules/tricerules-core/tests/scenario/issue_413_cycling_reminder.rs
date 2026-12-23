@@ -4,48 +4,18 @@
 //! card, followed by a draw. The reminder printing appends the fixed explanation as part of the
 //! same Oracle line. CR 115.1 / 701.8 govern the union destruction, CR 120 the mass damage,
 //! CR 208 / 608.2b the toughness recheck, and CR 122.1d / 701.26 the tap plus stun counters.
+use super::helpers::activate_first_from_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::CounterKind;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
-
-fn issue_413_hand_ability(engine: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: engine
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
-}
 
 fn issue_413_engine(seed: u64, specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", specials),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", specials), deck_with("mountain", &[])]),
     )
-    .expect("issue #413 engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 #[test]
@@ -66,7 +36,7 @@ fn issue_413_reminder_cycling_discards_and_draws_at_the_printed_cost() {
         engine.state.players[0].library.retain(|oid| *oid != drawn);
         engine.state.players[0].library.push_front(drawn);
 
-        let command = issue_413_hand_ability(&engine, source);
+        let command = activate_first_from_hand(&engine, source);
         engine
             .apply_scenario_command(0, &command)
             .expect_err("the printed {2} cost must be payable");

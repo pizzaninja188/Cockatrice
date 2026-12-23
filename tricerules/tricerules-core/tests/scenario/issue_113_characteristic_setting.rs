@@ -25,20 +25,13 @@ fn cast_aura(engine: &mut GameEngine, card_id: &str, target: u32) -> u32 {
 
 #[test]
 fn witness_protection_sets_characteristics_and_publishes_ability_removal() {
-    let decks = Some(vec![
-        deck_with("island", &["witness_protection", "zetalpa,_primal_dawn"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         113_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game with Witness Protection");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["witness_protection", "zetalpa,_primal_dawn"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 0, "zetalpa,_primal_dawn", false);
     let aura = cast_aura(&mut engine, "witness_protection", target);
 
@@ -74,20 +67,13 @@ fn witness_protection_sets_characteristics_and_publishes_ability_removal() {
 #[test]
 fn witness_and_unable_to_scream_follow_layer_timestamp_order() {
     fn protected_in_order(first: &str, second: &str, seed: u64) -> (GameEngine, u32) {
-        let decks = Some(vec![
-            deck_with("island", &[first, second, "grizzly_bears"]),
-            deck_with("swamp", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("new game");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("island", &[first, second, "grizzly_bears"]),
+                deck_with("swamp", &[]),
+            ]),
+        );
         let target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         cast_aura(&mut engine, first, target);
         cast_aura(&mut engine, second, target);
@@ -130,20 +116,13 @@ fn witness_and_unable_to_scream_follow_layer_timestamp_order() {
 
 #[test]
 fn ability_gained_after_removal_is_retained_and_annotated() {
-    let decks = Some(vec![
-        deck_with("island", &["witness_protection", "flight", "grizzly_bears"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         113_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["witness_protection", "flight", "grizzly_bears"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     cast_aura(&mut engine, "witness_protection", target);
     cast_aura(&mut engine, "flight", target);
@@ -157,20 +136,13 @@ fn ability_gained_after_removal_is_retained_and_annotated() {
 
 #[test]
 fn witness_protection_rejects_a_noncreature_target_without_partial_changes() {
-    let decks = Some(vec![
-        deck_with("island", &["witness_protection"]),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         113_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["witness_protection"]),
+            deck_with("swamp", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "witness_protection");
     let land = relocate_to_battlefield(&mut engine, 0, "island", false);
     give_mana(
@@ -196,20 +168,13 @@ fn witness_protection_rejects_a_noncreature_target_without_partial_changes() {
 
 #[test]
 fn clone_excludes_witness_protections_later_layer_changes() {
-    let decks = Some(vec![
-        deck_with("island", &["witness_protection", "clone"]),
-        deck_with("plains", &["zetalpa,_primal_dawn"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         113_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["witness_protection", "clone"]),
+            deck_with("plains", &["zetalpa,_primal_dawn"]),
+        ]),
+    );
     let source = relocate_to_battlefield(&mut engine, 1, "zetalpa,_primal_dawn", false);
     cast_aura(&mut engine, "witness_protection", source);
 
@@ -245,28 +210,21 @@ fn clone_excludes_witness_protections_later_layer_changes() {
 
 #[test]
 fn witness_protection_names_drive_the_legend_rule() {
-    let decks = Some(vec![
-        deck_with(
-            "island",
-            &[
-                "witness_protection",
-                "witness_protection",
-                "isamaru,_hound_of_konda",
-                "zetalpa,_primal_dawn",
-            ],
-        ),
-        deck_with("swamp", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         113_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "island",
+                &[
+                    "witness_protection",
+                    "witness_protection",
+                    "isamaru,_hound_of_konda",
+                    "zetalpa,_primal_dawn",
+                ],
+            ),
+            deck_with("swamp", &[]),
+        ]),
+    );
     let first = relocate_to_battlefield(&mut engine, 0, "isamaru,_hound_of_konda", false);
     let second = relocate_to_battlefield(&mut engine, 0, "zetalpa,_primal_dawn", false);
     cast_aura(&mut engine, "witness_protection", first);

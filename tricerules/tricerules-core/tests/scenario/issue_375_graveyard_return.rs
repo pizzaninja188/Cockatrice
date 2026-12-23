@@ -6,25 +6,17 @@
 //! including Council of Echoes' source exclusion and the up-to-one bounds; CR 400.7 gives a card
 //! moved between zones new-object identity; and CR 508.4 / 702.181 keep mobilize tokens tapped
 //! and attacking while a dynamic graveyard count sets their number.
+use super::helpers::move_graveyard_object_to_exile;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::TargetRefKind;
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn choose_graveyard_trigger_target(engine: &mut GameEngine, object_id: u32) {
@@ -96,24 +88,6 @@ fn pending_graveyard_targets(engine: &GameEngine, batch: &RuledEventBatch) -> Ve
         .groups[0]
         .valid_graveyard_ids
         .clone()
-}
-
-fn move_graveyard_object_to_exile(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .graveyard
-        .retain(|id| *id != object_id);
-    engine.state.players[player].exile.push(object_id);
-    engine
-        .state
-        .objects
-        .get_mut(&object_id)
-        .expect("graveyard object")
-        .zone = Zone::Exile;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
 }
 
 #[test]
@@ -351,20 +325,13 @@ fn issue_375_avenger_mobilize_counts_only_creature_cards_and_enters_attacking() 
     }
 
     // An empty creature-card graveyard produces no token cohort at all.
-    let decks = Some(vec![
-        deck_with("forest", &["avenger_of_the_fallen"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut empty = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut empty = engine_at_attack(
         375_031,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_declare_attackers(&mut empty);
+        Some([
+            deck_with("forest", &["avenger_of_the_fallen"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let avenger = relocate_to_battlefield(&mut empty, 0, "avenger_of_the_fallen", false);
     let assignment = empty.initial_response_batch().legal_by_player[&0]
         .legal_attack_assignments

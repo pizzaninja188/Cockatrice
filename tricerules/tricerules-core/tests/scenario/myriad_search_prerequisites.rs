@@ -11,19 +11,13 @@ fn myriad_search(
     u32,
     tricerules_proto::ruled::v1::ResolutionChoiceRequired,
 ) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["myriad_landscape"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "myriad_landscape", false);
     inject_library_card(&mut engine, 0, "island");
     inject_library_card(&mut engine, 0, "wastes");
@@ -284,19 +278,13 @@ fn actual_myriad_survives_source_owner_departure_at_search_and_timestamp_choice(
 
 #[test]
 fn actual_myriad_enters_tapped_makes_colorless_and_requires_each_source_cost() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_080,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["myriad_landscape"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     ensure_card_in_hand(&mut engine, 0, "myriad_landscape");
     let slot = hand_index_for_card(&engine, 0, "myriad_landscape");
     let source = engine.state.players[0].hand[slot];
@@ -611,23 +599,16 @@ fn actual_myriad_searching_player_departure_cancels_search_and_entry_order_witho
 
 #[test]
 fn grow_from_the_ashes_kicked_search_enters_one_simultaneous_cohort() {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &["grow_from_the_ashes", "orb_of_dreams", "orb_of_dreams"],
-        ),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         202_610_031,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "forest",
+                &["grow_from_the_ashes", "orb_of_dreams", "orb_of_dreams"],
+            ),
+            deck_with("island", &[]),
+        ]),
+    );
     relocate_to_battlefield(&mut engine, 0, "orb_of_dreams", false);
     relocate_to_battlefield(&mut engine, 0, "orb_of_dreams", false);
     ensure_card_in_hand(&mut engine, 0, "grow_from_the_ashes");

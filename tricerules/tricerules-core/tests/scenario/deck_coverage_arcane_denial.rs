@@ -1,5 +1,6 @@
 //! Actual-card coverage for Arcane Denial's target-controller capture and two independently
 //! ordered delayed triggers at the next actual turn's upkeep.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_core::{TurnStep, Zone};
@@ -86,20 +87,6 @@ fn choose_branch(branch_index: u32) -> RuledCommand {
             ..Default::default()
         })),
     }
-}
-
-fn set_library_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect::<Vec<_>>();
-    engine.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        engine.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn prepare_arcane_denial_against_opt(seed: u64) -> (GameEngine, u32) {
@@ -393,9 +380,9 @@ fn arcane_denial_orders_both_triggers_and_the_target_chooses_zero_one_or_two() {
         for draw_count in 0..=2 {
             let seed = 84200 + u64::from(target_resolves_first) * 10 + u64::from(draw_count);
             let (mut engine, _) = cast_arcane_denial_against_opt(seed);
-            let target_cards = set_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
+            let target_cards = stack_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
             let controller_cards =
-                set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+                stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
             let target_hand_before = engine.state.players[1].hand.len();
             let controller_hand_before = engine.state.players[2].hand.len();
 
@@ -427,8 +414,8 @@ fn arcane_denial_still_uses_an_uncounterable_targets_controller_for_the_delayed_
     assert_eq!(engine.state.objects[&creature].owner, PLAYER_IDS[1]);
     let target_hand_before = engine.state.players[1].hand.len();
     let controller_hand_before = engine.state.players[2].hand.len();
-    let target_cards = set_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
-    let controller_cards = set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+    let target_cards = stack_library_top(&mut engine, 1, &["forest", "mountain", "plains"]);
+    let controller_cards = stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
 
     end_active_turn(&mut engine, PLAYER_IDS[0]);
     assert_eq!(engine.state.active_player_id(), PLAYER_IDS[1]);
@@ -535,7 +522,7 @@ fn arcane_denials_target_player_leaving_before_upkeep_does_not_stall_the_control
         .apply_scenario_command(PLAYER_IDS[1], &concede())
         .expect("target spell controller concedes before the upkeep");
     let controller_hand_before = engine.state.players[2].hand.len();
-    let controller_cards = set_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
+    let controller_cards = stack_library_top(&mut engine, 2, &["grizzly_bears", "storm_crow"]);
 
     end_active_turn(&mut engine, PLAYER_IDS[0]);
     assert_eq!(engine.state.active_player_id(), PLAYER_IDS[2]);
@@ -1725,7 +1712,7 @@ fn synthetic_arcane_delayed_program_resumes_life_tail_after_two_abundance_replac
     advance_to_main1_from_game_start(&mut engine);
     inject_permanent_on_battlefield(&mut engine, 1, "abundance");
     let [first_nonland, second_nonland] =
-        set_library_top(&mut engine, 1, &["lightning_bolt", "lightning_bolt"])
+        stack_library_top(&mut engine, 1, &["lightning_bolt", "lightning_bolt"])
             .try_into()
             .expect("two top nonlands for independent Abundance replacements");
     inject_card_into_hand(&mut engine, 0, "test_arcane_delayed_tail");
@@ -1863,8 +1850,8 @@ fn arcane_denial_program_draw_two_resumes_two_abundance_replacements_once() {
     inject_card_into_hand(&mut engine, 0, "arcane_denial");
     inject_card_into_hand(&mut engine, 1, "lightning_bolt");
     inject_permanent_on_battlefield(&mut engine, 1, "abundance");
-    let b_nonlands = set_library_top(&mut engine, 1, &["grizzly_bears", "storm_crow"]);
-    let a_top = set_library_top(&mut engine, 0, &["forest"]);
+    let b_nonlands = stack_library_top(&mut engine, 1, &["grizzly_bears", "storm_crow"]);
+    let a_top = stack_library_top(&mut engine, 0, &["forest"]);
     give_mana(
         &mut engine,
         a,

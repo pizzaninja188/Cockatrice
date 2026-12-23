@@ -8,6 +8,7 @@
 //! CR 110.4a/608.2b govern the permanent-card graveyard return and its stale-target fizzle;
 //! CR 509.1b/611.2c govern the bounded can't-block restriction; and CR 611.2a/701.22 govern the
 //! shared-target pump + first strike + scry one.
+use super::helpers::{move_graveyard_object_to_exile, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,36 +21,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-/// Put `card_ids` on top of `player`'s library, first entry on top, and return their OIDs.
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let oids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(engine, player, card_id))
-        .collect();
-    engine.state.players[player]
-        .library
-        .retain(|oid| !oids.contains(oid));
-    for &oid in oids.iter().rev() {
-        engine.state.players[player].library.push_front(oid);
-    }
-    oids
 }
 
 /// Pass both players once so the next resolution runs; returns the batch that parked or resolved.
@@ -88,24 +63,6 @@ fn advance_to_active_player_upkeep(engine: &mut GameEngine, player: i32) {
         }
     }
     panic!("game did not reach player {player}'s upkeep");
-}
-
-fn move_graveyard_object_to_exile(engine: &mut GameEngine, player: usize, object_id: u32) {
-    engine.state.players[player]
-        .graveyard
-        .retain(|id| *id != object_id);
-    engine.state.players[player].exile.push(object_id);
-    engine
-        .state
-        .objects
-        .get_mut(&object_id)
-        .expect("graveyard object")
-        .zone = Zone::Exile;
-    *engine
-        .state
-        .zone_change_generation
-        .entry(object_id)
-        .or_default() += 1;
 }
 
 fn choose_graveyard_target(engine: &mut GameEngine, object_id: u32) {
@@ -313,7 +270,7 @@ fn issue_328_ravenous_giant_damages_only_its_controller_each_upkeep() {
 fn issue_328_rune_sealed_wall_taps_for_a_private_surveil_one() {
     let mut engine = deck_engine(328_030, &["rune-sealed_wall"], &[]);
     let wall = move_ready_to_battlefield(&mut engine, 0, "rune-sealed_wall");
-    let top = seat_on_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
+    let top = stack_library_top(&mut engine, 0, &["grizzly_bears", "storm_crow"]);
     let library_before = engine.state.players[0].library.len();
 
     apply_ability(&mut engine, 0, wall, 0, vec![]).expect("activate the {T} surveil ability");
@@ -568,7 +525,7 @@ fn issue_328_beat_a_path_stops_up_to_two_creatures_from_blocking() {
 fn issue_328_kindled_heroism_pumps_then_scries_after_the_target_is_chosen() {
     let mut engine = deck_engine(328_070, &["kindled_heroism"], &["grizzly_bears"]);
     let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
-    let top = seat_on_top(&mut engine, 0, &["storm_crow", "hill_giant"]);
+    let top = stack_library_top(&mut engine, 0, &["storm_crow", "hill_giant"]);
     assert_eq!(engine.effective_power(bear), Some(2));
 
     ensure_in_hand(&mut engine, 0, "kindled_heroism");

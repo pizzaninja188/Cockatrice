@@ -4,6 +4,7 @@
 //! enters-tapped clause a replacement effect; CR 605.1a and 605.3a-b make the
 //! targetless mana abilities resolve immediately without using the stack;
 //! CR 118.3 and 701.21a govern sacrificing the land as a cost.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -78,31 +79,23 @@ fn canaries() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn assert_untapped_mana_ability(case: &Case) {
     let mut e = engine(851_000, case.id);
     let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     apply_ability(&mut e, 0, land, 0, vec![]).expect("activate the single-color mana ability");
-    assert_eq!(pool(&e), case.single, "{}: printed single color", case.id);
+    assert_eq!(
+        first_player_mana(&e),
+        case.single,
+        "{}: printed single color",
+        case.id
+    );
     assert!(e.state.objects[&land].tapped, "{}: tap is a cost", case.id);
     assert!(
         e.state.stack.is_empty(),
@@ -115,7 +108,12 @@ fn assert_sacrifice_ability(case: &Case) {
     let mut e = engine(852_000, case.id);
     let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
     apply_ability(&mut e, 0, land, 1, vec![]).expect("activate the sacrifice mana ability");
-    assert_eq!(pool(&e), case.pair, "{}: printed pair", case.id);
+    assert_eq!(
+        first_player_mana(&e),
+        case.pair,
+        "{}: printed pair",
+        case.id
+    );
     assert_eq!(
         e.state.objects[&land].zone,
         Zone::Graveyard,
@@ -128,14 +126,14 @@ fn assert_sacrifice_ability(case: &Case) {
         case.id
     );
     assert!(e.state.stack.is_empty(), "{}", case.id);
-    let before = pool(&e);
+    let before = first_player_mana(&e);
     assert!(
         apply_ability(&mut e, 0, land, 1, vec![]).is_err(),
         "{}: a sacrificed land cannot be activated again",
         case.id
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         before,
         "{}: the rejected activation adds no mana",
         case.id
@@ -157,7 +155,7 @@ fn sac_lands_cc_batch_canary_cards_enter_tapped_and_tap_for_the_single_color() {
             "{}: a tapped land cannot pay its tap cost",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
     }
     for case in canaries() {
         assert_untapped_mana_ability(&case);
@@ -197,7 +195,7 @@ fn sac_lands_cc_batch_cards_enter_tapped_and_reject_immediate_tap() {
             "{}: the sacrifice ability also needs an untapped source",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
+        assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0), "{}", case.id);
         assert_eq!(
             e.state.objects[&land].zone,
             Zone::Battlefield,
@@ -228,14 +226,14 @@ fn sac_lands_cc_batch_cards_do_not_sacrifice_when_the_tap_cost_is_unavailable() 
         let land = inject_permanent_on_battlefield(&mut e, 0, case.id);
         apply_ability(&mut e, 0, land, 0, vec![])
             .expect("tap for the single color first, leaving the source tapped");
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, land, 1, vec![]).is_err(),
             "{}: the tapped source cannot pay the sacrifice ability's tap cost",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: a rejected activation spends nothing",
             case.id

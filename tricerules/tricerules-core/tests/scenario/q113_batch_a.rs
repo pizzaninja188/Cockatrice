@@ -13,6 +13,9 @@
 //! (counters), 702.8a (flash), 702.29a-b and 701.23a-b/701.24 (basic landcycling), 702.35a-d
 //! (madness), 608.2b (stale targets), 115.1/115.3 (targets), 509.1b (blocking restrictions),
 //! 601.2f (cost reduction) and 704.5m (unattached Aura cleanup).
+use super::helpers::{
+    activate_first_from_hand, cast_from_hand, choose_trigger_permanent, player_mana,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,85 +23,23 @@ use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::{AttachmentRecipient, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSource, CastSpell, ChooseTriggerTarget,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
+    AbilitySourceZone, ActivateAbility, CastMethod, CastSource, CastSpell,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
 }
 
 fn sacrifice(permanent: u32) -> Vec<tricerules_proto::ruled::v1::CostSelection> {
     vec![permanent_cost_selection(0, permanent)]
 }
 
-fn cast_from_hand(
-    e: &mut GameEngine,
-    player: usize,
-    card: &str,
-    mana: ManaGift,
-    targets: Vec<TargetRef>,
-) -> u32 {
-    let id = inject_card_into_hand(e, player, card);
-    give_mana(e, player as i32, mana);
-    let slot = hand_index_for_card(e, player, card);
-    semantic::accepted(e, player as i32, &cast_spell(slot, targets));
-    id
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn counter_count(e: &GameEngine, object: u32) -> u32 {
     e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn graveyard_ability(e: &GameEngine, source: u32) -> RuledCommand {
@@ -418,7 +359,7 @@ fn q113_aura_pump_senseless_rage_casts_for_madness() {
         .expect("cast Senseless Rage for its madness cost");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "exact printed madness cost"
     );
@@ -511,7 +452,7 @@ fn q113_aura_pump_vineweft_returns_itself_from_the_graveyard() {
         "the card returns only itself to its owner's hand"
     );
     assert!(e.state.players[0].hand.contains(&aura));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -691,7 +632,7 @@ fn q113_bounce_canary_simplest_mist_raven() {
     let mut e = engine(113_020_001, &[case.id], &[]);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast_bounce(&mut e, case);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the only creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Hand);
@@ -706,7 +647,7 @@ fn q113_bounce_canary_simplest_mist_raven() {
         e.effective_has_keyword(raven, Keyword::Flying),
         "printed Flying"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
 }
 
 #[test]
@@ -715,7 +656,7 @@ fn q113_bounce_each_member_bounces_the_legal_creature() {
         let mut e = engine(113_021_000 + index as u64, &[case.id], &[]);
         let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         cast_bounce(&mut e, &case);
-        e.apply_scenario_command(0, &choose_trigger_target(target))
+        e.apply_scenario_command(0, &choose_trigger_permanent(target))
             .expect("choose the legal creature");
         resolve_entire_stack_two_player(&mut e);
         if case.may {
@@ -746,7 +687,7 @@ fn q113_bounce_each_member_bounces_the_legal_creature() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -760,7 +701,7 @@ fn q113_bounce_angler_drake_may_decline() {
     let mut e = engine(113_022_001, &[case.id], &[]);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast_bounce(&mut e, case);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the target before declining");
     resolve_entire_stack_two_player(&mut e);
     if e.state.pending_resolution.is_some() {
@@ -785,9 +726,9 @@ fn q113_bounce_opponent_only_members_reject_your_creature() {
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
         cast_bounce(&mut e, &case);
-        e.apply_scenario_command(0, &choose_trigger_target(own))
+        e.apply_scenario_command(0, &choose_trigger_permanent(own))
             .expect_err("the printed filter rejects a creature you control");
-        e.apply_scenario_command(0, &choose_trigger_target(opposing))
+        e.apply_scenario_command(0, &choose_trigger_permanent(opposing))
             .expect("the opponent's creature is legal");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -825,11 +766,11 @@ fn q113_bounce_academy_journeymage_costs_one_less_with_a_wizard() {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("a controlled Wizard reduces the cost by {1}");
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Hand);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
 
     // Without a Wizard, {3}{U} is short and the same card requires the full {4}{U}.
     let mut e = engine(113_024_002, &["academy_journeymage"], &[]);
@@ -866,7 +807,7 @@ fn q113_bounce_academy_journeymage_costs_one_less_with_a_wizard() {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("the full {4}{U} is accepted");
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Hand);
@@ -901,7 +842,7 @@ fn q113_bounce_academy_journeymage_costs_one_less_with_a_wizard() {
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("the single {1} reduction is still applied with two Wizards");
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&target].zone, Zone::Hand);
@@ -913,7 +854,7 @@ fn q113_bounce_mist_raven_mandatory_self_target() {
     let mut e = engine(113_026_001, &[case.id], &[]);
     cast_bounce(&mut e, case);
     let raven = battlefield_object_for_card(&e, 0, case.id);
-    e.apply_scenario_command(0, &choose_trigger_target(raven))
+    e.apply_scenario_command(0, &choose_trigger_permanent(raven))
         .expect("the mandatory ability may target the Raven itself");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -929,7 +870,7 @@ fn q113_bounce_stale_target_fizzles() {
     let mut e = engine(113_025_001, &[case.id], &[]);
     let target = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     cast_bounce(&mut e, case);
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(target))
         .expect("choose the target");
     e.state.players[1].battlefield.retain(|oid| *oid != target);
     e.state.objects.get_mut(&target).expect("creature").zone = Zone::Graveyard;
@@ -1060,9 +1001,9 @@ fn q113_negative_aura_ancestral_vengeance_puts_the_counter() {
     let slot = hand_index_for_card(&e, 0, "ancestral_vengeance");
     semantic::accepted(&mut e, 0, &cast_spell(slot, target_object(enchanted)));
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_target(opponent))
+    e.apply_scenario_command(0, &choose_trigger_permanent(opponent))
         .expect_err("the entry counter targets only a creature you control");
-    e.apply_scenario_command(0, &choose_trigger_target(counter_target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(counter_target))
         .expect("choose the controlled creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1104,7 +1045,7 @@ fn q113_negative_aura_ancestral_vengeance_kills_a_one_toughness_creature() {
         target_object(victim),
     );
     pass_both_players(&mut e);
-    e.apply_scenario_command(0, &choose_trigger_target(counter_target))
+    e.apply_scenario_command(0, &choose_trigger_permanent(counter_target))
         .expect("the entry trigger still has a legal target");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -1176,7 +1117,7 @@ fn q113_negative_aura_world_weary_landcycles() {
     let source = inject_card_into_hand(&mut e, 0, "world-weary");
     let mountain = inject_library_card(&mut e, 0, "mountain");
     let forest = inject_library_card(&mut e, 0, "forest");
-    e.apply_scenario_command(0, &hand_ability(&e, source))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .expect_err("the full {1}{B} cost is checked before any discard");
     assert_eq!(e.state.objects[&source].zone, Zone::Hand);
     give_mana(
@@ -1188,7 +1129,7 @@ fn q113_negative_aura_world_weary_landcycles() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
         .expect("activate basic landcycling");
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     e.apply_scenario_command(0, &pass())

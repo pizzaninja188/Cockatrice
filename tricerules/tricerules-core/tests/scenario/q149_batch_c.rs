@@ -7,6 +7,7 @@
 //! blocking by the named quality) govern. The pinned 2013-01-24 Holy Mantle ruling requires
 //! protection from creatures to stop creature-source targeting and damage; the pinned 2004-10-04
 //! Mask ruling is about a text-changing effect that is not present in this cohort.
+use super::helpers::mana_gift;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::{ProtectionCardType, ProtectionQuality};
 use tricerules_cards::Color;
@@ -27,19 +28,19 @@ const CREATURE_PROTECTION: ProtectionQuality =
 const CASES: [Case; 6] = [
     Case {
         id: "green_ward",
-        mana: mana(1, 0, 0, 0, 0, 0),
+        mana: mana_gift(1, 0, 0, 0, 0, 0),
         pump: (0, 0),
         protections: &[ProtectionQuality::Color(Color::Green)],
     },
     Case {
         id: "red_ward",
-        mana: mana(1, 0, 0, 0, 0, 0),
+        mana: mana_gift(1, 0, 0, 0, 0, 0),
         pump: (0, 0),
         protections: &[ProtectionQuality::Color(Color::Red)],
     },
     Case {
         id: "mask_of_law_and_grace",
-        mana: mana(1, 0, 0, 0, 0, 0),
+        mana: mana_gift(1, 0, 0, 0, 0, 0),
         pump: (0, 0),
         protections: &[
             ProtectionQuality::Color(Color::Black),
@@ -48,7 +49,7 @@ const CASES: [Case; 6] = [
     },
     Case {
         id: "shield_of_duty_and_reason",
-        mana: mana(1, 0, 0, 0, 0, 0),
+        mana: mana_gift(1, 0, 0, 0, 0, 0),
         pump: (0, 0),
         protections: &[
             ProtectionQuality::Color(Color::Green),
@@ -57,45 +58,23 @@ const CASES: [Case; 6] = [
     },
     Case {
         id: "holy_mantle",
-        mana: mana(2, 0, 0, 0, 0, 2),
+        mana: mana_gift(2, 0, 0, 0, 0, 2),
         pump: (2, 2),
         protections: &[CREATURE_PROTECTION],
     },
     Case {
         id: "spirit_mantle",
-        mana: mana(1, 0, 0, 0, 0, 1),
+        mana: mana_gift(1, 0, 0, 0, 0, 1),
         pump: (1, 1),
         protections: &[CREATURE_PROTECTION],
     },
 ];
 
-const fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]),
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_aura(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u32 {
@@ -110,11 +89,11 @@ fn cast_aura(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u32 {
 
 fn protected_target_spell(color: Color) -> (&'static str, ManaGift) {
     match color {
-        Color::White => ("swords_to_plowshares", mana(1, 0, 0, 0, 0, 0)),
-        Color::Blue => ("unsummon", mana(0, 1, 0, 0, 0, 0)),
-        Color::Black => ("murder", mana(0, 0, 2, 0, 0, 1)),
-        Color::Red => ("lightning_bolt", mana(0, 0, 0, 1, 0, 0)),
-        Color::Green => ("giant_growth", mana(0, 0, 0, 0, 1, 0)),
+        Color::White => ("swords_to_plowshares", mana_gift(1, 0, 0, 0, 0, 0)),
+        Color::Blue => ("unsummon", mana_gift(0, 1, 0, 0, 0, 0)),
+        Color::Black => ("murder", mana_gift(0, 0, 2, 0, 0, 1)),
+        Color::Red => ("lightning_bolt", mana_gift(0, 0, 0, 1, 0, 0)),
+        Color::Green => ("giant_growth", mana_gift(0, 0, 0, 0, 1, 0)),
     }
 }
 
@@ -122,7 +101,7 @@ fn protected_target_spell(color: Color) -> (&'static str, ManaGift) {
 fn q149_protection_aura_canary_simplest_green_ward_attaches_and_grants_green_protection() {
     let mut e = engine(149_030_001);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "green_ward", creature, gift(&CASES[0].mana));
+    let aura = cast_aura(&mut e, "green_ward", creature, CASES[0].mana);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(AttachmentRecipient::Object(creature))
@@ -132,7 +111,7 @@ fn q149_protection_aura_canary_simplest_green_ward_attaches_and_grants_green_pro
     assert_eq!((c.power, c.toughness), (Some(2), Some(2)));
 
     inject_card_into_hand(&mut e, 0, "giant_growth");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&e, 0, "giant_growth");
     assert!(
         e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
@@ -142,7 +121,7 @@ fn q149_protection_aura_canary_simplest_green_ward_attaches_and_grants_green_pro
     assert!(e.state.stack.is_empty());
 
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("red is not protected");
@@ -154,7 +133,7 @@ fn q149_protection_aura_canary_simplest_green_ward_attaches_and_grants_green_pro
 fn q149_protection_aura_canary_hardest_holy_mantle_pumps_and_protects_from_creatures() {
     let mut e = engine(149_030_002);
     let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let aura = cast_aura(&mut e, "holy_mantle", creature, gift(&CASES[4].mana));
+    let aura = cast_aura(&mut e, "holy_mantle", creature, CASES[4].mana);
     assert_eq!(
         e.state.objects[&aura].attached_to,
         Some(AttachmentRecipient::Object(creature))
@@ -171,7 +150,7 @@ fn q149_protection_aura_canary_hardest_holy_mantle_pumps_and_protects_from_creat
     assert_eq!(format!("{:?}", e.state), before);
 
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(creature)))
         .expect("a noncreature source is not protected from");
@@ -185,7 +164,7 @@ fn q149_protection_auras_all_attach_with_exact_printed_qualities_and_pump() {
     for (index, case) in CASES.iter().enumerate() {
         let mut e = engine(149_031_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, creature, gift(&case.mana));
+        let aura = cast_aura(&mut e, case.id, creature, case.mana);
         assert_eq!(
             e.state.objects[&aura].attached_to,
             Some(AttachmentRecipient::Object(creature)),
@@ -217,7 +196,7 @@ fn q149_protection_auras_reject_each_protected_color_target() {
             };
             let mut e = engine(149_032_000 + (index * 10 + offset) as u64);
             let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-            cast_aura(&mut e, case.id, creature, gift(&case.mana));
+            cast_aura(&mut e, case.id, creature, case.mana);
             let (spell, mana) = protected_target_spell(*color);
             inject_card_into_hand(&mut e, 0, spell);
             give_mana(&mut e, 0, mana);
@@ -239,7 +218,7 @@ fn q149_protection_mantles_reject_creature_ability_targeting() {
     for case in &CASES[4..] {
         let mut e = engine(149_033_000 + case.pump.0 as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        cast_aura(&mut e, case.id, creature, gift(&case.mana));
+        cast_aura(&mut e, case.id, creature, case.mana);
         let pinger = inject_creature_on_battlefield(&mut e, 1, "prodigal_pyromancer");
         let command = activate_ability_for(&e, pinger, 0, target_object(creature));
         e.apply_scenario_command(1, &command)
@@ -253,7 +232,7 @@ fn q149_protection_auras_stay_attached_when_the_quality_does_not_match_the_aura(
     for case in &CASES {
         let mut e = engine(149_034_000 + case.pump.0 as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, creature, gift(&case.mana));
+        let aura = cast_aura(&mut e, case.id, creature, case.mana);
         e.apply_scenario_command(0, &pass()).expect("pass");
         e.apply_scenario_command(1, &pass()).expect("pass");
         assert_eq!(
@@ -275,7 +254,7 @@ fn q149_protection_auras_stay_attached_when_the_quality_does_not_match_the_aura(
 fn q149_protection_aura_rejects_a_noncreature_target_at_cast() {
     let mut e = engine(149_035_001);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     inject_card_into_hand(&mut e, 0, "green_ward");
     let slot = hand_index_for_card(&e, 0, "green_ward");
     let before = format!("{:?}", e.state);

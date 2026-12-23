@@ -4,20 +4,10 @@ use crate::helpers::ScenarioCommandExt;
 use super::helpers::*;
 
 fn key_engine(seed: u64) -> (GameEngine, u32) {
-    let decks = Some(vec![
-        deck_with("island", &["voltaic_key"]),
-        island_only_deck(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["voltaic_key"]), island_only_deck()]),
+    );
     let key = relocate_to_battlefield(&mut engine, 0, "voltaic_key", false);
     (engine, key)
 }

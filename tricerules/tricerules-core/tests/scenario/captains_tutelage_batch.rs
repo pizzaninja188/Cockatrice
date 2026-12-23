@@ -4,6 +4,7 @@
 //! the Aura; CR 603.6a/611.2a grant first strike until end of turn; CR 613.4c applies the
 //! attached pump; CR 704.5m and 608.2b cover illegal attachment and fizzle; CR 514.2 ends the
 //! temporary grant.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -50,18 +51,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_and_resolve_aura(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift) -> u32 {
@@ -97,15 +90,6 @@ fn cast_until_trigger(e: &mut GameEngine, id: &str, target: u32, mana: ManaGift)
     aura
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 fn dev_move_card(e: &mut GameEngine, player_id: i32, card_name: &str, zone: DevZone) {
     e.enable_dev_commands();
     e.apply_scenario_command(
@@ -130,7 +114,7 @@ fn captains_tutelage_batch_cards_attach_grant_first_strike_and_keep_the_static_p
         let mut e = engine(770_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-        let aura = cast_and_resolve_aura(&mut e, case.id, creature, gift(&case.mana));
+        let aura = cast_and_resolve_aura(&mut e, case.id, creature, case.mana);
         assert_eq!(
             e.state.objects[&aura].attached_to,
             Some(tricerules_core::AttachmentRecipient::Object(creature)),
@@ -175,7 +159,7 @@ fn captains_tutelage_batch_cards_flash_on_an_opponent_turn() {
         );
         e.apply_scenario_command(e.state.players[1].id, &pass())
             .expect("opponent passes priority");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
@@ -195,7 +179,7 @@ fn captains_tutelage_batch_cards_first_strike_expires_but_the_pump_remains() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(772_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        cast_and_resolve_aura(&mut e, case.id, creature, gift(&case.mana));
+        cast_and_resolve_aura(&mut e, case.id, creature, case.mana);
         end_active_turn(&mut e, 0);
         assert!(
             !e.effective_has_keyword(creature, Keyword::FirstStrike),
@@ -217,7 +201,7 @@ fn captains_tutelage_batch_cards_leaving_before_the_trigger_still_grants_first_s
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(773_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        let _aura = cast_until_trigger(&mut e, case.id, creature, gift(&case.mana));
+        let _aura = cast_until_trigger(&mut e, case.id, creature, case.mana);
         let card_name = tricerules_cards::registry::global()
             .get(case.id)
             .expect("known card")
@@ -244,7 +228,7 @@ fn captains_tutelage_batch_cards_reject_a_noncreature_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut control = engine(774_500 + index as u64);
         let creature = inject_creature_on_battlefield(&mut control, 1, "grizzly_bears");
-        give_mana(&mut control, 0, gift(&case.mana));
+        give_mana(&mut control, 0, case.mana);
         let control_slot = inject_card_into_hand(&mut control, 0, case.id);
         let control_hand = hand_index_for_card(&control, 0, case.id);
         control
@@ -254,8 +238,8 @@ fn captains_tutelage_batch_cards_reject_a_noncreature_target() {
 
         let mut e = engine(774_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let pool_before = mana_pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let pool_before = first_player_mana(&e);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -265,7 +249,12 @@ fn captains_tutelage_batch_cards_reject_a_noncreature_target() {
             case.id
         );
         assert_eq!(e.state.players[0].hand[hand_slot], slot, "{}", case.id);
-        assert_eq!(mana_pool(&e), pool_before, "{}: no mana spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            pool_before,
+            "{}: no mana spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
     }
 }
@@ -275,12 +264,12 @@ fn captains_tutelage_batch_cards_fizzle_when_the_creature_left_before_the_aura_r
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(775_000 + index as u64);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(creature)))
             .expect("cast");
-        move_to_graveyard(&mut e, 0, creature);
+        move_permanent_to_graveyard(&mut e, 0, creature);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&slot].zone,
@@ -300,21 +289,5 @@ fn captains_tutelage_batch_cards_fizzle_when_the_creature_left_before_the_aura_r
             case.id
         );
         assert!(e.state.continuous_effects.is_empty(), "{}", case.id);
-    }
-}
-
-fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

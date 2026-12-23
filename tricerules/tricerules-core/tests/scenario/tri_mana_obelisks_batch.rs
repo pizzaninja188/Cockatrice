@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a and 605.3a-b make the targetless mana
 //! abilities resolve immediately; CR 106.1a-b produce one mana of the chosen
 //! printed color; CR 302.6 and 602.5a deny a summoning-sick creature's tap cost.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -94,23 +95,10 @@ fn canaries() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn mana_command(e: &GameEngine, source: u32, option: u32) -> RuledCommand {
@@ -147,7 +135,7 @@ fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -197,7 +185,7 @@ fn tri_mana_obelisks_batch_canary_cards_cast_and_offer_each_printed_color() {
             e.apply_scenario_command(0, &mana_command(&e, source, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 *expected,
                 "{} option {option}: printed color",
                 case.id
@@ -225,7 +213,7 @@ fn tri_mana_obelisks_batch_cards_tap_for_each_printed_option_in_order() {
             e.apply_scenario_command(0, &mana_command(&e, source, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
             assert_eq!(
-                pool(&e),
+                first_player_mana(&e),
                 *expected,
                 "{} option {option}: printed color",
                 case.id
@@ -246,7 +234,7 @@ fn tri_mana_obelisks_batch_cards_reject_activation_when_already_tapped() {
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         e.apply_scenario_command(0, &mana_command(&e, source, 0))
             .expect("first activation");
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &mana_command(&e, source, 1))
                 .is_err(),
@@ -254,7 +242,7 @@ fn tri_mana_obelisks_batch_cards_reject_activation_when_already_tapped() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected activation adds no mana",
             case.id
@@ -267,12 +255,12 @@ fn tri_mana_obelisks_batch_artifacts_ignore_summoning_sickness_but_creatures_do_
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(884_000 + index as u64, case.id);
         let source = cast_source(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         let result = e.apply_scenario_command(0, &mana_command(&e, source, 0));
         match case.body {
             None => {
                 result.expect("an artifact can tap immediately");
-                assert_eq!(pool(&e), case.options[0], "{}", case.id);
+                assert_eq!(first_player_mana(&e), case.options[0], "{}", case.id);
             }
             Some(_) => {
                 assert!(
@@ -280,7 +268,7 @@ fn tri_mana_obelisks_batch_artifacts_ignore_summoning_sickness_but_creatures_do_
                     "{}: a summoning-sick creature cannot tap",
                     case.id
                 );
-                assert_eq!(pool(&e), before, "{}", case.id);
+                assert_eq!(first_player_mana(&e), before, "{}", case.id);
                 assert!(!e.state.objects[&source].tapped, "{}", case.id);
                 end_active_turn(&mut e, 0);
                 advance_to_main1_from_game_start(&mut e);
@@ -288,7 +276,7 @@ fn tri_mana_obelisks_batch_artifacts_ignore_summoning_sickness_but_creatures_do_
                 advance_to_main1_from_game_start(&mut e);
                 e.apply_scenario_command(0, &mana_command(&e, source, 0))
                     .expect("the creature taps once the sickness clears");
-                assert_eq!(pool(&e), case.options[0], "{}", case.id);
+                assert_eq!(first_player_mana(&e), case.options[0], "{}", case.id);
             }
         }
     }

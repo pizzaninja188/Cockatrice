@@ -1,4 +1,5 @@
 //! Exact Replicating Ring: source-backed resolution sequencing and named Snow tokens.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::*;
@@ -14,16 +15,10 @@ fn setup() -> (GameEngine, u32) {
         tricerules_cards::registry::global().get(RING).is_some(),
         "exact Replicating Ring is missing"
     );
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         507_100,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, RING);
     give_mana(
         &mut engine,
@@ -104,12 +99,6 @@ fn assert_tokens(engine: &GameEngine, count: usize, controller: i32) {
     }
 }
 
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-}
-
 #[test]
 fn ring_paid_cast_and_exact_card_token_characteristics() {
     let (mut engine, source) = setup();
@@ -155,8 +144,8 @@ fn ring_paid_cast_and_exact_card_token_characteristics() {
     // Full cast admission rejects insufficient payment and another seat without state mutation.
     let second = inject_card_into_hand(&mut engine, 0, RING);
     let slot = hand_index_for_card(&engine, 0, RING);
-    reject(&mut engine, 0, &cast_spell(slot, vec![]));
-    reject(&mut engine, 1, &cast_spell(slot, vec![]));
+    reject_unchanged(&mut engine, 0, &cast_spell(slot, vec![]));
+    reject_unchanged(&mut engine, 1, &cast_spell(slot, vec![]));
     assert_eq!(engine.state.objects[&second].zone, Zone::Hand);
 }
 
@@ -414,11 +403,11 @@ fn ring_doubled_counter_replacements_resume_program_and_enter_32_tokens_once() {
     );
 
     let valid_counter_choice = submit_resolution_choice(vec![counter_candidates[0]]);
-    reject(&mut engine, 1, &valid_counter_choice);
+    reject_unchanged(&mut engine, 1, &valid_counter_choice);
     let bad_counter_candidate = (0..=counter_candidates.len() as u32)
         .find(|candidate| !counter_candidates.contains(candidate))
         .expect("one of three IDs must not be a two-option replacement application");
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &submit_resolution_choice(vec![bad_counter_candidate]),
@@ -484,13 +473,13 @@ fn ring_doubled_counter_replacements_resume_program_and_enter_32_tokens_once() {
         32
     );
     let valid_order = submit_resolution_choice(order_candidates.clone());
-    reject(&mut engine, 1, &valid_order);
-    reject(
+    reject_unchanged(&mut engine, 1, &valid_order);
+    reject_unchanged(
         &mut engine,
         0,
         &submit_resolution_choice(vec![order_candidates[0]; 32]),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &submit_resolution_choice(order_candidates[..31].to_vec()),
@@ -507,8 +496,8 @@ fn ring_doubled_counter_replacements_resume_program_and_enter_32_tokens_once() {
         engine.state.objects[&source].counter_count(CounterKind::Charge),
         3
     );
-    reject(&mut engine, 0, &valid_counter_choice);
-    reject(&mut engine, 0, &valid_order);
+    reject_unchanged(&mut engine, 0, &valid_counter_choice);
+    reject_unchanged(&mut engine, 0, &valid_order);
     assert_tokens(&engine, 32, 0);
 }
 
@@ -544,13 +533,13 @@ fn ring_token_entry_parks_after_removal_rejects_bad_answers_and_commits_once() {
         "no public tokens before entry commits"
     );
     let valid = submit_resolution_choice(candidates.clone());
-    reject(&mut engine, 1, &valid);
-    reject(
+    reject_unchanged(&mut engine, 1, &valid);
+    reject_unchanged(
         &mut engine,
         0,
         &submit_resolution_choice(vec![candidates[0]; 8]),
     );
-    reject(
+    reject_unchanged(
         &mut engine,
         0,
         &submit_resolution_choice(candidates[..7].to_vec()),
@@ -558,7 +547,7 @@ fn ring_token_entry_parks_after_removal_rejects_bad_answers_and_commits_once() {
     engine.apply_scenario_command(0, &valid).unwrap();
     assert_tokens(&engine, 8, 0);
     assert!(engine.state.pending_resolution.is_none() && engine.state.stack.is_empty());
-    reject(&mut engine, 0, &valid);
+    reject_unchanged(&mut engine, 0, &valid);
     assert_eq!(
         engine.state.objects[&source].counter_count(CounterKind::Night),
         0
@@ -586,8 +575,8 @@ fn ring_and_tokens_produce_all_five_colors_immediately_and_reject_invalid_activa
                 unreachable!()
             };
             ability.mana_option_index = 5;
-            reject(&mut engine, 0, &invalid);
-            reject(&mut engine, 1, &command);
+            reject_unchanged(&mut engine, 0, &invalid);
+            reject_unchanged(&mut engine, 1, &command);
             engine.apply_scenario_command(0, &command).unwrap();
             assert!(engine.state.stack.is_empty());
             assert!(engine.state.objects[&id].tapped);
@@ -596,7 +585,7 @@ fn ring_and_tokens_produce_all_five_colors_immediately_and_reject_invalid_activa
             assert_eq!(values[option as usize], 1);
             assert_eq!(values.into_iter().sum::<u32>(), 1);
             assert_eq!(pool.colorless, 0);
-            reject(&mut engine, 0, &command);
+            reject_unchanged(&mut engine, 0, &command);
         }
     }
     start_upkeep(&mut engine, 0);
@@ -612,15 +601,10 @@ fn ring_and_tokens_produce_all_five_colors_immediately_and_reject_invalid_activa
 fn ring_replays_paid_cast_eight_real_upkeeps_and_parked_token_entry_commands() {
     use tricerules_proto::ruled::v1::{dev_command::Dev, DevAddMana, DevPutCardInZone};
     fn game() -> GameEngine {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_start(
             507_108,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-            true,
-        )
-        .unwrap();
+            Some([deck_with("island", &[]), deck_with("forest", &[])]),
+        );
         engine.enable_dev_commands();
         engine
     }

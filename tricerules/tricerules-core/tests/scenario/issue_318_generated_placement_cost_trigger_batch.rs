@@ -5,43 +5,23 @@
 //! CR 601.2f governs the target-matching cost reduction; CR 111.1/701.6 and 509.1b govern the 1/1
 //! black Rat token and its can't-block restriction; CR 611.2a/514.2 govern the until-end-of-turn
 //! flying grant and its expiry; CR 603.2/120.3 govern the self-damage draw trigger.
+use super::helpers::{
+    advance_main1_to_declare_attackers, pass_to_declare_blockers, select_resolution_branch,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::{Color, Keyword};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, BlockPair, ChoiceKind, ChooseTriggerTarget, ResolutionChoiceDecision,
-    RuledCommand, SubmitResolutionChoice,
+    ruled_command::Cmd, BlockPair, ChoiceKind, ChooseTriggerTarget, RuledCommand,
 };
 
 fn deck_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn has_log(batch: &RuledEventBatch, text: &str) -> bool {
@@ -54,28 +34,6 @@ fn has_log(batch: &RuledEventBatch, text: &str) -> bool {
 fn pool_total(engine: &GameEngine, player: usize) -> u32 {
     let pool = &engine.state.players[player].mana_pool.unrestricted();
     pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-fn pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 #[test]
@@ -121,12 +79,12 @@ fn issue_318_misleading_motes_owner_chooses_top_or_bottom() {
 
         assert!(
             engine
-                .apply_scenario_command(0, &select_branch(branch))
+                .apply_scenario_command(0, &select_resolution_branch(branch))
                 .is_err(),
             "only the owner may choose the placement"
         );
         let completion = engine
-            .apply_scenario_command(1, &select_branch(branch))
+            .apply_scenario_command(1, &select_resolution_branch(branch))
             .expect("the owner chooses top or bottom");
 
         assert_eq!(engine.state.objects[&bear].zone, Zone::Library);
@@ -147,20 +105,13 @@ fn issue_318_misleading_motes_owner_chooses_top_or_bottom() {
 
 #[test]
 fn issue_318_run_behind_reduces_only_for_an_attacking_target() {
-    let decks = Some(vec![
-        deck_with("island", &["run_behind", "run_behind"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         318_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["run_behind", "run_behind"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     ensure_in_hand(&mut engine, 0, "run_behind");
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let token_attacker = inject_creature_on_battlefield(&mut engine, 0, "soldier_w_1_1");
@@ -220,7 +171,7 @@ fn issue_318_run_behind_reduces_only_for_an_attacking_target() {
     let choice = find_resolution_choice(&parked).expect("owner placement choice");
     assert_eq!(choice.deciding_player_id, 0);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("the owner chooses top");
     assert_eq!(
         engine.state.players[0].library.front().copied(),

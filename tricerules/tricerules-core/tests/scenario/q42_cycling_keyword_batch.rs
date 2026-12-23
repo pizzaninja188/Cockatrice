@@ -3,14 +3,12 @@
 //! Expectations are printed Oracle values. CR 702.29a-b make Cycling a hand-zone activated
 //! ability paid with the printed mana and discarding this card, then drawing one card. The
 //! printed keyword and protection statics are checked in derived characteristics (CR 702).
+use super::helpers::{activate_first_from_hand, player_mana, put_on_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{Color, Keyword, ProtectionQuality};
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AbilitySourceZone, ActivateAbility, RuledCommand,
-};
 
 struct Case {
     id: &'static str,
@@ -136,68 +134,18 @@ fn cases() -> [Case; 8] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn cycle(e: &mut GameEngine, case: &Case) -> (u32, u32) {
     ensure_in_hand(e, 0, case.id);
     let card = e.state.players[0].hand[hand_index_for_card(e, 0, case.id)];
-    let drawn = put_on_top(e, 0, "grizzly_bears");
-    give_mana(e, 0, gift(&case.cost));
-    e.apply_scenario_command(0, &hand_ability(e, card))
+    let drawn = put_on_library_top(e, 0, "grizzly_bears");
+    give_mana(e, 0, case.cost);
+    e.apply_scenario_command(0, &activate_first_from_hand(e, card))
         .expect("activate cycling from the hand");
     (card, drawn)
 }
@@ -230,7 +178,7 @@ fn q42_cycling_keyword_canary_simplest_cycles_for_two_and_draws_one() {
     );
     assert!(e.state.players[0].hand.contains(&drawn));
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the exact cost is consumed"
     );
@@ -247,7 +195,7 @@ fn q42_cycling_keyword_canary_hardest_uses_the_printed_cycle_cost() {
     let card = e.state.players[0].hand[hand_index_for_card(&e, 0, case.id)];
     give_mana(&mut e, 0, case.partial);
     assert!(
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .is_err(),
         "the printed {{1}} cycling cost is required"
     );
@@ -256,9 +204,9 @@ fn q42_cycling_keyword_canary_hardest_uses_the_printed_cycle_cost() {
         Zone::Hand,
         "a rejected activation leaves the card in hand"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     give_mana(&mut e, 0, case.cost);
-    e.apply_scenario_command(0, &hand_ability(&e, card))
+    e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
         .expect("activate the printed cycling cost");
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 }
@@ -275,7 +223,7 @@ fn q42_cycling_keyword_cards_cycle_for_their_printed_cost_and_draw_one() {
             case.id
         );
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed cycling cost is exact",
             case.id
@@ -361,9 +309,9 @@ fn q42_cycling_keyword_cards_reject_activation_outside_the_hand() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(42_013_000 + index as u64, case.id);
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.cost));
+        give_mana(&mut e, 0, case.cost);
         assert!(
-            e.apply_scenario_command(0, &hand_ability(&e, source))
+            e.apply_scenario_command(0, &activate_first_from_hand(&e, source))
                 .is_err(),
             "{}: cycling functions only from the hand",
             case.id
@@ -376,7 +324,7 @@ fn q42_cycling_keyword_cards_reject_activation_outside_the_hand() {
         );
         let cost = case.cost;
         assert_eq!(
-            pool(&e, 0),
+            player_mana(&e, 0),
             (cost.w, cost.u, cost.b, cost.r, cost.g, cost.c),
             "{}: a rejected activation spends no mana",
             case.id

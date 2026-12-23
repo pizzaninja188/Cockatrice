@@ -1,10 +1,11 @@
 //! Actual-card scenarios for the reviewed entry target-pump family.
 //!
 //! Expectations are printed Oracle values. CR 603.6a stages the entry trigger, CR 115 makes the target chosen as the trigger is put on the stack, CR 611.2c/613.4c fix the pump until end of turn, and CR 514.2 ends it during cleanup.
+use super::helpers::{advance_to_next_upkeep, choose_trigger_targets};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
@@ -70,31 +71,13 @@ fn cases() -> [Case; 7] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card, "savannah_lions", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card, "savannah_lions", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
 }
 
 fn decline_trigger_target() -> RuledCommand {
@@ -115,7 +98,7 @@ fn apply_pump(e: &mut GameEngine, case: &Case, target: u32) -> u32 {
         "{}: the entry trigger is staged",
         case.id
     );
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("choose the trigger target");
     resolve_entire_stack_two_player(e);
     source
@@ -167,7 +150,7 @@ fn etb_target_pump_batch_cards_choose_the_target_when_the_trigger_is_put_on_the_
         let source = move_ready_to_battlefield(&mut self_target, 0, case.id);
         assert_eq!(self_target.state.pending_triggers.len(), 1, "{}", case.id);
         self_target
-            .apply_scenario_command(0, &choose_trigger_target(target_object(source)))
+            .apply_scenario_command(0, &choose_trigger_targets(target_object(source)))
             .expect("target the source itself");
         resolve_entire_stack_two_player(&mut self_target);
         assert_eq!(
@@ -217,7 +200,7 @@ fn etb_target_pump_batch_cards_reject_a_declined_mandatory_target() {
             "{}: the rejected decline leaves the trigger pending",
             case.id
         );
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(source)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(source)))
             .expect("choose the mandatory target");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -240,7 +223,7 @@ fn etb_target_pump_batch_cards_do_not_pump_a_target_that_left() {
         let target = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
         let source = move_ready_to_battlefield(&mut e, 0, case.id);
         assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
             .expect("choose the departed target");
         move_to_graveyard(&mut e, 1, target);
         resolve_entire_stack_two_player(&mut e);
@@ -263,20 +246,6 @@ fn etb_target_pump_batch_cards_do_not_pump_a_target_that_left() {
             case.id
         );
     }
-}
-
-fn advance_to_next_upkeep(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..240 {
-        if e.state.turn_instance > starting_turn && e.state.turn_step == TurnStep::Upkeep {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next upkeep");
-    }
-    panic!("turn advancement stalled before the next upkeep");
 }
 
 #[test]

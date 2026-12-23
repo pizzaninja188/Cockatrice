@@ -15,21 +15,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChoiceKind, TargetRef, TargetRefKind};
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[]),
-        deck_with("plains", &["swords_to_plowshares"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[]),
+            deck_with("plains", &["swords_to_plowshares"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn permanent(object_id: u32) -> Vec<TargetRef> {

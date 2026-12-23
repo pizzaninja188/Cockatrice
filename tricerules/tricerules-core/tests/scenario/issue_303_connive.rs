@@ -5,6 +5,7 @@
 //! still connives through last known information but receives no counter (CR 701.50b), and
 //! connive 0 does nothing (CR 701.50e). Expectations are printed Oracle values and those rules,
 //! not engine output.
+use super::helpers::put_on_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,27 +17,10 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn engine(seed: u64, mine: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", mine), deck_with("forest", theirs)]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", mine), deck_with("forest", theirs)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
 }
 
 /// A creature with its printed body that can attack this turn.
@@ -167,7 +151,7 @@ fn entry_cases() -> [EntryCase; 7] {
 #[test]
 fn issue_303_canary_entry_connive_draws_discards_a_nonland_and_adds_one_counter() {
     let mut e = engine(303_001, &[], &[]);
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     let recruit = cast_creature(&mut e, "red_room_recruit");
     let hand_before = e.state.players[0].hand.len();
     resolve_top(&mut e);
@@ -192,7 +176,7 @@ fn issue_303_entry_connivers_count_only_a_nonland_discard_and_publish_their_keyw
         for discard_land in [false, true] {
             let seed = 303_100 + 2 * index as u64 + u64::from(discard_land);
             let mut e = engine(seed, &[], &[]);
-            let drawn = put_on_top(
+            let drawn = put_on_library_top(
                 &mut e,
                 0,
                 if discard_land { "island" } else { "storm_crow" },
@@ -220,7 +204,7 @@ fn issue_303_entry_connivers_count_only_a_nonland_discard_and_publish_their_keyw
 #[test]
 fn issue_303_any_hand_card_may_be_discarded_not_only_the_drawn_one() {
     let mut e = engine(303_002, &[], &[]);
-    put_on_top(&mut e, 0, "island");
+    put_on_library_top(&mut e, 0, "island");
     let kept_nonland = inject_card_into_hand(&mut e, 0, "grizzly_bears");
     let informant = cast_creature(&mut e, "raffines_informant");
     resolve_top(&mut e);
@@ -233,7 +217,7 @@ fn issue_303_any_hand_card_may_be_discarded_not_only_the_drawn_one() {
 #[test]
 fn issue_303_departed_conniver_still_draws_and_discards_but_gets_no_counter() {
     let mut e = engine(303_003, &[], &["shock"]);
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     let informant = cast_creature(&mut e, "raffines_informant");
     assert_eq!(e.state.stack.len(), 1, "the entry trigger waits");
     // The opponent kills the 2/1 in response.
@@ -282,7 +266,7 @@ fn issue_303_departed_conniver_still_draws_and_discards_but_gets_no_counter() {
 fn issue_303_mob_lookout_makes_its_target_connive() {
     let mut e = engine(303_004, &[], &[]);
     let bear = ready_creature(&mut e, 0, "grizzly_bears");
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     inject_card_into_hand(&mut e, 0, "mob_lookout");
     give_mana(&mut e, 0, lots_of_mana());
     let slot = hand_index_for_card(&e, 0, "mob_lookout");
@@ -343,7 +327,7 @@ fn issue_303_hypnotic_grifter_connives_for_three_generic() {
     let mut e = engine(303_006, &[], &[]);
     let grifter = ready_creature(&mut e, 0, "hypnotic_grifter");
     assert_eq!(body(&e, grifter), (Some(1), Some(2)));
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     apply_ability(&mut e, 0, grifter, 0, vec![]).expect_err("{3} is required");
     give_mana(
         &mut e,
@@ -390,7 +374,7 @@ fn issue_303_attack_connivers_connive_when_they_attack() {
     {
         let mut e = engine(303_200 + index as u64, &[], &[]);
         let attacker = ready_creature(&mut e, 0, id);
-        let drawn = put_on_top(&mut e, 0, "storm_crow");
+        let drawn = put_on_library_top(&mut e, 0, "storm_crow");
         attack_with(&mut e, attacker);
         assert_eq!(e.state.stack.len(), 1, "{id}: one attack trigger");
         resolve_top(&mut e);
@@ -419,14 +403,14 @@ fn issue_303_entry_only_connivers_do_not_connive_on_attack() {
 #[test]
 fn issue_303_scurrilous_sentry_connives_on_entry_and_again_on_attack() {
     let mut e = engine(303_211, &[], &[]);
-    let first = put_on_top(&mut e, 0, "storm_crow");
+    let first = put_on_library_top(&mut e, 0, "storm_crow");
     let sentry = cast_creature(&mut e, "scurrilous_sentry");
     resolve_top(&mut e);
     discard(&mut e, vec![first]);
     assert_eq!(plus_one(&e, sentry), 1);
     // Summoning sickness ends on the controller's next turn; clear it directly instead.
     e.state.objects.get_mut(&sentry).unwrap().summoning_sick = false;
-    let second = put_on_top(&mut e, 0, "storm_crow");
+    let second = put_on_library_top(&mut e, 0, "storm_crow");
     attack_with(&mut e, sentry);
     resolve_top(&mut e);
     discard(&mut e, vec![second]);
@@ -444,8 +428,8 @@ fn issue_303_spymasters_vault_connives_x_for_creatures_that_died_this_turn() {
     let vault = spymasters_vault(&mut e);
     let bear = ready_creature(&mut e, 0, "grizzly_bears");
     e.state.turn_history.current.creatures_died = 2;
-    let land = put_on_top(&mut e, 0, "island");
-    let nonland = put_on_top(&mut e, 0, "storm_crow");
+    let land = put_on_library_top(&mut e, 0, "island");
+    let nonland = put_on_library_top(&mut e, 0, "storm_crow");
     give_mana(
         &mut e,
         0,
@@ -535,7 +519,7 @@ fn issue_303_spymasters_vault_taps_for_black_and_checks_for_a_swamp_as_it_enters
 fn issue_303_aim_scientists_basic_landcycling_from_hand() {
     let mut e = engine(303_400, &[], &[]);
     let source = inject_card_into_hand(&mut e, 0, "a.i.m._scientists");
-    let plains = put_on_top(&mut e, 0, "plains");
+    let plains = put_on_library_top(&mut e, 0, "plains");
     let command = |e: &GameEngine| RuledCommand {
         cmd: Some(Cmd::ActivateAbility(ActivateAbility {
             source_object_id: source,
@@ -575,7 +559,7 @@ fn issue_303_aim_scientists_basic_landcycling_from_hand() {
 fn issue_303_library_of_leng_hidden_discard_still_counts_as_nonland() {
     let mut e = engine(303_500, &[], &[]);
     inject_permanent_on_battlefield(&mut e, 0, "library_of_leng");
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     let recruit = cast_creature(&mut e, "red_room_recruit");
     resolve_top(&mut e);
     expect_discard_prompt(&e, 1);
@@ -608,7 +592,7 @@ fn issue_303_counter_replacements_order_the_connive_counter_then_resolution_fini
         let mut e = engine(303_600 + u64::from(scales_first), &[], &[]);
         inject_permanent_on_battlefield(&mut e, 0, "hardened_scales");
         inject_creature_on_battlefield(&mut e, 0, "corpsejack_menace");
-        let drawn = put_on_top(&mut e, 0, "storm_crow");
+        let drawn = put_on_library_top(&mut e, 0, "storm_crow");
         let recruit = cast_creature(&mut e, "red_room_recruit");
         resolve_top(&mut e);
         let batch = discard(&mut e, vec![drawn]);
@@ -650,7 +634,7 @@ fn issue_303_counter_replacements_order_the_connive_counter_then_resolution_fini
 fn issue_303_a_draw_replacement_prompt_parks_connive_before_its_discard() {
     let mut e = engine(303_700, &["abundance"], &[]);
     move_ready_to_battlefield(&mut e, 0, "abundance");
-    let drawn = put_on_top(&mut e, 0, "storm_crow");
+    let drawn = put_on_library_top(&mut e, 0, "storm_crow");
     let recruit = cast_creature(&mut e, "red_room_recruit");
     let batch = resolve_top(&mut e);
     let replacement = find_resolution_choice(&batch).expect("Abundance offers its replacement");

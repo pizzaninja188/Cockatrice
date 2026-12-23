@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1 and 608.2b govern the required creature
 //! target and stale-target fizzle; CR 611.2a gives the duration, CR 613.4/613.1f apply the layer-7c
 //! pump and layer-6 trample, and CR 514.2 ends both during cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -137,34 +138,18 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn begin_cast_at(e: &mut GameEngine, id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -299,10 +284,10 @@ fn pump_trample_batch_cards_reject_a_noncreature_target() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(742_000 + case_index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(land)))
@@ -315,7 +300,12 @@ fn pump_trample_batch_cards_reject_a_noncreature_target() {
             "{}: the rejected spell stays in hand",
             case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             e.state.stack.is_empty(),
             "{}: nothing is on the stack",
@@ -386,16 +376,5 @@ fn pump_trample_batch_cards_fizzle_when_the_target_left() {
             "{}: a bystander gains no trample",
             case.id
         );
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }

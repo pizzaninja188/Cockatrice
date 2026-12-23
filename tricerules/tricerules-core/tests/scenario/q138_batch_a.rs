@@ -12,6 +12,7 @@
 //! triggers), 608.2b (stale targets), 613.4c (layer 7d), 614.1a/615.1 (prevention), 701.6
 //! (counter), 701.8 (destroy), 701.21a (sacrifice as a cost), 702.19 (trample), 702.51a-c
 //! (convoke), 702.85a-c (cascade) and 503.1 (the next upkeep).
+use super::helpers::{first_player_mana, put_on_library_top, resolve_declining_offers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -20,21 +21,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{BlockPair, RuledCommand, TargetRef};
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("island", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("island", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn target(object_id: u32) -> TargetRef {
@@ -50,17 +40,6 @@ fn spell_target(object_id: u32) -> TargetRef {
         object_id,
         group_index: 0,
         ..Default::default()
-    }
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
     }
 }
 
@@ -706,18 +685,17 @@ fn equipment_cases() -> [EquipmentCase; 3] {
     ]
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn cast_equipment(e: &mut GameEngine, id: &str, cast: ManaGift) -> u32 {
     give_mana(e, 0, cast);
     let slot = inject_card_into_hand(e, 0, id);
     let hand_slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {id}: {error:?}"));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cast cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cast cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(e.state.objects[&slot].zone, Zone::Battlefield, "{id}");
     assert_eq!(
@@ -731,7 +709,11 @@ fn equip(e: &mut GameEngine, equipment: u32, creature: u32, mana: ManaGift, id: 
     give_mana(e, 0, mana);
     apply_ability(e, 0, equipment, 0, target_object(creature)).expect("equip");
     pass_both_players(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact equip cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact equip cost"
+    );
     assert_eq!(
         e.state.objects[&equipment].attached_to,
         Some(tricerules_core::AttachmentRecipient::Object(creature)),
@@ -744,8 +726,8 @@ fn q138_equipment_trample_canary_brawlers_plate_grants_printed_bonus() {
     let case = &equipment_cases()[0];
     let mut e = engine(138_030_001, &[], &[]);
     let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
-    equip(&mut e, equipment, host, gift(&case.equip), case.id);
+    let equipment = cast_equipment(&mut e, case.id, case.cast);
+    equip(&mut e, equipment, host, case.equip, case.id);
     assert_eq!(e.effective_power(host), Some(4));
     assert_eq!(e.effective_toughness(host), Some(4));
     assert!(e.effective_has_keyword(host, Keyword::Trample));
@@ -755,10 +737,10 @@ fn q138_equipment_trample_canary_brawlers_plate_grants_printed_bonus() {
 fn q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachment() {
     for (index, case) in equipment_cases().iter().enumerate() {
         let mut e = engine(138_031_000 + index as u64, &[], &[]);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let first = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let second = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 2);
-        equip(&mut e, equipment, first, gift(&case.equip), case.id);
+        equip(&mut e, equipment, first, case.equip, case.id);
         assert_eq!(
             e.effective_power(first),
             Some(2 + case.power),
@@ -776,7 +758,7 @@ fn q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachmen
             "{}",
             case.id
         );
-        equip(&mut e, equipment, second, gift(&case.equip), case.id);
+        equip(&mut e, equipment, second, case.equip, case.id);
         assert_eq!(e.effective_power(first), Some(2), "{}: old host", case.id);
         assert_eq!(
             e.effective_toughness(first),
@@ -813,17 +795,17 @@ fn q138_equipment_trample_cards_grant_exact_printed_bonus_and_follow_reattachmen
 fn q138_equipment_trample_rejects_opponent_creature_targets() {
     for (index, case) in equipment_cases().iter().enumerate() {
         let mut e = engine(138_032_000 + index as u64, &[], &[]);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let opponent = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.equip));
-        let before = pool(&e);
+        give_mana(&mut e, 0, case.equip);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(opponent)).is_err(),
             "{}: opponent creature is not a legal equip target",
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: rejected equip spends no mana",
             case.id
@@ -837,10 +819,10 @@ fn q138_equipment_trample_rejects_opponent_creature_targets() {
 fn q138_equipment_trample_equips_only_at_sorcery_speed() {
     for (index, case) in equipment_cases().iter().enumerate() {
         let mut e = engine(138_033_000 + index as u64, &[], &[]);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         end_active_turn(&mut e, 0);
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         assert!(
             apply_ability(&mut e, 0, equipment, 0, target_object(host)).is_err(),
             "{}: equip is illegal outside a sorcery-speed window",
@@ -854,9 +836,9 @@ fn q138_equipment_trample_equips_only_at_sorcery_speed() {
 fn q138_equipment_trample_fizzles_when_equip_target_leaves() {
     for (index, case) in equipment_cases().iter().enumerate() {
         let mut e = engine(138_034_000 + index as u64, &[], &[]);
-        let equipment = cast_equipment(&mut e, case.id, gift(&case.cast));
+        let equipment = cast_equipment(&mut e, case.id, case.cast);
         let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.equip));
+        give_mana(&mut e, 0, case.equip);
         apply_ability(&mut e, 0, equipment, 0, target_object(host)).expect("activate equip");
         e.state.players[0]
             .battlefield
@@ -875,37 +857,6 @@ fn q138_equipment_trample_fizzles_when_equip_target_leaves() {
     }
 }
 
-fn put_on_top_of_library(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let object = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].library.push_front(object);
-    object
-}
-
-fn resolve_declining_offers(e: &mut GameEngine) {
-    for _ in 0..32 {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.pending_resolution.is_some() {
-            e.apply_scenario_command(
-                0,
-                &submit_resolution_decision(
-                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::Decline,
-                ),
-            )
-            .expect("decline the optional offer");
-            continue;
-        }
-        if e.state.stack.is_empty() {
-            return;
-        }
-        pass_both_players(e);
-    }
-    panic!("the stack did not resolve");
-}
-
 #[test]
 fn q138_equipment_trample_meteoric_mace_triggers_cascade_at_printed_mana_value() {
     let case = equipment_cases()
@@ -913,8 +864,8 @@ fn q138_equipment_trample_meteoric_mace_triggers_cascade_at_printed_mana_value()
         .find(|case| case.id == "meteoric_mace")
         .expect("Meteoric Mace");
     let mut e = engine(138_035_001, &[], &[]);
-    put_on_top_of_library(&mut e, 0, "opt");
-    give_mana(&mut e, 0, gift(&case.cast));
+    put_on_library_top(&mut e, 0, "opt");
+    give_mana(&mut e, 0, case.cast);
     inject_card_into_hand(&mut e, 0, case.id);
     let hand_slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
@@ -945,7 +896,7 @@ fn q138_equipment_trample_meteoric_mace_triggers_cascade_at_printed_mana_value()
         .expect("Meteoric Mace on the battlefield")
         .id;
     let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    equip(&mut e, equipment, host, gift(&case.equip), case.id);
+    equip(&mut e, equipment, host, case.equip, case.id);
     assert_eq!(e.effective_power(host), Some(6));
     assert_eq!(e.effective_toughness(host), Some(2));
     assert!(e.effective_has_keyword(host, Keyword::Trample));
@@ -1052,7 +1003,7 @@ fn q138_equipment_trample_ramosian_greatsword_convokes_four_generic() {
         );
     }
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "only the red symbol was paid from the pool"
     );
@@ -1065,7 +1016,7 @@ fn q138_equipment_trample_ramosian_greatsword_convokes_four_generic() {
         .expect("Greatsword on the battlefield")
         .id;
     let host = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-    equip(&mut e, equipment, host, gift(&case.equip), case.id);
+    equip(&mut e, equipment, host, case.equip, case.id);
     assert_eq!(e.effective_power(host), Some(5));
     assert_eq!(e.effective_toughness(host), Some(3));
     assert!(e.effective_has_keyword(host, Keyword::Trample));

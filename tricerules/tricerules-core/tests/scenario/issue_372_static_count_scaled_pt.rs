@@ -5,25 +5,18 @@
 //! modifiers after base P/T setters; CR 208.2a / 604.3 govern Neo Exdeath's power-defining CDA;
 //! CR 303.4 / 611.3 govern Song of Stupefaction's attached modifier and its disappearance when
 //! the Aura leaves; CR 603.4 rechecks Exdeath's intervening-if on resolution.
+use super::helpers::{advance_to_end_step, put_on_library_top, resolve_top_stack};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 
 fn engine_with(seed: u64, own: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", own), deck_with("forest", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", &[])]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn stats(engine: &GameEngine, oid: u32) -> (u32, u32) {
@@ -53,51 +46,6 @@ fn remove_graveyard_card(engine: &mut GameEngine, player: usize, object_id: u32)
         .retain(|candidate| *candidate != object_id);
     let object = engine.state.objects.get_mut(&object_id).expect("object");
     object.zone = Zone::Exile;
-}
-
-fn seat_on_top(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    let object_id = inject_library_card(engine, player, card_id);
-    engine.state.players[player]
-        .library
-        .retain(|candidate| *candidate != object_id);
-    engine.state.players[player].library.push_front(object_id);
-    object_id
-}
-
-fn advance_to_end_step(engine: &mut GameEngine, active: i32) {
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 1 to beginning of combat");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("beginning of combat advance");
-    if engine.state.turn_step == TurnStep::DeclareAttackers {
-        engine
-            .apply_scenario_command(active, &primitive_yield())
-            .expect("declare no attackers");
-    }
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("end combat to main 2");
-    engine
-        .apply_scenario_command(active, &primitive_yield())
-        .expect("main 2 to end step");
-    assert_eq!(engine.state.turn_step, TurnStep::EndStep);
-}
-
-fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
-    let first = engine.state.priority_player_id();
-    let second = if first == engine.state.players[0].id {
-        engine.state.players[1].id
-    } else {
-        engine.state.players[0].id
-    };
-    engine
-        .apply_scenario_command(first, &pass())
-        .expect("first pass");
-    engine
-        .apply_scenario_command(second, &pass())
-        .expect("second pass resolves stack item")
 }
 
 fn select_optional_effect() -> RuledCommand {
@@ -392,8 +340,8 @@ fn issue_372_song_entry_mill_is_optional_and_mills_two_when_taken() {
     // Accept: exactly the chosen top two cards are milled.
     let mut accept = engine_with(372_051, &["song_of_stupefaction", "grizzly_bears"]);
     let target = relocate_to_battlefield(&mut accept, 0, "grizzly_bears", false);
-    let first = seat_on_top(&mut accept, 0, "lightning_bolt");
-    let second = seat_on_top(&mut accept, 0, "forest");
+    let first = put_on_library_top(&mut accept, 0, "lightning_bolt");
+    let second = put_on_library_top(&mut accept, 0, "forest");
     let library_before = accept.state.players[0].library.len();
     cast_song_of_stupefaction(&mut accept, target, true);
     assert_eq!(accept.state.players[0].library.len(), library_before - 2);

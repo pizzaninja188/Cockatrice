@@ -1,37 +1,17 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ruled_event::Ev, ChoiceKind, ResolutionChoiceDecision, RuledCommand,
-    SubmitResolutionChoice,
-};
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
+use tricerules_proto::ruled::v1::{ruled_event::Ev, ChoiceKind, ResolutionChoiceDecision};
 
 fn setup(seed: u64) -> (GameEngine, u32, u32, u32, u32) {
-    let decks = Some(vec![
-        deck_with("forest", &["demolition_field", "taiga"]),
-        deck_with("island", &["taiga"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["demolition_field", "taiga"]),
+            deck_with("island", &["taiga"]),
+        ]),
+    );
     let field = relocate_to_battlefield(&mut engine, 0, "demolition_field", false);
     let target = relocate_to_battlefield(&mut engine, 0, "taiga", false);
     engine.state.players[0]
@@ -102,7 +82,9 @@ fn issue_210_uses_destroyed_targets_last_controller_then_resumes_for_activator()
             .is_err(),
         "the activator cannot answer the target controller's search"
     );
-    assert!(engine.apply_scenario_command(1, &select_branch(1)).is_err());
+    assert!(engine
+        .apply_scenario_command(1, &select_resolution_branch(1))
+        .is_err());
     assert_eq!(
         engine
             .state
@@ -212,20 +194,13 @@ fn issue_210_illegal_target_fizzles_before_either_search() {
 
 #[test]
 fn issue_210_indestructible_legal_target_still_allows_its_controller_to_search() {
-    let decks = Some(vec![
-        deck_with("forest", &["demolition_field"]),
-        deck_with("island", &["darksteel_citadel"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         210_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["demolition_field"]),
+            deck_with("island", &["darksteel_citadel"]),
+        ]),
+    );
     let field = relocate_to_battlefield(&mut engine, 0, "demolition_field", false);
     let citadel = relocate_to_battlefield(&mut engine, 1, "darksteel_citadel", false);
     give_mana(
@@ -251,7 +226,7 @@ fn issue_210_rejects_a_stale_private_candidate_without_losing_the_search() {
     let (mut engine, field, target, _, island) = setup(210_006);
     activate_and_resolve_to_first_prompt(&mut engine, field, target);
     engine
-        .apply_scenario_command(1, &select_branch(0))
+        .apply_scenario_command(1, &select_resolution_branch(0))
         .expect("elect to search");
     *engine
         .state

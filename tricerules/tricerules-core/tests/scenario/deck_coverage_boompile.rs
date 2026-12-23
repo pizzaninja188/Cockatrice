@@ -11,17 +11,7 @@ const BOOMPILE_RANDOM_DOMAIN: u64 = 0x424F_4F4D_5049_4C45;
 
 fn engine(seed: u64) -> GameEngine {
     let deck = deck_with("forest", &[]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        seed,
-        &[0, 1],
-        20,
-        Some(vec![deck.clone(), deck]),
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
+    engine_at_main1(seed, Some([deck.clone(), deck]))
 }
 
 fn expected_coin_win(seed: u64, command_index: u64, controller: i32, source: u32) -> bool {

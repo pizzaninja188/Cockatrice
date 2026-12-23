@@ -3,41 +3,19 @@
 //! Expectations are printed Oracle values. CR 702.8 governs flash, CR 303.4/303.4b
 //! Aura attachment, CR 613.4c/613.1f the attached pump and keyword, CR 603.6a
 //! landfall entry triggers, CR 603.2 becomes-tapped triggers, and CR 514.2 cleanup.
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{ChoiceKind, ChooseTriggerTarget, RuledCommand};
+use tricerules_proto::ruled::v1::ChoiceKind;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }
 
 fn cast_named(
@@ -66,16 +44,6 @@ fn cast_aura_on(e: &mut GameEngine, card: &str, mana: ManaGift, target: u32) {
 
 fn keywords(e: &GameEngine, oid: u32) -> Vec<Keyword> {
     e.characteristics(oid).expect("characteristics").keywords
-}
-
-fn choose_target(oid: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(oid),
-        })),
-    }
 }
 
 fn to_opponent_main1(e: &mut GameEngine) {
@@ -116,7 +84,7 @@ fn tap_with_terashis_cry(e: &mut GameEngine, card: u32, trigger_target: Option<u
     e.apply_scenario_command(1, &pass())
         .expect("opponent pass resolves the tap");
     if let Some(target) = trigger_target {
-        e.apply_scenario_command(0, &choose_target(target))
+        e.apply_scenario_command(0, &choose_trigger_object(target))
             .expect("choose the becomes-tapped trigger target");
     }
     resolve_trigger_with_optional_scry(e)
@@ -263,7 +231,7 @@ fn q49_flash_aura_cards_apply_their_printed_pump_and_keyword() {
         let mut e = main1_engine(49_041_000 + index as u64, &[case.id], &[]);
         let bear = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let bystander = inject_creature_with_stats(&mut e, 0, "savannah_lions", 2, 1);
-        cast_aura_on(&mut e, case.id, gift(&case.mana), bear);
+        cast_aura_on(&mut e, case.id, case.mana, bear);
         assert_eq!(
             e.effective_power(bear),
             Some((2 + case.pump.0) as u32),
@@ -334,7 +302,7 @@ fn q49_flash_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_t
         let mut e = main1_engine(49_042_000 + index as u64 * 2, &[id], &[]);
         let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
         let _ = inject_card_into_hand(&mut e, 0, id);
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         let slot = hand_index_for_card(&e, 0, id);
         let aura = e.state.players[0].hand[slot];
         let hand_before = e.state.players[0].hand.len();
@@ -349,7 +317,7 @@ fn q49_flash_aura_spell_shape_rejects_noncreature_targets_and_fizzles_on_stale_t
 
         let mut e = main1_engine(49_042_001 + index as u64 * 2, &[id], &[]);
         let creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
-        give_mana(&mut e, 0, gift(&mana));
+        give_mana(&mut e, 0, mana);
         let _ = inject_card_into_hand(&mut e, 0, id);
         let slot = hand_index_for_card(&e, 0, id);
         let aura = e.state.players[0].hand[slot];

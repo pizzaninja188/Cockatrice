@@ -13,6 +13,7 @@
 //! (dies triggers), 613.4c (attached modifiers), 614.1a/615.1 (prevention), 603.7a-b/d (delayed
 //! triggers), 611.2a/514.2 (until-end-of-turn effects), 121.1 (draw), 702.9a-b (flying),
 //! 702.18 (shroud) and 702.19 (trample).
+use super::helpers::put_ready;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -21,30 +22,14 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ChoiceKind, RuledCommand};
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn choose_permanent(object_id: u32) -> RuledCommand {
     submit_resolution_choice(vec![object_id])
-}
-
-fn put_ready(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    inject_card_into_hand(e, player, card_id);
-    move_ready_to_battlefield(e, player, card_id)
 }
 
 fn drive_to_choice(e: &mut GameEngine) -> tricerules_proto::ruled::v1::ResolutionChoiceRequired {
@@ -238,19 +223,8 @@ fn aura_cases() -> [AuraCase; 5] {
     ]
 }
 
-fn copy_mana(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
-    give_mana(e, 0, copy_mana(&mana));
+    give_mana(e, 0, mana);
     let slot = inject_card_into_hand(e, 0, card_id);
     let hand_slot = e.state.players[0]
         .hand

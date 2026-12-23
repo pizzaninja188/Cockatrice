@@ -21,20 +21,13 @@ fn mana_option(group_index: u32, option_index: u32) -> CastCostGroupSelection {
 
 #[test]
 fn grow_from_the_ashes_publishes_and_records_kicker_as_part_of_total_cost() {
-    let decks = Some(vec![
-        deck_with("forest", &["grow_from_the_ashes"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         104_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["grow_from_the_ashes"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "grow_from_the_ashes");
     let forest = relocate_to_battlefield(&mut e, 0, "forest", false);
     let legal_batch = e
@@ -147,23 +140,16 @@ fn grow_from_the_ashes_publishes_and_records_kicker_as_part_of_total_cost() {
 
 #[test]
 fn behold_reveals_only_the_selected_dragon_until_the_spell_leaves_the_stack() {
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &["caustic_exhale", "adult_gold_dragon", "grizzly_bears"],
-        ),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         104_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with(
+                "swamp",
+                &["caustic_exhale", "adult_gold_dragon", "grizzly_bears"],
+            ),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "caustic_exhale");
     ensure_card_in_hand(&mut e, 0, "adult_gold_dragon");
     ensure_card_in_hand(&mut e, 0, "grizzly_bears");
@@ -222,20 +208,13 @@ fn behold_reveals_only_the_selected_dragon_until_the_spell_leaves_the_stack() {
 
 #[test]
 fn stale_behold_permanent_rejects_the_atomic_cast_without_spending_mana() {
-    let decks = Some(vec![
-        deck_with("swamp", &["caustic_exhale", "adult_gold_dragon"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         104_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("swamp", &["caustic_exhale", "adult_gold_dragon"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "caustic_exhale");
     let dragon = relocate_to_battlefield(&mut e, 0, "adult_gold_dragon", false);
     let target = relocate_to_battlefield(&mut e, 1, "grizzly_bears", false);
@@ -278,20 +257,13 @@ fn stale_behold_permanent_rejects_the_atomic_cast_without_spending_mana() {
 
 #[test]
 fn kicked_gnarlid_colony_enters_with_counters_and_grants_trample() {
-    let decks = Some(vec![
-        deck_with("forest", &["gnarlid_colony"]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         104_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["gnarlid_colony"]),
+            deck_with("mountain", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "gnarlid_colony");
     e.state.players[0].mana_pool.ordinary_mut().green = 2;
     e.state.players[0].mana_pool.ordinary_mut().colorless = 3;
@@ -314,20 +286,13 @@ fn kicked_gnarlid_colony_enters_with_counters_and_grants_trample() {
 
 #[test]
 fn osseous_exhale_uses_the_behold_receipt_after_the_revealed_dragon_leaves_hand() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         104_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     ensure_card_in_hand(&mut e, 1, "osseous_exhale");
     ensure_card_in_hand(&mut e, 1, "adult_gold_dragon");
@@ -400,20 +365,13 @@ fn osseous_exhale_uses_the_behold_receipt_after_the_revealed_dragon_leaves_hand(
 
 #[test]
 fn osseous_exhale_without_behold_does_not_gain_life_even_when_a_dragon_is_in_hand() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         104_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     ensure_card_in_hand(&mut e, 1, "osseous_exhale");
     ensure_card_in_hand(&mut e, 1, "adult_gold_dragon");
@@ -445,20 +403,13 @@ fn osseous_exhale_without_behold_does_not_gain_life_even_when_a_dragon_is_in_han
 
 #[test]
 fn osseous_exhale_all_illegal_targets_do_not_resolve_the_behold_branch() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "shock"]),
-        deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         104_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears", "shock"]),
+            deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     ensure_card_in_hand(&mut e, 0, "shock");
     ensure_card_in_hand(&mut e, 1, "osseous_exhale");
@@ -523,20 +474,13 @@ fn osseous_exhale_all_illegal_targets_do_not_resolve_the_behold_branch() {
 
 #[test]
 fn osseous_exhale_rejects_a_noncombat_target_before_paying_behold() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears", "giant_spider"]),
-        deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         104_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears", "giant_spider"]),
+            deck_with("plains", &["osseous_exhale", "adult_gold_dragon"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut e, 0, "grizzly_bears", false);
     let noncombat = relocate_to_battlefield(&mut e, 0, "giant_spider", false);
     ensure_card_in_hand(&mut e, 1, "osseous_exhale");
@@ -579,20 +523,13 @@ fn osseous_exhale_rejects_a_noncombat_target_before_paying_behold() {
 }
 
 fn dispelling_exhale_payment_cost(behold: bool, seed: u64) -> u32 {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("island", &["dispelling_exhale", "adult_gold_dragon"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("island", &["dispelling_exhale", "adult_gold_dragon"]),
+        ]),
+    );
     ensure_card_in_hand(&mut e, 0, "grizzly_bears");
     ensure_card_in_hand(&mut e, 1, "dispelling_exhale");
     ensure_card_in_hand(&mut e, 1, "adult_gold_dragon");

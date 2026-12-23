@@ -10,32 +10,22 @@
 //! CR 115.1d/608.2c-d (resolution choices, not targets), 603.6a (enters triggers), 701.17a-b
 //! (mill), 701.34 (proliferate), 702.3 (defender), 702.8a (flash), 702.9a-b (flying),
 //! 702.20 (vigilance) and 509.1b (unblockable).
+use super::helpers::{advance_to_main1_for, attack_all_and_reach_blockers, put_ready};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::{CounterKind, Keyword};
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
     BlockPair, ChoiceKind, ChooseTriggerTarget, RuledCommand, SubmitResolutionChoice,
 };
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn choose_player_target(pid: i32) -> RuledCommand {
@@ -62,11 +52,6 @@ fn choose_proliferate(objects: Vec<u32>, players: Vec<i32>) -> RuledCommand {
     }
 }
 
-fn put_ready(e: &mut GameEngine, player: usize, card_id: &str) -> u32 {
-    inject_card_into_hand(e, player, card_id);
-    move_ready_to_battlefield(e, player, card_id)
-}
-
 fn place_top(e: &mut GameEngine, player: usize, ids: &[&str]) -> Vec<u32> {
     let objects: Vec<_> = ids
         .iter()
@@ -83,23 +68,6 @@ fn place_top(e: &mut GameEngine, player: usize, ids: &[&str]) -> Vec<u32> {
 
 fn plus_one_counters(e: &GameEngine, object: u32) -> u32 {
     e.state.objects[&object].counter_count(CounterKind::PlusOnePlusOne)
-}
-
-fn advance_to_main1_for(e: &mut GameEngine, player: i32) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..200 {
-        if e.state.turn_instance > starting_turn
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.active_player_id() == player
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority_player = e.state.priority_player_id();
-        e.apply_scenario_command(priority_player, &pass())
-            .expect("pass toward the requested main phase");
-    }
-    panic!("game did not reach player {player}'s next main phase");
 }
 
 fn drive_to_choice(e: &mut GameEngine) -> tricerules_proto::ruled::v1::ResolutionChoiceRequired {
@@ -383,15 +351,6 @@ fn resolve_single_choice_return(e: &mut GameEngine) -> Option<Vec<u32>> {
     seen
 }
 
-fn attack_and_reach_blockers(e: &mut GameEngine, attackers: &[u32]) {
-    e.apply_scenario_command(0, &primitive_yield())
-        .expect("main1 to beginning of combat");
-    pass_both_players(e);
-    e.apply_scenario_command(0, &declare_attackers(attackers.to_vec()))
-        .expect("declare attackers");
-    pass_both_players(e);
-}
-
 #[test]
 fn q135_etb_bounce_unblockable_statics_reject_blockers() {
     for (index, id) in ["keymaster_rogue", "storm_sculptor"]
@@ -413,7 +372,7 @@ fn q135_etb_bounce_unblockable_statics_reject_blockers() {
 
         let ordinary = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-        attack_and_reach_blockers(&mut e, &[source, ordinary]);
+        attack_all_and_reach_blockers(&mut e, &[source, ordinary]);
         let legal = &e.initial_response_batch().legal_by_player[&1];
         assert!(
             !legal

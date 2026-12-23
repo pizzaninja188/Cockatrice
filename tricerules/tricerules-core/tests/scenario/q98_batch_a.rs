@@ -11,6 +11,7 @@
 //! coloured mana symbols still count for colour identity (CR 903.4). CR 702.51a-c: convoke taps
 //! creatures to pay generic mana or one mana of a matching colour, after the total cost is
 //! calculated, and never changes the spell's mana value.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -69,37 +70,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// CR 601.2h: an object payment contribution names the physical object by id and generation.
@@ -121,7 +98,7 @@ fn cast_and_resolve(
     case: &Case,
     targets: Vec<tricerules_proto::ruled::v1::TargetRef>,
 ) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
@@ -171,7 +148,7 @@ fn q98_any_target_damage_canary_puncture_blast_wither_places_minus_counters() {
     inject_card_into_hand(&mut e, 0, case.id);
     cast_and_resolve(&mut e, case, target_object(target));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -244,7 +221,11 @@ fn q98_any_target_damage_canary_hardest_stoke_the_flames_convokes_for_generic_on
         "CR 702.51c: convoke does not change the printed mana value"
     );
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "two red were spent exactly");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "two red were spent exactly"
+    );
     for oid in &convoked {
         assert!(
             e.state.objects[oid].tapped,
@@ -319,20 +300,13 @@ fn q98_any_target_damage_stoke_the_flames_convokes_a_blocker_in_combat() {
     // the *defender* can cast it in their declare-blockers step and convoke the blocking creature
     // they control. Convoke pays only creatures you control, so the caster is the blocker's owner.
     let case = &cases()[2];
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("mountain", &[case.id]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         98_023_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("mountain", &[case.id]),
+        ]),
+    );
     let attacker = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -450,7 +424,7 @@ fn q98_any_target_damage_stoke_the_flames_cannot_convoke_its_red_pips() {
         "the rejected cast put nothing on the stack"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 2),
         "the rejected cast spent nothing"
     );
@@ -628,9 +602,9 @@ fn q98_any_target_damage_requires_a_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(98_070_000 + index as u64, case.id);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let hand_before = e.state.players[0].hand.len();
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -639,7 +613,7 @@ fn q98_any_target_damage_requires_a_target() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{}: the rejected cast spent nothing",
             case.id
@@ -668,7 +642,7 @@ fn q98_any_target_damage_stale_target_removes_the_spell_before_resolution() {
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
     let survivor = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast at the first creature");

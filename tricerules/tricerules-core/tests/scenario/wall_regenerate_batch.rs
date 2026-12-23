@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.3b forbids a defender from attacking;
 //! CR 701.19a/b define regeneration as a replacement shield created by the activated
 //! ability; CR 602.2 activates it and CR 118.3 requires the exact printed mana.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -76,43 +77,24 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_creature(e: &mut GameEngine, case: &Case) -> u32 {
-    give_mana(e, 0, gift(&case.cast));
+    give_mana(e, 0, case.cast);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact full cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact full cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&slot].zone,
@@ -128,7 +110,7 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
     apply_ability(e, 0, creature, 0, vec![]).expect("activate regeneration");
     pass_both_players(e);
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{id}: exact regeneration cost consumed"
     );
@@ -173,7 +155,7 @@ fn wall_regenerate_batch_cards_place_a_shield_with_the_exact_cost() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_951_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        activate_regeneration(&mut e, creature, gift(&case.regenerate), case.id);
+        activate_regeneration(&mut e, creature, case.regenerate, case.id);
         assert!(
             !e.state.objects[&creature].tapped,
             "{}: placing a shield does not tap",
@@ -192,7 +174,7 @@ fn wall_regenerate_batch_cards_survive_lethal_damage_by_consuming_the_shield() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_952_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        activate_regeneration(&mut e, creature, gift(&case.regenerate), case.id);
+        activate_regeneration(&mut e, creature, case.regenerate, case.id);
         e.state.objects.get_mut(&creature).expect("creature").damage = case.toughness;
         pass_both_players(&mut e);
         assert_eq!(
@@ -224,13 +206,18 @@ fn wall_regenerate_batch_cards_reject_activation_when_the_cost_cannot_be_paid() 
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_953_000 + index as u64);
         let creature = cast_creature(&mut e, &case);
-        let before = pool(&e);
+        let before = first_player_mana(&e);
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
             "{}: regeneration needs its exact mana",
             case.id
         );
-        assert_eq!(pool(&e), before, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before,
+            "{}: no mana is spent",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&creature].regeneration_shields, 0,
             "{}: no shield is created",

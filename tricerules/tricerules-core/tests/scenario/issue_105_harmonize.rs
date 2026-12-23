@@ -9,20 +9,13 @@ use tricerules_proto::ruled::v1::{
 };
 
 fn setup_harmonize(seed: u64) -> (GameEngine, u32, u32, u64) {
-    let decks = Some(vec![
-        deck_with("island", &["unending_whisper", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unending_whisper", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let whisper = take_oid_from_library_or_hand(&mut engine, 0, "unending_whisper");
     engine.state.players[0].graveyard.push(whisper);
     engine.state.objects.get_mut(&whisper).unwrap().zone = Zone::Graveyard;
@@ -330,20 +323,13 @@ fn stale_harmonize_selection_rejects_without_tapping_spending_or_moving() {
 
 #[test]
 fn normal_hand_cast_does_not_receive_harmonize_stack_exit_replacement() {
-    let decks = Some(vec![
-        deck_with("island", &["unending_whisper"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         105_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unending_whisper"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_card_in_hand(&mut engine, 0, "unending_whisper");
     give_mana(
         &mut engine,
@@ -369,20 +355,13 @@ fn normal_hand_cast_does_not_receive_harmonize_stack_exit_replacement() {
 
 #[test]
 fn countered_harmonize_spell_is_exiled() {
-    let decks = Some(vec![
-        deck_with("island", &["unending_whisper", "grizzly_bears"]),
-        deck_with("island", &["counterspell"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         105_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["unending_whisper", "grizzly_bears"]),
+            deck_with("island", &["counterspell"]),
+        ]),
+    );
     let whisper = take_oid_from_library_or_hand(&mut engine, 0, "unending_whisper");
     engine.state.players[0].graveyard.push(whisper);
     engine.state.objects.get_mut(&whisper).unwrap().zone = Zone::Graveyard;
@@ -430,20 +409,13 @@ fn countered_harmonize_spell_is_exiled() {
 
 #[test]
 fn mammoth_bellow_reduces_only_generic_and_creates_one_five_five_elephant() {
-    let decks = Some(vec![
-        deck_with("island", &["mammoth_bellow", "serra_angel"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         105_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["mammoth_bellow", "serra_angel"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bellow = take_oid_from_library_or_hand(&mut engine, 0, "mammoth_bellow");
     engine.state.players[0].graveyard.push(bellow);
     engine.state.objects.get_mut(&bellow).unwrap().zone = Zone::Graveyard;

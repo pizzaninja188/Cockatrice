@@ -27,16 +27,7 @@ fn ability_logs_cover_activated_mana_sacrifice_and_targeted_abilities() {
         ),
         ("treasure", "Treasure", vec![], true, true),
     ] {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
-            207_001,
-            &[0, 1],
-            20,
-            None,
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        let mut engine = engine_at_main1(207_001, None);
         let source = inject_permanent_on_battlefield(&mut engine, 0, card_id);
         let batch = engine
             .apply_scenario_command(0, &activate_ability(source, 0, targets.clone()))
@@ -87,16 +78,7 @@ fn ability_logs_cover_activated_mana_sacrifice_and_targeted_abilities() {
 
 #[test]
 fn ability_logs_preserve_optional_targeted_trigger_presentation_through_decline() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
-        207_002,
-        &[0, 1],
-        20,
-        None,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    let mut engine = engine_at_main1(207_002, None);
     let graveyard_card = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
     inject_card_into_hand(&mut engine, 0, "gravedigger");
     grant_pool(&mut engine, 0);

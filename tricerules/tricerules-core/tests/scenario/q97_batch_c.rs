@@ -9,12 +9,11 @@
 //! requirement does not apply while summoning sick. CR 702.29a-b: cycling is a hand-zone activated
 //! ability. CR 702.108a-b: prowess triggers on a noncreature cast and pumps until cleanup (CR 514.2).
 //! CR 702.35a-d: madness exiles the discarded card and offers to cast it for its madness cost.
+use super::helpers::activate_from_hand;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::ruled_command::Cmd;
-use tricerules_proto::ruled::v1::{AbilitySourceZone, ActivateAbility, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -43,41 +42,25 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 /// Same engine, but left in the first main phase so hand-zone abilities and sorcery-speed casts are
 /// legal. The attack-requirement tests use `engine`; the rider tests use this.
 fn main1_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[card, "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[card, "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 #[test]
@@ -134,7 +117,7 @@ fn q97_must_attack_canary_hardest_monstrous_carabid_keeps_its_hybrid_cycling() {
             ..Default::default()
         },
     );
-    e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+    e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
         .expect("activate the printed hybrid cycling ability");
     assert!(
         e.state.players[0].mana_pool.unrestricted().black == 0,
@@ -178,7 +161,7 @@ fn q97_must_attack_monstrous_carabid_cycling_accepts_either_hybrid_half() {
         inject_card_into_hand(&mut e, 0, "monstrous_carabid");
         let source = e.state.players[0].hand[hand_index_for_card(&e, 0, "monstrous_carabid")];
         give_mana(&mut e, 0, mana);
-        e.apply_scenario_command(0, &hand_ability(&e, source, 0))
+        e.apply_scenario_command(0, &activate_from_hand(&e, source, 0))
             .unwrap_or_else(|error| panic!("leg {index}: hybrid cycling: {error:?}"));
         assert_eq!(
             (
@@ -198,24 +181,6 @@ fn q97_must_attack_monstrous_carabid_cycling_accepts_either_hybrid_half() {
             1,
             "leg {index}: cycling discarded the card"
         );
-    }
-}
-
-/// Activate ability `ability_index` of a card in hand (`AbilitySourceZone::Hand`).
-fn hand_ability(e: &GameEngine, source: u32, ability_index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index,
-            ..Default::default()
-        })),
     }
 }
 
@@ -381,20 +346,13 @@ fn q97_must_attack_insatiable_gorgers_madness_exiles_the_discarded_card() {
     // the exile observation is what distinguishes a real madness static from a bare discard.
     // The opponent's deck must hold the Gorgers, so build the decks explicitly rather than reuse
     // the family engine whose second deck is a plain forest pile.
-    let decks = Some(vec![
-        deck_with("mountain", &["mind_rot"]),
-        deck_with("mountain", &["insatiable_gorgers"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         97_035_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["mind_rot"]),
+            deck_with("mountain", &["insatiable_gorgers"]),
+        ]),
+    );
     inject_card_into_hand(&mut e, 0, "mind_rot");
     let gorgers = relocate_to_hand(&mut e, 1, "insatiable_gorgers");
     let land = relocate_to_hand(&mut e, 1, "mountain");

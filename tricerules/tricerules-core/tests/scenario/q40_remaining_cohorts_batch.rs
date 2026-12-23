@@ -4,30 +4,12 @@
 //! Expectations are printed Oracle values. CR 603.6a/603.3d/115.1 cover entry triggers and their
 //! targets; CR 700.4/603.6c cover dies triggers; CR 508.1m/603.2c cover attack triggers;
 //! CR 119.3 covers life loss/gain; CR 121.1 covers drawing; and CR 611.2a/514.2 ends pumps.
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{ChooseTriggerTarget, RuledCommand, TargetRef, TargetRefKind};
-
-fn choose_permanent_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(
-            tricerules_proto::ruled::v1::ruled_command::Cmd::ChooseTriggerTarget(
-                ChooseTriggerTarget {
-                    decline: false,
-                    selected_modes: Vec::new(),
-                    targets: vec![TargetRef {
-                        object_id,
-                        group_index: 0,
-                        kind: TargetRefKind::Permanent as i32,
-                        ..Default::default()
-                    }],
-                },
-            ),
-        ),
-    }
-}
 
 fn choose_player_target(player_index: usize, e: &GameEngine) -> RuledCommand {
     RuledCommand {
@@ -49,39 +31,23 @@ fn choose_player_target(player_index: usize, e: &GameEngine) -> RuledCommand {
 }
 
 fn engine(seed: u64, card: &str, basic: &str) -> GameEngine {
-    let decks = Some(vec![deck_with(basic, &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with(basic, &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn resolve_targeted_entry(e: &mut GameEngine, card: &str, target: u32) {
     move_ready_to_battlefield(e, 0, card);
     answer_trigger_order_in_engine_order(e);
-    semantic::accepted(e, 0, &choose_permanent_target(target));
+    semantic::accepted(e, 0, &choose_trigger_permanent(target));
     resolve_entire_stack_two_player(e);
 }
 
@@ -178,7 +144,7 @@ fn q40_etb_shrink_cards_must_choose_a_creature_when_none_other_exists() {
         move_ready_to_battlefield(&mut e, 0, card);
         answer_trigger_order_in_engine_order(&mut e);
         let source = battlefield_object_for_card(&e, 0, card);
-        semantic::accepted(&mut e, 0, &choose_permanent_target(source));
+        semantic::accepted(&mut e, 0, &choose_trigger_permanent(source));
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&source].zone,

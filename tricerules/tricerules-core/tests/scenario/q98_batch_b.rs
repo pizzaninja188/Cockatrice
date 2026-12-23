@@ -9,6 +9,7 @@
 //! not resolve. CR 702.35a-d: madness discards into exile and casts from there. CR 702.85a-c: cascade
 //! triggers on cast and offers the first cheaper nonland exiled. CR 702.29a-b: basic landcycling is a
 //! hand-zone activated ability, not a spell.
+use super::helpers::{first_player_mana, resolve_declining_offers};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -64,37 +65,13 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("mountain", &[deck_card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("mountain", &[deck_card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// Cast `id` from hand for its printed cost at `targets` and resolve the whole stack, declining any
@@ -104,37 +81,11 @@ fn cast_and_resolve(
     case: &Case,
     targets: Vec<tricerules_proto::ruled::v1::TargetRef>,
 ) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
     resolve_declining_offers(e);
-}
-
-/// Resolve the stack, declining every optional offer (cascade's SpecialCast included).
-///
-/// A declined cascade puts the exiled cards on the bottom in random order, so the final library
-/// state is not a cascade observable and is never asserted.
-fn resolve_declining_offers(e: &mut GameEngine) {
-    for _ in 0..32 {
-        answer_simultaneous_entry_order_in_engine_order(e);
-        answer_trigger_order_in_engine_order(e);
-        if e.state.pending_resolution.is_some() {
-            e.apply_scenario_command(
-                0,
-                &submit_resolution_decision(
-                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::Decline,
-                ),
-            )
-            .expect("decline the optional offer");
-            continue;
-        }
-        if e.state.stack.is_empty() {
-            return;
-        }
-        pass_both_players(e);
-    }
-    panic!("the stack did not resolve");
 }
 
 /// CR 602.2 + 702.29a: a hand-zone activated ability names its source zone explicitly.
@@ -177,7 +128,7 @@ fn q98_creature_damage_canary_simplest_alchemists_greeting_deals_its_printed_fou
     inject_card_into_hand(&mut e, 0, case.id);
     cast_and_resolve(&mut e, case, target_object(target));
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -215,7 +166,7 @@ fn q98_creature_damage_canary_hardest_bituminous_blast_cascades_and_still_deals_
     put_on_top_of_library(&mut e, 0, "opt");
     put_on_top_of_library(&mut e, 0, "accelerate");
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast Bituminous Blast");
@@ -305,7 +256,7 @@ fn q98_creature_damage_canary_hardest_bituminous_blast_cascades_and_still_deals_
         "the 9/9 survives the 4 damage"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the exact printed three generic, one black and one red were spent"
     );
@@ -372,20 +323,13 @@ fn q98_creature_damage_alchemists_greeting_casts_for_its_printed_madness_cost() 
     // CR 702.35a-b: a discarded madness card is exiled and its triggered ability offers a cast for
     // the printed madness cost {1}{R}, not the printed {4}{R}. The payload then deals the same
     // printed 4 damage. The controller discards it by resolving "each player discards a card".
-    let decks = Some(vec![
-        deck_with("mountain", &["mind_rot"]),
-        deck_with("mountain", &["alchemists_greeting"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         98_150_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("mountain", &["mind_rot"]),
+            deck_with("mountain", &["alchemists_greeting"]),
+        ]),
+    );
     relocate_to_hand(&mut e, 0, "mind_rot");
     let card = relocate_to_hand(&mut e, 1, "alchemists_greeting");
     // The discard needs a second card in hand so the madness card is a choice, not a forced one.
@@ -539,7 +483,7 @@ fn q98_creature_damage_marvelous_melee_cycles_for_a_basic_land_as_an_ability() {
         "CR 702.29a: discarding the card is part of the cost"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the printed {{2}} was paid exactly"
     );
@@ -605,7 +549,7 @@ fn q98_creature_damage_stale_target_removes_the_spell_before_resolution() {
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
     let survivor = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
     inject_card_into_hand(&mut e, 0, case.id);
-    give_mana(&mut e, 0, gift(&case.mana));
+    give_mana(&mut e, 0, case.mana);
     let slot = hand_index_for_card(&e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .expect("cast at the first creature");
@@ -674,10 +618,10 @@ fn q98_creature_damage_requires_a_creature_target() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(98_190_000 + index as u64, case.id);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = hand_index_for_card(&e, 0, case.id);
         let hand_before = e.state.players[0].hand.len();
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
                 .is_err(),
@@ -685,7 +629,7 @@ fn q98_creature_damage_requires_a_creature_target() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             pool_before,
             "{}: the rejected cast spent nothing",
             case.id

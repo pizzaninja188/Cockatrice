@@ -1,13 +1,13 @@
 //! Queue-v29 canaries: "Whenever this creature attacks, you may tap target creature."
 //!
 //! CR 508.3a/603.2c, 603.5, 115.1 and 701.26. Expectations are printed Oracle values.
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::TurnStep;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, ResolutionChoiceDecision, RuledCommand, TargetRef,
-    TargetRefKind,
+    ruled_command::Cmd, ResolutionChoiceDecision, RuledCommand, TargetRef, TargetRefKind,
 };
 
 struct Case {
@@ -35,37 +35,14 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &[card]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &[card]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn advance_to_declare_attackers(e: &mut GameEngine) {
@@ -96,7 +73,7 @@ fn assert_canary(case: Case, seed: u64) {
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
         .expect("declare attacker");
     assert_eq!(e.state.pending_triggers.len(), 1, "{}", case.id);
-    e.apply_scenario_command(0, &choose_trigger_target(blocker))
+    e.apply_scenario_command(0, &choose_trigger_permanent(blocker))
         .expect("choose target creature");
     resolve_entire_stack_two_player(&mut e);
     if e.state.pending_resolution.is_some() {
@@ -173,7 +150,7 @@ fn q29_attack_may_tap_cards_may_decline_the_optional_trigger() {
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         let blocker = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
         attack_with(&mut e, attacker);
-        e.apply_scenario_command(0, &choose_trigger_target(blocker))
+        e.apply_scenario_command(0, &choose_trigger_permanent(blocker))
             .expect("choose a target before declining");
         resolve_entire_stack_two_player(&mut e);
         if e.state.pending_resolution.is_some() {
@@ -195,7 +172,7 @@ fn q29_attack_may_tap_cards_can_target_their_own_creature() {
         let attacker = move_ready_to_battlefield(&mut e, 0, case.id);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         attack_with(&mut e, attacker);
-        e.apply_scenario_command(0, &choose_trigger_target(own))
+        e.apply_scenario_command(0, &choose_trigger_permanent(own))
             .expect("target any creature, including your own");
         accept_trigger(&mut e);
         assert!(e.state.objects[&own].tapped, "{}", case.id);
@@ -210,7 +187,7 @@ fn q29_attack_may_tap_cards_accept_a_tapped_target() {
         let blocker = move_ready_to_battlefield(&mut e, 1, "grizzly_bears");
         e.state.objects.get_mut(&blocker).expect("blocker").tapped = true;
         attack_with(&mut e, attacker);
-        e.apply_scenario_command(0, &choose_trigger_target(blocker))
+        e.apply_scenario_command(0, &choose_trigger_permanent(blocker))
             .expect("an already tapped creature is legal");
         accept_trigger(&mut e);
         assert!(e.state.objects[&blocker].tapped, "{}", case.id);
@@ -264,7 +241,7 @@ fn q29_attack_may_tap_cards_target_any_creature_in_a_three_player_game() {
         e.apply_scenario_command(0, &command)
             .expect("attack player 1");
         assert_eq!(e.state.pending_triggers.len(), 1);
-        e.apply_scenario_command(0, &choose_trigger_target(bystander))
+        e.apply_scenario_command(0, &choose_trigger_permanent(bystander))
             .expect("target creature is not restricted to the defending player");
         while !e.state.stack.is_empty() {
             pass_priority_round(&mut e);

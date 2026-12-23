@@ -4,40 +4,23 @@
 //! Card-specific ruling and Oracle text: official Marvel Super Heroes Release Notes.
 //! Governed concepts: CR 120.2b/120.4 (damage source), 400.7 (new object after a zone
 //! change), 603.6a (ETB trigger), 608.2b (target revalidation), and 608.2i (historical facts).
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::dev_command::Dev;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, ChooseTriggerTarget, DevCommand, DevMoveCard, DevZone, RuledCommand,
+    ruled_command::Cmd, DevCommand, DevMoveCard, DevZone, RuledCommand,
 };
 
 const RED_GUARDIAN: &str = "red_guardian,_super-soldier";
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
 }
 
 fn dev_move(engine: &mut GameEngine, actor: i32, owner: i32, zone: DevZone, name: &str) {
@@ -123,7 +106,7 @@ fn red_guardian_destroys_a_damage_source_not_a_damage_recipient() {
     assert!(!published.contains(&own_sorcerer));
 
     engine
-        .apply_scenario_command(0, &choose_trigger_target(damage_source))
+        .apply_scenario_command(0, &choose_trigger_object(damage_source))
         .expect("choose the opponent creature that dealt damage");
 
     resolve_entire_stack_two_player(&mut engine);
@@ -208,7 +191,7 @@ fn red_guardian_revalidates_a_selected_source_after_its_generation_changes() {
         .valid_permanent_ids;
     assert_eq!(published, &[damage_source]);
     engine
-        .apply_scenario_command(0, &choose_trigger_target(damage_source))
+        .apply_scenario_command(0, &choose_trigger_object(damage_source))
         .expect("choose the opponent creature that dealt damage");
 
     // CR 400.7 makes the returned card a new object; CR 608.2b revalidates the chosen target.

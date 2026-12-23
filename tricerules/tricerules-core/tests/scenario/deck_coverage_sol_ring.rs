@@ -1,19 +1,12 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
-use tricerules_core::GameEngine;
 
 #[test]
 fn sol_ring_casts_then_its_tap_ability_adds_two_colorless_mana() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         20_260_925,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &["sol_ring"]), forest_only_deck()]),
-        true,
-    )
-    .expect("Sol Ring is registered");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &["sol_ring"]), forest_only_deck()]),
+    );
     ensure_card_in_hand(&mut engine, 0, "sol_ring");
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
 

@@ -84,21 +84,13 @@ fn case(id: &str) -> Case {
 fn engine(seed: u64, deck_card: &str) -> GameEngine {
     // Disfigure is the deck's real shrink path, used by the Destroy Evil canary to move a chosen
     // target below the printed toughness bound while the modal spell is on the stack.
-    let decks = Some(vec![
-        deck_with("forest", &[deck_card, "disfigure"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[deck_card, "disfigure"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// A legal mode-1 target for the printed filter.

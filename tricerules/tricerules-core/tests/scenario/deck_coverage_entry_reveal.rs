@@ -8,17 +8,10 @@ use tricerules_core::{AffectedScope, ContinuousEffect, Zone};
 use tricerules_proto::ruled::v1::{self as rv1, ruled_command::Cmd};
 
 fn setup(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("island", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn illegal(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
@@ -332,16 +325,10 @@ fn entry_reveal_pair_bosk_colored_mana_damage_uses_prevention_pipeline() {
 
 #[test]
 fn entry_reveal_pair_game_trail_reveals_a_forest_without_moving_it() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         614_121,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let land = inject_card_into_hand(&mut engine, 0, "game_trail");
     let forest = inject_card_into_hand(&mut engine, 0, "forest");
     let played = engine

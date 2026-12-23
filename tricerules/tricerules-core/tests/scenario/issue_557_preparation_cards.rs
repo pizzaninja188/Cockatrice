@@ -10,17 +10,10 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1 as rv1;
 
 fn new_engine(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![vec!["forest".into(); 20], vec!["island".into(); 20]]),
-        true,
+        Some([vec!["forest".into(); 20], vec!["island".into(); 20]]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Casts the creature face from hand and returns (permanent, exiled prepare-spell copy).

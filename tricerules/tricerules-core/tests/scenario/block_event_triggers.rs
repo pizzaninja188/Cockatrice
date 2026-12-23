@@ -4,20 +4,13 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::BlockPair;
 
 fn setup_block(attacker_card: &str, blocker_card: &str, seed: u64) -> (GameEngine, u32, u32) {
-    let decks = Some(vec![
-        deck_with("swamp", &[attacker_card]),
-        deck_with("forest", &[blocker_card]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &[attacker_card]),
+            deck_with("forest", &[blocker_card]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut engine, 0, attacker_card, false);
     let blocker = relocate_to_battlefield(&mut engine, 1, blocker_card, false);
 
@@ -98,20 +91,13 @@ fn gloom_sower_drains_the_blocking_creatures_controller() {
 
 #[test]
 fn gloom_sower_triggers_once_for_each_blocking_creature() {
-    let decks = Some(vec![
-        deck_with("swamp", &["gloom_sower"]),
-        deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         6204,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("swamp", &["gloom_sower"]),
+            deck_with("forest", &["grizzly_bears", "grizzly_bears"]),
+        ]),
+    );
     let attacker = relocate_to_battlefield(&mut engine, 0, "gloom_sower", false);
     let first_blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let second_blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);

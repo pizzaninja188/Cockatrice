@@ -14,21 +14,10 @@ use tricerules_core::{EngineError, TurnStep, Zone};
 use tricerules_proto::ruled::v1::BlockPair;
 
 fn issue_417_engine(seed: u64, specials: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", specials),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", specials), deck_with("island", &[])]),
     )
-    .expect("issue #417 engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Activate a selection-cost ability with the source's current zone-change generation, the same

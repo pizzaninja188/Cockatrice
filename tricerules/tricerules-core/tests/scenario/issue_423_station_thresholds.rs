@@ -8,6 +8,7 @@
 //! threshold trigger collection follows CR 603, the optional sacrifice/search follows CR 701.23,
 //! the bounce follows CR 400.7 hidden-information-safe return, the mill follows CR 701.13, and
 //! the defending-player trigger follows CR 506.2/508.1.
+use super::helpers::{advance_main1_to_declare_attackers, generation_of};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,22 +20,13 @@ use tricerules_proto::ruled::v1::{
     ResolutionChoiceDecision, SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn tap_selection(engine: &GameEngine, object_id: u32) -> CostSelection {
     CostSelection {
         cost_index: 0,
         selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
             objects: vec![CostObjectRef {
                 object_id,
-                zone_change_generation: generation(engine, object_id),
+                zone_change_generation: generation_of(engine, object_id),
             }],
         })),
     }
@@ -46,7 +38,7 @@ fn activate_station(engine: &GameEngine, source: u32, crew: u32) -> RuledCommand
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
 }
 
@@ -61,7 +53,7 @@ fn activate_with_generation(
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, source);
+    activation.expected_zone_change_generation = generation_of(engine, source);
     command
 }
 
@@ -178,19 +170,6 @@ fn assert_no_search_reveal(batch: &RuledEventBatch) {
 fn assert_one_search_observer(engine: &GameEngine, wan: u32) {
     assert_eq!(engine.state.stack.len(), 1, "one LibrarySearched observer");
     assert_eq!(engine.state.stack[0].source_permanent_id, Some(wan));
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 fn set_charge(engine: &mut GameEngine, object_id: u32, count: u32) {

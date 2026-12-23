@@ -6,20 +6,13 @@ use tricerules_proto::ruled::v1 as rv1;
 
 #[test]
 fn urban_retreat_stages_from_hand_before_tapping_its_mana_creature_cost_candidate() {
-    let decks = Some(vec![
-        deck_with("forest", &["llanowar_elves", "eumidian_terrabotanist"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["llanowar_elves", "eumidian_terrabotanist"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let mana_creature = move_ready_to_battlefield(&mut engine, 0, "llanowar_elves");
     let landfall_observer = move_ready_to_battlefield(&mut engine, 0, "eumidian_terrabotanist");
@@ -197,20 +190,13 @@ fn urban_retreat_stages_from_hand_before_tapping_its_mana_creature_cost_candidat
 
 #[test]
 fn urban_retreat_mana_ability_produces_each_printed_color_option() {
-    let decks = Some(vec![
-        deck_with("forest", &["urban_retreat"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["urban_retreat"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let land = move_ready_to_battlefield(&mut engine, 0, "urban_retreat");
     assert!(engine.state.objects[&land].tapped, "the land enters tapped");
 
@@ -250,20 +236,13 @@ fn urban_retreat_mana_ability_produces_each_printed_color_option() {
 
 #[test]
 fn urban_retreat_requires_the_staged_hand_activation_transaction() {
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_010,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let creature = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
     engine.state.objects.get_mut(&creature).unwrap().tapped = true;
@@ -333,20 +312,13 @@ fn urban_retreat_requires_the_staged_hand_activation_transaction() {
 
 #[test]
 fn urban_retreat_accepts_a_creature_tapped_by_springleaf_drum_during_payment() {
-    let decks = Some(vec![
-        deck_with("forest", &["springleaf_drum", "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["springleaf_drum", "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let drum = move_ready_to_battlefield(&mut engine, 0, "springleaf_drum");
     let creature = move_ready_to_battlefield(&mut engine, 0, "grizzly_bears");
@@ -456,20 +428,13 @@ fn urban_retreat_accepts_a_creature_tapped_by_springleaf_drum_during_payment() {
 
 #[test]
 fn urban_retreat_return_cost_triggers_leaves_ability_above_the_land_activation() {
-    let decks = Some(vec![
-        deck_with("forest", &["featherbrained_filcher"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["featherbrained_filcher"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let creature = move_ready_to_battlefield(&mut engine, 0, "featherbrained_filcher");
     engine.state.objects.get_mut(&creature).unwrap().owner = 1;
@@ -561,20 +526,13 @@ fn urban_retreat_return_cost_triggers_leaves_ability_above_the_land_activation()
 
 #[test]
 fn urban_retreat_hand_activation_is_limited_to_the_active_players_main_phase() {
-    let decks = Some(vec![
-        deck_with("island", &[]),
-        deck_with("forest", &["llanowar_elves"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &[]),
+            deck_with("forest", &["llanowar_elves"]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 1, "urban_retreat");
     let creature = move_ready_to_battlefield(&mut engine, 1, "llanowar_elves");
     engine.state.objects.get_mut(&creature).unwrap().tapped = true;
@@ -627,20 +585,13 @@ fn urban_retreat_hand_activation_is_limited_to_the_active_players_main_phase() {
 
 #[test]
 fn urban_retreat_rejects_missing_and_stale_tapped_creature_receipts() {
-    let decks = Some(vec![
-        deck_with("forest", &["llanowar_elves"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["llanowar_elves"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let mana_creature = move_ready_to_battlefield(&mut engine, 0, "llanowar_elves");
     give_mana(
@@ -752,20 +703,13 @@ fn urban_retreat_rejects_missing_and_stale_tapped_creature_receipts() {
 
 #[test]
 fn urban_retreat_cancel_ends_its_temporary_public_reveal() {
-    let decks = Some(vec![
-        deck_with("forest", &["llanowar_elves"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["llanowar_elves"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let _potential_return_candidate = move_ready_to_battlefield(&mut engine, 0, "llanowar_elves");
     let generation = engine
@@ -835,20 +779,13 @@ fn urban_retreat_cancel_ends_its_temporary_public_reveal() {
 
 #[test]
 fn urban_retreat_does_not_move_a_new_hand_incarnation_when_its_ability_resolves() {
-    let decks = Some(vec![
-        deck_with("forest", &["llanowar_elves"]),
-        deck_with("island", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         60_810_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["llanowar_elves"]),
+            deck_with("island", &[]),
+        ]),
+    );
     let source = inject_card_into_hand(&mut engine, 0, "urban_retreat");
     let mana_creature = move_ready_to_battlefield(&mut engine, 0, "llanowar_elves");
     give_mana(

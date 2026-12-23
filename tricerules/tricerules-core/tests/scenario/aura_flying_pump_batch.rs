@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 303.4a makes the Aura target the
 //! creature it enchants; CR 613.4c applies the attached P/T modifier; CR 702.9a-b
 //! grants flying; CR 704.5m ends the modifier when the Aura leaves.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -74,34 +75,10 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> u32 {
@@ -114,22 +91,13 @@ fn cast_aura(e: &mut GameEngine, card_id: &str, mana: ManaGift, target: u32) -> 
     battlefield_object_for_card(e, 0, card_id)
 }
 
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
-}
-
 #[test]
 fn aura_flying_pump_batch_cards_attach_and_apply_the_printed_pump_and_flying() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_810_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
         let bystander = inject_creature_with_stats(&mut e, 0, "hill_giant", 3, 3);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         assert_eq!(
             e.state.objects[&aura].attached_to,
             Some(tricerules_core::AttachmentRecipient::Object(creature)),
@@ -164,7 +132,12 @@ fn aura_flying_pump_batch_cards_attach_and_apply_the_printed_pump_and_flying() {
             "{}: only the enchanted creature",
             case.id
         );
-        assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            (0, 0, 0, 0, 0, 0),
+            "{}: exact cost",
+            case.id
+        );
     }
 }
 
@@ -174,7 +147,7 @@ fn aura_flying_pump_batch_cards_may_enchant_an_opponents_creature() {
         let mut e = engine(9_811_000 + index as u64);
         let own = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
         let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         let legal = &e.initial_response_batch().legal_by_player[&0].valid_targets_by_hand_slot
@@ -211,8 +184,8 @@ fn aura_flying_pump_batch_cards_reject_a_noncreature_and_fizzle_a_stale_target()
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_812_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let pool_before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let pool_before = first_player_mana(&e);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         let rejected_slot = e.state.players[0].hand[hand_slot];
@@ -227,17 +200,22 @@ fn aura_flying_pump_batch_cards_reject_a_noncreature_and_fizzle_a_stale_target()
             "{}",
             case.id
         );
-        assert_eq!(pool(&e), pool_before, "{}: no mana spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            pool_before,
+            "{}: no mana spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let fizzle_hand = hand_index_for_card(&e, 0, case.id);
         let fizzle_slot = e.state.players[0].hand[fizzle_hand];
         e.apply_scenario_command(0, &cast_spell(fizzle_hand, target_object(target)))
             .expect("cast at the creature");
-        move_to_graveyard(&mut e, 1, target);
+        move_permanent_to_graveyard(&mut e, 1, target);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&fizzle_slot].zone,
@@ -258,7 +236,7 @@ fn aura_flying_pump_batch_cards_remove_the_pump_and_flying_when_the_aura_leaves(
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_813_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         give_mana(
             &mut e,
             0,
@@ -293,7 +271,7 @@ fn aura_flying_pump_batch_cards_keep_the_static_modifier_after_cleanup() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_814_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
         end_active_turn(&mut e, 0);
         assert_eq!(
             e.state.objects[&aura].zone,
@@ -323,8 +301,8 @@ fn aura_flying_pump_batch_cards_follow_the_creature_to_the_graveyard() {
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_815_000 + index as u64);
         let creature = inject_creature_with_stats(&mut e, 0, "grizzly_bears", 2, 2);
-        let aura = cast_aura(&mut e, case.id, gift(&case.mana), creature);
-        move_to_graveyard(&mut e, 0, creature);
+        let aura = cast_aura(&mut e, case.id, case.mana, creature);
+        move_permanent_to_graveyard(&mut e, 0, creature);
         pass_both_players(&mut e);
         assert_eq!(
             e.state.objects[&aura].zone,

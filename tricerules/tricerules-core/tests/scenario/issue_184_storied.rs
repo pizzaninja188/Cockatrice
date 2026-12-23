@@ -32,23 +32,16 @@ fn advance_to_active_player_upkeep(engine: &mut GameEngine, player: i32) {
 
 #[test]
 fn storied_latches_once_and_is_published() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["oin_the_brave", "bottle_gnomes", "bottle_gnomes"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         184_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["oin_the_brave", "bottle_gnomes", "bottle_gnomes"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     move_ready_to_battlefield(&mut engine, 0, "oin_the_brave");
     move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");
@@ -74,23 +67,16 @@ fn storied_latches_once_and_is_published() {
 
 #[test]
 fn oin_bonus_turns_on_at_the_designation_boundary() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["oin_the_brave", "bottle_gnomes", "bottle_gnomes"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         184_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["oin_the_brave", "bottle_gnomes", "bottle_gnomes"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let oin = move_ready_to_battlefield(&mut engine, 0, "oin_the_brave");
     move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");
@@ -104,23 +90,16 @@ fn oin_bonus_turns_on_at_the_designation_boundary() {
 
 #[test]
 fn bifur_doubles_its_dwarf_trigger_when_entry_establishes_story() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["bifur,_melodic_rider", "bottle_gnomes", "bottle_gnomes"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         184_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["bifur,_melodic_rider", "bottle_gnomes", "bottle_gnomes"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");
     move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");
 
@@ -141,23 +120,16 @@ fn bifur_doubles_its_dwarf_trigger_when_entry_establishes_story() {
 
 #[test]
 fn bombur_stays_tapped_without_a_story_then_untaps_with_one() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["bombur,_gentle_dreamer", "bottle_gnomes", "bottle_gnomes"],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         184_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["bombur,_gentle_dreamer", "bottle_gnomes", "bottle_gnomes"],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bombur = move_ready_to_battlefield(&mut engine, 0, "bombur,_gentle_dreamer");
     engine
         .state
@@ -179,23 +151,16 @@ fn bombur_stays_tapped_without_a_story_then_untaps_with_one() {
 
 #[test]
 fn thorin_grants_ward_to_controlled_artifacts_after_story_is_gained() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["thorin_oakenshield", "bottle_gnomes", "bottle_gnomes"],
-        ),
-        deck_with("island", &["unsummon"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         184_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["thorin_oakenshield", "bottle_gnomes", "bottle_gnomes"],
+            ),
+            deck_with("island", &["unsummon"]),
+        ]),
+    );
     move_ready_to_battlefield(&mut engine, 0, "thorin_oakenshield");
     let target = move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");
     move_ready_to_battlefield(&mut engine, 0, "bottle_gnomes");

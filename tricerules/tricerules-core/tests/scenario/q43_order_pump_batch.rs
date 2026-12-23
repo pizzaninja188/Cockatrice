@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.16 publishes protection; CR 602.1/602.2 define
 //! each activation; CR 118.3 pays the printed mana; CR 613.1f grants first strike and
 //! CR 611.2a/613.4c apply the pump until cleanup.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 
 struct Case {
@@ -71,42 +72,22 @@ fn cases() -> [Case; 4] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("plains", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("plains", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn activate(e: &mut GameEngine, creature: u32, index: u32, mana: &ManaGift, label: &str) {
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     apply_ability(e, 0, creature, index, vec![])
         .unwrap_or_else(|error| panic!("{label}: activate {index}: {error:?}"));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{label}: exact cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{label}: exact cost"
+    );
 }
 
 #[test]

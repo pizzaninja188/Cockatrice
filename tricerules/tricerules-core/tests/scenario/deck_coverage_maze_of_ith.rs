@@ -16,19 +16,13 @@ fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
 }
 
 fn blocked_maze(seed: u64) -> (GameEngine, u32, u32, u32, u32) {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["maze_of_ith", "grizzly_bears", "grizzly_bears"]),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .expect("complete Maze of Ith registration");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let maze = relocate_to_battlefield(&mut engine, 0, "maze_of_ith", false);
     let attacker = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let unrelated = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);

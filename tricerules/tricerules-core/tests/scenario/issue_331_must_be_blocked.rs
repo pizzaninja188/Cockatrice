@@ -7,13 +7,14 @@
 //! required when none can block. CR 509.1c: the number of requirements obeyed must be the
 //! maximum possible without disobeying a restriction. CR 613.1f: losing all abilities removes a
 //! printed requirement like any other static ability.
+use super::helpers::choose_trigger_permanent;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::primitives::CombatRestriction;
 use tricerules_cards::{ContinuousEffectKind, Keyword};
 use tricerules_core::TurnStep;
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, TargetRef, TargetRefKind};
+use tricerules_proto::ruled::v1::TargetRefKind;
 
 /// Every seat's deck holds the cards these scenarios move onto the battlefield.
 fn engine(seed: u64, players: &[i32]) -> GameEngine {
@@ -84,21 +85,6 @@ fn lose_all_abilities(engine: &mut GameEngine, oid: u32) {
             duration: tricerules_cards::EffectDuration::UntilEndOfTurn,
             timestamp: engine.state.command_index,
         });
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: vec![TargetRef {
-                object_id,
-                group_index: 0,
-                kind: TargetRefKind::Permanent as i32,
-                ..Default::default()
-            }],
-        })),
-    }
 }
 
 #[test]
@@ -395,10 +381,10 @@ fn issue_331_vinebred_brawler_attack_trigger_pumps_another_elf_you_control() {
     let published = &declaration.legal_by_player[&0].valid_targets_by_ability[&key];
     assert_eq!(published.groups[0].valid_permanent_ids, vec![elf]);
     for illegal in [brawler, non_elf, opposing_elf] {
-        rejected_unchanged(&mut engine, 0, &choose_trigger_target(illegal));
+        rejected_unchanged(&mut engine, 0, &choose_trigger_permanent(illegal));
     }
     engine
-        .apply_scenario_command(0, &choose_trigger_target(elf))
+        .apply_scenario_command(0, &choose_trigger_permanent(elf))
         .expect("another Elf you control");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.effective_power(elf), Some(6));

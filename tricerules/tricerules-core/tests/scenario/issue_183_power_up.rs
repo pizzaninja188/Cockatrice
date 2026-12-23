@@ -44,20 +44,13 @@ fn power_up_condition() -> GameCondition {
 
 #[test]
 fn power_up_reduces_fixed_symbols_then_overflows_to_generic() {
-    let decks = Some(vec![
-        deck_with("mountain", &["rough_rhino_cavalry"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         183_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["rough_rhino_cavalry"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let source = move_ready_to_battlefield(&mut engine, 0, "rough_rhino_cavalry");
 
     let mut face = tricerules_cards::registry::global()
@@ -103,20 +96,13 @@ fn power_up_reduces_fixed_symbols_then_overflows_to_generic() {
 
 #[test]
 fn power_up_tracks_entry_generation_across_turns_and_control_changes() {
-    let decks = Some(vec![
-        deck_with("wastes", &["ultron_drone", "ultron_drone"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         183_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("wastes", &["ultron_drone", "ultron_drone"]),
+            deck_with("forest", &[]),
+        ]),
+    );
 
     let unrecorded = relocate_to_battlefield(&mut engine, 0, "ultron_drone", false);
     assert_eq!(
@@ -159,19 +145,13 @@ fn power_up_tracks_entry_generation_across_turns_and_control_changes() {
         "a new generation cannot reuse the old entry fact"
     );
 
-    let mut next_turn = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut next_turn = engine_at_main1(
         183_003,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("wastes", &["ultron_drone"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut next_turn);
+    );
     let source = move_ready_to_battlefield(&mut next_turn, 0, "ultron_drone");
     assert_eq!(
         published_ability_mana_cost(&mut next_turn, 0, source, 0),
@@ -195,19 +175,10 @@ fn issue_183_cards_publish_reduced_costs_and_resolve_their_power_ups() {
         "white_tiger,_ava_ayala",
         "viv_vision,_teen_synthezoid",
     ];
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         183_004,
-        &[0, 1],
-        20,
-        Some(vec![
-            deck_with("wastes", &card_ids),
-            deck_with("forest", &[]),
-        ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("wastes", &card_ids), deck_with("forest", &[])]),
+    );
     let sources = card_ids.map(|card_id| move_ready_to_battlefield(&mut engine, 0, card_id));
     for (source, expected) in sources.into_iter().zip(["{2}", "{3}", "{2}", "{4}", "{4}"]) {
         assert_eq!(
@@ -291,19 +262,13 @@ fn issue_183_cards_publish_reduced_costs_and_resolve_their_power_ups() {
 
 #[test]
 fn failed_power_up_payment_is_atomic() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         183_005,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("swamp", &["ninja_of_the_hand"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let ninja = move_ready_to_battlefield(&mut engine, 0, "ninja_of_the_hand");
     give_mana(
         &mut engine,
@@ -327,19 +292,13 @@ fn failed_power_up_payment_is_atomic() {
 
 #[test]
 fn copied_power_up_abilities_keep_independent_once_per_object_limits() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         183_006,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("mountain", &["rough_rhino_cavalry"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = move_ready_to_battlefield(&mut engine, 0, "rough_rhino_cavalry");
     let mut face = tricerules_cards::registry::global()
         .get("rough_rhino_cavalry")
@@ -386,19 +345,13 @@ fn copied_power_up_abilities_keep_independent_once_per_object_limits() {
 #[test]
 fn viv_vision_draws_on_attack_only_after_reaching_four_power() {
     fn attack_with_viv(power_up: bool, seed: u64) -> (usize, usize) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             seed,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("wastes", &["viv_vision,_teen_synthezoid"]),
                 deck_with("forest", &[]),
             ]),
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+        );
         let viv = move_ready_to_battlefield(&mut engine, 0, "viv_vision,_teen_synthezoid");
         if power_up {
             give_mana(

@@ -11,21 +11,13 @@ use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
 use tricerules_core::state::{AffectedScope, ContinuousEffect};
 
 fn regen_engine() -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["cudgel_troll", "forest"]),
-        deck_with("swamp", &["drudge_skeletons"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         42,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["cudgel_troll", "forest"]),
+            deck_with("swamp", &["drudge_skeletons"]),
+        ]),
     )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 /// Activate `{G}: Regenerate` on Cudgel Troll and verify the shield is placed.
@@ -158,20 +150,13 @@ fn shield_not_present_on_second_lethal() {
 /// Wrath of God's `prevent_regeneration` bypasses shields (CR 701.19c).
 #[test]
 fn wrath_bypasses_regen_shields() {
-    let decks = Some(vec![
-        deck_with("plains", &["wrath_of_god"]),
-        deck_with("swamp", &["drudge_skeletons"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         43,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("plains", &["wrath_of_god"]),
+            deck_with("swamp", &["drudge_skeletons"]),
+        ]),
+    );
     let skeletons = relocate_to_battlefield(&mut e, 1, "drudge_skeletons", false);
     if let Some(o) = e.state.objects.get_mut(&skeletons) {
         o.regeneration_shields = 1;

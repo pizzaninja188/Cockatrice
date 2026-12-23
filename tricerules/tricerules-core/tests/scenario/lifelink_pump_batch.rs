@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 115.1a/601.2c choose the target at
 //! cast, CR 611.2a/514.2 bound the pump, CR 613.4c applies it, and CR 702.15a-b
 //! makes damage dealt by the creature also gain its controller that much life.
+use super::helpers::{first_player_mana, move_permanent_to_graveyard};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -47,53 +48,25 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_pump(e: &mut GameEngine, case: &Case, target: u32) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let _slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -197,8 +170,8 @@ fn lifelink_pump_batch_cards_fizzle_when_the_target_left_and_reject_a_noncreatur
     for (index, case) in cases().into_iter().enumerate() {
         let mut e = engine(9_873_000 + index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
-        let pool_before = pool(&e);
+        give_mana(&mut e, 0, case.mana);
+        let pool_before = first_player_mana(&e);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
         assert!(
@@ -207,17 +180,22 @@ fn lifelink_pump_batch_cards_fizzle_when_the_target_left_and_reject_a_noncreatur
             "{}: a land is not a legal creature target",
             case.id
         );
-        assert_eq!(pool(&e), pool_before, "{}: no mana spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            pool_before,
+            "{}: no mana spent",
+            case.id
+        );
         assert!(e.state.stack.is_empty(), "{}", case.id);
 
         let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let _slot = inject_card_into_hand(&mut e, 0, case.id);
         let fizzle_hand = hand_index_for_card(&e, 0, case.id);
         let fizzle_slot = e.state.players[0].hand[fizzle_hand];
         e.apply_scenario_command(0, &cast_spell(fizzle_hand, target_object(target)))
             .expect("cast at the creature");
-        move_to_graveyard(&mut e, 1, target);
+        move_permanent_to_graveyard(&mut e, 1, target);
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&fizzle_slot].zone,

@@ -1,10 +1,11 @@
 //! Actual-card scenarios for the reviewed once-each-turn self-pump family.
 //!
 //! Expectations are printed Oracle values. CR 602.1/602.2 define the activated ability and its cost; CR 611.2c/613.4c apply the pump until end of turn; the printed once-each-turn limit is the typed activation limit; CR 514.2 ends the pump during cleanup.
+use super::helpers::{advance_to_next_own_main1, advance_to_next_upkeep};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
-use tricerules_core::{TurnStep, Zone};
+use tricerules_core::Zone;
 
 struct Case {
     id: &'static str,
@@ -139,21 +140,13 @@ fn cases() -> [Case; 7] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &[card, "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &[card, "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn pump(e: &mut GameEngine, source: u32, case: &Case) {
@@ -172,38 +165,6 @@ fn pump(e: &mut GameEngine, source: u32, case: &Case) {
     e.apply_scenario_command(0, &activate_ability_for(e, source, 0, vec![]))
         .unwrap_or_else(|error| panic!("{}: activate: {error}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-fn advance_to_next_upkeep(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..240 {
-        if e.state.turn_instance > starting_turn && e.state.turn_step == TurnStep::Upkeep {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next upkeep");
-    }
-    panic!("turn advancement stalled before the next upkeep");
-}
-
-fn advance_to_next_own_main1(e: &mut GameEngine) {
-    let starting_turn = e.state.turn_instance;
-    for _ in 0..320 {
-        if e.state.turn_instance > starting_turn
-            && e.state.active_player_id() == 0
-            && e.state.turn_step == TurnStep::Main1
-            && e.state.priority_player_id() == 0
-        {
-            return;
-        }
-        resolve_cleanup_discards_if_any(e);
-        let priority = e.state.priority_player_id();
-        e.apply_scenario_command(priority, &pass())
-            .expect("advance to the next own main phase");
-    }
-    panic!("turn advancement stalled before the next own main phase");
 }
 
 #[test]

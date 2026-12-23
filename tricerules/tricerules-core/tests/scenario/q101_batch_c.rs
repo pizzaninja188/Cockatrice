@@ -11,6 +11,7 @@
 //! targetless activated mana ability resolves immediately. CR 106.1a-b: the produced mana's colours.
 //! The 2009-02-01 and 2022-12-08 rulings pin that a Forest card may be any land with the Forest
 //! land type, that the search may fail to find, and that the search does not draw.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -80,34 +81,10 @@ fn cases() -> [Case; 3] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// Activate an ability that functions from the hand, with the source generation stamped.
@@ -145,7 +122,7 @@ fn cycle_for_forest(e: &mut GameEngine, case: &Case, pick: Option<u32>) -> Vec<u
     e.apply_scenario_command(0, &command)
         .unwrap_or_else(|error| panic!("{}: activate forestcycling: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: the printed {{2}} cost is spent",
         case.id
@@ -272,11 +249,11 @@ fn q101_forestcycling_each_member_casts_and_resolves_with_printed_characteristic
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(101_031_000 + index as u64);
         inject_card_into_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         e.apply_scenario_command(0, &cast_spell(hand_index_for_card(&e, 0, case.id), vec![]))
             .unwrap_or_else(|error| panic!("{}: cast: {error:?}", case.id));
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -505,7 +482,7 @@ fn q101_forestcycling_requires_the_printed_mana_cost() {
         "the rejected activation did not discard the card"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 1),
         "the rejected activation spent no mana"
     );
@@ -529,7 +506,7 @@ fn q101_forestcycling_mana_ability_needs_the_battlefield_and_no_summoning_sickne
         "a summoning-sick Elvish Aberration cannot tap for mana"
     );
     assert_eq!(
-        pool(&e),
+        first_player_mana(&e),
         (0, 0, 0, 0, 0, 0),
         "the rejected activation produced no mana"
     );

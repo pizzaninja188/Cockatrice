@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 508.1k and 611.2c make the affected set the
 //! creatures attacking as the spell resolves; CR 613.4c applies the layer-7c pump and CR 613.1f
 //! the layer-6 keyword grant. Nonattacking creatures are unaffected.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::primitives::Keyword;
 
@@ -69,38 +70,14 @@ fn cases() -> [Case; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_pump(e: &mut GameEngine, case: &Case, attacker: u32, nonattacker: u32, opponent: u32) {
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = inject_card_into_hand(e, 0, case.id);
     let hand_slot = e.state.players[0]
         .hand
@@ -109,7 +86,12 @@ fn cast_pump(e: &mut GameEngine, case: &Case, attacker: u32, nonattacker: u32, o
         .expect("the injected card is in hand");
     e.apply_scenario_command(0, &cast_spell(hand_slot, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error}", case.id));
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{}: exact cast cost", case.id);
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{}: exact cast cost",
+        case.id
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.effective_power(attacker),
@@ -252,16 +234,10 @@ fn q42_attacking_pump_cards_do_nothing_when_no_creature_is_attacking() {
         .into_iter()
         .find(|case| case.id == "morale")
         .expect("Morale case");
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         42_082_001,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("plains", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([deck_with("plains", &[]), deck_with("forest", &[])]),
+    );
     let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     give_mana(&mut e, 0, case.mana);
     let slot = inject_card_into_hand(&mut e, 0, case.id);

@@ -7,6 +7,7 @@
 //!   Halimar Depths, Gilt-Leaf Seer, Index, Discombobulate.
 //!
 //! Every expected value comes from the pinned printed Oracle text or the Comprehensive Rules.
+use super::helpers::{first_player_mana, mana_gift};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -28,33 +29,9 @@ fn target_player_id(player_id: i32) -> Vec<TargetRef> {
 }
 
 fn game(seed: u64, ours: &[&str], theirs: &[&str]) -> GameEngine {
-    let decks = Some(vec![deck_with("island", ours), deck_with("forest", theirs)]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(engine: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let plain = engine.state.players[0].mana_pool.unrestricted();
-    (
-        plain.white,
-        plain.blue,
-        plain.black,
-        plain.red,
-        plain.green,
-        plain.colorless,
+        Some([deck_with("island", ours), deck_with("forest", theirs)]),
     )
 }
 
@@ -174,7 +151,7 @@ fn q162_canary_simplest_adrix_and_nev_ward_and_doubles_created_tokens() {
         &mut engine,
         0,
         "adrix_and_nev,_twincasters",
-        mana(0, 1, 0, 0, 1, 2),
+        mana_gift(0, 1, 0, 0, 1, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -199,7 +176,7 @@ fn q162_canary_simplest_adrix_and_nev_ward_and_doubles_created_tokens() {
         .apply_scenario_command(0, &pass())
         .expect("pass priority to the opponent");
     inject_card_into_hand(&mut engine, 1, "murder");
-    give_mana(&mut engine, 1, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 1, mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(&engine, 1, "murder");
     engine
         .apply_scenario_command(1, &cast_spell(murder, target(adrix)))
@@ -234,7 +211,7 @@ fn q162_canary_simplest_adrix_and_nev_ward_and_doubles_created_tokens() {
         &mut engine,
         0,
         "raise_the_alarm",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -259,7 +236,7 @@ fn q162_canary_simplest_supernatural_stamina_pumps_and_returns_tapped() {
         &mut engine,
         0,
         "supernatural_stamina",
-        mana(0, 0, 1, 0, 0, 0),
+        mana_gift(0, 0, 1, 0, 0, 0),
         target(bear),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -329,7 +306,12 @@ fn q162_canary_simplest_supernatural_stamina_pumps_and_returns_tapped() {
 fn q162_canary_simplest_sage_of_epityr_looks_privately_and_reorders_four() {
     let mut engine = game(162_030_001, &[], &[]);
     let top = seat_library_top(&mut engine, 0, &["island", "forest", "swamp", "mountain"]);
-    let choice = cast_etb_look_and_park(&mut engine, 0, "sage_of_epityr", mana(0, 1, 0, 0, 0, 0));
+    let choice = cast_etb_look_and_park(
+        &mut engine,
+        0,
+        "sage_of_epityr",
+        mana_gift(0, 1, 0, 0, 0, 0),
+    );
     let sage = battlefield_object_for_card(&engine, 0, "sage_of_epityr");
     assert_eq!(
         (
@@ -368,7 +350,7 @@ fn q162_canary_simplest_sage_of_epityr_looks_privately_and_reorders_four() {
 fn q162_canary_hardest_exalted_sunborn_warps_exiles_and_doubles_tokens() {
     let mut engine = game(162_010_002, &[], &[]);
     let airborne = inject_card_into_hand(&mut engine, 0, "exalted_sunborn");
-    give_mana(&mut engine, 0, mana(1, 0, 0, 0, 1, 0));
+    give_mana(&mut engine, 0, mana_gift(1, 0, 0, 0, 1, 0));
     let slot = hand_index_for_card(&engine, 0, "exalted_sunborn");
     engine
         .apply_scenario_command(
@@ -405,7 +387,7 @@ fn q162_canary_hardest_exalted_sunborn_warps_exiles_and_doubles_tokens() {
         &mut engine,
         0,
         "raise_the_alarm",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -476,7 +458,7 @@ fn q162_canary_hardest_infuse_with_vitality_grants_deathtouch_life_and_return() 
         &mut engine,
         0,
         "infuse_with_vitality",
-        mana(0, 0, 1, 0, 1, 0),
+        mana_gift(0, 0, 1, 0, 1, 0),
         target(bear),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -519,7 +501,12 @@ fn q162_canary_hardest_infuse_with_vitality_grants_deathtouch_life_and_return() 
 fn q162_canary_hardest_aven_fateshaper_etb_and_activated_look_four() {
     let mut engine = game(162_030_002, &[], &[]);
     let first_top = seat_library_top(&mut engine, 0, &["island", "forest", "swamp", "mountain"]);
-    let choice = cast_etb_look_and_park(&mut engine, 0, "aven_fateshaper", mana(0, 1, 0, 0, 0, 6));
+    let choice = cast_etb_look_and_park(
+        &mut engine,
+        0,
+        "aven_fateshaper",
+        mana_gift(0, 1, 0, 0, 0, 6),
+    );
     let aven = battlefield_object_for_card(&engine, 0, "aven_fateshaper");
     assert_eq!(
         (
@@ -540,7 +527,7 @@ fn q162_canary_hardest_aven_fateshaper_etb_and_activated_look_four() {
     // {4}{U}: look at the top four cards and put them back in any order — an activated,
     // non-mana ability that uses the same private LibraryPartition Look continuation.
     let second_top = seat_library_top(&mut engine, 0, &["plains", "island", "mountain", "swamp"]);
-    give_mana(&mut engine, 0, mana(0, 1, 0, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 1, 0, 0, 0, 4));
     let activation = activate_ability_for(&engine, aven, 0, vec![]);
     let mut batch = engine
         .apply_scenario_command(0, &activation)
@@ -579,21 +566,21 @@ fn token_doubler_cases() -> [(&'static str, ManaGift, u32, u32, &'static [Keywor
     [
         (
             "adrix_and_nev,_twincasters",
-            mana(0, 1, 0, 0, 1, 2),
+            mana_gift(0, 1, 0, 0, 1, 2),
             2,
             2,
             &[],
         ),
         (
             "exalted_sunborn",
-            mana(2, 0, 0, 0, 0, 3),
+            mana_gift(2, 0, 0, 0, 0, 3),
             4,
             5,
             &[Keyword::Flying, Keyword::Lifelink],
         ),
         (
             "bard,_king_of_dale",
-            mana(1, 1, 0, 0, 0, 4),
+            mana_gift(1, 1, 0, 0, 0, 4),
             3,
             5,
             &[Keyword::Reach, Keyword::Vigilance],
@@ -609,7 +596,7 @@ fn q162_token_doubling_cards_cast_and_match_printed_characteristics() {
         let mut engine = game(162_011_000 + index as u64, &[], &[]);
         cast_from_hand(&mut engine, 0, id, gift, vec![]);
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{id}: exact printed cost"
         );
@@ -665,7 +652,7 @@ fn q162_token_doubling_cards_double_only_their_controllers_created_tokens() {
             &mut engine,
             0,
             "raise_the_alarm",
-            mana(1, 0, 0, 0, 0, 1),
+            mana_gift(1, 0, 0, 0, 0, 1),
             vec![],
         );
         resolve_entire_stack_two_player(&mut engine);
@@ -683,7 +670,7 @@ fn q162_token_doubling_cards_double_only_their_controllers_created_tokens() {
             &mut engine,
             1,
             "raise_the_alarm",
-            mana(1, 0, 0, 0, 0, 1),
+            mana_gift(1, 0, 0, 0, 0, 1),
             vec![],
         );
         resolve_entire_stack_two_player(&mut engine);
@@ -709,7 +696,7 @@ fn q162_token_doubling_cards_preserve_tapped_and_multi_kind_created_tokens() {
         let mut tapped_engine = game(162_013_000 + index as u64, &[], &[]);
         inject_permanent_on_battlefield(&mut tapped_engine, 0, id);
         let moxite = inject_permanent_on_battlefield(&mut tapped_engine, 0, "melded_moxite");
-        give_mana(&mut tapped_engine, 0, mana(0, 0, 0, 0, 0, 3));
+        give_mana(&mut tapped_engine, 0, mana_gift(0, 0, 0, 0, 0, 3));
         let activation = activate_ability_for(&tapped_engine, moxite, 0, vec![]);
         tapped_engine
             .apply_scenario_command(0, &activation)
@@ -779,7 +766,13 @@ fn q162_token_doubling_bard_draws_double_except_first_own_draw_step_draw() {
     }
 
     let hand_before = engine.state.players[0].hand.len();
-    cast_from_hand(&mut engine, 0, "divination", mana(0, 1, 0, 0, 0, 2), vec![]);
+    cast_from_hand(
+        &mut engine,
+        0,
+        "divination",
+        mana_gift(0, 1, 0, 0, 0, 2),
+        vec![],
+    );
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(
         engine.state.players[0].hand.len(),
@@ -800,7 +793,7 @@ fn q162_token_doubling_bard_draws_double_except_first_own_draw_step_draw() {
     );
 
     let brainstorm = inject_card_into_hand(&mut engine, 0, "brainstorm");
-    give_mana(&mut engine, 0, mana(0, 1, 0, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&engine, 0, "brainstorm");
     let batch = engine
         .apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -836,7 +829,7 @@ fn q162_adrix_and_nev_ward_can_be_paid_to_let_the_spell_resolve() {
         &mut engine,
         0,
         "adrix_and_nev,_twincasters",
-        mana(0, 1, 0, 0, 1, 2),
+        mana_gift(0, 1, 0, 0, 1, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -846,14 +839,14 @@ fn q162_adrix_and_nev_ward_can_be_paid_to_let_the_spell_resolve() {
         .apply_scenario_command(0, &pass())
         .expect("pass priority to the opponent");
     inject_card_into_hand(&mut engine, 1, "murder");
-    give_mana(&mut engine, 1, mana(0, 0, 2, 0, 0, 1));
+    give_mana(&mut engine, 1, mana_gift(0, 0, 2, 0, 0, 1));
     let murder = hand_index_for_card(&engine, 1, "murder");
     engine
         .apply_scenario_command(1, &cast_spell(murder, target(adrix)))
         .expect("Murder targets Adrix and triggers Ward");
     pass_both_players(&mut engine);
     assert!(engine.state.pending_resolution.is_some());
-    give_mana(&mut engine, 1, mana(0, 0, 0, 0, 0, 2));
+    give_mana(&mut engine, 1, mana_gift(0, 0, 0, 0, 0, 2));
     submit_mana_resolution_decision(&mut engine, 1, ResolutionChoiceDecision::PayMana)
         .expect("pay Ward {{2}}");
     resolve_entire_stack_two_player(&mut engine);
@@ -872,7 +865,7 @@ fn q162_bard_doubles_amass_army_and_the_unchosen_zero_zero_army_dies() {
         &mut engine,
         0,
         "goblin-town_flunkies",
-        mana(0, 0, 0, 1, 0, 1),
+        mana_gift(0, 0, 0, 1, 0, 1),
         vec![],
     );
     let mut batch = pass_both_players_with_batch(&mut engine);
@@ -916,16 +909,10 @@ fn q162_bard_doubles_amass_army_and_the_unchosen_zero_zero_army_dies() {
 #[test]
 fn q162_token_doubling_cards_double_attacking_tokens_and_keep_the_end_step_sacrifice() {
     for (index, (id, _, _, _, _)) in token_doubler_cases().into_iter().enumerate() {
-        let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_start(
             162_015_000 + index as u64,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
+            Some([deck_with("island", &[]), deck_with("forest", &[])]),
+        );
         inject_permanent_on_battlefield(&mut engine, 0, id);
         let packbeasts = inject_creature_on_battlefield(&mut engine, 0, "dalkovan_packbeasts");
         advance_to_declare_attackers(&mut engine);
@@ -982,7 +969,7 @@ fn return_grant_cases() -> [ReturnGrantCase; 5] {
     [
         ReturnGrantCase {
             id: "supernatural_stamina",
-            gift: mana(0, 0, 1, 0, 0, 0),
+            gift: mana_gift(0, 0, 1, 0, 0, 0),
             power_bonus: 2,
             deathtouch: false,
             life_gain: 0,
@@ -990,7 +977,7 @@ fn return_grant_cases() -> [ReturnGrantCase; 5] {
         },
         ReturnGrantCase {
             id: "undying_malice",
-            gift: mana(0, 0, 1, 0, 0, 0),
+            gift: mana_gift(0, 0, 1, 0, 0, 0),
             power_bonus: 0,
             deathtouch: false,
             life_gain: 0,
@@ -998,7 +985,7 @@ fn return_grant_cases() -> [ReturnGrantCase; 5] {
         },
         ReturnGrantCase {
             id: "feign_death",
-            gift: mana(0, 0, 1, 0, 0, 0),
+            gift: mana_gift(0, 0, 1, 0, 0, 0),
             power_bonus: 0,
             deathtouch: false,
             life_gain: 0,
@@ -1006,7 +993,7 @@ fn return_grant_cases() -> [ReturnGrantCase; 5] {
         },
         ReturnGrantCase {
             id: "infuse_with_vitality",
-            gift: mana(0, 0, 1, 0, 1, 0),
+            gift: mana_gift(0, 0, 1, 0, 1, 0),
             power_bonus: 0,
             deathtouch: true,
             life_gain: 2,
@@ -1014,7 +1001,7 @@ fn return_grant_cases() -> [ReturnGrantCase; 5] {
         },
         ReturnGrantCase {
             id: "pain_101",
-            gift: mana(0, 0, 1, 0, 0, 1),
+            gift: mana_gift(0, 0, 1, 0, 0, 1),
             power_bonus: 0,
             deathtouch: true,
             life_gain: 0,
@@ -1031,7 +1018,7 @@ fn q162_dies_return_cards_apply_printed_bonuses_and_gain_life_once() {
         let life_before = engine.state.players[0].life;
         cast_from_hand(&mut engine, 0, case.id, case.gift, target(bear));
         assert_eq!(
-            pool(&engine),
+            first_player_mana(&engine),
             (0, 0, 0, 0, 0, 0),
             "{}: exact printed cost",
             case.id
@@ -1350,7 +1337,7 @@ fn q162_pain_101_token_target_triggers_but_does_not_return() {
         &mut engine,
         0,
         "raise_the_alarm",
-        mana(1, 0, 0, 0, 0, 1),
+        mana_gift(1, 0, 0, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1359,7 +1346,7 @@ fn q162_pain_101_token_target_triggers_but_does_not_return() {
         &mut engine,
         0,
         "pain_101",
-        mana(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target(token),
     );
     resolve_entire_stack_two_player(&mut engine);
@@ -1406,22 +1393,47 @@ fn q162_library_reorder_etb_cards_look_privately_and_reorder_top() {
     let cases = [
         (
             "inkfathom_divers",
-            mana(0, 2, 0, 0, 0, 3),
+            mana_gift(0, 2, 0, 0, 0, 3),
             3u32,
             3u32,
             false,
             true,
         ),
-        ("sage_of_epityr", mana(0, 1, 0, 0, 0, 0), 1, 1, false, false),
-        ("aven_fateshaper", mana(0, 1, 0, 0, 0, 6), 4, 5, true, false),
-        ("crystal_seer", mana(0, 1, 0, 0, 0, 4), 2, 2, false, false),
+        (
+            "sage_of_epityr",
+            mana_gift(0, 1, 0, 0, 0, 0),
+            1,
+            1,
+            false,
+            false,
+        ),
+        (
+            "aven_fateshaper",
+            mana_gift(0, 1, 0, 0, 0, 6),
+            4,
+            5,
+            true,
+            false,
+        ),
+        (
+            "crystal_seer",
+            mana_gift(0, 1, 0, 0, 0, 4),
+            2,
+            2,
+            false,
+            false,
+        ),
     ];
     let library_cards = ["island", "forest", "swamp", "mountain"];
     for (index, (id, gift, power, toughness, flying, islandwalk)) in cases.into_iter().enumerate() {
         let mut engine = game(162_031_000 + index as u64, &[], &[]);
         let top = seat_library_top(&mut engine, 0, &library_cards);
         let choice = cast_etb_look_and_park(&mut engine, 0, id, gift);
-        assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0), "{id}: printed cost");
+        assert_eq!(
+            first_player_mana(&engine),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: printed cost"
+        );
         let source = battlefield_object_for_card(&engine, 0, id);
         assert_eq!(
             (
@@ -1471,12 +1483,13 @@ fn q162_library_reorder_etb_cards_look_privately_and_reorder_top() {
 fn q162_crystal_seer_returns_itself_to_its_owners_hand_for_four_blue() {
     let mut engine = game(162_032_001, &[], &[]);
     let top = seat_library_top(&mut engine, 0, &["island", "forest", "swamp", "mountain"]);
-    let choice = cast_etb_look_and_park(&mut engine, 0, "crystal_seer", mana(0, 1, 0, 0, 0, 4));
+    let choice =
+        cast_etb_look_and_park(&mut engine, 0, "crystal_seer", mana_gift(0, 1, 0, 0, 0, 4));
     let seer = battlefield_object_for_card(&engine, 0, "crystal_seer");
     assert_eq!(choice.candidate_object_ids, top);
     finish_look_choice(&mut engine, &top, 4, vec![top[0], top[1], top[2], top[3]]);
     let library_before = engine.state.players[0].library.clone();
-    give_mana(&mut engine, 0, mana(0, 1, 0, 0, 0, 4));
+    give_mana(&mut engine, 0, mana_gift(0, 1, 0, 0, 0, 4));
     let activation = activate_ability_for(&engine, seer, 0, vec![]);
     engine
         .apply_scenario_command(0, &activation)
@@ -1487,7 +1500,7 @@ fn q162_crystal_seer_returns_itself_to_its_owners_hand_for_four_blue() {
     assert!(engine.state.players[0].hand.contains(&seer));
     assert!(!engine.state.players[0].battlefield.contains(&seer));
     assert_eq!(engine.state.players[0].library, library_before);
-    assert_eq!(pool(&engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&engine), (0, 0, 0, 0, 0, 0));
 }
 
 #[test]
@@ -1559,10 +1572,10 @@ fn q162_index_and_gilt_leaf_seer_use_printed_counts_and_costs() {
         &mut index_engine,
         0,
         "index",
-        mana(0, 1, 0, 0, 0, 0),
+        mana_gift(0, 1, 0, 0, 0, 0),
         vec![],
     );
-    assert_eq!(pool(&index_engine), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&index_engine), (0, 0, 0, 0, 0, 0));
     let mut batch = pass_both_players_with_batch(&mut index_engine);
     let index_choice = loop {
         if let Some(choice) = find_resolution_choice(&batch) {
@@ -1600,13 +1613,13 @@ fn q162_index_and_gilt_leaf_seer_use_printed_counts_and_costs() {
     let mut seer_engine = game(162_034_002, &[], &[]);
     let seer = inject_permanent_on_battlefield(&mut seer_engine, 0, "gilt-leaf_seer");
     let seer_top = seat_library_top(&mut seer_engine, 0, &["island", "forest"]);
-    give_mana(&mut seer_engine, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut seer_engine, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let activation = activate_ability_for(&seer_engine, seer, 0, vec![]);
     let mut batch = seer_engine
         .apply_scenario_command(0, &activation)
         .expect("activate Gilt-Leaf Seer: {G}, {T}");
     assert_eq!(
-        pool(&seer_engine),
+        first_player_mana(&seer_engine),
         (0, 0, 0, 0, 0, 0),
         "the printed {{G}} cost is paid"
     );
@@ -1643,7 +1656,7 @@ fn q162_index_and_gilt_leaf_seer_use_printed_counts_and_costs() {
 fn q162_library_reorder_short_library_looks_at_only_available_cards() {
     let mut engine = game(162_035_001, &[], &[]);
     let top = seat_library_top(&mut engine, 0, &["island", "forest"]);
-    cast_from_hand(&mut engine, 0, "index", mana(0, 1, 0, 0, 0, 0), vec![]);
+    cast_from_hand(&mut engine, 0, "index", mana_gift(0, 1, 0, 0, 0, 0), vec![]);
     let batch = pass_both_players_with_batch(&mut engine);
     let choice = resolve_to_choice(&mut engine, batch);
     assert_eq!(choice.choice_kind(), ChoiceKind::LibraryLook);
@@ -1663,16 +1676,10 @@ fn q162_library_reorder_short_library_looks_at_only_available_cards() {
 
 #[test]
 fn q162_inkfathom_divers_islandwalk_rejects_blocks_while_defender_controls_island() {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         162_036_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
+        Some([deck_with("island", &[]), deck_with("island", &[])]),
+    );
     let blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     inject_permanent_on_battlefield(&mut engine, 1, "island");
     advance_to_declare_attackers(&mut engine);
@@ -1719,7 +1726,7 @@ fn q162_discombobulate_counters_a_spell_then_looks_privately_and_reorders_four()
         &mut engine,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player_id(1),
     );
     let bolt = engine
@@ -1732,7 +1739,7 @@ fn q162_discombobulate_counters_a_spell_then_looks_privately_and_reorders_four()
         .apply_scenario_command(0, &pass())
         .expect("P0 passes priority to P1");
     inject_card_into_hand(&mut engine, 1, "discombobulate");
-    give_mana(&mut engine, 1, mana(0, 2, 0, 0, 0, 2));
+    give_mana(&mut engine, 1, mana_gift(0, 2, 0, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 1, "discombobulate");
     engine
         .apply_scenario_command(
@@ -1791,7 +1798,7 @@ fn q162_discombobulate_rejects_a_nonstack_target_atomically() {
         .apply_scenario_command(0, &pass())
         .expect("P1 gets priority");
     inject_card_into_hand(&mut engine, 1, "discombobulate");
-    give_mana(&mut engine, 1, mana(0, 2, 0, 0, 0, 2));
+    give_mana(&mut engine, 1, mana_gift(0, 2, 0, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 1, "discombobulate");
     let hand_before = engine.state.players[1].hand.clone();
     let error = engine
@@ -1824,7 +1831,7 @@ fn q162_discombobulate_fizzles_without_look_when_target_leaves_the_stack() {
         &mut engine,
         0,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         target_player_id(1),
     );
     let bolt = engine
@@ -1837,7 +1844,7 @@ fn q162_discombobulate_fizzles_without_look_when_target_leaves_the_stack() {
         .apply_scenario_command(0, &pass())
         .expect("P0 passes priority to P1");
     inject_card_into_hand(&mut engine, 1, "discombobulate");
-    give_mana(&mut engine, 1, mana(0, 2, 0, 0, 0, 2));
+    give_mana(&mut engine, 1, mana_gift(0, 2, 0, 0, 0, 2));
     let slot = hand_index_for_card(&engine, 1, "discombobulate");
     engine
         .apply_scenario_command(
@@ -1855,7 +1862,7 @@ fn q162_discombobulate_fizzles_without_look_when_target_leaves_the_stack() {
         .apply_scenario_command(1, &pass())
         .expect("P1 passes priority to P0");
     inject_card_into_hand(&mut engine, 0, "counterspell");
-    give_mana(&mut engine, 0, mana(0, 2, 0, 0, 0, 0));
+    give_mana(&mut engine, 0, mana_gift(0, 2, 0, 0, 0, 0));
     let counter_slot = hand_index_for_card(&engine, 0, "counterspell");
     engine
         .apply_scenario_command(

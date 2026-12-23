@@ -2,6 +2,7 @@
 //!
 //! Oracle verified 2026-09-03. Governing rules: CR 208.2a, 208.3, 301.7,
 //! 604.3, 613.1d, 613.4a-c, and 702.122.
+use super::helpers::{generation_of, select_resolution_branch};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,15 +17,6 @@ use tricerules_proto::ruled::v1::{
     ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
 };
 
-fn generation(engine: &GameEngine, object_id: u32) -> u64 {
-    engine
-        .state
-        .zone_change_generation
-        .get(&object_id)
-        .copied()
-        .unwrap_or(0)
-}
-
 fn crew_selection(engine: &GameEngine, objects: &[u32]) -> CostSelection {
     CostSelection {
         cost_index: 0,
@@ -33,7 +25,7 @@ fn crew_selection(engine: &GameEngine, objects: &[u32]) -> CostSelection {
                 .iter()
                 .map(|object_id| CostObjectRef {
                     object_id: *object_id,
-                    zone_change_generation: generation(engine, *object_id),
+                    zone_change_generation: generation_of(engine, *object_id),
                 })
                 .collect(),
         })),
@@ -46,25 +38,18 @@ fn activate_crew(engine: &GameEngine, wagon: u32, objects: &[u32]) -> RuledComma
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
         unreachable!()
     };
-    activation.expected_zone_change_generation = generation(engine, wagon);
+    activation.expected_zone_change_generation = generation_of(engine, wagon);
     command
 }
 
 fn engine_with_worldwagon(seed: u64) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["lumbering_worldwagon"]),
             deck_with("island", &[]),
         ]),
-        true,
     )
-    .expect("Lumbering Worldwagon and its Crew ability must be registered");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn add_effect(engine: &mut GameEngine, oid: u32, kind: ContinuousEffectKind) {
@@ -77,17 +62,6 @@ fn add_effect(engine: &mut GameEngine, oid: u32, kind: ContinuousEffectKind) {
         duration: EffectDuration::Indefinite,
         timestamp: engine.state.command_index,
     });
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
 }
 
 fn resolve_top_to_choice(engine: &mut GameEngine) -> tricerules_proto::ruled::v1::RuledEventBatch {
@@ -295,7 +269,7 @@ fn crew_effect_does_not_follow_worldwagon_to_a_new_generation() {
     engine
         .apply_scenario_command(0, &activate_crew(&engine, wagon, &[first, second]))
         .expect("activate Crew before the source changes zones");
-    let old_generation = generation(&engine, wagon);
+    let old_generation = generation_of(&engine, wagon);
     engine.enable_dev_commands();
     engine
         .apply_scenario_command(
@@ -312,7 +286,7 @@ fn crew_effect_does_not_follow_worldwagon_to_a_new_generation() {
             },
         )
         .expect("move Worldwagon before Crew resolves");
-    assert!(generation(&engine, wagon) > old_generation);
+    assert!(generation_of(&engine, wagon) > old_generation);
 
     resolve_entire_stack_two_player(&mut engine);
     let returned = move_ready_to_battlefield(&mut engine, 0, "lumbering_worldwagon");
@@ -407,7 +381,7 @@ fn worldwagon_entry_and_actual_attack_use_optional_basic_search_programs() {
     assert_eq!(branch.choice_kind(), ChoiceKind::ResolutionBranch);
     assert_eq!((branch.min, branch.max), (0, 1));
     let search = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the entry search branch");
     let choice = find_resolution_choice(&search).expect("basic land search");
     let basic = *choice

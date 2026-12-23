@@ -41,21 +41,13 @@ const DUAL_LANDS: [DualLand; 4] = [
 
 /// P0 plays only nonbasic lands, so the "basic land" branch cannot be satisfied accidentally.
 fn dual_land_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("tropical_island", &[]),
-        deck_with("mountain", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("tropical_island", &[]),
+            deck_with("mountain", &[]),
+        ]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 /// Play the reviewed land from hand through the engine so its real entry is recorded.

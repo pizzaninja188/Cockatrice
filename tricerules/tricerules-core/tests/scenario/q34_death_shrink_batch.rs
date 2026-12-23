@@ -3,11 +3,11 @@
 //! Expectations are printed Oracle values. CR 700.4/603.6c trigger on leaving
 //! the battlefield for a graveyard; CR 115.1 makes the chosen creature the only
 //! target; CR 611.2a/514.2 and 613.4c give the -N/-N its duration and layer.
+use super::helpers::choose_trigger_targets;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_core::Zone;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
 
 struct Case {
     id: &'static str,
@@ -39,32 +39,14 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn choose_trigger_target(targets: Vec<tricerules_proto::ruled::v1::TargetRef>) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets,
-        })),
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
-        deck_with("forest", &["grizzly_bears", "savannah_lions"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("swamp", &[card, "murder", "swords_to_plowshares"]),
+            deck_with("forest", &["grizzly_bears", "savannah_lions"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn kill_source(e: &mut GameEngine, source: u32) {
@@ -95,7 +77,7 @@ fn q34_death_shrink_canary_simplest() {
     kill_source(&mut e, source);
     assert_eq!(e.state.objects[&source].zone, Zone::Graveyard);
     assert_eq!(e.state.pending_triggers.len(), 1);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("target the opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -112,7 +94,7 @@ fn q34_death_shrink_canary_hardest() {
     let source = move_ready_to_battlefield(&mut e, 0, case.id);
     let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
     kill_source(&mut e, source);
-    e.apply_scenario_command(0, &choose_trigger_target(target_object(target)))
+    e.apply_scenario_command(0, &choose_trigger_targets(target_object(target)))
         .expect("target the opponent's creature");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
@@ -136,7 +118,7 @@ fn q34_death_shrink_cards_apply_their_printed_shrink_to_any_creature() {
         let own = inject_creature_with_stats(&mut e, 0, "savannah_lions", 4, 4);
         let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 4, 4);
         kill_source(&mut e, source);
-        e.apply_scenario_command(0, &choose_trigger_target(target_object(own)))
+        e.apply_scenario_command(0, &choose_trigger_targets(target_object(own)))
             .expect("the controller's own creature is legal");
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
@@ -165,7 +147,7 @@ fn q34_death_shrink_cards_reject_noncreature_targets() {
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
         kill_source(&mut e, source);
         assert!(
-            e.apply_scenario_command(0, &choose_trigger_target(target_object(land)))
+            e.apply_scenario_command(0, &choose_trigger_targets(target_object(land)))
                 .is_err(),
             "{}: a land is not a legal creature target",
             case.id

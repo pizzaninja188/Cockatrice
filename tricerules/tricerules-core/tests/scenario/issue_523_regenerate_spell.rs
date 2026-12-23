@@ -6,6 +6,7 @@
 //! all damage removed. The shield lives on the creature, so it outlasts the spell that made it,
 //! is used up by one destruction and expires at cleanup (CR 514.2). CR 701.19c: "can't be
 //! regenerated" ignores it. CR 608.2b: with its sole target gone, the spell does nothing.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_core::Zone;
@@ -43,18 +44,6 @@ fn cases() -> [Case; 3] {
             cost: (0, 1, 0),
         },
     ]
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
 }
 
 fn engine(seed: u64) -> GameEngine {
@@ -245,7 +234,7 @@ fn issue_523_rejects_noncreature_and_missing_targets_without_spending_mana() {
         let land = relocate_to_battlefield(&mut e, 1, "swamp", false);
         ensure_in_hand(&mut e, 0, case.id);
         give_mana(&mut e, 0, case.mana());
-        let pool_before = pool(&e);
+        let pool_before = first_player_mana(&e);
         let slot = hand_index_for_card(&e, 0, case.id);
         assert!(
             e.apply_scenario_command(0, &cast_spell(slot, target_object(land)))
@@ -259,7 +248,7 @@ fn issue_523_rejects_noncreature_and_missing_targets_without_spending_mana() {
             "{}: the target is required",
             case.id
         );
-        assert_eq!(pool(&e), pool_before, "{}", case.id);
+        assert_eq!(first_player_mana(&e), pool_before, "{}", case.id);
         assert!(e.state.stack.is_empty(), "{}", case.id);
         assert_eq!(hand_index_for_card(&e, 0, case.id), slot, "{}", case.id);
         assert_eq!(shields(&e, land), 0, "{}", case.id);

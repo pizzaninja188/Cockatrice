@@ -7,6 +7,9 @@
 //!
 //! Every expectation is a printed Oracle value or a Comprehensive Rules consequence, never a
 //! value read back from the definition under test.
+use super::helpers::{
+    mana_gift, permanent_target, player_mana, stack_library_top, underfunded_generic_first,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -19,55 +22,21 @@ use tricerules_proto::ruled::v1::{
     ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
 
-fn mana(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("island", &[]), deck_with("forest", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn tosk_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", &["tenacious_tosk"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("forest", &["tenacious_tosk"]),
+            deck_with("forest", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn permanent_target(oid: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id: oid,
-        kind: TargetRefKind::Permanent as i32,
-        group_index: 0,
-        ..Default::default()
-    }]
 }
 
 fn player_target(player_id: i32) -> Vec<TargetRef> {
@@ -98,7 +67,11 @@ fn cast_modal_to_stack(
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_modal_spell(slot, modes));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     card_oid
 }
 
@@ -122,7 +95,7 @@ fn expect_modal_rejected(
     let card_oid = inject_card_into_hand(e, 0, card);
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
-    let before_pool = pool(e, 0);
+    let before_pool = player_mana(e, 0);
     let stack_before = e.state.stack.len();
     let p0_hand = e.state.players[0].hand.len();
     let p1_hand = e.state.players[1].hand.len();
@@ -143,7 +116,7 @@ fn expect_modal_rejected(
         Zone::Hand,
         "{card}: rejected cast leaves the card in hand"
     );
-    assert_eq!(before_pool, pool(e, 0), "{card}: no mana was spent");
+    assert_eq!(before_pool, player_mana(e, 0), "{card}: no mana was spent");
     assert_eq!(
         e.state.stack.len(),
         stack_before,
@@ -242,7 +215,11 @@ fn cast_card_to_battlefield(e: &mut GameEngine, card: &str, payment: ManaGift) -
     give_mana(e, 0, payment);
     let slot = hand_index_for_card(e, 0, card);
     semantic::accepted(e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{card}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{card}: exact printed cost"
+    );
     resolve_entire_stack_two_player(e);
     assert_eq!(
         e.state.objects[&card_oid].zone,
@@ -250,20 +227,6 @@ fn cast_card_to_battlefield(e: &mut GameEngine, card: &str, payment: ManaGift) -
         "{card}: resolved onto the battlefield"
     );
     card_oid
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids: Vec<u32> = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn group_permanent_targets(objects: &[u32]) -> Vec<TargetRef> {
@@ -312,23 +275,6 @@ fn cast_targeted_spell(
     oid
 }
 
-fn underfunded(mut m: ManaGift) -> ManaGift {
-    if m.c > 0 {
-        m.c -= 1;
-    } else if m.w > 0 {
-        m.w -= 1;
-    } else if m.u > 0 {
-        m.u -= 1;
-    } else if m.b > 0 {
-        m.b -= 1;
-    } else if m.r > 0 {
-        m.r -= 1;
-    } else {
-        m.g -= 1;
-    }
-    m
-}
-
 fn enter_declare_attackers(e: &mut GameEngine) {
     e.apply_scenario_command(0, &primitive_yield())
         .expect("main1 to beginning of combat");
@@ -348,12 +294,16 @@ fn q188_canary_modal_simplest_thirsting_roots() {
     let nonbasic = inject_library_card(&mut e, 0, "grizzly_bears");
     let nonbasic_land = inject_library_card(&mut e, 0, "barren_moor");
     let card = inject_card_into_hand(&mut e, 0, "thirsting_roots");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let p1_hand_before = e.state.players[1].hand.len();
     let p1_library_before = e.state.players[1].library.len();
     let slot = hand_index_for_card(&e, 0, "thirsting_roots");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(0, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{G}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{G}}"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("private basic-land search");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibrarySearch);
@@ -416,7 +366,7 @@ fn q188_canary_modal_simplest_thirsting_roots() {
     let card = cast_modal_to_stack(
         &mut e,
         "thirsting_roots",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         vec![(1, vec![])],
     );
     let batch = pass_until_choice(&mut e);
@@ -465,7 +415,7 @@ fn q188_canary_modal_simplest_thirsting_roots() {
     let _card = cast_modal_to_stack(
         &mut e,
         "thirsting_roots",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
         vec![(1, vec![])],
     );
     pass_until_choice(&mut e);
@@ -501,10 +451,14 @@ fn q188_canary_modal_hardest_evolution_charm() {
     let nonbasic = inject_library_card(&mut e, 0, "grizzly_bears");
     let nonbasic_land = inject_library_card(&mut e, 0, "barren_moor");
     let card = inject_card_into_hand(&mut e, 0, "evolution_charm");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "evolution_charm");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(0, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{1}}{{G}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{1}}{{G}}"
+    );
     let batch = pass_until_choice(&mut e);
     let choice = find_resolution_choice(&batch).expect("private basic-land search");
     assert_eq!(choice.choice_kind(), ChoiceKind::LibrarySearch);
@@ -546,7 +500,7 @@ fn q188_canary_modal_hardest_evolution_charm() {
     let card = cast_modal_card(
         &mut e,
         "evolution_charm",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(1, graveyard_target(bear))],
     );
     assert_eq!(e.state.objects[&bear].zone, Zone::Hand);
@@ -568,7 +522,7 @@ fn q188_canary_modal_hardest_evolution_charm() {
     let card = cast_modal_card(
         &mut e,
         "evolution_charm",
-        mana(0, 0, 0, 0, 1, 1),
+        mana_gift(0, 0, 0, 0, 1, 1),
         vec![(2, permanent_target(own))],
     );
     assert!(e.effective_has_keyword(own, Keyword::Flying));
@@ -589,7 +543,7 @@ fn q188_canary_modal_hardest_evolution_charm() {
 fn q188_canary_creature_simplest_elgaud_inquisitor() {
     // Cast at exact printed cost as a printed 2/2 with lifelink.
     let mut e = engine(188_020_001);
-    let elgaud = cast_card_to_battlefield(&mut e, "elgaud_inquisitor", mana(1, 0, 0, 0, 0, 3));
+    let elgaud = cast_card_to_battlefield(&mut e, "elgaud_inquisitor", mana_gift(1, 0, 0, 0, 0, 3));
     assert_eq!(
         (e.effective_power(elgaud), e.effective_toughness(elgaud)),
         (Some(2), Some(2))
@@ -622,9 +576,9 @@ fn q188_canary_creature_simplest_elgaud_inquisitor() {
     );
 
     let mut e = engine(188_020_003);
-    let elgaud = cast_card_to_battlefield(&mut e, "elgaud_inquisitor", mana(1, 0, 0, 0, 0, 3));
+    let elgaud = cast_card_to_battlefield(&mut e, "elgaud_inquisitor", mana_gift(1, 0, 0, 0, 0, 3));
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt_slot = hand_index_for_card(&e, 0, "lightning_bolt");
     semantic::accepted(&mut e, 0, &cast_spell(bolt_slot, permanent_target(elgaud)));
     resolve_entire_stack_two_player(&mut e);
@@ -654,7 +608,7 @@ fn q188_canary_creature_simplest_elgaud_inquisitor() {
     cast_targeted_spell(
         &mut e,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         permanent_target(enemy),
     );
     assert_eq!(e.state.objects[&enemy].zone, Zone::Graveyard);
@@ -669,7 +623,7 @@ fn q188_canary_creature_simplest_elgaud_inquisitor() {
     let mut e = engine(188_020_004);
     let elgaud = inject_creature_on_battlefield(&mut e, 0, "elgaud_inquisitor");
     inject_card_into_hand(&mut e, 0, "swords_to_plowshares");
-    give_mana(&mut e, 0, mana(1, 0, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 0, "swords_to_plowshares");
     semantic::accepted(&mut e, 0, &cast_spell(slot, permanent_target(elgaud)));
     resolve_entire_stack_two_player(&mut e);
@@ -680,7 +634,7 @@ fn q188_canary_creature_simplest_elgaud_inquisitor() {
 #[test]
 fn q188_canary_creature_hardest_tenacious_tosk() {
     let mut e = engine(188_021_001);
-    let tosk = cast_card_to_battlefield(&mut e, "tenacious_tosk", mana(0, 0, 0, 0, 1, 3));
+    let tosk = cast_card_to_battlefield(&mut e, "tenacious_tosk", mana_gift(0, 0, 0, 0, 1, 3));
     assert_eq!(
         (e.effective_power(tosk), e.effective_toughness(tosk)),
         (Some(4), Some(4))
@@ -841,7 +795,8 @@ fn graveyard_land_actions(e: &mut GameEngine) -> Vec<rv1::LegalZoneLandAction> {
 #[test]
 fn q188_canary_static_simplest_crucible_of_worlds() {
     let mut e = engine(188_030_001);
-    let crucible = cast_card_to_battlefield(&mut e, "crucible_of_worlds", mana(0, 0, 0, 0, 0, 3));
+    let crucible =
+        cast_card_to_battlefield(&mut e, "crucible_of_worlds", mana_gift(0, 0, 0, 0, 0, 3));
     let characteristics = e
         .characteristics(crucible)
         .expect("artifact characteristics");
@@ -896,7 +851,11 @@ fn q188_canary_static_simplest_crucible_of_worlds() {
 
     // Non-main timing rejects and publishes no land action.
     let mut upkeep = engine(188_030_002);
-    cast_card_to_battlefield(&mut upkeep, "crucible_of_worlds", mana(0, 0, 0, 0, 0, 3));
+    cast_card_to_battlefield(
+        &mut upkeep,
+        "crucible_of_worlds",
+        mana_gift(0, 0, 0, 0, 0, 3),
+    );
     let upkeep_forest = inject_graveyard_card(&mut upkeep, 0, "forest");
     let upkeep_generation = upkeep
         .state
@@ -916,7 +875,11 @@ fn q188_canary_static_simplest_crucible_of_worlds() {
 
     // Stale generation rejects without changing zone or land count.
     let mut stale = engine(188_030_003);
-    cast_card_to_battlefield(&mut stale, "crucible_of_worlds", mana(0, 0, 0, 0, 0, 3));
+    cast_card_to_battlefield(
+        &mut stale,
+        "crucible_of_worlds",
+        mana_gift(0, 0, 0, 0, 0, 3),
+    );
     let stale_forest = inject_graveyard_card(&mut stale, 0, "forest");
     let old_generation = stale
         .state
@@ -983,7 +946,7 @@ fn q188_canary_static_simplest_crucible_of_worlds() {
 #[test]
 fn q188_canary_static_hardest_ghostly_prison() {
     let mut cast = engine(188_031_001);
-    let prison = cast_card_to_battlefield(&mut cast, "ghostly_prison", mana(1, 0, 0, 0, 0, 2));
+    let prison = cast_card_to_battlefield(&mut cast, "ghostly_prison", mana_gift(1, 0, 0, 0, 0, 2));
     let characteristics = cast
         .characteristics(prison)
         .expect("enchantment characteristics");
@@ -1006,7 +969,7 @@ fn q188_canary_static_hardest_ghostly_prison() {
     assert_eq!(pending.generic_mana_cost, 2);
     assert!(e.state.objects[&attacker].tapped);
     assert!(!e.state.combat.as_ref().expect("combat").attackers_declared);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     assert!(e
         .apply_scenario_command(
             0,
@@ -1027,10 +990,10 @@ fn q188_canary_static_hardest_ghostly_prison() {
             },
         )
         .is_err());
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 1));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 1));
     assert!(e.state.pending_attack_declaration.is_some());
     assert!(!e.state.combat.as_ref().expect("combat").attackers_declared);
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     let pending = e
         .state
         .pending_attack_declaration
@@ -1056,7 +1019,7 @@ fn q188_canary_static_hardest_ghostly_prison() {
         },
     )
     .expect("pay the locked two-mana attack tax");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0));
+    assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0));
     assert!(e.state.pending_attack_declaration.is_none());
     assert!(e.state.combat.as_ref().expect("combat").attackers_declared);
 
@@ -1202,7 +1165,7 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     let card = cast_modal_card(
         &mut e,
         "ivory_charm",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![(0, vec![])],
     );
     assert_eq!(
@@ -1240,7 +1203,7 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     let card = cast_modal_card(
         &mut e,
         "ivory_charm",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![(1, permanent_target(enemy))],
     );
     assert!(e.state.objects[&enemy].tapped);
@@ -1254,13 +1217,13 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     let card = cast_modal_card(
         &mut e,
         "ivory_charm",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![(2, permanent_target(target))],
     );
     cast_targeted_spell(
         &mut e,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         permanent_target(target),
     );
     assert_eq!(
@@ -1271,7 +1234,7 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     cast_targeted_spell(
         &mut e,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         permanent_target(bystander),
     );
     assert_eq!(
@@ -1286,20 +1249,20 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     let card = cast_modal_card(
         &mut e,
         "ivory_charm",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![(2, player_target(1))],
     );
     cast_targeted_spell(
         &mut e,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         player_target(1),
     );
     assert_eq!(e.state.players[1].life, 18, "3 damage minus 1 prevented");
     cast_targeted_spell(
         &mut e,
         "lightning_bolt",
-        mana(0, 0, 0, 1, 0, 0),
+        mana_gift(0, 0, 0, 1, 0, 0),
         player_target(1),
     );
     assert_eq!(e.state.players[1].life, 15, "the one-point shield is spent");
@@ -1312,7 +1275,7 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     let _card = cast_modal_card(
         &mut e,
         "ivory_charm",
-        mana(1, 0, 0, 0, 0, 0),
+        mana_gift(1, 0, 0, 0, 0, 0),
         vec![(2, permanent_target(target))],
     );
     end_active_turn(&mut e, 0);
@@ -1321,7 +1284,7 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
     }
     assert_eq!(e.state.active_player_id(), 1);
     inject_card_into_hand(&mut e, 1, "lightning_bolt");
-    give_mana(&mut e, 1, mana(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 0, 0, 1, 0, 0));
     let slot = hand_index_for_card(&e, 1, "lightning_bolt");
     semantic::accepted(&mut e, 1, &cast_spell(slot, permanent_target(target)));
     resolve_entire_stack_two_player(&mut e);
@@ -1335,16 +1298,20 @@ fn q188_modal_ivory_charm_modes_and_boundaries() {
 fn q188_modal_read_the_tides_modes_and_up_to_two() {
     // Mode 0: draw exactly three cards.
     let mut e = engine(188_013_001);
-    let top = seat_on_top(&mut e, 0, &["opt", "forest", "island"]);
+    let top = stack_library_top(&mut e, 0, &["opt", "forest", "island"]);
     let card = inject_card_into_hand(&mut e, 0, "read_the_tides");
-    give_mana(&mut e, 0, mana(0, 1, 0, 0, 0, 5));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 5));
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
     let p1_hand_before = e.state.players[1].hand.len();
     let p1_library_before = e.state.players[1].library.len();
     let slot = hand_index_for_card(&e, 0, "read_the_tides");
     semantic::accepted(&mut e, 0, &cast_modal_spell(slot, vec![(0, vec![])]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{5}}{{U}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{5}}{{U}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].hand.len(),
@@ -1366,7 +1333,7 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
     let card = cast_modal_card(
         &mut e,
         "read_the_tides",
-        mana(0, 1, 0, 0, 0, 5),
+        mana_gift(0, 1, 0, 0, 0, 5),
         vec![(1, vec![])],
     );
     assert_eq!(e.state.objects[&own].zone, Zone::Battlefield);
@@ -1381,7 +1348,7 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
     let card = cast_modal_card(
         &mut e,
         "read_the_tides",
-        mana(0, 1, 0, 0, 0, 5),
+        mana_gift(0, 1, 0, 0, 0, 5),
         vec![(1, permanent_target(enemy))],
     );
     assert_eq!(e.state.objects[&enemy].zone, Zone::Hand);
@@ -1400,7 +1367,7 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
     let card = cast_modal_card(
         &mut e,
         "read_the_tides",
-        mana(0, 1, 0, 0, 0, 5),
+        mana_gift(0, 1, 0, 0, 0, 5),
         vec![(1, group_permanent_targets(&[own, enemy]))],
     );
     assert_eq!(e.state.objects[&own].zone, Zone::Hand);
@@ -1420,7 +1387,7 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
     let card = cast_modal_to_stack(
         &mut e,
         "read_the_tides",
-        mana(0, 1, 0, 0, 0, 5),
+        mana_gift(0, 1, 0, 0, 0, 5),
         vec![(1, group_permanent_targets(&[first, second]))],
     );
     move_permanent_to_graveyard(&mut e, 1, first);
@@ -1436,7 +1403,7 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
     let card = cast_modal_to_stack(
         &mut e,
         "read_the_tides",
-        mana(0, 1, 0, 0, 0, 5),
+        mana_gift(0, 1, 0, 0, 0, 5),
         vec![(1, permanent_target(only))],
     );
     move_permanent_to_graveyard(&mut e, 1, only);
@@ -1450,10 +1417,10 @@ fn q188_modal_read_the_tides_modes_and_up_to_two() {
 
 #[test]
 fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
-    let ivory = mana(1, 0, 0, 0, 0, 0);
-    let evolution = mana(0, 0, 0, 0, 1, 1);
-    let roots = mana(0, 0, 0, 0, 1, 0);
-    let tides = mana(0, 1, 0, 0, 0, 5);
+    let ivory = mana_gift(1, 0, 0, 0, 0, 0);
+    let evolution = mana_gift(0, 0, 0, 0, 1, 1);
+    let roots = mana_gift(0, 0, 0, 0, 1, 0);
+    let tides = mana_gift(0, 1, 0, 0, 0, 5);
 
     let mut e = engine(188_014_001);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![]);
@@ -1558,25 +1525,25 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
 #[test]
 fn q188_all_cards_reject_underfunded_casts_atomically() {
     let cases: [(&str, ManaGift, bool); 12] = [
-        ("ivory_charm", mana(1, 0, 0, 0, 0, 0), true),
-        ("evolution_charm", mana(0, 0, 0, 0, 1, 1), true),
-        ("thirsting_roots", mana(0, 0, 0, 0, 1, 0), true),
-        ("read_the_tides", mana(0, 1, 0, 0, 0, 5), true),
-        ("ceti_eel", mana(0, 0, 1, 0, 0, 3), false),
-        ("elgaud_inquisitor", mana(1, 0, 0, 0, 0, 3), false),
-        ("alloy_animist", mana(0, 0, 0, 0, 1, 0), false),
-        ("nim_shambler", mana(0, 0, 2, 0, 0, 2), false),
-        ("tenacious_tosk", mana(0, 0, 0, 0, 1, 3), false),
-        ("ghostly_prison", mana(1, 0, 0, 0, 0, 2), false),
-        ("crucible_of_worlds", mana(0, 0, 0, 0, 0, 3), false),
-        ("ramunap_excavator", mana(0, 0, 0, 0, 1, 2), false),
+        ("ivory_charm", mana_gift(1, 0, 0, 0, 0, 0), true),
+        ("evolution_charm", mana_gift(0, 0, 0, 0, 1, 1), true),
+        ("thirsting_roots", mana_gift(0, 0, 0, 0, 1, 0), true),
+        ("read_the_tides", mana_gift(0, 1, 0, 0, 0, 5), true),
+        ("ceti_eel", mana_gift(0, 0, 1, 0, 0, 3), false),
+        ("elgaud_inquisitor", mana_gift(1, 0, 0, 0, 0, 3), false),
+        ("alloy_animist", mana_gift(0, 0, 0, 0, 1, 0), false),
+        ("nim_shambler", mana_gift(0, 0, 2, 0, 0, 2), false),
+        ("tenacious_tosk", mana_gift(0, 0, 0, 0, 1, 3), false),
+        ("ghostly_prison", mana_gift(1, 0, 0, 0, 0, 2), false),
+        ("crucible_of_worlds", mana_gift(0, 0, 0, 0, 0, 3), false),
+        ("ramunap_excavator", mana_gift(0, 0, 0, 0, 1, 2), false),
     ];
     for (index, (card, payment, modal)) in cases.into_iter().enumerate() {
         let mut e = engine(188_090_000 + index as u64);
         let card_oid = inject_card_into_hand(&mut e, 0, card);
-        give_mana(&mut e, 0, underfunded(payment));
+        give_mana(&mut e, 0, underfunded_generic_first(payment));
         let slot = hand_index_for_card(&e, 0, card);
-        let before_pool = pool(&e, 0);
+        let before_pool = player_mana(&e, 0);
         let before = (
             e.state.players[0].hand.len(),
             e.state.players[0].library.len(),
@@ -1599,7 +1566,7 @@ fn q188_all_cards_reject_underfunded_casts_atomically() {
             "{card}: underfunded cast must be rejected"
         );
         assert_eq!(e.state.objects[&card_oid].zone, Zone::Hand, "{card}");
-        assert_eq!(pool(&e, 0), before_pool, "{card}: no mana spent");
+        assert_eq!(player_mana(&e, 0), before_pool, "{card}: no mana spent");
         assert!(e.state.stack.is_empty(), "{card}: no stack item");
         assert_eq!(
             (
@@ -1632,16 +1599,20 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
     let graveyard_artifact = inject_graveyard_card(&mut e, 0, "bonesplitter");
     let graveyard_island = inject_graveyard_card(&mut e, 0, "island");
     let enemy_artifact = inject_graveyard_card(&mut e, 1, "ornithopter");
-    let milled = seat_on_top(&mut e, 0, &["ornithopter", "lightning_bolt"]);
+    let milled = stack_library_top(&mut e, 0, &["ornithopter", "lightning_bolt"]);
     let card = inject_card_into_hand(&mut e, 0, "ceti_eel");
-    give_mana(&mut e, 0, mana(0, 0, 1, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 3));
     let library_before = e.state.players[0].library.len();
     let hand_before = e.state.players[0].hand.len();
     let enemy_hand_before = e.state.players[1].hand.len();
     let enemy_library_before = e.state.players[1].library.len();
     let slot = hand_index_for_card(&e, 0, "ceti_eel");
     semantic::accepted(&mut e, 0, &cast_spell(slot, vec![]));
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed {{3}}{{B}}");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact printed {{3}}{{B}}"
+    );
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
     assert_eq!(
@@ -1669,7 +1640,7 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
     // Alloy Animist: cast as a 1/1 and animate an artifact land, retaining its other types and
     // subtypes until cleanup (pinned 2022-10-14 ruling).
     let mut e = engine(188_022_002);
-    let animist = cast_card_to_battlefield(&mut e, "alloy_animist", mana(0, 0, 0, 0, 1, 0));
+    let animist = cast_card_to_battlefield(&mut e, "alloy_animist", mana_gift(0, 0, 0, 0, 1, 0));
     assert_eq!(
         (e.effective_power(animist), e.effective_toughness(animist)),
         (Some(1), Some(1))
@@ -1682,9 +1653,13 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
     assert!(initial.has_type("Land"));
     assert!(initial.has_type("Clue"));
     assert!(!initial.has_type("Creature"));
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 2));
     apply_ability(&mut e, 0, animist, 0, permanent_target(land)).expect("activate Alloy Animist");
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact {{2}}{{G}} cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact {{2}}{{G}} cost"
+    );
     assert_eq!(e.state.stack.len(), 1);
     assert_eq!(
         e.effective_power(land),
@@ -1720,12 +1695,12 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
 
     // Invalid animation targets and underfunded activation are rejected without spending mana.
     let mut e = engine(188_022_003);
-    let animist = cast_card_to_battlefield(&mut e, "alloy_animist", mana(0, 0, 0, 0, 1, 0));
+    let animist = cast_card_to_battlefield(&mut e, "alloy_animist", mana_gift(0, 0, 0, 0, 1, 0));
     let creature_artifact = inject_creature_on_battlefield(&mut e, 0, "ornithopter");
     let enemy_artifact = inject_permanent_on_battlefield(&mut e, 1, "hedron_archive");
     let nonartifact_creature = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let nonartifact_permanent = inject_permanent_on_battlefield(&mut e, 0, "forest");
-    give_mana(&mut e, 0, mana(0, 0, 0, 0, 1, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 2));
     for target in [
         creature_artifact,
         enemy_artifact,
@@ -1736,17 +1711,18 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
             apply_ability(&mut e, 0, animist, 0, permanent_target(target)).is_err(),
             "illegal Alloy Animist target"
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 1, 2));
+        assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 1, 2));
         assert!(e.state.stack.is_empty());
     }
     assert!(apply_ability(&mut e, 0, animist, 0, vec![]).is_err());
 
     // A legal target that leaves before resolution fizzles the ability without animation.
     let mut stale = engine(188_022_005);
-    let animist = cast_card_to_battlefield(&mut stale, "alloy_animist", mana(0, 0, 0, 0, 1, 0));
+    let animist =
+        cast_card_to_battlefield(&mut stale, "alloy_animist", mana_gift(0, 0, 0, 0, 1, 0));
     let target = inject_permanent_on_battlefield(&mut stale, 0, "hedron_archive");
     let bystander = inject_permanent_on_battlefield(&mut stale, 0, "gilded_lotus");
-    give_mana(&mut stale, 0, mana(0, 0, 0, 0, 1, 2));
+    give_mana(&mut stale, 0, mana_gift(0, 0, 0, 0, 1, 2));
     apply_ability(&mut stale, 0, animist, 0, permanent_target(target))
         .expect("activate Alloy Animist on a legal target");
     assert_eq!(stale.state.stack.len(), 1);
@@ -1768,10 +1744,10 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
     let animist = cast_card_to_battlefield(
         &mut underfunded_engine,
         "alloy_animist",
-        mana(0, 0, 0, 0, 1, 0),
+        mana_gift(0, 0, 0, 0, 1, 0),
     );
     let artifact = inject_permanent_on_battlefield(&mut underfunded_engine, 0, "hedron_archive");
-    give_mana(&mut underfunded_engine, 0, mana(0, 0, 0, 0, 1, 1));
+    give_mana(&mut underfunded_engine, 0, mana_gift(0, 0, 0, 0, 1, 1));
     assert!(apply_ability(
         &mut underfunded_engine,
         0,
@@ -1780,7 +1756,7 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
         permanent_target(artifact)
     )
     .is_err());
-    assert_eq!(pool(&underfunded_engine, 0), (0, 0, 0, 0, 1, 1));
+    assert_eq!(player_mana(&underfunded_engine, 0), (0, 0, 0, 0, 1, 1));
     assert!(underfunded_engine.state.stack.is_empty());
 }
 
@@ -1788,7 +1764,7 @@ fn q188_creature_ceti_eel_and_alloy_animist() {
 fn q188_creature_nim_shambler_static_and_regenerate() {
     // Cast as printed 2/1 and count only artifacts its controller controls.
     let mut e = engine(188_023_001);
-    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana(0, 0, 2, 0, 0, 2));
+    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana_gift(0, 0, 2, 0, 0, 2));
     assert_eq!(
         (e.effective_power(nim), e.effective_toughness(nim)),
         (Some(2), Some(1)),
@@ -1816,7 +1792,7 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
 
     // Sacrifice a creature: regenerate the source; the shield replaces one destruction.
     let mut e = engine(188_023_002);
-    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana(0, 0, 2, 0, 0, 2));
+    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana_gift(0, 0, 2, 0, 0, 2));
     let fodder = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let enemy_fodder = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     e.apply_scenario_command(
@@ -1840,7 +1816,7 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
     cast_targeted_spell(
         &mut e,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         permanent_target(nim),
     );
     assert_eq!(
@@ -1853,7 +1829,7 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
     cast_targeted_spell(
         &mut e,
         "murder",
-        mana(0, 0, 2, 0, 0, 1),
+        mana_gift(0, 0, 2, 0, 0, 1),
         permanent_target(nim),
     );
     assert_eq!(e.state.objects[&nim].zone, Zone::Graveyard);
@@ -1861,7 +1837,7 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
 
     // An opponent's creature cannot pay the sacrifice cost.
     let mut e = engine(188_023_003);
-    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana(0, 0, 2, 0, 0, 2));
+    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana_gift(0, 0, 2, 0, 0, 2));
     let enemy_fodder = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     assert!(e
         .apply_scenario_command(
@@ -1882,7 +1858,7 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
 
     // The source itself is a creature and may pay the sacrifice cost; it receives no shield.
     let mut e = engine(188_023_004);
-    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana(0, 0, 2, 0, 0, 2));
+    let nim = cast_card_to_battlefield(&mut e, "nim_shambler", mana_gift(0, 0, 2, 0, 0, 2));
     e.apply_scenario_command(
         0,
         &activate_with_costs_for(&e, nim, 0, vec![], vec![permanent_cost_selection(0, nim)]),
@@ -1902,7 +1878,8 @@ fn q188_creature_nim_shambler_static_and_regenerate() {
 #[test]
 fn q188_static_ramunap_excavator_and_land_play_restrictions() {
     let mut e = engine(188_032_001);
-    let excavator = cast_card_to_battlefield(&mut e, "ramunap_excavator", mana(0, 0, 0, 0, 1, 2));
+    let excavator =
+        cast_card_to_battlefield(&mut e, "ramunap_excavator", mana_gift(0, 0, 0, 0, 1, 2));
     assert_eq!(
         (
             e.effective_power(excavator),
@@ -2009,7 +1986,7 @@ fn q188_static_ramunap_excavator_and_land_play_restrictions() {
 
     // Main-phase timing and stale generation are required for this permission too.
     let mut e = engine(188_032_003);
-    cast_card_to_battlefield(&mut e, "ramunap_excavator", mana(0, 0, 0, 0, 1, 2));
+    cast_card_to_battlefield(&mut e, "ramunap_excavator", mana_gift(0, 0, 0, 0, 1, 2));
     let forest = inject_graveyard_card(&mut e, 0, "forest");
     let generation = e
         .state

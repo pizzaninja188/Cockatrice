@@ -6,6 +6,7 @@
 //! 707.2 (copy values), 602.5d (activate only as a sorcery), 608.2b (stale target) and 514.2
 //! (cleanup) govern. The pinned 2017-07-14 rulings require immediate exile, an exact 4/4 black
 //! Zombie token with no mana cost, and no carry-over of counters, pump or tap state.
+use super::helpers::gift_for;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::CounterKind;
 use tricerules_core::{TurnStep, Zone};
@@ -53,40 +54,10 @@ const CASES: [Case; 3] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("plains", &[])]),
-        true,
+        Some([deck_with("island", &[]), deck_with("plains", &[])]),
     )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift_for(cost: &str) -> ManaGift {
-    let mut m = ManaGift::default();
-    for symbol in cost.split('}') {
-        let Some(inner) = symbol.split('{').nth(1) else {
-            continue;
-        };
-        for color in inner.chars() {
-            match color {
-                'W' => m.w += 1,
-                'U' => m.u += 1,
-                'B' => m.b += 1,
-                'R' => m.r += 1,
-                'G' => m.g += 1,
-                _ => {}
-            }
-        }
-        if let Ok(count) = inner.parse::<u32>() {
-            m.c += count;
-        }
-    }
-    m
 }
 
 fn cast(e: &mut GameEngine, id: &str, mana: &str, targets: Vec<TargetRef>) -> u32 {

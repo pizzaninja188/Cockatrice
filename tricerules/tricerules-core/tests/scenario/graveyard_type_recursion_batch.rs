@@ -98,35 +98,16 @@ fn graveyard_target(object_id: u32) -> TargetRef {
     }
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn prepare(e: &mut GameEngine, case: &Case) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
 }
 
 fn cast_recursion(e: &mut GameEngine, case: &Case, target: u32) -> Result<(), String> {
@@ -197,7 +178,7 @@ fn graveyard_type_recursion_batch_cards_reject_the_wrong_type_opponents_graveyar
         let wrong = inject_graveyard_card(&mut e, 0, case.illegal);
         let opponent = inject_graveyard_card(&mut e, 1, case.legal);
         ensure_in_hand(&mut e, 0, case.id);
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let hand_before = e.state.players[0].hand.len();
         let pool_before = {
             let p = &e.state.players[0].mana_pool.unrestricted();

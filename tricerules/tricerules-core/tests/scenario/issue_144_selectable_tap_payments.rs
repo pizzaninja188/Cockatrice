@@ -1,26 +1,21 @@
+use super::helpers::select_resolution_branch;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_proto::ruled::v1 as rv1;
 use tricerules_proto::ruled::v1::{
     cost_selection::Selection, ruled_command::Cmd, CostChoiceKind, CostObjectRef, CostObjectRefs,
-    CostSelection, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    CostSelection, ResolutionChoiceDecision, RuledCommand,
 };
 
 #[test]
 fn waterbend_vinebender_all_mana_activation_adds_one_counter() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         146001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("forest", &["foggy_swamp_vinebender"]),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender", false);
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 5;
     engine
@@ -49,17 +44,6 @@ fn tap_selection(cost_index: u32, objects: &[(u32, u64)]) -> CostSelection {
                     zone_change_generation,
                 })
                 .collect(),
-        })),
-    }
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
         })),
     }
 }
@@ -103,16 +87,10 @@ fn dev_move_owned_card_to_zone(
 
 #[test]
 fn waterbend_payload_cannot_be_silently_ignored_by_a_mana_ability() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         146010,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     let source = relocate_to_battlefield(&mut engine, 0, "island", false);
     let mut command = activate_ability_with_costs(source, 0, vec![], vec![]);
     let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
@@ -128,19 +106,13 @@ fn waterbend_payload_cannot_be_silently_ignored_by_a_mana_ability() {
 fn waterbend_own_turn_timing_and_serialized_replay_ignore_preview_queries() {
     use prost::Message;
     fn run(previews: bool) -> (Vec<rv1::RuledEventBatch>, String) {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             146012,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("forest", &["foggy_swamp_vinebender"]),
                 deck_with("island", &[]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         let source = relocate_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender", false);
         engine.state.players[0].mana_pool.ordinary_mut().colorless = 4;
         let mut command = rv1::ActivateAbility {
@@ -204,19 +176,13 @@ fn waterbend_own_turn_timing_and_serialized_replay_ignore_preview_queries() {
 #[test]
 fn waterbend_lesson_draws_before_payment_and_resumes_once() {
     for taps in 0..=2 {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             146003,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("island", &["waterbending_lesson"]),
                 deck_with("forest", &[]),
             ]),
-            true,
-        )
-        .expect("Waterbending Lesson must be registered");
-        advance_to_main1_from_game_start(&mut engine);
+        );
         let objects = [
             inject_creature_on_battlefield(&mut engine, 0, "goldvein_pick"),
             inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears"),
@@ -250,7 +216,9 @@ fn waterbend_lesson_draws_before_payment_and_resumes_once() {
             Some("waterbend_2")
         );
         assert_eq!(presentation.fallback_text, "Waterbend {2}");
-        engine.apply_scenario_command(0, &select_branch(0)).unwrap();
+        engine
+            .apply_scenario_command(0, &select_resolution_branch(0))
+            .unwrap();
         assert!(
             engine
                 .state
@@ -318,19 +286,13 @@ fn waterbend_lesson_draws_before_payment_and_resumes_once() {
 
 #[test]
 fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         146011,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", &["waterbending_lesson"]),
             deck_with("forest", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let island = relocate_to_battlefield(&mut engine, 0, "island", false);
     ensure_in_hand(&mut engine, 0, "waterbending_lesson");
     engine.state.players[0].mana_pool.ordinary_mut().blue = 4;
@@ -341,7 +303,9 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
     let before_draw = engine.state.players[0].hand.len();
     engine.apply_scenario_command(0, &pass()).unwrap();
     engine.apply_scenario_command(1, &pass()).unwrap();
-    let payment_offer = engine.apply_scenario_command(0, &select_branch(0)).unwrap();
+    let payment_offer = engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .unwrap();
     let payment = find_resolution_choice(&payment_offer)
         .expect("selecting Waterbend opens the staged mana payment");
     assert_eq!(payment.choice_kind, rv1::ChoiceKind::ManaPayment as i32);
@@ -422,19 +386,13 @@ fn waterbend_lesson_decline_takes_otherwise_without_drawing_again() {
 #[test]
 fn waterbend_preview_and_commit_share_exact_mixed_payment_and_reject_stale_input() {
     for tap_count in 0..=5 {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             146002,
-            &[0, 1],
-            20,
-            Some(vec![
+            Some([
                 deck_with("forest", &["foggy_swamp_vinebender"]),
                 deck_with("island", &[]),
             ]),
-            true,
-        )
-        .unwrap();
-        advance_to_main1_from_game_start(&mut engine);
+        );
         let source = relocate_to_battlefield(&mut engine, 0, "foggy_swamp_vinebender", false);
         let objects = [
             source,
@@ -534,20 +492,13 @@ fn waterbend_preview_and_commit_share_exact_mixed_payment_and_reject_stale_input
 
 #[test]
 fn gene_pollinator_publishes_and_atomically_pays_another_untapped_permanent() {
-    let decks = Some(vec![
-        deck_with("forest", &["gene_pollinator", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         144_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["gene_pollinator", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let gene = relocate_to_battlefield(&mut engine, 0, "gene_pollinator", false);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine.state.objects.get_mut(&gene).unwrap().summoning_sick = false;
@@ -595,20 +546,13 @@ fn gene_pollinator_publishes_and_atomically_pays_another_untapped_permanent() {
 
 #[test]
 fn stale_or_duplicate_tap_selection_rejects_without_partial_taps() {
-    let decks = Some(vec![
-        deck_with("forest", &["gene_pollinator", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         144_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["gene_pollinator", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let gene = relocate_to_battlefield(&mut engine, 0, "gene_pollinator", false);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     engine.state.objects.get_mut(&gene).unwrap().summoning_sick = false;
@@ -646,20 +590,13 @@ fn stale_or_duplicate_tap_selection_rejects_without_partial_taps() {
 
 #[test]
 fn gravelgill_scoundrel_uses_a_private_generation_bound_resolution_payment() {
-    let decks = Some(vec![
-        deck_with("island", &["gravelgill_scoundrel", "grizzly_bears"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         144_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["gravelgill_scoundrel", "grizzly_bears"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let scoundrel = relocate_to_battlefield(&mut engine, 0, "gravelgill_scoundrel", false);
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     let blocker = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
@@ -695,7 +632,7 @@ fn gravelgill_scoundrel_uses_a_private_generation_bound_resolution_payment() {
     );
 
     let payment_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("select tap-payment branch");
     let payment = find_resolution_choice(&payment_batch).expect("tap payment");
     assert_eq!(
@@ -738,20 +675,13 @@ fn gravelgill_scoundrel_uses_a_private_generation_bound_resolution_payment() {
 
 #[test]
 fn returned_gravelgill_incarnation_can_pay_but_old_attack_trigger_does_not_restrict_it() {
-    let decks = Some(vec![
-        deck_with("island", &["gravelgill_scoundrel"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         144_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["gravelgill_scoundrel"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let scoundrel = relocate_to_battlefield(&mut engine, 0, "gravelgill_scoundrel", false);
     engine
         .state
@@ -798,7 +728,7 @@ fn returned_gravelgill_incarnation_can_pay_but_old_attack_trigger_does_not_restr
     let branch_batch = engine.apply_scenario_command(1, &pass()).unwrap();
     assert!(find_resolution_choice(&branch_batch).is_some());
     let payment_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the tap-payment branch");
     let payment = find_resolution_choice(&payment_batch).expect("returned incarnation is payable");
     assert_eq!(payment.candidate_object_ids, [scoundrel]);
@@ -869,7 +799,7 @@ fn command_bridge_taps_a_physical_permanent_or_sacrifices_itself() {
         "tap 1 matching permanents"
     );
     let payment_batch = engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose tap payment");
     let payment = find_resolution_choice(&payment_batch).expect("tap candidate prompt");
     assert_eq!(payment.candidate_object_ids, [bear]);
@@ -915,20 +845,13 @@ fn command_bridge_taps_a_physical_permanent_or_sacrifices_itself() {
         tricerules_core::Zone::Graveyard
     );
 
-    let decks = Some(vec![
-        deck_with("forest", &["command_bridge", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut declined = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut declined = engine_at_main1(
         144_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut declined);
+        Some([
+            deck_with("forest", &["command_bridge", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut declined, 0, "grizzly_bears", false);
     ensure_in_hand(&mut declined, 0, "command_bridge");
     let slot = hand_index_for_card(&declined, 0, "command_bridge");
@@ -940,7 +863,7 @@ fn command_bridge_taps_a_physical_permanent_or_sacrifices_itself() {
     let branch_batch = declined.apply_scenario_command(1, &pass()).unwrap();
     assert!(find_resolution_choice(&branch_batch).is_some());
     declined
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose the tap-payment branch");
     let payment_batch = declined
         .apply_scenario_command(
@@ -959,20 +882,13 @@ fn command_bridge_taps_a_physical_permanent_or_sacrifices_itself() {
 
 #[test]
 fn command_bridge_otherwise_cannot_sacrifice_source_after_pending_trigger_is_stolen() {
-    let decks = Some(vec![
-        deck_with("forest", &["command_bridge", "grizzly_bears"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         144_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["command_bridge", "grizzly_bears"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
     ensure_in_hand(&mut engine, 0, "command_bridge");
     let slot = hand_index_for_card(&engine, 0, "command_bridge");
@@ -994,7 +910,7 @@ fn command_bridge_otherwise_cannot_sacrifice_source_after_pending_trigger_is_sto
         find_resolution_choice(&branch_batch).expect("the original trigger controller chooses");
     assert_eq!(branch.deciding_player_id, 0);
     engine
-        .apply_scenario_command(0, &select_branch(0))
+        .apply_scenario_command(0, &select_resolution_branch(0))
         .expect("P0 chooses the only paid branch");
     let declined = engine
         .apply_scenario_command(
@@ -1023,20 +939,13 @@ fn command_bridge_otherwise_cannot_sacrifice_source_after_pending_trigger_is_sto
 #[test]
 fn untapped_command_bridge_can_pay_for_itself_or_remain_untapped() {
     for choose_bridge in [true, false] {
-        let decks = Some(vec![
-            deck_with("forest", &["command_bridge", "grizzly_bears"]),
-            deck_with("forest", &[]),
-        ]);
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_main1(
             144_006,
-            &[0, 1],
-            20,
-            decks,
-            true,
-        )
-        .expect("engine");
-        advance_to_main1_from_game_start(&mut engine);
+            Some([
+                deck_with("forest", &["command_bridge", "grizzly_bears"]),
+                deck_with("forest", &[]),
+            ]),
+        );
         let bear = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
         ensure_in_hand(&mut engine, 0, "command_bridge");
         let slot = hand_index_for_card(&engine, 0, "command_bridge");
@@ -1053,7 +962,7 @@ fn untapped_command_bridge_can_pay_for_itself_or_remain_untapped() {
             .apply_scenario_command(1, &pass())
             .expect("entry trigger resolves");
         let payment_batch = engine
-            .apply_scenario_command(0, &select_branch(0))
+            .apply_scenario_command(0, &select_resolution_branch(0))
             .expect("tap branch");
         let payment = find_resolution_choice(&payment_batch).expect("payment choice");
         assert!(payment.candidate_object_ids.contains(&bridge));

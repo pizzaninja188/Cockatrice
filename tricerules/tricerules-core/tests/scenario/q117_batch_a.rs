@@ -15,6 +15,7 @@
 //! 603.10a (leaves-the-battlefield look-back), 603.2 (becomes-tapped triggers), 701.8 (destroy),
 //! 702.9a-b (flying), 702.2b-c (deathtouch), 119.3 (life gain), 701.22 (scry) and 701.21
 //! (sacrifice).
+use super::helpers::{put_on_library_top, put_ready};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -36,21 +37,10 @@ fn engine_from_start(seed: u64) -> GameEngine {
 }
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn cast_modal(e: &mut GameEngine, id: &str, mana: ManaGift, mode: u32, targets: Vec<TargetRef>) {
@@ -60,20 +50,6 @@ fn cast_modal(e: &mut GameEngine, id: &str, mana: ManaGift, mode: u32, targets: 
     let command = cast_modal_spell(slot, vec![(mode, targets)]);
     e.apply_scenario_command(0, &command)
         .unwrap_or_else(|error| panic!("cast {id} mode {mode}: {error:?}"));
-}
-
-fn enter(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    inject_card_into_hand(e, player, card);
-    move_ready_to_battlefield(e, player, card)
-}
-
-fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
-    let id = inject_library_card(e, player, card);
-    e.state.players[player]
-        .library
-        .retain(|candidate| *candidate != id);
-    e.state.players[player].library.push_front(id);
-    id
 }
 
 fn cast_burn(e: &mut GameEngine, player: i32, card: &str, targets: Vec<TargetRef>) {
@@ -332,7 +308,7 @@ fn q117_modal_command_decision_destroys_only_power_four_or_greater() {
 #[test]
 fn q117_modal_command_decision_draw_mode_draws_exactly_one() {
     let mut e = engine(117_010_006, &[], &[]);
-    let top = put_on_top(&mut e, 0, "forest");
+    let top = put_on_library_top(&mut e, 0, "forest");
     let hand_before = e.state.players[0].hand.len();
     cast_modal(
         &mut e,
@@ -700,7 +676,7 @@ fn q117_modal_rip_apart_kills_a_planeswalker() {
 #[test]
 fn q117_lifegain_canary_simplest_essence_warden_triggers_for_each_simultaneous_other_creature() {
     let mut e = engine(117_020_001, &[], &[]);
-    enter(&mut e, 0, "essence_warden");
+    put_ready(&mut e, 0, "essence_warden");
     resolve_entire_stack_two_player(&mut e);
     let life_before = e.state.players[0].life;
     give_mana(
@@ -782,7 +758,7 @@ fn q117_lifegain_essence_warden_enters_with_other_creatures_in_one_event() {
 fn q117_lifegain_essence_warden_own_entry_does_not_trigger() {
     let mut e = engine(117_020_002, &[], &[]);
     let life_before = e.state.players[0].life;
-    enter(&mut e, 0, "essence_warden");
+    put_ready(&mut e, 0, "essence_warden");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life, life_before,
@@ -793,10 +769,10 @@ fn q117_lifegain_essence_warden_own_entry_does_not_trigger() {
 #[test]
 fn q117_lifegain_essence_warden_counts_opposing_creatures_too() {
     let mut e = engine(117_020_003, &[], &[]);
-    enter(&mut e, 0, "essence_warden");
+    put_ready(&mut e, 0, "essence_warden");
     resolve_entire_stack_two_player(&mut e);
     let life_before = e.state.players[0].life;
-    enter(&mut e, 1, "grizzly_bears");
+    put_ready(&mut e, 1, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
@@ -809,7 +785,7 @@ fn q117_lifegain_essence_warden_counts_opposing_creatures_too() {
 fn q117_lifegain_canary_hardest_prosperous_innkeeper_treasure_then_controlled_entry() {
     let mut e = engine(117_020_004, &[], &[]);
     let life_before = e.state.players[0].life;
-    enter(&mut e, 0, "prosperous_innkeeper");
+    put_ready(&mut e, 0, "prosperous_innkeeper");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         battlefield_token_oids(&e, 0, "treasure").len(),
@@ -821,7 +797,7 @@ fn q117_lifegain_canary_hardest_prosperous_innkeeper_treasure_then_controlled_en
         "the Innkeeper's own entry is excluded from its life trigger"
     );
 
-    enter(&mut e, 0, "grizzly_bears");
+    put_ready(&mut e, 0, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
@@ -833,16 +809,16 @@ fn q117_lifegain_canary_hardest_prosperous_innkeeper_treasure_then_controlled_en
 #[test]
 fn q117_lifegain_greenhouse_propagator_only_counts_your_creatures_and_taps_for_green() {
     let mut e = engine(117_020_005, &[], &[]);
-    let source = enter(&mut e, 0, "greenhouse_propagator");
+    let source = put_ready(&mut e, 0, "greenhouse_propagator");
     resolve_entire_stack_two_player(&mut e);
     let life_before = e.state.players[0].life;
-    enter(&mut e, 1, "grizzly_bears");
+    put_ready(&mut e, 1, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life, life_before,
         "the printed \"you control\" excludes an opponent's creature"
     );
-    enter(&mut e, 0, "grizzly_bears");
+    put_ready(&mut e, 0, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
@@ -860,21 +836,21 @@ fn q117_lifegain_greenhouse_propagator_only_counts_your_creatures_and_taps_for_g
 fn q117_lifegain_kor_celebrant_counts_itself_and_your_other_creatures() {
     let mut e = engine(117_020_006, &[], &[]);
     let life_before = e.state.players[0].life;
-    enter(&mut e, 0, "kor_celebrant");
+    put_ready(&mut e, 0, "kor_celebrant");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
         life_before + 1,
         "the printed \"this creature or another\" includes its own entry"
     );
-    enter(&mut e, 1, "grizzly_bears");
+    put_ready(&mut e, 1, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
         life_before + 1,
         "an opponent's creature is excluded"
     );
-    enter(&mut e, 0, "grizzly_bears");
+    put_ready(&mut e, 0, "grizzly_bears");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(
         e.state.players[0].life,
@@ -921,7 +897,7 @@ fn q117_tapped_vampire_envoy_entering_tapped_does_not_trigger() {
 #[test]
 fn q117_tapped_canary_hardest_reckless_racer_optional_discard_draws_one() {
     let mut e = engine(117_030_003, &[], &[]);
-    let racer = enter(&mut e, 0, "reckless_racer");
+    let racer = put_ready(&mut e, 0, "reckless_racer");
     resolve_entire_stack_two_player(&mut e);
     assert!(e.effective_has_keyword(racer, Keyword::FirstStrike));
     let _discard = inject_card_into_hand(&mut e, 0, "forest");
@@ -946,7 +922,7 @@ fn q117_tapped_canary_hardest_reckless_racer_optional_discard_draws_one() {
 #[test]
 fn q117_tapped_reckless_racer_can_decline_the_optional_discard() {
     let mut e = engine(117_030_004, &[], &[]);
-    let racer = enter(&mut e, 0, "reckless_racer");
+    let racer = put_ready(&mut e, 0, "reckless_racer");
     resolve_entire_stack_two_player(&mut e);
     let hand_before = e.state.players[0].hand.len();
     let library_before = e.state.players[0].library.len();
@@ -966,7 +942,7 @@ fn q117_tapped_reckless_racer_can_decline_the_optional_discard() {
 #[test]
 fn q117_tapped_reckless_racer_already_tapped_does_not_trigger_again() {
     let mut e = engine(117_030_006, &[], &[]);
-    let racer = enter(&mut e, 0, "reckless_racer");
+    let racer = put_ready(&mut e, 0, "reckless_racer");
     resolve_entire_stack_two_player(&mut e);
     tap_with_terashis_cry(&mut e, racer);
     resolve_tap_trigger(&mut e, Some(false));
@@ -987,7 +963,7 @@ fn q117_tapped_reckless_racer_already_tapped_does_not_trigger_again() {
 #[test]
 fn q117_tapped_wakandan_tusker_gains_one_life_and_scries_one() {
     let mut e = engine(117_030_005, &[], &[]);
-    let tusker = enter(&mut e, 0, "wakandan_tusker");
+    let tusker = put_ready(&mut e, 0, "wakandan_tusker");
     resolve_entire_stack_two_player(&mut e);
     inject_library_card(&mut e, 0, "forest");
     inject_library_card(&mut e, 0, "mountain");

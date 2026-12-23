@@ -58,32 +58,24 @@ fn cases() -> [Case; 7] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with(
-            "forest",
-            &[card, "cave_tiger", "grizzly_bears", "lightning_bolt"],
-        ),
-        deck_with(
-            "forest",
-            &[
-                "grizzly_bears",
-                "grizzly_bears",
-                "grizzly_bears",
-                "grizzly_bears",
-            ],
-        ),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with(
+                "forest",
+                &[card, "cave_tiger", "grizzly_bears", "lightning_bolt"],
+            ),
+            deck_with(
+                "forest",
+                &[
+                    "grizzly_bears",
+                    "grizzly_bears",
+                    "grizzly_bears",
+                    "grizzly_bears",
+                ],
+            ),
+        ]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
 }
 
 fn body(e: &GameEngine, object: u32) -> (Option<u32>, Option<u32>) {
@@ -202,20 +194,13 @@ fn issue_518_cards_do_not_trigger_when_unblocked_or_blocking() {
 
     // The card as a blocker does not become blocked.
     let case = &cases()[0];
-    let decks = Some(vec![
-        deck_with("forest", &["grizzly_bears"]),
-        deck_with("forest", &[case.id]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         518_003_100,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["grizzly_bears"]),
+            deck_with("forest", &[case.id]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, "grizzly_bears");
     let blocker = move_ready_to_battlefield(&mut e, 1, case.id);
     e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
@@ -284,20 +269,13 @@ fn issue_518_trigger_resolves_and_attacker_stays_blocked_after_its_blocker_leave
 /// player, the exception to CR 510.1c covered by the cohort scenario above.
 #[test]
 fn issue_518_blocked_trampler_with_no_blockers_left_damages_the_defender() {
-    let decks = Some(vec![
-        deck_with("forest", &["colossal_dreadmaw", "lightning_bolt"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_attack(
         518_005_000,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
+        Some([
+            deck_with("forest", &["colossal_dreadmaw", "lightning_bolt"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let attacker = move_ready_to_battlefield(&mut e, 0, "colossal_dreadmaw");
     let blockers = declare_blocks(&mut e, &[attacker], &[(attacker, 1)]);
     assert!(

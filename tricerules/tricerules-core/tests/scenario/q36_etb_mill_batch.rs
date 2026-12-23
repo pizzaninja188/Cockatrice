@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 603.6a puts the enters ability on the
 //! stack; CR 701.17a-b mills the controller's top cards, and a shorter library mills
 //! every remaining card.
+use super::helpers::stack_library_top;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -43,35 +44,13 @@ fn cases() -> [Case; 6] {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("island", &[card, "grizzly_bears"]),
-        deck_with("island", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("island", &[card, "grizzly_bears"]),
+            deck_with("island", &[]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn seat_on_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 fn resolve_top_stack(e: &mut GameEngine) -> RuledEventBatch {
@@ -102,7 +81,7 @@ fn enter_and_mill(e: &mut GameEngine, card: &str) -> u32 {
 fn q36_etb_mill_canary_simplest() {
     let case = &cases()[3];
     let mut e = engine(36_040_001, case.id);
-    let top = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
+    let top = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"]);
     let creature = enter_and_mill(&mut e, case.id);
     assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield);
     for object in &top[..case.mill] {
@@ -124,7 +103,7 @@ fn q36_etb_mill_canary_simplest() {
 fn q36_etb_mill_canary_hardest() {
     let case = &cases()[0];
     let mut e = engine(36_040_002, case.id);
-    let top = seat_on_top(
+    let top = stack_library_top(
         &mut e,
         0,
         &[
@@ -151,7 +130,7 @@ fn q36_etb_mill_canary_hardest() {
 fn q36_etb_mill_cards_mill_their_printed_count_on_entry() {
     for (index, case) in cases().iter().enumerate() {
         let mut e = engine(36_041_000 + index as u64, case.id);
-        let top = seat_on_top(
+        let top = stack_library_top(
             &mut e,
             0,
             &[
@@ -193,8 +172,8 @@ fn q36_etb_mill_cards_mill_every_available_card_from_a_short_library() {
         assert_eq!(e.state.objects[&creature].zone, Zone::Battlefield);
         e.state.players[0].library.clear();
         let short = (case.mill - 1).min(3);
-        let seated = seat_on_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"][..short]);
-        let opponent_card = seat_on_top(&mut e, 1, &["savannah_lions"])[0];
+        let seated = stack_library_top(&mut e, 0, &["storm_crow", "hill_giant", "forest"][..short]);
+        let opponent_card = stack_library_top(&mut e, 1, &["savannah_lions"])[0];
         resolve_top_stack(&mut e);
         for object in &seated {
             assert_eq!(

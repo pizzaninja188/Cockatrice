@@ -7,6 +7,7 @@
 //! replaced by zero for the turn (CR 614.1a/615.1a); and a Treasure token is an artifact
 //! (CR 111.10f, 701.6a).
 use super::helpers::*;
+use super::helpers::{move_permanent_to_graveyard, player_mana};
 use tricerules_cards::primitives::Keyword;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{CastMethod, CastSource, RuledCommand};
@@ -85,58 +86,17 @@ fn flash_cases() -> [FlashCase; 5] {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn combat_engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_attack(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_declare_attackers(&mut e);
-    e
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 fn flashback_cast(spell: u32, targets: Vec<TargetRef>, generation: u64) -> RuledCommand {
@@ -152,12 +112,16 @@ fn flashback_cast(spell: u32, targets: Vec<TargetRef>, generation: u64) -> Ruled
 
 fn cast_in_main(e: &mut GameEngine, id: &str, mana: &ManaGift, targets: Vec<TargetRef>) -> u32 {
     let spell = inject_card_into_hand(e, 0, id);
-    give_mana(e, 0, gift(mana));
+    give_mana(e, 0, *mana);
     let slot = hand_index_for_card(e, 0, id);
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("{id}: cast: {error:?}"));
     resolve_entire_stack_two_player(e);
-    assert_eq!(pool(e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact printed cost");
+    assert_eq!(
+        player_mana(e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact printed cost"
+    );
     assert_eq!(
         e.state.objects[&spell].zone,
         Zone::Graveyard,
@@ -177,11 +141,15 @@ fn q74_flashback_canary_simplest_strike_it_rich_creates_treasures_and_exiles() {
         "the first cast creates exactly one Treasure"
     );
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, vec![], generation))
         .expect("flashback Strike It Rich");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact flashback cost"
+    );
     assert_eq!(
         battlefield_token_oids(&e, 0, "treasure").len(),
         2,
@@ -214,11 +182,15 @@ fn q74_flashback_canary_hardest_burning_oil_kills_two_attackers_and_exiles() {
         "the second attacker survives the first cast"
     );
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&case.flashback));
+    give_mana(&mut e, 0, case.flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, target_object(second), generation))
         .expect("flashback Burning Oil");
     resolve_entire_stack_two_player(&mut e);
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "exact flashback cost"
+    );
     assert_eq!(
         e.state.objects[&second].zone,
         Zone::Graveyard,
@@ -241,7 +213,7 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                 let spell = cast_in_main(&mut e, case.id, &case.mana, target_object(first));
                 assert_eq!(e.state.objects[&first].zone, Zone::Graveyard);
                 let generation = e.state.zone_change_generation[&spell];
-                give_mana(&mut e, 0, gift(&case.flashback));
+                give_mana(&mut e, 0, case.flashback);
                 e.apply_scenario_command(
                     0,
                     &flashback_cast(spell, target_object(second), generation),
@@ -260,7 +232,7 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                     .retain(|candidate| *candidate != first);
                 e.state.players[0].library.push_front(first);
                 let spell = inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                     .expect("cast");
@@ -271,7 +243,7 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                 let completion = e
                     .apply_scenario_command(0, &submit_resolution_choice(vec![first]))
                     .expect("choose the basic");
-                assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+                assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
                 assert_eq!(e.state.objects[&first].zone, Zone::Battlefield);
                 assert!(e.state.objects[&first].tapped);
                 assert!(e.state.players[0].battlefield.contains(&first));
@@ -292,7 +264,7 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                     .library
                     .retain(|candidate| *candidate != second);
                 e.state.players[0].library.push_front(second);
-                give_mana(&mut e, 0, gift(&case.flashback));
+                give_mana(&mut e, 0, case.flashback);
                 e.apply_scenario_command(0, &flashback_cast(spell, vec![], generation))
                     .expect("flashback search");
                 e.apply_scenario_command(0, &pass()).expect("caster pass");
@@ -304,7 +276,11 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                 let completion = e
                     .apply_scenario_command(0, &submit_resolution_choice(vec![second]))
                     .expect("choose the second basic");
-                assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+                assert_eq!(
+                    player_mana(&e, 0),
+                    (0, 0, 0, 0, 0, 0),
+                    "exact flashback cost"
+                );
                 assert_eq!(e.state.objects[&second].zone, Zone::Battlefield);
                 assert!(e.state.objects[&second].tapped);
                 assert_eq!(
@@ -326,7 +302,7 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                 let spell = cast_in_main(&mut e, case.id, &case.mana, target_object(target));
                 assert!(e.effective_has_keyword(target, Keyword::Flying));
                 let generation = e.state.zone_change_generation[&spell];
-                give_mana(&mut e, 0, gift(&case.flashback));
+                give_mana(&mut e, 0, case.flashback);
                 e.apply_scenario_command(
                     0,
                     &flashback_cast(spell, target_object(target), generation),
@@ -346,19 +322,23 @@ fn q74_flashback_utility_cards_apply_their_printed_bodies_and_flash_back() {
                 // The prevention body is exercised by the combat test below; this path proves
                 // exact costs, the flashback copy and cleanup expiry.
                 let spell = inject_card_into_hand(&mut e, 0, case.id);
-                give_mana(&mut e, 0, gift(&case.mana));
+                give_mana(&mut e, 0, case.mana);
                 let slot = hand_index_for_card(&e, 0, case.id);
                 e.apply_scenario_command(0, &cast_spell(slot, vec![]))
                     .expect("cast");
                 resolve_entire_stack_two_player(&mut e);
-                assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
+                assert_eq!(player_mana(&e, 0), (0, 0, 0, 0, 0, 0), "exact printed cost");
                 assert!(!e.state.damage_prevention_effects.is_empty());
                 let generation = e.state.zone_change_generation[&spell];
-                give_mana(&mut e, 0, gift(&case.flashback));
+                give_mana(&mut e, 0, case.flashback);
                 e.apply_scenario_command(0, &flashback_cast(spell, vec![], generation))
                     .expect("flashback Moment's Peace");
                 resolve_entire_stack_two_player(&mut e);
-                assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "exact flashback cost");
+                assert_eq!(
+                    player_mana(&e, 0),
+                    (0, 0, 0, 0, 0, 0),
+                    "exact flashback cost"
+                );
                 assert_eq!(e.state.objects[&spell].zone, Zone::Exile);
                 end_active_turn(&mut e, 0);
                 assert!(
@@ -389,7 +369,7 @@ fn q74_moments_peace_prevents_all_combat_damage_this_turn() {
         .expect("declare attacker");
     e.apply_scenario_command(0, &pass()).expect("p0 passes");
     inject_card_into_hand(&mut e, 1, case.id);
-    give_mana(&mut e, 1, gift(&case.mana));
+    give_mana(&mut e, 1, case.mana);
     let slot = hand_index_for_card(&e, 1, case.id);
     e.apply_scenario_command(1, &cast_spell(slot, vec![]))
         .expect("Moment's Peace");
@@ -431,11 +411,11 @@ fn q74_flashback_utility_fizzles_stale_targets_and_exiles_flashback_copies() {
     e.apply_scenario_command(0, &declare_attackers(vec![first, second]))
         .expect("declare two attackers");
     let spell = inject_card_into_hand(&mut e, 0, "burning_oil");
-    give_mana(&mut e, 0, gift(&flash_cases()[0].mana));
+    give_mana(&mut e, 0, flash_cases()[0].mana);
     let slot = hand_index_for_card(&e, 0, "burning_oil");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(first)))
         .expect("cast at the first attacker");
-    move_to_graveyard(&mut e, 0, first);
+    move_permanent_to_graveyard(&mut e, 0, first);
     let batch = pass_both_players_with_batch(&mut e);
     assert!(
         batch.events.iter().any(|event| matches!(
@@ -453,10 +433,10 @@ fn q74_flashback_utility_fizzles_stale_targets_and_exiles_flashback_copies() {
     );
     assert!(e.state.stack.is_empty());
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&flash_cases()[0].flashback));
+    give_mana(&mut e, 0, flash_cases()[0].flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, target_object(second), generation))
         .expect("flashback at the second attacker");
-    move_to_graveyard(&mut e, 0, second);
+    move_permanent_to_graveyard(&mut e, 0, second);
     let batch = pass_both_players_with_batch(&mut e);
     assert!(
         batch.events.iter().any(|event| matches!(
@@ -478,7 +458,7 @@ fn q74_flashback_utility_fizzles_stale_targets_and_exiles_flashback_copies() {
     let mut e2 = engine(74_203_102);
     let stale = inject_creature_with_stats(&mut e2, 0, "grizzly_bears", 2, 2);
     let stale_spell = inject_card_into_hand(&mut e2, 0, "defy_gravity");
-    give_mana(&mut e2, 0, gift(&flash_cases()[2].mana));
+    give_mana(&mut e2, 0, flash_cases()[2].mana);
     let slot = hand_index_for_card(&e2, 0, "defy_gravity");
     e2.apply_scenario_command(0, &cast_spell(slot, target_object(stale)))
         .expect("cast at the creature");
@@ -507,15 +487,19 @@ fn q74_flashback_utility_rejects_wrong_targets_and_illegal_flashback() {
     let mut e = engine(74_203_001);
     let idle = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let spell = inject_card_into_hand(&mut e, 0, "burning_oil");
-    give_mana(&mut e, 0, gift(&flash_cases()[0].mana));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, flash_cases()[0].mana);
+    let before = player_mana(&e, 0);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "burning_oil");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(idle)))
         .expect_err("an idle creature is not attacking or blocking");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before, "rejected Burning Oil spends no mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        before,
+        "rejected Burning Oil spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -524,15 +508,19 @@ fn q74_flashback_utility_rejects_wrong_targets_and_illegal_flashback() {
     let mut e = engine(74_203_002);
     let land = inject_permanent_on_battlefield(&mut e, 0, "forest");
     let spell = inject_card_into_hand(&mut e, 0, "defy_gravity");
-    give_mana(&mut e, 0, gift(&flash_cases()[2].mana));
-    let before = pool(&e, 0);
+    give_mana(&mut e, 0, flash_cases()[2].mana);
+    let before = player_mana(&e, 0);
     let hand_before = e.state.players[0].hand.clone();
     let slot = hand_index_for_card(&e, 0, "defy_gravity");
     let error = e
         .apply_scenario_command(0, &cast_spell(slot, target_object(land)))
         .expect_err("Defy Gravity requires a creature");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before, "rejected Defy Gravity spends no mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        before,
+        "rejected Defy Gravity spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
     assert!(e.state.stack.is_empty());
@@ -547,7 +535,7 @@ fn q74_flashback_utility_rejects_wrong_targets_and_illegal_flashback() {
         target_object(target),
     );
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&flash_cases()[2].flashback));
+    give_mana(&mut e, 0, flash_cases()[2].flashback);
     e.apply_scenario_command(0, &flashback_cast(spell, target_object(target), generation))
         .expect("first flashback");
     e.apply_scenario_command(0, &pass()).expect("p0 pass");
@@ -555,7 +543,7 @@ fn q74_flashback_utility_rejects_wrong_targets_and_illegal_flashback() {
         .expect("flashback resolves");
     assert_eq!(e.state.objects[&spell].zone, Zone::Exile);
     let exiled_generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(&flash_cases()[2].flashback));
+    give_mana(&mut e, 0, flash_cases()[2].flashback);
     let exiled = RuledCommand {
         cmd: Some(Cmd::CastSpell(CastSpell {
             cast_method: CastMethod::Flashback as i32,
@@ -569,13 +557,17 @@ fn q74_flashback_utility_rejects_wrong_targets_and_illegal_flashback() {
             ..Default::default()
         })),
     };
-    let before = pool(&e, 0);
+    let before = player_mana(&e, 0);
     let hand_before = e.state.players[0].hand.clone();
     let error = e
         .apply_scenario_command(0, &exiled)
         .expect_err("flashback cannot be cast from exile");
     assert!(matches!(error, tricerules_core::EngineError::Illegal(_)));
-    assert_eq!(pool(&e, 0), before, "rejected flashback spends no mana");
+    assert_eq!(
+        player_mana(&e, 0),
+        before,
+        "rejected flashback spends no mana"
+    );
     assert_eq!(e.state.players[0].hand, hand_before);
     assert_eq!(e.state.objects[&spell].zone, Zone::Exile);
     assert!(e.state.stack.is_empty());

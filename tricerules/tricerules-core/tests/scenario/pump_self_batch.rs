@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.9a makes flying an evasion ability, so a
 //! ground creature cannot block the attacker while a flying creature can. CR 602.2 governs the
 //! activated ability, CR 611.2a the until-end-of-turn pump, and CR 514.2 its cleanup expiry.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_cards::Keyword;
 use tricerules_core::Zone;
@@ -282,20 +283,12 @@ fn game_start_engine(seed: u64) -> GameEngine {
     .expect("engine")
 }
 
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
@@ -516,7 +509,7 @@ fn pump_self_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(794_000 + case_index as u64);
         let creature = cast_creature(&mut e, case.id, case.cast);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         assert!(
             apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
@@ -524,7 +517,7 @@ fn pump_self_batch_cards_reject_activation_when_the_cost_cannot_be_paid() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before_pool,
             "{}: a rejected activation spends no mana",
             case.id
@@ -620,7 +613,7 @@ fn moltensteel_dragon_pays_phyrexian_with_red_mana_or_two_life() {
         life_cast.state.players[0].life, 16,
         "two symbols cost 4 life"
     );
-    assert_eq!(pool(&life_cast), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&life_cast), (0, 0, 0, 0, 0, 0));
     resolve_entire_stack_two_player(&mut life_cast);
     assert_eq!(life_cast.state.objects[&slot].zone, Zone::Battlefield);
     assert_eq!(life_cast.effective_power(slot), Some(4));
@@ -655,7 +648,7 @@ fn moltensteel_dragon_pays_phyrexian_with_red_mana_or_two_life() {
         "moltensteel_dragon red activation",
     );
     assert_eq!(red_activation.state.players[0].life, 20);
-    assert_eq!(pool(&red_activation), (0, 0, 0, 0, 0, 0));
+    assert_eq!(first_player_mana(&red_activation), (0, 0, 0, 0, 0, 0));
     assert_eq!(red_activation.effective_power(creature), Some(5));
 
     // Activate with two life.
@@ -778,12 +771,12 @@ fn blistering_dieflyn_hybrid_cost_accepts_either_color_and_rejects_green() {
             ..Default::default()
         },
     );
-    let before_pool = pool(&e);
+    let before_pool = first_player_mana(&e);
     assert!(
         apply_ability(&mut e, 0, creature, 0, vec![]).is_err(),
         "green mana cannot pay a black/red hybrid symbol"
     );
-    assert_eq!(pool(&e), before_pool);
+    assert_eq!(first_player_mana(&e), before_pool);
     assert_eq!(e.effective_power(creature), Some(0));
     assert_eq!(e.effective_toughness(creature), Some(1));
     assert!(e.state.stack.is_empty());

@@ -9,11 +9,12 @@
 //! concepts: 608.2b (fizzled Aura), 603.6a (entry triggers), 701.26 (tap), 122.1 (counters),
 //! 111.1 (tokens), 605.1a (granted mana ability), 613.1f/613.7 (layer-6 removal and timestamps),
 //! and 502.3 (untap-step restriction).
+use super::helpers::choose_trigger_object;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::Keyword;
-use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, RuledCommand};
+use tricerules_proto::ruled::v1::{ruled_command::Cmd, RuledCommand};
 
 fn advance_to_active_player_upkeep(engine: &mut GameEngine, player: i32) {
     for _ in 0..50 {
@@ -43,16 +44,6 @@ fn advance_to_active_player_upkeep(engine: &mut GameEngine, player: i32) {
     panic!("game did not reach player {player}'s upkeep");
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
-            decline: false,
-            selected_modes: Vec::new(),
-            targets: target_object(object_id),
-        })),
-    }
-}
-
 fn activate_mana_option(
     engine: &GameEngine,
     permanent_id: u32,
@@ -69,20 +60,13 @@ fn activate_mana_option(
 
 #[test]
 fn stuck_in_summoners_sanctum_taps_locks_activation_and_untap_until_detached() {
-    let decks = Some(vec![
-        deck_with("island", &["stuck_in_summoners_sanctum"]),
-        forest_only_deck(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_007,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["stuck_in_summoners_sanctum"]),
+            forest_only_deck(),
+        ]),
+    );
     let skeletons = inject_creature_on_battlefield(&mut engine, 1, "drudge_skeletons");
     give_mana(
         &mut engine,
@@ -184,17 +168,10 @@ fn stuck_in_summoners_sanctum_taps_locks_activation_and_untap_until_detached() {
 
 #[test]
 fn petrify_prohibits_activated_abilities_and_attacks() {
-    let decks = Some(vec![deck_with("plains", &["petrify"]), forest_only_deck()]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_008,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([deck_with("plains", &["petrify"]), forest_only_deck()]),
+    );
     let petrified = inject_creature_on_battlefield(&mut engine, 0, "drudge_skeletons");
     let legal_attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     give_mana(
@@ -259,20 +236,13 @@ fn petrify_prohibits_activated_abilities_and_attacks() {
 
 #[test]
 fn petrify_prohibits_blocking_and_accepts_artifact_targets() {
-    let decks = Some(vec![
-        deck_with("plains", &["petrify", "petrify"]),
-        forest_only_deck(),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["petrify", "petrify"]),
+            forest_only_deck(),
+        ]),
+    );
     let attacker = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let petrified_blocker = inject_creature_on_battlefield(&mut engine, 1, "drudge_skeletons");
     let legal_blocker = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -387,20 +357,13 @@ fn petrify_prohibits_blocking_and_accepts_artifact_targets() {
 
 #[test]
 fn stop_cold_taps_removes_abilities_and_keeps_a_later_grant() {
-    let decks = Some(vec![
-        deck_with("island", &["stop_cold", "flight"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["stop_cold", "flight"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let farrier = inject_creature_on_battlefield(&mut engine, 1, "surly_farrier");
     assert_eq!(
         zone_view_ability_flags(&mut engine, 1, farrier).len(),
@@ -462,20 +425,13 @@ fn stop_cold_taps_removes_abilities_and_keeps_a_later_grant() {
 
 #[test]
 fn flood_the_engine_requires_a_creature_or_vehicle_and_taps_it() {
-    let decks = Some(vec![
-        deck_with("island", &["flood_the_engine"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("island", &["flood_the_engine"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 1, "forest");
     let bear = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
 
@@ -509,20 +465,13 @@ fn flood_the_engine_requires_a_creature_or_vehicle_and_taps_it() {
 
 #[test]
 fn new_horizons_counters_and_grants_two_mana_of_one_color() {
-    let decks = Some(vec![
-        deck_with("forest", &["new_horizons"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["new_horizons"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
     let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
     let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
@@ -549,12 +498,12 @@ fn new_horizons_counters_and_grants_two_mana_of_one_color() {
         .expect("New Horizons resolves");
     assert!(
         engine
-            .apply_scenario_command(0, &choose_trigger_target(opposing))
+            .apply_scenario_command(0, &choose_trigger_object(opposing))
             .is_err(),
         "the counter trigger targets only a creature you control"
     );
     engine
-        .apply_scenario_command(0, &choose_trigger_target(bear))
+        .apply_scenario_command(0, &choose_trigger_object(bear))
         .expect("choose the controlled creature");
     resolve_entire_stack_two_player(&mut engine);
     assert_eq!(engine.effective_power(bear), Some(3));
@@ -575,20 +524,13 @@ fn new_horizons_counters_and_grants_two_mana_of_one_color() {
 
 #[test]
 fn new_horizons_cast_with_no_creature_is_legal_and_has_no_counter_target() {
-    let decks = Some(vec![
-        deck_with("forest", &["new_horizons"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_005,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["new_horizons"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
 
     ensure_card_in_hand(&mut engine, 0, "new_horizons");
@@ -621,20 +563,13 @@ fn new_horizons_cast_with_no_creature_is_legal_and_has_no_counter_target() {
 
 #[test]
 fn new_horizons_fizzles_and_never_triggers_when_its_land_leaves() {
-    let decks = Some(vec![
-        deck_with("forest", &["new_horizons"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_006,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["new_horizons"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
 
     ensure_card_in_hand(&mut engine, 0, "new_horizons");
@@ -688,20 +623,13 @@ fn new_horizons_fizzles_and_never_triggers_when_its_land_leaves() {
 
 #[test]
 fn friendly_neighborhood_creates_three_citizens_and_pumps_per_creature() {
-    let decks = Some(vec![
-        deck_with("forest", &["friendly_neighborhood"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         429_004,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("forest", &["friendly_neighborhood"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
     let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
 

@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 702.14a-c define Swampwalk as an
 //! evasion ability: the creature can't be blocked while the defending player
 //! controls a Swamp. CR 509.1b requires every applicable blocking restriction.
+use super::helpers::advance_landwalk_attack_to_manual_blocks;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -263,23 +264,6 @@ fn cast_creature(e: &mut GameEngine, id: &str, mana: ManaGift) -> u32 {
         "{id}: resolves"
     );
     slot
-}
-
-fn advance_landwalk_attack_to_manual_blocks(e: &mut GameEngine, landwalker_id: &str) -> (u32, u32) {
-    advance_to_declare_attackers(e);
-    let landwalker = inject_creature_on_battlefield(e, 0, landwalker_id);
-    let vanilla_attacker = inject_creature_on_battlefield(e, 0, "grizzly_bears");
-    e.apply_scenario_command(0, &declare_attackers(vec![landwalker, vanilla_attacker]))
-        .expect("declare landwalker and vanilla attacker");
-    e.apply_scenario_command(0, &pass())
-        .expect("active pass declare attackers");
-    e.apply_scenario_command(1, &pass())
-        .expect("defender pass reaches manual blockers");
-    assert_eq!(
-        e.state.turn_step,
-        tricerules_core::TurnStep::DeclareBlockers
-    );
-    (landwalker, vanilla_attacker)
 }
 
 #[test]

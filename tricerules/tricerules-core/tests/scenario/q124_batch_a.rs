@@ -15,6 +15,10 @@
 //! 610.3 (linked one-shot exile), 611.2a/613.4c (pump until end of turn), 613.1f (vigilance),
 //! 702.9a-b (flying), 702.10a-b (haste), 702.19 (trample), 702.21a-c (ward), 702.29a-b (cycling),
 //! 702.34a-d (flashback) and 702.35a-d (madness).
+use super::helpers::{
+    activate_first_from_hand, choose_trigger_object, mana_gift, player_mana,
+    select_resolution_branch,
+};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -22,8 +26,8 @@ use tricerules_cards::primitives::{CounterKind, Keyword};
 use tricerules_core::{AttachmentRecipient, GameEngine, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, ActivateAbility, CastMethod, CastSpell, ResolutionChoiceDecision,
-    RuledCommand, SubmitResolutionChoice, TargetRef,
+    CastMethod, CastSpell, ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    TargetRef,
 };
 
 // ============================================================================
@@ -31,30 +35,10 @@ use tricerules_proto::ruled::v1::{
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_named(e: &mut GameEngine, card: &str, mana: ManaGift, targets: Vec<TargetRef>) {
@@ -64,34 +48,6 @@ fn cast_named(e: &mut GameEngine, card: &str, mana: ManaGift, targets: Vec<Targe
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .unwrap_or_else(|error| panic!("cast {card}: {error:?}"));
     resolve_entire_stack_two_player(e);
-}
-
-fn select_branch(index: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
-            resolution_prompt_id: 0,
-            decision: ResolutionChoiceDecision::SelectBranch as i32,
-            selected_branch_index: index,
-            ..Default::default()
-        })),
-    }
-}
-
-fn hand_ability(e: &GameEngine, source: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ActivateAbility(ActivateAbility {
-            source_object_id: source,
-            source_zone: AbilitySourceZone::Hand as i32,
-            expected_zone_change_generation: e
-                .state
-                .zone_change_generation
-                .get(&source)
-                .copied()
-                .unwrap_or(0),
-            ability_index: 0,
-            ..Default::default()
-        })),
-    }
 }
 
 fn advance_to_player_upkeep(e: &mut GameEngine, player: i32) {
@@ -128,23 +84,11 @@ fn put_on_top(e: &mut GameEngine, player: usize, card: &str) -> u32 {
     object
 }
 
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
-}
-
 /// Cast Malfunctioning Holodeck, resolve the artifact spell, and answer its entry trigger's
 /// target choice. Returns the Holodeck object.
 fn cast_holodeck(e: &mut GameEngine, target: u32) -> u32 {
     inject_card_into_hand(e, 0, "malfunctioning_holodeck");
-    give_mana(e, 0, gift(1, 0, 0, 0, 0, 2));
+    give_mana(e, 0, mana_gift(1, 0, 0, 0, 0, 2));
     let slot = hand_index_for_card(e, 0, "malfunctioning_holodeck");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast the Holodeck without a spell target");
@@ -155,7 +99,7 @@ fn cast_holodeck(e: &mut GameEngine, target: u32) -> u32 {
         .copied()
         .find(|oid| e.state.objects[oid].card_id == "malfunctioning_holodeck")
         .expect("the Holodeck entered the battlefield");
-    e.apply_scenario_command(0, &choose_trigger_target(target))
+    e.apply_scenario_command(0, &choose_trigger_object(target))
         .expect("choose the entry trigger's nonland permanent target");
     holodeck
 }
@@ -261,7 +205,7 @@ fn q124_ward_canary_simplest_hortimancer_ward_one_and_lifegain_counter() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "unsummon");
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "unsummon");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(hortimancer)))
         .expect("the opponent may cast into ward");
@@ -290,7 +234,7 @@ fn q124_ward_canary_simplest_hortimancer_ward_one_and_lifegain_counter() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(
@@ -340,7 +284,7 @@ fn q124_ward_malfunctioning_holodeck_linked_exile_return_and_ward_two() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "shatter");
-    give_mana(&mut e, 1, gift(0, 0, 0, 1, 0, 1));
+    give_mana(&mut e, 1, mana_gift(0, 0, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 1, "shatter");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(holodeck)))
         .expect("the opponent may cast into Ward {2}");
@@ -364,7 +308,7 @@ fn q124_ward_malfunctioning_holodeck_linked_exile_return_and_ward_two() {
     );
 
     inject_card_into_hand(&mut e, 0, "naturalize");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let slot = hand_index_for_card(&e, 0, "naturalize");
     e.apply_scenario_command(0, &cast_spell(slot, target_object(holodeck)))
         .expect("the controller may destroy its own Holodeck without triggering Ward");
@@ -394,7 +338,7 @@ fn q124_ward_holodeck_does_not_exile_when_it_left_before_the_trigger() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "shatter");
-    give_mana(&mut e, 1, gift(0, 0, 0, 1, 0, 3));
+    give_mana(&mut e, 1, mana_gift(0, 0, 0, 1, 0, 3));
     let slot = hand_index_for_card(&e, 1, "shatter");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(holodeck)))
         .expect("target the Holodeck before its entry trigger resolves");
@@ -427,7 +371,7 @@ fn q124_ward_holodeck_fizzles_when_its_target_left() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "unsummon");
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "unsummon");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(bears)))
         .expect("the opponent bounces its own targeted permanent");
@@ -461,13 +405,13 @@ fn q124_ward_owlin_shieldmage_pays_three_life_or_counters() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "unsummon");
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "unsummon");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(owlin)))
         .expect("the opponent casts into ward");
     pass_both_players(&mut e);
     assert!(e.state.pending_resolution.is_some(), "Ward—Pay 3 life");
-    e.apply_scenario_command(1, &select_branch(0))
+    e.apply_scenario_command(1, &select_resolution_branch(0))
         .expect("pay the printed 3 life");
     assert_eq!(e.state.players[1].life, 17, "exactly 3 life is paid");
     assert_eq!(
@@ -487,7 +431,7 @@ fn q124_ward_owlin_shieldmage_pays_three_life_or_counters() {
         .apply_scenario_command(0, &pass())
         .expect("pass to the opponent");
     inject_card_into_hand(&mut declined, 1, "unsummon");
-    give_mana(&mut declined, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut declined, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&declined, 1, "unsummon");
     declined
         .apply_scenario_command(1, &cast_spell(slot, target_object(owlin)))
@@ -522,7 +466,7 @@ fn q124_ward_cetacean_ops_counts_only_its_controllers_noncreature_spells() {
     cast_named(
         &mut e,
         "healing_hands",
-        gift(1, 0, 0, 0, 0, 2),
+        mana_gift(1, 0, 0, 0, 0, 2),
         target_player(0),
     );
     assert_eq!(e.state.players[0].life, 24, "Healing Hands gains four");
@@ -532,7 +476,7 @@ fn q124_ward_cetacean_ops_counts_only_its_controllers_noncreature_spells() {
         "one noncreature spell puts one +1/+1 counter on Cetacean Ops"
     );
 
-    cast_named(&mut e, "grizzly_bears", gift(0, 0, 0, 0, 1, 1), vec![]);
+    cast_named(&mut e, "grizzly_bears", mana_gift(0, 0, 0, 0, 1, 1), vec![]);
     assert_eq!(
         e.state.objects[&ops].counter_count(CounterKind::PlusOnePlusOne),
         1,
@@ -542,7 +486,7 @@ fn q124_ward_cetacean_ops_counts_only_its_controllers_noncreature_spells() {
     e.apply_scenario_command(0, &pass())
         .expect("player 0 passes priority to the opponent");
     inject_card_into_hand(&mut e, 1, "unsummon");
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&e, 1, "unsummon");
     e.apply_scenario_command(1, &cast_spell(slot, target_object(ops)))
         .expect("the opponent casts into Ward {1}");
@@ -578,10 +522,10 @@ fn q124_madness_canary_simplest_twins_casts_for_madness_and_enters() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "twins_of_maurer_estate",
-        gift(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the {{2}}{{B}} madness cost is paid exactly"
     );
@@ -621,28 +565,28 @@ fn madness_cases() -> [MadnessCase; 4] {
     [
         MadnessCase {
             id: "twins_of_maurer_estate",
-            mana: gift(0, 0, 2, 0, 0, 2),
+            mana: mana_gift(0, 0, 2, 0, 0, 2),
             body: (3, 5),
             haste: false,
             trample: false,
         },
         MadnessCase {
             id: "weirded_vampire",
-            mana: gift(0, 0, 2, 0, 0, 2),
+            mana: mana_gift(0, 0, 2, 0, 0, 2),
             body: (3, 3),
             haste: false,
             trample: false,
         },
         MadnessCase {
             id: "incorrigible_youths",
-            mana: gift(0, 0, 0, 2, 0, 2),
+            mana: mana_gift(0, 0, 0, 2, 0, 2),
             body: (4, 3),
             haste: true,
             trample: false,
         },
         MadnessCase {
             id: "reckless_wurm",
-            mana: gift(0, 0, 0, 2, 0, 2),
+            mana: mana_gift(0, 0, 0, 2, 0, 2),
             body: (4, 4),
             haste: false,
             trample: true,
@@ -728,7 +672,7 @@ fn q124_madness_offer_belongs_to_the_discarding_player() {
     inject_card_into_hand(&mut e, 0, "mind_rot");
     let oid = inject_card_into_hand(&mut e, 1, "twins_of_maurer_estate");
     let land = inject_card_into_hand(&mut e, 1, "forest");
-    give_mana(&mut e, 0, gift(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 1, 0, 0, 2));
     let slot = hand_index_for_card(&e, 0, "mind_rot");
     e.apply_scenario_command(0, &cast_spell(slot, target_player(1)))
         .expect("player 0 casts Mind Rot at player 1");
@@ -752,7 +696,7 @@ fn q124_madness_offer_belongs_to_the_discarding_player() {
             .is_err(),
         "player 0 cannot answer player 1's offer"
     );
-    give_mana(&mut e, 1, gift(0, 0, 1, 0, 0, 2));
+    give_mana(&mut e, 1, mana_gift(0, 0, 1, 0, 0, 2));
     e.apply_scenario_command(1, &madness_code(&e, oid, vec![]))
         .expect("player 1 casts the Vampire for madness");
     resolve_entire_stack_two_player(&mut e);
@@ -785,15 +729,19 @@ fn q124_cycling_cards_cycle_for_two_discard_and_draw_one() {
         let library_before = e.state.players[0].library.len();
         let opponent_hand_before = e.state.players[1].hand.clone();
         let opponent_library_before = e.state.players[1].library.clone();
-        give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 2));
-        e.apply_scenario_command(0, &hand_ability(&e, card))
+        give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
+        e.apply_scenario_command(0, &activate_first_from_hand(&e, card))
             .unwrap_or_else(|error| panic!("{id}: activate cycling: {error:?}"));
         assert_eq!(
             e.state.objects[&card].zone,
             Zone::Graveyard,
             "{id}: cycling discards itself as a cost"
         );
-        assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "{id}: exact {{2}} cost");
+        assert_eq!(
+            player_mana(&e, 0),
+            (0, 0, 0, 0, 0, 0),
+            "{id}: exact {{2}} cost"
+        );
         resolve_entire_stack_two_player(&mut e);
         assert_eq!(
             e.state.objects[&drawn].zone,
@@ -833,7 +781,7 @@ fn q124_cycling_lay_claim_controls_only_the_enchanted_permanent_and_fizzles_stal
     cast_named(
         &mut e,
         "lay_claim",
-        gift(0, 2, 0, 0, 0, 5),
+        mana_gift(0, 2, 0, 0, 0, 5),
         target_object(bears),
     );
     assert_eq!(
@@ -853,7 +801,7 @@ fn q124_cycling_lay_claim_controls_only_the_enchanted_permanent_and_fizzles_stal
     let mut stale = engine(124_031_002, &[], &["unsummon"]);
     let bears = inject_creature_with_stats(&mut stale, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut stale, 0, "lay_claim");
-    give_mana(&mut stale, 0, gift(0, 2, 0, 0, 0, 5));
+    give_mana(&mut stale, 0, mana_gift(0, 2, 0, 0, 0, 5));
     let slot = hand_index_for_card(&stale, 0, "lay_claim");
     let aura = stale.state.players[0].hand[slot];
     stale
@@ -863,7 +811,7 @@ fn q124_cycling_lay_claim_controls_only_the_enchanted_permanent_and_fizzles_stal
         .apply_scenario_command(0, &pass())
         .expect("pass to the opponent");
     inject_card_into_hand(&mut stale, 1, "unsummon");
-    give_mana(&mut stale, 1, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut stale, 1, mana_gift(0, 1, 0, 0, 0, 0));
     let slot = hand_index_for_card(&stale, 1, "unsummon");
     stale
         .apply_scenario_command(1, &cast_spell(slot, target_object(bears)))
@@ -891,13 +839,13 @@ fn q124_cycling_drifting_djinn_pays_upkeep_or_is_sacrificed() {
         "printed flying"
     );
     advance_to_player_upkeep(&mut e, 0);
-    give_mana(&mut e, 0, gift(0, 1, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 1));
     let batch = pass_both_players_with_batch(&mut e);
     assert!(
         find_resolution_choice(&batch).is_some(),
         "the upkeep pay-or-sacrifice prompt"
     );
-    e.apply_scenario_command(0, &select_branch(0))
+    e.apply_scenario_command(0, &select_resolution_branch(0))
         .expect("choose to pay {1}{U}");
     submit_mana_resolution_decision(&mut e, 0, ResolutionChoiceDecision::PayMana)
         .expect("pay the printed upkeep cost");
@@ -906,7 +854,11 @@ fn q124_cycling_drifting_djinn_pays_upkeep_or_is_sacrificed() {
         Zone::Battlefield,
         "paying the upkeep keeps the Djinn"
     );
-    assert_eq!(pool(&e, 0), (0, 0, 0, 0, 0, 0), "the exact cost was paid");
+    assert_eq!(
+        player_mana(&e, 0),
+        (0, 0, 0, 0, 0, 0),
+        "the exact cost was paid"
+    );
 
     let mut declined = engine(124_032_002, &[], &[]);
     let djinn = inject_permanent_on_battlefield(&mut declined, 0, "drifting_djinn");
@@ -938,7 +890,7 @@ fn q124_cycling_marshaling_cry_pumps_team_and_flashbacks() {
     let other = inject_creature_with_stats(&mut e, 0, "gray_ogre", 3, 3);
     let opposing = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     inject_card_into_hand(&mut e, 0, "marshaling_cry");
-    give_mana(&mut e, 0, gift(2, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 0, mana_gift(2, 0, 0, 0, 0, 1));
     let slot = hand_index_for_card(&e, 0, "marshaling_cry");
     let spell = e.state.players[0].hand[slot];
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
@@ -971,7 +923,7 @@ fn q124_cycling_marshaling_cry_pumps_team_and_flashbacks() {
     );
 
     let generation = e.state.zone_change_generation[&spell];
-    give_mana(&mut e, 0, gift(1, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(1, 0, 0, 0, 0, 3));
     e.apply_scenario_command(0, &flashback_cast_no_targets(spell, generation))
         .expect("flashback Marshaling Cry for {3}{W}");
     resolve_entire_stack_two_player(&mut e);

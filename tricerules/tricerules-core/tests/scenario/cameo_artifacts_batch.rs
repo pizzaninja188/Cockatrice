@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a and 605.3a-b make the
 //! targetless artifact mana ability resolve immediately without using the
 //! stack; CR 118.3 makes the tap cost require an untapped artifact.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -37,31 +38,11 @@ const CASES: [Case; 5] = [
     },
 ];
 
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
 }
 
 fn activate_mana_option(engine: &GameEngine, artifact: u32, option: u32) -> RuledCommand {
@@ -84,7 +65,12 @@ fn cameo_artifacts_batch_cards_produce_each_printed_color_and_tap() {
                 .apply_scenario_command(0, &activate_mana_option(&engine, artifact, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
 
-            assert_eq!(mana_pool(&engine), *expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(engine.state.objects[&artifact].tapped, "{}", case.id);
             assert!(
                 engine.state.stack.is_empty(),
@@ -111,6 +97,6 @@ fn cameo_artifacts_batch_cards_reject_a_second_activation_while_tapped() {
 
         assert_eq!(engine.state.command_index, before, "{}", case.id);
         assert!(engine.state.objects[&artifact].tapped, "{}", case.id);
-        assert_eq!(mana_pool(&engine), case.options[0], "{}", case.id);
+        assert_eq!(first_player_mana(&engine), case.options[0], "{}", case.id);
     }
 }

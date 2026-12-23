@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 303.4 governs the Aura attach target and the Aura's
 //! state-based cleanup when it is unattached; CR 613.4c applies the layer-7c P/T modifier; CR
 //! 704.5m sends an Aura to the graveyard when the permanent it enchants leaves the battlefield.
+use super::helpers::first_player_mana;
 use super::helpers::*;
 use tricerules_core::Zone;
 
@@ -116,34 +117,18 @@ fn cases() -> Vec<Case> {
 }
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let pool = &e.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
+        Some([deck_with("forest", &[]), deck_with("island", &[])]),
     )
 }
 
 fn assert_pool_empty(e: &GameEngine, id: &str) {
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact cost consumed");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact cost consumed"
+    );
 }
 
 fn expected(value: u32, delta: i32) -> u32 {
@@ -266,10 +251,10 @@ fn pump_aura_batch_cards_reject_a_noncreature_target() {
     for (case_index, case) in cases().into_iter().enumerate() {
         let mut e = engine(752_000 + case_index as u64);
         let land = inject_permanent_on_battlefield(&mut e, 1, "forest");
-        give_mana(&mut e, 0, gift(&case.mana));
+        give_mana(&mut e, 0, case.mana);
         let slot = inject_card_into_hand(&mut e, 0, case.id);
         let hand_slot = hand_index_for_card(&e, 0, case.id);
-        let before_pool = pool(&e);
+        let before_pool = first_player_mana(&e);
         let before_command_index = e.state.command_index;
         assert!(
             e.apply_scenario_command(0, &cast_spell(hand_slot, target_object(land)))
@@ -282,7 +267,12 @@ fn pump_aura_batch_cards_reject_a_noncreature_target() {
             "{}: the rejected Aura stays in hand",
             case.id
         );
-        assert_eq!(pool(&e), before_pool, "{}: no mana is spent", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            before_pool,
+            "{}: no mana is spent",
+            case.id
+        );
         assert!(
             e.state.stack.is_empty(),
             "{}: nothing is on the stack",
@@ -371,15 +361,4 @@ fn chant_of_the_skifsang_floors_power_at_zero() {
     );
     assert_eq!(e.effective_power(target), Some(0));
     assert_eq!(e.effective_toughness(target), Some(2));
-}
-
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
 }

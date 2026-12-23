@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 605.1a and 605.3a-b make the targetless mana
 //! ability resolve immediately even though it sacrifices the source; CR 118.3 and
 //! 701.21a govern the sacrifice cost; CR 106.1a-b produce one mana per symbol.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -46,23 +47,10 @@ fn canaries() -> Vec<Case> {
 }
 
 fn engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
@@ -79,7 +67,7 @@ fn cast_source(e: &mut GameEngine, case: &Case) -> u32 {
     e.apply_scenario_command(0, &cast_spell(hand, vec![]))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     assert_eq!(
-        pool(e),
+        first_player_mana(e),
         (0, 0, 0, 0, 0, 0),
         "{}: exact printed cost",
         case.id
@@ -134,7 +122,12 @@ fn sac_creature_three_batch_canary_cards_sacrifice_for_the_printed_mana() {
         let mut e = engine(891_000 + index as u64, case.id);
         let source = cast_source(&mut e, &case);
         activate_sacrifice(&mut e, source, case.id);
-        assert_eq!(pool(&e), case.produced, "{}: printed mana", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            case.produced,
+            "{}: printed mana",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&source].zone,
             Zone::Graveyard,
@@ -155,7 +148,12 @@ fn sac_creature_three_batch_cards_sacrifice_for_the_printed_mana() {
         let mut e = engine(892_000 + index as u64, case.id);
         let source = cast_source(&mut e, &case);
         activate_sacrifice(&mut e, source, case.id);
-        assert_eq!(pool(&e), case.produced, "{}: printed mana", case.id);
+        assert_eq!(
+            first_player_mana(&e),
+            case.produced,
+            "{}: printed mana",
+            case.id
+        );
         assert_eq!(
             e.state.objects[&source].zone,
             Zone::Graveyard,
@@ -211,7 +209,7 @@ fn sac_creature_three_batch_cards_cannot_reactivate_a_sacrificed_attendant() {
             case.id
         );
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             before,
             "{}: the rejected activation spends nothing",
             case.id

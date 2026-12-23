@@ -14,6 +14,7 @@
 //! 406.3, 502.3, 514.2, 601.2c/601.2d, 603.6a, 604.2, 605.1a/605.3b, 608.2b/608.2c,
 //! 611.2a/611.2c/611.3b, 613.4c, 701.6, 701.8, 701.23a-b, 701.24, 701.26, 702.9a,
 //! 702.15a-b, 702.29a-b, 702.35a-d and 702.51a-c.
+use super::helpers::{choose_trigger_object, mana_gift, player_mana, stack_target};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -22,7 +23,7 @@ use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::ruled_command::Cmd;
 use tricerules_proto::ruled::v1::{
     AbilitySourceZone, ActivateAbility, CastMethod, CastSpell, ResolutionChoiceDecision,
-    RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
+    RuledCommand, SubmitResolutionChoice, TargetRef,
 };
 
 // ============================================================================
@@ -30,30 +31,10 @@ use tricerules_proto::ruled::v1::{
 // ============================================================================
 
 fn engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn gift(w: u32, u: u32, b: u32, r: u32, g: u32, c: u32) -> ManaGift {
-    ManaGift { w, u, b, r, g, c }
-}
-
-fn pool(e: &GameEngine, player: usize) -> (u32, u32, u32, u32, u32, u32) {
-    let p = &e.state.players[player].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 fn hand_size(e: &GameEngine, player: usize) -> usize {
@@ -78,26 +59,6 @@ fn grouped(object_ids: &[u32]) -> Vec<TargetRef> {
             ..Default::default()
         })
         .collect()
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
-}
-
-fn choose_trigger_target(object_id: u32) -> RuledCommand {
-    RuledCommand {
-        cmd: Some(Cmd::ChooseTriggerTarget(
-            tricerules_proto::ruled::v1::ChooseTriggerTarget {
-                decline: false,
-                selected_modes: Vec::new(),
-                targets: target_object(object_id),
-            },
-        )),
-    }
 }
 
 /// Activate a permanent ability with the source's current zone-change generation, for a
@@ -259,7 +220,7 @@ fn q125_cantrip_shake_the_foundations_sweeps_nonflyers_and_draws() {
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let crow = inject_creature_with_stats(&mut e, 1, "storm_crow", 1, 2);
     inject_card_into_hand(&mut e, 0, "shake_the_foundations");
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 2));
     let hand_before = hand_size(&e, 0);
     let library_before = library_size(&e, 0);
     let slot = hand_index_for_card(&e, 0, "shake_the_foundations");
@@ -295,7 +256,7 @@ fn q125_cantrip_cunning_strike_deals_two_and_two_and_draws() {
     let mut e = engine(125_010_002, &[], &[]);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);
     inject_card_into_hand(&mut e, 0, "cunning_strike");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 3));
     let hand_before = hand_size(&e, 0);
     let library_before = library_size(&e, 0);
     let slot = hand_index_for_card(&e, 0, "cunning_strike");
@@ -318,7 +279,7 @@ fn q125_cantrip_cunning_strike_deals_two_and_two_and_draws() {
     assert_eq!(hand_size(&e, 0), hand_before, "cast then draw one");
     assert_eq!(library_size(&e, 0), library_before - 1, "exactly one draw");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "printed cost is paid exactly"
     );
@@ -331,14 +292,14 @@ fn q125_cantrip_cunning_strike_stale_creature_still_damages_player_and_draws() {
     let mut e = engine(125_010_003, &[], &[]);
     let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "cunning_strike");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 3));
     let slot = hand_index_for_card(&e, 0, "cunning_strike");
     let mut targets = target_object(bear);
     targets.extend(player_target_in_group(1, 1));
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .expect("cast Cunning Strike");
     inject_card_into_hand(&mut e, 0, "unsummon");
-    give_mana(&mut e, 0, gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 0));
     let unsummon = hand_index_for_card(&e, 0, "unsummon");
     e.apply_scenario_command(0, &cast_spell(unsummon, target_object(bear)))
         .expect("bounce the creature target in response");
@@ -365,7 +326,7 @@ fn disrupt_branch(pay: bool, seed: u64) {
     let mut e = engine(seed, &[], &[]);
     // Player 0 casts Divination on their own turn so player 1 can cast Disrupt at it.
     inject_card_into_hand(&mut e, 0, "divination");
-    give_mana(&mut e, 0, gift(0, 1, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 2));
     let divination_slot = hand_index_for_card(&e, 0, "divination");
     let p0_library_before = library_size(&e, 0);
     e.apply_scenario_command(0, &cast_spell(divination_slot, vec![]))
@@ -375,8 +336,8 @@ fn disrupt_branch(pay: bool, seed: u64) {
         .expect("player 0 yields priority");
 
     inject_card_into_hand(&mut e, 1, "disrupt");
-    give_mana(&mut e, 1, gift(0, 1, 0, 0, 0, 0));
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 1));
+    give_mana(&mut e, 1, mana_gift(0, 1, 0, 0, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 1));
     let disrupt = hand_index_for_card(&e, 1, "disrupt");
     let hand_before = hand_size(&e, 1);
     let library_before = library_size(&e, 1);
@@ -443,7 +404,7 @@ fn q125_cantrip_electrolyze_divides_two_damage_and_draws() {
     let first = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "electrolyze");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 1));
     let hand_before = hand_size(&e, 0);
     let library_before = library_size(&e, 0);
     let slot = hand_index_for_card(&e, 0, "electrolyze");
@@ -468,7 +429,7 @@ fn q125_cantrip_electrolyze_divides_two_damage_and_draws() {
     assert_eq!(hand_size(&e, 0), hand_before, "cast then draw one");
     assert_eq!(library_size(&e, 0), library_before - 1, "exactly one draw");
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "printed cost is paid exactly"
     );
@@ -482,7 +443,7 @@ fn q125_cantrip_electrolyze_stale_target_keeps_remaining_damage_and_draw() {
     let first = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "electrolyze");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "electrolyze");
     let targets = vec![
         TargetRef {
@@ -499,7 +460,7 @@ fn q125_cantrip_electrolyze_stale_target_keeps_remaining_damage_and_draw() {
     e.apply_scenario_command(0, &cast_spell(slot, targets))
         .expect("cast Electrolyze");
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, gift(0, 0, 0, 1, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 1, 0, 0));
     let bolt = hand_index_for_card(&e, 0, "lightning_bolt");
     e.apply_scenario_command(0, &cast_spell(bolt, target_object(first)))
         .expect("kill the first target in response");
@@ -533,7 +494,7 @@ fn q125_cantrip_electrolyze_single_target_takes_two_and_draws() {
     let mut e = engine(125_010_009, &[], &[]);
     let bear = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 3, 3);
     inject_card_into_hand(&mut e, 0, "electrolyze");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 1));
     let library_before = library_size(&e, 0);
     let slot = hand_index_for_card(&e, 0, "electrolyze");
     let targets = vec![TargetRef {
@@ -556,7 +517,7 @@ fn q125_cantrip_electrolyze_all_targets_illegal_fizzles_without_drawing() {
     let first = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     let second = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "electrolyze");
-    give_mana(&mut e, 0, gift(0, 1, 0, 1, 0, 1));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 1, 0, 1));
     let slot = hand_index_for_card(&e, 0, "electrolyze");
     let targets = vec![
         TargetRef {
@@ -574,7 +535,7 @@ fn q125_cantrip_electrolyze_all_targets_illegal_fizzles_without_drawing() {
         .expect("cast Electrolyze");
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
     inject_card_into_hand(&mut e, 0, "lightning_bolt");
-    give_mana(&mut e, 0, gift(0, 0, 0, 2, 0, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 2, 0, 0));
     for target in [first, second] {
         let bolt = hand_index_for_card(&e, 0, "lightning_bolt");
         e.apply_scenario_command(0, &cast_spell(bolt, target_object(target)))
@@ -609,7 +570,7 @@ fn q125_landcycling_ash_barrens_taps_for_colorless_and_cycles_for_a_basic() {
         "the mana ability taps Ash Barrens"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 1),
         "the printed {{T}}: Add {{C}} adds one colorless mana"
     );
@@ -643,7 +604,7 @@ fn q125_landcycling_free_borg_revolutionaries_pumps_on_entry_and_cycles_for_a_ba
     let early = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
     let opposing = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
     inject_card_into_hand(&mut e, 0, "free_borg_revolutionaries");
-    give_mana(&mut e, 0, gift(2, 0, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(2, 0, 0, 0, 0, 3));
     let slot = hand_index_for_card(&e, 0, "free_borg_revolutionaries");
     e.apply_scenario_command(0, &cast_spell(slot, vec![]))
         .expect("cast Free Borg Revolutionaries");
@@ -673,7 +634,7 @@ fn q125_landcycling_free_borg_revolutionaries_pumps_on_entry_and_cycles_for_a_ba
     inject_card_into_hand(&mut e, 0, "free_borg_revolutionaries");
     let forest = inject_library_card(&mut e, 0, "forest");
     let taiga = inject_library_card(&mut e, 0, "taiga");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     cycle_for_basic(&mut e, "free_borg_revolutionaries", 0, forest, taiga);
 }
 
@@ -691,7 +652,7 @@ fn q125_landcycling_undulating_witness_flies_pumps_and_cycles_for_a_basic() {
         (Some(3), Some(5)),
         "printed 3/5 body"
     );
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     e.apply_scenario_command(0, &activate_ability(witness, 0, vec![]))
         .expect("activate the {2} pump");
     resolve_entire_stack_two_player(&mut e);
@@ -704,7 +665,7 @@ fn q125_landcycling_undulating_witness_flies_pumps_and_cycles_for_a_basic() {
     inject_card_into_hand(&mut e, 0, "undulating_witness");
     let forest = inject_library_card(&mut e, 0, "forest");
     let taiga = inject_library_card(&mut e, 0, "taiga");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 0, 2));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 0, 2));
     cycle_for_basic(&mut e, "undulating_witness", 1, forest, taiga);
 }
 
@@ -721,7 +682,7 @@ fn q125_madness_canary_terminal_agony_destroys_for_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "terminal_agony",
-        gift(0, 0, 1, 1, 0, 0),
+        mana_gift(0, 0, 1, 1, 0, 0),
         target_object(bear),
     );
     assert_eq!(
@@ -746,7 +707,7 @@ fn q125_madness_canary_terminal_agony_destroys_for_madness() {
         "the sorcery goes to the graveyard after resolving"
     );
     assert_eq!(
-        pool(&e, 0),
+        player_mana(&e, 0),
         (0, 0, 0, 0, 0, 0),
         "the {{B}}{{R}} madness cost is paid exactly"
     );
@@ -762,7 +723,7 @@ fn q125_madness_biting_rain_shrinks_all_creatures_for_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "biting_rain",
-        gift(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -796,7 +757,7 @@ fn q125_madness_broken_concentration_counters_for_madness_while_another_spell_is
     let mut e = engine(125_030_003, &[], &[]);
     let prophet = inject_permanent_on_battlefield(&mut e, 0, "mad_prophet");
     inject_card_into_hand(&mut e, 0, "grizzly_bears");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 1));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 1));
     let bears_slot = hand_index_for_card(&e, 0, "grizzly_bears");
     e.apply_scenario_command(0, &cast_spell(bears_slot, vec![]))
         .expect("player 0 casts Grizzly Bears");
@@ -804,7 +765,7 @@ fn q125_madness_broken_concentration_counters_for_madness_while_another_spell_is
 
     let oid = inject_card_into_hand(&mut e, 0, "broken_concentration");
     let discard_slot = hand_index_for_card(&e, 0, "broken_concentration");
-    give_mana(&mut e, 0, gift(0, 1, 0, 0, 0, 3));
+    give_mana(&mut e, 0, mana_gift(0, 1, 0, 0, 0, 3));
     e.apply_scenario_command(
         0,
         &activate_ability_with_costs(
@@ -851,7 +812,7 @@ fn q125_madness_chilling_grasp_taps_and_skips_for_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "chilling_grasp",
-        gift(0, 1, 0, 0, 0, 3),
+        mana_gift(0, 1, 0, 0, 0, 3),
         grouped(&[first, second]),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -888,7 +849,7 @@ fn q125_madness_hell_mongrel_pumps_after_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "hell_mongrel",
-        gift(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -933,7 +894,7 @@ fn q125_madness_markov_baron_anthem_and_lifelink_after_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "markov_baron",
-        gift(0, 0, 1, 0, 0, 2),
+        mana_gift(0, 0, 1, 0, 0, 2),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -965,7 +926,7 @@ fn q125_madness_markov_baron_anthem_and_lifelink_after_madness() {
     );
 
     inject_card_into_hand(&mut e, 0, "prey_upon");
-    give_mana(&mut e, 0, gift(0, 0, 0, 0, 1, 0));
+    give_mana(&mut e, 0, mana_gift(0, 0, 0, 0, 1, 0));
     let prey = hand_index_for_card(&e, 0, "prey_upon");
     let mut targets = target_object(oid);
     let mut second = target_object(crow);
@@ -992,7 +953,7 @@ fn q125_madness_murderous_compulsion_destroys_tapped_for_madness() {
     let mut illegal = engine(125_030_007, &[], &[]);
     let untapped = inject_creature_on_battlefield(&mut illegal, 1, "grizzly_bears");
     inject_card_into_hand(&mut illegal, 0, "murderous_compulsion");
-    give_mana(&mut illegal, 0, gift(0, 0, 1, 0, 0, 1));
+    give_mana(&mut illegal, 0, mana_gift(0, 0, 1, 0, 0, 1));
     let normal = hand_index_for_card(&illegal, 0, "murderous_compulsion");
     illegal
         .apply_scenario_command(0, &cast_spell(normal, target_object(untapped)))
@@ -1004,7 +965,7 @@ fn q125_madness_murderous_compulsion_destroys_tapped_for_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "murderous_compulsion",
-        gift(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         target_object(tapped),
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1025,7 +986,7 @@ fn q125_madness_psychotic_haze_damages_creatures_and_players_for_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "psychotic_haze",
-        gift(0, 0, 1, 0, 0, 1),
+        mana_gift(0, 0, 1, 0, 0, 1),
         vec![],
     );
     resolve_entire_stack_two_player(&mut e);
@@ -1048,7 +1009,7 @@ fn q125_madness_revolutionist_returns_instant_after_madness() {
     let oid = discard_to_mad_prophet_then_cast_madness(
         &mut e,
         "revolutionist",
-        gift(0, 0, 0, 1, 0, 3),
+        mana_gift(0, 0, 0, 1, 0, 3),
         vec![],
     );
     pass_priority_round(&mut e);
@@ -1057,7 +1018,7 @@ fn q125_madness_revolutionist_returns_instant_after_madness() {
         Zone::Battlefield,
         "the creature resolved"
     );
-    e.apply_scenario_command(0, &choose_trigger_target(bolt))
+    e.apply_scenario_command(0, &choose_trigger_object(bolt))
         .expect("choose the instant card in the graveyard");
     resolve_entire_stack_two_player(&mut e);
     assert_eq!(

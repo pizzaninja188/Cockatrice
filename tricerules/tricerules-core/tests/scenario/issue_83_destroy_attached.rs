@@ -33,23 +33,16 @@ fn cast_turn_to_slag(engine: &mut GameEngine, target: u32) {
 
 #[test]
 fn turn_to_slag_destroys_equipment_but_not_auras_attached_to_its_target() {
-    let decks = Some(vec![
-        deck_with(
-            "mountain",
-            &["turn_to_slag", "holy_strength", "short_sword"],
-        ),
-        deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8301,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "mountain",
+                &["turn_to_slag", "holy_strength", "short_sword"],
+            ),
+            deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
+        ]),
+    );
 
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     let bonesplitter = relocate_to_battlefield(&mut engine, 1, "bonesplitter", false);
@@ -90,20 +83,13 @@ fn turn_to_slag_destroys_equipment_but_not_auras_attached_to_its_target() {
 
 #[test]
 fn turn_to_slag_allows_a_target_with_no_equipment() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_to_slag"]),
-        deck_with("forest", &["colossal_dreadmaw"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8302,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_to_slag"]),
+            deck_with("forest", &["colossal_dreadmaw"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
 
     cast_turn_to_slag(&mut engine, target);
@@ -115,20 +101,13 @@ fn turn_to_slag_allows_a_target_with_no_equipment() {
 
 #[test]
 fn illegal_turn_to_slag_target_fizzles_without_destroying_equipment() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_to_slag"]),
-        deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8303,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_to_slag"]),
+            deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     let equipment = relocate_to_battlefield(&mut engine, 1, "bonesplitter", false);
     attach(&mut engine, equipment, target);
@@ -152,23 +131,16 @@ fn illegal_turn_to_slag_target_fizzles_without_destroying_equipment() {
 
 #[test]
 fn attachment_cohort_is_recomputed_when_turn_to_slag_resolves() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_to_slag", "short_sword"]),
-        deck_with(
-            "forest",
-            &["colossal_dreadmaw", "grizzly_bears", "bonesplitter"],
-        ),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8304,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_to_slag", "short_sword"]),
+            deck_with(
+                "forest",
+                &["colossal_dreadmaw", "grizzly_bears", "bonesplitter"],
+            ),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     let other = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let moved_away = relocate_to_battlefield(&mut engine, 1, "bonesplitter", false);
@@ -187,20 +159,13 @@ fn attachment_cohort_is_recomputed_when_turn_to_slag_resolves() {
 
 #[test]
 fn destroy_attached_honors_indestructible_and_regeneration() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_to_slag", "short_sword"]),
-        deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8305,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_to_slag", "short_sword"]),
+            deck_with("forest", &["colossal_dreadmaw", "bonesplitter"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
     let indestructible = relocate_to_battlefield(&mut engine, 1, "bonesplitter", false);
     let regenerating = relocate_to_battlefield(&mut engine, 0, "short_sword", false);
@@ -236,20 +201,13 @@ fn destroy_attached_honors_indestructible_and_regeneration() {
 
 #[test]
 fn lethal_damage_does_not_detach_equipment_before_turn_to_slag_destroys_it() {
-    let decks = Some(vec![
-        deck_with("mountain", &["turn_to_slag"]),
-        deck_with("forest", &["grizzly_bears", "bonesplitter"]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         8306,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("mountain", &["turn_to_slag"]),
+            deck_with("forest", &["grizzly_bears", "bonesplitter"]),
+        ]),
+    );
     let target = relocate_to_battlefield(&mut engine, 1, "grizzly_bears", false);
     let equipment = relocate_to_battlefield(&mut engine, 1, "bonesplitter", false);
     attach(&mut engine, equipment, target);

@@ -1,4 +1,5 @@
 //! Exact Lantern: paid cast, dynamic granted mana, stable slots and recipient identity.
+use super::helpers::reject_unchanged;
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::primitives::*;
@@ -15,15 +16,10 @@ fn setup() -> (GameEngine, u32) {
         tricerules_cards::registry::global().get(LANTERN).is_some(),
         "exact Lantern is missing"
     );
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         508_100,
-        &[0, 1],
-        20,
-        Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-        true,
-    )
-    .unwrap();
+        Some([deck_with("island", &[]), deck_with("forest", &[])]),
+    );
     engine.enable_dev_commands();
     advance_to_main1_from_game_start(&mut engine);
     let source = inject_card_into_hand(&mut engine, 0, LANTERN);
@@ -85,12 +81,6 @@ fn mana(engine: &GameEngine, source: u32, slot: u32, option: u32) -> RuledComman
     };
     ability.mana_option_index = option;
     command
-}
-
-fn reject(engine: &mut GameEngine, actor: i32, command: &RuledCommand) {
-    let before = engine.diagnostic_snapshot().unwrap();
-    assert!(engine.apply_scenario_command(actor, command).is_err());
-    assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
 }
 
 fn move_source(engine: &mut GameEngine, source: u32, zone: DevZone) {
@@ -182,7 +172,7 @@ fn lantern_own_and_granted_basic_nonbasic_mana_have_five_immediate_single_output
             );
             assert_eq!(pool.colorless, 0);
             let already_tapped = mana(&engine, source, slot, option);
-            reject(&mut engine, 0, &already_tapped);
+            reject_unchanged(&mut engine, 0, &already_tapped);
             engine
                 .apply_scenario_command(0, &undo_mana_ability())
                 .unwrap();
@@ -259,8 +249,8 @@ fn lantern_second_grant_survives_first_departure_without_rebinding_and_new_incar
             .collect::<Vec<_>>(),
         [0, first_slot + 1]
     );
-    reject(&mut engine, 0, &stale);
-    reject(&mut engine, 1, &survivor);
+    reject_unchanged(&mut engine, 0, &stale);
+    reject_unchanged(&mut engine, 1, &survivor);
     engine.apply_scenario_command(0, &survivor).unwrap();
     assert_eq!(engine.state.players[0].mana_pool.unrestricted().green, 1);
     engine
@@ -277,7 +267,7 @@ fn lantern_second_grant_survives_first_departure_without_rebinding_and_new_incar
     let recipient_stale = mana(&engine, land, first_slot + 1, 0);
     move_source(&mut engine, land, DevZone::Graveyard);
     move_source(&mut engine, land, DevZone::Battlefield);
-    reject(&mut engine, 0, &recipient_stale);
+    reject_unchanged(&mut engine, 0, &recipient_stale);
 }
 
 fn temporary_effect(
@@ -317,7 +307,7 @@ fn lantern_source_suppression_works_before_or_after_grant_and_restores_the_same_
             [0]
         );
         let stale = mana(&engine, land, slot, 0);
-        reject(&mut engine, 0, &stale);
+        reject_unchanged(&mut engine, 0, &stale);
         engine.state.continuous_effects.retain(|effect| {
             !matches!(effect.kind, ContinuousEffectKind::Layer6RemoveAllAbilities)
         });
@@ -355,7 +345,7 @@ fn lantern_new_noncreature_land_can_tap_but_sick_creature_land_requires_haste() 
             .activatable
     );
     let command = mana(&engine, arbor, slot, 4);
-    reject(&mut engine, 0, &command);
+    reject_unchanged(&mut engine, 0, &command);
     temporary_effect(
         &mut engine,
         arbor,
@@ -379,29 +369,29 @@ fn lantern_invalid_option_targets_slot_generation_and_actor_are_atomic() {
     let land = inject_permanent_on_battlefield(&mut engine, 0, "forest");
     let slot = granted_slot(&mut engine, land);
     let valid = mana(&engine, land, slot, 0);
-    reject(&mut engine, 1, &valid);
+    reject_unchanged(&mut engine, 1, &valid);
     for mut command in [
         mana(&engine, land, slot, 5),
         mana(&engine, land, slot + 100, 0),
     ] {
-        reject(&mut engine, 0, &command);
+        reject_unchanged(&mut engine, 0, &command);
         if let Some(Cmd::ActivateAbility(ability)) = &mut command.cmd {
             ability.expected_zone_change_generation += 1;
         }
-        reject(&mut engine, 0, &command);
+        reject_unchanged(&mut engine, 0, &command);
     }
     let mut target = valid.clone();
     let Some(Cmd::ActivateAbility(ability)) = &mut target.cmd else {
         unreachable!()
     };
     ability.targets = target_object(land);
-    reject(&mut engine, 0, &target);
+    reject_unchanged(&mut engine, 0, &target);
     let mut stale_generation = valid.clone();
     let Some(Cmd::ActivateAbility(ability)) = &mut stale_generation.cmd else {
         unreachable!()
     };
     ability.expected_zone_change_generation += 1;
-    reject(&mut engine, 0, &stale_generation);
+    reject_unchanged(&mut engine, 0, &stale_generation);
     engine.apply_scenario_command(0, &valid).unwrap();
     assert_eq!(engine.state.players[0].mana_pool.unrestricted().white, 1);
 }
@@ -454,14 +444,14 @@ fn lantern_granted_mana_can_pay_casts_and_parked_resolution_payments_with_undo()
     inject_card_into_hand(&mut engine, 0, "unsummon");
     let hand = hand_index_for_card(&engine, 0, "unsummon");
     let cast = cast_spell(hand, target_object(target));
-    reject(&mut engine, 0, &cast);
+    reject_unchanged(&mut engine, 0, &cast);
     engine
         .apply_scenario_command(0, &mana(&engine, land, slot, 1))
         .unwrap();
     engine
         .apply_scenario_command(0, &undo_mana_ability())
         .unwrap();
-    reject(&mut engine, 0, &cast);
+    reject_unchanged(&mut engine, 0, &cast);
     engine
         .apply_scenario_command(0, &mana(&engine, land, slot, 1))
         .unwrap();
@@ -500,7 +490,7 @@ fn lantern_granted_mana_can_pay_casts_and_parked_resolution_payments_with_undo()
         assert!(engine.state.pending_resolution.is_some());
         assert_eq!(engine.state.priority_player_id(), active_player as i32);
         reject_preview(&engine, &nonmana);
-        reject(&mut engine, 0, &nonmana);
+        reject_unchanged(&mut engine, 0, &nonmana);
         let activation = previewed_activation(&engine, mana(&engine, first, first_slot, 4));
         engine.apply_scenario_command(0, &activation).unwrap();
         engine
@@ -548,22 +538,17 @@ fn lantern_granted_mana_can_pay_casts_and_parked_resolution_payments_with_undo()
     assert!(pending.continuation.mana_window_undo_start().is_none());
     let activation = mana(&engine, land, slot, 1);
     reject_preview(&engine, &activation);
-    reject(&mut engine, 0, &activation);
+    reject_unchanged(&mut engine, 0, &activation);
 }
 
 #[test]
 fn lantern_replays_paid_cast_grants_undo_and_new_source_incarnation() {
     use tricerules_proto::ruled::v1::{dev_command::Dev, DevAddMana, DevPutCardInZone};
     fn game() -> GameEngine {
-        let mut engine = GameEngine::new(
-            tricerules_cards::registry::global(),
+        let mut engine = engine_at_start(
             508_108,
-            &[0, 1],
-            20,
-            Some(vec![deck_with("island", &[]), deck_with("forest", &[])]),
-            true,
-        )
-        .unwrap();
+            Some([deck_with("island", &[]), deck_with("forest", &[])]),
+        );
         engine.enable_dev_commands();
         engine
     }
@@ -644,7 +629,7 @@ fn lantern_replays_paid_cast_grants_undo_and_new_source_incarnation() {
         })),
     );
     let stale = mana(&engine, land, 1, 0);
-    reject(&mut engine, 0, &stale);
+    reject_unchanged(&mut engine, 0, &stale);
     apply(
         &mut engine,
         &mut log,
@@ -726,7 +711,7 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
     );
     assert!(!preview.valid, "{preview:?}");
     assert_eq!(engine.diagnostic_snapshot().unwrap(), before);
-    reject(&mut engine, 0, &nonmana);
+    reject_unchanged(&mut engine, 0, &nonmana);
     let proposed = CommitSpellCast {
         transaction_id,
         payment: Some(PaymentSelection {
@@ -744,9 +729,9 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
             ..Default::default()
         })),
     };
-    reject(&mut engine, 0, &commit);
+    reject_unchanged(&mut engine, 0, &commit);
     let mut activation = mana(&engine, land, slot, 1);
-    reject(&mut engine, 1, &activation);
+    reject_unchanged(&mut engine, 1, &activation);
     let Some(Cmd::ActivateAbility(ability)) = &mut activation.cmd else {
         unreachable!()
     };
@@ -801,7 +786,7 @@ fn lantern_granted_mana_pays_an_open_spell_transaction_with_preview_and_undo() {
             .transaction_id,
         transaction_id
     );
-    reject(&mut engine, 0, &commit);
+    reject_unchanged(&mut engine, 0, &commit);
     assert_eq!(granted_slot(&mut engine, land), slot);
     engine
         .apply_scenario_command(0, &mana(&engine, land, slot, 1))
@@ -860,8 +845,8 @@ fn lantern_recipient_scope_loss_rejects_the_old_slot_and_restoration_reuses_it()
         assert!(!catalog(&mut engine, land)
             .iter()
             .any(|info| info.ability_index == slot));
-        reject(&mut engine, 0, &stale);
-        reject(&mut engine, 1, &stale);
+        reject_unchanged(&mut engine, 0, &stale);
+        reject_unchanged(&mut engine, 1, &stale);
         engine
             .state
             .continuous_effects
@@ -928,7 +913,7 @@ fn lantern_recipient_removal_respects_timestamp_and_equal_timestamp_insertion() 
                 .apply_scenario_command(0, &undo_mana_ability())
                 .unwrap();
         } else {
-            reject(&mut engine, 0, &command);
+            reject_unchanged(&mut engine, 0, &command);
         }
         engine.state.continuous_effects.retain(|effect| {
             !matches!(effect.kind, ContinuousEffectKind::Layer6RemoveAllAbilities)

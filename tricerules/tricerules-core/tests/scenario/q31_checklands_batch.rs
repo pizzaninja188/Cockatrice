@@ -69,21 +69,13 @@ const CASES: [Case; 8] = [
 ];
 
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("plains", &["island", "swamp", "mountain", "forest"]),
-        deck_with("island", &["plains", "swamp", "mountain", "forest"]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([
+            deck_with("plains", &["island", "swamp", "mountain", "forest"]),
+            deck_with("island", &["plains", "swamp", "mountain", "forest"]),
+        ]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn mana_pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {

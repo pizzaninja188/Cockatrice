@@ -2,6 +2,7 @@
 //!
 //! Oracle and rulings checked 2026-09-30. CR 702.40a governs storm and its copies; CR 608.2b
 //! rechecks targets, CR 701.6a governs countering, and CR 118.12 governs the conditional payment.
+use super::helpers::stack_target;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -11,28 +12,13 @@ use tricerules_proto::ruled::v1::ResolutionChoiceDecision;
 const FLUSTERSTORM: &str = "flusterstorm";
 
 fn flusterstorm_engine(seed: u64, p0_cards: &[&str]) -> GameEngine {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with("island", p0_cards),
             deck_with("island", &[FLUSTERSTORM]),
         ]),
-        true,
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn stack_target(object_id: u32) -> Vec<TargetRef> {
-    vec![TargetRef {
-        object_id,
-        kind: TargetRefKind::Stack as i32,
-        ..Default::default()
-    }]
 }
 
 fn assert_rejected_without_mutation(engine: &mut GameEngine, player: i32, command: RuledCommand) {

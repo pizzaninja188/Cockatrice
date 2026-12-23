@@ -4,6 +4,7 @@
 //! conditional entry a replacement effect; CR 102.2-102.3 define opponents and,
 //! per CR 800.4 and the pinned rulings, only opponents still in the game count.
 //! CR 605.1a and 605.3b cover the mana ability.
+use super::helpers::first_player_mana;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -57,18 +58,6 @@ const CASES: [Case; 10] = [
         options: [(1, 0, 0, 0, 0, 0), (0, 0, 1, 0, 0, 0)],
     },
 ];
-
-fn mana_pool(engine: &GameEngine) -> ManaPool {
-    let pool = &engine.state.players[0].mana_pool.unrestricted();
-    (
-        pool.white,
-        pool.blue,
-        pool.black,
-        pool.red,
-        pool.green,
-        pool.colorless,
-    )
-}
 
 fn game(seed: u64, players: i32) -> GameEngine {
     let ids: Vec<i32> = (0..players).collect();
@@ -181,7 +170,12 @@ fn battlebond_lands_produce_each_printed_color() {
                 .apply_scenario_command(0, &activate_mana_option(&engine, land, option as u32))
                 .unwrap_or_else(|error| panic!("{} option {option}: {error:?}", case.id));
 
-            assert_eq!(mana_pool(&engine), *expected, "{} option {option}", case.id);
+            assert_eq!(
+                first_player_mana(&engine),
+                *expected,
+                "{} option {option}",
+                case.id
+            );
             assert!(engine.state.objects[&land].tapped, "{}", case.id);
             assert!(
                 engine.state.stack.is_empty(),

@@ -32,20 +32,13 @@ fn target(object_id: u32) -> Vec<TargetRef> {
 
 #[test]
 fn pegasus_courser_excludes_itself_and_grants_flying_to_the_other_attacker() {
-    let decks = Some(vec![
-        deck_with("plains", &["pegasus_courser"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_attack(
         97001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_declare_attackers(&mut engine);
+        Some([
+            deck_with("plains", &["pegasus_courser"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let other_attacker = battlefield_object_for_card(&engine, 0, "grizzly_bears");
     let courser = inject_creature_on_battlefield(&mut engine, 0, "pegasus_courser");
 
@@ -85,20 +78,13 @@ fn pegasus_courser_excludes_itself_and_grants_flying_to_the_other_attacker() {
 
 #[test]
 fn legion_guildmage_rejects_itself_before_costs_and_taps_another_creature() {
-    let decks = Some(vec![
-        deck_with("plains", &["legion_guildmage"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         97002,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with("plains", &["legion_guildmage"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let guildmage = inject_creature_on_battlefield(&mut engine, 0, "legion_guildmage");
     let other_creature = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
     give_mana(
@@ -161,19 +147,13 @@ fn legion_guildmage_rejects_itself_before_costs_and_taps_another_creature() {
 
 #[test]
 fn legion_guildmage_damages_the_opponent_not_its_controller() {
-    let decks = Some(vec![
-        deck_with("mountain", &["legion_guildmage"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_start(
         97003,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
+        Some([
+            deck_with("mountain", &["legion_guildmage"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     let guildmage = inject_creature_on_battlefield(&mut engine, 0, "legion_guildmage");
     give_mana(
         &mut engine,

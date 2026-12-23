@@ -43,22 +43,16 @@ fn relocate_to_graveyard(engine: &mut GameEngine, player: usize, card_id: &str) 
 
 #[test]
 fn forensic_researcher_publishes_and_pays_mana_value_aggregate() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         178_001,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "island",
                 &["forensic_researcher", "lightning_bolt", "grizzly_bears"],
             ),
             deck_with("forest", &["grizzly_bears"]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let researcher = relocate_to_battlefield(&mut engine, 0, "forensic_researcher", false);
     let bolt = relocate_to_graveyard(&mut engine, 0, "lightning_bolt");
     let bear = relocate_to_graveyard(&mut engine, 0, "grizzly_bears");
@@ -122,22 +116,16 @@ fn forensic_researcher_publishes_and_pays_mana_value_aggregate() {
 
 #[test]
 fn mossbridge_troll_publishes_and_pays_current_power_aggregate() {
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         178_002,
-        &[0, 1],
-        20,
-        Some(vec![
+        Some([
             deck_with(
                 "forest",
                 &["mossbridge_troll", "colossal_dreadmaw", "serra_angel"],
             ),
             deck_with("island", &[]),
         ]),
-        true,
-    )
-    .unwrap();
-    advance_to_main1_from_game_start(&mut engine);
+    );
     let troll = relocate_to_battlefield(&mut engine, 0, "mossbridge_troll", false);
     let dreadmaw = relocate_to_battlefield(&mut engine, 0, "colossal_dreadmaw", false);
     let angel = relocate_to_battlefield(&mut engine, 0, "serra_angel", false);

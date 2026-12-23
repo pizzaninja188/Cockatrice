@@ -8,6 +8,7 @@
 //! 602.2/701.9/701.21 the discard-and-sacrifice draw; CR 602.2/701.9/702.12/701.26 the
 //! discard-to-grant-indestructible-and-tap activation; CR 603.6a/611.2a the Alliance
 //! source-excluding pump; and CR 614.1c/122.6 the conditional entry counter.
+use super::helpers::advance_main1_to_declare_attackers;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -16,34 +17,10 @@ use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::BlockPair;
 
 fn main1_engine(seed: u64, own: &[&str], opposing: &[&str]) -> GameEngine {
-    let decks = Some(vec![
-        deck_with("forest", own),
-        deck_with("forest", opposing),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", own), deck_with("forest", opposing)]),
     )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
-    engine
-}
-
-fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
-    engine
-        .apply_scenario_command(0, &primitive_yield())
-        .expect("main phase to beginning of combat");
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes in beginning of combat");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes in beginning of combat");
-    assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }
 
 #[test]
@@ -335,20 +312,13 @@ fn issue_352_cackling_slasher_enters_with_a_counter_only_after_a_death() {
         "no creature died this turn"
     );
 
-    let decks = Some(vec![
-        deck_with("swamp", &["cackling_slasher", "murder"]),
-        deck_with("forest", &["grizzly_bears"]),
-    ]);
-    let mut with_death = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut with_death = engine_at_main1(
         352_009,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut with_death);
+        Some([
+            deck_with("swamp", &["cackling_slasher", "murder"]),
+            deck_with("forest", &["grizzly_bears"]),
+        ]),
+    );
     let bear = relocate_to_battlefield(&mut with_death, 1, "grizzly_bears", false);
     ensure_in_hand(&mut with_death, 0, "murder");
     grant_pool(&mut with_death, 0);

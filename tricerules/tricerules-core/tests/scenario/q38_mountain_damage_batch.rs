@@ -3,6 +3,7 @@
 //! Expectations are printed Oracle values. CR 205.3i defines Mountain as a land subtype; CR 120.3
 //! reads the damage amount on resolution; CR 115.1/601.2c target a creature; CR 608.2b fizzles a
 //! stale target.
+use super::helpers::move_permanent_to_graveyard;
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
@@ -42,30 +43,11 @@ fn cases() -> [Case; 3] {
     ]
 }
 
-fn gift(m: &ManaGift) -> ManaGift {
-    ManaGift {
-        w: m.w,
-        u: m.u,
-        b: m.b,
-        r: m.r,
-        g: m.g,
-        c: m.c,
-    }
-}
-
 fn engine(seed: u64) -> GameEngine {
-    let decks = Some(vec![deck_with("mountain", &[]), deck_with("mountain", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("mountain", &[]), deck_with("mountain", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
 }
 
 fn add_mountains(e: &mut GameEngine, player: usize, count: usize) {
@@ -76,20 +58,11 @@ fn add_mountains(e: &mut GameEngine, player: usize, count: usize) {
 
 fn cast_at(e: &mut GameEngine, case: &Case, target: u32) {
     inject_card_into_hand(e, 0, case.id);
-    give_mana(e, 0, gift(&case.mana));
+    give_mana(e, 0, case.mana);
     let slot = hand_index_for_card(e, 0, case.id);
     e.apply_scenario_command(0, &cast_spell(slot, target_object(target)))
         .unwrap_or_else(|error| panic!("cast {}: {error:?}", case.id));
     resolve_entire_stack_two_player(e);
-}
-
-fn move_to_graveyard(e: &mut GameEngine, player: usize, object: u32) {
-    e.state.players[player]
-        .battlefield
-        .retain(|candidate| *candidate != object);
-    e.state.players[player].graveyard.push(object);
-    e.state.objects.get_mut(&object).expect("object").zone = Zone::Graveyard;
-    *e.state.zone_change_generation.entry(object).or_default() += 1;
 }
 
 #[test]
@@ -157,12 +130,12 @@ fn q38_mountain_damage_cards_deal_zero_without_mountains_and_fizzle_on_stale_tar
         add_mountains(&mut stale, 0, 2);
         let target = inject_creature_with_stats(&mut stale, 1, "grizzly_bears", 2, 2);
         inject_card_into_hand(&mut stale, 0, case.id);
-        give_mana(&mut stale, 0, gift(&case.mana));
+        give_mana(&mut stale, 0, case.mana);
         let slot = hand_index_for_card(&stale, 0, case.id);
         stale
             .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
             .expect("cast at the creature");
-        move_to_graveyard(&mut stale, 1, target);
+        move_permanent_to_graveyard(&mut stale, 1, target);
         resolve_entire_stack_two_player(&mut stale);
         assert!(stale.state.stack.is_empty(), "{}", case.id);
     }

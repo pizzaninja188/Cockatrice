@@ -9,6 +9,7 @@
 //! CR 702.85a-c for cascade, CR 701.23a-b for the "up to two" search, CR 701.24a for the
 //! shuffle and CR 614.1d/614.12 for the tapped entry.
 
+use super::helpers::{first_player_mana, pass_to_declare_blockers, stack_library_top};
 use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::semantic;
@@ -31,16 +32,6 @@ fn q91_advance_to_declare_attackers(engine: &mut GameEngine) {
         .apply_scenario_command(1, &pass())
         .expect("defender passes in beginning of combat");
     assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
-}
-
-/// Hand priority to the defending player at the declare-blockers step.
-fn q91_pass_to_declare_blockers(engine: &mut GameEngine) -> RuledEventBatch {
-    engine
-        .apply_scenario_command(0, &pass())
-        .expect("active player passes after declaring attackers");
-    engine
-        .apply_scenario_command(1, &pass())
-        .expect("defender passes after attackers are declared")
 }
 
 // ── 01 One-mana regeneration with one printed static line ────────────────
@@ -109,23 +100,10 @@ fn one_mana_cases() -> Vec<RegenCase> {
 }
 
 fn regen_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-fn pool(e: &GameEngine) -> (u32, u32, u32, u32, u32, u32) {
-    let p = e.state.players[0].mana_pool.unrestricted();
-    (p.white, p.blue, p.black, p.red, p.green, p.colorless)
 }
 
 /// The engine requires an explicit source zone and generation for a hand-zone ability.
@@ -153,7 +131,11 @@ fn activate_regeneration(e: &mut GameEngine, creature: u32, mana: ManaGift, id: 
     apply_ability(e, 0, creature, 0, vec![]).expect("activate regeneration");
     // Read the pool before any step change: BeginCombat clears every mana pool, so asserting
     // after a pass would be vacuous. The shield itself is created when the ability resolves.
-    assert_eq!(pool(e), (0, 0, 0, 0, 0, 0), "{id}: exact regeneration cost");
+    assert_eq!(
+        first_player_mana(e),
+        (0, 0, 0, 0, 0, 0),
+        "{id}: exact regeneration cost"
+    );
     assert_eq!(
         e.state.objects[&creature].regeneration_shields, 0,
         "{id}: the shield is created on resolution, not activation"
@@ -310,7 +292,7 @@ fn q91_one_mana_regenerate_shield_expires_at_cleanup() {
 fn q91_kathari_remnant_cascades_into_a_cheaper_spell() {
     let mut e = regen_engine(91_014_001, "kathari_remnant");
     // Kathari Remnant costs {2}{U}{B} = mana value 4, so the first cheaper nonland wins.
-    let cohort = set_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
+    let cohort = stack_library_top(&mut e, 0, &["forest", "grizzly_bears", "opt"]);
     give_mana(
         &mut e,
         0,
@@ -362,20 +344,13 @@ fn q91_kathari_remnant_cascades_into_a_cheaper_spell() {
 fn q91_spectral_lynx_has_protection_from_green() {
     // The *active* player must be the caster, otherwise the cast is refused for priority and
     // the test would pass with no protection at all. The Lynx sits on the defending side.
-    let decks = Some(vec![
-        deck_with("forest", &["giant_growth", "spectral_lynx"]),
-        deck_with("plains", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         91_015_001,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("forest", &["giant_growth", "spectral_lynx"]),
+            deck_with("plains", &[]),
+        ]),
+    );
     assert_eq!(
         e.state.priority_player_id(),
         0,
@@ -423,7 +398,7 @@ fn q91_mire_boa_has_swampwalk() {
     q91_advance_to_declare_attackers(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![boa, vanilla]))
         .expect("declare the Boa and a vanilla attacker");
-    q91_pass_to_declare_blockers(&mut e);
+    pass_to_declare_blockers(&mut e);
     let error = e
         .apply_scenario_command(
             1,
@@ -452,7 +427,7 @@ fn q91_mire_boa_can_be_blocked_without_a_swamp() {
     q91_advance_to_declare_attackers(&mut e);
     e.apply_scenario_command(0, &declare_attackers(vec![boa, vanilla]))
         .expect("declare the Boa and a vanilla attacker");
-    q91_pass_to_declare_blockers(&mut e);
+    pass_to_declare_blockers(&mut e);
     e.apply_scenario_command(
         1,
         &declare_blockers(vec![BlockPair {
@@ -703,33 +678,10 @@ fn search_cases() -> Vec<SearchCase> {
 }
 
 fn search_engine(seed: u64, card: &str) -> GameEngine {
-    let decks = Some(vec![deck_with("forest", &[card]), deck_with("island", &[])]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    engine_at_main1(
         seed,
-        &[0, 1],
-        20,
-        decks,
-        true,
+        Some([deck_with("forest", &[card]), deck_with("island", &[])]),
     )
-    .expect("engine");
-    advance_to_main1_from_game_start(&mut e);
-    e
-}
-
-/// Set the exact library prefix in search order, keeping the rest of the deck beneath it.
-fn set_library_top(e: &mut GameEngine, player: usize, card_ids: &[&str]) -> Vec<u32> {
-    let object_ids = card_ids
-        .iter()
-        .map(|card_id| inject_library_card(e, player, card_id))
-        .collect::<Vec<_>>();
-    e.state.players[player]
-        .library
-        .retain(|object_id| !object_ids.contains(object_id));
-    for object_id in object_ids.iter().rev() {
-        e.state.players[player].library.push_front(*object_id);
-    }
-    object_ids
 }
 
 /// Count the engine's public shuffle log line for the searching player in one batch.
@@ -769,7 +721,7 @@ fn q91_basic_land_search_canary_finds_two_tapped_lands_and_shuffles() {
     let mut e = search_engine(91_030_001, case.id);
     // The setup plays no land: the battlefield starts with zero basics, so every Forest or
     // Island this test observes afterwards came from the search.
-    let cohort = set_library_top(&mut e, 0, &["forest", "island", "forest"]);
+    let cohort = stack_library_top(&mut e, 0, &["forest", "island", "forest"]);
     give_mana(&mut e, 0, case.cast_cost);
     ensure_in_hand(&mut e, 0, case.id);
     let hand_index = hand_index_for_card(&e, 0, case.id);
@@ -823,7 +775,11 @@ fn q91_basic_land_search_canary_finds_two_tapped_lands_and_shuffles() {
             "each found basic enters tapped"
         );
     }
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cost is consumed");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cost is consumed"
+    );
 }
 
 #[test]
@@ -836,7 +792,7 @@ fn q91_basic_land_search_canary_hardest_finds_zero() {
     let mut e = search_engine(91_030_002, case.id);
     // A basic land IS available. Selecting zero must still be accepted (CR 701.23b), and the
     // library must still be shuffled.
-    let available = set_library_top(&mut e, 0, &["forest", "island", "forest"]);
+    let available = stack_library_top(&mut e, 0, &["forest", "island", "forest"]);
     give_mana(&mut e, 0, case.cast_cost);
     ensure_in_hand(&mut e, 0, case.id);
     let hand_index = hand_index_for_card(&e, 0, case.id);
@@ -882,14 +838,14 @@ fn q91_basic_land_search_canary_hardest_finds_zero() {
 fn q91_basic_land_search_cards_apply_their_printed_cost_and_keep_their_keywords() {
     for (index, case) in search_cases().into_iter().enumerate() {
         let mut e = search_engine(91_031_000 + index as u64, case.id);
-        let cohort = set_library_top(&mut e, 0, &["forest", "forest"]);
+        let cohort = stack_library_top(&mut e, 0, &["forest", "forest"]);
         give_mana(&mut e, 0, case.cast_cost);
         ensure_in_hand(&mut e, 0, case.id);
         let hand_index = hand_index_for_card(&e, 0, case.id);
         e.apply_scenario_command(0, &cast_spell(hand_index, Vec::new()))
             .expect("cast the search spell");
         assert_eq!(
-            pool(&e),
+            first_player_mana(&e),
             (0, 0, 0, 0, 0, 0),
             "{}: the printed mana cost is consumed",
             case.id
@@ -957,7 +913,11 @@ fn q91_migration_path_cycles_from_hand_for_a_card() {
         Zone::Graveyard,
         "the discarded card is in the graveyard"
     );
-    assert_eq!(pool(&e), (0, 0, 0, 0, 0, 0), "the printed cycling cost");
+    assert_eq!(
+        first_player_mana(&e),
+        (0, 0, 0, 0, 0, 0),
+        "the printed cycling cost"
+    );
 }
 
 #[test]

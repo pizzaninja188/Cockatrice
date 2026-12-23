@@ -4,28 +4,21 @@ use crate::helpers::*;
 #[test]
 fn demonic_tutor_selection_stays_private_after_a_known_card_is_shuffled() {
     use tricerules_proto::ruled::v1::ruled_event::Ev;
-    let decks = Some(vec![
-        deck_with(
-            "swamp",
-            &[
-                "totally_lost",
-                "mystical_tutor",
-                "demonic_tutor",
-                "counterspell",
-            ],
-        ),
-        deck_with("forest", &[]),
-    ]);
-    let mut engine = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut engine = engine_at_main1(
         91_032,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new game");
-    advance_to_main1_from_game_start(&mut engine);
+        Some([
+            deck_with(
+                "swamp",
+                &[
+                    "totally_lost",
+                    "mystical_tutor",
+                    "demonic_tutor",
+                    "counterspell",
+                ],
+            ),
+            deck_with("forest", &[]),
+        ]),
+    );
     for card in ["totally_lost", "mystical_tutor", "demonic_tutor"] {
         ensure_in_hand(&mut engine, 0, card);
     }
@@ -727,20 +720,13 @@ fn mystical_tutor_finds_a_split_card_by_face_type() {
 /// the physical card in a library.
 #[test]
 fn mystical_tutor_excludes_an_adventure_spell_face_in_library() {
-    let decks = Some(vec![
-        deck_with("island", &["mystical_tutor"]),
-        deck_with("forest", &[]),
-    ]);
-    let mut e = GameEngine::new(
-        tricerules_cards::registry::global(),
+    let mut e = engine_at_main1(
         5,
-        &[0, 1],
-        20,
-        decks,
-        true,
-    )
-    .expect("new");
-    advance_to_main1_from_game_start(&mut e);
+        Some([
+            deck_with("island", &["mystical_tutor"]),
+            deck_with("forest", &[]),
+        ]),
+    );
     ensure_in_hand(&mut e, 0, "mystical_tutor");
 
     let bonecrusher_oid = inject_library_card(&mut e, 0, "bonecrusher_giant_stomp");
