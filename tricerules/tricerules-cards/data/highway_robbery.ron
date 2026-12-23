@@ -1,0 +1,29 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "highway_robbery",
+  name: "Highway Robbery",
+  face_id: "highway_robbery",
+  mana_cost: "{1}{R}",
+  plot_cost: Some("{1}{R}"),
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "may_pay", kind: Choose(
+      choice: "discard_or_sacrifice",
+      chooser: Controller,
+      optional: true,
+      branches: [
+        (
+          branch_id: "discard_a_card",
+          cost: DiscardCard(),
+          body: (steps: [(id: "draw_after_discard", kind: Perform(Draw(count: 2)))]),
+        ),
+        (
+          branch_id: "sacrifice_a_land",
+          cost: SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Land])),
+          body: (steps: [(id: "draw_after_sacrifice", kind: Perform(Draw(count: 2)))]),
+        ),
+      ],
+      otherwise: (),
+    )),
+  ]))),
+)

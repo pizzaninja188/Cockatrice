@@ -1,0 +1,16 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "plan_the_heist",
+  name: "Plan the Heist",
+  face_id: "plan_the_heist",
+  mana_cost: "{2}{U}{U}",
+  plot_cost: Some("{3}{U}"),
+  types: ["Sorcery"],
+  spell_effect: [
+    Conditional(
+      condition: Quantity(count: CardsInHand(players: Relative(Controller)), max: Some(0)),
+      effect: LibraryPartition(count: 3, top_min: 0, top_max: None, kind: Surveil),
+    ),
+    Draw(count: 3),
+  ],
+)

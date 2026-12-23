@@ -11,14 +11,14 @@ use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1::{ruled_command::Cmd, ChooseTriggerTarget, LegalPermanentAction};
 
-fn engine(seed: u64) -> GameEngine {
+pub(super) fn engine(seed: u64) -> GameEngine {
     engine_at_main1(
         seed,
         Some([vec!["island".into(); 30], vec!["forest".into(); 30]]),
     )
 }
 
-fn plot_actions(e: &mut GameEngine, player: i32) -> Vec<LegalPermanentAction> {
+pub(super) fn plot_actions(e: &mut GameEngine, player: i32) -> Vec<LegalPermanentAction> {
     e.initial_response_batch().legal_by_player[&player]
         .permanent_actions
         .iter()
@@ -43,7 +43,7 @@ fn plot_command(object_id: u32, generation: u64) -> RuledCommand {
 }
 
 /// Plot `object_id` from player 0's hand, paying from the current pool.
-fn plot(
+pub(super) fn plot(
     e: &mut GameEngine,
     object_id: u32,
 ) -> Result<RuledEventBatch, tricerules_core::EngineError> {
@@ -67,7 +67,7 @@ fn plot_permission(e: &GameEngine, object_id: u32) -> Option<u64> {
         .map(|permission| permission.group_id)
 }
 
-fn exile_cast_action(
+pub(super) fn exile_cast_action(
     e: &mut GameEngine,
     player: i32,
     object_id: u32,
@@ -79,7 +79,7 @@ fn exile_cast_action(
         .cloned()
 }
 
-fn cast_plotted(e: &mut GameEngine, object_id: u32, targets: Vec<TargetRef>) {
+pub(super) fn cast_plotted(e: &mut GameEngine, object_id: u32, targets: Vec<TargetRef>) {
     let action = exile_cast_action(e, 0, object_id).expect("plotted card is castable");
     e.apply_scenario_command(
         0,
@@ -107,7 +107,7 @@ fn choose_trigger_target(targets: Vec<TargetRef>) -> RuledCommand {
 }
 
 /// Pass priority until `player` is in their first main phase of a later turn.
-fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
+pub(super) fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
     let start = e.state.turn_instance;
     for _ in 0..120 {
         if e.state.turn_instance > start
@@ -132,7 +132,7 @@ fn advance_to_player_main1(e: &mut GameEngine, player: i32) {
 }
 
 /// Put a printed-body creature onto `player`'s battlefield.
-fn battlefield(e: &mut GameEngine, player: usize, card: &str) -> u32 {
+pub(super) fn battlefield(e: &mut GameEngine, player: usize, card: &str) -> u32 {
     inject_card_into_hand(e, player, card);
     put_creature_on_battlefield(e, player, card)
 }

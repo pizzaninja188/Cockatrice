@@ -1,0 +1,15 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "brimstone_roundup",
+  name: "Brimstone Roundup",
+  face_id: "brimstone_roundup",
+  mana_cost: "{1}{R}",
+  plot_cost: Some("{2}{R}"),
+  types: ["Enchantment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(ordinal: Some(2)),
+    effect: [CreateTokens(token: "mercenary_r_1_1", count: 1)],
+  )],
+)

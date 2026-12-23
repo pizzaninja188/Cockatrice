@@ -1,0 +1,22 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "sheriff_of_safe_passage",
+  name: "Sheriff of Safe Passage",
+  face_id: "sheriff_of_safe_passage",
+  mana_cost: "{2}{W}",
+  plot_cost: Some("{1}{W}"),
+  types: ["Creature", "Human", "Knight"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(Affine(constant: 1, terms: [(
+        coefficient: 1,
+        quantity: BattlefieldCreatures(filter: (controllers: Controller, exclude_source: true)),
+      )])),
+    ),
+  )],
+)

@@ -1,0 +1,30 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "dust_animus",
+  name: "Dust Animus",
+  face_id: "dust_animus",
+  mana_cost: "{1}{W}",
+  plot_cost: Some("{1}{W}"),
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Conditional(
+        condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], tapped: Some(false)))), min: Some(5)),
+        when_true: 2, otherwise: 0,
+      ),
+      also: [(
+        counter: Keyword(Lifelink),
+        amount: Conditional(
+          condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], tapped: Some(false)))), min: Some(5)),
+          when_true: 1, otherwise: 0,
+        ),
+      )],
+    ),
+  )],
+)

@@ -1,0 +1,21 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "demonic_ruckus",
+  name: "Demonic Ruckus",
+  face_id: "demonic_ruckus",
+  mana_cost: "{1}{R}",
+  plot_cost: Some("{R}"),
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(delta_power: 1, delta_toughness: 1, keywords: [Menace, Trample]),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfDies,
+    effect: [Draw(count: 1)],
+  )],
+)

@@ -1,0 +1,21 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "stingerback_terror",
+  name: "Stingerback Terror",
+  face_id: "stingerback_terror",
+  mana_cost: "{2}{R}{R}",
+  plot_cost: Some("{2}{R}"),
+  types: ["Creature", "Scorpion", "Dragon"],
+  power: 7,
+  toughness: 7,
+  keywords: [Flying, Trample],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledSelfPt(
+      count: CardsInHand(players: Relative(Controller)),
+      power_per_match: -1,
+      toughness_per_match: -1,
+    ),
+  )],
+)

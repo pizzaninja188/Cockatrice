@@ -1,0 +1,254 @@
+// Plot cards (#320) cast normally; issue_320_plot.rs covers plotting and what needs Rust.
+[
+  (
+    name: "blacksnag buzzard has no counter without a death",
+    setup: [Hand(card: "blacksnag_buzzard")],
+    play: [
+      Cast(card: "blacksnag_buzzard"),
+      ResolveAll,
+      Expect([PowerToughness("blacksnag_buzzard", 2, 1), Counters("blacksnag_buzzard", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "blacksnag buzzard gets one counter after any creature died",
+    setup: [
+      Hand(card: "blacksnag_buzzard"),
+      Hand(card: "lightning_bolt"),
+      Hand(card: "lightning_bolt", name: "second bolt"),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Battlefield(card: "llanowar_elves"),
+    ],
+    play: [
+      Cast(card: "lightning_bolt", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Cast(card: "second bolt", targets: [Object("llanowar_elves")]),
+      ResolveAll,
+      Cast(card: "blacksnag_buzzard"),
+      ResolveAll,
+      Expect([PowerToughness("blacksnag_buzzard", 3, 2), Counters("blacksnag_buzzard", PlusOnePlusOne, 1)]),
+    ],
+  ),
+  (
+    name: "brimstone roundup counts itself and makes a mercenary for the second spell only",
+    setup: [
+      Hand(card: "brimstone_roundup"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "lightning_bolt"),
+    ],
+    play: [
+      Cast(card: "brimstone_roundup"),
+      ResolveAll,
+      Expect([Tokens(0, "mercenary_r_1_1", 0)]),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([Tokens(0, "mercenary_r_1_1", 1)]),
+      Cast(card: "lightning_bolt", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Tokens(0, "mercenary_r_1_1", 1)]),
+    ],
+  ),
+  (
+    name: "demonic ruckus pumps its creature and draws when it goes to the graveyard",
+    setup: [
+      Hand(card: "demonic_ruckus"),
+      Hand(card: "lightning_bolt"),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "demonic_ruckus", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([
+        Attached("demonic_ruckus", "grizzly_bears"),
+        PowerToughness("grizzly_bears", 3, 3),
+        Has("grizzly_bears", Menace),
+        Has("grizzly_bears", Trample),
+        LibraryLost(0, 0),
+      ]),
+      Cast(card: "lightning_bolt", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("demonic_ruckus", "Graveyard"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "highway robbery discards a card to draw two",
+    setup: [Hand(card: "highway_robbery"), Hand(card: "grizzly_bears"), Battlefield(card: "mountain")],
+    play: [
+      Cast(card: "highway_robbery"),
+      Pass,
+      ChooseBranch(0),
+      Choose(["grizzly_bears"]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("mountain", "Battlefield"), LibraryLost(0, 2)]),
+    ],
+  ),
+  (
+    name: "highway robbery sacrifices a land to draw two",
+    setup: [Hand(card: "highway_robbery"), Battlefield(card: "mountain"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "highway_robbery"),
+      Pass,
+      ChooseBranch(1),
+      Rejected(Choose(["grizzly_bears"])),
+      Choose(["mountain"]),
+      ResolveAll,
+      Expect([InZone("mountain", "Graveyard"), LibraryLost(0, 2), HandChange(0, 1)]),
+    ],
+  ),
+  (
+    name: "highway robbery draws nothing when declined",
+    setup: [Hand(card: "highway_robbery"), Battlefield(card: "mountain")],
+    play: [
+      Cast(card: "highway_robbery"),
+      Pass,
+      Decline,
+      ResolveAll,
+      Expect([InZone("mountain", "Battlefield"), LibraryLost(0, 0), HandChange(0, -1)]),
+    ],
+  ),
+  (
+    name: "outcaster trailblazer adds mana and draws for another creature with power four",
+    setup: [
+      Hand(card: "outcaster_trailblazer"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "serra_angel"),
+    ],
+    play: [
+      Cast(card: "outcaster_trailblazer"),
+      Pass,
+      Pass,
+      ChooseBranch(3),
+      // Its own entry is not another creature's.
+      Expect([Mana(0, "{R}"), LibraryLost(0, 0)]),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([LibraryLost(0, 0)]),
+      Cast(card: "serra_angel"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "railway brawler doubles another creature you control",
+    setup: [
+      Battlefield(card: "railway_brawler"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "giant_growth"),
+    ],
+    play: [
+      Cast(card: "grizzly_bears"),
+      Pass,
+      // X is read as the ability resolves.
+      Cast(card: "giant_growth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([
+        Counters("grizzly_bears", PlusOnePlusOne, 5),
+        PowerToughness("grizzly_bears", 10, 10),
+        Counters("railway_brawler", PlusOnePlusOne, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "railway brawler ignores its own entry",
+    setup: [Hand(card: "railway_brawler")],
+    play: [
+      Cast(card: "railway_brawler"),
+      ResolveAll,
+      Expect([PowerToughness("railway_brawler", 5, 5), Has("railway_brawler", Reach), Has("railway_brawler", Trample)]),
+    ],
+  ),
+  (
+    name: "rise of the varmints counts creature cards in your graveyard",
+    setup: [
+      Hand(card: "rise_of_the_varmints"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "llanowar_elves"),
+      Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Cast(card: "rise_of_the_varmints"),
+      ResolveAll,
+      Expect([Tokens(0, "varmint_g_2_1", 2)]),
+    ],
+  ),
+  (
+    name: "sheriff of safe passage counts your other creatures",
+    setup: [
+      Hand(card: "sheriff_of_safe_passage"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "llanowar_elves"),
+      Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Cast(card: "sheriff_of_safe_passage"),
+      ResolveAll,
+      Expect([PowerToughness("sheriff_of_safe_passage", 3, 3)]),
+    ],
+  ),
+  (
+    name: "sheriff of safe passage alone is a 1/1",
+    setup: [Hand(card: "sheriff_of_safe_passage")],
+    play: [
+      Cast(card: "sheriff_of_safe_passage"),
+      ResolveAll,
+      Expect([PowerToughness("sheriff_of_safe_passage", 1, 1)]),
+    ],
+  ),
+  (
+    name: "slickshot lockpicker targets an instant or sorcery card in your graveyard",
+    setup: [
+      Hand(card: "slickshot_lockpicker"),
+      Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "giant_growth", player: 1),
+    ],
+    play: [
+      Cast(card: "slickshot_lockpicker"),
+      Pass,
+      Rejected(TriggerTargets([Object("grizzly_bears")])),
+      Rejected(TriggerTargets([Object("giant_growth")])),
+      TriggerTargets([Object("lightning_bolt")]),
+      ResolveAll,
+      Expect([InZone("slickshot_lockpicker", "Battlefield"), InZone("lightning_bolt", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "stingerback terror shrinks for each card in its controller's hand",
+    setup: [Hand(card: "stingerback_terror"), Hand(card: "mountain"), Hand(card: "lightning_bolt")],
+    play: [
+      PlayLand("mountain"),
+      Cast(card: "lightning_bolt", targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "stingerback_terror"),
+      ResolveAll,
+      // Seven Forests remain in hand.
+      Expect([InZone("stingerback_terror", "Graveyard"), Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "unscrupulous contractor sacrifices a creature and one player draws and loses life",
+    setup: [Hand(card: "unscrupulous_contractor"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "unscrupulous_contractor"),
+      Pass,
+      Pass,
+      ChooseBranch(0),
+      Choose(["grizzly_bears"]),
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), LibraryLost(1, 2), Life(1, 18), LibraryLost(0, 0), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "unscrupulous contractor does nothing when declined",
+    setup: [Hand(card: "unscrupulous_contractor"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "unscrupulous_contractor"),
+      Pass,
+      Pass,
+      Decline,
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield"), LibraryLost(1, 0), Life(1, 20)]),
+    ],
+  ),
+]

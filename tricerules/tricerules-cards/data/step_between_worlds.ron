@@ -1,0 +1,16 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "step_between_worlds",
+  name: "Step Between Worlds",
+  face_id: "step_between_worlds",
+  mana_cost: "{3}{U}{U}",
+  plot_cost: Some("{4}{U}{U}"),
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "shuffle", bind: ["shufflers"],
+      kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),
+    (id: "draw", input: Some("shufflers"),
+      kind: Perform(Draw(who: ProgramInputPlayers, count: 7))),
+    (id: "exile", kind: Perform(ExileResolvingSpell)),
+  ]))),
+)

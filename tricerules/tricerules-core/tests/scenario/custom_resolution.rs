@@ -4871,39 +4871,6 @@ fn make_brainstorm_commander_engine(seed: u64, players: &[i32], commanders: &[&s
     .expect("Brainstorm Commander fixture engine")
 }
 
-fn put_declared_commander_in_hand(
-    engine: &mut GameEngine,
-    player_index: usize,
-    commander_index: usize,
-) -> (u32, u64) {
-    let commander =
-        engine.state.players[player_index].declared_commander_object_ids[commander_index];
-    let player_id = engine.state.players[player_index].id;
-    engine.state.players[player_index]
-        .command_zone
-        .retain(|object_id| *object_id != commander);
-    engine.state.players[player_index].hand.push(commander);
-    let object = engine
-        .state
-        .objects
-        .get_mut(&commander)
-        .expect("commander object");
-    assert_eq!(object.owner, player_id);
-    object.zone = tricerules_core::Zone::Hand;
-    let generation = engine
-        .state
-        .zone_change_generation
-        .get(&commander)
-        .copied()
-        .unwrap_or(0)
-        + 1;
-    engine
-        .state
-        .zone_change_generation
-        .insert(commander, generation);
-    (commander, generation)
-}
-
 fn cast_brainstorm_and_resolve_for_all_players(engine: &mut GameEngine) -> RuledEventBatch {
     cast_brainstorm_and_resolve_with_controller(engine, 0, 0)
 }

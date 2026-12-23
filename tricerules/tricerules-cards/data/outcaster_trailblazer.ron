@@ -1,0 +1,29 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "outcaster_trailblazer",
+  name: "Outcaster Trailblazer",
+  face_id: "outcaster_trailblazer",
+  mana_cost: "{2}{G}",
+  plot_cost: Some("{2}{G}"),
+  types: ["Creature", "Human", "Druid"],
+  power: 4,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [AddChosenMana(
+      options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+      retention: EndOfStep,
+    )],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+      creature_filter: Some((power: Some(AtLeast(4)))),
+    ),
+    effect: [Draw(count: 1)],
+  )],
+)

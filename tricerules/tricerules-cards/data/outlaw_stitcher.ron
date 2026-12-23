@@ -1,0 +1,29 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "outlaw_stitcher",
+  name: "Outlaw Stitcher",
+  face_id: "outlaw_stitcher",
+  mana_cost: "{3}{U}",
+  plot_cost: Some("{4}{U}"),
+  types: ["Creature", "Human", "Warlock"],
+  power: 1,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "create_token", bind: ["token"],
+        kind: Perform(CreateTokens(token: "zombie_rogue_ub_2_2", count: 1))),
+      (id: "put_counters", input: Some("token"),
+        kind: Perform(PutCounters(
+          counter: PlusOnePlusOne,
+          // Two for each spell other than the first; a count below zero is zero.
+          count: Count(Affine(constant: -2, terms: [
+            (coefficient: 2, quantity: SpellsCastThisTurn(players: Relative(Controller))),
+          ])),
+          subject: PreviousEffectObjects,
+        ))),
+    ]))),
+  )],
+)

@@ -1,0 +1,19 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "visage_bandit",
+  name: "Visage Bandit",
+  face_id: "visage_bandit",
+  mana_cost: "{3}{U}",
+  plot_cost: Some("{2}{U}"),
+  types: ["Creature", "Shapeshifter", "Rogue"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersAsCopy(
+      filter: (kind: Creature, controller: You),
+      add_types: (creature_types: ["Shapeshifter", "Rogue"]),
+    ),
+  )],
+)

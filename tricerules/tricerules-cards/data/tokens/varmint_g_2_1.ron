@@ -1,0 +1,10 @@
+// 2/1 green Varmint creature token (Rise of the Varmints).
+(
+  id: "varmint_g_2_1",
+  name: "Varmint",
+  face_id: "varmint",
+  types: ["Creature", "Varmint"],
+  colors: [Green],
+  power: 2,
+  toughness: 1,
+)

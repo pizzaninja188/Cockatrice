@@ -1,0 +1,19 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "pillage_the_bog",
+  name: "Pillage the Bog",
+  face_id: "pillage_the_bog",
+  mana_cost: "{B}{G}",
+  plot_cost: Some("{1}{B}{G}"),
+  types: ["Sorcery"],
+  spell_effect: [LookChooseToHand(
+    count: Count(Affine(terms: [(
+      coefficient: 2,
+      quantity: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))),
+    )])),
+    min: 1,
+    max: 1,
+    reveal: false,
+    bottom_order: Random,
+  )],
+)

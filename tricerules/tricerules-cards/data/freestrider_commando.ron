@@ -1,0 +1,20 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "freestrider_commando",
+  name: "Freestrider Commando",
+  face_id: "freestrider_commando",
+  mana_cost: "{2}{G}",
+  plot_cost: Some("{3}{G}"),
+  types: ["Creature", "Centaur", "Mercenary"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    // A permanent that was not cast has no cast receipt, so it also reads zero mana.
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Conditional(condition: Quantity(count: ManaSpentToCast, max: Some(0)), when_true: 2, otherwise: 0),
+    ),
+  )],
+)

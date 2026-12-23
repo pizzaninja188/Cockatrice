@@ -1,0 +1,13 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "rise_of_the_varmints",
+  name: "Rise of the Varmints",
+  face_id: "rise_of_the_varmints",
+  mana_cost: "{3}{G}",
+  plot_cost: Some("{2}{G}"),
+  types: ["Sorcery"],
+  spell_effect: [CreateTokens(
+    token: "varmint_g_2_1",
+    count: Count(GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature))))),
+  )],
+)

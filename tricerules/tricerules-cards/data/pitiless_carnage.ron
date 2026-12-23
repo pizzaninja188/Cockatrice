@@ -1,0 +1,15 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "pitiless_carnage",
+  name: "Pitiless Carnage",
+  face_id: "pitiless_carnage",
+  mana_cost: "{3}{B}",
+  plot_cost: Some("{1}{B}{B}"),
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "sacrifice", bind: ["sacrificed"],
+      kind: Perform(ChooseAndSacrifice(players: Controller, filter: (kind: AnyPermanent), optional: true))),
+    (id: "draw", input: Some("sacrificed"),
+      kind: Perform(Draw(count: Count(BoundCardResultCount(aggregation: Total))))),
+  ]))),
+)

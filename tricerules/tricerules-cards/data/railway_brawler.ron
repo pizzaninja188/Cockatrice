@@ -1,0 +1,25 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "railway_brawler",
+  name: "Railway Brawler",
+  face_id: "railway_brawler",
+  mana_cost: "{3}{G}{G}",
+  plot_cost: Some("{3}{G}"),
+  types: ["Creature", "Rhino", "Warrior"],
+  power: 5,
+  toughness: 5,
+  keywords: [Reach, Trample],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    effect: [PutCounters(
+      counter: PlusOnePlusOne,
+      count: Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power)),
+      subject: TriggerObject,
+    )],
+  )],
+)

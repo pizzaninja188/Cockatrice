@@ -1,0 +1,10 @@
+// X/X green Elemental creature token (Tumbleweed Rising). The creating effect sets its size.
+(
+  id: "elemental_g_x_x",
+  name: "Elemental",
+  face_id: "elemental",
+  types: ["Creature", "Elemental"],
+  colors: [Green],
+  power: 0,
+  toughness: 0,
+)

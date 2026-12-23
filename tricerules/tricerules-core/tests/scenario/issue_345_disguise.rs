@@ -578,3 +578,39 @@ fn issue_345_bolrac_clan_basher_gains_its_printed_keywords_only_once_face_up() {
         "no turned-face-up ability to trigger"
     );
 }
+
+/// Issue #320: `SpecialActionGenericReduction` covers turning a permanent face up as well.
+#[test]
+fn issue_320_face_up_costs_offer_and_charge_the_same_reduced_generic_mana() {
+    use tricerules_cards::primitives::{SpecialActionManaPurpose, StaticAbilityDef};
+    let mut e = engine(345_320);
+    let hellion = face_down_creature(&mut e, "riftburst_hellion");
+    let reducer = inject_permanent_on_battlefield(&mut e, 0, "doc_aurlock,_grizzled_genius");
+    assert_eq!(face_up_actions(&mut e, hellion)[0].1, "{4}{R/G}{R/G}");
+    let mut face = tricerules_cards::registry::global()
+        .get("doc_aurlock,_grizzled_genius")
+        .expect("Doc Aurlock")
+        .primary_face()
+        .clone();
+    face.static_abilities = vec![tricerules_cards::IdentifiedStaticAbility::fallback(
+        "static_01",
+        StaticAbilityDef::SpecialActionGenericReduction {
+            action: SpecialActionManaPurpose::TurnFaceUp,
+            amount: 2,
+        },
+    )
+    .expect("ability")];
+    e.state
+        .objects
+        .get_mut(&reducer)
+        .expect("reducer")
+        .copiable_values = Some(tricerules_core::state::CopiableValues {
+        prototyped: false,
+        source_card_id: String::new(),
+        source_face_index: 0,
+        display_name: face.name.clone(),
+        face,
+        room_faces: None,
+    });
+    assert_eq!(face_up_actions(&mut e, hellion)[0].1, "{2}{R/G}{R/G}");
+}

@@ -1,0 +1,21 @@
+// Oracle and the 2024-04-12 Plot rulings checked against Scryfall 2026-12-23. Plot: CR 702.170.
+(
+  id: "slickshot_lockpicker",
+  name: "Slickshot Lockpicker",
+  face_id: "slickshot_lockpicker",
+  mana_cost: "{2}{U}",
+  plot_cost: Some("{2}{U}"),
+  types: ["Creature", "Human", "Rogue"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GrantGraveyardKeyword(
+      filter: (card: Some((card_type: Some(InstantOrSorcery)))),
+      keyword: Flashback,
+      cost: ManaCost,
+    )],
+  )],
+)
