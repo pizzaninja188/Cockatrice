@@ -1,5 +1,4 @@
 //! Registry execution coverage is distinct from the best-effort integrity sweep.
-#[allow(unused_imports)]
 #[path = "scenario/helpers.rs"]
 mod helpers;
 #[path = "conformance/integrity.rs"]
@@ -14,7 +13,7 @@ use tricerules_proto::ruled::v1::*;
 const SEED: u64 = 221;
 const COMMAND_BUDGET: usize = 256;
 
-// Internal parallelism is opt-in so ordinary libtest concurrency keeps its existing CPU budget.
+// The sweeps use every logical CPU, and a lock keeps them from overlapping.
 // Set TRICERULES_CONFORMANCE_WORKERS=N with --test-threads=1 for a bounded coverage run.
 static COVERAGE_SWEEP: Mutex<()> = Mutex::new(());
 static STRICT_RESULTS: OnceLock<Vec<(Case, Result<Outcome, String>)>> = OnceLock::new();
@@ -27,7 +26,7 @@ fn coverage_workers() -> usize {
                 .parse::<usize>()
                 .expect("invalid conformance worker count")
         })
-        .unwrap_or(1)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, usize::from))
         .clamp(1, 64)
 }
 

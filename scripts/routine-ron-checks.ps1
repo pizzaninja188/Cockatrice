@@ -224,7 +224,19 @@ function Get-RoutineRonPlan {
         if (-not $modules.Count) { throw "No existing scenario module names $card; run the full gate." }
         foreach ($module in $modules) { $null = $selected.Add($module) }
     }
-    $tests = @($selected | ForEach-Object { [pscustomobject]@{ Package = 'tricerules-core'; Target = 'scenario'; Name = "$_`::" } })
+    # The scenario modules are spread over several test crates.
+    $targets = @{}
+    foreach ($path in $after.Keys) {
+        if ($path -cnotmatch '^tricerules/tricerules-core/tests/(scenario\w*)\.rs$') { continue }
+        $target = $Matches[1]
+        foreach ($entry in [regex]::Matches([IO.File]::ReadAllText((Join-Path $Repository $path)), '"scenario/(\w+)\.rs"')) {
+            $targets[$entry.Groups[1].Value] = $target
+        }
+    }
+    $tests = @($selected | ForEach-Object {
+        if (-not $targets.ContainsKey($_)) { throw "No scenario test crate includes the module $_." }
+        [pscustomobject]@{ Package = 'tricerules-core'; Target = $targets[$_]; Name = "$_`::" }
+    })
     foreach ($path in $changed) {
         if (-not $allowed.Contains($path)) { throw "Change requires the full gate: $path" }
     }

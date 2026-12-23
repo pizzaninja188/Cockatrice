@@ -43,7 +43,9 @@ try {
     [IO.File]::WriteAllText((Join-Path $data 'other.ron'), 'old card')
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests')
     [IO.File]::WriteAllText((Join-Path $cardsTests 'example.rs'), 'old card tests')
-    [IO.File]::WriteAllText((Join-Path $fixture 'tricerules/tricerules-core/tests/scenario.rs'), 'harness')
+    [IO.File]::WriteAllText((Join-Path $fixture 'tricerules/tricerules-core/tests/scenario.rs'), '#[path = "scenario/example.rs"] mod example;')
+    [IO.File]::WriteAllText((Join-Path $fixture 'tricerules/tricerules-core/tests/scenario_2.rs'),
+        '#[path = "scenario/other.rs"] mod other; #[path = "scenario/longer.rs"] mod longer;')
     $engineDir = Join-Path $fixture 'tricerules/tricerules-core/src'
     New-Item -ItemType Directory -Force -Path $engineDir | Out-Null
     [IO.File]::WriteAllText((Join-Path $engineDir 'engine.rs'), 'verified engine')
@@ -71,13 +73,15 @@ try {
     $extended = Get-VerificationInputSnapshot -Repository $fixture
     $plan = Get-RoutineRonPlan -Repository $fixture -Baseline ([pscustomobject]@{ Version = $extended.Version; ContextSha256 = $extended.ContextSha256
         Files = @($extended.Files | Where-Object { $_.Path -notmatch 'data/example\.ron$' }) }) -Current $extended
-    Assert-Workflow (@($plan.Tests).Count -eq 1 -and $plan.Tests[0].Name -eq 'other::') 'An unchanged module that names the card was not selected exactly.'
+    Assert-Workflow (@($plan.Tests).Count -eq 1 -and $plan.Tests[0].Target -eq 'scenario_2' -and
+        $plan.Tests[0].Name -eq 'other::') 'An unchanged module that names the card was not selected exactly.'
     Remove-Item -LiteralPath $other
     Remove-Item -LiteralPath $longer
     [IO.File]::WriteAllText((Join-Path $scenarios 'example.rs'), 'old tests plus an assertion on "example"')
 
     foreach ($path in @('tricerules/tricerules-core/src/new.rs', 'tricerules/tricerules-cards/data/tokens/token.ron',
-            'tricerules/tricerules-core/tests/scenario/helpers.rs', 'tricerules/tricerules-core/tests/scenario.rs')) {
+            'tricerules/tricerules-core/tests/scenario/helpers.rs', 'tricerules/tricerules-core/tests/scenario.rs',
+            'tricerules/tricerules-core/tests/scenario_2.rs')) {
         $absolute = Join-Path $fixture $path
         $parent = Split-Path -Parent $absolute
         if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }

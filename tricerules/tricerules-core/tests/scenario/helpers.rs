@@ -1,5 +1,6 @@
 //! Shared helpers for scenario tests.
-#![allow(dead_code)]
+// Each scenario crate uses only part of these.
+#![allow(dead_code, unused_imports)]
 
 use prost::Message;
 

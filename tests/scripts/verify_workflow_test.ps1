@@ -96,7 +96,7 @@ try {
         Assert-Workflow ($trace[18].Arguments -contains 'build/linux-ninja-all') 'Linux CTest selected the Windows build tree.'
     }
     Assert-Workflow ($trace[18].Arguments -contains '--no-tests=error') 'CTest could accept an empty suite.'
-    $expectedWorkers = if ($env:TRICERULES_CONFORMANCE_WORKERS) { $env:TRICERULES_CONFORMANCE_WORKERS } else { [string][Math]::Max(1, [int][Math]::Floor([Environment]::ProcessorCount / 2)) }
+    $expectedWorkers = if ($env:TRICERULES_CONFORMANCE_WORKERS) { $env:TRICERULES_CONFORMANCE_WORKERS } else { [string][Environment]::ProcessorCount }
     $rustTests = @($trace | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments.Count -eq 1 -and $_.Arguments[0] -eq 'test' })
     Assert-Workflow ($rustTests.Count -eq 1 -and [string]$rustTests[0].ConformanceWorkers -eq $expectedWorkers) 'Rust tests did not receive the bounded conformance worker setting.'
     $summaries = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'build\verification-logs') -Filter summary.json -Recurse)
@@ -175,7 +175,7 @@ exit $code
     $result = Invoke-WorkflowFixture $fixture 'environment-probe-rust.ps1'
     Assert-Workflow ($result.ExitCode -eq 0) "Rust gate or conformance environment restoration failed: $($result.Output)"
     $probeTests = @(Read-WorkflowTrace $fixture | Where-Object { $_.Tool -eq 'cargo' -and $_.Arguments.Count -eq 1 -and $_.Arguments[0] -eq 'test' })
-    Assert-Workflow ([string]$probeTests[-1].ConformanceWorkers -eq [string][Math]::Max(1, [int][Math]::Floor([Environment]::ProcessorCount / 2))) 'Rust tests did not default the conformance worker count to half the logical CPUs.'
+    Assert-Workflow ([string]$probeTests[-1].ConformanceWorkers -eq [string][Environment]::ProcessorCount) 'Rust tests did not default the conformance worker count to the logical CPUs.'
 
     # Preview derives coverage from the workspace, including newly added packages, without tools.
     $extra = Join-Path $fixture 'tricerules/extra-member'

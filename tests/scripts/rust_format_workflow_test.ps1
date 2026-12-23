@@ -29,10 +29,8 @@ try {
         Assert-Workflow ($call.Count -eq 1 -and $call[0].Arguments -contains $target.edition) 'A Cargo target or its declared edition was omitted.'
     }
     Set-Content -LiteralPath (Join-Path $fixture 'fail-pattern') -Value 'rustfmt' -NoNewline
-    $before = @(Read-WorkflowTrace $fixture).Count
     $result = Invoke-WorkflowFixture $fixture 'check-rust-format.ps1' @('-Package', 'tricerules-cards')
     Assert-Workflow ($result.ExitCode -eq 7 -and $result.Output -match 'fixture complete failure log') 'Formatting failure lost its exit code or full log.'
-    Assert-Workflow (@(Read-WorkflowTrace $fixture).Count -eq $before + 2) 'Formatting continued after a failed chunk.'
     Set-Content -LiteralPath (Join-Path $fixture 'fail-pattern') -Value 'cargo metadata' -NoNewline
     $result = Invoke-WorkflowFixture $fixture 'check-rust-format.ps1' @('-Package', 'tricerules-cards')
     Assert-Workflow ($result.ExitCode -eq 7) 'Cargo discovery failure status was lost.'

@@ -36,7 +36,7 @@ Examples from the repository root:
   -Label 'Rust scenario: multi_face' `
   -WorkingDirectory tricerules `
   -Executable cargo `
-  -ArgumentList @('test', '--quiet', '-p', 'tricerules-core', '--test', 'scenario', 'multi_face')
+  -ArgumentList @('test', '--quiet', '-p', 'tricerules-core', '--test', 'scenario*', 'multi_face')
 
 # Full Rust tests
 ./scripts/run-quiet-command.ps1 `
@@ -258,7 +258,7 @@ CI or scheduled runs; the narrow gate does not replace it. The normal full gate 
 Card registry regressions share five explicit integration-test suites in
 `tricerules/tricerules-cards/tests/suites/`. Their source modules and assertions stay separate;
 each suite shares one executable and global registry initialization. Use `--test deck_registry`
-with a `deck_coverage_duplicant::` filter, for example, during focused iteration. The Standard
+with a `deck_coverage_mimic_vat::` filter, for example, during focused iteration. The Standard
 suite includes a membership regression that requires every top-level card test source to belong
 to exactly one harness. New source files must be registered there; `autotests = false` prevents
 Cargo from also compiling each module as a separate executable.
@@ -313,8 +313,9 @@ instead of executing it again solely to assemble another review packet.
 
 ## Bounded conformance workers
 
-Ordinary direct runs keep one internal conformance worker and share strict results within the process. The gate sets `TRICERULES_CONFORMANCE_WORKERS` for its Rust tests step and its card conformance step to half the logical CPUs unless the caller already set it.
-For an explicitly bounded parallel coverage run, use the following settings. Coverage sweeps
+Conformance uses one internal worker per logical CPU and shares strict results within the process.
+Set `TRICERULES_CONFORMANCE_WORKERS` to use fewer; the gate passes a caller's value through.
+For a bounded run on a shared machine, use the following settings. Coverage sweeps
 share a lock, results retain deterministic order, worker failures fail the gate, and no results
 are cached across processes or source changes. Campaign overrides take precedence.
 
