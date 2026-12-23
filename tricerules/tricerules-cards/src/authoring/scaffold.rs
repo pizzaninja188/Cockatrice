@@ -137,7 +137,11 @@ fn representative_key(card: &Value) -> String {
 
 fn deduplicate(cards: Vec<Value>) -> Result<BTreeMap<String, Value>, String> {
     let mut result = BTreeMap::new();
-    for card in cards {
+    // Art-series and similar records share a card's name but are not game cards.
+    for card in cards
+        .into_iter()
+        .filter(|card| !crate::is_non_game_layout(str_field(card, "layout")))
+    {
         let oracle_id = str_field(&card, "oracle_id").trim();
         if oracle_id.is_empty() {
             return Err(format!(
@@ -937,6 +941,32 @@ mod tests {
         .unwrap();
         assert!(inspection.files.is_empty());
         assert!(inspection.manifest_json.contains("\"inspect_only\": true"));
+    }
+
+    #[test]
+    fn art_series_record_does_not_make_its_card_ambiguous() {
+        let alpha = card(
+            "normal",
+            "oracle-alpha",
+            "Alpha",
+            vec![face("Alpha", "Creature — Wizard", "Ward {2}")],
+        );
+        let art = card(
+            "art_series",
+            "oracle-art",
+            "Alpha // Alpha",
+            vec![face("Alpha", "Card", ""), face("Alpha", "Card", "")],
+        );
+        let output = build(
+            vec![art, alpha],
+            Selection::Single("Alpha"),
+            &ExistingCards::default(),
+            "fixture",
+            false,
+        )
+        .unwrap();
+        assert_eq!(output.files.len(), 1);
+        assert!(output.files[0].contents.contains("oracle-alpha"));
     }
 
     #[test]

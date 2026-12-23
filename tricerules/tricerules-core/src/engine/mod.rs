@@ -115,7 +115,7 @@ struct AmountContext<'a> {
     entry_cast_cost_origin: Option<&'a crate::state::CastCostAbilityOrigin>,
     /// Supplied only by the entering object's intrinsic replacement evaluator, which reads the
     /// proposed entry's receipt before any permanent incarnation exists.
-    entry_mana_colors_spent: Option<crate::state::ManaColorsSpent>,
+    entry_mana_spent: Option<crate::state::ManaSpent>,
     stack_item: Option<&'a StackItem>,
     controller: PlayerId,
     source_object_id: ObjectId,
@@ -134,7 +134,7 @@ impl<'a> AmountContext<'a> {
             affected_player: None,
             entry_cast_cost_receipts: &[],
             entry_cast_cost_origin: None,
-            entry_mana_colors_spent: None,
+            entry_mana_spent: None,
             stack_item: context.stack_item,
             controller: context.controller,
             source_object_id: context.source_object_id,
@@ -149,7 +149,7 @@ impl<'a> AmountContext<'a> {
             affected_player: None,
             entry_cast_cost_receipts: &[],
             entry_cast_cost_origin: None,
-            entry_mana_colors_spent: None,
+            entry_mana_spent: None,
             stack_item: Some(item),
             controller,
             source_object_id: item.source_permanent_id.unwrap_or(item.id),

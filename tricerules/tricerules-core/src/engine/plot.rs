@@ -47,7 +47,11 @@ impl GameEngine {
             .filter_map(|(face_index, face)| {
                 face.plot_cost.as_ref().map(|cost| PlotOption {
                     face_index,
-                    cost: cost.clone(),
+                    cost: self.reduced_special_action_cost(
+                        player,
+                        SpecialActionManaPurpose::Plot,
+                        cost,
+                    ),
                 })
             })
             .collect()

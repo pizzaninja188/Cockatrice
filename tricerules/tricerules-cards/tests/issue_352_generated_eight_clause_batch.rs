@@ -160,6 +160,7 @@ fn issue_352_cackling_slasher_keeps_deathtouch_and_the_conditional_entry_counter
                 when_true: 1,
                 otherwise: 0,
             },
+            also: Vec::new(),
             cast_cost_condition: None,
         }
     );

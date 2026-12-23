@@ -738,7 +738,7 @@ fn local_legacy_proliferate_item(source: ObjectId, generation: u64) -> crate::st
     let mut item = crate::state::StackItem {
         phyrexian_symbols_paid_with_life: 0,
         prototyped: false,
-        mana_colors_spent_to_cast: Default::default(),
+        mana_spent_to_cast: Default::default(),
         id: source + 10_000,
         controller: 0,
         card_id: "capture_sphere".to_string(),

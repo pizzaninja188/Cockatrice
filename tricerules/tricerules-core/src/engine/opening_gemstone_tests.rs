@@ -87,7 +87,7 @@ fn fixture_with_source(players: &[PlayerId], source: &str) -> GameEngine {
 #[test]
 fn gemstone_opening_entry_replacement_announcement_never_reveals_the_exile_choice() {
     let copying=SOURCE.replace("definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true)))",
-        "definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true))),(ability_id:\"copy\",presentation:Fallback,definition:EntersAsCopy(filter:(kind:AnyPermanent),artifact_in_addition:false))");
+        "definition:BeginGameOnBattlefield((only_if_not_starting_player:true,counters:[(Luck,1)],exile_card_from_hand:true))),(ability_id:\"copy\",presentation:Fallback,definition:EntersAsCopy(filter:(kind:AnyPermanent)))");
     let mut engine = fixture_with_source(&[0, 1, 2], &copying);
     keep_all(&mut engine, 0);
     install_doublers(&mut engine, 1);

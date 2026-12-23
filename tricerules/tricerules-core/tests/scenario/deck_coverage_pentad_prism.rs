@@ -258,7 +258,8 @@ fn pentad_prism_paid_entry_copies_use_their_own_colors_through_parked_choices() 
                 .stack
                 .last()
                 .unwrap()
-                .mana_colors_spent_to_cast
+                .mana_spent_to_cast
+                .colors
                 .count(),
             expected
         );
@@ -324,7 +325,8 @@ fn pentad_prism_restricted_blue_and_ordinary_white_both_count() {
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         2
     );
@@ -396,7 +398,8 @@ fn pentad_prism_noncast_reanimation_does_not_inherit_resolving_spells_three_colo
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         3
     );
@@ -457,7 +460,8 @@ fn pentad_prism_palette_preparation_is_paid_but_its_observer_does_not_match_arti
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         1
     );
@@ -551,7 +555,8 @@ fn pentad_prism_airbend_alternative_recast_resets_identity_and_uses_actual_two_c
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         2
     );
@@ -642,7 +647,8 @@ fn pentad_prism_dev_entry_is_zero_and_convoke_taps_are_not_mana_colors() {
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         1,
         "W/U/G creatures are nonmana payments"

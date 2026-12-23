@@ -1296,7 +1296,7 @@ fn mosswort_linked_cast_survives_source_bounce_and_cancelled_proposal() {
     assert!(spell.ability_text.is_none());
     assert_eq!(spell.targets.len(), 1);
     assert_eq!(spell.targets[0].object_id, target_bear);
-    assert_eq!(spell.mana_colors_spent_to_cast.count(), 0);
+    assert_eq!(spell.mana_spent_to_cast.colors.count(), 0);
     assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
     assert!(
         !committed.events.iter().any(|event| matches!(

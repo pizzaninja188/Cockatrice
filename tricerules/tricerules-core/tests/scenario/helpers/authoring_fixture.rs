@@ -194,6 +194,7 @@ fn seed_definition_counters(
             counter,
             amount: Amount::Fixed(amount),
             cast_cost_condition: None,
+            ..
         } = &identified.definition
         {
             seeds.push((*counter, *amount));

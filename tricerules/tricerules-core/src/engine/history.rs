@@ -299,6 +299,16 @@ pub(super) fn graveyard_entry_fact(
     })
 }
 
+/// Whether a spell cast from `zone` satisfies an authored cast-origin predicate.
+pub(super) fn cast_origin_matches(origin: SpellCastOrigin, zone: Zone) -> bool {
+    matches!(
+        (origin, zone),
+        (SpellCastOrigin::Hand, Zone::Hand)
+            | (SpellCastOrigin::Graveyard, Zone::Graveyard)
+            | (SpellCastOrigin::Exile, Zone::Exile)
+    )
+}
+
 pub(super) fn spell_cast_matches(
     filter: &SpellCastFilter,
     fact: &crate::state::SpellCastFact,
@@ -329,14 +339,9 @@ pub(super) fn spell_cast_matches(
         && filter
             .max_mana_value
             .is_none_or(|max| fact.mana_value <= max)
-        && filter.origin.is_none_or(|origin| {
-            matches!(
-                (origin, fact.origin),
-                (SpellCastOrigin::Hand, Zone::Hand)
-                    | (SpellCastOrigin::Graveyard, Zone::Graveyard)
-                    | (SpellCastOrigin::Exile, Zone::Exile)
-            )
-        })
+        && filter
+            .origin
+            .is_none_or(|origin| cast_origin_matches(origin, fact.origin))
         && filter.any_of.as_ref().is_none_or(|branches| {
             branches
                 .iter()
@@ -1258,7 +1263,7 @@ impl GameEngine {
                 }),
             mana_value,
             mana_spent,
-            mana_colors_spent: item.mana_colors_spent_to_cast,
+            mana_colors_spent: item.mana_spent_to_cast.colors,
             matched_card_types: CardTypeFilter::ALL
                 .into_iter()
                 .filter(|filter| face.matches_card_type(*filter))
@@ -2039,17 +2044,23 @@ impl GameEngine {
                 when_true,
                 otherwise,
             } => {
-                if self.condition_holds(
-                    condition,
-                    ConditionContext {
-                        controller: context.controller,
-                        source_object_id: context.source_object_id,
-                        source_zone_change: context.source_zone_change,
-                        resolving_spell_id: context.resolving_spell_id,
-                        stack_item: context.stack_item,
-                        previous_effect_result: context.previous_effect_result,
-                    },
-                ) {
+                let holds = match condition.own_cast_mana_quantity() {
+                    Some(count) => {
+                        condition.matches_quantity(self.resolve_quantity(count, context))
+                    }
+                    None => self.condition_holds(
+                        condition,
+                        ConditionContext {
+                            controller: context.controller,
+                            source_object_id: context.source_object_id,
+                            source_zone_change: context.source_zone_change,
+                            resolving_spell_id: context.resolving_spell_id,
+                            stack_item: context.stack_item,
+                            previous_effect_result: context.previous_effect_result,
+                        },
+                    ),
+                };
+                if holds {
                     *when_true
                 } else {
                     *otherwise
@@ -2073,22 +2084,22 @@ impl GameEngine {
             .and_then(|by_generation| by_generation.get(&zone_change_generation))
     }
 
-    /// The colors of mana spent to cast the amount's own object (CR 601.2h). The entering
+    /// The mana spent to cast the amount's own object (CR 601.2h). The entering
     /// object's intrinsic replacement reads its proposed entry; a resolving spell reads its own
     /// stack receipt; any other reader is an ability of a permanent and reads the receipt of
-    /// that exact incarnation. An object that was not cast this way reads no colors.
-    fn own_cast_mana_colors(&self, context: AmountContext<'_>) -> crate::state::ManaColorsSpent {
-        if let Some(colors) = context.entry_mana_colors_spent {
-            return colors;
+    /// that exact incarnation. An object that was not cast this way reads no mana.
+    fn own_cast_mana_spent(&self, context: AmountContext<'_>) -> crate::state::ManaSpent {
+        if let Some(spent) = context.entry_mana_spent {
+            return spent;
         }
         if let Some(spell) = context
             .stack_item
             .filter(|item| item.ability_text.is_none() && item.id == context.source_object_id)
         {
-            return spell.mana_colors_spent_to_cast;
+            return spell.mana_spent_to_cast;
         }
         self.entered_spell_cast_receipt(context.source_object_id, context.source_zone_change)
-            .map(|receipt| receipt.mana_colors_spent)
+            .map(|receipt| receipt.mana_spent)
             .unwrap_or_default()
     }
 
@@ -2114,7 +2125,10 @@ impl GameEngine {
                 .filter(|receipt| context.entry_cast_cost_origin == Some(&receipt.origin))
                 .map_or(0, |receipt| i64::from(receipt.repetitions)),
             CountExpression::ManaColorsSpentToCast => {
-                i64::from(self.own_cast_mana_colors(context).count())
+                i64::from(self.own_cast_mana_spent(context).colors.count())
+            }
+            CountExpression::ManaSpentToCast => {
+                i64::try_from(self.own_cast_mana_spent(context).total).unwrap_or(i64::MAX)
             }
             CountExpression::TriggeringSpellManaColorsSpent => context
                 .stack_item
@@ -3145,7 +3159,7 @@ mod tests {
             affected_player: None,
             entry_cast_cost_receipts: &[],
             entry_cast_cost_origin: None,
-            entry_mana_colors_spent: None,
+            entry_mana_spent: None,
             stack_item: None,
             controller: 0,
             source_object_id: source,
@@ -4099,7 +4113,7 @@ mod tests {
         e.state.stack.push(StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: virtual_id,
             controller: 2,
             card_id: "prodigal_pyromancer".into(),
@@ -6077,7 +6091,7 @@ mod tests {
 
         let receipt = |cost_options| crate::state::EnteredSpellCastReceipt {
             cost_options,
-            mana_colors_spent: Default::default(),
+            mana_spent: Default::default(),
             gift_recipient: None,
         };
         engine.state.entered_spell_cast_receipts.insert(
@@ -6151,7 +6165,10 @@ mod tests {
                 4,
                 crate::state::EnteredSpellCastReceipt {
                     cost_options: Vec::new(),
-                    mana_colors_spent: three,
+                    mana_spent: crate::state::ManaSpent {
+                        colors: three,
+                        total: 5,
+                    },
                     gift_recipient: None,
                 },
             )]
@@ -6162,13 +6179,16 @@ mod tests {
             3,
             "the permanent's ability reads the receipt of the incarnation it belongs to"
         );
+        let total = Amount::Count(CountExpression::ManaSpentToCast);
+        assert_eq!(engine.resolve_amount(&total, ability_context(4)), 5);
+        assert_eq!(engine.resolve_amount(&total, ability_context(5)), 0);
         assert_eq!(
             engine.resolve_amount(&converge, ability_context(5)),
             0,
             "a later incarnation of the same card was not that cast"
         );
         let entry = AmountContext {
-            entry_mana_colors_spent: Some(Default::default()),
+            entry_mana_spent: Some(Default::default()),
             ..ability_context(4)
         };
         assert_eq!(

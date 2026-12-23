@@ -913,7 +913,7 @@ mod library_look_choose_battlefield_tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: 90_001,
             controller: 0,
             card_id: "cultivate".into(),

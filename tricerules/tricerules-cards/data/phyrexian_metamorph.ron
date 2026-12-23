@@ -7,5 +7,5 @@
   power: 0,
   toughness: 0,
   static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]),
-    definition: EntersAsCopy(filter: (kind: AnyPermanent, permanent_types: [Artifact, Creature]), artifact_in_addition: true))],
+    definition: EntersAsCopy(filter: (kind: AnyPermanent, permanent_types: [Artifact, Creature]), add_types: (card_types: [Artifact])))],
 )

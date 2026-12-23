@@ -132,7 +132,7 @@ fn lattice_all_four_players_can_spend_actual_blue_for_red_spell_costs() {
                 assert_eq!(engine.state.players[seat].mana_pool.unrestricted().blue, 0);
                 assert_eq!(
                     serde_json::to_value(
-                        engine.state.stack.last().unwrap().mana_colors_spent_to_cast
+                        engine.state.stack.last().unwrap().mana_spent_to_cast.colors
                     )
                     .unwrap(),
                     serde_json::json!([false, true, false, false, false]),
@@ -243,7 +243,7 @@ fn lattice_convoke_uses_colorless_creatures_for_generic_and_actual_mana_for_resi
             (0, 0)
         );
         assert_eq!(
-            serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast)
+            serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors)
                 .unwrap(),
             serde_json::json!([false, false, false, true, true]),
             "the receipt records actual red and green"
@@ -318,7 +318,7 @@ fn lattice_does_not_remove_hydraulic_helper_spending_restrictions() {
         0
     );
     assert_eq!(
-        serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
+        serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors).unwrap(),
         serde_json::json!([false, true, false, false, false])
     );
 }
@@ -658,7 +658,7 @@ fn lattice_flame_javelin_mono_hybrid_generic_alternatives_reduce_before_payment(
         tricerules_core::Zone::Stack
     );
     assert_eq!(
-        serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
+        serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors).unwrap(),
         serde_json::json!([false, true, false, false, false])
     );
 }
@@ -975,7 +975,7 @@ fn lattice_mixed_cost_reserves_actual_colorless_mana() {
         (1, 0)
     );
     assert_eq!(
-        serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
+        serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors).unwrap(),
         serde_json::json!([false, false, false, true, false])
     );
 }
@@ -1059,7 +1059,7 @@ fn lattice_blue_colorless_payment_stages_in_either_order_without_losing_true_c()
             (0, 0)
         );
         assert_eq!(
-            serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast)
+            serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors)
                 .unwrap(),
             serde_json::json!([false, false, false, true, false])
         );
@@ -1288,7 +1288,7 @@ fn lattice_spends_actual_off_color_mana_for_hybrid_and_phyrexian_alternatives() 
         .expect("blue pays the hybrid pip");
     assert_eq!(engine.state.players[0].mana_pool.unrestricted().blue, 0);
     assert_eq!(
-        serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast).unwrap(),
+        serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors).unwrap(),
         serde_json::json!([false, true, false, false, false])
     );
 
@@ -1395,7 +1395,7 @@ fn lattice_convoke_staging_is_independent_of_mana_and_creature_selection_order()
         assert!(creatures.iter().all(|oid| engine.state.objects[oid].tapped));
         assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
         assert_eq!(
-            serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast)
+            serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors)
                 .unwrap(),
             serde_json::json!([false, false, false, true, false])
         );
@@ -1598,7 +1598,7 @@ fn lattice_sunburst_counts_actual_mana_colors_on_prism_and_a_mixed_cost_fixture(
             _ => serde_json::json!([false, false, false, false, false]),
         };
         assert_eq!(
-            serde_json::to_value(engine.state.stack.last().unwrap().mana_colors_spent_to_cast)
+            serde_json::to_value(engine.state.stack.last().unwrap().mana_spent_to_cast.colors)
                 .unwrap(),
             expected
         );

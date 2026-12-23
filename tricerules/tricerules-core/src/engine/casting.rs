@@ -2100,7 +2100,10 @@ impl GameEngine {
         }
         self.state.stack.push(StackItem {
             phyrexian_symbols_paid_with_life: payment.phyrexian_symbols_paid_with_life,
-            mana_colors_spent_to_cast: payment.mana_colors_spent,
+            mana_spent_to_cast: crate::state::ManaSpent {
+                colors: payment.mana_colors_spent,
+                total: payment.mana_spent,
+            },
             id: oid,
             controller: player,
             card_id: card_id.clone(),
@@ -3531,7 +3534,7 @@ impl GameEngine {
         );
         self.state.stack.push(StackItem {
             phyrexian_symbols_paid_with_life: 0,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: virtual_id,
             controller: player,
             card_id: card_id.clone(),

@@ -183,7 +183,7 @@ fn an_uncast_copy_of_together_as_one_has_x_zero_while_the_original_keeps_its_col
     copy.is_copy = true;
     copy.cast_by = None;
     copy.cast_occurrence = None;
-    copy.mana_colors_spent_to_cast = Default::default();
+    copy.mana_spent_to_cast = Default::default();
     engine.state.stack.push(copy);
 
     let hand = hand_size(&engine, 0);

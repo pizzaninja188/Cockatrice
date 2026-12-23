@@ -331,9 +331,10 @@ pub enum EffectSubject {
     /// single-object instruction. This is an untargeted CR 608 reference and may name an object
     /// outside the battlefield; battlefield-only consumers still require it to remain there.
     PreviousEffectObject,
-    /// The complete exact-generation receipt cohort from the immediately preceding compatible
-    /// token-copy instruction. Only the approved Haste modifier and one delayed cohort Exile use
-    /// this subject; single-object references keep using `PreviousEffectObject`.
+    /// The complete exact-generation receipt cohort from the bound compatible instruction: the
+    /// tokens it created, for counters and Equipment, or a token-copy batch, for the approved Haste
+    /// modifier and one delayed cohort Exile. Single-object references keep using
+    /// `PreviousEffectObject`.
     PreviousEffectObjects,
     Chosen(Box<ObjectFilter>),
     /// Source-only name resolved against the declaring CardProgram's target-alias table.
@@ -1823,9 +1824,10 @@ pub enum SpellEffectKind {
     ///
     /// Brightwood Tracker (`count: 4`, creature, random) and Commune with Nature (`count: 5`,
     /// creature, chosen) use the optional revealed defaults. Sleight of Hand and Flow State
-    /// require one or two unrevealed cards, using the same resumable picker.
+    /// require one or two unrevealed cards, using the same resumable picker. A counted look such
+    /// as Pillage the Bog's "twice the number of lands you control" does nothing at zero.
     LookChooseToHand {
-        count: u32,
+        count: Amount,
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
         #[serde(default)]
@@ -3032,6 +3034,16 @@ pub enum SpellEffectKind {
         selected_to: SearchDestination,
         remainder_to: SearchDestination,
     },
+    /// CR 101.4, 701.24: each of `who` shuffles their hand and graveyard into their library as one
+    /// simultaneous move. `optional` is "may": each player answers in APNAP order before any card
+    /// moves, and a player with no cards there may still do it. The bound player cohort holds the
+    /// players who did, for `Draw(who: ProgramInputPlayers)`. Step Between Worlds is optional;
+    /// Timetwister and Midnight Clock (`Controller`) are not.
+    ShuffleHandAndGraveyardIntoLibrary {
+        who: PlayerRecipient,
+        #[serde(default, skip_serializing_if = "is_false")]
+        optional: bool,
+    },
     /// Shuffle one player's library at this instruction in the typed program.
     ShuffleLibrary {
         #[serde(default)]
@@ -3075,9 +3087,13 @@ pub enum SpellEffectKind {
     /// and every later recipient still gets the choice after an earlier one sacrifices. Shivan
     /// Wumpus and Argothian Wurm use EachPlayer/1/Land and gate the rest of their trigger on the
     /// typed sacrifice receipt being nonempty ("if a player does").
+    ///
+    /// Omit `count` for "any number of", which is always `optional`: Pitiless Carnage, God-Eternal
+    /// Bontu.
     ChooseAndSacrifice {
         players: PlayerRecipient,
-        count: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        count: Option<u32>,
         #[serde(default = "ObjectFilter::default_creature")]
         filter: ObjectFilter,
         #[serde(default, skip_serializing_if = "SacrificeRestriction::is_none")]
@@ -3929,6 +3945,9 @@ pub enum PlayerRecipient {
     /// The player stored in an explicit `TargetedSpellController` Program input. Supported only
     /// for token creation and the affected-player context of an authored delayed trigger.
     ProgramInputPlayer,
+    /// Every surviving player in an explicitly bound player cohort ("each player who does"), in
+    /// the order the producing instruction asked them. Supported only for Program `Draw`.
+    ProgramInputPlayers,
     /// The event-time defending player of the attack that caused this trigger. Scorch Spitter and
     /// similar attack triggers keep that player even if the source leaves before resolution.
     DefendingPlayer,
@@ -4071,6 +4090,7 @@ impl SpellEffectKind {
             | Self::MayBehold { who, .. }
             | Self::SearchLibrary { who, .. }
             | Self::ShuffleLibrary { who, .. }
+            | Self::ShuffleHandAndGraveyardIntoLibrary { who, .. }
             | Self::ChoosePermanents { chooser: who, .. }
             | Self::ChooseCohortPartition { chooser: who, .. }
             | Self::ExileTopWithPlayPermission { player: who, .. }
@@ -4141,6 +4161,7 @@ impl SpellEffectKind {
             | Self::GainLife { amount, .. }
             | Self::TargetPlayerGainsLife { amount, .. }
             | Self::Mill { count: amount, .. }
+            | Self::LookChooseToHand { count: amount, .. }
             | Self::PutCounters { count: amount, .. }
             | Self::PutCountersAll { count: amount, .. }
             | Self::PutCountersAllPlaneswalkers { count: amount, .. }
@@ -5276,6 +5297,7 @@ impl SpellEffectKind {
             | SpellEffectKind::RevealCohort
             | SpellEffectKind::MoveCohortPartition { .. }
             | SpellEffectKind::ShuffleLibrary { .. }
+            | SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. }
             | SpellEffectKind::ChoosePermanents { .. }
             | SpellEffectKind::ChooseProliferatedPermanents
             | SpellEffectKind::SelectHandCards { .. }
@@ -5770,6 +5792,14 @@ impl SpellEffectKind {
             .any(SpellEffectKind::contains_program_input_player)
         {
             return Err("ProgramInputPlayer requires an explicit typed Program input".into());
+        }
+        if effects.iter().any(|effect| {
+            effect.contains_legacy_flat_signature(|leaf| {
+                leaf.player_recipients()
+                    .contains(&PlayerRecipient::ProgramInputPlayers)
+            })
+        }) {
+            return Err("ProgramInputPlayers requires an explicit typed Program input".into());
         }
         if effects
             .iter()
@@ -7734,12 +7764,19 @@ impl SpellEffectKind {
                 }
                 Ok(())
             }
+            SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { who, .. } => {
+                if matches!(who, PlayerRecipient::Controller | PlayerRecipient::EachPlayer) {
+                    Ok(())
+                } else {
+                    Err("ShuffleHandAndGraveyardIntoLibrary.who must be Controller or EachPlayer".into())
+                }
+            }
             SpellEffectKind::ChooseAndSacrifice {
                 players,
                 count,
                 filter,
                 restriction,
-                optional: _,
+                optional,
             } => {
                 filter.validate_characteristic_constraints()?;
                 if !matches!(
@@ -7754,11 +7791,14 @@ impl SpellEffectKind {
                             .into(),
                     );
                 }
-                if *count == 0 {
+                if *count == Some(0) {
                     return Err("ChooseAndSacrifice.count must be positive".into());
                 }
+                if count.is_none() && !optional {
+                    return Err("ChooseAndSacrifice of any number must be optional".into());
+                }
                 if *restriction == SacrificeRestriction::GreatestPower
-                    && (*count != 1 || *filter != ObjectFilter::default_creature())
+                    && (*count != Some(1) || *filter != ObjectFilter::default_creature())
                 {
                     return Err("GreatestPower sacrifice requires count 1 and the unrestricted Creature filter".into());
                 }
@@ -8557,12 +8597,15 @@ impl SpellEffectKind {
                 max,
                 ..
             } => {
-                if *count == 0 || *max == 0 || min > max || max > count {
+                let fixed_count_too_small =
+                    matches!(count, Amount::Fixed(count) if *count == 0 || max > count);
+                if fixed_count_too_small || *max == 0 || min > max {
                     return Err(
                         "LookChooseToHand requires 0 <= min <= max <= count and positive max"
                             .into(),
                     );
                 }
+                count.validate_effect(context)?;
                 filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
             }
             SpellEffectKind::LookChooseOneToHandRestToGraveyard { count } => {

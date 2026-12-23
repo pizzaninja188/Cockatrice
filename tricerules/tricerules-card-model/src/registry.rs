@@ -330,10 +330,8 @@ fn compile_authored_program_owner(
             ProgramRequiredInput::TriggerTargetingStackObject => {
                 trigger.is_some_and(TriggerCondition::supplies_targeting_stack_object)
             }
-            ProgramRequiredInput::TriggerBattlefieldObject => {
-                trigger.is_some_and(TriggerCondition::supplies_battlefield_event_object)
-            }
-            ProgramRequiredInput::TriggerPermanentObject => trigger.is_some_and(|trigger| {
+            ProgramRequiredInput::TriggerBattlefieldObject
+            | ProgramRequiredInput::TriggerPermanentObject => trigger.is_some_and(|trigger| {
                 trigger.observes_permanent_entry() || trigger.supplies_battlefield_event_object()
             }),
             ProgramRequiredInput::TriggerActivatedStackObject => {
@@ -1111,6 +1109,38 @@ fn validate_effect_cast_cost_conditions(
     }
 }
 
+/// One amount of an enters-with-counters replacement: an entry has no resolving effect list, and
+/// only the entering object's own ability can read its cast.
+fn validate_entry_counter_amount(
+    face: &CardFace,
+    amount: &Amount,
+    intrinsic: bool,
+) -> Result<(), String> {
+    if let Some(reference) = amount.entry_cast_cost_reference() {
+        let linked = face
+            .cast_cost_groups
+            .iter()
+            .find(|group| group.group_id == reference.group_id)
+            .and_then(|group| {
+                group
+                    .options
+                    .iter()
+                    .find(|option| option.option_id() == &reference.option_id)
+            });
+        if linked
+            .and_then(CastCostOptionDef::multikicker_unit)
+            .is_none()
+        {
+            return Err("entry cast-payment count requires its linked Multikicker option".into());
+        }
+    }
+    if amount.card_result_filter().is_some() {
+        return Err("card result counts are valid only in a resolving effect list".into());
+    }
+    amount.validate_entry(intrinsic)?;
+    amount.validate_source_context(false)
+}
+
 fn validate_effect_payment_results(
     allowed: &[CardResultAction],
     effect: &SpellEffectKind,
@@ -1832,12 +1862,28 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 });
             }
         }
+        if matches!(
+            ability,
+            StaticAbilityDef::SpecialActionGenericReduction { amount: 0, .. }
+        ) {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason: "a special action cost reduction must be positive".into(),
+            });
+        }
         if let StaticAbilityDef::SpellGenericReduction {
             amount,
             spell_filter,
+            cast_from,
             ..
         } = ability
         {
+            if (1..cast_from.len()).any(|index| cast_from[..index].contains(&cast_from[index])) {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "SpellGenericReduction repeats a cast_from zone".into(),
+                });
+            }
             amount
                 .validate_cost(true)
                 .map_err(|reason| RegistryError::InvalidCard {
@@ -1974,6 +2020,16 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 });
             }
         }
+        if let StaticAbilityDef::EntersAsCopy { add_types, .. } = ability {
+            if !add_types.is_empty() {
+                add_types
+                    .validate()
+                    .map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
+            }
+        }
         if let StaticAbilityDef::EntersAsCopy { filter, .. }
         | StaticAbilityDef::EntersAsCopyWithHasteUntilEndOfTurn { filter } = ability
         {
@@ -1985,7 +2041,10 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 })?;
             if !filter.all_terminal_filters_match(|leaf| {
                 matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
-                    && leaf.controller == TargetController::Any
+                    && matches!(
+                        leaf.controller,
+                        TargetController::Any | TargetController::You
+                    )
                     && leaf.owner == crate::primitives::TargetOwner::Any
                     && leaf.excluded_objects.is_empty()
             }) {
@@ -2000,75 +2059,40 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             affected,
             counter,
             amount,
+            also,
             cast_cost_condition,
         } = ability
         {
-            if let Some(reference) = amount.entry_cast_cost_reference() {
-                let linked = face
-                    .cast_cost_groups
-                    .iter()
-                    .find(|group| group.group_id == reference.group_id)
-                    .and_then(|group| {
-                        group
-                            .options
-                            .iter()
-                            .find(|option| option.option_id() == &reference.option_id)
-                    });
-                if linked
-                    .and_then(CastCostOptionDef::multikicker_unit)
-                    .is_none()
-                {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "entry cast-payment count requires its linked Multikicker option"
-                            .into(),
-                    });
-                }
-            }
+            let invalid = |reason: String| RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason,
+            };
             if let Some(condition) = cast_cost_condition {
-                validate_cast_cost_condition(&face.cast_cost_groups, condition).map_err(
-                    |reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    },
-                )?;
+                validate_cast_cost_condition(&face.cast_cost_groups, condition).map_err(invalid)?;
             }
-            counter
-                .validate()
-                .map_err(|reason| RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason,
-                })?;
             if let crate::primitives::EntersWithCountersAffected::Creatures(filter) = affected {
-                filter
-                    .validate()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
+                filter.validate().map_err(invalid)?;
                 if filter.reads_keywords() || filter.reads_power_or_toughness() {
-                    return Err(RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason: "EntersWithCounters creature scopes cannot depend on current keywords, power or toughness before layer 6 is applied".into(),
-                    });
+                    return Err(invalid("EntersWithCounters creature scopes cannot depend on current keywords, power or toughness before layer 6 is applied".into()));
                 }
             }
-            if amount.card_result_filter().is_some() {
-                return Err(RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason: "card result counts are valid only in a resolving effect list".into(),
-                });
+            let intrinsic = matches!(
+                affected,
+                crate::primitives::EntersWithCountersAffected::Self_
+            );
+            let mut kinds = Vec::new();
+            for (counter, amount) in std::iter::once((counter, amount))
+                .chain(also.iter().map(|more| (&more.counter, &more.amount)))
+            {
+                if kinds.contains(&counter) {
+                    return Err(invalid(
+                        "EntersWithCounters names each counter kind once".into(),
+                    ));
+                }
+                kinds.push(counter);
+                counter.validate().map_err(invalid)?;
+                validate_entry_counter_amount(face, amount, intrinsic).map_err(invalid)?;
             }
-            amount
-                .validate_entry(matches!(
-                    affected,
-                    crate::primitives::EntersWithCountersAffected::Self_
-                ))
-                .and_then(|()| amount.validate_source_context(false))
-                .map_err(|reason| RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason,
-                })?;
         }
         if matches!(
             ability,
@@ -6677,6 +6701,7 @@ mod luxior_model_contract_tests {
             affected: crate::primitives::EntersWithCountersAffected::Self_,
             counter: crate::primitives::CounterKind::PlusOnePlusOne,
             amount: amount.clone(),
+            also: Vec::new(),
             cast_cost_condition: None,
         };
         assert_registry_rejection(&entry, "an EntersWithCounters replacement");

@@ -895,7 +895,7 @@ pub(super) fn copy_triggering_activated_ability(
     copy.id = copy_id;
     copy.controller = cx.controller;
     copy.is_copy = true;
-    copy.mana_colors_spent_to_cast = Default::default();
+    copy.mana_spent_to_cast = Default::default();
     copy.phyrexian_symbols_paid_with_life = 0;
     copy.cast_condition_results.clear();
     copy.cast_occurrence = None;
@@ -1097,7 +1097,7 @@ pub(super) fn copy_target_spell(
                 .insert(copy_id, copy_presentation.clone());
             let copy_template = StackItem {
                 phyrexian_symbols_paid_with_life: 0,
-                mana_colors_spent_to_cast: Default::default(),
+                mana_spent_to_cast: Default::default(),
                 id: copy_id,
                 controller,
                 card_id: src.card_id.clone(),
@@ -1274,7 +1274,7 @@ mod cast_color_tests {
             )
             .unwrap();
         let original = engine.state.stack.last().unwrap().clone();
-        assert_eq!(original.mana_colors_spent_to_cast.count(), 2);
+        assert_eq!(original.mana_spent_to_cast.colors.count(), 2);
         assert!(original.cast_occurrence.is_some());
         let mut events = Vec::new();
         let mut result = OperationResults::default();
@@ -1310,9 +1310,9 @@ mod cast_color_tests {
         assert_ne!(copy_id, original.id);
         assert!(copy.is_copy);
         assert!(copy.cast_occurrence.is_none());
-        assert_eq!(copy.mana_colors_spent_to_cast.count(), 0);
+        assert_eq!(copy.mana_spent_to_cast.colors.count(), 0);
         assert!(!engine.state.objects.contains_key(&copy_id));
-        assert_eq!(engine.state.stack[0].mana_colors_spent_to_cast.count(), 2);
+        assert_eq!(engine.state.stack[0].mana_spent_to_cast.colors.count(), 2);
         for expected in [copy_id, original.id] {
             for _ in 0..2 {
                 let actor = engine.state.priority_player_id();

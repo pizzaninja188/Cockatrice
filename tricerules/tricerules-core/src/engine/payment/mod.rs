@@ -388,6 +388,44 @@ impl GameEngine {
             .unwrap_or_else(|_| reduced.to_string())
     }
 
+    /// CR 118.7: a special action's cost after the active reductions its player controls. Every
+    /// option builder applies this once, so the offered, paid and logged costs are the same.
+    pub(super) fn reduced_special_action_cost(
+        &self,
+        player: PlayerId,
+        action: SpecialActionManaPurpose,
+        cost: &ManaCost,
+    ) -> ManaCost {
+        let mut remaining = self
+            .state
+            .players
+            .iter()
+            .flat_map(|candidate| candidate.battlefield.iter().copied())
+            .filter(|source_id| self.controller_of(*source_id) == Some(player))
+            .flat_map(|source_id| self.applying_layer_free_static_definitions(source_id))
+            .fold(0u32, |total, ability| match ability {
+                StaticAbilityDef::SpecialActionGenericReduction {
+                    action: reduced,
+                    amount,
+                } if reduced == action => total.saturating_add(amount),
+                _ => total,
+            });
+        let mut cost = cost.clone();
+        if remaining == 0 {
+            return cost;
+        }
+        cost.pips.retain_mut(|symbol| {
+            let ManaSymbol::Generic(amount) = symbol else {
+                return true;
+            };
+            let applied = (*amount).min(remaining);
+            *amount -= applied;
+            remaining -= applied;
+            *amount > 0
+        });
+        cost
+    }
+
     pub(super) fn prepare_permanent_action_payment(
         &self,
         player: PlayerId,
@@ -460,7 +498,13 @@ impl GameEngine {
                 let cost = self
                     .room_faces(command.object_id)
                     .and_then(|faces| faces.get(face_index))
-                    .map(|door| door.mana_cost.clone())
+                    .map(|door| {
+                        self.reduced_special_action_cost(
+                            player,
+                            SpecialActionManaPurpose::UnlockRoomDoor,
+                            &door.mana_cost,
+                        )
+                    })
                     .ok_or(EngineError::Illegal("invalid Room door face"))?;
                 (cost, SpecialActionManaPurpose::UnlockRoomDoor)
             }
@@ -886,6 +930,14 @@ impl GameEngine {
             player,
             face,
         );
+        // Costs are locked in before the spell is moved to the stack, so its current zone is the
+        // zone it is cast from (CR 601.2a, 601.2f).
+        let cast_zone = self
+            .state
+            .objects
+            .get(&source_oid)
+            .map_or(Zone::Hand, |object| object.zone);
+        debug_assert_ne!(cast_zone, Zone::Stack);
         sources.into_iter().fold(intrinsic, |total, source_id| {
             let Some(source_controller) = self.controller_of(source_id) else {
                 return total;
@@ -896,6 +948,7 @@ impl GameEngine {
                     let StaticAbilityDef::SpellGenericReduction {
                         casters,
                         spell_filter,
+                        cast_from,
                         amount,
                     } = &ability
                     else {
@@ -910,6 +963,10 @@ impl GameEngine {
                         RelativePlayerSet::TargetedPlayer { .. } => false,
                     };
                     if !caster_matches
+                        || !(cast_from.is_empty()
+                            || cast_from.iter().any(|origin| {
+                                super::history::cast_origin_matches(*origin, cast_zone)
+                            }))
                         || spell_filter.as_ref().is_some_and(|filter| {
                             !spell_cost_filter_matches(filter, &spell_characteristics)
                         })

@@ -22,6 +22,10 @@ pub enum CountExpression {
     /// became, keyed by that permanent incarnation. An uncast copy, a free cast and a permanent
     /// that was never this spell all read zero (CR 707.10).
     ManaColorsSpentToCast,
+    /// The amount of mana actually spent to cast this object, including additional costs and cost
+    /// increases, read from the same receipt and in the same places as `ManaColorsSpentToCast`.
+    /// Freestrider Commando's entry asks whether it is zero; Memory Deluge and Molten Note count it.
+    ManaSpentToCast,
     /// The distinct colors of mana actually spent to cast the spell whose cast event created
     /// this triggered ability (Magmablood Archaic). Captured with the trigger, so it survives the
     /// spell leaving the stack; valid only in a spell-cast trigger, like
@@ -511,10 +515,16 @@ impl CountExpression {
         Ok(())
     }
 
+    /// Whether this is read from the mana receipt of the object's own cast.
+    pub(crate) fn reads_own_cast_mana(&self) -> bool {
+        matches!(self, Self::ManaColorsSpentToCast | Self::ManaSpentToCast)
+    }
+
     fn reads_resolution_only_input(&self) -> bool {
         match self {
             Self::CastCostPaymentCount { .. }
             | Self::ManaColorsSpentToCast
+            | Self::ManaSpentToCast
             | Self::TriggeringSpellManaColorsSpent
             | Self::CardsInHandForRecipient
             | Self::AttachedObjectCounterCount
@@ -630,6 +640,7 @@ impl CountExpression {
             Self::PlayersWhoLostLifeThisTurn { .. }
             | Self::ControlledNoncreatureArtifactManaValueSum
             | Self::ManaColorsSpentToCast
+            | Self::ManaSpentToCast
             | Self::TriggeringSpellManaColorsSpent => Ok(()),
             Self::AttachedObjectCounterCount => Err(
                 "AttachedObjectCounterCount is only valid as an attached static modifier count"
@@ -686,6 +697,7 @@ impl CountExpression {
                             Self::Affine { .. }
                                 | Self::CastCostPaymentCount { .. }
                                 | Self::ManaColorsSpentToCast
+            | Self::ManaSpentToCast
                                 | Self::TriggeringSpellManaColorsSpent
                                 | Self::CardsMatchingResult { .. }
                                 | Self::CardsMatchingResultForAffectedPlayer { .. }
@@ -908,16 +920,14 @@ impl Amount {
         }
     }
 
-    /// Whether this reads its own object's cast receipt colors. The intrinsic entry evaluator,
+    /// Whether this reads its own object's cast mana receipt. The intrinsic entry evaluator,
     /// a resolving spell and its permanent's abilities have that cast in scope; costs, statics
     /// and other objects' entry replacements do not.
-    pub(crate) fn uses_own_cast_colors(&self) -> bool {
+    pub(crate) fn uses_own_cast_mana(&self) -> bool {
         match self {
-            Self::Count(CountExpression::ManaColorsSpentToCast) => true,
-            Self::Count(CountExpression::Affine { terms, .. }) => terms
-                .iter()
-                .any(|term| matches!(term.quantity, CountExpression::ManaColorsSpentToCast)),
-            Self::DivideRoundedDown { amount, .. } => amount.uses_own_cast_colors(),
+            Self::Count(expression) => expression.any_leaf(CountExpression::reads_own_cast_mana),
+            Self::Conditional { condition, .. } => condition.own_cast_mana_quantity().is_some(),
+            Self::DivideRoundedDown { amount, .. } => amount.uses_own_cast_mana(),
             _ => false,
         }
     }
@@ -931,7 +941,7 @@ impl Amount {
         if self.uses_program_input_count() {
             return Err("ProgramInputCount requires a direct typed Program input".into());
         }
-        if self.uses_own_cast_colors() || self.entry_cast_cost_reference().is_some() {
+        if self.uses_own_cast_mana() || self.entry_cast_cost_reference().is_some() {
             if !intrinsic {
                 return Err(
                     "cast-payment history requires an intrinsic self entry replacement".into(),
@@ -1095,7 +1105,7 @@ impl Amount {
                 "affected-player result count requires a resolving player draw instruction".into(),
             );
         }
-        if self.uses_own_cast_colors() || self.entry_cast_cost_reference().is_some() {
+        if self.uses_own_cast_mana() || self.entry_cast_cost_reference().is_some() {
             return Err(
                 "cast-payment history requires an intrinsic entry replacement, a resolving spell or its permanent's ability"
                     .into(),
@@ -1183,7 +1193,7 @@ impl Amount {
         allow_recipient_hand_count: bool,
     ) -> Result<(), String> {
         match self {
-            Amount::Conditional { condition, .. } => condition.validate_without_self_entry_spell(),
+            Amount::Conditional { condition, .. } => condition.validate_amount_condition(),
             Amount::Count(expression) if expression.references_previous_effect_object() => {
                 Err("PreviousEffectObject is available only to an inline Conditional effect".into())
             }

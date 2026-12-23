@@ -447,7 +447,8 @@ pub(super) fn choose_and_sacrifice(
         choices,
         current: 0,
         accepted: Vec::new(),
-        count,
+        // "Any number" is bounded only by the permanents the player controls.
+        count: count.unwrap_or(u32::MAX),
         filter,
         restriction,
         optional,

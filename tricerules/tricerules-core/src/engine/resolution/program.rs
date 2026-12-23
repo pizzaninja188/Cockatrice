@@ -155,7 +155,7 @@ mod source_sacrifice_receipt_tests {
         let top = StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: 701_212,
             controller: 10,
             card_id: "standstill".into(),
@@ -2440,6 +2440,10 @@ fn capture_program_outputs_inner(
             ResultType::TokenCopyBatch => required(
                 |value| matches!(value, ProgramValue::TokenCopyBatch(_)),
                 "token-copy instruction did not publish its exact token batch",
+            )?,
+            ResultType::PlayerCohort => required(
+                |value| matches!(value, ProgramValue::PlayerCohort(_)),
+                "per-player instruction did not publish the players who performed it",
             )?,
             ResultType::DamagedPermanents => required(
                 |value| matches!(value, ProgramValue::DamagedPermanents(_)),

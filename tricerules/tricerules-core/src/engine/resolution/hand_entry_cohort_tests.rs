@@ -48,7 +48,7 @@ fn hand_entry_stack_item(
     StackItem {
         phyrexian_symbols_paid_with_life: 0,
         prototyped: false,
-        mana_colors_spent_to_cast: Default::default(),
+        mana_spent_to_cast: Default::default(),
         id: u32::MAX,
         controller: 0,
         card_id: "kodama_of_the_east_tree".into(),

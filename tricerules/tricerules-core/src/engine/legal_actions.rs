@@ -1047,7 +1047,13 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                     if room.unlocked.get(face_index).copied() != Some(false) {
                         continue;
                     }
-                    let mana_cost = face.mana_cost.to_string();
+                    let mana_cost = eng
+                        .reduced_special_action_cost(
+                            player,
+                            SpecialActionManaPurpose::UnlockRoomDoor,
+                            &face.mana_cost,
+                        )
+                        .to_string();
                     actions.push(rv1::LegalPermanentAction {
                         kind: rv1::PermanentActionKind::UnlockRoomDoor as i32,
                         object_id,

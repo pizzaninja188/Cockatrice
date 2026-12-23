@@ -1179,7 +1179,8 @@ impl GameEngine {
                     ));
                 }
                 StaticAbilityDef::TargetingCostIncrease { .. }
-                | StaticAbilityDef::SpellGenericReduction { .. } => {
+                | StaticAbilityDef::SpellGenericReduction { .. }
+                | StaticAbilityDef::SpecialActionGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.
                 }
                 StaticAbilityDef::ProhibitPermanentChange { change, affected } => {

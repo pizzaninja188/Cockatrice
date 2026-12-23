@@ -49,6 +49,7 @@ fn issue_358_frilled_sparkshooter_keeps_keywords_and_opponent_life_counter() {
                 when_true: 1,
                 otherwise: 0,
             },
+            also: Vec::new(),
             cast_cost_condition: None,
         }
     );

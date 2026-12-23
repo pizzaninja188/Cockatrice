@@ -289,6 +289,8 @@ than treating ordinary successful entry coverage as proof of it.
 For token-cohort attachment, bind a `CreateTokens` result as `CreatedTokenBatch(0..*)` and consume
 that exact same-block `CreateTokens` result with
 `AttachEquipment(input: created_tokens, equipment: Source, creature: PreviousEffectObjects)`.
+"Create a token, then put counters on that token" binds the same way with
+`PutCounters(subject: PreviousEffectObjects, ...)` (Outlaw Stitcher).
 An intervening resultless instruction is allowed. The receipt is the complete
 replacement-expanded cohort, including a completed empty result, with each token's exact object
 and generation. The compiler applies the existing `CreateTokens` validity checks and token
@@ -854,7 +856,8 @@ or draw. Moving a library card to its owner's hand without the word “draw” i
 resolves and keeps that branch through the private look (CR 608.2c, 608.2h). Filtered, revealed,
 optional, random-bottom, and ability-owned `LookChooseToHand` forms remain available on the legacy
 effect-list path only; this Program subset does not widen those forms or the existing private
-candidate projection.
+candidate projection. `count` is an amount, read once as the instruction resolves, so the legacy
+form also covers "look at the top X cards" (Pillage the Bog); looking at none asks nothing.
 `Proliferate` is an accepted resultless leaf: Ezuri, Stalker of Spheres uses it twice in one
 paid branch, with each instruction retaining its own recipient choice and trigger event.
 `CreateReflexiveTrigger` without `when` is accepted as a resultless leaf in a spell- or
@@ -958,8 +961,9 @@ for "that object's power/toughness/mana value". The legacy `SourcePower`, `Chose
 serializes in the canonical form. On a `ChosenTarget` (or a lowered `TargetAlias`) it is admitted
 only when the group is a singleton permanent target, checked against the TargetSchema. On
 `TriggerObject` it is admitted only in a triggered ability whose trigger observes one battlefield
-object leaving (`WhenSelfDies`, `WheneverCreatureDies`, `WheneverAttachedObjectDies`, or
-`WheneverPermanentLeavesBattlefield` per object); in a Program that requirement compiles to the typed
+object entering (`WheneverPermanentEntersBattlefield`; Railway Brawler) or leaving (`WhenSelfDies`,
+`WheneverCreatureDies`, `WheneverAttachedObjectDies`, or `WheneverPermanentLeavesBattlefield` per
+object); in a Program that requirement compiles to the typed
 `TriggerBattlefieldObject` input. Spells, activated abilities, reflexive triggers, conditions,
 costs and statics reject it. Every form reads the object's derived value while that generation is
 on the battlefield, or that generation's last-known battlefield value after it left; with neither
@@ -1213,7 +1217,9 @@ from none up to `count` matching permanents they control, and a later recipient 
 after an earlier one sacrifices (CR 101.4; Shivan Wumpus ruling 2007-02-01). A player with no
 candidate is not asked. All chosen permanents are then sacrificed at once, and the bound
 `CardResultCohort(Sacrifice)` receipt holds exactly those permanents, completing empty when everyone
-declines. "If a player does" is `IfResult(CardResultCount(result: .., min: Some(1)))` over that
+declines. Omit `count` for "sacrifice any number", which requires `optional: true`; a following
+`Draw(count: Count(BoundCardResultCount(aggregation: Total)))` draws that many (Pitiless Carnage).
+"If a player does" is `IfResult(CardResultCount(result: .., min: Some(1)))` over that
 receipt. The flag defaults to `false` and is serialized only when set, so existing mandatory
 definitions keep their shape.
 
@@ -1687,7 +1693,7 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 `ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
-`SpellGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
+`SpellGenericReduction`, `SpecialActionGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
 `DoubleControllerDraws` and `ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
@@ -1922,9 +1928,16 @@ An effect that plots a card ("it becomes plotted") calls the engine's shared `ma
 it fires the same `BecamePlotted` event as the special action. "When this card becomes plotted"
 is `trigger: WhenSelfBecomesPlotted` with `source_zone: Exile` (CR 113.6): that pairing is
 required both ways, it rejects trigger limits, and activated abilities don't yet function from
-exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` on lands. Plot
-cost reductions (Doc Aurlock) and effects that plot other cards (Kellan Joins Up, Lilah,
-Undefeated Slickshot) are not modeled yet.
+exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` on lands. Effects
+that plot other cards (Kellan Joins Up, Lilah, Undefeated Slickshot) are not modeled yet.
+
+"Plotting cards from your hand costs {2} less" is
+`SpecialActionGenericReduction(action: Plot, amount: 2)` (Doc Aurlock). `action` is the special
+action whose cost shrinks (plotting, turning a permanent face up, unlocking a Room door). It lowers
+only the generic mana its controller pays, and the offered cost is already reduced. "Spells you cast
+from your graveyard or from exile cost {2} less" is
+`SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)`; without
+`cast_from` the reduction applies wherever the spell is cast from.
 
 ### Putting a card from your hand onto the battlefield
 
@@ -1942,6 +1955,30 @@ appears when nothing qualifies, so opponents learn nothing. `max_mana_value: Som
 works only in a triggered ability. This is not playing a land (CR 305.4), and the card's own entry
 replacements still apply. The instruction publishes no result, so "If you do" and "If you put a Cave
 onto the battlefield this way" need another capability, and finite programs reject it.
+
+### Shuffling hands and graveyards into libraries
+
+"Each player may shuffle their hand and graveyard into their library. Each player who does draws
+seven cards" is one instruction and its draw (Step Between Worlds):
+
+```ron
+(id: "shuffle", bind: ["shufflers"],
+  kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),
+(id: "draw", input: Some("shufflers"), kind: Perform(Draw(who: ProgramInputPlayers, count: 7))),
+(id: "exile", kind: Perform(ExileResolvingSpell)),
+```
+
+Players answer in turn order before any card moves (CR 101.4), then all chosen cards move together.
+A player with an empty hand and graveyard may still shuffle, and so draws. Hand cards stay hidden.
+`who` is `Controller` or `EachPlayer`; `ProgramInputPlayers` works only on such a draw.
+`ExileResolvingSpell` must be a top-level instruction of the program.
+
+### Entering as a copy
+
+`EntersAsCopy(filter: .., add_types: ..)` is "you may have this enter as a copy of". The filter may
+require `controller: You`, read for the player it enters under. `add_types` is the shared
+type-line addition for "except it's a Shapeshifter Rogue in addition to its other types" (Visage
+Bandit) or "an artifact in addition" (Phyrexian Metamorph); the added types are copiable.
 
 ### Mayhem
 
@@ -2721,6 +2758,19 @@ trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
 effect: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 0, scale: Some((
   basis: Amount(Count(TriggeringSpellManaColorsSpent)), power_per_unit: 1, toughness_per_unit: 0,
 )))],
+```
+
+`Count(ManaSpentToCast)` is the amount of mana spent on the same cast, with the same scope. "If it
+wasn't cast or no mana was spent to cast it" is a quantity of at most zero (Freestrider Commando).
+Mana paid to plot or foretell the card was not spent to cast it; mana paid for a tax on a free cast
+was. Entry counters that depend on a condition use a conditional amount, and `also` adds further
+kinds of counter to the same replacement, each kind once (Dust Animus):
+
+```ron
+EntersWithCounters(
+  counter: PlusOnePlusOne,
+  amount: Conditional(condition: Quantity(count: ManaSpentToCast, max: Some(0)), when_true: 2, otherwise: 0),
+)
 ```
 
 Resolution-time branches use typed Program `Choose` steps, with each branch's `presentation`

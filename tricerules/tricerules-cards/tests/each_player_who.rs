@@ -10,7 +10,7 @@ fn each_player_who_is_admitted_only_by_effects_that_resolve_player_sets() {
     let recipient = "EachPlayerWho(players: All, predicate: HasMost(metric: CreatureCount))";
     for effect in [
         format!("Investigate(count: 1, who: {recipient})"),
-        format!("ChooseAndSacrifice(players: {recipient}, count: 1)"),
+        format!("ChooseAndSacrifice(players: {recipient}, count: Some(1))"),
         format!("DamagePlayer(amount: 2, who: {recipient})"),
     ] {
         let effect: SpellEffectKind = ron::from_str(&effect).expect(&effect);

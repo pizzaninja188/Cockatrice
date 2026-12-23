@@ -1006,7 +1006,7 @@ fn devotion_projected_entry_excludes_own_pip_and_uses_destination_controller() {
         deciding_player: 1,
         destination_controller: 1,
         entry_reveal_receipts: vec![],
-        mana_colors_spent_to_cast: Default::default(),
+        mana_spent_to_cast: Default::default(),
         prepared: false,
         battle_protector: None,
         face_index: 0,

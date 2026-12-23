@@ -71,6 +71,7 @@ fn issue_460_uthros_psionicist_reduces_only_the_second_spell() {
         StaticAbilityDef::SpellGenericReduction {
             casters: RelativePlayerSet::Controller,
             spell_filter: None,
+            cast_from: Vec::new(),
             amount: Amount::Fixed(2),
         }
     );
@@ -147,6 +148,7 @@ fn issue_460_handwritten_anchors_keep_the_recipe_shapes() {
         StaticAbilityDef::SpellGenericReduction {
             casters: RelativePlayerSet::Controller,
             spell_filter: None,
+            cast_from: Vec::new(),
             amount: Amount::Fixed(1),
         }
     );

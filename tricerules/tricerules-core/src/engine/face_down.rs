@@ -75,6 +75,13 @@ impl GameEngine {
                 cost: cost.clone(),
             });
         }
+        for option in &mut options {
+            option.cost = self.reduced_special_action_cost(
+                object.controller,
+                SpecialActionManaPurpose::TurnFaceUp,
+                &option.cost,
+            );
+        }
         options
     }
 

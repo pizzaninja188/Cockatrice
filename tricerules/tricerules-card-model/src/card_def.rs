@@ -853,6 +853,7 @@ impl CardFace {
                         counter: existing,
                         amount: Amount::Fixed(existing_amount),
                         cast_cost_condition: None,
+                        ..
                     } if *existing == counter && *existing_amount == amount
                 )
             });
@@ -871,6 +872,7 @@ impl CardFace {
                         affected: EntersWithCountersAffected::Self_,
                         counter,
                         amount: Amount::Fixed(amount),
+                        also: Vec::new(),
                         cast_cost_condition: None,
                     },
                 });

@@ -478,11 +478,17 @@ impl GameEngine {
             transaction.exit == StackExitReason::Resolved && is_adventure_spell;
         let is_resolved_self_exiling_copy = transaction.exit == StackExitReason::Resolved
             && top.is_copy
-            && self
+            && (self
                 .build_resolution_effects(top)
                 .0
                 .iter()
-                .any(|entry| matches!(entry.effect, SpellEffectKind::ExileResolvingSpell));
+                .any(|entry| matches!(entry.effect, SpellEffectKind::ExileResolvingSpell))
+                || self
+                    .registry
+                    .get(&top.card_id)
+                    .and_then(|definition| definition.face(top.face_index))
+                    .and_then(|face| face.spell_program.as_ref())
+                    .is_some_and(|program| program.exiles_resolving_spell()));
         let selected_option = transaction.selected_option.or({
             if is_resolved_omen {
                 Some(StackExitReplacementKind::Omen)

@@ -495,6 +495,8 @@ pub enum ResultType {
     /// nonzero damage to, after replacement and prevention (CR 120.3, 615). Players dealt damage
     /// are not members. A completed empty receipt is distinct from an unwritten slot.
     DamagedPermanents,
+    /// The players who performed one "each player may" instruction ("each player who does").
+    PlayerCohort,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -652,30 +654,63 @@ pub struct CompiledProgram {
     pub slots: Vec<CompiledSlot>,
 }
 
+impl InstructionKind {
+    /// The authored blocks nested directly inside this instruction.
+    fn child_blocks(&self) -> Vec<&AuthoredBlock> {
+        match self {
+            Self::If { yes, no, .. } | Self::IfResult { yes, no, .. } => vec![yes, no],
+            Self::Choose {
+                branches,
+                otherwise,
+                ..
+            } => std::iter::once(otherwise)
+                .chain(branches.iter().map(|branch| &branch.body))
+                .collect(),
+            Self::Perform(_)
+            | Self::Endure { .. }
+            | Self::ImportCastPayment
+            | Self::DrawCountChoice { .. } => Vec::new(),
+        }
+    }
+}
+
+impl CardProgram {
+    /// Whether this spell's own text exiles it as it resolves ("Exile Step Between Worlds").
+    /// The compiler keeps that instruction out of nested blocks, so the answer is unconditional.
+    pub fn exiles_resolving_spell(&self) -> bool {
+        self.body.steps.iter().any(is_resolving_spell_exile)
+    }
+}
+
+fn is_resolving_spell_exile(instruction: &Instruction) -> bool {
+    matches!(&instruction.kind, InstructionKind::Perform(effect)
+        if **effect == SpellEffectKind::ExileResolvingSpell)
+}
+
+fn validate_no_nested_resolving_spell_exile(block: &AuthoredBlock) -> Result<(), String> {
+    for child in block.steps.iter().flat_map(|step| step.kind.child_blocks()) {
+        if child.steps.iter().any(is_resolving_spell_exile) {
+            return Err("ExileResolvingSpell must be a top-level program instruction".into());
+        }
+        validate_no_nested_resolving_spell_exile(child)?;
+    }
+    Ok(())
+}
+
 fn validate_block_capability_frames(block: &AuthoredBlock) -> Result<(), String> {
     for instruction in &block.steps {
         match &instruction.kind {
             InstructionKind::Perform(effect) => effect.validate_capability_frame("CardProgram")?,
-            InstructionKind::If { yes, no, .. } | InstructionKind::IfResult { yes, no, .. } => {
-                validate_block_capability_frames(yes)?;
-                validate_block_capability_frames(no)?;
-            }
-            InstructionKind::Choose {
-                branches,
-                otherwise,
-                ..
-            } => {
-                validate_block_capability_frames(otherwise)?;
-                for branch in branches {
-                    validate_block_capability_frames(&branch.body)?;
-                }
-            }
             InstructionKind::Endure { subject, amount } => {
                 for alternative in subject.alternatives(amount) {
                     alternative.validate_capability_frame("CardProgram")?;
                 }
             }
-            InstructionKind::ImportCastPayment | InstructionKind::DrawCountChoice { .. } => {}
+            kind => {
+                for child in kind.child_blocks() {
+                    validate_block_capability_frames(child)?;
+                }
+            }
         }
     }
     Ok(())
@@ -756,6 +791,7 @@ impl CompiledProgram {
         cast_payment_profile: Option<ProgramCastPaymentProfile>,
     ) -> Result<Self, String> {
         validate_block_capability_frames(&program.body)?;
+        validate_no_nested_resolving_spell_exile(&program.body)?;
         let source_program = normalize_authored_program(program, targeting)?;
         let source_program = source_program.as_ref();
         let mut compiled = Self::compile_internal(
@@ -3421,11 +3457,11 @@ fn validate_program_draw_result_count_input(
         "Program Draw result counts support only a direct count, an affected-player count, or a per-player maximum".to_string()
     })?;
     let input = input.ok_or_else(|| {
-        "Program Draw result count requires an explicitly bound DiscardResult input".to_string()
+        "Program Draw result count requires an explicitly bound card-result input".to_string()
     })?;
     let slot = slots
         .get(input.0 as usize)
-        .ok_or_else(|| "Program Draw DiscardResult input slot is unavailable".to_string())?;
+        .ok_or_else(|| "Program Draw card-result input slot is unavailable".to_string())?;
     let (expected_who, expected_players) = match profile {
         ProgramBoundResultAggregation::Total => {
             (PlayerRecipient::Controller, RelativePlayerSet::Controller)
@@ -3435,23 +3471,33 @@ fn validate_program_draw_result_count_input(
             (PlayerRecipient::EachPlayer, RelativePlayerSet::All)
         }
     };
-    let matching_discard = matches!(
-        &slot.result_type,
+    // "Discard ..., then draw that many" (Tolarian Winds) and "sacrifice ..., then draw that many"
+    // (Pitiless Carnage) read the same shape of receipt.
+    let matching_producer = match &slot.result_type {
         ResultType::DiscardResult {
             who: producer_who,
             cardinality: Cardinality { min: 0, .. },
             ..
-        } if *producer_who == expected_who
-    );
+        } => filter.action == CardResultAction::Discard && *producer_who == expected_who,
+        ResultType::CardResultCohort {
+            action: CardResultAction::Sacrifice,
+            who: producer_who,
+            cardinality: Cardinality { min: 0, .. },
+        } => {
+            filter.action == CardResultAction::Sacrifice
+                && profile == ProgramBoundResultAggregation::Total
+                && *producer_who == expected_who
+        }
+        _ => false,
+    };
     if filter.source != CardResultSource::PreviousEffect
-        || filter.action != CardResultAction::Discard
         || filter.players != expected_players
         || filter.card_type.is_some()
         || *who != expected_who
-        || !matching_discard
+        || !matching_producer
     {
         return Err(
-            "Program Draw result count must use an unfiltered DiscardResult with the matching producer, player set, and Draw recipient".into(),
+            "Program Draw result count must use an unfiltered discard or sacrifice result with the matching producer, player set, and Draw recipient".into(),
         );
     }
     count.validate()
@@ -4199,6 +4245,7 @@ fn join_result_types(left: &ResultType, right: &ResultType) -> Option<ResultType
         (ResultType::Count(a), ResultType::Count(b)) if a == b => ResultType::Count(*a),
         (ResultType::CardPartition, ResultType::CardPartition) => ResultType::CardPartition,
         (ResultType::TokenCopyBatch, ResultType::TokenCopyBatch) => ResultType::TokenCopyBatch,
+        (ResultType::PlayerCohort, ResultType::PlayerCohort) => ResultType::PlayerCohort,
         (ResultType::DamagedPermanents, ResultType::DamagedPermanents) => {
             ResultType::DamagedPermanents
         }
@@ -4678,10 +4725,24 @@ fn compile_operation(
                 "ChooseHandCards in a resolution program supports only the exact spell target-discard profile".into(),
             ),
             SpellEffectKind::Draw { who, count } => {
+                if *who == PlayerRecipient::ProgramInputPlayers {
+                    dependency.require(&|actual| matches!(actual, ResultType::PlayerCohort))?;
+                    if !matches!(count, Amount::Fixed(_)) {
+                        return Err("a ProgramInputPlayers Draw requires a fixed count".into());
+                    }
+                }
                 if let EffectOp::Draw { count, .. } = authored_effect {
                     if count.card_result_filter().is_some() || count.uses_bound_card_result_count() {
-                        dependency
-                            .require(&|actual| matches!(actual, ResultType::DiscardResult { .. }))?;
+                        dependency.require(&|actual| {
+                            matches!(
+                                actual,
+                                ResultType::DiscardResult { .. }
+                                    | ResultType::CardResultCohort {
+                                        action: CardResultAction::Sacrifice,
+                                        ..
+                                    }
+                            )
+                        })?;
                     } else if *who == PlayerRecipient::EachPlayer
                         && matches!(count, Amount::Count(CountExpression::ProgramInputCount))
                     {
@@ -4718,7 +4779,7 @@ fn compile_operation(
                     }
                     validate_program_amount(count)?;
                 } else if count.card_result_filter().is_some() {
-                    // The exact count shape and explicitly bound DiscardResult slot are checked
+                    // The exact count shape and explicitly bound result slot are checked
                     // together during block compilation.
                     if program_draw_result_count_profile(count).is_none() {
                         return Err(
@@ -4771,14 +4832,15 @@ fn compile_operation(
                 Ok(Vec::new())
             }
             SpellEffectKind::LookChooseToHand {
+                count,
                 filter,
                 min,
                 max,
                 reveal,
                 bottom_order,
-                ..
             } => {
                 effect.validate(context)?;
+                validate_program_amount(count)?;
                 if context != EffectContext::Spell {
                     return Err("LookChooseToHand in spell_program is spell-only".into());
                 }
@@ -5341,6 +5403,14 @@ fn compile_operation(
                 }
                 Ok(Vec::new())
             }
+            SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. } => {
+                effect.validate(context)?;
+                Ok(vec![ResultType::PlayerCohort])
+            }
+            SpellEffectKind::ExileResolvingSpell if context == EffectContext::Spell => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::ShuffleLibrary { who } => {
                 validate_program_controller(*who, "ShuffleLibrary recipient")?;
                 Ok(Vec::new())
@@ -5821,6 +5891,20 @@ fn compile_operation(
                         max: Some(1),
                     },
                 }])
+            }
+            // CR 608.2c: "Create a token, then put counters on that token" reaches exactly the tokens
+            // the bound instruction created (Outlaw Stitcher).
+            SpellEffectKind::PutCounters {
+                counter,
+                count,
+                subject: EffectSubject::PreviousEffectObjects,
+            } => {
+                dependency
+                    .require(&|actual| matches!(actual, ResultType::CreatedTokenBatch { .. }))?;
+                effect.validate(context)?;
+                validate_program_amount(count)?;
+                counter.validate()?;
+                Ok(Vec::new())
             }
             SpellEffectKind::PutCounters {
                 count,
@@ -6630,6 +6714,9 @@ fn validate_program_draw_recipient(
     if recipient == PlayerRecipient::EachOtherPlayerThanAffectedPlayer
         && context == EffectContext::Ability
     {
+        return Ok(());
+    }
+    if recipient == PlayerRecipient::ProgramInputPlayers {
         return Ok(());
     }
     validate_program_recipient(recipient, context, "Draw recipient")

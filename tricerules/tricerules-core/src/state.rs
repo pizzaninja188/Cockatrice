@@ -558,12 +558,12 @@ pub struct SpellEntryFact {
 }
 
 /// What one permanent incarnation's spell paid as it was cast. A copy of a spell keeps the
-/// original's announced costs but spent no mana (CR 707.10), so its colors are empty; a permanent
+/// original's announced costs but spent no mana (CR 707.10), so its mana receipt is empty; a permanent
 /// that was never a spell has no receipt at all.
 #[derive(serde::Serialize, Debug, Clone, Default, PartialEq, Eq)]
 pub struct EnteredSpellCastReceipt {
     pub cost_options: Vec<CastCostOptionRef>,
-    pub mana_colors_spent: ManaColorsSpent,
+    pub mana_spent: ManaSpent,
     /// CR 702.174a: the opponent the spell's gift was promised to, which the permanent's gift
     /// trigger gives the gift to (CR 702.174b).
     pub gift_recipient: Option<PlayerId>,
@@ -1844,6 +1844,20 @@ pub(crate) struct PendingBattlefieldCohortMove {
     pub stack_departure: StackDeparture,
     /// `None` while the internal cursor advances; set only while a choice is parked.
     pub stage: Option<PendingBattlefieldCohortMoveStage>,
+    /// The Program result this instruction publishes once its batch commits. Most owner-zone moves
+    /// have none.
+    pub completion: OperationResults,
+}
+
+/// Sequential answers to "each player may shuffle their hand and graveyard into their library".
+#[derive(serde::Serialize, Debug, Clone)]
+pub(crate) struct PendingHandGraveyardShuffle {
+    pub stack: ParkedStackResolution,
+    pub spell_label: String,
+    /// Everyone asked, in APNAP order; `players[next]` is deciding.
+    pub players: Vec<PlayerId>,
+    pub next: usize,
+    pub accepted: Vec<PlayerId>,
 }
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
@@ -1969,6 +1983,8 @@ pub(crate) enum ProgramValue {
     /// Exact generations of the battlefield permanents one damage instruction actually dealt
     /// nonzero damage to (CR 120.3), in batch order. An empty vector is a completed receipt.
     DamagedPermanents(Vec<TriggerObjectRef>),
+    /// The players who performed one instruction, in the order they were asked.
+    PlayerCohort(Vec<PlayerId>),
 }
 
 /// The exact library object publicly revealed and moved to hand by an activated CardProgram.
@@ -2354,6 +2370,11 @@ pub enum ResolutionContinuation {
     ManaPayment {
         stack: ParkedStackResolution,
         payment: PendingManaPayment,
+    },
+    /// CR 101.4: "each player may shuffle their hand and graveyard into their library" asks one
+    /// player at a time; nothing moves until the last answer.
+    HandGraveyardShuffle {
+        pending: Box<PendingHandGraveyardShuffle>,
     },
     /// Sequential Join Forces contributions retain the original player order and checked total
     /// while the shared resolution remains parked between individual payers.
@@ -2981,6 +3002,7 @@ impl ResolutionContinuation {
             | Self::AttackingTokenDefenders { stack, .. }
             | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&pending.stack),
+            Self::HandGraveyardShuffle { pending } => Some(&pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&order.stack),
             Self::SpecialCast { stack, .. } | Self::LegendarySpellCast { stack, .. } => Some(stack),
@@ -3058,6 +3080,7 @@ impl ResolutionContinuation {
             | Self::AttackingTokenDefenders { stack, .. }
             | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&mut pending.stack),
+            Self::HandGraveyardShuffle { pending } => Some(&mut pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&mut attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&mut order.stack),
             Self::SpecialCast { stack, .. } | Self::LegendarySpellCast { stack, .. } => Some(stack),
@@ -3449,10 +3472,18 @@ pub(crate) struct EntryCounterPlacement {
     pub(crate) history: Option<EntryCounterPlacementHistory>,
 }
 
-/// Actual WUBRG mana debited for one cast. Colorless mana, life and nonmana payments
-/// do not contribute. The receipt lives on the cast, its proposed entry, its spell-cast event and
-/// the permanent incarnation that cast became ([`EnteredSpellCastReceipt`]); never on an object
-/// that was not cast.
+/// The mana actually debited for one cast (CR 601.2h), including additional costs and cost
+/// increases. The receipt lives on the cast, its proposed entry and the permanent incarnation that
+/// cast became ([`EnteredSpellCastReceipt`]); never on an object that was not cast.
+#[derive(serde::Serialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ManaSpent {
+    pub colors: ManaColorsSpent,
+    /// Every unit of mana of any type. Life and nonmana payments do not contribute.
+    pub total: u64,
+}
+
+/// The WUBRG colors among one cast's debited mana. Colorless mana, life and nonmana payments do
+/// not contribute.
 #[derive(serde::Serialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ManaColorsSpent([bool; 5]);
 
@@ -3623,7 +3654,7 @@ mod hand_cast_holder_serialization_tests {
 pub struct BattlefieldEntryEvent {
     /// Public accepted snapshots retained only while this entry instruction is pending.
     pub entry_reveal_receipts: Vec<tricerules_proto::ruled::v1::CardsRevealed>,
-    pub mana_colors_spent_to_cast: ManaColorsSpent,
+    pub mana_spent_to_cast: ManaSpent,
     /// Phyrexian symbols paid with life for this entering spell; zero on non-cast entry paths.
     /// This counts symbols, not life points.
     pub(crate) phyrexian_symbols_paid_with_life: u32,
@@ -3694,7 +3725,7 @@ impl BattlefieldEntryEvent {
         Self {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             prepared: false,
             object_id,
             deciding_player: destination_controller,
@@ -3954,6 +3985,8 @@ pub(crate) struct PendingCopyCandidate {
     pub source_id: ObjectId,
     pub source_generation: u64,
     pub source_filter: ObjectFilter,
+    /// The player `source_filter`'s "you control" names.
+    pub entering_controller: PlayerId,
     pub entering_zone_generation: u64,
     pub entering_copy_revision: u64,
     /// Original pre-entry baseline; entering_copy_revision guards the latest installation.
@@ -4129,7 +4162,7 @@ impl SpellCastMethod {
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct StackItem {
     /// Own committed cast payment; uncast spell copies explicitly carry an empty receipt.
-    pub mana_colors_spent_to_cast: ManaColorsSpent,
+    pub mana_spent_to_cast: ManaSpent,
     /// Phyrexian symbols paid with life for this StackItem's own committed cast.
     /// This counts symbols, not life points; uncast copies and abilities carry zero.
     pub(crate) phyrexian_symbols_paid_with_life: u32,
@@ -4273,7 +4306,7 @@ impl StackItem {
     ) -> Self {
         Self {
             phyrexian_symbols_paid_with_life: 0,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id,
             controller,
             card_id,

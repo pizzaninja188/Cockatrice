@@ -84,6 +84,7 @@ mod dispatch;
 mod gift;
 #[cfg(test)]
 mod hand_entry_cohort_tests;
+mod hand_graveyard_shuffle;
 mod join_forces;
 mod kaya_multiscry;
 #[cfg(test)]
@@ -683,6 +684,7 @@ impl EffectCx<'_> {
     fn resolve_battlefield_subjects(&self, subject: &EffectSubject) -> Vec<ObjectId> {
         match subject {
             EffectSubject::Chosen(_) => self.current_battlefield_targets(0),
+            EffectSubject::PreviousEffectObjects => self.previous_battlefield_objects(),
             _ => self
                 .resolve_battlefield_subject(subject)
                 .into_iter()
@@ -1027,6 +1029,7 @@ fn simple_player_recipients(
         PlayerRecipient::ControllerOfTargetGroup { .. }
         | PlayerRecipient::TargetedPlayer { .. }
         | PlayerRecipient::ProgramInputPlayer
+        | PlayerRecipient::ProgramInputPlayers
         | PlayerRecipient::DefendingPlayer
         | PlayerRecipient::EachOtherPlayerThanAffectedPlayer
         | PlayerRecipient::AttackingOpponentsOfDefendingPlayer => Vec::new(),
@@ -1170,6 +1173,22 @@ fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
             players.sort_by_key(|player| cx.engine.state.apnap_rank(*player));
             players
         }
+        PlayerRecipient::ProgramInputPlayers => match cx
+            .previous_effect_result
+            .value(|value| matches!(value, crate::state::ProgramValue::PlayerCohort(_)))
+        {
+            Some(crate::state::ProgramValue::PlayerCohort(players)) => players
+                .iter()
+                .copied()
+                .filter(|player| {
+                    cx.engine
+                        .state
+                        .player_idx(*player)
+                        .is_some_and(|index| !cx.engine.state.players[index].has_lost)
+                })
+                .collect(),
+            _ => Vec::new(),
+        },
         PlayerRecipient::ProgramInputPlayer => {
             match cx.previous_effect_result.value(|value| {
                 matches!(
@@ -1844,7 +1863,7 @@ impl GameEngine {
                     top.clone(),
                     BattlefieldEntryEvent {
                         phyrexian_symbols_paid_with_life: top.phyrexian_symbols_paid_with_life,
-                        mana_colors_spent_to_cast: top.mana_colors_spent_to_cast,
+                        mana_spent_to_cast: top.mana_spent_to_cast,
                         face_index: top.face_index,
                         unlock_room_door: Some(top.face_index),
                         chosen_x: top.chosen_x,
@@ -3315,7 +3334,7 @@ mod attached_subject_tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: source + 10_000,
             controller: 0,
             card_id: "capture_sphere".to_string(),
@@ -7694,7 +7713,7 @@ mod attached_subject_tests {
                 quantity: tricerules_card_model::primitives::DiscardQuantity::Exact(1),
             },
             SpellEffectKind::LookChooseToHand {
-                count: 1,
+                count: Amount::Fixed(1),
                 filter: None,
                 min: 1,
                 max: 1,
@@ -7793,7 +7812,7 @@ mod attached_subject_tests {
                     players: RelativePlayerSet::Opponents,
                 },
                 effect: Box::new(SpellEffectKind::LookChooseToHand {
-                    count: 3,
+                    count: Amount::Fixed(3),
                     filter: None,
                     min: 1,
                     max: 1,
@@ -13038,7 +13057,7 @@ mod source_keyword_tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: source + 1,
             controller: 0,
             card_id: "prodigal_sorcerer".to_string(),
@@ -13077,7 +13096,7 @@ mod source_keyword_tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: u32::MAX,
             controller: 0,
             card_id: "pharikas_chosen".to_string(),

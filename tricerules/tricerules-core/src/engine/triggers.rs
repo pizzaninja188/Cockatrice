@@ -3900,7 +3900,7 @@ impl GameEngine {
             );
             self.state.stack.push(StackItem {
                 phyrexian_symbols_paid_with_life: 0,
-                mana_colors_spent_to_cast: Default::default(),
+                mana_spent_to_cast: Default::default(),
                 id: virtual_id,
                 controller,
                 card_id,
@@ -5795,7 +5795,7 @@ mod tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id,
             controller,
             card_id: "grizzly_bears".into(),

@@ -334,28 +334,39 @@ pub(super) fn apply_type_line_addition(
     characteristics: &mut Characteristics,
     addition: &tricerules_card_model::TypeLineAddition,
 ) {
+    add_types_to_line(&mut characteristics.types, addition);
+}
+
+/// CR 707.9b: write a copy effect's "in addition to its other types" into copiable values.
+pub(super) fn add_types_to_copiable_face(
+    face: &mut CardFace,
+    addition: &tricerules_card_model::TypeLineAddition,
+) {
+    if !addition.is_empty() {
+        add_types_to_line(&mut face.types, addition);
+        face.derive_type_flags();
+    }
+}
+
+/// CR 205.1b, 205.3d: an added subtype applies only where its card type is present.
+fn add_types_to_line(types: &mut Vec<String>, addition: &tricerules_card_model::TypeLineAddition) {
+    fn add(types: &mut Vec<String>, value: &str) {
+        if !types.iter().any(|existing| existing == value) {
+            types.push(value.to_string());
+        }
+    }
+    let has = |types: &[String], value: &str| types.iter().any(|existing| existing == value);
     for card_type in &addition.card_types {
-        let card_type = card_type.as_str();
-        if !characteristics
-            .types
-            .iter()
-            .any(|existing| existing == card_type)
-        {
-            characteristics.types.push(card_type.to_string());
-        }
+        add(types, card_type.as_str());
     }
-    if characteristics.is_creature() || characteristics.has_type("Kindred") {
+    if has(types, "Creature") || has(types, "Kindred") {
         for creature_type in &addition.creature_types {
-            if !characteristics.types.contains(creature_type) {
-                characteristics.types.push(creature_type.clone());
-            }
+            add(types, creature_type);
         }
     }
-    if characteristics.has_type("Land") {
+    if has(types, "Land") {
         for land_type in &addition.land_types {
-            if !characteristics.has_type(land_type.as_str()) {
-                characteristics.types.push(land_type.as_str().to_string());
-            }
+            add(types, land_type.as_str());
         }
     }
 }

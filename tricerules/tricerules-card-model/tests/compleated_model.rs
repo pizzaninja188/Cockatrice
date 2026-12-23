@@ -110,6 +110,7 @@ fn compleated_raw_ron_preserves_printed_loyalty_and_intrinsic_entry_counter() {
                 affected: EntersWithCountersAffected::Self_,
                 counter: CounterKind::Loyalty,
                 amount: Amount::Fixed(printed_loyalty),
+                also: Vec::new(),
                 cast_cost_condition: None,
             }
         );

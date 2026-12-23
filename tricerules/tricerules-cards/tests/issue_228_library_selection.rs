@@ -13,7 +13,7 @@ fn issue_228_bounds_and_unfiltered_selection_are_validated() {
         (2, 0, 0, false),
     ] {
         let mut effect = SpellEffectKind::LookChooseToHand {
-            count,
+            count: tricerules_cards::Amount::Fixed(count),
             filter: None,
             min,
             max,

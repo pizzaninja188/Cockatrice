@@ -7,7 +7,7 @@ use super::presentation::{stack_child_presentation_ref, StackPresentationSource}
 use super::resolution::{
     move_object_to_zone, permanent_moved_event, permanent_moved_event_with_library_position,
 };
-use super::targeting::{battlefield_objects_matching, object_matches_mass_filter};
+use super::targeting::object_matches_scoped_mass_filter;
 use super::*;
 use tricerules_card_model::PresentationPathComponent;
 
@@ -201,6 +201,14 @@ impl ReplacementSourcePresentation {
             source_zone_change_generation: self.zone_change_generation,
         }
     }
+}
+
+/// What one "enter as a copy" replacement may copy and how it changes the copied values.
+struct EntryCopyDefinition {
+    /// Controller-relative leaves read the entering permanent's would-be controller (CR 109.5).
+    filter: ObjectFilter,
+    add_types: tricerules_card_model::TypeLineAddition,
+    haste_until_cleanup: bool,
 }
 
 fn accumulate_entry_counters(
@@ -936,20 +944,34 @@ impl GameEngine {
         }
     }
 
+    /// Every counter one enters-with-counters ability places on the proposed entry.
+    fn entry_counter_amounts(
+        &self,
+        counter: &CounterKind,
+        amount: &Amount,
+        also: &[tricerules_card_model::primitives::EntryCounters],
+        context: AmountContext<'_>,
+    ) -> Vec<(CounterKind, u32)> {
+        std::iter::once((counter, amount))
+            .chain(also.iter().map(|more| (&more.counter, &more.amount)))
+            .map(|(counter, amount)| (*counter, self.resolve_amount(amount, context)))
+            .collect()
+    }
+
     fn entry_copy_filter(
         &self,
         event: &BattlefieldEntryEvent,
         effect_id: &EntryReplacementEffectId,
     ) -> Option<ObjectFilter> {
         self.entry_copy_definition(event, effect_id)
-            .map(|(filter, _, _)| filter)
+            .map(|copy| copy.filter)
     }
 
     fn entry_copy_definition(
         &self,
         event: &BattlefieldEntryEvent,
         effect_id: &EntryReplacementEffectId,
-    ) -> Option<(ObjectFilter, bool, bool)> {
+    ) -> Option<EntryCopyDefinition> {
         let EntryReplacementEffectId::Intrinsic {
             object_id,
             copy_revision,
@@ -971,12 +993,17 @@ impl GameEngine {
             .get(*ability_index)?
             .definition
         {
-            StaticAbilityDef::EntersAsCopy {
-                filter,
-                artifact_in_addition,
-            } => Some((filter.clone(), *artifact_in_addition, false)),
+            StaticAbilityDef::EntersAsCopy { filter, add_types } => Some(EntryCopyDefinition {
+                filter: filter.clone(),
+                add_types: add_types.clone(),
+                haste_until_cleanup: false,
+            }),
             StaticAbilityDef::EntersAsCopyWithHasteUntilEndOfTurn { filter } => {
-                Some((filter.clone(), false, true))
+                Some(EntryCopyDefinition {
+                    filter: filter.clone(),
+                    add_types: Default::default(),
+                    haste_until_cleanup: true,
+                })
             }
             _ => None,
         }
@@ -1896,10 +1923,19 @@ impl GameEngine {
         event: &BattlefieldEntryEvent,
         filter: &ObjectFilter,
     ) -> Vec<ObjectId> {
-        let candidates = battlefield_objects_matching(self, filter);
-        candidates
-            .into_iter()
-            .filter(|oid| *oid != event.object_id)
+        self.state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+            .filter(|oid| {
+                *oid != event.object_id
+                    && object_matches_scoped_mass_filter(
+                        self,
+                        *oid,
+                        filter,
+                        event.destination_controller,
+                    )
+            })
             .collect()
     }
 
@@ -1927,7 +1963,11 @@ impl GameEngine {
         } else {
             "a"
         };
-        format!("{article} {noun}")
+        if filter.controller == tricerules_card_model::primitives::TargetController::You {
+            format!("{article} {noun} you control")
+        } else {
+            format!("{article} {noun}")
+        }
     }
 
     pub(super) fn restore_skipped_battlefield_entry(
@@ -2811,34 +2851,33 @@ impl GameEngine {
                         affected: EntersWithCountersAffected::Self_,
                         counter,
                         amount,
+                        also,
                         ..
                     }) => {
                         let origin = self.battlefield_entry_cast_cost_origin(event);
-                        let count = self.resolve_amount(
-                            amount,
-                            AmountContext {
-                                affected_player: None,
-                                entry_cast_cost_receipts: &event.cast_cost_receipts,
-                                entry_cast_cost_origin: origin.as_ref(),
-                                entry_mana_colors_spent: Some(event.mana_colors_spent_to_cast),
-                                stack_item: None,
-                                controller: event.destination_controller,
-                                source_object_id: event.object_id,
-                                source_zone_change: self
-                                    .state
-                                    .zone_change_generation
-                                    .get(&event.object_id)
-                                    .copied()
-                                    .unwrap_or(0),
-                                resolving_spell_id: None,
-                                chosen_x: event.chosen_x,
-                                previous_effect_result: None,
-                            },
-                        );
+                        let context = AmountContext {
+                            affected_player: None,
+                            entry_cast_cost_receipts: &event.cast_cost_receipts,
+                            entry_cast_cost_origin: origin.as_ref(),
+                            entry_mana_spent: Some(event.mana_spent_to_cast),
+                            stack_item: None,
+                            controller: event.destination_controller,
+                            source_object_id: event.object_id,
+                            source_zone_change: self
+                                .state
+                                .zone_change_generation
+                                .get(&event.object_id)
+                                .copied()
+                                .unwrap_or(0),
+                            resolving_spell_id: None,
+                            chosen_x: event.chosen_x,
+                            previous_effect_result: None,
+                        };
+                        let counters = self.entry_counter_amounts(counter, amount, also, context);
                         append_entry_counter_placement(
                             event,
                             event.destination_controller,
-                            [(*counter, count)],
+                            counters,
                             EntryCounterSource::EntryReplacement(effect_id.clone()),
                             false,
                         );
@@ -2880,31 +2919,30 @@ impl GameEngine {
                         affected: EntersWithCountersAffected::Creatures(_),
                         counter,
                         amount,
+                        also,
                         ..
                     }) => {
                         let controller = self
                             .controller_of(*source_id)
                             .unwrap_or(event.destination_controller);
-                        let count = self.resolve_amount(
-                            amount,
-                            AmountContext {
-                                affected_player: None,
-                                entry_cast_cost_receipts: &[],
-                                entry_cast_cost_origin: None,
-                                entry_mana_colors_spent: None,
-                                stack_item: None,
-                                controller,
-                                source_object_id: *source_id,
-                                source_zone_change: *source_generation,
-                                resolving_spell_id: None,
-                                chosen_x: event.chosen_x,
-                                previous_effect_result: None,
-                            },
-                        );
+                        let context = AmountContext {
+                            affected_player: None,
+                            entry_cast_cost_receipts: &[],
+                            entry_cast_cost_origin: None,
+                            entry_mana_spent: None,
+                            stack_item: None,
+                            controller,
+                            source_object_id: *source_id,
+                            source_zone_change: *source_generation,
+                            resolving_spell_id: None,
+                            chosen_x: event.chosen_x,
+                            previous_effect_result: None,
+                        };
+                        let counters = self.entry_counter_amounts(counter, amount, also, context);
                         append_entry_counter_placement(
                             event,
                             event.destination_controller,
-                            [(*counter, count)],
+                            counters,
                             EntryCounterSource::EntryReplacement(effect_id.clone()),
                             false,
                         );
@@ -3402,7 +3440,7 @@ impl GameEngine {
                     generation,
                     crate::state::EnteredSpellCastReceipt {
                         cost_options: cast_cost_options,
-                        mana_colors_spent: event.mana_colors_spent_to_cast,
+                        mana_spent: event.mana_spent_to_cast,
                         gift_recipient: event
                             .cast_cost_receipts
                             .iter()
@@ -4307,9 +4345,7 @@ impl GameEngine {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal("copy source choice is stale"));
         };
-        let Some((filter, artifact_in_addition, add_haste_until_cleanup)) =
-            self.entry_copy_definition(&entry.event, &effect_id)
-        else {
+        let Some(copy_definition) = self.entry_copy_definition(&entry.event, &effect_id) else {
             entry.copy_source_effect = Some(effect_id);
             self.state.pending_replacement_event =
                 Some(PendingReplacementEvent::BattlefieldEntry(Box::new(entry)));
@@ -4341,7 +4377,12 @@ impl GameEngine {
                 .unwrap_or(0);
             if source_id == entry.event.object_id
                 || source_generation != current_generation
-                || !object_matches_mass_filter(self, source_id, &filter)
+                || !object_matches_scoped_mass_filter(
+                    self,
+                    source_id,
+                    &copy_definition.filter,
+                    entry.event.destination_controller,
+                )
             {
                 entry.copy_source_effect = Some(effect_id);
                 self.state.pending_replacement_event =
@@ -4356,21 +4397,15 @@ impl GameEngine {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal("copy source is stale"));
             };
-            if artifact_in_addition {
-                fn add_artifact(face: &mut CardFace) {
-                    if !face.types.iter().any(|kind| kind == "Artifact") {
-                        face.types.push("Artifact".into());
-                    }
-                    face.is_artifact = true;
-                }
-                add_artifact(&mut values.face);
-                if let Some(faces) = &mut values.room_faces {
-                    for face in faces {
-                        add_artifact(face);
-                    }
-                }
+            for face in
+                std::iter::once(&mut values.face).chain(values.room_faces.iter_mut().flatten())
+            {
+                super::characteristics::add_types_to_copiable_face(
+                    face,
+                    &copy_definition.add_types,
+                );
             }
-            if add_haste_until_cleanup {
+            if copy_definition.haste_until_cleanup {
                 fn add_haste(face: &mut CardFace) {
                     if !face.keywords.contains(&Keyword::Haste) {
                         face.keywords.push(Keyword::Haste);
@@ -4400,7 +4435,7 @@ impl GameEngine {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal("provisional copy chain became stale"));
             }
-            let temporary_copy_baseline = add_haste_until_cleanup.then(|| {
+            let temporary_copy_baseline = copy_definition.haste_until_cleanup.then(|| {
                 previous_copy
                     .and_then(|candidate| candidate.temporary_copy_baseline.clone())
                     .unwrap_or_else(|| crate::state::TemporaryCopyBaseline {
@@ -4411,7 +4446,8 @@ impl GameEngine {
             let candidate = PendingCopyCandidate {
                 source_id,
                 source_generation,
-                source_filter: filter,
+                source_filter: copy_definition.filter,
+                entering_controller: entry.event.destination_controller,
                 entering_zone_generation: self
                     .state
                     .zone_change_generation
@@ -4471,7 +4507,12 @@ impl GameEngine {
             return Err(EngineError::Illegal("entering copy object is stale"));
         };
         if current_source_generation != candidate.source_generation
-            || !object_matches_mass_filter(self, candidate.source_id, &candidate.source_filter)
+            || !object_matches_scoped_mass_filter(
+                self,
+                candidate.source_id,
+                &candidate.source_filter,
+                candidate.entering_controller,
+            )
             || current_object_generation != candidate.entering_zone_generation
             || object.copy_revision != candidate.entering_copy_revision
         {
@@ -4583,7 +4624,12 @@ impl GameEngine {
                 .copied()
                 .unwrap_or(0)
                 == candidate.source_generation
-                && object_matches_mass_filter(self, candidate.source_id, &candidate.source_filter)
+                && object_matches_scoped_mass_filter(
+                    self,
+                    candidate.source_id,
+                    &candidate.source_filter,
+                    candidate.entering_controller,
+                )
         });
         if entering_generation != aura_choice.entering_zone_generation
             || entering_revision != Some(aura_choice.entering_copy_revision)
@@ -5512,7 +5558,7 @@ mod tests {
         let event = BattlefieldEntryEvent {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             object_id: observed.object_id,
             deciding_player: 1,
             destination_controller: 1,
@@ -5765,7 +5811,7 @@ mod tests {
         let mut event = BattlefieldEntryEvent {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             prepared: false,
             object_id,
             deciding_player: 0,
@@ -5848,7 +5894,7 @@ mod tests {
         let event = BattlefieldEntryEvent {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             prepared: false,
             object_id: 999,
             deciding_player: 0,
@@ -5940,7 +5986,7 @@ mod tests {
         let event = BattlefieldEntryEvent {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             prepared: false,
             object_id: dragon,
             deciding_player: 0,
@@ -6015,7 +6061,7 @@ mod tests {
         let event = BattlefieldEntryEvent {
             phyrexian_symbols_paid_with_life: 0,
             entry_reveal_receipts: Vec::new(),
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             prepared: false,
             object_id: giant,
             deciding_player: 0,

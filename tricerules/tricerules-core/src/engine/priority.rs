@@ -804,7 +804,8 @@ impl GameEngine {
                     // its saved flat or typed cursor survive the trigger controller's departure.
                     preserve = true;
                 }
-                ResolutionContinuation::BattlefieldCohortMove { .. } => {
+                ResolutionContinuation::BattlefieldCohortMove { .. }
+                | ResolutionContinuation::HandGraveyardShuffle { .. } => {
                     // This object cohort belongs to one begun instruction. Preserve the complete
                     // parked cursor until concession removes exact departed-owner members and
                     // the owner-zone choices can be refreshed (CR 608.2m).
@@ -1422,6 +1423,7 @@ impl GameEngine {
         self.refresh_program_hand_library_return_departure(events)?;
         self.refresh_manifest_dread_graveyard_order_departure(events)?;
         self.refresh_hand_graveyard_partition(events)?;
+        self.refresh_hand_graveyard_shuffle_departure(events)?;
         self.advance_departed_join_forces_payer(events)?;
         self.refresh_departed_standalone_mana_payment(events)?;
         self.refresh_departed_ward_payment(events)?;

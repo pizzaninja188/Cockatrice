@@ -169,6 +169,26 @@ impl GameCondition {
         self.validate()
     }
 
+    /// The mana-receipt count a plain `Quantity` condition compares. Only an [`Amount`] evaluator
+    /// carries the object's own cast receipt, so only `Amount::Conditional` accepts one.
+    pub fn own_cast_mana_quantity(&self) -> Option<&CountExpression> {
+        match self {
+            Self::Quantity { count, .. } if count.reads_own_cast_mana() => Some(count),
+            _ => None,
+        }
+    }
+
+    /// Validate the condition of an `Amount::Conditional`. Where the amount itself may read its
+    /// own cast's mana is decided by the amount's context.
+    pub(crate) fn validate_amount_condition(&self) -> Result<(), String> {
+        match self {
+            Self::Quantity { min, max, .. } if self.own_cast_mana_quantity().is_some() => {
+                validate_optional_bounds(min.as_ref(), max.as_ref(), "Quantity")
+            }
+            _ => self.validate_without_self_entry_spell(),
+        }
+    }
+
     pub(crate) fn references_previous_effect_object(&self) -> bool {
         self.any_node_matches(|condition| {
             matches!(

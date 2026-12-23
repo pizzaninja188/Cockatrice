@@ -1235,6 +1235,12 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
+            ResolutionContinuation::HandGraveyardShuffle { .. }
+        ) {
+            return self.finish_hand_graveyard_shuffle_choice(pending, answer, decision);
+        }
+        if matches!(
+            pending.continuation,
             ResolutionContinuation::JoinForces { .. }
         ) {
             return self.finish_join_forces_payment(pending, answer, decision, player);
@@ -1722,6 +1728,7 @@ impl GameEngine {
             }
             ResolutionContinuation::ManaPayment { .. }
             | ResolutionContinuation::JoinForces { .. }
+            | ResolutionContinuation::HandGraveyardShuffle { .. }
             | ResolutionContinuation::ProgramChoose { .. }
             | ResolutionContinuation::EquipmentReceiptAttach { .. }
             | ResolutionContinuation::CounterMove { .. }

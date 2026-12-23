@@ -4,8 +4,9 @@ use super::{
     AbilityCost, ActivatedCostModifier, Amount, CardTypeFilter, CastCostReceiptCondition, Color,
     CounterKind, EffectContext, EffectSubject, GameCondition, Keyword, ManaSpendingRestriction,
     ObjectCastCostKind, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
-    PermanentEventFilter, PowerComparison, RelativePlayerSet, SpellCostFilter, SpellEffectKind,
-    SpellKeyword, StackSpellFilter, TargetController, TargetKind, TargetingDef, ZoneCardFilter,
+    PermanentEventFilter, PowerComparison, RelativePlayerSet, SpecialActionManaPurpose,
+    SpellCostFilter, SpellEffectKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind,
+    TargetingDef, ZoneCardFilter,
 };
 use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ModalDef};
 use serde::{Deserialize, Serialize};
@@ -1819,6 +1820,8 @@ impl TriggerCondition {
     /// last-known characteristics (CR 603.10a, 608.2h) its effects may read: its mana value
     /// for a graveyard filter, or any numeric characteristic through
     /// `ConditionObjectRef::TriggerObject` (Avatar Destiny's enchanted creature).
+    /// Entry events admit the second read too: the entered permanent's value is read live, or from
+    /// last-known information once it left (Railway Brawler).
     pub fn supplies_battlefield_event_object(&self) -> bool {
         matches!(
             self,
@@ -2897,9 +2900,10 @@ impl TriggeredAbilityDef {
             .copied()
             .any(SpellEffectKind::reads_trigger_object)
             && !self.trigger.supplies_battlefield_event_object()
+            && !self.trigger.observes_permanent_entry()
         {
             return Err(
-                "a trigger object's characteristic requires a trigger that observes a departing battlefield object"
+                "a trigger object's characteristic requires a trigger that observes an entering or departing battlefield object"
                     .into(),
             );
         }
@@ -3673,6 +3677,14 @@ impl BasicLandType {
     }
 }
 
+/// One further counter placement of an [`StaticAbilityDef::EntersWithCounters`] ability.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryCounters {
+    pub counter: CounterKind,
+    pub amount: Amount,
+}
+
 /// Which proposed entrant receives counters from an enters-with-counters replacement. Intrinsic
 /// abilities default to `Self_`; battlefield sources use a derived-characteristic creature scope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -4177,10 +4189,11 @@ pub enum StaticAbilityDef {
     EntersAsCopy {
         #[serde(default = "ObjectFilter::default_creature")]
         filter: ObjectFilter,
-        /// CR 707.9b: Phyrexian Metamorph's additional Artifact type is part of its
-        /// copiable values, rather than an independent layer-4 type-changing effect.
-        #[serde(default)]
-        artifact_in_addition: bool,
+        /// CR 707.9b: types the copy has "in addition to its other types" are part of its
+        /// copiable values, rather than an independent layer-4 type-changing effect. Phyrexian
+        /// Metamorph is also an Artifact; Visage Bandit is also a Shapeshifter Rogue.
+        #[serde(default, skip_serializing_if = "TypeLineAddition::is_empty")]
+        add_types: TypeLineAddition,
     },
     /// CR 614.12 / 707.9a: Cursed Mirror's specialized entry copy effect. The selected
     /// creature's copiable values gain haste, and this copy effect expires during cleanup.
@@ -4228,11 +4241,16 @@ pub enum StaticAbilityDef {
     /// with `amount` counters of `counter`. `Amount` keeps fixed, X, conditional, and counted
     /// values on the same numeric vocabulary used by resolving effects. Endless One, Squad
     /// Captain, and Bloodcrazed Paladin exercise three distinct amount sources.
+    ///
+    /// `also` lists the further counters one ability places ("two +1/+1 counters and a lifelink
+    /// counter": Dust Animus, Voidpouncer), so the whole placement stays one replacement effect.
     EntersWithCounters {
         #[serde(default)]
         affected: EntersWithCountersAffected,
         counter: CounterKind,
         amount: Amount,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        also: Vec<EntryCounters>,
         /// For permanent spells such as Gnarlid Colony, apply the intrinsic replacement only
         /// when the linked cast-cost option was selected.
         #[serde(default)]
@@ -4279,12 +4297,21 @@ pub enum StaticAbilityDef {
     /// CR 601.2f: spells cast by the selected players receive a fixed generic reduction while
     /// this permanent remains on the battlefield. Mocking Sprite filters by spell type;
     /// Ballyrush Banneret and Dragonlord's Servant filter by subtype; Highspire Bell-Ringer
-    /// additionally gates the reduction on committed turn history.
+    /// additionally gates the reduction on committed turn history. `cast_from` limits it to spells
+    /// cast from the listed zones (Doc Aurlock, Patrician Geist); empty means any zone.
     SpellGenericReduction {
         casters: RelativePlayerSet,
         #[serde(default)]
         spell_filter: Option<SpellCostFilter>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        cast_from: Vec<SpellCastOrigin>,
         amount: Amount,
+    },
+    /// CR 116.2 / 118.7: one kind of special action costs this permanent's controller less generic
+    /// mana. Doc Aurlock reduces plotting a card; Inquisitive Glimmer reduces unlocking a door.
+    SpecialActionGenericReduction {
+        action: SpecialActionManaPurpose,
+        amount: u32,
     },
     /// Forbid a permanent change (see [`ProhibitedPermanentChange`]) for a dynamically
     /// evaluated permanent scope. Unable to Scream uses `AttachedPermanent`; Karlov Watchdog uses
@@ -4718,6 +4745,7 @@ impl StaticAbilityDef {
             Self::MaximumHandSize { .. }
                 | Self::AdditionalTriggeredAbilityInstances { .. }
                 | Self::SpellGenericReduction { .. }
+                | Self::SpecialActionGenericReduction { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }

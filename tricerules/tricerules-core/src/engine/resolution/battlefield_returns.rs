@@ -6,16 +6,19 @@ use crate::state::{
     PendingBattlefieldCohortMoveStage, StackDeparture,
 };
 
-enum CohortMoveProgress {
+pub(super) enum CohortMoveProgress {
     Committed(Box<ParkedStackResolution>),
     Parked,
 }
 
-fn completion_result(stack: &ParkedStackResolution) -> OperationResults {
+fn completion_result(
+    stack: &ParkedStackResolution,
+    completion: OperationResults,
+) -> OperationResults {
     if stack.program().is_some() {
-        // Cohort moves are resultless Program instructions. The parked run-level context is
-        // already stored on the stack and must remain separate from this operation result.
-        OperationResults::default()
+        // The parked run-level context is already stored on the stack and must remain separate
+        // from this operation's own result, which most cohort moves do not have.
+        completion
     } else {
         // Legacy effect lists publish the suspended operation's result on the parked stack when
         // the executor stamps the resume cursor. Preserve that generic result for the next effect.
@@ -127,9 +130,51 @@ pub(super) fn begin_owner_zone_move(
     cx: &mut EffectCx<'_>,
     object_ids: Vec<ObjectId>,
     destination: OwnerZoneDestination,
-    mut library_owners: Vec<PlayerId>,
+    library_owners: Vec<PlayerId>,
     stack_departure: StackDeparture,
 ) -> Result<EffectOutcome, EngineError> {
+    let request = OwnerZoneMove {
+        stack: cx.parked_stack(),
+        completion: OperationResults::default(),
+        spell_label: cx.spell_label.to_owned(),
+        object_ids,
+        destination,
+        library_owners,
+        stack_departure,
+    };
+    match start_owner_zone_move(cx.engine, request, cx.events)? {
+        CohortMoveProgress::Committed(_) => Ok(EffectOutcome::Continue),
+        CohortMoveProgress::Parked => Ok(EffectOutcome::Suspended),
+    }
+}
+
+/// One owner-zone move request, from a resolving instruction or from a parked one that has just
+/// received its last answer.
+pub(super) struct OwnerZoneMove {
+    pub(super) stack: ParkedStackResolution,
+    /// The instruction's own Program result, published when the batch commits after a choice.
+    pub(super) completion: OperationResults,
+    pub(super) spell_label: String,
+    pub(super) object_ids: Vec<ObjectId>,
+    pub(super) destination: OwnerZoneDestination,
+    pub(super) library_owners: Vec<PlayerId>,
+    pub(super) stack_departure: StackDeparture,
+}
+
+pub(super) fn start_owner_zone_move(
+    engine: &mut GameEngine,
+    request: OwnerZoneMove,
+    events: &mut Vec<rv1::RuledEvent>,
+) -> Result<CohortMoveProgress, EngineError> {
+    let OwnerZoneMove {
+        stack,
+        completion,
+        spell_label,
+        object_ids,
+        destination,
+        mut library_owners,
+        stack_departure,
+    } = request;
     // Top and bottom cohorts are arranged by each owner under CR 401.4 before they commit. The
     // second-from-top and owner-choice placements still name one object per instruction.
     if matches!(destination, OwnerZoneDestination::Library(_))
@@ -150,7 +195,7 @@ pub(super) fn begin_owner_zone_move(
         let mut seen_owners = HashSet::new();
         library_owners.retain(|owner| seen_owners.insert(*owner));
         for &owner in &library_owners {
-            if cx.engine.state.player_idx(owner).is_none() {
+            if engine.state.player_idx(owner).is_none() {
                 return Err(EngineError::ProgramInvariant(
                     "library shuffle owner receipt has no player",
                 ));
@@ -167,8 +212,7 @@ pub(super) fn begin_owner_zone_move(
                     "battlefield cohort move contains a duplicate physical object",
                 ));
             }
-            let object = cx
-                .engine
+            let object = engine
                 .state
                 .objects
                 .get(&object_id)
@@ -178,8 +222,7 @@ pub(super) fn begin_owner_zone_move(
             }
             Ok(BattlefieldCohortMember {
                 object_id,
-                zone_change_generation: cx
-                    .engine
+                zone_change_generation: engine
                     .state
                     .zone_change_generation
                     .get(&object_id)
@@ -192,17 +235,17 @@ pub(super) fn begin_owner_zone_move(
         .collect::<Result<Vec<_>, EngineError>>()?;
 
     if cohort.is_empty() && library_owners.is_empty() {
-        return Ok(EffectOutcome::Continue);
+        return Ok(CohortMoveProgress::Committed(Box::new(stack)));
     }
 
     let mut groups = BTreeMap::<usize, (PlayerId, Vec<ObjectId>)>::new();
     for card in &cohort {
-        let Some(owner_index) = cx.engine.state.player_idx(card.owner) else {
+        let Some(owner_index) = engine.state.player_idx(card.owner) else {
             return Err(EngineError::ProgramInvariant(
                 "battlefield cohort move has no live owner",
             ));
         };
-        let player = &cx.engine.state.players[owner_index];
+        let player = &engine.state.players[owner_index];
         if player.has_lost
             || !player
                 .declared_commander_object_ids
@@ -211,15 +254,15 @@ pub(super) fn begin_owner_zone_move(
             continue;
         }
         groups
-            .entry(cx.engine.state.apnap_rank(card.owner))
+            .entry(engine.state.apnap_rank(card.owner))
             .or_insert_with(|| (card.owner, Vec::new()))
             .1
             .push(card.object_id);
     }
     let commander_groups = groups.into_values().collect::<Vec<_>>();
     let mut plan = PendingBattlefieldCohortMove {
-        stack: cx.parked_stack(),
-        spell_label: cx.spell_label.to_owned(),
+        stack,
+        spell_label,
         destination,
         library_owners,
         cohort,
@@ -232,12 +275,10 @@ pub(super) fn begin_owner_zone_move(
         removed_cohort_ids: Vec::new(),
         stack_departure,
         stage: None,
+        completion,
     };
 
-    match advance_cohort_move(cx.engine, &mut plan, cx.events)? {
-        CohortMoveProgress::Committed(_) => Ok(EffectOutcome::Continue),
-        CohortMoveProgress::Parked => Ok(EffectOutcome::Suspended),
-    }
+    advance_cohort_move(engine, &mut plan, events)
 }
 
 fn ref_is_current(engine: &GameEngine, card: &BattlefieldCohortMember) -> bool {
@@ -426,6 +467,16 @@ fn publish_library_order_choice(
     ));
 }
 
+/// A card leaving a hand for a library is never revealed. Prompts and logs that would name it, or
+/// say what its owner did with it, go only to that owner.
+fn leaves_hand_for_library(plan: &PendingBattlefieldCohortMove, object_id: ObjectId) -> bool {
+    plan.destination.zone() == Zone::Library
+        && plan
+            .cohort
+            .iter()
+            .any(|card| card.object_id == object_id && card.origin == Zone::Hand)
+}
+
 fn publish_destination_choice(
     engine: &mut GameEngine,
     plan: PendingBattlefieldCohortMove,
@@ -496,6 +547,12 @@ fn publish_branch_choice(
     labels: [&str; 2],
     events: &mut Vec<rv1::RuledEvent>,
 ) {
+    let private = match &stage {
+        PendingBattlefieldCohortMoveStage::ChoosingCommanderDestination { object_id, .. } => {
+            leaves_hand_for_library(&plan, *object_id)
+        }
+        _ => false,
+    };
     plan.stage = Some(stage);
     let branches = labels
         .into_iter()
@@ -522,7 +579,11 @@ fn publish_branch_choice(
             },
         )),
     });
-    events.push(super::super::events::ev_log(prompt.clone()));
+    events.push(if private {
+        super::super::events::ev_log_private(prompt.clone(), owner)
+    } else {
+        super::super::events::ev_log(prompt.clone())
+    });
     engine.state.pending_resolution = Some(PendingResolution::new_choice(
         owner,
         PendingResolutionPresentation {
@@ -810,6 +871,18 @@ pub(super) fn commit_owner_zone_cohort(
                 "battlefield cohort move did not produce every exact incarnation receipt",
             ));
         }
+        let mut hidden_hand_cards = BTreeMap::<PlayerId, usize>::new();
+        for (card, zone, _) in &planned {
+            if *zone == Zone::Library && card.origin == Zone::Hand {
+                *hidden_hand_cards.entry(card.owner).or_default() += 1;
+            }
+        }
+        for (owner, count) in hidden_hand_cards {
+            events.push(super::super::events::ev_log(format!(
+                "P{owner} puts {count} card{} from their hand into their library.",
+                if count == 1 { "" } else { "s" }
+            )));
+        }
         for (card, zone, label) in planned {
             let (proto_destination, message) = match zone {
                 Zone::Command => (
@@ -857,7 +930,8 @@ pub(super) fn commit_owner_zone_cohort(
                     (
                         rv1::permanent_moved::Destination::Library,
                         // An arranged group is announced once below, without its order.
-                        (!arranged).then(|| {
+                        // A card from a hand stays hidden; its owner's count is logged below.
+                        (!arranged && card.origin != Zone::Hand).then(|| {
                             format!("{spell_label} puts {label} {position} its owner's library.")
                         }),
                     )
@@ -1013,10 +1087,18 @@ impl GameEngine {
             .iter()
             .map(|object_id| object_display_name(&self.state, self.registry, *object_id))
             .collect::<Vec<_>>();
-        let events = vec![super::super::events::ev_log(format!(
+        let message = format!(
             "P{owner} orders their simultaneous commander returns: {}.",
             ordered_names.join(", ")
-        ))];
+        );
+        let private = chosen
+            .iter()
+            .any(|object_id| leaves_hand_for_library(&plan, *object_id));
+        let events = vec![if private {
+            super::super::events::ev_log_private(message, owner)
+        } else {
+            super::super::events::ev_log(message)
+        }];
         self.continue_owner_zone_move(plan, backup, events)
     }
 
@@ -1033,7 +1115,7 @@ impl GameEngine {
                 Ok(super::super::events::finish_with_events(self, events))
             }
             Ok(CohortMoveProgress::Committed(stack)) => {
-                let result = completion_result(&stack);
+                let result = completion_result(&stack, plan.completion);
                 self.resume_parked_stack_with_completion(*stack, result, events)
             }
             Err(error) => {
@@ -1109,7 +1191,7 @@ impl GameEngine {
                 };
                 plan.commander_destinations.push((object_id, target_zone));
                 plan.next_commander_destination += 1;
-                events.push(super::super::events::ev_log(format!(
+                let message = format!(
                     "P{owner} chooses {} for their commander.",
                     if target_zone == Zone::Command {
                         "the command zone"
@@ -1118,7 +1200,14 @@ impl GameEngine {
                     } else {
                         "their hand"
                     }
-                )));
+                );
+                events.push(
+                    if target_zone == Zone::Library && leaves_hand_for_library(&plan, object_id) {
+                        super::super::events::ev_log_private(message, owner)
+                    } else {
+                        super::super::events::ev_log(message)
+                    },
+                );
             }
             Some(PendingBattlefieldCohortMoveStage::ChoosingLibraryPlacement { .. }) => {
                 let Some(choices) = plan.destination.placement_choices() else {
@@ -1148,7 +1237,7 @@ impl GameEngine {
                 Ok(super::super::events::finish_with_events(self, events))
             }
             Ok(CohortMoveProgress::Committed(stack)) => {
-                let result = completion_result(&stack);
+                let result = completion_result(&stack, plan.completion);
                 self.resume_parked_stack_with_completion(*stack, result, events)
             }
             Err(error) => {
@@ -1261,6 +1350,7 @@ impl GameEngine {
             PendingBattlefieldCohortMoveStage::OrderingLibraryPlacement { .. } => None,
         };
         let mut refresh_events = Vec::new();
+        let completion = plan.completion.clone();
         let progress = if plan.stage.is_some() {
             republish_current_choice(self, plan, &mut refresh_events)?;
             CohortMoveProgress::Parked
@@ -1270,7 +1360,7 @@ impl GameEngine {
         match progress {
             CohortMoveProgress::Parked => events.extend(refresh_events),
             CohortMoveProgress::Committed(stack) => {
-                let result = completion_result(&stack);
+                let result = completion_result(&stack, completion);
                 let completed =
                     self.resume_parked_stack_with_completion(*stack, result, refresh_events)?;
                 events.extend(completed.events);

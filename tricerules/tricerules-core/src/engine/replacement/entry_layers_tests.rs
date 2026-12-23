@@ -1201,7 +1201,7 @@ fn event(engine: &GameEngine, oid: ObjectId) -> BattlefieldEntryEvent {
     BattlefieldEntryEvent {
         phyrexian_symbols_paid_with_life: 0,
         entry_reveal_receipts: Vec::new(),
-        mana_colors_spent_to_cast: Default::default(),
+        mana_spent_to_cast: Default::default(),
         prepared: false,
         object_id: oid,
         deciding_player: 0,
@@ -3295,7 +3295,7 @@ fn compleated_history_metamorph_copy_pending(pay_life: bool) -> (GameEngine, Obj
         if pay_life { Some(1) } else { Some(0) }
     );
     assert_eq!(
-        paid_cast.mana_colors_spent_to_cast.count(),
+        paid_cast.mana_spent_to_cast.colors.count(),
         if pay_life { 0 } else { 1 }
     );
     assert!(paid_cast.cast_occurrence.is_some());
@@ -8971,7 +8971,8 @@ fn a_cast_permanent_records_its_paid_colors_under_its_entered_incarnation() {
             .stack
             .last()
             .unwrap()
-            .mana_colors_spent_to_cast
+            .mana_spent_to_cast
+            .colors
             .count(),
         3
     );
@@ -8991,7 +8992,7 @@ fn a_cast_permanent_records_its_paid_colors_under_its_entered_incarnation() {
     let receipt = engine
         .entered_spell_cast_receipt(archaic, generation)
         .expect("the incarnation the cast became has a receipt");
-    assert_eq!(receipt.mana_colors_spent.count(), 3);
+    assert_eq!(receipt.mana_spent.colors.count(), 3);
     assert!(receipt.cost_options.is_empty());
     assert_eq!(
         engine.state.objects[&archaic].counter_count(CounterKind::PlusOnePlusOne),

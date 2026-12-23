@@ -123,7 +123,7 @@ fn issue_559_wumpus_cohort_offers_every_player_an_optional_land_sacrifice() {
             panic!("{id}: ChooseAndSacrifice");
         };
         assert_eq!(*players, PlayerRecipient::EachPlayer, "{id}: any player");
-        assert_eq!(*count, 1, "{id}: a land");
+        assert_eq!(*count, Some(1), "{id}: a land");
         assert!(*optional, "{id}: may");
         assert_eq!(
             *filter,
@@ -206,7 +206,7 @@ fn issue_559_legacy_effect_lists_still_reject_a_source_library_placement() {
 #[test]
 fn issue_559_choose_and_sacrifice_serializes_optional_only_when_set() {
     let mandatory: SpellEffectKind =
-        ron::from_str("ChooseAndSacrifice(players: EachPlayer, count: 1)").expect("parse");
+        ron::from_str("ChooseAndSacrifice(players: EachPlayer, count: Some(1))").expect("parse");
     let SpellEffectKind::ChooseAndSacrifice { optional, .. } = &mandatory else {
         panic!("ChooseAndSacrifice");
     };
@@ -216,7 +216,7 @@ fn issue_559_choose_and_sacrifice_serializes_optional_only_when_set() {
         "existing mandatory definitions keep their serialized shape"
     );
     let optional: SpellEffectKind =
-        ron::from_str("ChooseAndSacrifice(players: EachPlayer, count: 1, optional: true)")
+        ron::from_str("ChooseAndSacrifice(players: EachPlayer, count: Some(1), optional: true)")
             .expect("parse");
     let round_trip: SpellEffectKind =
         ron::from_str(&ron::to_string(&optional).unwrap()).expect("round trip");

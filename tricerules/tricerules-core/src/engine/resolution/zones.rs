@@ -6602,6 +6602,14 @@ pub(super) fn look_choose_to_hand(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let count = cx.engine.resolve_amount(
+        &count,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
+    if count == 0 {
+        return Ok(EffectOutcome::Continue);
+    }
     let parked_stack = cx.parked_stack();
     let Some((looked, selectable)) = library_look_candidates(cx, count, filter.as_ref()) else {
         return Ok(EffectOutcome::Continue);
@@ -9141,7 +9149,7 @@ mod tests {
         StackItem {
             phyrexian_symbols_paid_with_life: 0,
             prototyped: false,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: 90_100,
             controller: 0,
             card_id: "nautiloid_ship".into(),

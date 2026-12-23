@@ -1984,7 +1984,7 @@ fn magecraft_trigger_is_typed_without_cast_only_spell_context() {
 
 #[test]
 fn greatest_power_sacrifice_is_a_closed_one_creature_restriction() {
-    let source = "ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature), restriction: GreatestPower)";
+    let source = "ChooseAndSacrifice(players: EachOpponent, count: Some(1), filter: (kind: Creature), restriction: GreatestPower)";
     let effect: super::SpellEffectKind = ron::from_str(source)
         .expect("Onyx and Crackling Doom need the greatest-power sacrifice restriction");
     assert!(effect.validate(super::EffectContext::Ability).is_ok());
@@ -1994,7 +1994,7 @@ fn greatest_power_sacrifice_is_a_closed_one_creature_restriction() {
         "the parser must retain the new restriction"
     );
     for invalid in [
-        source.replace("count: 1", "count: 2"),
+        source.replace("count: Some(1)", "count: Some(2)"),
         source.replace(
             "kind: Creature",
             "kind: AnyPermanent, permanent_types: [Artifact]",
@@ -2008,7 +2008,7 @@ fn greatest_power_sacrifice_is_a_closed_one_creature_restriction() {
         assert!(effect.validate(super::EffectContext::Ability).is_err());
     }
     let legacy: super::SpellEffectKind = ron::from_str(
-        "ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))",
+        "ChooseAndSacrifice(players: EachOpponent, count: Some(1), filter: (kind: Creature))",
     )
     .unwrap();
     assert!(legacy.validate(super::EffectContext::Ability).is_ok());
@@ -2027,7 +2027,7 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
         "EachPlayerWho(players: All, predicate: HasMost(metric: LandCount))",
     ] {
         let effect: super::SpellEffectKind = ron::from_str(&format!(
-            "ChooseAndSacrifice(players: {players}, count: 1, filter: (kind: AnyPermanent))"
+            "ChooseAndSacrifice(players: {players}, count: Some(1), filter: (kind: AnyPermanent))"
         ))
         .unwrap();
         assert_eq!(effect.validate(super::EffectContext::Ability), Ok(()));
@@ -2042,7 +2042,7 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
         ("Controller", 0, "count must be positive"),
     ] {
         let effect: super::SpellEffectKind = ron::from_str(&format!(
-            "ChooseAndSacrifice(players: {players}, count: {count}, filter: (kind: AnyPermanent))"
+            "ChooseAndSacrifice(players: {players}, count: Some({count}), filter: (kind: AnyPermanent))"
         ))
         .unwrap();
         let error = effect
@@ -12947,7 +12947,7 @@ fn program_admits_only_exact_private_chosen_library_look() {
         &step.kind,
         crate::primitives::CompiledInstructionKind::Perform(effect)
             if matches!(effect.as_ref(), crate::primitives::SpellEffectKind::LookChooseToHand {
-                count: 3,
+                count: crate::primitives::Amount::Fixed(3),
                 filter: None,
                 min: 2,
                 max: 2,
@@ -25639,7 +25639,7 @@ fn object_characteristic_keeps_legacy_shorthands_and_spells_new_pairs_canonicall
 }
 
 #[test]
-fn trigger_object_characteristic_is_admitted_only_by_a_battlefield_departure_trigger() {
+fn trigger_object_characteristic_is_admitted_only_by_a_battlefield_entry_or_departure_trigger() {
     let power = "Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power))";
     let aura = |trigger: &str, effect: &str| {
         format!(
@@ -25653,9 +25653,10 @@ fn trigger_object_characteristic_is_admitted_only_by_a_battlefield_departure_tri
         "WheneverAttachedObjectDies",
         "WhenSelfDies",
         "WheneverCreatureDies(controller: AnyPlayer)",
+        "WheneverPermanentEntersBattlefield()",
     ] {
         registry(&aura(trigger, &mill))
-            .unwrap_or_else(|error| panic!("{trigger} observes a departing object: {error}"));
+            .unwrap_or_else(|error| panic!("{trigger} observes its object: {error}"));
     }
     for trigger in [
         "AtBeginningOfEndStep()",
@@ -25664,7 +25665,7 @@ fn trigger_object_characteristic_is_admitted_only_by_a_battlefield_departure_tri
     ] {
         let error = registry(&aura(trigger, &mill)).unwrap_err().to_string();
         assert!(
-            error.contains("observes a departing battlefield object"),
+            error.contains("observes an entering or departing battlefield object"),
             "{trigger}: {error}"
         );
     }
@@ -25726,6 +25727,11 @@ fn trigger_object_characteristic_is_a_typed_program_input() {
         compiled.required_inputs,
         vec![crate::primitives::ProgramRequiredInput::TriggerBattlefieldObject]
     );
+    crate::CardRegistry::from_chunks_and_tokens(
+        &[&card("WheneverPermanentEntersBattlefield()")],
+        &[],
+    )
+    .expect("an entry trigger supplies its battlefield object to the Program");
     let error =
         crate::CardRegistry::from_chunks_and_tokens(&[&card("AtBeginningOfEndStep()")], &[])
             .unwrap_err()
@@ -26290,4 +26296,99 @@ fn issue_306_object_controlled_by_reads_one_chosen_permanent() {
     assert!(read.validate_trigger_condition().is_err());
     assert!(read.validate_while_condition().is_err());
     assert!(read.validate_continuous_evaluation().is_err());
+}
+
+/// Issue #320: each new shape next to the nearest shape the model must refuse.
+#[test]
+fn plot_cohort_shapes_reject_their_near_misses() {
+    let load = |body: &str| {
+        let card = format!(r#"(id: "test", name: "Test", face_id: "test", {body})"#);
+        crate::CardRegistry::from_chunks_and_tokens(&[&card], &[
+            r#"(id: "bear", name: "Bear", face_id: "bear", types: ["Creature"], power: 2, toughness: 2)"#,
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    let sorcery = |effect: &str| format!(r#"types: ["Sorcery"], spell_effect: [{effect}]"#);
+    let program = |steps: &str| {
+        format!(r#"types: ["Sorcery"], spell_program: Some((body: (steps: [{steps}])))"#)
+    };
+    let fixed = |definition: &str| {
+        format!(
+            r#"types: ["Creature"], power: 1, toughness: 1, static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: {definition})]"#
+        )
+    };
+    let sacrifice = |rest: &str| {
+        sorcery(&format!(
+            "ChooseAndSacrifice(players: Controller, filter: (kind: AnyPermanent){rest})"
+        ))
+    };
+    let counters = |also: &str| {
+        fixed(&format!(
+            "EntersWithCounters(counter: PlusOnePlusOne, amount: 1, also: [{also}])"
+        ))
+    };
+    let shuffle = r#"(id: "shuffle", bind: ["shufflers"], kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),"#;
+    let draw = |input: &str, count: &str| {
+        program(&format!(
+            r#"{shuffle} (id: "draw", {input} kind: Perform(Draw(who: ProgramInputPlayers, count: {count})))"#
+        ))
+    };
+    let token = |bind: &str, input: &str| {
+        program(&format!(
+            r#"(id: "create", {bind} kind: Perform(CreateTokens(token: "bear", count: 1))),
+            (id: "counters", {input} kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 1, subject: PreviousEffectObjects)))"#
+        ))
+    };
+    let conditional_life = |count: &str| {
+        sorcery(&format!(
+            "GainLife(amount: Conditional(condition: Quantity(count: {count}, max: Some(0)), when_true: 1, otherwise: 0))"
+        ))
+    };
+
+    let look = |count: &str| {
+        sorcery(&format!(
+            "LookChooseToHand(count: {count}, min: 1, max: 1, reveal: false, bottom_order: Random)"
+        ))
+    };
+    let lands = "Count(BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))))";
+    for (accepted, rejected, reason) in [
+        (
+            look(lands),
+            look(&format!("DivideRoundedDown(amount: {lands}, divisor: 0)")),
+            "divisor",
+        ),
+        (sacrifice(", optional: true"), sacrifice(""), "any number must be optional"),
+        (
+            counters("(counter: Keyword(Lifelink), amount: 1)"),
+            counters("(counter: PlusOnePlusOne, amount: 1)"), "names each counter kind once"),
+        (
+            fixed("SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)"),
+            fixed("SpellGenericReduction(casters: Controller, cast_from: [Exile, Exile], amount: 2)"), "repeats a cast_from zone"),
+        (
+            fixed("SpecialActionGenericReduction(action: Plot, amount: 2)"),
+            fixed("SpecialActionGenericReduction(action: Plot, amount: 0)"), "cost reduction must be positive"),
+        (
+            fixed("EntersAsCopy(filter: (kind: Creature, controller: You))"),
+            fixed("EntersAsCopy(filter: (kind: Creature, controller: Opponent))"), "untargeted Creature or AnyPermanent filter"),
+        (
+            draw(r#"input: Some("shufflers"),"#, "7"),
+            draw("", "7"), "explicitly bound input result"),
+        (
+            sorcery("Draw(who: Controller, count: 7)"),
+            sorcery("Draw(who: ProgramInputPlayers, count: 7)"), "ProgramInputPlayers requires an explicit typed Program input"),
+        (
+            token(r#"bind: ["made"],"#, r#"input: Some("made"),"#),
+            token(r#"bind: ["made"],"#, ""), "explicitly bound input result"),
+        (
+            program(r#"(id: "exile", kind: Perform(ExileResolvingSpell))"#),
+            program(r#"(id: "if", kind: If(condition: ActivePlayer(players: Controller), yes: (steps: [(id: "exile", kind: Perform(ExileResolvingSpell))]), no: ()))"#), "must be a top-level program instruction"),
+        (
+            conditional_life("ManaSpentToCast"),
+            fixed("SpellGenericReduction(casters: Controller, amount: Conditional(condition: Quantity(count: ManaSpentToCast, max: Some(0)), when_true: 1, otherwise: 0))"), "cast-payment history requires an intrinsic entry replacement"),
+    ] {
+        load(&accepted).unwrap_or_else(|error| panic!("{accepted}: {error}"));
+        let error = load(&rejected).expect_err(&rejected);
+        assert!(error.contains(reason), "{rejected}: {error}");
+    }
 }

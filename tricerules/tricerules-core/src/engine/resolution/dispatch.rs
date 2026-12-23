@@ -110,6 +110,9 @@ pub(super) fn execute_effect(
             EffectOutcome::Continue
         }
         SpellEffectKind::JoinForces => join_forces::begin(cx)?,
+        SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { who, optional } => {
+            hand_graveyard_shuffle::begin(cx, who, optional)?
+        }
         effect @ SpellEffectKind::TargetPlayerDraws { .. } => {
             zones::target_player_draws(cx, effect)?
         }
@@ -607,7 +610,7 @@ mod extra_turn_effect_tests {
             .expect("actual Scepter definition");
         let copied_ability = StackItem {
             phyrexian_symbols_paid_with_life: 0,
-            mana_colors_spent_to_cast: Default::default(),
+            mana_spent_to_cast: Default::default(),
             id: 500,
             controller: 30,
             card_id: "magistrates_scepter".into(),
