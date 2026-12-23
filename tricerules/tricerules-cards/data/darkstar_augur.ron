@@ -1,0 +1,42 @@
+// Oracle 67d2a021-a042-4e5f-b6e4-39cb35514794; source and rulings checked 2026-12-23 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26). CR
+// 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if), 707.9b
+// (1/1 copy exception), 702.9 (flying), 503.1a (upkeep), 701.20a (reveal) and 202.3 (mana value;
+// X is 0 in a library). Sorin, Grim Nemesis's reveal receipt, read by its controller's own life
+// loss.
+(
+  id: "darkstar_augur",
+  name: "Darkstar Augur",
+  face_id: "darkstar_augur",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Bat", "Warlock"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{B}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "upkeep_reveal",
+      presentation: OracleLines([3]),
+      trigger: AtBeginningOfUpkeep(),
+      program: Some((body: (steps: [
+        (id: "reveal_top", bind: ["revealed_card"], kind: Perform(RevealTopCardToHand)),
+        (id: "lose_revealed_value", input: "revealed_card", kind: Perform(LoseLife(
+          amount: RevealedCardManaValue,
+          who: Controller,
+        ))),
+      ]))),
+    ),
+  ],
+)

@@ -1,0 +1,54 @@
+// Oracle a7e7059e-83f8-4124-9cc0-64ba150b5d96; source and rulings checked 2026-12-23 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26). CR
+// 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if), 707.9b
+// (1/1 copy exception), 508.4 (put onto the battlefield attacking), 508.1m (attack trigger),
+// 700.2b (triggered modes) and 611.2c. Ruling: you choose what the Rabbit attacks, and it was
+// never declared as an attacker.
+(
+  id: "warren_warleader",
+  name: "Warren Warleader",
+  face_id: "warren_warleader",
+  mana_cost: "{2}{W}{W}",
+  types: ["Creature", "Rabbit", "Knight"],
+  power: 4,
+  toughness: 4,
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{2}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "you_attack",
+      presentation: OracleLines([2, 3, 4]),
+      trigger: WheneverControllerAttacks(),
+      modal: Some((
+        min_modes: 1,
+        max_modes: 1,
+        modes: [
+          (
+            mode_id: "create_rabbit",
+            presentation: OracleLines([3]),
+            effects: [CreateAttackingTokens(token: "rabbit_w_1_1", count: 1)],
+          ),
+          (
+            mode_id: "pump_attackers",
+            presentation: OracleLines([4]),
+            effects: [PumpAll(
+              filter: (controller: YouControl, matching: (kind: Creature, combat_role: Some(Attacking))),
+              power: 1,
+              toughness: 1,
+            )],
+          ),
+        ],
+      )),
+    ),
+  ],
+)

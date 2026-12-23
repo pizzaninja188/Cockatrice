@@ -1,0 +1,59 @@
+// Oracle 33b6555e-035d-4241-a341-a9b9139ca6f0; source and rulings checked 2026-12-23 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-07-26). CR
+// 702.175a-b (offspring), 601.2b/f (announced additional cost), 603.4 (intervening if), 707.9b
+// (1/1 copy exception), 118.12a ("unless"), 701.21 (sacrifice), 701.9 (discard) and 119.3 (life
+// loss). Ruling: the opponent may always choose to lose the life instead. Combustible Gearhulk's
+// targeted chooser with paid branches.
+(
+  id: "thornplate_intimidator",
+  name: "Thornplate Intimidator",
+  face_id: "thornplate_intimidator",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Rat", "Rogue"],
+  power: 4,
+  toughness: 3,
+  cast_cost_groups: [(
+    group_id: "offspring",
+    presentation: OracleLines([1]),
+    options: [Mana(option_id: "offspring", presentation: OracleLines([1]), kind: Offspring, cost: "{3}")],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "offspring",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "offspring", option_id: "offspring"))),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((power: 1, toughness: 1)))],
+    ),
+    (
+      ability_id: "enters_punish",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((
+        body: (steps: [
+          (id: "pay_or_lose_life", kind: Choose(
+            choice: "pay_or_lose_life",
+            chooser: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+            optional: true,
+            branches: [
+              (
+                branch_id: "sacrifice_nonland_permanent",
+                cost: SacrificePermanent(filter: (kind: AnyPermanent, controller: You, excluded_permanent_types: [Land])),
+                body: (),
+              ),
+              (branch_id: "discard_card", cost: DiscardCard(), body: ()),
+            ],
+            otherwise: (steps: [
+              (id: "lose_life", kind: Perform(LoseLife(
+                amount: Fixed(3),
+                who: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+              ))),
+            ]),
+          )),
+        ]),
+        target_bindings: [(instruction_id: "lose_life", role: Target, target_group_index: 0)],
+      )),
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+    ),
+  ],
+)

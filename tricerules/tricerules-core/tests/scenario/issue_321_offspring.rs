@@ -636,3 +636,411 @@ fn thundertrap_trainer_may_take_a_noncreature_nonland_card_and_bottoms_the_rest(
         assert!(bottom.contains(&oid), "the rest go to the bottom");
     }
 }
+
+// ---------------------------------------------------------------------------
+// Valiant: "for the first time each turn" reads committed targeting (CR 601.2c, 603.2).
+// ---------------------------------------------------------------------------
+
+/// Cast an instant at one permanent and report whether valiant went on the stack above it.
+fn cast_at(engine: &mut GameEngine, player: i32, card_id: &str, target: u32) -> bool {
+    inject_card_into_hand(engine, player as usize, card_id);
+    grant_pool(engine, player as usize);
+    let before = engine.state.stack.len();
+    engine
+        .apply_scenario_command(
+            player,
+            &cast_spell(
+                hand_index_for_card(engine, player as usize, card_id),
+                target_object(target),
+            ),
+        )
+        .unwrap_or_else(|error| panic!("cast {card_id}: {error:?}"));
+    match engine.state.stack.len() - before {
+        1 => false,
+        2 => true,
+        added => panic!("{card_id} added {added} stack objects"),
+    }
+}
+
+#[test]
+fn valiant_counts_only_your_own_targeting_of_the_same_permanent() {
+    let mut engine = new_game(321_201);
+    let mouse = inject_permanent_on_battlefield(&mut engine, 0, "flowerfoot_swordmaster");
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("give the opponent priority");
+    // An opponent's spell neither triggers valiant nor uses up the first time.
+    assert!(!cast_at(&mut engine, 1, "giant_growth", mouse));
+    resolve_entire_stack_two_player(&mut engine);
+    assert!(cast_at(&mut engine, 0, "giant_growth", mouse));
+    resolve_entire_stack_two_player(&mut engine);
+
+    // Cloudshift is the second targeting; the returned creature is a new object (CR 400.7).
+    assert!(!cast_at(&mut engine, 0, "cloudshift", mouse));
+    resolve_entire_stack_two_player(&mut engine);
+    let returned = battlefield_object_for_card(&engine, 0, "flowerfoot_swordmaster");
+    assert_eq!(engine.effective_power(returned), Some(1));
+    assert!(cast_at(&mut engine, 0, "giant_growth", returned));
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(engine.effective_power(returned), Some(5));
+}
+
+#[test]
+fn a_cancelled_cast_does_not_use_up_valiant() {
+    use tricerules_proto::ruled::v1::{BeginSpellCast, CancelSpellCast, SpellCastAnnouncement};
+
+    let mut engine = new_game(321_202);
+    let mouse = inject_permanent_on_battlefield(&mut engine, 0, "flowerfoot_swordmaster");
+    inject_card_into_hand(&mut engine, 0, "giant_growth");
+    grant_pool(&mut engine, 0);
+    let Some(Cmd::CastSpell(cast)) = cast_spell(
+        hand_index_for_card(&engine, 0, "giant_growth"),
+        target_object(mouse),
+    )
+    .cmd
+    else {
+        unreachable!()
+    };
+    engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::BeginSpellCast(BeginSpellCast {
+                    announcement: Some(SpellCastAnnouncement {
+                        source: cast.source,
+                        targets: cast.targets,
+                        cast_method: cast.cast_method,
+                        ..Default::default()
+                    }),
+                })),
+            },
+        )
+        .expect("begin the cast");
+    let transaction_id = engine
+        .state
+        .pending_spell_cast
+        .as_ref()
+        .expect("the cast waits for payment")
+        .transaction_id;
+    engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::CancelSpellCast(CancelSpellCast { transaction_id })),
+            },
+        )
+        .expect("cancel the cast");
+    assert!(engine.state.stack.is_empty() && engine.state.pending_triggers.is_empty());
+
+    assert!(cast_at(&mut engine, 0, "giant_growth", mouse));
+}
+
+#[test]
+fn a_triggered_ability_you_control_is_the_first_targeting_for_valiant() {
+    let mut engine = new_game(321_203);
+    let swordmaster = inject_permanent_on_battlefield(&mut engine, 0, "flowerfoot_swordmaster");
+    inject_permanent_on_battlefield(&mut engine, 0, "manifold_mouse");
+    engine
+        .apply_scenario_command(0, &primitive_yield())
+        .expect("move to beginning of combat");
+    engine
+        .apply_scenario_command(0, &choose_trigger_object(swordmaster))
+        .expect("Manifold Mouse targets the Swordmaster");
+    assert_eq!(
+        engine.state.stack.len(),
+        2,
+        "valiant goes above the ability"
+    );
+    pass_both_players(&mut engine);
+    assert_eq!(engine.effective_power(swordmaster), Some(2));
+    pass_both_players(&mut engine);
+    engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .expect("choose double strike");
+    assert!(!cast_at(&mut engine, 0, "giant_growth", swordmaster));
+}
+
+#[test]
+fn an_activated_ability_you_control_is_the_first_targeting_for_valiant() {
+    let mut engine = new_game(321_204);
+    let mouse = inject_permanent_on_battlefield(&mut engine, 0, "flowerfoot_swordmaster");
+    let axe = inject_permanent_on_battlefield(&mut engine, 0, "bonesplitter");
+    grant_pool(&mut engine, 0);
+    let equip = activate_ability_for(&engine, axe, 0, target_object(mouse));
+    engine
+        .apply_scenario_command(0, &equip)
+        .expect("equip the Swordmaster");
+    assert_eq!(engine.state.stack.len(), 2, "valiant goes above equip");
+    resolve_entire_stack_two_player(&mut engine);
+    assert!(!cast_at(&mut engine, 0, "giant_growth", mouse));
+}
+
+/// Ruling (2024-07-26): a spell copy you create that targets the creature triggers valiant.
+#[test]
+fn a_spell_copy_you_control_is_the_first_targeting_for_valiant() {
+    let mut engine = new_game(321_205);
+    let mouse = inject_permanent_on_battlefield(&mut engine, 0, "flowerfoot_swordmaster");
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("give the opponent priority");
+    assert!(!cast_at(&mut engine, 1, "giant_growth", mouse));
+    let growth = engine.state.stack.last().unwrap().id;
+    engine
+        .apply_scenario_command(1, &pass())
+        .expect("give the controller priority");
+    assert!(!cast_at(&mut engine, 0, "twincast", growth));
+    pass_both_players(&mut engine);
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![mouse]))
+        .expect("the copy keeps its target");
+    assert_eq!(
+        engine.state.stack.len(),
+        3,
+        "Giant Growth, its copy and valiant"
+    );
+    resolve_entire_stack_two_player(&mut engine);
+    assert!(!cast_at(&mut engine, 0, "giant_growth", mouse));
+}
+
+// ---------------------------------------------------------------------------
+// Pawpatch Recruit: "other than that creature" follows each trigger's own creature.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn pawpatch_recruit_triggers_for_each_creature_and_excludes_only_that_one() {
+    let mut engine = new_game(321_301);
+    let recruit = inject_permanent_on_battlefield(&mut engine, 0, "pawpatch_recruit");
+    let bears = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    engine
+        .apply_scenario_command(0, &pass())
+        .expect("give the opponent priority");
+    inject_card_into_hand(&mut engine, 1, "frost_breath");
+    grant_pool(&mut engine, 1);
+    let targets = [recruit, bears].map(|oid| target_object(oid).remove(0));
+    engine
+        .apply_scenario_command(
+            1,
+            &cast_spell(
+                hand_index_for_card(&engine, 1, "frost_breath"),
+                targets.to_vec(),
+            ),
+        )
+        .expect("the opponent targets both creatures");
+    let first = engine
+        .state
+        .pending_trigger_order
+        .as_ref()
+        .expect("one trigger for each targeted creature")
+        .candidates[0]
+        .object_id;
+    engine
+        .apply_scenario_command(0, &submit_trigger_order(first))
+        .expect("order the triggers");
+    // With two creatures, each trigger has exactly one legal target: the other creature.
+    for _ in 0..2 {
+        let accepted = [recruit, bears]
+            .into_iter()
+            .filter(|oid| {
+                engine
+                    .clone()
+                    .apply_scenario_command(0, &choose_trigger_object(*oid))
+                    .is_ok()
+            })
+            .collect::<Vec<_>>();
+        let [only] = accepted.as_slice() else {
+            panic!("expected one legal target, got {accepted:?}");
+        };
+        engine
+            .apply_scenario_command(0, &choose_trigger_object(*only))
+            .expect("target the other creature");
+    }
+    resolve_entire_stack_two_player(&mut engine);
+    for oid in [recruit, bears] {
+        assert_eq!(
+            engine.state.objects[&oid]
+                .counters
+                .get(&CounterKind::PlusOnePlusOne),
+            Some(&1)
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Thornplate Intimidator: the targeted opponent, not the controller, pays.
+// ---------------------------------------------------------------------------
+
+fn thornplate_in_three_player_game(seed: u64) -> (GameEngine, u32) {
+    let mut engine = GameEngine::new(
+        tricerules_cards::registry::global(),
+        seed,
+        &[0, 1, 2],
+        20,
+        None,
+        true,
+    )
+    .expect("three-player game");
+    advance_to_main1_from_game_start(&mut engine);
+    let ring = inject_permanent_on_battlefield(&mut engine, 2, "sol_ring");
+    inject_card_into_hand(&mut engine, 0, "thornplate_intimidator");
+    grant_pool(&mut engine, 0);
+    let hand_index = hand_index_for_card(&engine, 0, "thornplate_intimidator");
+    engine
+        .apply_scenario_command(0, &cast_spell(hand_index, Vec::new()))
+        .expect("cast Thornplate Intimidator");
+    pass_priority_round(&mut engine);
+    engine
+        .apply_scenario_command(0, &choose_trigger_target_player(2))
+        .expect("target the third player");
+    pass_priority_round(&mut engine);
+    let pending = engine
+        .state
+        .pending_resolution
+        .as_ref()
+        .expect("the targeted opponent is asked");
+    assert_eq!(pending.deciding_player, 2);
+    (engine, ring)
+}
+
+#[test]
+fn thornplate_intimidators_target_is_the_player_who_sacrifices() {
+    let (mut engine, ring) = thornplate_in_three_player_game(321_401);
+    for bystander in [0, 1] {
+        assert!(engine
+            .apply_scenario_command(bystander, &select_resolution_branch(0))
+            .is_err());
+    }
+    engine
+        .apply_scenario_command(2, &select_resolution_branch(0))
+        .expect("choose to sacrifice");
+    engine
+        .apply_scenario_command(2, &submit_resolution_choice(vec![ring]))
+        .expect("sacrifice Sol Ring");
+    assert_eq!(engine.state.objects[&ring].zone, Zone::Graveyard);
+    let [sacrificed] = engine
+        .state
+        .turn_history
+        .current
+        .permanents_sacrificed
+        .as_slice()
+    else {
+        panic!("expected one sacrificed permanent");
+    };
+    assert_eq!((sacrificed.object_id, sacrificed.player), (ring, 2));
+    assert!(engine.state.players.iter().all(|player| player.life == 20));
+}
+
+#[test]
+fn thornplate_intimidators_choice_ends_when_its_target_leaves_the_game() {
+    let (mut engine, _) = thornplate_in_three_player_game(321_402);
+    engine
+        .apply_scenario_command(2, &concede())
+        .expect("the targeted player concedes while choosing");
+    for _ in 0..4 {
+        if engine.state.stack.is_empty() && engine.state.pending_resolution.is_none() {
+            break;
+        }
+        // Nobody else may be asked to pay the departed player's cost (CR 800.4f).
+        assert!(engine.state.pending_resolution.is_none());
+        pass_priority_round(&mut engine);
+    }
+    assert!(engine.state.stack.is_empty() && engine.state.pending_resolution.is_none());
+    assert_eq!(engine.state.players[0].life, 20);
+    assert_eq!(engine.state.players[1].life, 20);
+}
+
+// ---------------------------------------------------------------------------
+// Warren Warleader: a modal "whenever you attack" ability.
+// ---------------------------------------------------------------------------
+
+fn choose_trigger_mode(mode_index: u32) -> RuledCommand {
+    RuledCommand {
+        cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
+            decline: false,
+            selected_modes: vec![SelectedSpellMode {
+                mode_index,
+                targets: Vec::new(),
+            }],
+            targets: Vec::new(),
+        })),
+    }
+}
+
+/// Grizzly Bears attack beside an unattacking Warleader and a planeswalker to defend.
+fn attack_with_warleader_at_home(seed: u64) -> (GameEngine, u32, u32, u32) {
+    let mut engine = engine_at_attack(seed, None);
+    let warleader = inject_permanent_on_battlefield(&mut engine, 0, "warren_warleader");
+    let bears = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    engine
+        .apply_scenario_command(0, &declare_attackers(vec![bears]))
+        .expect("attack with Grizzly Bears");
+    let jace = inject_permanent_on_battlefield(&mut engine, 1, "jace_beleren");
+    engine
+        .state
+        .objects
+        .get_mut(&jace)
+        .unwrap()
+        .set_counter(CounterKind::Loyalty, 3);
+    (engine, warleader, bears, jace)
+}
+
+#[test]
+fn warren_warleader_puts_a_rabbit_onto_the_battlefield_attacking_a_chosen_defender() {
+    let (mut engine, _, _, jace) = attack_with_warleader_at_home(321_501);
+    engine
+        .apply_scenario_command(0, &choose_trigger_mode(0))
+        .expect("choose the Rabbit");
+    engine.apply_scenario_command(0, &pass()).expect("pass");
+    let batch = engine
+        .apply_scenario_command(1, &pass())
+        .expect("the ability resolves");
+    let choice = find_resolution_choice(&batch).expect("the controller chooses what is attacked");
+    assert_eq!(choice.deciding_player_id, 0);
+    assert_eq!(choice.combat_defender_options.len(), 2);
+    let at_jace = choice
+        .combat_defender_options
+        .iter()
+        .find(|option| {
+            option
+                .defender
+                .as_ref()
+                .is_some_and(|defender| defender.object_id == jace)
+        })
+        .cloned()
+        .expect("Jace may be attacked");
+    engine
+        .apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+                    chosen_combat_defender: Some(at_jace),
+                    ..Default::default()
+                })),
+            },
+        )
+        .expect("the Rabbit attacks Jace");
+    let rabbits = battlefield_token_oids(&engine, 0, "rabbit_w_1_1");
+    let [rabbit] = rabbits.as_slice() else {
+        panic!("expected one Rabbit, got {rabbits:?}");
+    };
+    assert!(engine.state.objects[rabbit].tapped);
+    let combat = engine.state.combat.as_ref().unwrap();
+    assert!(combat.attacking.contains(rabbit));
+    // The Rabbit was never declared as an attacker, so "whenever you attack" stays quiet.
+    assert!(engine.state.stack.is_empty() && engine.state.pending_triggers.is_empty());
+}
+
+#[test]
+fn warren_warleader_pumps_only_your_attacking_creatures_until_end_of_turn() {
+    let (mut engine, warleader, bears, _) = attack_with_warleader_at_home(321_502);
+    let opposing = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
+    engine
+        .apply_scenario_command(0, &choose_trigger_mode(1))
+        .expect("choose the pump");
+    pass_both_players(&mut engine);
+    let size =
+        |engine: &GameEngine, oid| (engine.effective_power(oid), engine.effective_toughness(oid));
+    assert_eq!(size(&engine, bears), (Some(3), Some(3)));
+    assert_eq!(size(&engine, warleader), (Some(4), Some(4)));
+    assert_eq!(size(&engine, opposing), (Some(2), Some(2)));
+    assert!(battlefield_token_oids(&engine, 0, "rabbit_w_1_1").is_empty());
+}
