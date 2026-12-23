@@ -587,17 +587,6 @@ impl CompiledChooseBranch {
     /// Branch and instruction IDs remain internal selectors for program control flow.
     pub fn fallback_label(&self) -> String {
         match &self.cost {
-            ResolutionCost::Waterbend(cost) => format!("Waterbend {cost}"),
-            ResolutionCost::Mana(cost) => format!("Pay {cost}"),
-            ResolutionCost::PayLife { amount } => format!("Pay {amount} life"),
-            ResolutionCost::SacrificePermanent { .. } => "Sacrifice a permanent".into(),
-            ResolutionCost::TapPermanents { count, .. } => {
-                format!("Tap {count} permanent(s)")
-            }
-            ResolutionCost::ExileGraveyardCard { .. } => "Exile a card from your graveyard".into(),
-            ResolutionCost::DiscardCard {
-                filter: Some(CardTypeFilter::Creature),
-            } => "Discard a creature card".into(),
             ResolutionCost::None if self.body.steps.is_empty() => "Continue".into(),
             ResolutionCost::None => {
                 let effects = self
@@ -614,7 +603,9 @@ impl CompiledChooseBranch {
                     .and_then(super::presentation::branch_label)
                     .unwrap_or_else(|| choice_fallback("Choice", &self.branch_id))
             }
-            _ => choice_fallback("Choice", &self.branch_id),
+            cost => cost
+                .payment_label()
+                .unwrap_or_else(|| choice_fallback("Choice", &self.branch_id)),
         }
     }
 }
@@ -1786,6 +1777,14 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
                         ..
                     },
                 ..
+            }
+            | SpellEffectKind::LoseLife {
+                who:
+                    PlayerRecipient::TargetedPlayer {
+                        kind: TargetKind::OpponentPlayer,
+                        ..
+                    },
+                ..
             },
             ProgramTargetRole::Target,
         )
@@ -1979,15 +1978,13 @@ fn collect_targeted_player_program_uses(
         match &instruction.kind {
             CompiledInstructionKind::ImportCastPayment => {}
             CompiledInstructionKind::Perform(effect) => {
-                if let SpellEffectKind::DamagePlayer {
-                    who: PlayerRecipient::TargetedPlayer { group_index, kind },
-                    ..
-                } = effect.as_ref()
+                if let Some((group_index, kind)) =
+                    super::targeting::program_targeted_player(effect.as_ref())
                 {
                     uses.push(TargetedPlayerProgramUse {
                         instruction_address: instruction.instruction_address,
-                        group_index: *group_index,
-                        kind: *kind,
+                        group_index,
+                        kind,
                         is_damage: true,
                     });
                 }
@@ -2688,13 +2685,27 @@ impl Compiler<'_> {
                                 instruction.id, branch.branch_id
                             )
                         })?;
+                        // "Unless they sacrifice ... or discard a card" (Thornplate Intimidator):
+                        // the target pays from its own permanents and hand. No other player may
+                        // pay for a player who left (CR 800.4f), so the choice falls through.
                         if targeted_opponent_chooser
                             && !matches!(&branch.cost, ResolutionCost::None)
                         {
-                            return Err(format!(
-                                "Choose instruction '{}' branch '{}' only supports a free cost for an optional OpponentPlayer target chooser",
-                                instruction.id, branch.branch_id
-                            ));
+                            if !matches!(
+                                &branch.cost,
+                                ResolutionCost::DiscardCard { .. }
+                                    | ResolutionCost::SacrificePermanent {
+                                        source_only: false,
+                                        ..
+                                    }
+                            ) || matches!(&branch.cost, ResolutionCost::SacrificePermanent { filter, .. } if filter.has_source_relation())
+                            {
+                                return Err(format!(
+                                    "Choose instruction '{}' branch '{}' supports only a free, discard or sacrifice cost for an optional OpponentPlayer target chooser",
+                                    instruction.id, branch.branch_id
+                                ));
+                            }
+                            optional_cost_falls_through = true;
                         }
                         match &branch.cost {
                             ResolutionCost::None => has_free_branch = true,
@@ -2717,7 +2728,9 @@ impl Compiler<'_> {
                             // dependency, so spells (Hypothesizzle) and abilities (Crypt Lurker)
                             // share it.
                             ResolutionCost::DiscardCard { .. }
-                                if *optional && *chooser == PlayerRecipient::Controller =>
+                                if *optional
+                                    && (*chooser == PlayerRecipient::Controller
+                                        || targeted_opponent_chooser) =>
                             {
                                 has_paid_branch = true;
                             }
@@ -2742,7 +2755,8 @@ impl Compiler<'_> {
                             ResolutionCost::SacrificePermanent {
                                 filter,
                                 source_only,
-                            } if *chooser == PlayerRecipient::Controller
+                            } if (*chooser == PlayerRecipient::Controller
+                                || targeted_opponent_chooser)
                                 && (self.context == EffectContext::Ability
                                     || (!*source_only && !filter.has_source_relation())) =>
                             {
@@ -2779,17 +2793,21 @@ impl Compiler<'_> {
                                 )?;
                                 has_paid_branch = true;
                             }
-                            ResolutionCost::ExileGraveyardCard { .. } if !*optional => {
+                            ResolutionCost::ExileGraveyardCards { .. } if !*optional => {
                                 return Err(format!(
                                     "Choose instruction '{}' graveyard-exile cost requires an optional Choose",
                                     instruction.id
                                 ));
                             }
-                            ResolutionCost::ExileGraveyardCard { filter }
-                                if *optional
-                                    && *chooser == PlayerRecipient::Controller
-                                    && self.context == EffectContext::Spell =>
+                            ResolutionCost::ExileGraveyardCards { count, filter }
+                                if *optional && *chooser == PlayerRecipient::Controller =>
                             {
+                                if *count == 0 {
+                                    return Err(format!(
+                                        "Choose instruction '{}' graveyard-exile cost requires a positive count",
+                                        instruction.id
+                                    ));
+                                }
                                 filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate).map_err(
                                     |reason| {
                                         format!(
@@ -3577,7 +3595,7 @@ fn validate_program_revealed_card_mana_value_input(
         effect,
         EffectOp::LoseLife {
             amount: LifeAmount::RevealedCardManaValue,
-            who: PlayerRecipient::EachOpponent,
+            ..
         }
     ) {
         return Ok(());
@@ -4346,7 +4364,7 @@ fn compile_operation(
                 Ok(vec![ResultType::RevealedCardReceipt])
             }
             SpellEffectKind::RevealTopCardToHand => {
-                Err("RevealTopCardToHand in a resolution program requires an activated ability".into())
+                Err("RevealTopCardToHand in a resolution program requires an ability".into())
             }
             SpellEffectKind::RevealUntilArtifact if context == EffectContext::Ability => {
                 effect.validate(context)?;
@@ -4933,7 +4951,7 @@ fn compile_operation(
             }
             SpellEffectKind::LoseLife {
                 amount: LifeAmount::RevealedCardManaValue,
-                who: PlayerRecipient::EachOpponent,
+                who: PlayerRecipient::EachOpponent | PlayerRecipient::Controller,
             } if context == EffectContext::Ability => {
                 dependency.require(&|actual| matches!(actual, ResultType::RevealedCardReceipt))?;
                 validate_program_revealed_card_mana_value_input(
@@ -4950,7 +4968,7 @@ fn compile_operation(
                 amount: LifeAmount::RevealedCardManaValue,
                 ..
             } => Err(
-                "LoseLife(RevealedCardManaValue) requires an activated ability resolution program"
+                "LoseLife(RevealedCardManaValue) requires an ability resolution program with a Controller or EachOpponent recipient"
                     .into(),
             ),
             SpellEffectKind::LoseLife {
@@ -4975,8 +4993,21 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // "Target opponent loses N life unless they ...": the same target made this
+            // program's Choose, which `validate_targeted_player_damage_pairs` checks.
+            SpellEffectKind::LoseLife {
+                amount: LifeAmount::Fixed(amount),
+                who:
+                    PlayerRecipient::TargetedPlayer {
+                        kind: TargetKind::OpponentPlayer,
+                        ..
+                    },
+            } if *amount > 0 => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::LoseLife { .. } => Err(
-                "LoseLife in a resolution program supports a fixed EachOpponent amount, a fixed Controller amount on a spell or ability program, or a fixed ProgramInputPlayer amount on a spell program".into(),
+                "LoseLife in a resolution program supports a fixed EachOpponent amount, a fixed Controller amount on a spell or ability program, a positive fixed amount for the OpponentPlayer target that made its Choose, or a fixed ProgramInputPlayer amount on a spell program".into(),
             ),
             SpellEffectKind::Blight { .. } => {
                 effect.validate(context)?;
@@ -6971,9 +7002,13 @@ fn validate_program_choice_filter(filter: &ObjectFilter) -> Result<(), String> {
     }
     if filter
         .excluded_objects
-        .contains(&super::TargetObjectExclusion::AttachedObject)
+        .iter()
+        .any(|excluded| *excluded != super::TargetObjectExclusion::Source)
     {
-        return Err("ChoosePermanents filter cannot use AttachedObject in spell_program".into());
+        return Err(
+            "ChoosePermanents filter cannot use AttachedObject or TriggerObject in spell_program"
+                .into(),
+        );
     }
     if let Some(branches) = &filter.any_of {
         for branch in branches {
@@ -7017,10 +7052,11 @@ fn validate_program_target_filter(filter: &ObjectFilter, role: &str) -> Result<(
     }
     if filter
         .excluded_objects
-        .contains(&super::TargetObjectExclusion::AttachedObject)
+        .iter()
+        .any(|excluded| *excluded != super::TargetObjectExclusion::Source)
     {
         return Err(format!(
-            "{role} cannot depend on an attached object outside its typed program inputs"
+            "{role} cannot depend on an attached or trigger object outside its typed program inputs"
         ));
     }
     if let Some(branches) = &filter.any_of {
@@ -7533,14 +7569,20 @@ mod scalar_program_input_tests {
         ]);
         assert!(wrong_type.unwrap_err().contains("wrong type"));
 
-        let nonadjacent = compile_ability(vec![
-            instruction("reveal", &["card"], None, reveal_top_card()),
-            instruction("intervening_noop", &[], None, scry_zero()),
-            instruction("lose_life", &[], Some("card"), lose_revealed_card_value()),
-        ]);
-        assert!(nonadjacent
-            .unwrap_err()
-            .contains("immediately follow RevealTopCardToHand"));
+        for who in [PlayerRecipient::EachOpponent, PlayerRecipient::Controller] {
+            let lose_life = SpellEffectKind::LoseLife {
+                amount: LifeAmount::RevealedCardManaValue,
+                who,
+            };
+            let nonadjacent = compile_ability(vec![
+                instruction("reveal", &["card"], None, reveal_top_card()),
+                instruction("intervening_noop", &[], None, scry_zero()),
+                instruction("lose_life", &[], Some("card"), lose_life),
+            ]);
+            assert!(nonadjacent
+                .unwrap_err()
+                .contains("immediately follow RevealTopCardToHand"));
+        }
     }
 
     #[test]

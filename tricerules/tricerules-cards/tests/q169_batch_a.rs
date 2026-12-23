@@ -297,6 +297,7 @@ fn q169_heroic_target_team_pump_matches_printed_shape() {
                 TriggerCondition::WheneverSelfBecomesTarget {
                     source: TargetingSourceFilter::SpellCast,
                     source_controller: CastTriggerPlayer::Controller,
+                    first_time_each_turn: false,
                 }
             ),
             "{}: heroic trigger shape",

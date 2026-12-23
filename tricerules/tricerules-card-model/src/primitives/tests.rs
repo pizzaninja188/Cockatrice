@@ -2620,6 +2620,56 @@ fn issue_153_cast_cost_amount_roundtrips_and_checks_references() {
 }
 
 #[test]
+fn excluding_the_trigger_object_needs_a_trigger_that_supplies_it() {
+    let load = |abilities: &str| {
+        let card = format!(
+            r#"(id: "test", name: "Test", face_id: "test", types: ["Creature"], power: 1, toughness: 1, {abilities})"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&card], &[]).map(|_| ())
+    };
+    let other = "(kind: Creature, controller: You, excluded_objects: [TriggerObject])";
+    let effect =
+        format!("[PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen({other}))]");
+    let triggered = |trigger: &str| {
+        format!(
+            r#"triggered_abilities: [(ability_id: "a", presentation: Fallback, trigger: {trigger}, effect: {effect})]"#
+        )
+    };
+    let targeted = "WheneverPermanentBecomesTarget(source: SpellOrAbility, source_controller: Opponent, target_controller: Controller, permanent_type: Some(Creature))";
+    load(&triggered(targeted)).expect("the targeted creature is the trigger object");
+    for (label, abilities) in [
+        ("no trigger object", triggered("AtBeginningOfUpkeep()")),
+        (
+            "activated ability",
+            format!(
+                r#"activated_abilities: [(ability_id: "a", presentation: Fallback, costs: [Tap], effect: {effect})]"#
+            ),
+        ),
+        (
+            "cost",
+            format!(
+                r#"activated_abilities: [(ability_id: "a", presentation: Fallback, costs: [SacrificePermanent(filter: {other})], effect: [Draw(count: 1)])]"#
+            ),
+        ),
+        (
+            "untargeted choice",
+            format!(
+                r#"triggered_abilities: [(ability_id: "a", presentation: Fallback, trigger: {targeted}, effect: [
+                    ChoosePermanents(chooser: Controller, filter: {other}, min: 1, max: 1),
+                    PutCounters(counter: PlusOnePlusOne, count: 1, subject: PreviousEffectObject),
+                ])]"#
+            ),
+        ),
+    ] {
+        assert!(load(&abilities).is_err(), "{label} must be rejected");
+    }
+    let spell = format!(
+        r#"(id: "test", name: "Test", face_id: "test", types: ["Instant"], spell_effect: {effect})"#
+    );
+    assert!(crate::CardRegistry::from_chunks_and_tokens(&[&spell], &[]).is_err());
+}
+
+#[test]
 fn issue_159_retires_legacy_counter_receipt_and_current_target_conditions_deserialize() {
     assert!(ron::from_str::<super::ResolutionBranchRequirement>(
         "PreviousResultReceipt(CounterUnlessPaid(paid: true))"
@@ -5985,10 +6035,10 @@ fn game_condition_any_of_rejects_malformed_and_invalid_branches() {
 
 #[test]
 fn resolution_cost_supports_exact_graveyard_exile_payment() {
-    let _: ResolutionCost = ron::from_str(r#"ExileGraveyardCard(filter: None)"#)
+    let _: ResolutionCost = ron::from_str(r#"ExileGraveyardCards(filter: None)"#)
         .expect("parse an unrestricted graveyard-exile resolution cost");
     let _: ResolutionCost =
-        ron::from_str(r#"ExileGraveyardCard(filter: Some((card_type: Some(InstantOrSorcery))))"#)
+        ron::from_str(r#"ExileGraveyardCards(filter: Some((card_type: Some(InstantOrSorcery))))"#)
             .expect("parse an exact graveyard-exile resolution cost");
 }
 
@@ -18989,7 +19039,7 @@ fn program_choose_admits_optional_controller_spell_graveyard_exile_cost() {
                 choice: "exile_graveyard_card", chooser: Controller, optional: true,
                 branches: [(
                     branch_id: "exile_and_draw",
-                    cost: ExileGraveyardCard(filter: {cost}), requirement: Always,
+                    cost: ExileGraveyardCards(filter: {cost}), requirement: Always,
                     body: (steps: [(id: "draw", bind: [], input: None,
                         kind: Perform(Draw(who: Controller, count: 1)))], yields: []),
                 )],
@@ -19041,7 +19091,8 @@ fn program_choose_admits_optional_controller_spell_graveyard_exile_cost() {
         };
         assert_eq!(
             branch.cost,
-            crate::primitives::ResolutionCost::ExileGraveyardCard {
+            crate::primitives::ResolutionCost::ExileGraveyardCards {
+                count: 1,
                 filter: expected_filter,
             }
         );
@@ -19068,14 +19119,14 @@ fn program_choose_admits_optional_controller_spell_graveyard_exile_cost() {
 }
 
 #[test]
-fn program_spell_graveyard_exile_cost_rejects_bad_context_filters_and_mixed_branches() {
+fn program_graveyard_exile_cost_rejects_bad_choosers_counts_filters_and_mixed_branches() {
     let body = |chooser: &str, filter: &str| {
         format!(
             r#"(steps: [(id: "choose", bind: [], input: None, kind: Choose(
                 choice: "exile_graveyard_card", chooser: {chooser}, optional: true,
                 branches: [(
                     branch_id: "exile_and_draw",
-                    cost: ExileGraveyardCard(filter: {filter}), requirement: Always,
+                    cost: ExileGraveyardCards(filter: {filter}), requirement: Always,
                     body: (steps: [(id: "draw", bind: [], input: None,
                         kind: Perform(Draw(who: Controller, count: 1)))], yields: []),
                 )],
@@ -19092,14 +19143,16 @@ fn program_spell_graveyard_exile_cost_rejects_bad_context_filters_and_mixed_bran
         "the spell cost requires its Controller to choose: {wrong_chooser}"
     );
 
-    let ability_error = ability_program_fixture(
-        "spell_graveyard_exile_ability_fixture",
+    ability_program_fixture(
+        "graveyard_exile_ability_fixture",
         &body("Controller", "None"),
     )
-    .expect_err("graveyard-exile resolution payment remains spell-only");
+    .expect("an ability's controller may pay it too, as forage does");
+    let no_cards = body("Controller", "None").replace("(filter: None)", "(count: 0)");
+    let zero_error = invalid_program_reason(&program_fixture(&no_cards));
     assert!(
-        ability_error.contains("does not support resolution cost"),
-        "the ability rejection comes from the cost context gate: {ability_error}"
+        zero_error.contains("requires a positive count"),
+        "{zero_error}"
     );
 
     for (label, filter, expected) in [
@@ -19125,7 +19178,7 @@ fn program_spell_graveyard_exile_cost_rejects_bad_context_filters_and_mixed_bran
                 requirement: Always,
                 body: (steps: [(id: "free_draw", kind: Perform(Draw(who: Controller, count: 1)))], yields: [])),
             (branch_id: "paid",
-                cost: ExileGraveyardCard(filter: None), requirement: Always,
+                cost: ExileGraveyardCards(filter: None), requirement: Always,
                 body: (steps: [(id: "paid_draw", kind: Perform(Draw(who: Controller, count: 1)))], yields: [])),
         ],
         otherwise: (steps: [], yields: []),
@@ -19263,7 +19316,7 @@ fn spell_program_accepts_fixed_controller_of_target_group_damage_riders() {
         (id: "exile_choice", kind: Choose(
             choice: "exile_graveyard_card", chooser: Controller, optional: true,
             branches: [(branch_id: "pay_exile",
-                cost: ExileGraveyardCard(filter: None), requirement: Always,
+                cost: ExileGraveyardCards(filter: None), requirement: Always,
                 body: (steps: [(id: "damage_controller", kind: Perform(DamagePlayer(
                     amount: 2, who: ControllerOfTargetGroup(group_index: 0),
                 )))], yields: []))],
@@ -19315,7 +19368,10 @@ fn spell_program_accepts_fixed_controller_of_target_group_damage_riders() {
     };
     assert_eq!(
         branch.cost,
-        crate::primitives::ResolutionCost::ExileGraveyardCard { filter: None }
+        crate::primitives::ResolutionCost::ExileGraveyardCards {
+            count: 1,
+            filter: None
+        }
     );
     let [player_damage] = branch.body.steps.as_slice() else {
         panic!("the paid branch damages the target creature's controller exactly once");
@@ -23401,14 +23457,43 @@ mod combustible_gearhulk_program_compiler_tests {
     fn program_compiler_rejects_paid_mana_targeted_optional_choose() {
         let error = compile_targeted_choose_with_branch_cost("Mana(\"{1}\")")
             .expect_err("a targeted optional Choose branch must not carry a Mana cost");
-        assert!(error.contains("only supports a free cost"), "{error}");
+        assert!(
+            error.contains("supports only a free, discard or sacrifice cost"),
+            "{error}"
+        );
     }
 
     #[test]
     fn program_compiler_rejects_paid_waterbend_targeted_optional_choose() {
         let error = compile_targeted_choose_with_branch_cost("Waterbend(\"{1}\")")
             .expect_err("a targeted optional Choose branch must not carry a Waterbend cost");
-        assert!(error.contains("only supports a free cost"), "{error}");
+        assert!(
+            error.contains("supports only a free, discard or sacrifice cost"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn targeted_optional_choose_pays_a_discard_or_an_unrelated_sacrifice() {
+        for cost in [
+            "DiscardCard()",
+            "SacrificePermanent(filter: (kind: AnyPermanent, controller: You))",
+        ] {
+            compile_targeted_choose_with_branch_cost(cost)
+                .unwrap_or_else(|error| panic!("{cost}: {error}"));
+        }
+        // The targeted player does not control the source, so it cannot be named.
+        for cost in [
+            "SacrificePermanent(filter: (kind: AnyPermanent, controller: You), source_only: true)",
+            "SacrificePermanent(filter: (kind: AnyPermanent, controller: You, excluded_objects: [Source]))",
+            "ExileGraveyardCards()",
+        ] {
+            let error = compile_targeted_choose_with_branch_cost(cost).expect_err(cost);
+            assert!(
+                error.contains("supports only a free, discard or sacrifice cost"),
+                "{cost}: {error}"
+            );
+        }
     }
 
     #[test]

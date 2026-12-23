@@ -1058,8 +1058,11 @@ pub enum ResolutionCost {
         #[serde(default)]
         filter: Option<CardTypeFilter>,
     },
-    /// Heated Argument: exactly one nontargeted card from the payer's graveyard (CR 118.12).
-    ExileGraveyardCard {
+    /// Exactly `count` nontargeted cards from the payer's graveyard, exiled together (CR 118.12):
+    /// Heated Argument's one card and forage's three (CR 701.61a, Bushy Bodyguard).
+    ExileGraveyardCards {
+        #[serde(default = "one")]
+        count: u32,
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
     },
@@ -1100,11 +1103,18 @@ impl ResolutionCost {
                 filter: Some(CardTypeFilter::Creature),
             } => "Discard a creature card".into(),
             Self::DiscardCard { .. } => "Discard a card".into(),
-            Self::ExileGraveyardCard { .. } => "Exile a card from your graveyard".into(),
+            Self::ExileGraveyardCards { count: 1, .. } => "Exile a card from your graveyard".into(),
+            Self::ExileGraveyardCards { count, .. } => {
+                format!("Exile {count} cards from your graveyard")
+            }
             Self::PutHandCardOnLibraryBottom => {
                 "Put a card from your hand on the bottom of your library".into()
             }
-            Self::SacrificePermanent { .. } => "Sacrifice a permanent".into(),
+            Self::SacrificePermanent { filter, .. } => format!(
+                "Sacrifice {}",
+                super::target_prompt::payment_permanent(filter)
+                    .unwrap_or_else(|| "a permanent".into())
+            ),
             Self::TapPermanents { count, .. } => format!("Tap {count} permanent(s)"),
         })
     }
@@ -1136,7 +1146,7 @@ impl ResolutionCost {
             Self::Waterbend(_)
             | Self::None
             | Self::Blight { .. }
-            | Self::ExileGraveyardCard { .. }
+            | Self::ExileGraveyardCards { .. }
             | Self::PutHandCardOnLibraryBottom
             | Self::SacrificePermanent { .. }
             | Self::TapPermanents { .. } => {
@@ -1170,7 +1180,9 @@ impl ResolutionBranchDef {
         match &self.cost {
             // Flat legacy definitions reject this cost, but keep the public formatter total when
             // called directly on an invalid definition.
-            ResolutionCost::ExileGraveyardCard { .. } => choice_fallback("Choice", &self.branch_id),
+            ResolutionCost::ExileGraveyardCards { .. } => {
+                choice_fallback("Choice", &self.branch_id)
+            }
             ResolutionCost::None if self.effects.is_empty() => "Continue".into(),
             ResolutionCost::None => super::presentation::branch_label(&self.effects)
                 .unwrap_or_else(|| choice_fallback("Choice", &self.branch_id)),
@@ -1782,7 +1794,8 @@ pub enum SpellEffectKind {
         unmatched: RevealedTopUnmatchedPolicy,
     },
     /// Publicly reveal the controller's top library card and move that exact object to hand.
-    /// An activated CardProgram records a typed receipt for the pre-move mana value.
+    /// An ability CardProgram records a typed receipt for the pre-move mana value: Sorin, Grim
+    /// Nemesis drains opponents for it and Darkstar Augur costs its controller that much life.
     RevealTopCardToHand,
     /// CR 701.62: look at the top two cards, manifest one, then put the other into the
     /// graveyard. The choice is private, logged, and resumable through the engine's library
@@ -4063,6 +4076,7 @@ pub(super) fn validate_resolution_sacrifice_cost(
     source_only: bool,
 ) -> Result<(), String> {
     filter.validate_target_constraints()?;
+    filter.reject_trigger_object_exclusion()?;
     if source_only && filter.any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty()) {
         return Err("source-only sacrifice cannot exclude its source".into());
     }
@@ -4528,6 +4542,8 @@ impl SpellEffectKind {
                 },
                 ..
             }
+        ) || self.target_roles().iter().any(
+            |role| matches!(role, TargetRole::Filtered(filter) if filter.excludes_trigger_object()),
         )
     }
 
@@ -5695,7 +5711,7 @@ impl SpellEffectKind {
             )
         }) {
             return Err(
-                "RevealTopCardToHand and LoseLife(RevealedCardManaValue) require an activated CardProgram"
+                "RevealTopCardToHand and LoseLife(RevealedCardManaValue) require an ability CardProgram"
                     .into(),
             );
         }
@@ -7363,6 +7379,7 @@ impl SpellEffectKind {
                     return Err("permanent choice requires 0 <= min <= max and max > 0".into());
                 }
                 filter.validate_target_constraints()?;
+                filter.reject_trigger_object_exclusion()?;
                 if !filter.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                 }) {

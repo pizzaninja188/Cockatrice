@@ -203,6 +203,7 @@ fn q83_heroic_map_definitions() {
                 tricerules_cards::TriggerCondition::WheneverSelfBecomesTarget {
                     source: tricerules_cards::primitives::TargetingSourceFilter::SpellCast,
                     source_controller: tricerules_cards::primitives::CastTriggerPlayer::Controller,
+                    first_time_each_turn: false,
                 }
             ),
             "{id}: heroic trigger"

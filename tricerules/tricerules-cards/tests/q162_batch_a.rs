@@ -306,6 +306,7 @@ fn assert_ward_two_ability(ability: &TriggeredAbilityDef, id: &str) {
         TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         },
         "{id}: opponent-only becomes-target trigger"
     );

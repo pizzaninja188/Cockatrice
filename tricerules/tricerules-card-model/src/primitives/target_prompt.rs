@@ -274,6 +274,9 @@ fn battlefield(
             if excluded_objects.contains(&TargetObjectExclusion::AttachedObject) {
                 phrase.add("other than the attached object");
             }
+            if excluded_objects.contains(&TargetObjectExclusion::TriggerObject) {
+                phrase.add("other than the one that triggered this ability");
+            }
             return Some(phrase);
         }
         TargetKind::AnyPlayer => "player",
@@ -412,7 +415,28 @@ fn battlefield(
     if excluded_objects.contains(&TargetObjectExclusion::AttachedObject) {
         phrase.add("other than the attached object");
     }
+    if excluded_objects.contains(&TargetObjectExclusion::TriggerObject) {
+        phrase.add("other than the one that triggered this ability");
+    }
     Some(phrase)
+}
+
+/// "a Food", "an artifact" or "another creature": one permanent its controller pays with.
+pub(super) fn payment_permanent(filter: &ObjectFilter) -> Option<String> {
+    let mut phrase = battlefield(filter, false, TargetChooser::Controller, false, true)?;
+    // Every payment comes from the payer's own permanents.
+    phrase
+        .qualifiers
+        .retain(|qualifier| qualifier != "you control");
+    let excludes_source = phrase.excludes_source;
+    let text = phrase.text();
+    Some(if excludes_source {
+        format!("another {text}")
+    } else if text.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) {
+        format!("an {text}")
+    } else {
+        format!("a {text}")
+    })
 }
 
 fn spell(filter: &StackSpellFilter, plural: bool) -> Option<Phrase> {

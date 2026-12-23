@@ -1504,6 +1504,12 @@ pub enum TriggerCondition {
         source: TargetingSourceFilter,
         /// Who controls the targeting spell or ability, relative to this permanent's controller.
         source_controller: CastTriggerPlayer,
+        /// "For the first time each turn": every Valiant ability (Flowerfoot Swordmaster) and
+        /// Kira, Great Glass-Spinner's granted ability. An event-time fact about this incarnation:
+        /// an earlier event this turn that fits both filters above makes later ones ineligible,
+        /// even if this ability did not exist yet or its trigger was countered.
+        #[serde(default, skip_serializing_if = "is_false")]
+        first_time_each_turn: bool,
     },
     /// Whenever a qualifying permanent becomes the target of a selected kind of stack object.
     /// One trigger is created for each distinct matching permanent, even when the same spell or
@@ -2695,31 +2701,6 @@ impl TriggeredAbilityDef {
                     .into(),
             );
         }
-        if self
-            .effect
-            .iter()
-            .any(contains_activated_reveal_receipt_effect)
-            || self
-                .program
-                .as_ref()
-                .is_some_and(program_contains_activated_reveal_receipt_effect)
-            || self.modal.as_ref().is_some_and(|modal| {
-                modal.modes.iter().any(|mode| {
-                    mode.effects
-                        .iter()
-                        .any(contains_activated_reveal_receipt_effect)
-                        || mode
-                            .program
-                            .as_ref()
-                            .is_some_and(program_contains_activated_reveal_receipt_effect)
-                })
-            })
-        {
-            return Err(
-                "RevealTopCardToHand and RevealedCardManaValue require an activated ability program"
-                    .into(),
-            );
-        }
         let resolution_owners = usize::from(!self.effect.is_empty())
             + usize::from(self.modal.is_some())
             + usize::from(self.program.is_some());
@@ -3092,47 +3073,6 @@ fn program_performs_any(
             })
     }
     block_performs_any(&program.body, predicate)
-}
-
-fn contains_activated_reveal_receipt_effect(effect: &SpellEffectKind) -> bool {
-    matches!(
-        effect,
-        SpellEffectKind::RevealTopCardToHand
-            | SpellEffectKind::LoseLife {
-                amount: super::LifeAmount::RevealedCardManaValue,
-                ..
-            }
-    )
-}
-
-fn program_contains_activated_reveal_receipt_effect(program: &crate::CardProgram) -> bool {
-    fn block_contains(block: &crate::primitives::AuthoredBlock) -> bool {
-        block
-            .steps
-            .iter()
-            .any(|instruction| match &instruction.kind {
-                crate::primitives::InstructionKind::Perform(effect) => {
-                    contains_activated_reveal_receipt_effect(effect)
-                }
-                crate::primitives::InstructionKind::If { yes, no, .. }
-                | crate::primitives::InstructionKind::IfResult { yes, no, .. } => {
-                    block_contains(yes) || block_contains(no)
-                }
-                crate::primitives::InstructionKind::Choose {
-                    branches,
-                    otherwise,
-                    ..
-                } => {
-                    block_contains(otherwise)
-                        || branches.iter().any(|branch| block_contains(&branch.body))
-                }
-                crate::primitives::InstructionKind::DrawCountChoice { .. }
-                | crate::primitives::InstructionKind::Endure { .. }
-                | crate::primitives::InstructionKind::ImportCastPayment => false,
-            })
-    }
-
-    block_contains(&program.body)
 }
 
 /// A triggered ability created by an action taken during resolution (CR 603.12). It has no
@@ -4948,23 +4888,15 @@ mod triggered_program_receipt_context_tests {
     }
 
     #[test]
-    fn triggered_program_cannot_use_reveal_receipt_operations() {
-        let effects = [
+    fn triggered_program_can_use_reveal_receipt_operations() {
+        for effect in [
             SpellEffectKind::RevealTopCardToHand,
             SpellEffectKind::LoseLife {
                 amount: LifeAmount::RevealedCardManaValue,
-                who: PlayerRecipient::EachOpponent,
+                who: PlayerRecipient::Controller,
             },
-        ];
-
-        for effect in effects {
-            assert!(
-                triggered_program(effect)
-                    .validate_shape()
-                    .unwrap_err()
-                    .contains("activated ability program"),
-                "triggered programs cannot produce or consume this activated-program receipt"
-            );
+        ] {
+            assert_eq!(triggered_program(effect).validate_shape(), Ok(()));
         }
     }
 }

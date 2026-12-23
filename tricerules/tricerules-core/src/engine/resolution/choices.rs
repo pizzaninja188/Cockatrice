@@ -990,8 +990,7 @@ pub(in crate::engine) fn resolution_branch_is_live(
     };
     let required_candidates = match branch.cost {
         ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => 0,
-        ResolutionCost::TapPermanents { count, .. } => count as usize,
-        _ => 1,
+        _ => crate::engine::payment::resolution_cost::required_object_count(&branch.cost) as usize,
     };
     requirement_met
         && engine

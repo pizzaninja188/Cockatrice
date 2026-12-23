@@ -83,6 +83,8 @@ fn issue_167_canonized_targeting_and_sacrifice_activation_are_authoritative() {
         engine.state.objects[&ours].counter_count(CounterKind::PlusOnePlusOne),
         1
     );
+    // The trigger itself targeted a creature, so compare from here.
+    let history = engine.state.turn_history.clone();
     let command = activate_ability_for(&engine, enchantment, 0, vec![]);
     assert!(
         engine.apply_scenario_command(0, &command).is_err(),

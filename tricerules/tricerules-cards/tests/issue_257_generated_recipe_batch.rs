@@ -129,6 +129,7 @@ fn issue_257_registers_all_nine_generated_cards_with_exact_typed_abilities() {
             TriggerCondition::WheneverSelfBecomesTarget {
                 source: TargetingSourceFilter::SpellOrAbility,
                 source_controller: CastTriggerPlayer::Opponent,
+                first_time_each_turn: false,
             }
         );
         assert_ward_program(ward, ResolutionCost::Mana(ManaCost::parse(cost).unwrap()));
@@ -218,6 +219,7 @@ fn issue_257_all_seventeen_existing_ward_owners_use_exact_resultless_program_lea
             TriggerCondition::WheneverSelfBecomesTarget {
                 source: TargetingSourceFilter::SpellOrAbility,
                 source_controller: CastTriggerPlayer::Opponent,
+                first_time_each_turn: false,
             },
             "{id} keeps its exact Ward trigger"
         );

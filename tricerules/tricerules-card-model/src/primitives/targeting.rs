@@ -324,19 +324,30 @@ impl TargetRole<'_> {
     }
 }
 
-/// Program target-role projection for operation-owned bindings. Opponent-targeted player damage
-/// has no role in the public legacy effect vocabulary, so authored Programs supply its canonical
-/// opponent role here without changing legacy effect discovery.
-pub(crate) fn program_effect_target_roles(effect: &SpellEffectKind) -> Vec<TargetRole<'_>> {
+/// The target player a Program consequence is applied to: damage (Combustible Gearhulk) or life
+/// loss (Thornplate Intimidator) that depends on what the same target chose.
+pub(crate) fn program_targeted_player(effect: &SpellEffectKind) -> Option<(u32, TargetKind)> {
     match effect {
         SpellEffectKind::DamagePlayer {
-            who:
-                PlayerRecipient::TargetedPlayer {
-                    kind: TargetKind::OpponentPlayer,
-                    ..
-                },
+            who: PlayerRecipient::TargetedPlayer { group_index, kind },
             ..
-        } => vec![TargetRole::Filtered(&PROGRAM_OPPONENT_PLAYER_TARGET_FILTER)],
+        }
+        | SpellEffectKind::LoseLife {
+            who: PlayerRecipient::TargetedPlayer { group_index, kind },
+            ..
+        } => Some((*group_index, *kind)),
+        _ => None,
+    }
+}
+
+/// Program target-role projection for operation-owned bindings. A targeted player's damage or
+/// life loss has no role in the public legacy effect vocabulary, so authored Programs supply its
+/// canonical opponent role here without changing legacy effect discovery.
+pub(crate) fn program_effect_target_roles(effect: &SpellEffectKind) -> Vec<TargetRole<'_>> {
+    match program_targeted_player(effect) {
+        Some((_, TargetKind::OpponentPlayer)) => {
+            vec![TargetRole::Filtered(&PROGRAM_OPPONENT_PLAYER_TARGET_FILTER)]
+        }
         _ => effect.target_roles(),
     }
 }
@@ -398,6 +409,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                         );
                     }
                     expansion.without_cost.validate_target_constraints()?;
+                    expansion.without_cost.reject_trigger_object_exclusion()?;
                 }
                 if group.effect_indices.is_empty() {
                     return Err("target group must reference at least one effect".into());
@@ -865,6 +877,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     );
                 }
                 expansion.without_cost.validate_target_constraints()?;
+                expansion.without_cost.reject_trigger_object_exclusion()?;
             }
 
             let mut bindings = Vec::new();
@@ -1387,12 +1400,8 @@ fn collect_program_target_roles<'a>(
             CompiledInstructionKind::ImportCastPayment => {}
             CompiledInstructionKind::Perform(effect) => {
                 effects.insert(instruction.instruction_address, effect.as_ref());
-                if let SpellEffectKind::DamagePlayer {
-                    who: PlayerRecipient::TargetedPlayer { group_index, kind },
-                    ..
-                } = effect.as_ref()
-                {
-                    targeted_damages.insert(instruction.instruction_address, (*group_index, *kind));
+                if let Some(target) = program_targeted_player(effect.as_ref()) {
+                    targeted_damages.insert(instruction.instruction_address, target);
                 }
                 let effect_roles = program_effect_target_roles(effect.as_ref());
                 roles.insert(instruction.instruction_address, effect_roles);
@@ -2069,10 +2078,15 @@ pub enum GraveyardOwner {
 
 /// Relative object identities, shared by Pegasus Courser/Myr Retriever (Source) and
 /// Due Diligence (AttachedObject). These are exclusions, never additional targets.
+///
+/// `TriggerObject` is "other than that creature": the exact incarnation the trigger observed
+/// (Pawpatch Recruit). Only a target filter of an ability whose trigger supplies that object may
+/// name it; every other filter consumer has no trigger to read and rejects it at load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetObjectExclusion {
     Source,
     AttachedObject,
+    TriggerObject,
 }
 
 /// Shared typed target predicate for cost modifiers: Luminous Rebuke inspects a permanent,
@@ -2095,6 +2109,7 @@ impl TargetMatchFilter {
         match self {
             Self::Battlefield(filter) => {
                 filter.validate_target_constraints()?;
+                filter.reject_trigger_object_exclusion()?;
                 if !filter.is_permanent_only() {
                     return Err(
                         "target-matching reduction requires permanent or graveyard targets".into(),
@@ -2142,7 +2157,8 @@ impl GraveyardFilter {
         if has_duplicates(&self.excluded_objects)
             || self
                 .excluded_objects
-                .contains(&TargetObjectExclusion::AttachedObject)
+                .iter()
+                .any(|excluded| *excluded != TargetObjectExclusion::Source)
         {
             return Err("graveyard filter requires unique Source exclusions".into());
         }
@@ -2352,6 +2368,25 @@ impl ObjectFilter {
         })
     }
 
+    /// Whether a terminal predicate excludes the object the ability's trigger observed.
+    pub fn excludes_trigger_object(&self) -> bool {
+        self.any_terminal_filter_matches(|leaf| {
+            leaf.excluded_objects
+                .contains(&TargetObjectExclusion::TriggerObject)
+        })
+    }
+
+    /// For selections outside a triggered ability's own targets, where nothing binds the
+    /// observed object and the exclusion would silently match everything.
+    pub(crate) fn reject_trigger_object_exclusion(&self) -> Result<(), String> {
+        if self.excludes_trigger_object() {
+            return Err(
+                "excluding the trigger object requires a triggered ability's target filter".into(),
+            );
+        }
+        Ok(())
+    }
+
     /// Default: any creature (the most common implicit filter).
     pub fn default_creature() -> Self {
         default_creature_filter()
@@ -2414,6 +2449,7 @@ impl ObjectFilter {
     /// As [`Self::validate_characteristic_constraints`], for a consumer whose source's linked
     /// choice the engine binds. The face validator matches the link to its printed choice.
     pub(crate) fn validate_linked_characteristic_constraints(&self) -> Result<(), String> {
+        self.reject_trigger_object_exclusion()?;
         self.validate_tree(false)?;
         self.reject_duplicate_terminal_filters()
     }
@@ -2484,7 +2520,8 @@ impl ObjectFilter {
                 || self.face_down.is_some()
                 || self
                     .excluded_objects
-                    .contains(&TargetObjectExclusion::AttachedObject))
+                    .iter()
+                    .any(|excluded| *excluded != TargetObjectExclusion::Source))
         {
             return Err(
                 "zone characteristic and attachment predicates require a permanent-only kind"

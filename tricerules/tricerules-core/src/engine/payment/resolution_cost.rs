@@ -62,9 +62,11 @@ pub(in crate::engine) enum CostRefresh {
     Unaffordable,
 }
 
-fn required_object_count(cost: &ResolutionCost) -> u32 {
+/// How many objects a payer must choose for this cost, across flat and Program branches.
+pub(in crate::engine) fn required_object_count(cost: &ResolutionCost) -> u32 {
     match cost {
-        ResolutionCost::TapPermanents { count, .. } => *count,
+        ResolutionCost::TapPermanents { count, .. }
+        | ResolutionCost::ExileGraveyardCards { count, .. } => *count,
         _ => 1,
     }
 }
@@ -74,7 +76,7 @@ fn object_choice_kind(cost: &ResolutionCost) -> rv1::ChoiceKind {
         ResolutionCost::DiscardCard { .. } | ResolutionCost::PutHandCardOnLibraryBottom => {
             rv1::ChoiceKind::HandCards
         }
-        ResolutionCost::ExileGraveyardCard { .. } => rv1::ChoiceKind::GraveyardCards,
+        ResolutionCost::ExileGraveyardCards { .. } => rv1::ChoiceKind::GraveyardCards,
         _ => rv1::ChoiceKind::CostObjects,
     }
 }
@@ -127,9 +129,13 @@ pub(in crate::engine) fn resolution_branch_cost_option(
             rv1::ResolutionBranchCostKind::TapPermanents,
             format!("tap {count} matching permanents"),
         ),
-        ResolutionCost::ExileGraveyardCard { .. } => (
+        ResolutionCost::ExileGraveyardCards { count, .. } => (
             rv1::ResolutionBranchCostKind::ExileGraveyardCard,
-            "exile a matching card from your graveyard".to_string(),
+            if *count == 1 {
+                "exile a matching card from your graveyard".to_string()
+            } else {
+                format!("exile {count} matching cards from your graveyard")
+            },
         ),
         ResolutionCost::DiscardCard { filter } => (
             rv1::ResolutionBranchCostKind::DiscardCard,
@@ -372,7 +378,7 @@ impl GameEngine {
                         .collect(),
                     candidate_source_zones: if matches!(
                         cost,
-                        ResolutionCost::ExileGraveyardCard { .. }
+                        ResolutionCost::ExileGraveyardCards { .. }
                     ) {
                         vec![rv1::ChoiceCandidateSourceZone::Graveyard as i32; candidates.len()]
                     } else {

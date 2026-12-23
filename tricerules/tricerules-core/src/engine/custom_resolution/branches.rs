@@ -1359,7 +1359,7 @@ impl GameEngine {
                     "hand-bottom costs require a typed Program Choose branch",
                 ));
             }
-            ResolutionCost::ExileGraveyardCard { .. } => {
+            ResolutionCost::ExileGraveyardCards { .. } => {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::ProgramInvariant(
                     "graveyard-exile costs require a typed Program Choose branch",
@@ -1886,7 +1886,7 @@ impl GameEngine {
         let controller = stack.item.controller;
         let controller_only = matches!(
             payment.cost,
-            ResolutionCost::ExileGraveyardCard { .. }
+            ResolutionCost::ExileGraveyardCards { .. }
                 | ResolutionCost::DiscardCard { .. }
                 | ResolutionCost::TapPermanents { .. }
                 | ResolutionCost::SacrificePermanent { .. }
@@ -2242,7 +2242,7 @@ fn program_choose_cost_noun(cost: &ResolutionCost) -> &'static str {
             "permanent-cost"
         }
         ResolutionCost::DiscardCard { .. } => "discard-cost",
-        ResolutionCost::ExileGraveyardCard { .. } => "graveyard-cost",
+        ResolutionCost::ExileGraveyardCards { .. } => "graveyard-cost",
         ResolutionCost::Blight { .. } => "Blight",
         ResolutionCost::PutHandCardOnLibraryBottom => "hand-card",
         ResolutionCost::PayLife { .. } => "life",
@@ -2259,8 +2259,11 @@ fn program_choose_cost_prompt(cost: &ResolutionCost, optional: bool) -> Option<S
         ResolutionCost::PutHandCardOnLibraryBottom => {
             "Choose a card to put on the bottom of your library, or decline.".into()
         }
-        ResolutionCost::ExileGraveyardCard { .. } => {
+        ResolutionCost::ExileGraveyardCards { count: 1, .. } => {
             "Choose a card from your graveyard to exile, or decline.".into()
+        }
+        ResolutionCost::ExileGraveyardCards { count, .. } => {
+            format!("Choose {count} cards from your graveyard to exile, or decline.")
         }
         ResolutionCost::DiscardCard { filter } => format!(
             "Choose {} to discard, or decline.",
@@ -2299,8 +2302,8 @@ fn program_choose_unaffordable_log(cost: &ResolutionCost) -> String {
                 "No {noun} remains in the payer's hand for the program Choose cost; Otherwise resolves."
             );
         }
-        ResolutionCost::ExileGraveyardCard { .. } => {
-            "No card remains in the payer's graveyard for the program Choose cost; Otherwise resolves."
+        ResolutionCost::ExileGraveyardCards { .. } => {
+            "Too few cards remain in the payer's graveyard for the program Choose cost; Otherwise resolves."
         }
         ResolutionCost::Blight { .. } => {
             "No creature remains to pay the program Choose Blight cost; Otherwise resolves."

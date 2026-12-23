@@ -1987,7 +1987,7 @@ pub(crate) enum ProgramValue {
     PlayerCohort(Vec<PlayerId>),
 }
 
-/// The exact library object publicly revealed and moved to hand by an activated CardProgram.
+/// The exact library object publicly revealed and moved to hand by an ability CardProgram.
 /// EmptyLibrary is a completed zero-value result, distinct from a missing program output.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RevealedCardReceipt {
@@ -4871,6 +4871,28 @@ pub struct TurnRecord {
     /// CR 701.9a: every card discarded this turn, as the exact incarnation the discard made of
     /// it. Its owner discarded it, since only the owner's hand can hold it.
     pub discarded_cards: Vec<(ObjectId, u64)>,
+    /// CR 115.9: each time a permanent incarnation became the target of a spell or ability this
+    /// turn. Read by "for the first time each turn" abilities such as Valiant.
+    pub targeted_permanents: Vec<TargetedPermanentFact>,
+}
+
+/// One permanent incarnation named by the targets of one spell or ability.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TargetedPermanentFact {
+    pub permanent: (ObjectId, u64),
+    /// The player who controlled the targeting spell or ability.
+    pub controller: PlayerId,
+    pub source: TargetingSourceKind,
+}
+
+/// The kind of stack object whose final target set was chosen. Cast spells and copied spells are
+/// distinct because "cast a spell that targets" and "target of a spell" are different trigger
+/// templates; activated and triggered abilities share the ability kind.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetingSourceKind {
+    SpellCast,
+    SpellCopy,
+    Ability,
 }
 
 /// One creature tapped to pay the cost of a permanent's saddle or crew ability. The tapped

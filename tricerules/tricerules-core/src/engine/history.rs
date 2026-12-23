@@ -1065,6 +1065,27 @@ impl GameEngine {
                         source.power_toughness,
                     );
                 }
+                GameEvent::TargetsChosen {
+                    controller,
+                    source,
+                    targets,
+                    ..
+                } => {
+                    let facts = self
+                        .targeted_permanents(targets)
+                        .into_iter()
+                        .map(|permanent| crate::state::TargetedPermanentFact {
+                            permanent,
+                            controller: *controller,
+                            source: *source,
+                        })
+                        .collect::<Vec<_>>();
+                    self.state
+                        .turn_history
+                        .current
+                        .targeted_permanents
+                        .extend(facts);
+                }
                 GameEvent::CrimeCommitted { player } => {
                     let record = self.state.turn_history.current.player_mut(*player);
                     record.crimes_committed = record.crimes_committed.saturating_add(1);

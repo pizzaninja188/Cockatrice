@@ -57,6 +57,7 @@ fn issue_343_toadstool_admirer_keeps_ward_and_the_activated_counter() {
         TriggerCondition::WheneverSelfBecomesTarget {
             source: tricerules_cards::primitives::TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(ward.presentation, AbilityPresentation::OracleLines(vec![1]));
@@ -113,6 +114,7 @@ fn issue_343_hoverstone_pilgrim_keeps_flying_ward_and_any_graveyard_bottom() {
         TriggerCondition::WheneverSelfBecomesTarget {
             source: tricerules_cards::primitives::TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         }
     );
     assert_eq!(ward.presentation, AbilityPresentation::OracleLines(vec![2]));

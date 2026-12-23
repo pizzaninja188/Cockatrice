@@ -99,6 +99,7 @@ fn q29_target_sacrifice_batch_maps_definitions() {
             TriggerCondition::WheneverSelfBecomesTarget {
                 source: TargetingSourceFilter::SpellOrAbility,
                 source_controller: CastTriggerPlayer::AnyPlayer,
+                first_time_each_turn: false,
             },
             "{}",
             card.id

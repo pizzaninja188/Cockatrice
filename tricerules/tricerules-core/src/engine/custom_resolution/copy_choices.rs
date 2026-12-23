@@ -938,19 +938,19 @@ impl GameEngine {
         if !is_ability {
             trigger_events.push(self.committed_spell_copy_event(copy_id)?);
         }
-        trigger_events.push(GameEvent::TargetsChosen {
+        trigger_events.push(self.targets_chosen_event(
             controller,
-            source: if is_ability {
+            if is_ability {
                 TargetingSourceKind::Ability
             } else {
                 TargetingSourceKind::SpellCopy
             },
-            stack_object: StackObjectRef {
+            StackObjectRef {
                 object_id: copy_id,
                 zone_change_generation: None,
             },
-            targets: event_targets,
-        });
+            event_targets,
+        ));
         let has_remaining = !remaining.is_empty();
         if has_remaining {
             self.begin_copy_target_choices(remaining, copy_source_object_id, parent, &mut ev)?;

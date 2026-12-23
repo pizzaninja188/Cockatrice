@@ -2613,6 +2613,7 @@ impl GameEngine {
                 source: targeting_source,
                 stack_object,
                 targets,
+                earlier_targeting,
             } => {
                 // CR 603.2/115.9: becoming a target is observed after the complete legal target
                 // set is chosen. A single object named multiple times by that object produces one
@@ -2645,6 +2646,11 @@ impl GameEngine {
                                 continue;
                             };
                             let target_controller = target_characteristics.controller;
+                            let earlier_targeting = earlier_targeting
+                                .iter()
+                                .copied()
+                                .filter(|fact| fact.permanent.0 == target.object_id)
+                                .collect::<Vec<_>>();
                             let mut matching =
                                 self.matching_snapshot_abilities(source, |condition| {
                                     let Some(permanent_type) = self
@@ -2656,6 +2662,7 @@ impl GameEngine {
                                             source.controller,
                                             target.object_id,
                                             target_controller,
+                                            &earlier_targeting,
                                         )
                                     else {
                                         return false;
@@ -2795,6 +2802,62 @@ impl GameEngine {
         }
     }
 
+    /// The committed targets of one spell or ability, with this turn's earlier targeting of the
+    /// same permanents. The caller records the event exactly once, when the object is committed.
+    pub(super) fn targets_chosen_event(
+        &self,
+        controller: PlayerId,
+        source: TargetingSourceKind,
+        stack_object: StackObjectRef,
+        targets: Vec<StackTarget>,
+    ) -> GameEvent {
+        let named = self.targeted_permanents(&targets);
+        let earlier_targeting = self
+            .state
+            .turn_history
+            .current
+            .targeted_permanents
+            .iter()
+            .copied()
+            .filter(|fact| named.contains(&fact.permanent))
+            .collect();
+        GameEvent::TargetsChosen {
+            controller,
+            source,
+            stack_object,
+            targets,
+            earlier_targeting,
+        }
+    }
+
+    /// The distinct battlefield incarnations these targets name.
+    pub(super) fn targeted_permanents(&self, targets: &[StackTarget]) -> Vec<(ObjectId, u64)> {
+        let mut permanents = Vec::new();
+        for target in targets {
+            let is_permanent = matches!(
+                rv1::TargetRefKind::try_from(target.kind),
+                Ok(rv1::TargetRefKind::Unspecified | rv1::TargetRefKind::Permanent)
+            ) && self
+                .state
+                .objects
+                .get(&target.object_id)
+                .is_some_and(|object| object.zone == Zone::Battlefield)
+                && targeting::stack_target_identity_is_current(self, target);
+            let identity = (
+                target.object_id,
+                self.state
+                    .zone_change_generation
+                    .get(&target.object_id)
+                    .copied()
+                    .unwrap_or(0),
+            );
+            if is_permanent && !permanents.contains(&identity) {
+                permanents.push(identity);
+            }
+        }
+        permanents
+    }
+
     fn targeting_source_matches(
         filter: TargetingSourceFilter,
         source: TargetingSourceKind,
@@ -2812,7 +2875,8 @@ impl GameEngine {
 
     /// Return the watched permanent-type filter when a target-trigger condition matches all
     /// source/controller/identity predicates. `Some(None)` is a match with no type restriction;
-    /// `None` means the condition does not match this targeting event.
+    /// `None` means the condition does not match this targeting event. `earlier_targeting` holds
+    /// this turn's earlier events for the same target incarnation.
     #[allow(clippy::too_many_arguments)]
     fn target_trigger_permanent_filter(
         &self,
@@ -2823,12 +2887,23 @@ impl GameEngine {
         source_controller: PlayerId,
         target_id: ObjectId,
         target_controller: PlayerId,
+        earlier_targeting: &[crate::state::TargetedPermanentFact],
     ) -> Option<Option<PermanentTypeFilter>> {
         match condition {
             TriggerCondition::WheneverSelfBecomesTarget {
                 source,
                 source_controller: source_controller_filter,
+                first_time_each_turn,
             } => (source_id == target_id
+                && (!*first_time_each_turn
+                    || !earlier_targeting.iter().any(|fact| {
+                        Self::targeting_source_matches(*source, fact.source)
+                            && self.relative_player_matches(
+                                *source_controller_filter,
+                                fact.controller,
+                                source_controller,
+                            )
+                    }))
                 && Self::targeting_source_matches(*source, targeting_source)
                 && self.relative_player_matches(
                     *source_controller_filter,
@@ -5672,6 +5747,7 @@ mod tests {
             source_controller,
             target_id,
             target_controller,
+            &[],
         )
     }
 
@@ -5680,6 +5756,7 @@ mod tests {
         let heroic = TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::SpellCast,
             source_controller: CastTriggerPlayer::Controller,
+            first_time_each_turn: false,
         };
         assert_eq!(
             target_condition_match(&heroic, TargetingSourceKind::SpellCast, 0, 10, 0, 10, 0),
@@ -5694,6 +5771,7 @@ mod tests {
         let bonecrusher = TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::Spell,
             source_controller: CastTriggerPlayer::AnyPlayer,
+            first_time_each_turn: false,
         };
         assert_eq!(
             target_condition_match(
@@ -5716,6 +5794,7 @@ mod tests {
         let altanak = TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         };
         assert_eq!(
             target_condition_match(&altanak, TargetingSourceKind::Ability, 1, 10, 0, 10, 0),
@@ -5914,6 +5993,7 @@ mod tests {
                 zone_change_generation: None,
             },
             targets: vec![bear_one, bear_one, bear_two, copy],
+            earlier_targeting: Vec::new(),
         }]);
         assert_eq!(triggers.len(), 3);
         assert_eq!(
@@ -5957,6 +6037,7 @@ mod tests {
                     zone_change_generation: None,
                 },
                 targets: vec![bear_one],
+                earlier_targeting: Vec::new(),
             }])
             .is_empty());
     }
@@ -6030,6 +6111,7 @@ mod tests {
                             .copied(),
                     })
                     .collect(),
+                earlier_targeting: Vec::new(),
             }],
             &mut Vec::new(),
         );

@@ -32,7 +32,7 @@ use crate::state::{
     TriggerContext, TriggerObjectRef, TriggerStackObjectRef, TriggerUseKey, TurnHistory,
     TurnObjectFact, TurnStep, UndoableManaAbility, Zone,
 };
-use crate::state::{DoubleFacedToken, PhaseSchedule, TokenCopySnapshot};
+use crate::state::{DoubleFacedToken, PhaseSchedule, TargetingSourceKind, TokenCopySnapshot};
 use prost::Message;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
@@ -1134,16 +1134,6 @@ struct BlockEdgeSnapshot {
     blocker: TriggerObjectRef,
 }
 
-/// The kind of stack object whose final target set was chosen. Cast spells and copied spells are
-/// distinct because "cast a spell that targets" and "target of a spell" are different trigger
-/// templates; activated and triggered abilities share the ability kind.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum TargetingSourceKind {
-    SpellCast,
-    SpellCopy,
-    Ability,
-}
-
 #[derive(Clone)]
 struct SpellCopyFact {
     /// Virtual stack occurrence, without a physical card generation (CR 707.10).
@@ -1345,6 +1335,9 @@ enum GameEvent {
         source: TargetingSourceKind,
         stack_object: StackObjectRef,
         targets: Vec<StackTarget>,
+        /// Earlier targeting this turn of the permanents named here, captured when the event was
+        /// built so that recording this event cannot make it look like a repeat.
+        earlier_targeting: Vec<crate::state::TargetedPermanentFact>,
     },
 }
 

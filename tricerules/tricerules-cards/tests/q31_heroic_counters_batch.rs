@@ -106,6 +106,7 @@ fn q31_heroic_counters_batch_maps_definitions() {
             TriggerCondition::WheneverSelfBecomesTarget {
                 source: TargetingSourceFilter::SpellCast,
                 source_controller: CastTriggerPlayer::Controller,
+                first_time_each_turn: false,
             },
             "{}",
             card.id

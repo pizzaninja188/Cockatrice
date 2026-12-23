@@ -342,15 +342,15 @@ impl GameEngine {
 
         // Choosing a target for the original triggered ability can itself cause target-watchers
         // to trigger. This new simultaneous group waits behind the group currently being placed.
-        let mut committed_events = vec![GameEvent::TargetsChosen {
+        let mut committed_events = vec![self.targets_chosen_event(
             controller,
-            source: TargetingSourceKind::Ability,
-            stack_object: StackObjectRef {
+            TargetingSourceKind::Ability,
+            StackObjectRef {
                 object_id: virtual_id,
                 zone_change_generation: None,
             },
-            targets: stack_targets,
-        }];
+            stack_targets,
+        )];
         committed_events.extend(self.crime_event(controller, &public_targets));
         self.fire_triggers(&committed_events, &mut batch.events);
 

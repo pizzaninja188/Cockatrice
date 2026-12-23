@@ -6343,7 +6343,7 @@ mod invariant_rollback_tests {
                 choice: "exile_graveyard_card", chooser: Controller, optional: true,
                 branches: [(
                     branch_id: "exile_and_damage",
-                    cost: ExileGraveyardCard(filter: None), requirement: Always,
+                    cost: ExileGraveyardCards(filter: None), requirement: Always,
                     body: (steps: [(id: "damage_controller", bind: [], input: None,
                         kind: Perform(DamagePlayer(amount: 2,
                             who: ControllerOfTargetGroup(group_index: 0),

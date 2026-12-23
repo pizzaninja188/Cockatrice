@@ -87,7 +87,8 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         filter: Option<CardTypeFilter>,
         excluded: Option<ObjectId>,
     },
-    ExileGraveyardCard {
+    ExileGraveyardCards {
+        count: u32,
         source: rv1::CostObjectRef,
         filter: Option<ZoneCardFilter>,
     },
@@ -201,7 +202,8 @@ impl ObjectPaymentComponent {
                 filter: *filter,
                 excluded: None,
             },
-            ResolutionCost::ExileGraveyardCard { filter } => Self::ExileGraveyardCard {
+            ResolutionCost::ExileGraveyardCards { count, filter } => Self::ExileGraveyardCards {
+                count: *count,
                 source,
                 filter: filter.clone(),
             },
@@ -264,7 +266,7 @@ impl ObjectPaymentComponent {
                         .player_idx(player)
                         .is_some_and(|index| engine.state.players[index].hand.contains(&oid))
             }
-            Self::ExileGraveyardCard { filter, .. } => {
+            Self::ExileGraveyardCards { filter, .. } => {
                 object.zone == Zone::Graveyard
                     && object.owner == player
                     && engine
@@ -332,7 +334,7 @@ impl ObjectPaymentComponent {
                 .copied()
                 .filter(|oid| self.matches(engine, player, *oid))
                 .collect()
-        } else if matches!(self, Self::ExileGraveyardCard { .. }) {
+        } else if matches!(self, Self::ExileGraveyardCards { .. }) {
             engine.state.players[index]
                 .graveyard
                 .iter()
@@ -358,7 +360,9 @@ impl ObjectPaymentComponent {
     ) -> Result<(), EngineError> {
         let count_valid = match self {
             Self::Tap { demand, .. } => engine.object_payment_selection_satisfies(*demand, objects),
-            Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
+            Self::Sacrifice { count, .. }
+            | Self::Untap { count, .. }
+            | Self::ExileGraveyardCards { count, .. } => {
                 *count > 0 && objects.len() == *count as usize
             }
             _ => objects.len() == 1,
@@ -446,21 +450,23 @@ impl GameEngine {
                 generation: objects[0].zone_change_generation,
                 owner: self.state.objects[&objects[0].object_id].owner,
             },
-            ObjectPaymentComponent::ExileGraveyardCard { source, filter } => {
-                CostDebit::ExileGroup {
-                    objects: objects
-                        .into_iter()
-                        .map(|object| {
-                            let owner = self.state.objects[&object.object_id].owner;
-                            (object.object_id, object.zone_change_generation, owner)
-                        })
-                        .collect(),
-                    constraint: ObjectPaymentConstraint::ExactCount(1),
-                    filter,
-                    source: source.object_id,
-                    exclude_source: false,
-                }
-            }
+            ObjectPaymentComponent::ExileGraveyardCards {
+                count,
+                source,
+                filter,
+            } => CostDebit::ExileGroup {
+                objects: objects
+                    .into_iter()
+                    .map(|object| {
+                        let owner = self.state.objects[&object.object_id].owner;
+                        (object.object_id, object.zone_change_generation, owner)
+                    })
+                    .collect(),
+                constraint: ObjectPaymentConstraint::ExactCount(count),
+                filter,
+                source: source.object_id,
+                exclude_source: false,
+            },
             ObjectPaymentComponent::PutHandCardOnLibraryBottom { destination } => {
                 CostDebit::PutHandCardOnLibraryBottom {
                     object_id: objects[0].object_id,

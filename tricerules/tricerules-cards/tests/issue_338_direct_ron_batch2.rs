@@ -251,6 +251,7 @@ fn issue_338_direct_ron_batch2_maps_definitions() {
         TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         }
     );
     assert!(ward.effect.is_empty(), "Dusk Rose Ward is a Program");

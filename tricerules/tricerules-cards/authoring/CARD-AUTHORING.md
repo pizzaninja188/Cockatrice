@@ -147,6 +147,19 @@ battlefield default.
 incarnation's first attack declaration of the turn, so a first attack whose intervening-if fails
 (Delirium below four card types) still makes later attacks that turn ineligible. Never express it
 with `max_triggers_per_turn` or `triggers_only_once`, which count resolved triggers instead.
+
+Valiant ("whenever this creature becomes the target of a spell or ability you control for the first
+time each turn") is `WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Controller,
+first_time_each_turn: true)`. Turn history keeps each committed targeting of a permanent, so only an
+earlier targeting that matches the same `source` and `source_controller` uses up the turn: an
+opponent's spell, a cancelled cast or a previous incarnation of the permanent does not. Flowerfoot
+Swordmaster is the shipped example.
+
+"Target creature you control other than that creature", in an ability whose trigger supplies that
+creature, is the target filter's `excluded_objects: [TriggerObject]` (Pawpatch Recruit). It is
+rejected where nothing supplies the object: spells, activated abilities, costs, untargeted choices
+and triggers with no single trigger object.
+
 "After this phase, there is an additional combat phase" is the effect `AdditionalCombatPhase()`
 (CR 500.8): the engine adds the combat directly after the phase in which it resolves, most recent
 first, and the turn's ordinary phases resume afterwards. An illegal-target ability adds nothing.
@@ -333,11 +346,12 @@ empty optional selection without repeating later instructions.
 The finite tree has `Perform` leaves and nested `If`/`IfResult`/`Choose` blocks; no loops, jumps or
 authored functions. `Choose` consumes no prior result and requires at least one branch; its chooser
 is `Controller`, with `SourceController` also admitted for ability Programs and captured
-`AffectedPlayer` for triggered ability Programs that supply the required input. Its branches must be
+`AffectedPlayer` for triggered ability Programs that supply the required input. An optional `Choose`
+may instead ask a targeted opponent, with the costs given below. Its branches must be
 either all free or all paid; supported costs are `None`, fixed
 nonempty `Mana` without X, fixed nonempty `Waterbend` without X, the fixed one-card
-`PutHandCardOnLibraryBottom` cost on a `Controller`-chosen spell branch, the one-card
-`ExileGraveyardCard` cost on a `Controller`-chosen optional spell branch, a fixed positive-count
+`PutHandCardOnLibraryBottom` cost on a `Controller`-chosen spell branch, the
+`ExileGraveyardCards` cost on an optional `Controller`-chosen spell or ability branch, a fixed positive-count
 `Blight` on a `Controller`-chosen ability branch, a filtered or unfiltered one-card `DiscardCard`
 cost on an optional `Controller`-chosen spell or ability branch, one-permanent `SacrificePermanent`
 on a `Controller`-chosen ability branch or on a `Controller`-chosen spell branch whose filter is
@@ -518,17 +532,26 @@ branch. Crypt Lurker uses it beside a creature-sacrifice branch, and either paid
 card. Its pinned Oracle line allows one of the two actions; the 2020-06-23 ruling confirms they
 cannot both be performed to draw more than one card. This resolution-time payment follows CR
 118.12, discard follows CR 701.9, sacrifice follows CR 701.21a, and a triggered ability on the
-stack exists independently of its source (CR 113.7a). Other chooser contexts for a Program
-`DiscardCard` cost remain unsupported. The
+stack exists independently of its source (CR 113.7a).
+
+"Target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a
+card" is an optional `Choose` whose chooser is `TargetedPlayer(group_index: 0, kind:
+OpponentPlayer)`, with a `SacrificePermanent` branch, a `DiscardCard` branch and the `LoseLife` in
+`otherwise` (Thornplate Intimidator). The targeted player pays, so `controller: You` in the
+sacrifice filter means that player. The filter cannot be `source_only` or name a source relation.
+Those two costs are the only ones admitted for that chooser, and other chooser contexts for a
+Program `DiscardCard` cost remain unsupported. The
 `ResolutionCost::DiscardCard` type remains in use by Ward's separate
 `CounterTriggeringStackObjectUnlessPays` Program leaf with `filter: None`; that does not restore
 flat `ChooseResolutionBranch` discard support.
 
-A Program `ExileGraveyardCard` cost is admitted only on an optional `Controller`-chosen spell
-branch. It selects exactly one card from that spell controller's graveyard when paid and may carry
-an ordinary validated `ZoneCardFilter`; Heated Argument uses the unfiltered form. The resolving
-  spell controller remains the payer (CR 118.12). This specialized cost does not admit
-ability-owned exile costs or multi-card payments.
+A Program `ExileGraveyardCards(count: n, filter: ...)` cost is admitted on an optional
+`Controller`-chosen spell or ability branch. It exiles exactly `count` cards (default one, never
+zero) that match the optional `ZoneCardFilter` from that controller's graveyard, and the branch is
+unaffordable with fewer. The resolving object's controller remains the payer (CR 118.12). Heated
+Argument uses the one-card form. "You may forage" (CR 701.61a) is an optional `Choose` with an
+`ExileGraveyardCards(count: 3)` branch and a `SacrificePermanent` branch whose filter requires the
+`Food` subtype, both performing the "if you do" part (Bushy Bodyguard).
 The legacy flat `ChooseResolutionBranch` form of this cost is retired; author it only in the typed
 Program `Choose` shape above.
 
@@ -1491,8 +1514,9 @@ when an effect allows any currently matching graveyard card, or reverse that sub
 Oracle instruction limits the choice to cards moved by one specific instruction.
 
 Combustible Gearhulk uses a deliberately narrower targeted-choice profile. `Choose` may use
-`chooser: TargetedPlayer(OpponentPlayer)` only when it is optional and every branch has `cost: None`.
-Its compiled target binding pairs exactly one `DamagePlayer` with that same singleton opponent
+`chooser: TargetedPlayer(OpponentPlayer)` only when it is optional; its branches are all free, or all
+paid with the discard and sacrifice costs described above for Thornplate Intimidator. Its compiled
+target binding pairs exactly one `DamagePlayer` or `LoseLife` with that same singleton opponent
 target group. The group is resolved recursively through nested blocks and through the owning
 ability or mode's local target context. In `Otherwise`, `Mill(who: Controller)` binds the named
 `milled` result, and `DamagePlayer` reads that exact slot with `input: Some("milled")` and a

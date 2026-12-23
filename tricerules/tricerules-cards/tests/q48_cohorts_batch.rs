@@ -790,6 +790,7 @@ fn q48_landcycling_creatures_maps_definitions() {
                 TriggerCondition::WheneverSelfBecomesTarget {
                     source: TargetingSourceFilter::SpellOrAbility,
                     source_controller: CastTriggerPlayer::Opponent,
+                    first_time_each_turn: false,
                 }
             );
             assert_eq!(

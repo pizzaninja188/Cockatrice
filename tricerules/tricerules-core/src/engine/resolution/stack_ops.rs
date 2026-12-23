@@ -979,18 +979,16 @@ pub(super) fn copy_triggering_activated_ability(
         "{} copies {description} (P{})",
         cx.spell_label, cx.controller
     )));
-    cx.engine.fire_triggers(
-        &[GameEvent::TargetsChosen {
-            controller: cx.controller,
-            source: TargetingSourceKind::Ability,
-            stack_object: StackObjectRef {
-                object_id: copy_id,
-                zone_change_generation: None,
-            },
-            targets: Vec::new(),
-        }],
-        cx.events,
+    let targeting = cx.engine.targets_chosen_event(
+        cx.controller,
+        TargetingSourceKind::Ability,
+        StackObjectRef {
+            object_id: copy_id,
+            zone_change_generation: None,
+        },
+        Vec::new(),
     );
+    cx.engine.fire_triggers(&[targeting], cx.events);
     Ok(EffectOutcome::Continue)
 }
 
@@ -1209,21 +1207,16 @@ pub(super) fn copy_target_spell(
                     "{spell_label} copies {copied_name} (P{controller})"
                 )));
                 let copied = engine.committed_spell_copy_event(copy_id)?;
-                engine.fire_triggers(
-                    &[
-                        copied,
-                        GameEvent::TargetsChosen {
-                            controller,
-                            source: TargetingSourceKind::SpellCopy,
-                            stack_object: StackObjectRef {
-                                object_id: copy_id,
-                                zone_change_generation: None,
-                            },
-                            targets: src.targets.clone(),
-                        },
-                    ],
-                    events,
+                let targeting = engine.targets_chosen_event(
+                    controller,
+                    TargetingSourceKind::SpellCopy,
+                    StackObjectRef {
+                        object_id: copy_id,
+                        zone_change_generation: None,
+                    },
+                    src.targets.clone(),
                 );
+                engine.fire_triggers(&[copied, targeting], events);
             }
         }
         if !target_choice_copies.is_empty() {

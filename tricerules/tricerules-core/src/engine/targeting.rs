@@ -77,6 +77,11 @@ pub(super) fn object_is_excluded(
                 .and_then(|expected| attached_object_identity(state, source.object_id, expected))
                 == Some((candidate, generation))
         }
+        // Registry load admits this only where the trigger supplies the object, so a missing
+        // object is a broken caller: nothing is a legal choice.
+        TargetObjectExclusion::TriggerObject => context.observed_object.is_none_or(|observed| {
+            (observed.object_id, observed.zone_change_generation) == (candidate, generation)
+        }),
     })
 }
 

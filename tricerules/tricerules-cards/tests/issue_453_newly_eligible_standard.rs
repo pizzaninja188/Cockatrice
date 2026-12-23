@@ -710,6 +710,7 @@ fn issue_453_etb_triggers_keep_exact_shapes() {
         TriggerCondition::WheneverSelfBecomesTarget {
             source: TargetingSourceFilter::SpellOrAbility,
             source_controller: CastTriggerPlayer::Opponent,
+            first_time_each_turn: false,
         }
     );
     assert!(ward.effect.is_empty(), "Archive Dragon Ward is a Program");

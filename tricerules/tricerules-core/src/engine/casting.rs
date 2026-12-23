@@ -61,6 +61,8 @@ pub(super) struct AnnouncedAbilityActivation {
     chosen_modes: Vec<ChosenMode>,
     reserved_virtual_id: ObjectId,
     crime_events: Vec<GameEvent>,
+    /// Recorded in turn history once the activation is committed.
+    target_events: Vec<GameEvent>,
     target_triggers: Vec<super::triggers::CollectedTrigger>,
     activation_uses: Vec<LimitedActivationUse>,
     loyalty_authorization: Option<LoyaltyActivationAuthorization>,
@@ -262,6 +264,8 @@ pub(in crate::engine) struct PendingSpellCastInternal {
     restored_permissions: Vec<(usize, ActiveExilePlayPermission)>,
     restored_discard_successors: Vec<((ObjectId, u64), u64)>,
     proposal_triggers: Vec<super::triggers::CollectedTrigger>,
+    /// The proposal's targeting, recorded in turn history only if the cast is completed.
+    target_events: Vec<GameEvent>,
     crime_events: Vec<GameEvent>,
 }
 
@@ -678,15 +682,16 @@ impl GameEngine {
             .iter()
             .map(|target| capture_stack_target(self, target))
             .collect();
-        let mut proposal_triggers = self.collect_event_triggers(&[GameEvent::TargetsChosen {
-            controller: player,
-            source: TargetingSourceKind::SpellCast,
-            stack_object: StackObjectRef {
+        let target_events = vec![self.targets_chosen_event(
+            player,
+            TargetingSourceKind::SpellCast,
+            StackObjectRef {
                 object_id: oid,
                 zone_change_generation: Some(stack_generation),
             },
-            targets: stack_targets,
-        }]);
+            stack_targets,
+        )];
+        let mut proposal_triggers = self.collect_event_triggers(&target_events);
         let crime_events = self
             .crime_event(player, &public_targets)
             .into_iter()
@@ -777,6 +782,7 @@ impl GameEngine {
             restored_permissions,
             restored_discard_successors,
             proposal_triggers,
+            target_events,
             crime_events,
         });
         let mut batch = RuledEventBatch::default();
@@ -2276,6 +2282,7 @@ impl GameEngine {
         }
         target_triggers
             .extend(self.collect_mana_spending_triggers(&fact, &payment.restricted_mana_spent));
+        self.record_committed_events(&pending.target_events);
         self.record_committed_events(&crime_events);
         target_triggers.extend(self.collect_event_triggers(&crime_events));
         target_triggers.extend(
@@ -3331,6 +3338,7 @@ impl GameEngine {
             chosen_modes: Vec::new(),
             reserved_virtual_id: self.state.next_object_id,
             crime_events: Vec::new(),
+            target_events: Vec::new(),
             target_triggers: Vec::new(),
             activation_uses: self.limited_activation_uses(
                 permanent_id,
@@ -3399,17 +3407,33 @@ impl GameEngine {
                 receipt
             })
             .collect();
+        // CR 603.2: two modes of one ability that name the same object make it a target once.
+        let newly_named = captured
+            .iter()
+            .filter(|target| {
+                !snapshot.stack_targets.iter().any(|earlier| {
+                    (
+                        earlier.object_id,
+                        earlier.zone_change_generation,
+                        earlier.kind,
+                    ) == (target.object_id, target.zone_change_generation, target.kind)
+                })
+            })
+            .copied()
+            .collect();
+        let event = self.targets_chosen_event(
+            snapshot.player,
+            TargetingSourceKind::Ability,
+            StackObjectRef {
+                object_id: snapshot.reserved_virtual_id,
+                zone_change_generation: None,
+            },
+            newly_named,
+        );
         snapshot
             .target_triggers
-            .extend(self.collect_event_triggers(&[GameEvent::TargetsChosen {
-                controller: snapshot.player,
-                source: TargetingSourceKind::Ability,
-                stack_object: StackObjectRef {
-                    object_id: snapshot.reserved_virtual_id,
-                    zone_change_generation: None,
-                },
-                targets: captured.clone(),
-            }]));
+            .extend(self.collect_event_triggers(std::slice::from_ref(&event)));
+        snapshot.target_events.push(event);
         snapshot
             .crime_events
             .extend(self.crime_event(snapshot.player, targets));
@@ -3445,6 +3469,7 @@ impl GameEngine {
             chosen_modes,
             reserved_virtual_id,
             crime_events,
+            target_events,
             mut target_triggers,
             activation_uses,
             loyalty_authorization,
@@ -3645,6 +3670,7 @@ impl GameEngine {
         // the ability it paid for, so its events must follow that ability's StackPushed. Emitting
         // the trigger prompt first also made the client discard it, because an activated ability
         // reaching the stack is its signal that a pending trigger target was just answered.
+        self.record_committed_events(&target_events);
         self.record_committed_events(&crime_events);
         target_triggers.extend(self.collect_event_triggers(&crime_events));
         target_triggers.extend(
