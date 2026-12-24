@@ -39,6 +39,7 @@ fn hand_entry_stack_item(
             max_mana_value: None,
             up_to_count,
             tapped: false,
+            tapped_and_attacking: None,
         },
         SpellEffectKind::GainLife {
             amount: tricerules_card_model::Amount::Fixed(2),
@@ -506,6 +507,7 @@ fn permanent_cards_drawn_before_the_choice_are_eligible_for_the_same_hand_effect
             max_mana_value: None,
             up_to_count: 7,
             tapped: false,
+            tapped_and_attacking: None,
         },
     ];
 
@@ -779,6 +781,43 @@ fn clone_copy_offer_excludes_its_same_cohort_creature() {
         engine.state.players[0].life, 22,
         "the effect tail resumes once"
     );
+    assert!(engine.state.pending_resolution.is_none());
+}
+
+#[test]
+fn attacking_entry_parked_on_a_copy_choice_resumes_the_effect_tail_once() {
+    let mut engine = setup();
+    let hand = engine.state.players[0].hand.clone();
+    let (clone, existing_creature) = (hand[0], hand[1]);
+    put_hand_card_on_battlefield(&mut engine, existing_creature, "grizzly_bears");
+    set_hand_card_identity(&mut engine, clone, "clone");
+    let mut top = hand_entry_stack_item(&engine, 1, None);
+    let SpellEffectKind::PutPermanentFromHand {
+        tapped_and_attacking,
+        ..
+    } = &mut top.triggered_ability.as_mut().unwrap().effect[0]
+    else {
+        unreachable!()
+    };
+    *tapped_and_attacking = Some(ZoneCardFilter {
+        card_type: Some(CardTypeFilter::Creature),
+        ..Default::default()
+    });
+    let (progress, _) = request_effect_list(&mut engine, &top);
+    assert_eq!(progress, ResolutionProgress::Parked);
+    engine
+        .submit_resolution_choice(0, &hand_entry_answer(vec![clone]))
+        .expect("put Clone in");
+    assert_eq!(engine.state.objects[&clone].zone, Zone::Hand);
+    engine
+        .submit_resolution_choice(0, &hand_entry_answer(vec![existing_creature]))
+        .expect("copy the creature");
+    assert_eq!(engine.state.objects[&clone].zone, Zone::Battlefield);
+    assert!(engine.state.objects[&clone].tapped);
+    assert_eq!(engine.effective_toughness(clone), Some(2));
+    // CR 508.4a: no combat, so it is tapped but not attacking.
+    assert!(engine.state.combat.is_none());
+    assert_eq!(engine.state.players[0].life, 22, "the tail resumes once");
     assert!(engine.state.pending_resolution.is_none());
 }
 

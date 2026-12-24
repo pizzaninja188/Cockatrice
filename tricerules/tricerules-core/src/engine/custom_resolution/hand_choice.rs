@@ -159,6 +159,30 @@ impl GameEngine {
                     entry
                 })
                 .collect();
+            // "If that card is an enchantment card" reads the card in hand, before it moves.
+            if let (&[object_id], Some(filter)) = (chosen, &hand_choice.entry_attacking) {
+                if zone_card_matches_filter(&self.state, self.registry, object_id, Some(filter)) {
+                    let entry = BattlefieldEntryEvent {
+                        entry_cause: hand_choice.entry_cause.clone(),
+                        ..resolution::zones::plain_return_entry(
+                            self,
+                            object_id,
+                            hand_choice.affected_player,
+                        )
+                    };
+                    return match self.begin_attacking_entry(
+                        stack,
+                        entry,
+                        &card_name,
+                        "the chosen card",
+                        None,
+                        &mut events,
+                    )? {
+                        Some(stack) => self.resume_parked_stack(stack, events),
+                        None => Ok(finish_with_events(self, events)),
+                    };
+                }
+            }
             let Some(stack) = self.begin_zone_entry_batch(
                 stack,
                 entries,
@@ -586,18 +610,7 @@ impl GameEngine {
                         .selection_cause(selection)
                         .expect("validated discard selection"),
                 )?;
-                typed_cards.push(crate::state::DiscardCardResultEntry {
-                    affected_player: choice.player,
-                    type_knowledge: if discard_receipt.destination == Zone::Library
-                        && discard_receipt.known_card_id.is_none()
-                    {
-                        crate::state::DiscardCardTypeKnowledge::UnknownHidden
-                    } else {
-                        crate::state::DiscardCardTypeKnowledge::Known(
-                            entry.matched_card_types.clone(),
-                        )
-                    },
-                });
+                typed_cards.push(self.discard_card_result_entry(&discard_receipt, &entry));
                 result.cards.push(entry);
                 match discard_receipts
                     .iter_mut()

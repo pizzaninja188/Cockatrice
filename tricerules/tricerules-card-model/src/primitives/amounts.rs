@@ -102,7 +102,8 @@ pub enum CountExpression {
     /// Sum one characteristic across distinct, generation-bound objects in an engine-owned
     /// result cohort. Station on Wurmwall Sweeper and Tapestry Warden reads live P/T at
     /// resolution; Combustible Gearhulk reads the event-time outside-stack mana value recorded
-    /// with each public committed movement.
+    /// with each public committed movement. Ninja's Blades and Blast of Genius read the mana value
+    /// of a discarded card the same way; one discarded to a hidden zone counts 0 (CR 701.9c).
     CardResultCharacteristicSum {
         filter: CardResultFilter,
         characteristic: ObjectCharacteristic,
@@ -732,9 +733,15 @@ impl CountExpression {
                 filter,
                 characteristic: ObjectCharacteristic::ManaValue,
             } if filter.source != CardResultSource::PreviousEffect
-                || filter.action != CardResultAction::Mill =>
+                || !matches!(
+                    filter.action,
+                    CardResultAction::Mill | CardResultAction::Discard
+                ) =>
             {
-                Err("ManaValue card-result sums require a PreviousEffect Mill result".into())
+                Err(
+                    "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
+                        .into(),
+                )
             }
             CountExpression::CardResultCharacteristicSum { .. } => Ok(()),
             CountExpression::BoundCardResultCount { .. } => Err(
@@ -1613,19 +1620,24 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill result"
+            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
         );
     }
 
     #[test]
-    fn mana_value_card_result_sum_rejects_previous_effect_non_mill_input() {
-        let expression: CountExpression = ron::from_str(
+    fn mana_value_card_result_sum_accepts_only_mill_and_discard_actions() {
+        let discard: CountExpression = ron::from_str(
             "CardResultCharacteristicSum(filter:(source:PreviousEffect,action:Discard,players:Controller),characteristic:ManaValue)",
+        )
+        .unwrap();
+        assert!(discard.validate().is_ok());
+        let expression: CountExpression = ron::from_str(
+            "CardResultCharacteristicSum(filter:(source:PreviousEffect,action:Exile,players:Controller),characteristic:ManaValue)",
         )
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill result"
+            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
         );
     }
 
@@ -1637,7 +1649,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill result"
+            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
         );
     }
 

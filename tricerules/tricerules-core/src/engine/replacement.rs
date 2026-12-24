@@ -1428,7 +1428,10 @@ impl GameEngine {
                     self.resume_parked_stack(stack, Vec::new())
                 }
             }?,
-            BattlefieldEntryCompletion::ResolutionEffect { .. } if stack.program().is_some() => {
+            BattlefieldEntryCompletion::ResolutionEffect { .. }
+            | BattlefieldEntryCompletion::Attacking { .. }
+                if stack.program().is_some() =>
+            {
                 self.resume_parked_stack_with_completion(
                     stack,
                     OperationResults::default(),
@@ -1436,7 +1439,7 @@ impl GameEngine {
                 )?
             }
             BattlefieldEntryCompletion::ResolutionEffect { .. }
-            | BattlefieldEntryCompletion::Ninjutsu { .. } => {
+            | BattlefieldEntryCompletion::Attacking { .. } => {
                 { self.resume_parked_stack(stack, Vec::new()) }?
             }
             BattlefieldEntryCompletion::ZoneEntryBatch(mut batch) => {
@@ -2532,11 +2535,14 @@ impl GameEngine {
                 self.clear_rebound_grant_for_stack_item(&stack.item);
                 self.resume_permanent_spell_tail(stack, events)
             }
-            BattlefieldEntryCompletion::ResolutionEffect { .. } if stack.program().is_some() => {
+            BattlefieldEntryCompletion::ResolutionEffect { .. }
+            | BattlefieldEntryCompletion::Attacking { .. }
+                if stack.program().is_some() =>
+            {
                 self.resume_parked_stack_with_completion(stack, OperationResults::default(), events)
             }
             BattlefieldEntryCompletion::ResolutionEffect { .. }
-            | BattlefieldEntryCompletion::Ninjutsu { .. } => {
+            | BattlefieldEntryCompletion::Attacking { .. } => {
                 self.resume_parked_stack(stack, events)
             }
             BattlefieldEntryCompletion::LibrarySearch { progress, .. } => {
@@ -4030,30 +4036,22 @@ impl GameEngine {
                 stack.record_operation_completion(OperationResults::default());
                 self.resume_parked_stack(stack, events)
             }
-            BattlefieldEntryCompletion::Ninjutsu {
+            BattlefieldEntryCompletion::Attacking {
                 owner,
+                spell_label,
                 object_label,
                 assignment,
             } => {
                 let object_id = event.object_id;
                 self.commit_battlefield_entry(event, None, &mut events)?;
-                events.push(ev_log(format!(
-                    "{} puts {object_label} onto the battlefield tapped and attacking.",
-                    stack.item.ability_text.as_deref().unwrap_or("Ninjutsu")
-                )));
-                events.push(permanent_moved_event(
-                    &self.state,
+                self.finish_attacking_entry(
                     object_id,
                     owner,
-                    rv1::permanent_moved::Destination::Battlefield,
-                ));
-                if let Some(assignment) = self.add_returned_attacker(object_id, assignment) {
-                    events.push(rv1::RuledEvent {
-                        ev: Some(rv1::ruled_event::Ev::AttackersAdded(rv1::AttackersAdded {
-                            assignments: vec![assignment],
-                        })),
-                    });
-                }
+                    &spell_label,
+                    &object_label,
+                    assignment,
+                    &mut events,
+                );
                 let mut stack = stack;
                 stack.record_operation_completion(OperationResults::default());
                 self.resume_parked_stack(stack, events)

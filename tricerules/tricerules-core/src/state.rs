@@ -268,19 +268,29 @@ pub(crate) struct CardResultCohort {
     pub incomplete: bool,
 }
 
-/// Type facts captured for one committed card in a typed discard result. A hidden Library of Leng
-/// destination records `UnknownHidden`; an empty known type list is never used as a proxy for
-/// hidden information.
+/// Characteristics captured for one committed card in a typed discard result. A hidden Library of
+/// Leng destination records `UnknownHidden` (CR 701.9c); an empty known type list or a zero mana
+/// value is never used as a proxy for hidden information.
 #[derive(serde::Serialize, Debug, Clone)]
-pub(crate) enum DiscardCardTypeKnowledge {
-    Known(Vec<CardTypeFilter>),
+pub(crate) enum DiscardCardKnowledge {
+    Known {
+        types: Vec<CardTypeFilter>,
+        /// Mana value outside the stack, where X is 0 (CR 202.3e).
+        mana_value: u32,
+    },
     UnknownHidden,
+}
+
+impl DiscardCardKnowledge {
+    pub(crate) fn matches_type(&self, card_type: CardTypeFilter) -> bool {
+        matches!(self, Self::Known { types, .. } if types.contains(&card_type))
+    }
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) struct DiscardCardResultEntry {
     pub affected_player: PlayerId,
-    pub type_knowledge: DiscardCardTypeKnowledge,
+    pub knowledge: DiscardCardKnowledge,
 }
 
 /// Typed result of one program-owned discard instruction. Semantic CR 701.9 receipts and the
@@ -2735,10 +2745,14 @@ pub enum ResolutionContinuation {
         current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
         delayed_sacrifice: Option<DelayedTokenSacrificeTiming>,
     },
-    /// CR 508.4: the player, planeswalker or battle a returning ability source (Persistent
-    /// Marshstalker) enters attacking, chosen by its controller among several legal options.
-    AbilitySourceAttackDefender {
+    /// CR 508.4: the player, planeswalker or battle a card enters attacking (Persistent
+    /// Marshstalker, Summoner's Grimoire), chosen by its controller among several legal options.
+    AttackingEntryDefender {
         stack: ParkedStackResolution,
+        entry: Box<BattlefieldEntryEvent>,
+        /// The entrant's zone-change generation when the choice was offered (CR 400.7).
+        generation: u64,
+        spell_label: String,
         current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
     },
     /// Kaya's one optional legendary spell during this exact resolving parent.
@@ -3021,7 +3035,7 @@ impl ResolutionContinuation {
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
             | Self::AttackingTokenDefenders { stack, .. }
-            | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
+            | Self::AttackingEntryDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&pending.stack),
             Self::HandGraveyardShuffle { pending } => Some(&pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&attachment.stack),
@@ -3099,7 +3113,7 @@ impl ResolutionContinuation {
             | Self::DamageReplacement { stack, .. }
             | Self::BattleProtector { stack }
             | Self::AttackingTokenDefenders { stack, .. }
-            | Self::AbilitySourceAttackDefender { stack, .. } => Some(stack),
+            | Self::AttackingEntryDefender { stack, .. } => Some(stack),
             Self::BattlefieldCohortMove { pending } => Some(&mut pending.stack),
             Self::HandGraveyardShuffle { pending } => Some(&mut pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&mut attachment.stack),
@@ -3288,6 +3302,9 @@ pub struct PendingHandChoice {
     /// The instruction puts the selected cards onto the battlefield tapped (CR 110.5b).
     #[serde(default)]
     pub entry_tapped: bool,
+    /// A chosen card matching this enters tapped and attacking (CR 508.4).
+    #[serde(default)]
+    pub entry_attacking: Option<tricerules_card_model::primitives::ZoneCardFilter>,
     /// The resolving controller may cast the exiled cards, spending mana this way.
     pub cast_permission: Option<tricerules_card_model::primitives::ManaSpendPermission>,
 }
@@ -3964,8 +3981,10 @@ pub(crate) enum BattlefieldEntryCompletion {
         /// Exact source incarnation captured by ReturnTriggeredCard before its entry parks.
         triggered_return_generation: Option<u64>,
     },
-    Ninjutsu {
+    /// Enters tapped and attacking (CR 508.4).
+    Attacking {
         owner: PlayerId,
+        spell_label: String,
         object_label: String,
         assignment: CombatAttackAssignment,
     },

@@ -1587,6 +1587,11 @@ pub enum SpellEffectKind {
         up_to_count: u32,
         #[serde(default)]
         tapped: bool,
+        /// A chosen card matching this enters tapped and attacking (CR 508.4), whatever `tapped`
+        /// says. Summoner's Grimoire names enchantment cards; Preeminent Captain, which puts every
+        /// card in attacking, repeats its `filter`. It needs an `up_to_count` of 1.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tapped_and_attacking: Option<ZoneCardFilter>,
     },
     /// Create a persistent, nonpermanent emblem marker and its controller-scoped static effects.
     /// Effects remain active after the source planeswalker leaves.
@@ -6843,11 +6848,20 @@ impl SpellEffectKind {
             }
         }
         if let SpellEffectKind::PutPermanentFromHand {
-            filter: Some(filter),
+            filter,
+            tapped_and_attacking,
+            up_to_count,
             ..
         } = self
         {
-            filter.validate()?;
+            for filter in filter.iter().chain(tapped_and_attacking) {
+                filter.validate()?;
+            }
+            if tapped_and_attacking.is_some() && *up_to_count != 1 {
+                return Err(
+                    "PutPermanentFromHand tapped_and_attacking supports only one card".into(),
+                );
+            }
         }
         if let SpellEffectKind::Exile {
             linked_exile_id: Some(link_id),
@@ -10305,6 +10319,7 @@ mod activated_x_mana_value_limit_tests {
             max_mana_value: Some(limit),
             up_to_count: 1,
             tapped: false,
+            tapped_and_attacking: None,
         };
 
         assert!(exile(ManaValueLimit::ActivatedAbilityX)
@@ -10345,6 +10360,18 @@ mod activated_x_mana_value_limit_tests {
             bounded.validate(EffectContext::Spell).is_err(),
             "a spell has no trigger object"
         );
+        let attacking: SpellEffectKind = ron::from_str(
+            "PutPermanentFromHand(tapped_and_attacking: Some((card_type: Some(Enchantment))))",
+        )
+        .unwrap();
+        assert_eq!(attacking.validate(EffectContext::Ability), Ok(()));
+        for invalid in [
+            "PutPermanentFromHand(up_to_count: 2, tapped_and_attacking: Some((card_type: Some(Enchantment))))",
+            "PutPermanentFromHand(tapped_and_attacking: Some(()))",
+        ] {
+            let effect: SpellEffectKind = ron::from_str(invalid).unwrap();
+            assert!(effect.validate(EffectContext::Ability).is_err(), "{invalid}");
+        }
     }
 
     #[test]
@@ -10384,6 +10411,7 @@ mod activated_x_mana_value_limit_tests {
             max_mana_value: None,
             up_to_count,
             tapped: false,
+            tapped_and_attacking: None,
         };
         for up_to_count in 1..=7 {
             assert!(hand_entry(up_to_count)

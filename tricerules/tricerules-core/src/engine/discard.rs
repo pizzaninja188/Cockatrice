@@ -141,6 +141,31 @@ impl GameEngine {
         Ok(true)
     }
 
+    /// What a later instruction may read about one committed discard. Its characteristics are
+    /// undefined when it went to the library unrevealed (CR 701.9c).
+    pub(super) fn discard_card_result_entry(
+        &self,
+        receipt: &DiscardReceipt,
+        entry: &crate::state::CardResultEntry,
+    ) -> crate::state::DiscardCardResultEntry {
+        let hidden = receipt.destination == Zone::Library && receipt.known_card_id.is_none();
+        let definition = self
+            .state
+            .objects
+            .get(&receipt.object_id)
+            .and_then(|object| self.registry.get(&object.card_id));
+        crate::state::DiscardCardResultEntry {
+            affected_player: receipt.player,
+            knowledge: match definition {
+                Some(definition) if !hidden => crate::state::DiscardCardKnowledge::Known {
+                    types: entry.matched_card_types.clone(),
+                    mana_value: definition.mana_value_outside_stack(),
+                },
+                _ => crate::state::DiscardCardKnowledge::UnknownHidden,
+            },
+        }
+    }
+
     /// Commit one card of a semantic discard action without publishing trigger events. Callers
     /// performing a multi-card action collect receipts and publish one batch per player through
     /// [`Self::fire_discard_batches`], so a single instruction triggers "one or more cards" once.
@@ -620,17 +645,7 @@ impl GameEngine {
                 card.player,
                 card.object.object_id,
             );
-            let type_knowledge = if destination == Zone::Library
-                && discard_receipt.known_card_id.is_none()
-            {
-                crate::state::DiscardCardTypeKnowledge::UnknownHidden
-            } else {
-                crate::state::DiscardCardTypeKnowledge::Known(receipt.matched_card_types.clone())
-            };
-            typed_cards.push(crate::state::DiscardCardResultEntry {
-                affected_player: card.player,
-                type_knowledge,
-            });
+            typed_cards.push(self.discard_card_result_entry(&discard_receipt, &receipt));
             match discard_receipts
                 .iter_mut()
                 .find(|(player, _)| *player == card.player)

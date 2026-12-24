@@ -24,8 +24,7 @@ use super::*;
 use crate::state::{PendingTargetedPlayerChoiceStage, SpecialCastCompletion};
 use tricerules_card_model::primitives::{TargetGroupRelation, TargetRelationKey};
 
-mod ability_source_attack;
-pub(in crate::engine) use ability_source_attack::ability_source_defender_choice_event;
+mod attacking_entry;
 mod attacking_tokens;
 mod branches;
 mod chosen_counter_addition;
@@ -1443,9 +1442,9 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
-            ResolutionContinuation::AbilitySourceAttackDefender { .. }
+            ResolutionContinuation::AttackingEntryDefender { .. }
         ) {
-            return self.finish_ability_source_attack_defender_choice(pending, answer, decision);
+            return self.finish_attacking_entry_defender_choice(pending, answer, decision);
         }
         if matches!(
             pending.continuation,
@@ -1754,7 +1753,7 @@ impl GameEngine {
                 unreachable!("Siege-cast branch handled before object-choice validation")
             }
             ResolutionContinuation::AttackingTokenDefenders { .. }
-            | ResolutionContinuation::AbilitySourceAttackDefender { .. } => {
+            | ResolutionContinuation::AttackingEntryDefender { .. } => {
                 unreachable!("attacking-defender branch handled before object-choice validation")
             }
             ResolutionContinuation::DrawReplacement { .. } => {

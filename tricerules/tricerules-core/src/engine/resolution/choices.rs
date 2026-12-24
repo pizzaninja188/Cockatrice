@@ -1313,6 +1313,30 @@ fn card_result_maximum_from_cohorts(
     counts.into_values().max().unwrap_or(0)
 }
 
+/// The committed cards of one typed discard result that a card-result filter names.
+fn matching_discard_result_cards<'a>(
+    state: &'a crate::state::GameState,
+    controller: i32,
+    receipt: &'a crate::state::ProgramDiscardResult,
+    filter: &'a tricerules_card_model::primitives::CardResultFilter,
+) -> impl Iterator<Item = &'a crate::state::DiscardCardResultEntry> + 'a {
+    let reads_receipt = filter.source
+        == tricerules_card_model::primitives::CardResultSource::PreviousEffect
+        && filter.action == CardResultAction::Discard;
+    receipt.cards.iter().filter(move |entry| {
+        reads_receipt
+            && crate::engine::history::relative_player_set_contains(
+                state,
+                filter.players,
+                controller,
+                entry.affected_player,
+            )
+            && filter
+                .card_type
+                .is_none_or(|card_type| entry.knowledge.matches_type(card_type))
+    })
+}
+
 fn program_discard_result_count(
     state: &crate::state::GameState,
     controller: i32,
@@ -1320,29 +1344,8 @@ fn program_discard_result_count(
     filter: &tricerules_card_model::primitives::CardResultFilter,
     affected_player: Option<crate::state::PlayerId>,
 ) -> u32 {
-    if filter.source != tricerules_card_model::primitives::CardResultSource::PreviousEffect
-        || filter.action != tricerules_card_model::primitives::CardResultAction::Discard
-    {
-        return 0;
-    }
-    receipt
-        .cards
-        .iter()
-        .filter(|entry| {
-            crate::engine::history::relative_player_set_contains(
-                state,
-                filter.players,
-                controller,
-                entry.affected_player,
-            ) && affected_player.is_none_or(|player| entry.affected_player == player)
-        })
-        .filter(|entry| match (&entry.type_knowledge, filter.card_type) {
-            (_, None) => true,
-            (crate::state::DiscardCardTypeKnowledge::Known(types), Some(card_type)) => {
-                types.contains(&card_type)
-            }
-            (crate::state::DiscardCardTypeKnowledge::UnknownHidden, Some(_)) => false,
-        })
+    matching_discard_result_cards(state, controller, receipt, filter)
+        .filter(|entry| affected_player.is_none_or(|player| entry.affected_player == player))
         .count()
         .min(u32::MAX as usize) as u32
 }
@@ -1353,27 +1356,8 @@ fn program_discard_result_maximum(
     receipt: &crate::state::ProgramDiscardResult,
     filter: &tricerules_card_model::primitives::CardResultFilter,
 ) -> u32 {
-    if filter.source != tricerules_card_model::primitives::CardResultSource::PreviousEffect
-        || filter.action != tricerules_card_model::primitives::CardResultAction::Discard
-    {
-        return 0;
-    }
     let mut counts = std::collections::BTreeMap::<i32, u32>::new();
-    for entry in &receipt.cards {
-        if !crate::engine::history::relative_player_set_contains(
-            state,
-            filter.players,
-            controller,
-            entry.affected_player,
-        ) || match (&entry.type_knowledge, filter.card_type) {
-            (_, None) => false,
-            (crate::state::DiscardCardTypeKnowledge::Known(types), Some(card_type)) => {
-                !types.contains(&card_type)
-            }
-            (crate::state::DiscardCardTypeKnowledge::UnknownHidden, Some(_)) => true,
-        } {
-            continue;
-        }
+    for entry in matching_discard_result_cards(state, controller, receipt, filter) {
         let count = counts.entry(entry.affected_player).or_default();
         *count = count.saturating_add(1);
     }
@@ -1387,6 +1371,19 @@ pub(in crate::engine) fn card_result_characteristic_sum(
     filter: &tricerules_card_model::primitives::CardResultFilter,
     characteristic: ObjectCharacteristic,
 ) -> i64 {
+    // The Program compiler admits only a mana-value sum over a typed discard result.
+    if let Some(receipt) = previous_result.discard_result() {
+        return matching_discard_result_cards(&engine.state, top.controller, receipt, filter)
+            .map(|entry| match entry.knowledge {
+                crate::state::DiscardCardKnowledge::Known { mana_value, .. }
+                    if characteristic == ObjectCharacteristic::ManaValue =>
+                {
+                    i64::from(mana_value)
+                }
+                _ => 0,
+            })
+            .fold(0_i64, i64::saturating_add);
+    }
     matching_card_result_entries(
         &engine.state,
         top.controller,
@@ -1485,6 +1482,16 @@ pub(super) fn validate_program_card_result_characteristic_sum_input(
             Some(*who),
             None,
         ),
+        ResultType::DiscardResult { who, .. } => (
+            CardResultAction::Discard,
+            if *who == PlayerRecipient::Controller {
+                RelativePlayerSet::Controller
+            } else {
+                RelativePlayerSet::All
+            },
+            Some(*who),
+            None,
+        ),
         ResultType::TargetCardResultCohort {
             action,
             target_group_index,
@@ -1505,6 +1512,32 @@ pub(super) fn validate_program_card_result_characteristic_sum_input(
         return Err(EngineError::ProgramInvariant(
             "card-result characteristic sum input type disagrees with its declared filter",
         ));
+    }
+    if let ResultType::DiscardResult { .. } = result_type {
+        let ProgramValue::DiscardResult(receipt) = value else {
+            return Err(EngineError::ProgramInvariant(
+                "discard characteristic sum input has the wrong runtime value",
+            ));
+        };
+        if characteristic != ObjectCharacteristic::ManaValue {
+            return Err(EngineError::ProgramInvariant(
+                "a discard result supplies only a mana-value sum",
+            ));
+        }
+        // Library of Leng parks an empty receipt while the destination is chosen; a published
+        // one lists exactly the producer's players.
+        return if producer_who != Some(PlayerRecipient::Controller)
+            || receipt
+                .cards
+                .iter()
+                .all(|entry| entry.affected_player == top.controller)
+        {
+            Ok(())
+        } else {
+            Err(EngineError::ProgramInvariant(
+                "discard characteristic sum member disagrees with its compiled producer recipient",
+            ))
+        };
     }
     if filter.action == CardResultAction::Exile
         && characteristic == ObjectCharacteristic::Power

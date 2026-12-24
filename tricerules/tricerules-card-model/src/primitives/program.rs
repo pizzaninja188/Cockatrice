@@ -3637,6 +3637,35 @@ fn validate_program_revealed_card_mana_value_input(
     Ok(())
 }
 
+/// Admit and check the bound card result of an effect that reads a characteristic sum from it.
+/// Every amount consumer shares this contract; an effect without such a sum passes unchanged.
+fn require_card_result_characteristic_sum_input(
+    effect: &EffectOp,
+    dependency: &mut OperationDependency,
+    slots: &[CompiledSlot],
+) -> Result<(), String> {
+    let Some((filter, characteristic)) = effect.previous_effect_card_result_characteristic_sum()
+    else {
+        return Ok(());
+    };
+    dependency.require(&|actual| match actual {
+        ResultType::CardResultCohort { action, .. }
+        | ResultType::TargetCardResultCohort { action, .. } => {
+            // Their members record a mana value only for a public mill.
+            *action == filter.action
+                && (characteristic != ObjectCharacteristic::ManaValue
+                    || *action == CardResultAction::Mill)
+        }
+        // A discard receipt records mana values, not power and toughness.
+        ResultType::DiscardResult { .. } => {
+            filter.action == CardResultAction::Discard
+                && characteristic == ObjectCharacteristic::ManaValue
+        }
+        _ => false,
+    })?;
+    validate_program_card_result_characteristic_sum_input(effect, dependency.slot, slots)
+}
+
 fn validate_program_card_result_characteristic_sum_input(
     effect: &EffectOp,
     input: Option<ResultSlotId>,
@@ -3654,7 +3683,9 @@ fn validate_program_card_result_characteristic_sum_input(
         .ok_or_else(|| "CardResultCharacteristicSum input slot is unavailable".to_string())?;
     if !matches!(
         slot.result_type,
-        ResultType::CardResultCohort { .. } | ResultType::TargetCardResultCohort { .. }
+        ResultType::CardResultCohort { .. }
+            | ResultType::TargetCardResultCohort { .. }
+            | ResultType::DiscardResult { .. }
     ) {
         return Err("CardResultCharacteristicSum requires a typed card-result cohort input".into());
     }
@@ -4932,16 +4963,15 @@ fn compile_operation(
                     {
                         validate_program_recipient(*who, context, "GainLife recipient")?;
                     }
-                    if let Some(filter) = previous_effect_card_result_characteristic_sum_filter(effect) {
-                        dependency.require(&|actual| {
-                            match actual {
-                                ResultType::CardResultCohort { action, .. }
-                                | ResultType::TargetCardResultCohort { action, .. } => {
-                                    *action == filter.action
-                                }
-                                _ => false,
-                            }
-                        })?;
+                    if effect
+                        .previous_effect_card_result_characteristic_sum()
+                        .is_some()
+                    {
+                        require_card_result_characteristic_sum_input(
+                            effect,
+                            &mut dependency,
+                            &compiler.slots,
+                        )?;
                     } else if amount.card_result_filter().is_some() {
                         dependency.require(&|actual| {
                             matches!(
@@ -4973,13 +5003,6 @@ fn compile_operation(
                     dependency.slot,
                     &compiler.slots,
                 )?;
-                if previous_effect_card_result_characteristic_sum_filter(effect).is_some() {
-                    validate_program_card_result_characteristic_sum_input(
-                        effect,
-                        dependency.slot,
-                        &compiler.slots,
-                    )?;
-                }
 
                 if amount.card_result_characteristic_sum().is_some() {
                     effect.validate(context)?;
@@ -5056,8 +5079,28 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // Ninja's Blades: "That player loses life equal to the discarded card's mana value."
+            SpellEffectKind::LoseLife {
+                amount: LifeAmount::Amount(_),
+                who,
+            } if effect
+                .previous_effect_card_result_characteristic_sum()
+                .is_some() =>
+            {
+                if *who == PlayerRecipient::AffectedPlayer {
+                    required_inputs.insert(ProgramRequiredInput::TriggerAffectedPlayer);
+                }
+                require_card_result_characteristic_sum_input(
+                    effect,
+                    &mut dependency,
+                    &compiler.slots,
+                )?;
+                effect.validate(context)?;
+                validate_program_recipient(*who, context, "LoseLife recipient")?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::LoseLife { .. } => Err(
-                "LoseLife in a resolution program supports a fixed EachOpponent amount, a fixed Controller amount on a spell or ability program, a positive fixed amount for the OpponentPlayer target that made its Choose, or a fixed ProgramInputPlayer amount on a spell program".into(),
+                "LoseLife in a resolution program supports a bound card-result characteristic sum for the Controller or an ability's AffectedPlayer, a fixed EachOpponent amount, a fixed Controller amount on a spell or ability program, a positive fixed amount for the OpponentPlayer target that made its Choose, or a fixed ProgramInputPlayer amount on a spell program".into(),
             ),
             SpellEffectKind::Blight { .. } => {
                 effect.validate(context)?;
@@ -5655,24 +5698,11 @@ fn compile_operation(
                 amount,
                 who: PlayerRecipient::EachOpponent,
             } => {
-                if previous_effect_card_result_characteristic_sum_filter(effect).is_some() {
-                    dependency.require(&|actual| {
-                        let filter = previous_effect_card_result_characteristic_sum_filter(effect)
-                            .expect("matched previous-effect characteristic sum");
-                        match actual {
-                            ResultType::CardResultCohort { action, .. }
-                            | ResultType::TargetCardResultCohort { action, .. } => {
-                                *action == filter.action
-                            }
-                            _ => false,
-                        }
-                    })?;
-                    validate_program_card_result_characteristic_sum_input(
-                        effect,
-                        dependency.slot,
-                        &compiler.slots,
-                    )?;
-                }
+                require_card_result_characteristic_sum_input(
+                    effect,
+                    &mut dependency,
+                    &compiler.slots,
+                )?;
 
                 if context != EffectContext::Spell {
                     return Err("DamagePlayer EachOpponent in spell_program is spell-only".into());
@@ -5698,24 +5728,11 @@ fn compile_operation(
                         ..
                     },
             } => {
-                if previous_effect_card_result_characteristic_sum_filter(effect).is_some() {
-                    dependency.require(&|actual| {
-                        let filter = previous_effect_card_result_characteristic_sum_filter(effect)
-                            .expect("matched previous-effect characteristic sum");
-                        match actual {
-                            ResultType::CardResultCohort { action, .. }
-                            | ResultType::TargetCardResultCohort { action, .. } => {
-                                *action == filter.action
-                            }
-                            _ => false,
-                        }
-                    })?;
-                    validate_program_card_result_characteristic_sum_input(
-                        effect,
-                        dependency.slot,
-                        &compiler.slots,
-                    )?;
-                }
+                require_card_result_characteristic_sum_input(
+                    effect,
+                    &mut dependency,
+                    &compiler.slots,
+                )?;
 
                 effect.validate(context)?;
                 match amount {
@@ -7304,6 +7321,39 @@ mod scalar_program_input_tests {
     }
 
     #[test]
+    fn discarded_mana_value_sum_needs_its_exact_bound_discard_result() {
+        let compile_pair = |discarder: &str, characteristic: &str, who: &str, bound: bool| {
+            let discard =
+                ron::from_str(&format!("Discard(who: {discarder}, quantity: Exact(1))")).unwrap();
+            let lose = ron::from_str(&format!(
+                "LoseLife(amount: Amount(Count(CardResultCharacteristicSum(filter: (source: PreviousEffect, action: Discard, players: Controller), characteristic: {characteristic}))), who: {who})"
+            ))
+            .unwrap();
+            compile_ability(vec![
+                instruction("discard", &["discarded"], None, discard),
+                instruction("lose", &[], bound.then_some("discarded"), lose),
+            ])
+        };
+        let compiled = compile_pair("Controller", "ManaValue", "AffectedPlayer", true)
+            .expect("Ninja's Blades");
+        assert!(compiled
+            .required_inputs
+            .contains(&ProgramRequiredInput::TriggerAffectedPlayer));
+        assert!(compile_pair("Controller", "ManaValue", "Controller", true).is_ok());
+        for (discarder, characteristic, who, bound) in [
+            ("Controller", "ManaValue", "AffectedPlayer", false),
+            ("Controller", "Power", "AffectedPlayer", true),
+            ("AffectedPlayer", "ManaValue", "Controller", true),
+            ("Controller", "ManaValue", "TriggerObjectController", true),
+        ] {
+            assert!(
+                compile_pair(discarder, characteristic, who, bound).is_err(),
+                "{discarder} {characteristic} {who} {bound}"
+            );
+        }
+    }
+
+    #[test]
     fn restricted_program_capabilities_report_their_own_frame_requirement() {
         for (source, capability) in [
             ("EachOpponentMayScry(count: 1)", "EachOpponentMayScry"),
@@ -8711,6 +8761,7 @@ mod activated_x_mana_value_limit_program_rejections {
                 max_mana_value: Some(ManaValueLimit::TriggerObject),
                 up_to_count: 1,
                 tapped: false,
+                tapped_and_attacking: None,
             },
             SpellEffectKind::MayBehold {
                 who: super::PlayerRecipient::Controller,

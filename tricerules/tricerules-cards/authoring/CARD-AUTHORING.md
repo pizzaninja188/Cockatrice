@@ -1963,6 +1963,28 @@ from your graveyard or from exile cost {2} less" is
 `SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)`; without
 `cast_from` the reduction applies wherever the spell is cast from.
 
+### Discard, then use the discarded card's mana value
+
+"Draw a card, then discard a card. That player loses life equal to the discarded card's mana value"
+(Ninja's Blades) is a Program that binds the discard and sums its mana value:
+
+```ron
+(id: "discard", bind: ["discarded"], kind: Perform(Discard(who: Controller, quantity: Exact(1)))),
+(id: "lose_life", input: Some("discarded"), kind: Perform(LoseLife(
+  amount: Amount(Count(CardResultCharacteristicSum(
+    filter: (source: PreviousEffect, action: Discard, players: Controller),
+    characteristic: ManaValue,
+  ))),
+  who: AffectedPlayer,
+))),
+```
+
+`GainLife` and `DamagePlayer` accept the same amount. The value is captured with the discard: X is 0,
+and a card put into the library unrevealed (Library of Leng) counts 0 (CR 701.9c). The input must be
+an untargeted `Discard`; targeted hand discards and power or toughness sums are rejected.
+`AffectedPlayer` ("that player") is the damaged player in every "deals (combat) damage to a player"
+trigger, and the player named by the event in the other triggers that supply one.
+
 ### Putting a card from your hand onto the battlefield
 
 "You may put a land card from your hand onto the battlefield tapped" is one instruction in an
@@ -1976,7 +1998,10 @@ Omit `tapped` for an untapped entry (PuPu UFO), `filter` for any permanent card,
 (1 to 7) for one card. The choice is always optional, private to the controller, and made from the
 hand as it is after earlier instructions (Lessons from Life, Embrace the Paradox). The prompt also
 appears when nothing qualifies, so opponents learn nothing. `max_mana_value: Some(TriggerObject)`
-works only in a triggered ability. This is not playing a land (CR 305.4), and the card's own entry
+works only in a triggered ability. `tapped_and_attacking: Some(filter)` puts a chosen card matching
+the filter in tapped and attacking (Summoner's Grimoire names enchantment cards); its controller
+chooses what it attacks (CR 508.4). Repeat the instruction's own `filter` when every card enters that
+way. It allows only one card. This is not playing a land (CR 305.4), and the card's own entry
 replacements still apply. The instruction publishes no result, so "If you do" and "If you put a Cave
 onto the battlefield this way" need another capability, and finite programs reject it.
 

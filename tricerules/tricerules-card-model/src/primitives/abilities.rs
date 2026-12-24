@@ -1900,6 +1900,11 @@ impl TriggerCondition {
                 | Self::WheneverSelfBecomesTarget { .. }
                 | Self::WheneverPermanentBecomesTarget { .. }
                 | Self::WheneverSpellBecomesTarget { .. }
+                // "That player" is the player who was dealt the damage.
+                | Self::WheneverSelfDealsCombatDamageToPlayer
+                | Self::WheneverSelfDealsDamageToOpponent
+                | Self::WheneverAttachedObjectDealsCombatDamageToPlayer
+                | Self::WheneverCreatureDealsCombatDamageToPlayer { .. }
         )
     }
 

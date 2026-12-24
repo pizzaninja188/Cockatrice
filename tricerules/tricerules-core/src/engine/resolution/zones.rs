@@ -1685,6 +1685,7 @@ pub(super) fn choose_hand_cards(
             put_prompt: None,
             entry_cause: None,
             entry_tapped: false,
+            entry_attacking: None,
             cast_permission,
         },
     )
@@ -1694,13 +1695,20 @@ pub(super) fn put_permanent_from_hand(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let (filter, max_mana_value, up_to_count, tapped) = match effect {
+    let (filter, max_mana_value, up_to_count, tapped, tapped_and_attacking) = match effect {
         SpellEffectKind::PutPermanentFromHand {
             filter,
             max_mana_value,
             up_to_count,
             tapped,
-        } => (filter, max_mana_value, up_to_count, tapped),
+            tapped_and_attacking,
+        } => (
+            filter,
+            max_mana_value,
+            up_to_count,
+            tapped,
+            tapped_and_attacking,
+        ),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
     let trigger_object_max_mana_value = match max_mana_value {
@@ -1746,13 +1754,10 @@ pub(super) fn put_permanent_from_hand(
             })
             .collect()
     };
-    let put_prompt = if filter
-        .as_ref()
-        .is_some_and(|filter| filter.card_type == Some(CardTypeFilter::Land))
-    {
-        "land card"
-    } else {
-        "permanent card"
+    let put_prompt = match filter.as_ref().and_then(|filter| filter.card_type) {
+        Some(CardTypeFilter::Land) => "land card",
+        Some(CardTypeFilter::Creature) => "creature card",
+        _ => "permanent card",
     };
     let entry_cause = cx.top.trigger_use_key.clone();
     choose_hand_cards_for_player(
@@ -1769,6 +1774,7 @@ pub(super) fn put_permanent_from_hand(
             put_prompt: Some(put_prompt),
             entry_cause,
             entry_tapped: tapped,
+            entry_attacking: tapped_and_attacking,
             cast_permission: None,
         },
     )
@@ -1785,6 +1791,7 @@ struct HandCardChoiceSpec<'a> {
     put_prompt: Option<&'a str>,
     entry_cause: Option<TriggerUseKey>,
     entry_tapped: bool,
+    entry_attacking: Option<ZoneCardFilter>,
     cast_permission: Option<ManaSpendPermission>,
 }
 fn choose_hand_cards_for_player(
@@ -1803,6 +1810,7 @@ fn choose_hand_cards_for_player(
         put_prompt,
         entry_cause,
         entry_tapped,
+        entry_attacking,
         cast_permission,
     } = spec;
     let controller = cx.controller;
@@ -1937,13 +1945,8 @@ fn choose_hand_cards_for_player(
                 "P{deciding_player}: you may choose a {put_prompt} from your hand to put onto {destination}."
             )
         } else {
-            let plural_prompt = if put_prompt == "land card" {
-                "land cards"
-            } else {
-                "permanent cards"
-            };
             format!(
-                "P{deciding_player}: you may choose up to {count} {plural_prompt} from your hand to put onto {destination}."
+                "P{deciding_player}: you may choose up to {count} {put_prompt}s from your hand to put onto {destination}."
             )
         }
     } else if optional {
@@ -2023,6 +2026,7 @@ fn choose_hand_cards_for_player(
                 revealed: visibility == HandChoiceVisibility::PublicReveal,
                 entry_cause,
                 entry_tapped,
+                entry_attacking,
                 cast_permission,
             },
         },
@@ -2131,6 +2135,7 @@ pub(super) fn select_hand_cards_for_program(
                 revealed: false,
                 entry_cause: None,
                 entry_tapped: false,
+                entry_attacking: None,
                 cast_permission: None,
             },
         },
@@ -4732,82 +4737,26 @@ pub(super) fn put_ability_source_onto_battlefield_tapped_and_attacking(
     if current_generation != cx.top.source_zone_change {
         return Ok(EffectOutcome::Continue);
     }
-    let assignment = match (object.zone, cx.top.returned_attacker_assignment) {
+    let paid = match (object.zone, cx.top.returned_attacker_assignment) {
         (Zone::Hand, Some(assignment)) => Some(assignment),
-        (Zone::Graveyard, None) => {
-            // CR 508.4: its controller chooses the player, planeswalker or battle it attacks
-            // as it enters, independently of the attack that triggered the ability (the
-            // Persistent Marshstalker ruling of 2024-07-26). Outside a declared-attacker
-            // combat, or with no legal defender, it enters but never attacks (cf. CR 508.4a, 508.4b).
-            let in_combat = cx
-                .engine
-                .state
-                .combat
-                .as_ref()
-                .is_some_and(|combat| combat.attackers_declared);
-            let options = if in_combat {
-                cx.engine.legal_combat_defender_options()
-            } else {
-                Vec::new()
-            };
-            match options.as_slice() {
-                [] => None,
-                [option] => Some(
-                    cx.engine
-                        .returned_attacker_assignment_for(source_id, option)?,
-                ),
-                _ => {
-                    let object_label =
-                        object_display_name(&cx.engine.state, cx.engine.registry, source_id);
-                    let prompt = format!(
-                        "Choose what {object_label} enters attacking ({}).",
-                        cx.spell_label
-                    );
-                    cx.events.push(
-                        super::super::custom_resolution::ability_source_defender_choice_event(
-                            cx.controller,
-                            cx.top.id,
-                            &prompt,
-                            options.clone(),
-                        ),
-                    );
-                    cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
-                        cx.controller,
-                        PendingResolutionPresentation {
-                            source_object_id: cx.top.id,
-                            candidates: Vec::new(),
-                            min: 1,
-                            max: 1,
-                            ordered: false,
-                            prompt,
-                            choice_kind: rv1::ChoiceKind::AttackingTokenDefender,
-                            unique_names: false,
-                        },
-                        ResolutionContinuation::AbilitySourceAttackDefender {
-                            stack: cx.parked_stack(),
-                            current_options: options,
-                        },
-                    ));
-                    return Ok(EffectOutcome::Suspended);
-                }
-            }
-        }
+        // The Persistent Marshstalker ruling of 2024-07-26: its controller chooses.
+        (Zone::Graveyard, None) => None,
         _ => return Ok(EffectOutcome::Continue),
     };
-    let item = cx.top.clone();
-    let controller = cx.controller;
-    let spell_label = cx.spell_label.to_string();
-    if cx.engine.enter_ability_source_tapped_and_attacking(
-        &item,
-        controller,
-        &spell_label,
-        assignment,
-        cx.events,
-    )? {
-        Ok(EffectOutcome::Suspended)
-    } else {
-        Ok(EffectOutcome::Continue)
-    }
+    let entry = BattlefieldEntryEvent {
+        face_index: cx.top.face_index,
+        entry_cause: cx.top.trigger_use_key.clone(),
+        ..plain_return_entry(cx.engine, source_id, cx.controller)
+    };
+    let name = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
+    let stack = cx.parked_stack();
+    let entered =
+        cx.engine
+            .begin_attacking_entry(stack, entry, cx.spell_label, &name, paid, cx.events)?;
+    Ok(match entered {
+        Some(_) => EffectOutcome::Continue,
+        None => EffectOutcome::Suspended,
+    })
 }
 
 pub(super) fn put_ability_source_onto_battlefield(

@@ -2364,7 +2364,7 @@ impl GameEngine {
                             .map(|(card_id, face_index)| (card_id.to_string(), face_index))
                             .unwrap_or_else(|| (obj.card_id.clone(), obj.face_up_index));
                         let controller = event.source.controller;
-                        out.extend(self.matching_triggered_abilities(
+                        let mut matching = self.matching_triggered_abilities(
                             &card_id,
                             source_id,
                             controller,
@@ -2378,7 +2378,11 @@ impl GameEngine {
                                 }
                                 _ => false,
                             },
-                        ));
+                        );
+                        for trigger in &mut matching {
+                            trigger.trigger_context.affected_player = Some(defender_id);
+                        }
+                        out.extend(matching);
                     }
 
                     if event.classification == DamageClassification::Combat && event.amount > 0 {

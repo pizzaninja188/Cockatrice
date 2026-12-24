@@ -7,8 +7,7 @@
 use super::*;
 use crate::engine::presentation::{stack_child_presentation_ref, StackPresentationSource};
 use crate::state::{
-    DiscardCardTypeKnowledge, ProgramArm, ProgramDiscardResult, ProgramFrame, ProgramPathStep,
-    ProgramRunState, ProgramValue,
+    ProgramArm, ProgramDiscardResult, ProgramFrame, ProgramPathStep, ProgramRunState, ProgramValue,
 };
 use tricerules_card_model::primitives::{
     Cardinality, ChooseDeparturePolicy, CompiledBlock, CompiledChooseBranch,
@@ -2938,11 +2937,7 @@ fn program_result_condition_holds(
                         card.affected_player,
                     )
                 })
-                .filter(|card| match (&card.type_knowledge, card_type) {
-                    (_, None) => true,
-                    (DiscardCardTypeKnowledge::Known(types), Some(kind)) => types.contains(kind),
-                    (DiscardCardTypeKnowledge::UnknownHidden, Some(_)) => false,
-                })
+                .filter(|card| card_type.is_none_or(|kind| card.knowledge.matches_type(kind)))
                 .count()
                 .min(u32::MAX as usize) as u32;
             Ok(min.is_none_or(|minimum| count >= minimum)

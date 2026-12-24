@@ -190,7 +190,12 @@ pub(in crate::engine) fn apply_life_loss(
     if amount == 0 {
         return Ok(());
     }
-    let Some(index) = engine.state.player_idx(player) else {
+    // CR 800.4a: a player who left while the ability was resolving loses nothing.
+    let Some(index) = engine
+        .state
+        .player_idx(player)
+        .filter(|index| !engine.state.players[*index].has_lost)
+    else {
         return Ok(());
     };
     let amount_signed =
