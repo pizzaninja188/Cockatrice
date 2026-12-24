@@ -15,6 +15,7 @@ use tricerules_proto::ruled::v1 as rv1;
 
 const AXE: &str = "leyline_axe";
 const GUILDPACT: &str = "leyline_of_the_guildpact";
+const TRANSFORMATION: &str = "leyline_of_transformation";
 const CAVERNS: &str = "gemstone_caverns";
 
 /// A two-player game still in its opening procedure, with `starting` chosen to play first and
@@ -270,6 +271,68 @@ fn leyline_of_the_guildpact_begins_the_game_from_an_opening_hand() {
         5,
         "its own static applies once it is on the battlefield"
     );
+}
+
+fn choose_type(batch: &RuledEventBatch, creature_type: &str) -> RuledCommand {
+    let choice = find_resolution_choice(batch).expect("a creature type choice");
+    let branch = choice
+        .resolution_branches
+        .iter()
+        .find(|branch| branch.label == creature_type)
+        .expect("a creature type");
+    RuledCommand {
+        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+            resolution_prompt_id: choice.resolution_prompt_id,
+            decision: rv1::ResolutionChoiceDecision::SelectBranch as i32,
+            selected_branch_index: branch.branch_index,
+            ..Default::default()
+        })),
+    }
+}
+
+#[test]
+fn leylines_of_transformation_choose_their_types_in_the_opening_hand_window() {
+    let (mut engine, _) = opening(
+        330_006,
+        vec![
+            deck_with(TRANSFORMATION, &["grizzly_bears"; 10]),
+            deck_with("forest", &[]),
+        ],
+        0,
+    );
+    let leylines: Vec<u32> = engine.state.players[0]
+        .hand
+        .iter()
+        .copied()
+        .filter(|id| engine.state.objects[id].card_id == TRANSFORMATION)
+        .take(2)
+        .collect();
+    let [first, second] = leylines[..] else {
+        panic!("the seeded hand holds two copies");
+    };
+    for (leyline, creature_type) in [(first, "Dragon"), (second, "Goblin")] {
+        let batch = engine
+            .apply_scenario_command(0, &begin(reference(&engine, leyline), None))
+            .unwrap();
+        let choose = choose_type(&batch, creature_type);
+        // The as-enters choice comes before anything else in the window.
+        reject_unchanged(&mut engine, 0, &finish());
+        reject_unchanged(&mut engine, 1, &choose);
+        engine.apply_scenario_command(0, &choose).unwrap();
+        reject_unchanged(&mut engine, 0, &choose);
+        assert_eq!(engine.state.objects[&leyline].zone, Zone::Battlefield);
+    }
+    engine.apply_scenario_command(0, &finish()).unwrap();
+    assert!(engine.state.opening.is_none());
+    let bears = *engine.state.players[0]
+        .library
+        .iter()
+        .find(|id| engine.state.objects[id].card_id == "grizzly_bears")
+        .unwrap();
+    let types = engine.characteristics(bears).unwrap().types;
+    for wanted in ["Bear", "Dragon", "Goblin"] {
+        assert!(types.contains(&wanted.to_string()), "{types:?}");
+    }
 }
 
 fn started(seed: u64) -> GameEngine {

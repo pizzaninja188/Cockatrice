@@ -1,0 +1,22 @@
+// Oracle caab67eb-65e7-4755-b116-6977e97f0844 and rulings checked against Scryfall on 2026-12-24.
+// CR 103.6a opening action; CR 118.9/601.2b alternative cost. Rulings (2024-09-20): no other
+// alternative cost can be combined with it, additional costs must still be paid, and X is 0.
+(
+  id: "leyline_of_mutation",
+  name: "Leyline of Mutation",
+  face_id: "leyline_of_mutation",
+  mana_cost: "{2}{G}{G}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: ControllerSpellAlternativeCost(cost: "{W}{U}{B}{R}{G}"),
+    ),
+  ],
+)

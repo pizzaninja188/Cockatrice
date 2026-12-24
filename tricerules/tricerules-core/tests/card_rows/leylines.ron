@@ -1,0 +1,72 @@
+[
+  (
+    name: "leyline of hope adds one to each life gain",
+    setup: [
+      Hand(card: "leyline_of_hope"),
+      Battlefield(card: "grizzly_bears"),
+      Hand(card: "angels_mercy"),
+      Hand(card: "healing_hands"),
+    ],
+    play: [
+      Cast(card: "leyline_of_hope"),
+      ResolveAll,
+      // Life 25 is less than 7 more than the starting 20.
+      Cast(card: "healing_hands", targets: [Player(0)]),
+      ResolveAll,
+      Expect([Life(0, 25), PowerToughness("grizzly_bears", 2, 2)]),
+      Cast(card: "angels_mercy"),
+      ResolveAll,
+      Expect([Life(0, 33), PowerToughness("grizzly_bears", 4, 4)]),
+    ],
+  ),
+  (
+    name: "leyline of hope does not change an opponent's life gain or creatures",
+    setup: [
+      Hand(card: "leyline_of_hope"),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Hand(card: "healing_hands"),
+    ],
+    play: [
+      Cast(card: "leyline_of_hope"),
+      ResolveAll,
+      Cast(card: "healing_hands", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(0, 20), Life(1, 24), PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    // Ruling: two copies give that much life plus 2.
+    name: "two leylines of hope add two and turn on together",
+    setup: [
+      Hand(card: "leyline_of_hope", name: "first"),
+      Hand(card: "leyline_of_hope", name: "second"),
+      Battlefield(card: "grizzly_bears"),
+      Hand(card: "angels_mercy"),
+    ],
+    play: [
+      Cast(card: "first"),
+      ResolveAll,
+      Cast(card: "second"),
+      ResolveAll,
+      Cast(card: "angels_mercy"),
+      ResolveAll,
+      Expect([Life(0, 29), PowerToughness("grizzly_bears", 6, 6)]),
+    ],
+  ),
+  (
+    // CR 616.1 lets the player choose the order; the engine adds before it doubles.
+    name: "leyline of hope is applied before boon reflection doubles",
+    setup: [
+      Hand(card: "leyline_of_hope"),
+      Battlefield(card: "boon_reflection"),
+      Hand(card: "healing_hands"),
+    ],
+    play: [
+      Cast(card: "leyline_of_hope"),
+      ResolveAll,
+      Cast(card: "healing_hands", targets: [Player(0)]),
+      ResolveAll,
+      Expect([Life(0, 30)]),
+    ],
+  ),
+]

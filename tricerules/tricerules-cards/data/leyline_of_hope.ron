@@ -1,0 +1,33 @@
+// Oracle c7ee79c3-a273-45b4-b3a4-548d9b2b883c and rulings checked against Scryfall on 2026-12-24.
+// CR 103.6a opening action; CR 614.1a/616.1 life-gain replacement; CR 103.4/613.4c life threshold.
+// Rulings (2024-09-20): two copies give that much life plus 2; the ability applies once per life
+// gain event, and each creature with lifelink dealing combat damage is a separate event.
+(
+  id: "leyline_of_hope",
+  name: "Leyline of Hope",
+  face_id: "leyline_of_hope",
+  mana_cost: "{2}{W}{W}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: ReplaceControllerLifeGain(Plus(1)),
+    ),
+    (
+      ability_id: "static_03",
+      presentation: OracleLines([3]),
+      definition: AnthemPt(
+        filter: (controller: Some(YouControl)),
+        condition: Some(Quantity(count: ControllerLifeAboveStartingTotal, min: Some(7))),
+        delta_power: 2,
+        delta_toughness: 2,
+      ),
+    ),
+  ],
+)

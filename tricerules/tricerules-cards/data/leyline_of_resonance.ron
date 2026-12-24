@@ -1,0 +1,35 @@
+// Oracle f69574dd-097f-4908-9cab-344b0eb39c62 and rulings checked against Scryfall on 2026-12-24.
+// CR 103.6a opening action; CR 115.9c "targets only"; CR 707.10 spell copies. Rulings
+// (2024-09-20): the copy keeps the original's modes, X and additional-cost effects, it isn't cast,
+// and the ability triggers if every target is the same creature you control.
+(
+  id: "leyline_of_resonance",
+  name: "Leyline of Resonance",
+  face_id: "leyline_of_resonance",
+  mana_cost: "{2}{R}{R}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(
+        caster: Controller,
+        filter: (
+          card_type: Some(InstantOrSorcery),
+          targets_only: Some((
+            controllers: Controller,
+            matching: (permanent_type: Some(Creature)),
+          )),
+        ),
+      ),
+      effect: [CopyTriggeringSpell()],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+  ],
+)

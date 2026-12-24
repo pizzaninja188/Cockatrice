@@ -1,0 +1,32 @@
+// Oracle cfaa13d6-9992-4223-8bd7-c44046505555 and rulings checked against Scryfall on 2026-12-24.
+// CR 103.6a opening action; CR 614.12a as-enters choice; CR 607.2d linked type; CR 613.1d type
+// addition on the battlefield, on the stack (CR 109.5 controller) and in the owner's other zones.
+// Ruling (2024-09-20): replacements that look at the types of a creature about to enter see it.
+(
+  id: "leyline_of_transformation",
+  name: "Leyline of Transformation",
+  face_id: "leyline_of_transformation",
+  mana_cost: "{2}{U}{U}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: BeginGameOnBattlefield(()),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type"),
+    ),
+    (
+      ability_id: "static_03",
+      presentation: OracleLines([3]),
+      definition: AddTypesToPermanents(
+        filter: (kind: Creature, controller: You),
+        chosen_creature_type: Some("chosen_type"),
+        also_spells_and_owned_cards: true,
+      ),
+    ),
+  ],
+)

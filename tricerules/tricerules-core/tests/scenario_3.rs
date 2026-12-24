@@ -493,6 +493,9 @@ mod issue_325_equipment_entry_tokens;
 #[path = "scenario/issue_327_generated_eight_clause_batch.rs"]
 mod issue_327_generated_eight_clause_batch;
 
+#[path = "scenario/issue_330_leyline_abilities.rs"]
+mod issue_330_leyline_abilities;
+
 #[path = "scenario/issue_330_leylines.rs"]
 mod issue_330_leylines;
 
