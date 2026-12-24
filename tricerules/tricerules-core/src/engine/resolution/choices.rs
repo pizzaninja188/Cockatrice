@@ -1,19 +1,20 @@
 use super::{EffectCx, EffectOutcome};
 use crate::engine::events::{ev_log, object_display_name};
 use crate::engine::presentation::{stack_child_presentation_ref, StackPresentationSource};
-use crate::engine::targeting::{counter_move_target_pair_is_current, TargetSourceIdentity};
+use crate::engine::targeting::TargetSourceIdentity;
 use crate::engine::{rv1, AmountContext, ConditionContext, EngineError};
 use crate::state::{
-    ParkedStackResolution, PendingChosenCounterAddition, PendingChosenCounterAdditionStage,
-    PendingCounterMove, PendingResolution, PendingResolutionBranch, PendingResolutionBranchStage,
-    PendingResolutionPresentation, PendingTargetedPlayerChoiceStage, ProgramValue,
-    ResolutionContinuation, ResolutionFacts, StackItem, StackTarget, StagedTrigger,
-    StagedTriggerGroup, TargetedPlayerControlCohort, TriggerContext, TriggerObjectRef,
+    CounterMoveEnd, ParkedStackResolution, PendingChosenCounterAddition,
+    PendingChosenCounterAdditionStage, PendingCounterMove, PendingResolution,
+    PendingResolutionBranch, PendingResolutionBranchStage, PendingResolutionPresentation,
+    PendingTargetedPlayerChoiceStage, ProgramValue, ResolutionContinuation, ResolutionFacts,
+    StackItem, StackTarget, StagedTrigger, StagedTriggerGroup, TargetedPlayerControlCohort,
+    TriggerContext, TriggerObjectRef,
 };
 use crate::Zone;
 use crate::{GameEngine, ObjectId, PlayerId};
 use tricerules_card_model::primitives::{
-    Amount, CardResultAction, CounterKind, ObjectCharacteristic, ObjectFilter,
+    Amount, CardResultAction, CounterKind, CounterMoveSource, ObjectCharacteristic, ObjectFilter,
     PermanentChoiceConstraint, PlayerRecipient, RelativePlayerSet, ResolutionBranchDef,
     ResolutionBranchRequirement, ResolutionCost, ResultType, SpellEffectKind, TargetController,
     TargetKind, TriggerCondition, TriggeredAbilityDef,
@@ -110,52 +111,59 @@ pub(super) fn add_one_counter_of_chosen_kind_to_target(
     Ok(EffectOutcome::Suspended)
 }
 
-pub(super) fn move_one_counter_between_targets(
+/// CR 122.5: move one counter from the ability's source or a target onto a target. A printed kind
+/// moves at once; otherwise the controller chooses among the kinds the source permanent has.
+pub(super) fn move_counter(
     cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let source_targets = cx
-        .top
-        .targets
-        .iter()
-        .filter(|target| target.group_index == 0)
-        .copied()
-        .collect::<Vec<_>>();
-    let destination_targets = cx
-        .top
-        .targets
-        .iter()
-        .filter(|target| target.group_index == 1)
-        .copied()
-        .collect::<Vec<_>>();
-    let ([source_target], [destination_target]) =
-        (source_targets.as_slice(), destination_targets.as_slice())
-    else {
+    let SpellEffectKind::MoveCounter { counter, from, to } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let target_end = |role_index: usize, filter: ObjectFilter| {
+        let [object_id] = cx.current_battlefield_targets(role_index)[..] else {
+            return None;
+        };
+        let target = *cx.target_receipt_in_role(object_id, role_index)?;
+        Some(CounterMoveEnd::Target {
+            zone_change_generation: target.zone_change_generation?,
+            target,
+            filter: Box::new(filter),
+        })
+    };
+    let (source, destination) = match from {
+        CounterMoveSource::Source => (
+            cx.top
+                .source_permanent_id
+                .map(|object_id| CounterMoveEnd::AbilitySource {
+                    object_id,
+                    zone_change_generation: cx.top.source_zone_change,
+                }),
+            target_end(0, to),
+        ),
+        CounterMoveSource::Chosen(from) => (target_end(0, *from), target_end(1, to)),
+    };
+    let (Some(source), Some(destination)) = (source, destination) else {
         // CR 608.2b permits the ability to resolve when one target remains legal; the move
         // itself requires both. The resolution snapshot has already removed illegal targets.
         return Ok(EffectOutcome::Continue);
     };
-    let source_target = *source_target;
-    let destination_target = *destination_target;
-    if !counter_move_target_pair_is_current(cx.engine, cx.top, &source_target, &destination_target)
-    {
-        return Ok(EffectOutcome::Continue);
-    }
-    let source = source_target.object_id;
-    let destination = destination_target.object_id;
-    let offered_counter_kinds = cx
-        .engine
-        .state
-        .objects
-        .get(&source)
-        .filter(|object| object.zone == Zone::Battlefield)
-        .map(|object| {
-            object
-                .counters
-                .iter()
-                .filter_map(|(&kind, &count)| (count > 0).then_some(kind))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+    let offered_counter_kinds = match counter {
+        Some(kind) => vec![kind],
+        None => cx
+            .engine
+            .state
+            .objects
+            .get(&source.object_id())
+            .map(|object| {
+                object
+                    .counters
+                    .iter()
+                    .filter_map(|(&kind, &count)| (count > 0).then_some(kind))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default(),
+    };
     let Some(first_kind) = offered_counter_kinds.first().copied() else {
         return Ok(EffectOutcome::Continue);
     };
@@ -163,9 +171,22 @@ pub(super) fn move_one_counter_between_targets(
     // current rules vocabulary. Preflight before prompting so an impossible move is a no-op.
     if !cx
         .engine
-        .counter_move_can_complete(source, destination, first_kind)
+        .counter_move_is_current(cx.top, &source, &destination, first_kind)
     {
         return Ok(EffectOutcome::Continue);
+    }
+    if counter.is_some() {
+        let stack = cx.parked_stack();
+        let receipts =
+            cx.engine
+                .begin_counter_move(stack, source, destination, first_kind, cx.events)?;
+        return Ok(match receipts {
+            Some(receipts) => {
+                cx.effect_result.record_counter_placements(receipts);
+                EffectOutcome::Continue
+            }
+            None => EffectOutcome::Suspended,
+        });
     }
 
     let stack = ParkedStackResolution::dedicated(cx.top.clone())
@@ -186,8 +207,8 @@ pub(super) fn move_one_counter_between_targets(
         ResolutionContinuation::CounterMove {
             stack,
             counter_move: PendingCounterMove {
-                source_target,
-                destination_target,
+                source,
+                destination,
                 offered_counter_kinds: offered_counter_kinds.clone(),
             },
         },

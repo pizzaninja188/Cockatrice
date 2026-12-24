@@ -265,6 +265,14 @@ pub enum CounterSnapshotSource {
     TriggerObject,
 }
 
+/// The permanent a [`SpellEffectKind::MoveCounter`] takes its counter from: the ability's source
+/// (Explorer's Cache, Simic Fluxmage) or a target (Nesting Grounds, Combine Guildmage).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CounterMoveSource {
+    Source,
+    Chosen(Box<ObjectFilter>),
+}
+
 /// Where an effect is being resolved from. Controls validation that depends on context —
 /// e.g. [`EffectSubject::Source`] is only meaningful for an ability bound to a source permanent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2970,11 +2978,18 @@ pub enum SpellEffectKind {
         from: CounterSnapshotSource,
         subject: EffectSubject,
     },
-    /// CR 122.5: move one counter of a resolution-chosen kind between two distinct target
-    /// permanents. Nesting Grounds needs a move whose removal and effect-origin placement are
-    /// atomic; `RemoveCounters` plus `PutCounters` would incorrectly lose the counter when the
-    /// destination cannot receive it.
-    MoveOneCounterBetweenTargets,
+    /// CR 122.5: move one counter onto the target permanent `to`. Removal and placement are atomic;
+    /// `RemoveCounters` plus `PutCounters` would lose the counter when the destination cannot
+    /// receive it. `counter: None` has the controller choose the kind as this resolves.
+    ///
+    /// Explorer's Cache moves a +1/+1 counter `from: Source`; Nesting Grounds moves one of any kind
+    /// between two targets, which need two mandatory, mutually distinct target groups.
+    MoveCounter {
+        #[serde(default)]
+        counter: Option<CounterKind>,
+        from: CounterMoveSource,
+        to: ObjectFilter,
+    },
     /// CR 122: choose one existing counter kind on one target permanent and propose exactly one
     /// counter of that kind through ordinary effect-origin placement. Ichormoon Gauntlet's cast
     /// trigger and Clockspinning's permanent-addition clause share this fixed operation.
@@ -4210,23 +4225,6 @@ fn artifact_exchange_graveyard_filter() -> &'static GraveyardFilter {
     &FILTER
 }
 
-fn counter_move_source_target_filter() -> &'static ObjectFilter {
-    static FILTER: LazyLock<ObjectFilter> = LazyLock::new(|| ObjectFilter {
-        kind: TargetKind::AnyPermanent,
-        controller: TargetController::You,
-        ..ObjectFilter::default()
-    });
-    &FILTER
-}
-
-fn counter_move_destination_target_filter() -> &'static ObjectFilter {
-    static FILTER: LazyLock<ObjectFilter> = LazyLock::new(|| ObjectFilter {
-        kind: TargetKind::AnyPermanent,
-        ..ObjectFilter::default()
-    });
-    &FILTER
-}
-
 fn chosen_counter_add_target_filter() -> &'static ObjectFilter {
     static FILTER: LazyLock<ObjectFilter> = LazyLock::new(|| ObjectFilter {
         kind: TargetKind::AnyPermanent,
@@ -5345,10 +5343,12 @@ impl SpellEffectKind {
                 TargetRole::Filtered(artifact_exchange_permanent_filter()),
                 TargetRole::GraveyardCard(artifact_exchange_graveyard_filter()),
             ],
-            SpellEffectKind::MoveOneCounterBetweenTargets => vec![
-                TargetRole::Filtered(counter_move_source_target_filter()),
-                TargetRole::Filtered(counter_move_destination_target_filter()),
-            ],
+            SpellEffectKind::MoveCounter { from, to, .. } => match from {
+                CounterMoveSource::Source => vec![TargetRole::Filtered(to)],
+                CounterMoveSource::Chosen(from) => {
+                    vec![TargetRole::Filtered(from), TargetRole::Filtered(to)]
+                }
+            },
             SpellEffectKind::AddOneCounterOfChosenKindToTarget => {
                 vec![TargetRole::Filtered(chosen_counter_add_target_filter())]
             }
@@ -7143,6 +7143,10 @@ impl SpellEffectKind {
         | SpellEffectKind::RemoveAllCounters {
             counter: Some(counter),
             ..
+        }
+        | SpellEffectKind::MoveCounter {
+            counter: Some(counter),
+            ..
         } = self
         {
             counter.validate()?;
@@ -7903,6 +7907,9 @@ impl SpellEffectKind {
                 subject: EffectSubject::Source
                     | EffectSubject::AttachedObject
                     | EffectSubject::TriggerObject,
+            } | SpellEffectKind::MoveCounter {
+                from: CounterMoveSource::Source,
+                ..
             } | SpellEffectKind::AttachSource { .. }
                 | SpellEffectKind::ChangeSourceFace { .. }
                 | SpellEffectKind::ReturnTriggeredCard {
@@ -8070,6 +8077,17 @@ impl SpellEffectKind {
                     ))
                 } else {
                     Ok(())
+                }
+            }
+            SpellEffectKind::MoveCounter { from, to, .. } => {
+                let from = match from {
+                    CounterMoveSource::Source => None,
+                    CounterMoveSource::Chosen(filter) => Some(filter.as_ref()),
+                };
+                if from.into_iter().chain([to]).all(ObjectFilter::is_permanent_only) {
+                    Ok(())
+                } else {
+                    Err("MoveCounter moves counters between permanents only".into())
                 }
             }
             // TargetPlayerSacrifices targets a player (kind must be AnyPlayer/OpponentPlayer),

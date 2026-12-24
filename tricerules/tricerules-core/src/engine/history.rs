@@ -891,6 +891,10 @@ pub(super) fn permanent_event_fact_matches(
         && (filter.any_subtypes.is_empty()
             || filter.any_subtypes.iter().any(|kind| fact.has_type(kind)))
         && filter.token.is_none_or(|token| token == fact.is_token)
+        && filter
+            .required_counter
+            .is_none_or(|kind| fact.has_counter(kind))
+        && (!filter.requires_any_counter || fact.has_any_counter())
         && filter.owner.is_none_or(|owner| match owner {
             CastTriggerPlayer::Controller => fact.owner == context.controller,
             CastTriggerPlayer::Opponent => state.are_opponents(fact.owner, context.controller),
@@ -1125,6 +1129,7 @@ impl GameEngine {
                                 all_creature_types: characteristics.all_creature_types,
                                 keywords: characteristics.keywords,
                                 power: characteristics.power,
+                                counters: self.state.objects[object_id].counters.clone(),
                             });
                     }
                 }
@@ -1156,6 +1161,9 @@ impl GameEngine {
                                 all_creature_types: characteristics.all_creature_types,
                                 keywords: characteristics.keywords,
                                 power: characteristics.power,
+                                counters: self.state.objects[&attack.attacker.object_id]
+                                    .counters
+                                    .clone(),
                             })
                         })
                         .collect::<Vec<_>>();
@@ -3940,7 +3948,8 @@ mod tests {
                 is_token: false,
                 all_creature_types: false,
                 keywords: vec![],
-                power: Some(2)
+                power: Some(2),
+                counters: Default::default(),
             };
             2
         ];

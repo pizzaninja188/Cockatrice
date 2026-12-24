@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::CounterMoveEnd;
 use tricerules_card_model::primitives::{
     CastCostReceiptCondition, CompiledProgram, GraveyardFilter, GraveyardOwner,
     TargetGroupRelation, TargetObjectExclusion, TargetRelationKey, TargetRelationMode, TargetRole,
@@ -318,48 +319,36 @@ pub(super) fn stack_target_identity_is_current(engine: &GameEngine, target: &Sta
     })
 }
 
-/// Recheck Nesting Grounds' two exact target roles when its resolution-time counter choice is
-/// answered. The targets have already passed CR 608.2b once; this protects the parked continuation
-/// if a target's generation, battlefield status, or controller changes while it waits.
-pub(in crate::engine) fn counter_move_target_pair_is_current(
+/// Whether one end of a counter move is still the permanent the resolution started with. The
+/// targets have already passed CR 608.2b once; this protects a parked continuation if a target's
+/// generation, battlefield status, or controller changes while it waits.
+pub(in crate::engine) fn counter_move_end_is_current(
     engine: &GameEngine,
     item: &StackItem,
-    source_target: &StackTarget,
-    destination_target: &StackTarget,
+    end: &CounterMoveEnd,
 ) -> bool {
-    if source_target.group_index != 0
-        || destination_target.group_index != 1
-        || source_target.object_id == destination_target.object_id
-        || source_target.zone_change_generation.is_none()
-        || destination_target.zone_change_generation.is_none()
+    if !engine
+        .object_is_current_battlefield_generation(end.object_id(), end.zone_change_generation())
     {
         return false;
     }
-    let roles = SpellEffectKind::MoveOneCounterBetweenTargets.target_roles();
-    let [TargetRole::Filtered(source_filter), TargetRole::Filtered(destination_filter)] =
-        roles.as_slice()
-    else {
-        return false;
-    };
-    let source = TargetSourceIdentity::for_stack_item(engine, item);
-    let is_current = |target: &StackTarget, role: TargetRole<'_>| {
-        stack_target_identity_is_current(engine, target)
-            && target.required_controller.is_none_or(|required| {
+    match end {
+        CounterMoveEnd::AbilitySource { .. } => true,
+        CounterMoveEnd::Target { target, filter, .. } => {
+            target.required_controller.is_none_or(|required| {
                 engine
                     .characteristics(target.object_id)
                     .is_some_and(|characteristics| characteristics.controller == required)
-            })
-            && target_role_legal_at_resolution(
+            }) && target_role_legal_at_resolution(
                 engine,
-                role,
+                TargetRole::Filtered(filter),
                 target.object_id,
                 item.controller,
-                &source,
+                &TargetSourceIdentity::for_stack_item(engine, item),
                 item.trigger_context,
             )
-    };
-    is_current(source_target, TargetRole::Filtered(source_filter))
-        && is_current(destination_target, TargetRole::Filtered(destination_filter))
+        }
+    }
 }
 
 /// The object that sourced a targeted spell or ability, captured at the moment targets are

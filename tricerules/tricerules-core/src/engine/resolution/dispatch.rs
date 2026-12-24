@@ -223,9 +223,7 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::DistributeCounters { .. } => {
             pump_counters::distribute_counters(cx, effect)?
         }
-        SpellEffectKind::MoveOneCounterBetweenTargets => {
-            choices::move_one_counter_between_targets(cx)?
-        }
+        effect @ SpellEffectKind::MoveCounter { .. } => choices::move_counter(cx, effect)?,
         SpellEffectKind::AddOneCounterOfChosenKindToTarget => {
             choices::add_one_counter_of_chosen_kind_to_target(cx)?
         }

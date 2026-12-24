@@ -531,6 +531,8 @@ impl GameEngine {
                                 all_creature_types: characteristics.all_creature_types,
                                 keywords: characteristics.keywords.clone(),
                                 power: characteristics.power,
+                                // Its entry counters are the event being replaced.
+                                counters: BTreeMap::new(),
                             }
                         }),
                         recipient_can_receive_counters: self
@@ -2975,23 +2977,15 @@ impl GameEngine {
             }
         }
         if let crate::state::CounterPlacementCompletion::CounterMove {
-            source_target,
-            destination_target,
+            source,
+            destination,
             kind,
             actor,
             ..
         } = completion
         {
-            let Some(source_generation) = source_target.zone_change_generation else {
-                return Err(EngineError::Illegal(
-                    "counter-move source generation missing",
-                ));
-            };
-            let Some(destination_generation) = destination_target.zone_change_generation else {
-                return Err(EngineError::Illegal(
-                    "counter-move destination generation missing",
-                ));
-            };
+            let source_generation = source.zone_change_generation();
+            let destination_generation = destination.zone_change_generation();
             let matches_event = events.len() == 1
                 && events[0].actor == *actor
                 && events[0].origin == super::super::continuous::CounterPlacementOrigin::Effect
@@ -3005,7 +2999,7 @@ impl GameEngine {
                     .counter_move_context
                     .as_ref()
                     .is_some_and(|context| {
-                        context.source_object_id == source_target.object_id
+                        context.source_object_id == source.object_id()
                             && context.source_zone_change_generation == source_generation
                             && context.kind == *kind
                     })
@@ -3014,22 +3008,22 @@ impl GameEngine {
                     CounterPlacementRecipient::Object {
                         object_id,
                         zone_change_generation,
-                    } if *object_id == destination_target.object_id
+                    } if *object_id == destination.object_id()
                         && *zone_change_generation == destination_generation
                 );
             if !matches_event
-                || source_target.object_id == destination_target.object_id
+                || source.object_id() == destination.object_id()
                 || self
                     .state
                     .zone_change_generation
-                    .get(&source_target.object_id)
+                    .get(&source.object_id())
                     .copied()
                     .unwrap_or(0)
                     != source_generation
                 || !self
                     .state
                     .objects
-                    .get(&source_target.object_id)
+                    .get(&source.object_id())
                     .is_some_and(|object| {
                         object.zone == Zone::Battlefield && object.counter_count(*kind) > 0
                     })
@@ -3071,17 +3065,13 @@ impl GameEngine {
             }
         }
         if let crate::state::CounterPlacementCompletion::CounterMove {
-            source_target,
-            destination_target,
+            source,
+            destination,
             kind,
             ..
         } = completion
         {
-            if !self.counter_move_can_complete(
-                source_target.object_id,
-                destination_target.object_id,
-                *kind,
-            ) {
+            if !self.counter_move_can_complete(source.object_id(), destination.object_id(), *kind) {
                 return Err(EngineError::Illegal(
                     "counter-move destination cannot receive counters",
                 ));
@@ -3089,31 +3079,27 @@ impl GameEngine {
         }
         let counter_move_siege_defeat =
             if let crate::state::CounterPlacementCompletion::CounterMove {
-                source_target,
+                source,
                 kind: CounterKind::Defense,
                 ..
             } = completion
             {
-                self.state.objects[&source_target.object_id].counter_count(CounterKind::Defense)
-                    == 1
-                    && self.characteristics(source_target.object_id).is_some_and(
-                        |characteristics| {
+                self.state.objects[&source.object_id()].counter_count(CounterKind::Defense) == 1
+                    && self
+                        .characteristics(source.object_id())
+                        .is_some_and(|characteristics| {
                             characteristics.has_type("Battle") && characteristics.has_type("Siege")
-                        },
-                    )
+                        })
             } else {
                 false
             };
-        if let crate::state::CounterPlacementCompletion::CounterMove {
-            source_target,
-            kind,
-            ..
-        } = completion
+        if let crate::state::CounterPlacementCompletion::CounterMove { source, kind, .. } =
+            completion
         {
             let source = self
                 .state
                 .objects
-                .get_mut(&source_target.object_id)
+                .get_mut(&source.object_id())
                 .expect("counter-move source was validated");
             let before = source.counter_count(*kind);
             source.set_counter(*kind, before - 1);
@@ -3395,27 +3381,27 @@ impl GameEngine {
             )));
         }
         if let crate::state::CounterPlacementCompletion::CounterMove {
-            source_target,
-            destination_target,
+            source,
+            destination,
             kind,
             ability_label,
             ..
         } = completion
         {
             if receipts.iter().any(|receipt| {
-                receipt.object.object_id == destination_target.object_id
+                receipt.object.object_id == destination.object_id()
                     && receipt.counter == *kind
                     && receipt.count > 0
             }) {
                 out.push(ev_log(format!(
                     "{ability_label} moves one {} counter from {} to {}.",
                     kind.label(),
-                    self.replacement_object_display_name(source_target.object_id, None),
-                    self.replacement_object_display_name(destination_target.object_id, None),
+                    self.replacement_object_display_name(source.object_id(), None),
+                    self.replacement_object_display_name(destination.object_id(), None),
                 )));
             }
             if counter_move_siege_defeat {
-                self.stage_siege_defeat_trigger(source_target.object_id);
+                self.stage_siege_defeat_trigger(source.object_id());
             }
         }
         if !game_events.is_empty()
@@ -3945,8 +3931,8 @@ impl GameEngine {
             return Err(error);
         }
         if let crate::state::CounterPlacementCompletion::CounterMove {
-            source_target,
-            destination_target,
+            source,
+            destination,
             kind,
             ..
         } = &completion
@@ -3959,22 +3945,7 @@ impl GameEngine {
                     "counter-move continuation is missing its resolving stack item",
                 ));
             };
-            let current = super::super::targeting::counter_move_target_pair_is_current(
-                self,
-                &parked.item,
-                source_target,
-                destination_target,
-            ) && self
-                .state
-                .objects
-                .get(&source_target.object_id)
-                .is_some_and(|source| source.counter_count(*kind) > 0)
-                && self.counter_move_can_complete(
-                    source_target.object_id,
-                    destination_target.object_id,
-                    *kind,
-                );
-            if !current {
+            if !self.counter_move_is_current(&parked.item, source, destination, *kind) {
                 return self.resume_parked_stack(parked.clone(), Vec::new());
             }
         }

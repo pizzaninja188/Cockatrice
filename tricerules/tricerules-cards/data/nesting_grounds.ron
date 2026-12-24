@@ -16,7 +16,10 @@
             ability_id: "move_counter",
             presentation: OracleLines([2]),
             costs: [Mana("{1}"), Tap],
-            effect: [MoveOneCounterBetweenTargets],
+            effect: [MoveCounter(
+                from: Chosen((kind: AnyPermanent, controller: You)),
+                to: (kind: AnyPermanent),
+            )],
             targeting: Some((groups: [
                 (
                     min: 1,

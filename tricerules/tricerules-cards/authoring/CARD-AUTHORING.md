@@ -1011,6 +1011,18 @@ matching. `AllOf` and `AnyOf` recursively combine only admitted leaves with ordi
 bounds validation. The direct `Void` form remains a separate global turn-history predicate.
 Other contexts and leaf operations fail registration.
 
+"With a +1/+1 counter on it" in an event is `required_counter: Some(PlusOnePlusOne)` in the trigger's
+`PermanentEventFilter`, and "with a counter on it" is `requires_any_counter: true`; a filter with both
+fails registration. They read the counters the permanent had at the event, so a dies or leaves trigger
+reads them as they were immediately before the departure (CR 603.10a), even if state-based actions
+cancel them at the same time: Meltstrider Eulogist, or Rayblade Trooper with `token: Some(false)`.
+
+"Move a counter from this onto target creature" is `MoveCounter(counter: Some(PlusOnePlusOne), from:
+Source, to: (kind: Creature))`. With `from: Chosen(<filter>)` the counter comes from a first target, and
+the ability needs two mandatory groups that are `distinct_from` each other; without `counter`, its
+controller chooses the kind on resolution (Nesting Grounds). Never write a move as `RemoveCounters` plus
+`PutCounters`: when the counter cannot be put, nothing moves (CR 122.5). A Program does not admit it.
+
 Use `Choose` for a resolution-time branch whose cost and body belong together. Give the node a
 program-unique `choice` ID, give each branch a stable ID local to that choice, and put the branch
 instructions in its nested `body`. The `otherwise` block runs after an optional decline or a

@@ -26621,3 +26621,30 @@ fn plot_cohort_shapes_reject_their_near_misses() {
         assert!(error.contains(reason), "{rejected}: {error}");
     }
 }
+
+#[test]
+fn permanent_event_counter_predicates_are_exact_and_fail_closed() {
+    let dies = |filter: &str| {
+        ron::from_str::<TriggerCondition>(&format!("WheneverCreatureDies(filter: ({filter}))"))
+            .map_err(|error| error.to_string())
+            .and_then(|trigger| trigger.validate())
+    };
+    assert_eq!(dies("required_counter: Some(PlusOnePlusOne)"), Ok(()));
+    assert_eq!(dies("requires_any_counter: true"), Ok(()));
+    for malformed in [
+        "required_counter: Some(PlusOnePlusOne), requires_any_counter: true",
+        "any_of: Some([(required_counter: Some(Stun), requires_any_counter: true)])",
+        "required_counter: Some(Keyword(Defender))",
+        // A misspelled predicate must not load as "whenever a creature dies".
+        "requires_counter: Some(PlusOnePlusOne)",
+    ] {
+        assert!(dies(malformed).is_err(), "{malformed}");
+    }
+    // CR 122.2: a card in a graveyard has none of the counters it had as a permanent.
+    let leaves_graveyard: TriggerCondition =
+        ron::from_str("WheneverCardsLeaveGraveyard(filter: (requires_any_counter: true))").unwrap();
+    assert!(leaves_graveyard.validate().is_err());
+
+    let default = ron::to_string(&crate::primitives::PermanentEventFilter::default()).unwrap();
+    assert!(!default.contains("counter"));
+}

@@ -1720,6 +1720,10 @@ impl TriggerCondition {
                 filter.validate()?;
                 destination.validate()
             }
+            // CR 122.2: a permanent's counters are gone once it is a card in a graveyard.
+            Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_counters() => {
+                Err("WheneverCardsLeaveGraveyard cannot read counters".into())
+            }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
             Self::WheneverControllerAttacks {
                 attacker_filter: Some(filter),

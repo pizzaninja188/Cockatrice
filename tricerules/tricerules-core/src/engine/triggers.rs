@@ -364,6 +364,7 @@ impl GameEngine {
             all_creature_types: c.all_creature_types,
             keywords: c.keywords,
             power: c.power,
+            counters: object.counters.clone(),
         })
     }
 
@@ -4166,6 +4167,7 @@ impl TriggerSourceSnapshot {
             all_creature_types: self.all_creature_types,
             keywords: vec![],
             power: self.power_toughness.0.map(|p| p.max(0) as u32),
+            counters: self.counters.clone(),
         }
     }
 }

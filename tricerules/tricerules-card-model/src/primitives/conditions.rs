@@ -843,8 +843,10 @@ impl BattlefieldPermanentFilter {
     }
 }
 
-/// Event-time permanent characteristics retained in turn history.
+/// Event-time permanent characteristics retained in turn history. An unknown field is an error, so
+/// a misspelled predicate cannot load as a broader filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 pub struct PermanentEventFilter {
     #[serde(default)]
     pub permanent_type: Option<PermanentTypeFilter>,
@@ -867,6 +869,14 @@ pub struct PermanentEventFilter {
     pub token: Option<bool>,
     #[serde(default)]
     pub owner: Option<super::CastTriggerPlayer>,
+    /// The permanent had at least one counter of this kind at the event: immediately before it left
+    /// for a departure (CR 603.10a). Meltstrider Eulogist reads +1/+1, The Scorpion God -1/-1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_counter: Option<super::CounterKind>,
+    /// The permanent had a counter of any kind at the event (Village Pillagers). Mutually exclusive
+    /// with `required_counter`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub requires_any_counter: bool,
     /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
     /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
@@ -878,7 +888,18 @@ pub struct PermanentEventFilter {
     pub any_of: Option<Vec<PermanentEventFilter>>,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 impl PermanentEventFilter {
+    /// Whether matching reads the permanent's counters.
+    pub(crate) fn reads_counters(&self) -> bool {
+        self.required_counter.is_some()
+            || self.requires_any_counter
+            || self.any_of.iter().flatten().any(Self::reads_counters)
+    }
+
     /// Whether matching an event fact needs the source object generation or its linked choice.
     pub(crate) fn reads_source(&self) -> bool {
         self.exclude_source
@@ -920,6 +941,15 @@ impl PermanentEventFilter {
             .is_some_and(|kind| self.excluded_types.contains(&kind))
         {
             return Err("permanent event cannot both require and exclude a type".into());
+        }
+        if let Some(counter) = self.required_counter {
+            counter.validate()?;
+            if self.requires_any_counter {
+                return Err(
+                    "permanent event cannot combine any-counter and specific-counter requirements"
+                        .into(),
+                );
+            }
         }
         if let Some(branches) = &self.any_of {
             if branches.is_empty() {

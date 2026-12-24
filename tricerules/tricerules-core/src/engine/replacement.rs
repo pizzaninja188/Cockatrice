@@ -6304,14 +6304,18 @@ mod tests {
             .get(&destination)
             .copied()
             .unwrap_or(0);
-        let target = |object_id, group_index, generation| crate::state::StackTarget {
-            counter_amount: 0,
-            object_id,
-            group_index,
-            damage_amount: 0,
-            kind: rv1::TargetRefKind::Permanent as i32,
-            zone_change_generation: Some(generation),
-            required_controller: None,
+        let target = |object_id, group_index, generation| crate::state::CounterMoveEnd::Target {
+            target: crate::state::StackTarget {
+                counter_amount: 0,
+                object_id,
+                group_index,
+                damage_amount: 0,
+                kind: rv1::TargetRefKind::Permanent as i32,
+                zone_change_generation: Some(generation),
+                required_controller: None,
+            },
+            zone_change_generation: generation,
+            filter: Default::default(),
         };
         let proposal = ProposedCounterPlacement {
             recipient: CounterPlacementRecipient::Object {
@@ -6334,8 +6338,8 @@ mod tests {
             applied_replacements: Vec::new(),
         };
         let completion = crate::state::CounterPlacementCompletion::CounterMove {
-            source_target: target(source, 0, source_generation),
-            destination_target: target(destination, 1, destination_generation),
+            source: target(source, 0, source_generation),
+            destination: target(destination, 1, destination_generation),
             kind: CounterKind::Quest,
             actor: 1,
             ability_label: "Nesting Grounds".to_owned(),
@@ -6458,14 +6462,18 @@ mod tests {
             .get(&destination)
             .copied()
             .unwrap_or(0);
-        let target = |object_id, group_index, generation| crate::state::StackTarget {
-            counter_amount: 0,
-            object_id,
-            group_index,
-            damage_amount: 0,
-            kind: rv1::TargetRefKind::Permanent as i32,
-            zone_change_generation: Some(generation),
-            required_controller: None,
+        let target = |object_id, group_index, generation| crate::state::CounterMoveEnd::Target {
+            target: crate::state::StackTarget {
+                counter_amount: 0,
+                object_id,
+                group_index,
+                damage_amount: 0,
+                kind: rv1::TargetRefKind::Permanent as i32,
+                zone_change_generation: Some(generation),
+                required_controller: None,
+            },
+            zone_change_generation: generation,
+            filter: Default::default(),
         };
         let mut proposal = engine
             .proposed_object_counter_placement(
@@ -6493,8 +6501,8 @@ mod tests {
         );
 
         let completion = crate::state::CounterPlacementCompletion::CounterMove {
-            source_target: target(source, 0, source_generation),
-            destination_target: target(destination, 1, destination_generation),
+            source: target(source, 0, source_generation),
+            destination: target(destination, 1, destination_generation),
             kind: CounterKind::Quest,
             actor: 1,
             ability_label: "Nesting Grounds".to_owned(),
@@ -7080,6 +7088,7 @@ mod tests {
                     all_creature_types: false,
                     keywords: Vec::new(),
                     power: Some(1),
+                    counters: BTreeMap::new(),
                 }),
                 recipient_can_receive_counters: true,
                 source_zone: Zone::Hand,

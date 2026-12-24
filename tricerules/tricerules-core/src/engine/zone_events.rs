@@ -1090,6 +1090,7 @@ impl GameEngine {
                             all_creature_types,
                             keywords: vec![],
                             power: None,
+                            counters: Default::default(),
                         }
                     }
                     _ => return None,

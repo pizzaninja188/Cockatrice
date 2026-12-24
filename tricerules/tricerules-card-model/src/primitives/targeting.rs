@@ -3,8 +3,9 @@
 use super::target_prompt::target_group_prompt;
 use super::{
     Amount, CastCostReceiptCondition, Color, CompiledBlock, CompiledInstructionKind,
-    CompiledProgram, ConditionObjectRef, HandCardAction, HandCardChooser, HandChoiceVisibility,
-    Keyword, PermanentChoiceConstraint, PlayerRecipient, SpellEffectKind, ZoneCardFilter,
+    CompiledProgram, ConditionObjectRef, CounterMoveSource, HandCardAction, HandCardChooser,
+    HandChoiceVisibility, Keyword, PermanentChoiceConstraint, PlayerRecipient, SpellEffectKind,
+    ZoneCardFilter,
 };
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -624,7 +625,30 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             }
         }
         for (effect_index, effect) in effects.iter().enumerate() {
-            if !matches!(effect, SpellEffectKind::MoveOneCounterBetweenTargets) {
+            let SpellEffectKind::MoveCounter { from, .. } = effect else {
+                continue;
+            };
+            if matches!(from, CounterMoveSource::Source) {
+                // "Onto target creature" is one mandatory target of the ability's controller.
+                let bound: Vec<_> = schema
+                    .groups
+                    .iter()
+                    .filter(|group| {
+                        group
+                            .bindings
+                            .iter()
+                            .any(|binding| binding.effect_index == effect_index)
+                    })
+                    .collect();
+                if !matches!(bound.as_slice(), [group] if group.min == 1
+                    && group.max == 1
+                    && group.chooser == TargetChooser::Controller)
+                {
+                    return Err(
+                        "moving a counter from the source requires one mandatory target chosen by its controller"
+                            .into(),
+                    );
+                }
                 continue;
             }
             let valid_group = |group_index: usize, role_index: usize, other_group: u32| {
@@ -646,7 +670,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 || !valid_group(1, 1, 0)
             {
                 return Err(
-                    "counter movement requires two mandatory singleton permanent target groups; the first is controlled by the activator, and the groups are distinct"
+                    "moving a counter between targets requires exactly two mandatory singleton target groups, source first, each distinct from the other"
                         .into(),
                 );
             }
@@ -3154,6 +3178,7 @@ mod tests {
         }
     }
     use super::*;
+    use crate::primitives::EffectContext;
     use crate::primitives::{
         Amount, CountExpression, EffectSubject, PermanentTypeFilter, PlayerRecipient,
         RelativePlayerSet,
@@ -3206,6 +3231,47 @@ mod tests {
         }
     }
 
+    fn two_target_counter_move() -> SpellEffectKind {
+        ron::from_str(
+            "MoveCounter(from: Chosen((kind: AnyPermanent, controller: You)), to: (kind: AnyPermanent))",
+        )
+        .expect("Nesting Grounds' effect")
+    }
+
+    #[test]
+    fn moving_a_counter_from_the_source_takes_one_mandatory_permanent_target() {
+        let cache = |to: &str| -> SpellEffectKind {
+            ron::from_str(&format!(
+                "MoveCounter(counter: Some(PlusOnePlusOne), from: Source, to: (kind: {to}))"
+            ))
+            .unwrap()
+        };
+        let effect = cache("Creature");
+        assert!(effect.validate(EffectContext::Ability).is_ok());
+        assert!(
+            effect.validate(EffectContext::Spell).is_err(),
+            "a spell has no source permanent"
+        );
+        assert!(cache("AnyTarget").validate(EffectContext::Ability).is_err());
+
+        let effects = vec![effect];
+        assert!(TargetSchema::compile(&effects, None).is_ok());
+        let mut group = counter_move_targeting().groups.remove(0);
+        group.distinct_from.clear();
+        let compiles = |group: TargetGroupDef| {
+            let targeting = TargetingDef {
+                groups: vec![group],
+            };
+            TargetSchema::compile(&effects, Some(&targeting)).is_ok()
+        };
+        assert!(compiles(group.clone()));
+        assert!(!compiles(TargetGroupDef {
+            min: 0,
+            ..group.clone()
+        }));
+        assert!(!compiles(TargetGroupDef { max: 2, ..group }));
+    }
+
     fn counter_move_targeting() -> TargetingDef {
         let group = |prompt: &str, distinct_from| TargetGroupDef {
             controlled_by_chooser: false,
@@ -3229,7 +3295,7 @@ mod tests {
 
     #[test]
     fn nesting_grounds_schema_requires_two_mandatory_distinct_permanent_targets() {
-        let effects = vec![SpellEffectKind::MoveOneCounterBetweenTargets];
+        let effects = vec![two_target_counter_move()];
         let valid = counter_move_targeting();
         assert!(TargetSchema::compile(&effects, Some(&valid)).is_ok());
         assert!(TargetSchema::compile(&effects, None).is_err());
@@ -3266,7 +3332,7 @@ mod tests {
         assert!(TargetSchema::compile(&effects, Some(&extra_group)).is_err());
 
         let non_permanent_group = vec![
-            SpellEffectKind::MoveOneCounterBetweenTargets,
+            two_target_counter_move(),
             SpellEffectKind::DamageTarget {
                 amount: Amount::Fixed(1),
                 target: ObjectFilter {

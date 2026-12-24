@@ -1456,12 +1456,51 @@ pub struct PendingResolutionBranch {
     pub stage: PendingResolutionBranchStage,
 }
 
-/// The counter-kind offers and exact grouped permanent targets for Nesting Grounds' parked
-/// resolution. The stored order is also the stable branch-index order published to the client.
+/// One end of a resolving counter move (CR 122.5).
+#[derive(serde::Serialize, Debug, Clone)]
+pub enum CounterMoveEnd {
+    /// The resolving ability's source incarnation (Explorer's Cache).
+    AbilitySource {
+        object_id: ObjectId,
+        zone_change_generation: u64,
+    },
+    /// A target that passed the check at the start of resolution, and the filter it must still
+    /// match if a choice is parked meanwhile (Nesting Grounds).
+    Target {
+        target: StackTarget,
+        zone_change_generation: u64,
+        filter: Box<ObjectFilter>,
+    },
+}
+
+impl CounterMoveEnd {
+    pub fn object_id(&self) -> ObjectId {
+        match self {
+            Self::AbilitySource { object_id, .. } => *object_id,
+            Self::Target { target, .. } => target.object_id,
+        }
+    }
+
+    pub fn zone_change_generation(&self) -> u64 {
+        match self {
+            Self::AbilitySource {
+                zone_change_generation,
+                ..
+            }
+            | Self::Target {
+                zone_change_generation,
+                ..
+            } => *zone_change_generation,
+        }
+    }
+}
+
+/// A counter move waiting for its controller to choose the counter's kind. The stored order is also
+/// the stable branch-index order published to the client.
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct PendingCounterMove {
-    pub source_target: StackTarget,
-    pub destination_target: StackTarget,
+    pub source: CounterMoveEnd,
+    pub destination: CounterMoveEnd,
     pub offered_counter_kinds: Vec<CounterKind>,
 }
 
@@ -2884,8 +2923,8 @@ pub(crate) enum CounterPlacementCompletion {
         sagas: Vec<TriggerObjectRef>,
     },
     CounterMove {
-        source_target: StackTarget,
-        destination_target: StackTarget,
+        source: CounterMoveEnd,
+        destination: CounterMoveEnd,
         kind: CounterKind,
         actor: PlayerId,
         ability_label: String,
@@ -4922,9 +4961,20 @@ pub struct TurnObjectFact {
     pub all_creature_types: bool,
     pub keywords: Vec<Keyword>,
     pub power: Option<u32>,
+    /// Counters at the event; for a departure, immediately before it (CR 603.10a).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub counters: BTreeMap<CounterKind, u32>,
 }
 
 impl TurnObjectFact {
+    pub fn has_counter(&self, kind: CounterKind) -> bool {
+        self.counters.get(&kind).is_some_and(|count| *count > 0)
+    }
+
+    pub fn has_any_counter(&self) -> bool {
+        self.counters.values().any(|count| *count > 0)
+    }
+
     pub fn has_type(&self, card_type: &str) -> bool {
         self.types.iter().any(|value| value == card_type)
             || (self.all_creature_types && is_creature_type(card_type))
