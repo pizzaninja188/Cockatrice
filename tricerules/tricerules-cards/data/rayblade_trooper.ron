@@ -1,0 +1,41 @@
+// Oracle 792da586-a687-428c-a10e-75431249df5b; source/rulings checked 2026-12-24 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 111.4 (token), 122.1 (counters), 603.6a (enters), 603.10a (dies triggers look back in time),
+// 700.4 (dies) and 702.185 (warp).
+// Pinned ruling: if this dies at the same time as other nontoken creatures you control with +1/+1
+// counters, it triggers for each of them, and for itself if it had a +1/+1 counter.
+(
+  id: "rayblade_trooper",
+  name: "Rayblade Trooper",
+  face_id: "rayblade_trooper",
+  mana_cost: "{2}{W}",
+  warp_cost: Some("{1}{W}"),
+  types: ["Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [PutCounters(
+        counter: PlusOnePlusOne,
+        count: 1,
+        subject: Chosen((kind: Creature, controller: You)),
+      )],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverCreatureDies(
+        controller: Controller,
+        filter: (
+          permanent_type: Some(Creature),
+          token: Some(false),
+          required_counter: Some(PlusOnePlusOne),
+        ),
+      ),
+      effect: [CreateTokens(token: "human_soldier_w_1_1", count: 1)],
+    ),
+  ],
+)

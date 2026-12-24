@@ -964,3 +964,6 @@ mod wither_batch;
 
 #[path = "scenario/zone_view.rs"]
 mod zone_view;
+
+#[path = "scenario/issue_334_counter_deaths.rs"]
+mod issue_334_counter_deaths;
