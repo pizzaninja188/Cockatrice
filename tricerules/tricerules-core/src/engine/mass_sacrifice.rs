@@ -131,7 +131,7 @@ impl GameEngine {
         Ok(self.begin_mass_sacrifice_order_with_stack(stack, zone, departures, events))
     }
 
-    fn current_player_sacrifice_candidates(
+    pub(super) fn current_player_sacrifice_candidates(
         &self,
         player: PlayerId,
         filter: &tricerules_card_model::primitives::ObjectFilter,

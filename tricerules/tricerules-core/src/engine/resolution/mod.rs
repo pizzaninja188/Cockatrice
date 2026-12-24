@@ -8,9 +8,8 @@ use super::events::{color_string, ev_log, object_display_name};
 use super::targeting::{
     ability_mode_program, attachment_recipient_for_target, battlefield_objects_matching,
     effect_has_legal_target_at_resolution, face_mode_program, face_program, graveyard_target_legal,
-    object_matches_mass_filter, object_matches_scoped_mass_filter, runtime_target_schema,
-    stack_target_identity_is_current, target_ref_role_legality_error, target_schema_with_program,
-    TargetSourceIdentity,
+    object_matches_scoped_mass_filter, runtime_target_schema, stack_target_identity_is_current,
+    target_ref_role_legality_error, target_schema_with_program, TargetSourceIdentity,
 };
 use super::*;
 use tricerules_card_model::primitives::{
@@ -899,6 +898,7 @@ impl GameEngine {
                 origin: grant.origin,
                 available_after_turn_instance: grant.available_after_turn_instance,
                 expires_at_cleanup_turn_instance,
+                mana: grant.mana,
             });
         self.state.active_exile_play_permissions.extend(permissions);
         Ok(group_id)
@@ -2469,7 +2469,10 @@ impl GameEngine {
             let schedules_empty_phasing_cohort = matches!(&effect,
                 SpellEffectKind::CreateDelayedTrigger { ability, .. }
                     if ability.effect.as_slice() == [SpellEffectKind::PhaseOutObservedObjects]);
-            if target_context.has_no_bound_targets() && !schedules_empty_phasing_cohort {
+            if target_context.has_no_bound_targets()
+                && !schedules_empty_phasing_cohort
+                && !effect.applies_without_its_targets()
+            {
                 previous_effect_result = OperationResults::default();
                 continue;
             }
@@ -3014,6 +3017,7 @@ mod exile_permission_generation_tests {
                 max_face_mana_value: None,
                 cast_cost: crate::state::ExilePermissionCastCost::PrintedManaCost,
                 expires_at_cleanup_turn_instance: None,
+                mana: Default::default(),
             });
 
         move_object_to_zone(

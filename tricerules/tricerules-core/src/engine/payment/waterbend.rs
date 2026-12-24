@@ -233,14 +233,14 @@ impl GameEngine {
             let life = self.validate_explicit_payment_at_receipt(
                 player, source, false, &prepared, selection,
             )?;
-            prepared.finish_explicit_with_any_color(
+            prepared.finish_explicit_with_permission(
                 &self.state,
                 selection,
                 life,
-                self.may_spend_mana_as_any_color(player),
+                self.mana_spend_permission(player),
             )
         } else {
-            prepared.finish_with_any_color(&self.state, self.may_spend_mana_as_any_color(player))
+            prepared.finish_with_permission(&self.state, self.mana_spend_permission(player))
         }
     }
 }

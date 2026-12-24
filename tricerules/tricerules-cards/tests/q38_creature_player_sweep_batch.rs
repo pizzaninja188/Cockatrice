@@ -108,6 +108,7 @@ fn q38_creature_player_sweep_batch_maps_definitions() {
                 players: MassPlayerSet::All,
                 kind,
                 and_players: Some(MassPlayerSet::All),
+                and_target: None,
             }] if *damage == card.amount && kind.kind == TargetKind::Creature
         ));
     }

@@ -892,6 +892,7 @@ impl GameEngine {
             origin: crate::state::ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
             expires_at_cleanup_turn_instance: None,
+            mana: Default::default(),
         })
     }
 

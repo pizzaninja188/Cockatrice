@@ -42,7 +42,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use thiserror::Error;
 use tricerules_card_model::mana::{ColorPip, FixedMana, ManaCost, ManaSymbol};
-use tricerules_card_model::primitives::TokenCopySource;
 use tricerules_card_model::primitives::{
     AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivatedCostModifier, ActivatedKeyword,
     AdditionalCost, Amount, AttachmentFilter, AttachmentKind, AttackGroupDestination,
@@ -75,6 +74,7 @@ use tricerules_card_model::primitives::{
     TargetingCostProtected, TargetingDef, TargetingSourceFilter, TriggerCondition,
     TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
 };
+use tricerules_card_model::primitives::{ManaSpendPermission, TokenCopySource};
 use tricerules_card_model::{
     is_creature_type, mode_fallback, CardDefinition, CardFace, CardRegistry,
     CharacteristicDefiningAbility, FaceRef, Layout, ModalDef,
@@ -2352,11 +2352,11 @@ impl GameEngine {
         ))?;
         let life =
             self.validate_explicit_payment(player, command.object_id, false, &prepared, selection)?;
-        let plan = prepared.finish_explicit_with_any_color(
+        let plan = prepared.finish_explicit_with_permission(
             &self.state,
             selection,
             life,
-            self.may_spend_mana_as_any_color(player),
+            self.mana_spend_permission(player),
         )?;
         // Payment validation is read-only; re-check the source before committing anything.
         let option = self.plot_option(player, command.object_id, command.face_index)?;
@@ -2389,11 +2389,11 @@ impl GameEngine {
         ))?;
         let life =
             self.validate_explicit_payment(player, command.object_id, false, &prepared, selection)?;
-        let plan = prepared.finish_explicit_with_any_color(
+        let plan = prepared.finish_explicit_with_permission(
             &self.state,
             selection,
             life,
-            self.may_spend_mana_as_any_color(player),
+            self.mana_spend_permission(player),
         )?;
         if self.state.priority_player_id() != player {
             return Err(EngineError::Illegal("you do not have priority"));
@@ -2456,11 +2456,11 @@ impl GameEngine {
         ))?;
         let life =
             self.validate_explicit_payment(player, command.object_id, false, &prepared, selection)?;
-        let plan = prepared.finish_explicit_with_any_color(
+        let plan = prepared.finish_explicit_with_permission(
             &self.state,
             selection,
             life,
-            self.may_spend_mana_as_any_color(player),
+            self.mana_spend_permission(player),
         )?;
         if self.state.priority_player_id() != player {
             return Err(EngineError::Illegal("you do not have priority"));

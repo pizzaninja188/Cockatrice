@@ -271,6 +271,7 @@ fn lavabrink_floodgates_upkeep_trigger_owns_the_typed_program() {
                 players: MassPlayerSet::All,
                 kind,
                 and_players: None,
+                and_target: None,
             }] if kind.kind == TargetKind::Creature
         )
     ));

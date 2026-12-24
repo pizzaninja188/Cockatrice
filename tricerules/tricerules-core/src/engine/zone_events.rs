@@ -97,9 +97,9 @@ impl GameEngine {
         origin == Zone::Library && search.searcher == stack.item.controller
     }
 
-    /// The admitted singleton graveyard return is resultless, but may suspend during entry.
-    /// Keep the Program cursor until the whole replacement and entry transaction finishes.
-    fn is_typed_resultless_graveyard_return_completion(
+    /// A Program's graveyard return may suspend during entry. Its completion keeps the Program
+    /// cursor and publishes the exact permanents that entered.
+    fn is_program_graveyard_return(
         &self,
         stack: &ParkedStackResolution,
         origin: Zone,
@@ -110,15 +110,12 @@ impl GameEngine {
         };
         origin == Zone::Graveyard
             && completion.is_none()
-            && program.in_flight.as_ref().is_some_and(Vec::is_empty)
             && self.current_program_perform(program).is_ok_and(|effect| {
                 matches!(
                     effect,
                     SpellEffectKind::MoveGraveyardCards {
                         destination:
-                            tricerules_card_model::primitives::GraveyardDestination::Battlefield {
-                                tapped: false
-                            },
+                            tricerules_card_model::primitives::GraveyardDestination::Battlefield { .. },
                         ..
                     }
                 )
@@ -491,17 +488,16 @@ impl GameEngine {
         } else {
             Vec::new()
         };
+        let program_graveyard_return =
+            self.is_program_graveyard_return(&stack, batch.origin, batch.completion.as_ref());
         let mut program_operation_result = if typed_resultful_library_search
             || self.is_typed_resultless_library_search_completion(
                 &stack,
                 batch.origin,
                 batch.completion.as_ref(),
             )
-            || self.is_typed_resultless_graveyard_return_completion(
-                &stack,
-                batch.origin,
-                batch.completion.as_ref(),
-            ) {
+            || program_graveyard_return
+        {
             Some(OperationResults::default())
         } else {
             self.typed_reveal_until_artifact_program_result(
@@ -513,7 +509,7 @@ impl GameEngine {
         self.prune_invalid_zone_entry_auras(&mut batch)?;
         let completion = batch.completion;
         let mut committed = HashSet::new();
-        let mut typed_search_result_objects = Vec::new();
+        let mut typed_result_objects = Vec::new();
         let snapshot = self.snapshot_zone_event();
         let mut triggers = Vec::new();
         if let Some(crate::state::ZoneEntryCompletion::PairedArtifactExchange {
@@ -616,8 +612,10 @@ impl GameEngine {
                 entry_cause: entry.entry_cause.clone(),
             });
             committed.insert(oid);
-            if typed_resultful_library_search && selected_search_object_ids.contains(&oid) {
-                typed_search_result_objects.push(TriggerObjectRef {
+            if program_graveyard_return
+                || (typed_resultful_library_search && selected_search_object_ids.contains(&oid))
+            {
+                typed_result_objects.push(TriggerObjectRef {
                     object_id: oid,
                     zone_change_generation: self
                         .state
@@ -651,14 +649,14 @@ impl GameEngine {
                 )));
             }
         }
-        if typed_resultful_library_search {
+        if typed_resultful_library_search || program_graveyard_return {
             let Some(result) = program_operation_result.as_mut() else {
                 return Err(EngineError::ProgramInvariant(
-                    "typed direct search result lost its zone-entry completion",
+                    "typed entry result lost its zone-entry completion",
                 ));
             };
             result.set(crate::state::ProgramValue::PermanentSelection(
-                typed_search_result_objects,
+                typed_result_objects,
             ));
         }
         self.fire_zone_triggers(snapshot, triggers, events);

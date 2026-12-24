@@ -200,6 +200,7 @@ impl GameEngine {
                 },
                 available_after_turn_instance: None,
                 expires_at_cleanup_turn_instance: None,
+                mana: Default::default(),
             });
     }
 
@@ -766,6 +767,7 @@ mod tests {
                 origin: ExilePlayPermissionOrigin::Effect,
                 available_after_turn_instance: None,
                 expires_at_cleanup_turn_instance: None,
+                mana: Default::default(),
             });
         let batch = engine.initial_response_batch();
         let faces: Vec<_> = batch.legal_by_player[&3]

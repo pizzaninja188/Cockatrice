@@ -1257,6 +1257,7 @@ fn target_filter_legal_for_ref(
     };
     let kind_ok = if target_is_player {
         player_target_legal(&engine.state, tid)
+            && !engine.player_hexproof_from(tid as PlayerId, caster)
             && match filter.kind {
                 TargetKind::AnyTarget | TargetKind::AnyPlayer => true,
                 TargetKind::OpponentPlayer => engine.state.are_opponents(tid as PlayerId, caster),

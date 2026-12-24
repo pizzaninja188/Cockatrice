@@ -5110,7 +5110,10 @@ fn aggregate_counter_uses_live_lattice_permission_after_begin() {
     let lattice = place_ready(&mut engine, 10, "Mycosynth Lattice");
     engine.state.players[0].mana_pool = Default::default();
     engine.state.players[0].mana_pool.ordinary_mut().red = 3;
-    assert!(engine.may_spend_mana_as_any_color(10));
+    assert_eq!(
+        engine.mana_spend_permission(10),
+        ManaSpendPermission::AnyColor
+    );
     let (accepted, source_receipt) = begin_aggregate_counter_payment_window(
         &mut engine,
         source,
@@ -5135,7 +5138,7 @@ fn aggregate_counter_uses_live_lattice_permission_after_begin() {
             duration: tricerules_card_model::EffectDuration::Indefinite,
             timestamp: engine.state.command_index.saturating_add(1),
         });
-    assert!(!engine.may_spend_mana_as_any_color(10));
+    assert!(engine.mana_spend_permission(10).is_none());
 
     let unavailable_permission_commit = rv1::CommitAbilityActivation {
         transaction_id: accepted.transaction_id,
@@ -5174,7 +5177,10 @@ fn aggregate_counter_uses_live_lattice_permission_after_begin() {
     );
 
     engine.state.continuous_effects.pop();
-    assert!(engine.may_spend_mana_as_any_color(10));
+    assert_eq!(
+        engine.mana_spend_permission(10),
+        ManaSpendPermission::AnyColor
+    );
     let before_valid_preview = format!("{:?}", engine.state);
     let valid_preview = engine.preview_payment(
         10,

@@ -1073,23 +1073,18 @@ impl GameEngine {
         let available = payer.mana_pool.unrestricted().as_array();
         // CR 107.4h: only unrestricted snow mana can pay a resolution's `{S}` here.
         let snow = mana::snow_caps(&payer.mana_pool, available, &[]);
-        let any_color = self.may_spend_mana_as_any_color(player);
+        let permission = self.mana_spend_permission(player);
         demand::unannounced_demands(cost).is_ok_and(|demands| {
             demands.iter().any(|demand| {
                 if (demand.life > 0 && i64::from(demand.life) > i64::from(payer.life))
-                    || demand.amounts[5] > available[5]
+                    || (0..6).any(|slot| {
+                        !permission.covers(slot) && demand.amounts[slot] > available[slot]
+                    })
                 {
                     return false;
                 }
-                if !any_color
-                    && demand.amounts[..5]
-                        .iter()
-                        .zip(&available[..5])
-                        .any(|(need, have)| need > have)
-                {
-                    return false;
-                }
-                let assigned = demand::snow_assignment(&demand.amounts, available, snow, any_color);
+                let assigned =
+                    demand::snow_assignment(&demand.amounts, available, snow, permission);
                 if assigned.iter().sum::<u32>() < demand.amounts[demand::SNOW] {
                     return false;
                 }

@@ -32,15 +32,7 @@ pub(super) fn grant_chain_veil_loyalty_permission(
 /// turn. The rule effect names that player and no source, so it outlives the spell or ability
 /// that made it and ends with the turn's other "this turn" effects in cleanup.
 pub(super) fn grant_extra_land_plays_this_turn(cx: &mut EffectCx<'_>, count: u32) -> EffectOutcome {
-    cx.engine.state.continuous_effects.push(ContinuousEffect {
-        trigger_grant_origin: None,
-        source_id: None,
-        affected: AffectedScope::Player(cx.controller),
-        kind: ContinuousEffectKind::ExtraLandPlays(count),
-        condition: None,
-        duration: EffectDuration::UntilEndOfTurn,
-        timestamp: cx.engine.state.command_index,
-    });
+    push_controller_rule_this_turn(cx, ContinuousEffectKind::ExtraLandPlays(count));
     let lands = if count == 1 {
         "an additional land".to_owned()
     } else {
@@ -49,6 +41,67 @@ pub(super) fn grant_extra_land_plays_this_turn(cx: &mut EffectCx<'_>, count: u32
     cx.events.push(ev_log(format!(
         "{}: P{} may play {lands} this turn",
         cx.spell_label, cx.controller
+    )));
+    EffectOutcome::Continue
+}
+
+/// CR 611.2a / 514.2: a rule for the resolving controller that names no source, so it outlives
+/// the spell or ability that made it and ends in this turn's cleanup step.
+fn push_controller_rule_this_turn(cx: &mut EffectCx<'_>, kind: ContinuousEffectKind) {
+    cx.engine.state.continuous_effects.push(ContinuousEffect {
+        trigger_grant_origin: None,
+        source_id: None,
+        affected: AffectedScope::Player(cx.controller),
+        kind,
+        condition: None,
+        duration: EffectDuration::UntilEndOfTurn,
+        timestamp: cx.engine.state.command_index,
+    });
+}
+
+/// CR 702.11: the resolving controller gains hexproof for the turn.
+pub(super) fn gain_player_hexproof_this_turn(cx: &mut EffectCx<'_>) -> EffectOutcome {
+    push_controller_rule_this_turn(cx, ContinuousEffectKind::PlayerHexproof);
+    cx.events.push(ev_log(format!(
+        "{}: P{} gains hexproof until end of turn",
+        cx.spell_label, cx.controller
+    )));
+    EffectOutcome::Continue
+}
+
+/// CR 101.2 / 601.3: stop the selected players from casting matching spells this turn. The set
+/// of players is relative to the resolving controller, who stays its reference point even after
+/// leaving the game.
+pub(super) fn prohibit_spell_casts_this_turn(
+    cx: &mut EffectCx<'_>,
+    prohibition: tricerules_card_model::primitives::SpellCastProhibition,
+) -> EffectOutcome {
+    push_controller_rule_this_turn(cx, ContinuousEffectKind::ProhibitSpellCasts(prohibition));
+    let stopped = cx
+        .engine
+        .state
+        .players
+        .iter()
+        .filter(|player| {
+            !player.has_lost
+                && super::super::history::relative_player_set_contains(
+                    &cx.engine.state,
+                    prohibition.players,
+                    cx.controller,
+                    player.id,
+                )
+        })
+        .map(|player| format!("P{}", player.id))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let spells = if prohibition.spell_type.is_some() {
+        "some spells"
+    } else {
+        "spells"
+    };
+    cx.events.push(ev_log(format!(
+        "{}: {stopped} can't cast {spells} this turn",
+        cx.spell_label
     )));
     EffectOutcome::Continue
 }

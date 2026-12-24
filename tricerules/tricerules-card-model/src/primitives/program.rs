@@ -4373,6 +4373,11 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // CR 702.174j. The face's gift links decide where the one gift instruction stands.
+            SpellEffectKind::GiveGift { .. } if context == EffectContext::Spell => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::RevealTopCardToHand if context == EffectContext::Ability => {
                 effect.validate(context)?;
                 Ok(vec![ResultType::RevealedCardReceipt])
@@ -4624,8 +4629,37 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // "Return target creature card from your graveyard to the battlefield. Then if that
+            // creature ...": the result names the exact permanent that entered (CR 400.7j).
+            SpellEffectKind::MoveGraveyardCards {
+                destination: GraveyardDestination::Battlefield { .. },
+                linked_exile_id: None,
+                entry_modifiers,
+                one_to_battlefield: None,
+                ..
+            } if context == EffectContext::Spell && entry_modifiers.is_empty() => {
+                chosen_single_target_group(
+                    &instruction.id,
+                    &compiler.target_references,
+                    compiler.targeting,
+                    ProgramTargetRole::Target,
+                    "spell_program graveyard Battlefield",
+                )?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::PermanentSelection {
+                    chooser: PlayerRecipient::Controller,
+                    filter: Box::new(ObjectFilter {
+                        kind: TargetKind::AnyPermanent,
+                        ..ObjectFilter::default()
+                    }),
+                    cardinality: Cardinality {
+                        min: 0,
+                        max: Some(1),
+                    },
+                }])
+            }
             SpellEffectKind::MoveGraveyardCards { .. } => Err(
-                "MoveGraveyardCards in a resolution program supports only targeted ability-owned graveyard Exile or the singleton artifact Battlefield profile".into(),
+                "MoveGraveyardCards in a resolution program supports only targeted ability-owned graveyard Exile, the singleton artifact Battlefield profile, or a spell's single-target Battlefield return".into(),
             ),
             SpellEffectKind::Destroy {
                 subject: EffectSubject::Chosen(filter),
@@ -5142,9 +5176,19 @@ fn compile_operation(
             } => {
                 Err("GrantKeywords(PreviousEffectObject) in a resolution program is spell-only".into())
             }
-            SpellEffectKind::RemoveAbilitiesAll { .. } | SpellEffectKind::DestroyAll { .. } => {
+            SpellEffectKind::RemoveAbilitiesAll { .. } => {
                 effect.validate(context)?;
                 Ok(Vec::new())
+            }
+            // The permanents actually destroyed this way, whoever controlled them. Each entry's
+            // affected player is the card's owner, whose graveyard received it.
+            SpellEffectKind::DestroyAll { .. } => {
+                effect.validate(context)?;
+                Ok(vec![ResultType::CardResultCohort {
+                    action: CardResultAction::Destroy,
+                    who: PlayerRecipient::EachPlayer,
+                    cardinality: Cardinality { min: 0, max: None },
+                }])
             }
             SpellEffectKind::CreateReflexiveTrigger { .. } => {
                 effect.validate(context)?;
@@ -5490,7 +5534,7 @@ fn compile_operation(
                         matches!(
                             actual,
                             ResultType::CardResultCohort {
-                                action: CardResultAction::Mill,
+                                action: CardResultAction::Mill | CardResultAction::Destroy,
                                 ..
                             }
                         )
@@ -5562,8 +5606,11 @@ fn compile_operation(
             }
             // CR 120.3: a sweep's receipt holds every permanent it actually damaged (Anger of
             // the Gods, Underworld Fires). Amounts stay fixed or the resolving spell's X.
-            SpellEffectKind::DamageAll { amount, .. } => {
+            SpellEffectKind::DamageAll { amount, and_target, .. } => {
                 effect.validate(context)?;
+                if and_target.is_some() {
+                    return Err("DamageAll and_target requires a direct effect list".into());
+                }
                 validate_program_amount(amount)?;
                 match amount {
                     Amount::Fixed(_) => {}
@@ -5850,6 +5897,17 @@ fn compile_operation(
                         return Err(
                             "TriggerObject token copies require an ability program owner".into(),
                         );
+                    }
+                    super::TokenCopySource::PreviousEffectObject { .. } => {
+                        dependency.require(&|actual| {
+                            matches!(
+                                actual,
+                                ResultType::PermanentSelection {
+                                    cardinality: Cardinality { max: Some(1), .. },
+                                    ..
+                                }
+                            )
+                        })?;
                     }
                     super::TokenCopySource::Source | super::TokenCopySource::SourceCard => {
                         return Err(

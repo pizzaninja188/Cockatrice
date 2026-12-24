@@ -183,6 +183,7 @@ fn issue_444_targeted_mass_damage_marks_only_chosen_players_creatures() {
             },
             kind: ObjectFilter::default_creature(),
             and_players: None,
+            and_target: None,
         },
         &[11],
         &[0],

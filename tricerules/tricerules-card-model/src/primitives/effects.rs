@@ -403,6 +403,13 @@ pub enum TokenCopySource {
         producer_ability_id: AbilityId,
         linked_exile_id: AbilityLinkId,
     },
+    /// The one permanent the bound instruction returned or chose, when `matching` holds for it as
+    /// the copy is made. Coiling Rebirth: "if that creature isn't legendary, create a token
+    /// that's a copy of that creature". Program-only: the result needs a named input.
+    PreviousEffectObject {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        matching: Option<Box<ObjectFilter>>,
+    },
     Chosen(Box<ObjectFilter>),
 }
 
@@ -1013,6 +1020,17 @@ pub enum HandCardChooser {
     AffectedPlayer,
     Controller,
     Random,
+}
+
+/// "You may cast that card for as long as it remains exiled, and mana of any type can be spent to
+/// cast it." Covetous Urge grants it always; Cruelclaw's Heist only when its gift was promised.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExiledCardCastPermission {
+    #[serde(default, skip_serializing_if = "ManaSpendPermission::is_none")]
+    pub mana: ManaSpendPermission,
+    /// The permission exists only when the resolving spell's receipt satisfies this condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_cost: Option<CastCostReceiptCondition>,
 }
 
 /// Who is authorized to see a hidden-hand cohort while a controller-selected hand effect is
@@ -1675,6 +1693,15 @@ pub enum SpellEffectKind {
     ExtraLandPlaysThisTurn {
         count: u32,
     },
+    /// CR 702.11 / 611.2c / 514.2: "You gain hexproof until end of turn." The player is fixed as
+    /// this resolves, and spells or abilities that player's opponents control can't target that
+    /// player until this turn's cleanup step. Dawn's Truce and Lazotep Plating pair it with
+    /// hexproof for their controller's permanents, which `GrantKeywordsAllPermanents` grants.
+    GainPlayerHexproofThisTurn,
+    /// CR 101.2 / 601.3 / 514.2: the selected players can't cast matching spells for the rest of
+    /// the turn. "Players" is read against the resolving controller, and the rule outlives both
+    /// its source and that controller's stay in the game. Bilbo's Gambit and Silence.
+    ProhibitSpellCastsThisTurn(super::SpellCastProhibition),
     /// CR 725.1: "End the turn." Triggered abilities waiting to be put on the stack cease to
     /// exist (725.1a). Once the resolving object's instructions finish, every object on the
     /// stack is exiled, including the resolving one (725.1b), state-based actions are checked
@@ -2614,6 +2641,9 @@ pub enum SpellEffectKind {
         /// remains pending. Selection legality is still carried separately by the engine.
         #[serde(default)]
         visibility: HandChoiceVisibility,
+        /// The resolving controller may cast the exiled cards for as long as they remain exiled.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cast_permission: Option<ExiledCardCastPermission>,
     },
     /// Resolution-program-only private choice from the resolving controller's live hand.
     /// Unlike ChooseHandCards, this action does not move cards; it yields a generation-keyed
@@ -2689,6 +2719,12 @@ pub enum SpellEffectKind {
         /// which two separate instructions cannot. A targeted set must name `players`' group.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         and_players: Option<MassPlayerSet>,
+        /// "deals 1 damage to any target and 2 damage to each creature" (Wildfire Howl): one
+        /// target dealt its own amount in the same event. A creature that is both the target and
+        /// part of the sweep is dealt the sum. Skipped when the target group chose no target,
+        /// such as an unpromised gift's.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        and_target: Option<Box<TargetedSweepDamage>>,
     },
     /// CR 111 / 707: create `count` tokens copying the specified permanent under the
     /// resolving object's controller (Cackling Counterpart, Colorstorm Stallion).
@@ -3117,6 +3153,9 @@ pub enum SpellEffectKind {
         /// What kind of permanent may be sacrificed (default: Creature).
         #[serde(default = "ObjectFilter::default_creature")]
         filter: ObjectFilter,
+        /// "with the greatest power among creatures they control" (Consumed by Greed).
+        #[serde(default, skip_serializing_if = "SacrificeRestriction::is_none")]
+        restriction: SacrificeRestriction,
     },
     /// CR 101.4/101.4b and 701.21a: each recipient, in APNAP order, chooses `count` matching
     /// permanents they control (all of them when they control fewer), then all chosen
@@ -3913,6 +3952,13 @@ pub enum RelativePlayerSet {
     All,
 }
 
+/// The targeted part of one [`SpellEffectKind::DamageAll`] event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TargetedSweepDamage {
+    pub amount: u32,
+    pub target: ObjectFilter,
+}
+
 /// Which players' permanents a mass one-shot effect affects. `AffectedPlayer` reads the current
 /// effect context; a trigger that records an event player (Nature's Will) uses that player, while
 /// other effects retain the engine's controller fallback. It cannot leak into conditions, history,
@@ -4261,6 +4307,37 @@ impl SpellEffectKind {
             )
     }
 
+    /// The instruction of an inline "If [condition], ..." clause.
+    fn validate_conditional_instruction(
+        effect: &Self,
+        context: EffectContext,
+    ) -> Result<(), String> {
+        if matches!(effect, SpellEffectKind::Conditional { .. }) {
+            return Err("Conditional effects cannot be nested".into());
+        }
+        if !effect.supports_conditional_instruction() {
+            return Err(
+                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, and PutCounters effects"
+                    .into(),
+            );
+        }
+        effect.validate(context)
+    }
+
+    /// Validate one effect of a "When this permanent enters" trigger. Its inline condition may
+    /// also read how the permanent's own spell was cast; no other ability can.
+    pub(crate) fn validate_in_self_entry_trigger(&self) -> Result<(), String> {
+        match self {
+            Self::Conditional { condition, effect }
+                if condition.requires_self_entry_spell_context() =>
+            {
+                condition.validate()?;
+                Self::validate_conditional_instruction(effect, EffectContext::Ability)
+            }
+            _ => self.validate(EffectContext::Ability),
+        }
+    }
+
     /// Registry admission and runtime dispatch share this bounded conditional vocabulary.
     pub fn supports_conditional_instruction(&self) -> bool {
         matches!(
@@ -4286,6 +4363,20 @@ impl SpellEffectKind {
                 | SpellEffectKind::Sacrifice { .. }
                 | SpellEffectKind::RemoveAllAbilities { .. }
                 | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
+                // Kitnap: "If the gift wasn't promised, put three stun counters on it."
+                | SpellEffectKind::PutCounters { .. }
+        )
+    }
+
+    /// Whether the instruction still does something when its target group is empty. Its target then
+    /// only extends an effect that applies anyway, as with Wildfire Howl's extra damage.
+    pub fn applies_without_its_targets(&self) -> bool {
+        matches!(
+            self,
+            Self::DamageAll {
+                and_target: Some(_),
+                ..
+            }
         )
     }
 
@@ -4305,6 +4396,14 @@ impl SpellEffectKind {
                     | SpellEffectKind::LookChooseBattlefield { .. }
                     // Brave the Wilds: "target land you control becomes a 3/3 Elemental".
                     | SpellEffectKind::ApplyPermanentModifier { .. }
+                    // Mind Spiral: "tap target creature an opponent controls".
+                    | SpellEffectKind::Tap { .. }
+                    // Consumed by Greed: "return target creature card from your graveyard".
+                    | SpellEffectKind::MoveGraveyardCards { .. }
+                    // Dawn's Truce: "permanents you control also gain indestructible".
+                    | SpellEffectKind::GrantKeywordsAllPermanents { .. }
+                    // Bilbo's Gambit: "players can't cast spells this turn."
+                    | SpellEffectKind::ProhibitSpellCastsThisTurn(_)
             )
     }
 
@@ -4741,6 +4840,10 @@ impl SpellEffectKind {
 
         match self {
             Self::Conditional { condition, .. } => condition.references_previous_effect_object(),
+            Self::CreateTokenCopies {
+                source: TokenCopySource::PreviousEffectObject { .. },
+                ..
+            } => true,
             Self::ApplyPermanentModifier { subject, .. }
             | Self::Destroy { subject, .. }
             | Self::DestroyPreventingRegeneration { subject, .. }
@@ -4957,10 +5060,12 @@ impl SpellEffectKind {
     fn has_fixed_token_copy_exception(effect: &Self) -> bool {
         matches!(
             effect,
+            // A program-only copy source keeps its result input, not the direct ability frame.
             Self::CreateTokenCopies {
                 copy_exception: Some(_),
+                source,
                 ..
-            }
+            } if !matches!(source, TokenCopySource::PreviousEffectObject { .. })
         )
     }
 
@@ -5136,6 +5241,10 @@ impl SpellEffectKind {
                 vec![TargetRole::Filtered(earthbend_target_filter())]
             }
             SpellEffectKind::ChaosWarp => vec![TargetRole::Filtered(chaos_warp_target_filter())],
+            SpellEffectKind::DamageAll {
+                and_target: Some(targeted),
+                ..
+            } => vec![TargetRole::Filtered(&targeted.target)],
             SpellEffectKind::ExchangeArtifactWithGraveyard => vec![
                 TargetRole::Filtered(artifact_exchange_permanent_filter()),
                 TargetRole::GraveyardCard(artifact_exchange_graveyard_filter()),
@@ -5316,6 +5425,7 @@ impl SpellEffectKind {
                     TokenCopySource::Source
                     | TokenCopySource::SourceCard
                     | TokenCopySource::TriggerObject
+                    | TokenCopySource::PreviousEffectObject { .. }
                     | TokenCopySource::LinkedExile { .. },
                 ..
             }
@@ -5450,6 +5560,8 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileGraveyards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
             | SpellEffectKind::ExtraLandPlaysThisTurn { .. }
+            | SpellEffectKind::GainPlayerHexproofThisTurn
+            | SpellEffectKind::ProhibitSpellCastsThisTurn(_)
             | SpellEffectKind::EndTheTurn
             | SpellEffectKind::AdditionalCombatPhase { .. }
             | SpellEffectKind::None => Vec::new(),
@@ -6223,6 +6335,9 @@ impl SpellEffectKind {
         if matches!(self, Self::ExtraLandPlaysThisTurn { count: 0 }) {
             return Err("ExtraLandPlaysThisTurn count must be nonzero".into());
         }
+        if let Self::ProhibitSpellCastsThisTurn(prohibition) = self {
+            prohibition.validate()?;
+        }
         if matches!(self, Self::DoubleYourCounters) {
             return Err(
                 "DoubleYourCounters is valid only as a direct effect in an activated modal mode"
@@ -6995,7 +7110,9 @@ impl SpellEffectKind {
         } = self
         {
             if let Some(copy_exception) = copy_exception {
-                if context != EffectContext::Ability {
+                if context != EffectContext::Ability
+                    && !matches!(source, TokenCopySource::PreviousEffectObject { .. })
+                {
                     return Err(
                         "CreateTokenCopies copy exceptions require a direct ability effect".into(),
                     );
@@ -7005,6 +7122,17 @@ impl SpellEffectKind {
             match source {
                 TokenCopySource::Chosen(target) if !target.is_permanent_only() => {
                     return Err("CreateTokenCopies requires a permanent source".into());
+                }
+                TokenCopySource::PreviousEffectObject {
+                    matching: Some(filter),
+                } => {
+                    filter.validate_characteristic_constraints()?;
+                    if !filter.is_permanent_only() || filter.has_source_relation() {
+                        return Err(
+                            "CreateTokenCopies PreviousEffectObject matching requires a permanent filter without a source relation"
+                                .into(),
+                        );
+                    }
                 }
                 TokenCopySource::Source | TokenCopySource::SourceCard
                     if context == EffectContext::Spell =>
@@ -7225,16 +7353,7 @@ impl SpellEffectKind {
         match self {
             SpellEffectKind::Conditional { condition, effect } => {
                 condition.validate_without_self_entry_spell()?;
-                if matches!(effect.as_ref(), SpellEffectKind::Conditional { .. }) {
-                    return Err("Conditional effects cannot be nested".into());
-                }
-                if !effect.supports_conditional_instruction() {
-                    return Err(
-                        "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, and RemoveAllAbilities effects"
-                            .into(),
-                    );
-                }
-                effect.validate(context)?;
+                Self::validate_conditional_instruction(effect, context)?;
             }
             SpellEffectKind::ConditionalCastCost { effect, .. } => {
                 if matches!(effect.as_ref(), SpellEffectKind::ConditionalCastCost { .. }) {
@@ -7242,7 +7361,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_cast_cost_conditional_instruction() {
                     return Err(
-                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, and ApplyPermanentModifier"
+                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, ApplyPermanentModifier, Tap, MoveGraveyardCards, GrantKeywordsAllPermanents, and ProhibitSpellCastsThisTurn"
                             .into(),
                     );
                 }
@@ -7706,6 +7825,15 @@ impl SpellEffectKind {
                 action: HandCardAction::PutOntoBattlefield,
                 ..
             } => Err("ChooseHandCards supports only discard or exile actions".into()),
+            // A random choice finishes without the parked choice that grants the permission.
+            SpellEffectKind::ChooseHandCards {
+                action,
+                chooser,
+                cast_permission: Some(_),
+                ..
+            } if *action != HandCardAction::Exile || *chooser == HandCardChooser::Random => Err(
+                "ChooseHandCards cast_permission requires a chosen, exiled card".into(),
+            ),
             SpellEffectKind::TargetPlayerGainsLife { target, .. }
             | SpellEffectKind::TargetPlayerLosesLife { target, .. }
             | SpellEffectKind::PoisonTargetUpToNine { target }
@@ -7828,8 +7956,19 @@ impl SpellEffectKind {
             }
             // TargetPlayerSacrifices targets a player (kind must be AnyPlayer/OpponentPlayer),
             // and the sacrifice filter must select objects not players.
-            SpellEffectKind::TargetPlayerSacrifices { target, filter } => {
+            SpellEffectKind::TargetPlayerSacrifices {
+                target,
+                filter,
+                restriction,
+            } => {
                 filter.validate_characteristic_constraints()?;
+                if *restriction == SacrificeRestriction::GreatestPower
+                    && *filter != ObjectFilter::default_creature()
+                {
+                    return Err(
+                        "GreatestPower sacrifice requires the unrestricted Creature filter".into(),
+                    );
+                }
                 if !target.is_player() {
                     return Err(format!(
                         "TargetPlayerSacrifices.target must be AnyPlayer or OpponentPlayer, got {:?}",
@@ -7977,6 +8116,22 @@ impl SpellEffectKind {
                 }
                 if kind.has_source_relation() {
                     return Err("mass effect filter cannot exclude the effect source".into());
+                }
+                if let SpellEffectKind::DamageAll {
+                    players,
+                    and_target: Some(targeted),
+                    ..
+                } = self
+                {
+                    if targeted.amount == 0 {
+                        return Err("DamageAll and_target amount must be positive".into());
+                    }
+                    if matches!(players, MassPlayerSet::TargetedPlayer { .. }) {
+                        return Err(
+                            "DamageAll and_target cannot join a targeted player scope".into()
+                        );
+                    }
+                    targeted.target.validate_target_constraints()?;
                 }
                 if let SpellEffectKind::DamageAll {
                     players,
@@ -9252,6 +9407,39 @@ impl ExilePlayPermissionDuration {
     }
 }
 
+/// CR 118.14 / 609.4b: how far an effect lets a player spend mana as though it were other mana.
+/// The cost and the mana actually spent don't change, only which mana can pay which symbol. The
+/// order is by strength, so two permissions that apply to one payment combine with `max`.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+pub enum ManaSpendPermission {
+    /// Each symbol needs its own kind of mana.
+    #[default]
+    None,
+    /// "As though it were mana of any color": `{C}` still needs colorless mana. Mycosynth
+    /// Lattice for every payment, Thief of Sanity for one card.
+    AnyColor,
+    /// "Mana of any type can be spent": `{C}` accepts any mana as well. `{S}` still needs mana
+    /// from a snow source (CR 107.4h). Cruelclaw's Heist and Hostage Taker.
+    AnyType,
+}
+
+impl ManaSpendPermission {
+    pub fn is_none(&self) -> bool {
+        *self == Self::None
+    }
+
+    /// Whether any mana can pay this symbol, indexed W, U, B, R, G, C.
+    pub fn covers(self, slot: usize) -> bool {
+        match self {
+            Self::None => false,
+            Self::AnyColor => slot < 5,
+            Self::AnyType => slot < 6,
+        }
+    }
+}
+
 /// How long an authored continuous effect created during resolution lasts. Controller-relative
 /// wording is compiled to a concrete player id when the spell or ability resolves.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -9480,6 +9668,9 @@ pub enum ContinuousEffectKind {
     /// CR 613 layer 6 — remove every ability with timestamp precedence. Unable to Scream,
     /// Kenrith's Transformation, and Darksteel Mutation share this layer operation.
     Layer6RemoveAllAbilities,
+    /// CR 613.1f / 613.7: remove one keyword, however many instances the object has. A grant or
+    /// keyword counter with a later timestamp still applies. Starforged Sword removes flying.
+    Layer6RemoveKeyword(Keyword),
     /// CR 613 layer 7b — set base power and toughness before modifiers and counters.
     Layer7bSetPt {
         power: i64,
@@ -9551,6 +9742,12 @@ pub enum ContinuousEffectKind {
     /// its source has the ability; a resolving `ExtraLandPlaysThisTurn` (Explore, Summer Bloom)
     /// makes one that ends in this turn's cleanup step.
     ExtraLandPlays(u32),
+    /// CR 702.11: the affected player can't be the target of spells or abilities their opponents
+    /// control. Read only by player targeting, so attachments and untargeted effects ignore it.
+    PlayerHexproof,
+    /// CR 101.2 / 601.3: the players this selects, relative to the affected player who made the
+    /// rule, can't cast matching spells.
+    ProhibitSpellCasts(super::SpellCastProhibition),
     /// CR 305.1 / 611.3: the affected player may play lands from their own graveyard while the
     /// source remains on the battlefield. Covers Icetill Explorer and Crucible of Worlds.
     PlayLandsFromOwnGraveyard,
@@ -9803,6 +10000,7 @@ mod pupu_ufo_effect_validation_tests {
             card_filter: Some(CardTypeFilter::Land),
             optional: true,
             visibility: HandChoiceVisibility::PrivateLook,
+            cast_permission: None,
         };
         assert_eq!(
             effect.validate(EffectContext::Spell),

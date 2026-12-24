@@ -2157,11 +2157,12 @@ pub enum SpellCastOrigin {
 
 /// CR 101.2 / 601.3: a rule that the selected players can't begin to cast spells matching
 /// `spell_type`, relative to the player who controls the prohibition. One prohibition type
-/// serves both providers: a permanent's static ability ([`StaticAbilityDef::ProhibitSpellCasts`];
+/// serves three providers: a permanent's static ability ([`StaticAbilityDef::ProhibitSpellCasts`];
 /// Voice of Victory and Dragonlord Dromoka limit opponents during their controller's turn
-/// through the wrapper condition, Steel Golem limits its controller's creature spells) and an
+/// through the wrapper condition, Steel Golem limits its controller's creature spells), an
 /// emblem ([`super::StaticEmblemEffect::ProhibitSpellCasts`]; Narset Transcendent limits
-/// opponents' noncreature spells).
+/// opponents' noncreature spells), and a resolved instruction that lasts for the turn
+/// ([`super::SpellEffectKind::ProhibitSpellCastsThisTurn`]; Silence, Bilbo's Gambit).
 ///
 /// The spell type is read from the face that would be cast, so CR 601.3a/601.3e choices such as
 /// a modal face, a Prototype or a face-down cast are each judged by their own characteristics.
@@ -2358,6 +2359,17 @@ pub struct TriggeredAbilityDef {
 }
 
 impl TriggeredAbilityDef {
+    /// Validate one of this ability's own effects. CR 607.2i: a permanent's own cast is known only
+    /// to its self-entry trigger, whose resolution may read it too (Kitnap: "If the gift wasn't
+    /// promised, ...").
+    pub(crate) fn validate_effect(&self, effect: &SpellEffectKind) -> Result<(), String> {
+        if self.trigger == TriggerCondition::WhenSelfEntersBattlefield {
+            effect.validate_in_self_entry_trigger()
+        } else {
+            effect.validate(EffectContext::Ability)
+        }
+    }
+
     pub fn fallback_text(&self, face_name: &str) -> String {
         self.fallback_text_with_path(face_name, std::slice::from_ref(&self.ability_id))
     }
@@ -3017,7 +3029,7 @@ impl TriggeredAbilityDef {
             return Err("Memory Jar hand cohorts require their exact delayed trigger".into());
         }
         for effect in &self.effect {
-            effect.validate(EffectContext::Ability)?;
+            self.validate_effect(effect)?;
         }
         SpellEffectKind::validate_list(&self.effect)?;
         if let Some(modal) = &self.modal {
@@ -4320,6 +4332,10 @@ pub enum StaticAbilityDef {
         set_toughness: Option<u32>,
         #[serde(default)]
         remove_all_abilities: bool,
+        /// CR 613.1f: "loses [keyword]". Later grants and later keyword counters still apply
+        /// (CR 613.7). Starforged Sword and Grounded remove flying.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remove_keywords: Vec<Keyword>,
         #[serde(default)]
         keywords: Vec<Keyword>,
         /// CR 702.16 / 613.1f: attached protection for Sword of War and Peace and
@@ -4633,6 +4649,7 @@ impl StaticAbilityDef {
                 set_power,
                 set_toughness,
                 remove_all_abilities,
+                remove_keywords,
                 keywords,
                 protections,
                 triggered_abilities,
@@ -4649,6 +4666,7 @@ impl StaticAbilityDef {
                 (set_colors.is_some(), Color),
                 (
                     *remove_all_abilities
+                        || !remove_keywords.is_empty()
                         || !keywords.is_empty()
                         || !protections.is_empty()
                         || !triggered_abilities.is_empty()

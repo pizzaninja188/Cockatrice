@@ -459,11 +459,11 @@ impl GameEngine {
                     &costs,
                     selection,
                 )?;
-                let plan = costs.finish_explicit_with_any_color(
+                let plan = costs.finish_explicit_with_permission(
                     &self.state,
                     selection,
                     life,
-                    self.may_spend_mana_as_any_color(player),
+                    self.mana_spend_permission(player),
                 )?;
                 let receipt = self.commit_cost_transaction(plan)?;
                 self.fire_resolution_cost_triggers(

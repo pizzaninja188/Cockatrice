@@ -232,10 +232,9 @@ pub(in crate::engine) fn payment_impossible(
     ) else {
         return false;
     };
-    let any_color = engine.may_spend_mana_as_any_color(player);
+    let permission = cost.combined_permission(engine.mana_spend_permission(player));
     demands.iter().all(|demand| {
         demand.amounts.iter().map(|&n| u64::from(n)).sum::<u64>() > total
-            || u64::from(demand.amounts[5]) > colors[5]
-            || (!any_color && (0..5).any(|i| u64::from(demand.amounts[i]) > colors[i]))
+            || (0..6).any(|i| !permission.covers(i) && u64::from(demand.amounts[i]) > colors[i])
     })
 }

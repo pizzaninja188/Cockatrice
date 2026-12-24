@@ -78,7 +78,15 @@ fn destroy_cohort(
 
     let mut destroyed = Vec::new();
     let mut tap_events = Vec::new();
+    let mut receipts = Vec::new();
     for snapshot in snapshots {
+        let object_id = snapshot.object_id;
+        let input_generation = engine
+            .state
+            .zone_change_generation
+            .get(&object_id)
+            .copied()
+            .unwrap_or(0);
         match attempt_destroy(
             engine,
             snapshot,
@@ -89,13 +97,35 @@ fn destroy_cohort(
         )? {
             DestroyOutcome::Indestructible => {}
             DestroyOutcome::Regenerated { trigger_events } => tap_events.extend(trigger_events),
-            DestroyOutcome::Destroyed { trigger_events, .. } => destroyed.extend(trigger_events),
+            DestroyOutcome::Destroyed {
+                receipt,
+                trigger_events,
+            } => {
+                destroyed.extend(trigger_events);
+                if let Some(mut receipt) = receipt {
+                    // A token ceases to exist, so it has no output card a later step could name.
+                    if engine.state.objects.contains_key(&object_id) {
+                        receipt.provenance = payment::committed_card_result_entry(
+                            &engine.state,
+                            engine.registry,
+                            CardResultAction::Destroy,
+                            receipt.affected_player,
+                            object_id,
+                            Zone::Battlefield,
+                            input_generation,
+                        )?
+                        .provenance;
+                    }
+                    receipts.push(receipt);
+                }
+            }
         }
     }
 
     let mut trigger_events = tap_events;
     trigger_events.extend(destroyed);
     engine.fire_zone_triggers(zone_snapshot, trigger_events, events);
+    cx.effect_result.record_cards(receipts)?;
 
     Ok(EffectOutcome::Continue)
 }
@@ -741,6 +771,7 @@ pub(super) fn damage_all(
         players,
         kind,
         and_players,
+        and_target,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -759,6 +790,17 @@ pub(super) fn damage_all(
         .engine
         .resolving_source_has_keyword(cx.top, Keyword::Lifelink);
     let damage_controller = source_controller(cx.engine, cx.top).unwrap_or(cx.controller);
+    let targeted = and_target.and_then(|targeted| {
+        let target = cx
+            .targets
+            .first()
+            .copied()
+            .filter(|&target| cx.target_is_current_in_role(target, 0))?;
+        let recipient = cx
+            .target_receipt_in_role(target, 0)
+            .and_then(|receipt| super::damage::current_damage_recipient(cx.engine, receipt))?;
+        Some((recipient, targeted.amount))
+    });
     let parked_stack = cx.parked_stack();
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
@@ -789,9 +831,22 @@ pub(super) fn damage_all(
         .unwrap_or_default()
         .into_iter()
         .map(crate::engine::damage::DamageRecipient::Player);
-    let damage: Vec<_> = permanents
+    let mut amounts: Vec<_> = permanents
         .chain(damaged_players)
-        .map(|recipient| crate::engine::damage::DamageSpec {
+        .map(|recipient| (recipient, amount))
+        .collect();
+    if let Some((target, extra)) = targeted {
+        match amounts
+            .iter_mut()
+            .find(|(recipient, _)| *recipient == target)
+        {
+            Some((_, amount)) => *amount = amount.saturating_add(extra),
+            None => amounts.push((target, extra)),
+        }
+    }
+    let damage: Vec<_> = amounts
+        .into_iter()
+        .map(|(recipient, amount)| crate::engine::damage::DamageSpec {
             event: crate::engine::damage::DamageEvent::noncombat(
                 resolving_damage_source_id(cx.top),
                 damage_controller,

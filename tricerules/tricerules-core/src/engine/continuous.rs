@@ -357,8 +357,9 @@ impl GameEngine {
 
     /// Rules-changing permission is live, unlike characteristic effects which may already have
     /// started in an earlier layer. Look for the exact static on each current battlefield source.
-    pub(super) fn may_spend_mana_as_any_color(&self, player: PlayerId) -> bool {
-        self.state
+    pub(super) fn mana_spend_permission(&self, player: PlayerId) -> ManaSpendPermission {
+        let any_color = self
+            .state
             .player_idx(player)
             .is_some_and(|index| !self.state.players[index].has_lost)
             && self
@@ -370,7 +371,12 @@ impl GameEngine {
                         ability,
                         StaticAbilityDef::AllPlayersMaySpendManaAsThoughAnyColor
                     )
-                })
+                });
+        if any_color {
+            ManaSpendPermission::AnyColor
+        } else {
+            ManaSpendPermission::None
+        }
     }
 
     fn permanent_has_active_storied(&self, oid: ObjectId) -> bool {
@@ -803,6 +809,16 @@ impl GameEngine {
             .fold(1, u32::saturating_add)
     }
 
+    /// CR 702.11c: whether `caster` is stopped from targeting `player` with a spell or ability.
+    /// Only that player's opponents are stopped; the player and any teammate still may.
+    pub(super) fn player_hexproof_from(&self, player: PlayerId, caster: PlayerId) -> bool {
+        self.state.are_opponents(player, caster)
+            && self.state.continuous_effects.iter().any(|effect| {
+                effect.kind == ContinuousEffectKind::PlayerHexproof
+                    && self.player_rule_effect_applies(effect, player)
+            })
+    }
+
     /// CR 305.2a-b / 305.3: whether `pid` may play another land now, as far as the turn and the
     /// land-play count are concerned. Only the active player can play lands, so the turn's one
     /// `lands_played_this_turn` counter is that player's count. Timing, priority and the card's
@@ -1224,6 +1240,7 @@ impl GameEngine {
                     set_power,
                     set_toughness,
                     remove_all_abilities,
+                    remove_keywords,
                     keywords,
                     protections,
                     activated_abilities,
@@ -1268,6 +1285,13 @@ impl GameEngine {
                         self.state.continuous_effects.push(static_effect(
                             affected.clone(),
                             ContinuousEffectKind::Layer6RemoveAllAbilities,
+                            condition.clone(),
+                        ));
+                    }
+                    for keyword in remove_keywords {
+                        self.state.continuous_effects.push(static_effect(
+                            affected.clone(),
+                            ContinuousEffectKind::Layer6RemoveKeyword(keyword),
                             condition.clone(),
                         ));
                     }

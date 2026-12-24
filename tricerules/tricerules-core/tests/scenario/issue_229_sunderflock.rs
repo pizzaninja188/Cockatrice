@@ -1040,6 +1040,7 @@ fn issue_229_exile_cast_uses_permission_caster_and_rejects_stale_generations() {
             origin: ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
             expires_at_cleanup_turn_instance: None,
+            mana: Default::default(),
         });
     engine.state.active_player_idx = 1;
     engine.state.priority_idx = 1;

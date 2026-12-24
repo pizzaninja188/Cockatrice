@@ -664,6 +664,8 @@ pub struct ExilePlayPermissionGrant {
     pub origin: ExilePlayPermissionOrigin,
     pub available_after_turn_instance: Option<u64>,
     pub expiry: ExilePlayPermissionExpiry,
+    /// CR 118.14: how mana may be spent on a spell cast with this permission.
+    pub mana: tricerules_card_model::primitives::ManaSpendPermission,
 }
 
 /// When a newly granted exile permission ends. The grant resolves this to a concrete cleanup
@@ -698,6 +700,7 @@ impl ExilePlayPermissionGrant {
             origin: ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
             expiry,
+            mana: Default::default(),
         }
     }
 }
@@ -721,6 +724,8 @@ pub struct ActiveExilePlayPermission {
     pub available_after_turn_instance: Option<u64>,
     /// Monotonic turn instance whose cleanup ends the permission. `None` means while exiled.
     pub expires_at_cleanup_turn_instance: Option<u64>,
+    /// CR 118.14: how the player may spend mana on a spell cast with this permission.
+    pub mana: tricerules_card_model::primitives::ManaSpendPermission,
 }
 
 impl ActiveExilePlayPermission {
@@ -3283,6 +3288,8 @@ pub struct PendingHandChoice {
     /// The instruction puts the selected cards onto the battlefield tapped (CR 110.5b).
     #[serde(default)]
     pub entry_tapped: bool,
+    /// The resolving controller may cast the exiled cards, spending mana this way.
+    pub cast_permission: Option<tricerules_card_model::primitives::ManaSpendPermission>,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]

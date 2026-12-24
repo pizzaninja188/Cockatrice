@@ -36,7 +36,7 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
         assert_eq!(demands.len(), 1);
         assert_eq!(demands[0].amounts, [w, 0, 0, 0, g, 0, 1, 0]);
         assert_eq!(demands[0].life, life);
-        let plan = mana::plan_mana_payment_with_any_color(
+        let plan = mana::plan_mana_payment_with_permission(
             &e.state,
             0,
             &cost,
@@ -46,7 +46,7 @@ fn ajani_hybrid_choice_locks_exact_green_white_or_life_demands_and_committed_deb
             &[selection],
             &[],
             &[],
-            false,
+            ManaSpendPermission::None,
         )
         .unwrap();
         assert_eq!(plan.phyrexian_symbols_paid_with_life, life / 2);
@@ -88,7 +88,7 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
             "{choices:?}"
         );
         assert!(
-            mana::plan_mana_payment_with_any_color(
+            mana::plan_mana_payment_with_permission(
                 &e.state,
                 0,
                 &cost,
@@ -98,7 +98,7 @@ fn hybrid_choices_reject_missing_duplicate_wrong_color_and_conflicting_fields_wi
                 &choices,
                 &[],
                 &[],
-                false
+                ManaSpendPermission::None
             )
             .is_err(),
             "{choices:?}"
@@ -169,7 +169,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
     e.state.players[0].mana_pool.ordinary_mut().white = 0;
     e.state.players[0].mana_pool.ordinary_mut().colorless = 0;
     e.state.players[0].mana_pool.ordinary_mut().green = 1;
-    assert!(mana::plan_mana_payment_with_any_color(
+    assert!(mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -179,10 +179,10 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         &[white],
         &[],
         &[],
-        false
+        ManaSpendPermission::None
     )
     .is_err());
-    let plan = mana::plan_mana_payment_with_any_color(
+    let plan = mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -192,7 +192,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         &[white],
         &[],
         &[],
-        true,
+        ManaSpendPermission::AnyColor,
     )
     .unwrap();
     // The transaction layer records the permission dependency; this low-level planner
@@ -205,7 +205,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         pay_life: true,
         mana_color: 0,
     };
-    assert!(mana::plan_mana_payment_with_any_color(
+    assert!(mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -215,7 +215,7 @@ fn hybrid_chosen_color_needs_as_any_color_permission_and_insufficient_life_stays
         &[life],
         &[],
         &[],
-        false
+        ManaSpendPermission::None
     )
     .is_err());
 }
@@ -1217,7 +1217,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         mana_color: rv1::ManaColor::White as i32,
         ..green
     };
-    assert!(mana::plan_mana_payment_with_any_color(
+    assert!(mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -1227,10 +1227,10 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         &[green],
         &[spend],
         &[],
-        false
+        ManaSpendPermission::None
     )
     .is_err());
-    let plan = mana::plan_mana_payment_with_any_color(
+    let plan = mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -1240,7 +1240,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         &[green],
         &[spend],
         &[71],
-        false,
+        ManaSpendPermission::None,
     )
     .unwrap();
     assert_eq!(
@@ -1253,7 +1253,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
             }
         )]
     );
-    assert!(mana::plan_mana_payment_with_any_color(
+    assert!(mana::plan_mana_payment_with_permission(
         &e.state,
         0,
         &cost,
@@ -1263,7 +1263,7 @@ fn hybrid_chosen_color_constrains_explicit_restricted_mana_contributions() {
         &[white],
         &[spend],
         &[71],
-        false
+        ManaSpendPermission::None
     )
     .is_err());
 }

@@ -266,6 +266,9 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::ExtraLandPlaysThisTurn { count } if *count > 1 => {
                     format!("You may play up to {count} additional lands this turn.")
                 }
+                SpellEffectKind::GainPlayerHexproofThisTurn => {
+                    "You gain hexproof until end of turn.".into()
+                }
                 SpellEffectKind::EndTheTurn => "End the turn.".into(),
                 SpellEffectKind::AdditionalCombatPhase {
                     after,

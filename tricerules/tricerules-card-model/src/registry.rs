@@ -1106,9 +1106,15 @@ fn validate_effect_cast_cost_conditions(
             one_to_battlefield: Some(alternative),
             ..
         } => validate_cast_cost_condition(groups, &alternative.condition),
-        SpellEffectKind::CastExiledSearchCardOrPutInHand { condition, .. } => {
-            validate_cast_cost_condition(groups, condition)
-        }
+        SpellEffectKind::CastExiledSearchCardOrPutInHand { condition, .. }
+        | SpellEffectKind::ChooseHandCards {
+            cast_permission:
+                Some(crate::primitives::ExiledCardCastPermission {
+                    cast_cost: Some(condition),
+                    ..
+                }),
+            ..
+        } => validate_cast_cost_condition(groups, condition),
         SpellEffectKind::CounterTargetSpell {
             unless_controller_pays_by_cast_cost: Some(conditional),
             ..
@@ -2180,6 +2186,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             set_power,
             set_toughness,
             remove_all_abilities,
+            remove_keywords,
             keywords,
             protections,
             triggered_abilities,
@@ -2201,6 +2208,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 && set_power.is_none()
                 && set_toughness.is_none()
                 && !remove_all_abilities
+                && remove_keywords.is_empty()
                 && add_types.is_empty()
                 && set_types.is_none()
                 && !remove_planeswalker
@@ -2217,6 +2225,20 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason: "AttachedModifier must modify at least one value".into(),
+                });
+            }
+            // One modifier's removals and grants share a timestamp, so their order would be
+            // undefined for a keyword that is both; losing every ability covers each keyword.
+            if (*remove_all_abilities && !remove_keywords.is_empty())
+                || remove_keywords.iter().enumerate().any(|(index, keyword)| {
+                    keywords.contains(keyword) || remove_keywords[..index].contains(keyword)
+                })
+            {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "AttachedModifier remove_keywords must be distinct, not also granted, \
+                             and not combined with remove_all_abilities"
+                        .into(),
                 });
             }
             if set_power.is_some() != set_toughness.is_some() {
@@ -3488,11 +3510,27 @@ fn validate_gift_links(face: &CardFace) -> Result<(), String> {
         })
         .collect::<Vec<_>>();
     let is_gift = |effect: &SpellEffectKind| matches!(effect, SpellEffectKind::GiveGift { .. });
+    let program_gifts = |program: Option<&crate::primitives::CardProgram>| {
+        let mut count = 0;
+        if let Some(program) = program {
+            visit_authored_program_effects(&program.body, &mut |effect| {
+                count += usize::from(is_gift(effect));
+                Ok(())
+            })?;
+        }
+        Ok::<usize, String>(count)
+    };
     let spell_gifts = face
         .spell_effect
         .iter()
         .filter(|effect| is_gift(effect))
-        .count();
+        .count()
+        + program_gifts(face.spell_program.as_ref())?;
+    let first_program_step_is_gift = face.spell_program.as_ref().is_some_and(|program| {
+        program.body.steps.first().is_some_and(|step| {
+            matches!(&step.kind, crate::primitives::InstructionKind::Perform(effect) if is_gift(effect))
+        })
+    });
     let trigger_gifts = face_triggered_abilities(face)
         .filter(|ability| ability.effect.iter().any(is_gift))
         .collect::<Vec<_>>();
@@ -3504,6 +3542,12 @@ fn validate_gift_links(face: &CardFace) -> Result<(), String> {
                 .iter()
                 .any(|mode| mode.effects.iter().any(is_gift))
         });
+    // An ability program rejects GiveGift itself; a mode's program shares the spell context.
+    let mut mode_program_gifts = 0;
+    for mode in face.modal_spell.iter().flat_map(|modal| &modal.modes) {
+        mode_program_gifts += program_gifts(mode.program.as_ref())?;
+    }
+    let elsewhere = elsewhere || mode_program_gifts != 0;
     if gift_options.is_empty() {
         return if spell_gifts == 0 && trigger_gifts.is_empty() && !elsewhere {
             Ok(())
@@ -3538,8 +3582,7 @@ fn validate_gift_links(face: &CardFace) -> Result<(), String> {
         }
     } else if !trigger_gifts.is_empty()
         || spell_gifts != 1
-        || face.spell_program.is_some()
-        || !face.spell_effect.first().is_some_and(is_gift)
+        || !(face.spell_effect.first().is_some_and(is_gift) || first_program_step_is_gift)
     {
         return Err(
             "a gift instant or sorcery gives its gift as its first spell effect (CR 702.174j)"
@@ -4044,9 +4087,14 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
     validate_gift_links(face)?;
     // CR 607.2i: "if its [cost] was paid" is linked to this face's own announced cost.
     for ability in face_triggered_abilities(face) {
+        let inline = ability.effect.iter().filter_map(|effect| match effect {
+            SpellEffectKind::Conditional { condition, .. } => Some(condition),
+            _ => None,
+        });
         for condition in ability
             .intervening_if
             .iter()
+            .chain(inline)
             .flat_map(GameCondition::self_cast_cost_conditions)
         {
             validate_cast_cost_condition(&face.cast_cost_groups, condition)?;
@@ -4421,7 +4469,7 @@ impl CardRegistry {
                                 .into(),
                         });
                     }
-                    effect.validate(EffectContext::Ability).map_err(|reason| {
+                    ability.validate_effect(effect).map_err(|reason| {
                         RegistryError::InvalidCard {
                             id: id.clone(),
                             reason,
@@ -5112,20 +5160,34 @@ impl CardRegistry {
                             reason,
                         })?;
                 }
-                for (effects, direct_activated) in face
+                for (effects, direct_activated, trigger) in face
                     .activated_abilities
                     .iter()
-                    .map(|a| (&a.effect, true))
-                    .chain(face.triggered_abilities.iter().map(|t| (&t.effect, false)))
+                    .map(|a| (&a.effect, true, None))
+                    .chain(
+                        face.triggered_abilities
+                            .iter()
+                            .map(|t| (&t.effect, false, Some(t))),
+                    )
                     .chain(face.class_level_bars.iter().flat_map(|bar| {
-                        std::iter::once((&bar.level_ability.effect, false))
-                            .chain(bar.activated_abilities.iter().map(|a| (&a.effect, true)))
-                            .chain(bar.triggered_abilities.iter().map(|t| (&t.effect, false)))
+                        std::iter::once((&bar.level_ability.effect, false, None))
+                            .chain(
+                                bar.activated_abilities
+                                    .iter()
+                                    .map(|a| (&a.effect, true, None)),
+                            )
+                            .chain(
+                                bar.triggered_abilities
+                                    .iter()
+                                    .map(|t| (&t.effect, false, Some(t))),
+                            )
                     }))
                 {
                     for effect in effects {
                         let validation = if direct_activated {
                             effect.validate_direct_activated_legacy_effect()
+                        } else if let Some(trigger) = trigger {
+                            trigger.validate_effect(effect)
                         } else {
                             effect.validate(EffectContext::Ability)
                         };

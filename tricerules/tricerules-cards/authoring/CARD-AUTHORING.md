@@ -2693,9 +2693,9 @@ options: [
 ```
 
 Use `ConditionalCastCost` for a resolution instruction that applies only when a named cast-cost
-option was announced. A target whose legal set expands under that option also needs
-`cast_cost_expansion`: the target group's normal filter remains on the effect, while
-`without_cost` is the narrower filter legal without paying. For modal spells that allow every
+option was announced. A target group whose shape depends on that option also needs
+`cast_cost_expansion`: the group and its effect describe the shape when the option is chosen, and
+`unpaid` describes the shape when it isn't. For modal spells that allow every
 mode only after paying one option, set `all_modes_cast_cost` on `modal_spell`. These links are
 validated by stable authored IDs and published to the client as engine-authored legality.
 
@@ -2707,16 +2707,26 @@ ConditionalCastCost(
 
 cast_cost_expansion: Some((
   condition: (group_id: "teamwork", option_id: "teamwork_2", expected_selected: true),
-  without_cost: (kind: Creature, max_mana_value: Some(3)),
+  unpaid: Filter((kind: Creature, max_mana_value: Some(3))),
 ))
 
 all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 ```
 
-Omit `without_cost` when the spell has the target only if the option is chosen ("If this spell was
-bargained, target land you control becomes ...", Brave the Wilds). The group then takes no targets
-without the option, takes its authored `min` to `max` with it, and the option can't be chosen while
-the group has no legal target (CR 601.2c). Modal spells don't support this form.
+`unpaid` has four forms:
+
+- Omitted: the spell has the target only if the option is chosen ("If this spell was bargained,
+  target land you control becomes ...", Brave the Wilds; Mind Spiral). The group takes no targets
+  without the option, and the option can't be chosen while the group has no legal target
+  (CR 601.2c). Modal spells don't support this form.
+- `Filter(...)`: the same number of permanents, matching another filter (Into the Flood Maw).
+- `StackSpell(...)`: the same number of spells, matching another spell filter. Long River's Pull
+  counters any spell when promised and has `unpaid: StackSpell((card_type: Some(Creature)))`.
+- `Count(min: 1, max: 1)`: another number of the same targets, for "instead destroy two target
+  ..." (Wear Down, Peerless Recycling) and "instead return up to three" (Dewdrop Cure).
+
+The two shapes are alternatives, so the unpaid one need not be narrower. The engine applies the
+same shape when it checks targets again on resolution and when a copy chooses new targets.
 
 Bargain (CR 702.166) is one optional `SacrificePermanent` option with `kind: Bargain`. Besides
 `ConditionalCastCost` and `CastCost` amounts, its text can use:
@@ -2763,9 +2773,9 @@ Gift (CR 702.174) is one optional, single-option group whose option is `Gift`: a
 names one current opponent, which the cast receipt keeps (a copy of the spell keeps the promise
 and the player). `GiveGift(gift: ...)` gives that player the gift: `Card` (draw a card), `Food`,
 `Treasure`, `TappedFish`, `Octopus` or `ExtraTurn`. An unpromised gift, or a chosen player who has
-left the game, gets nothing. The registry admits exactly two shapes. An instant or sorcery lists
-`GiveGift` as its first spell effect, because the gift comes before every other effect
-(CR 702.174j). A permanent gives it from a trigger that is exactly "When this enters, if its gift
+left the game, gets nothing. The registry admits exactly two shapes. An instant or sorcery has
+`GiveGift` as its first spell effect, or as the first `Perform` step of its `spell_program`, because
+the gift comes before every other effect (CR 702.174j). A permanent gives it from a trigger that is exactly "When this enters, if its gift
 cost was paid" with no other effect. "If the gift was promised" in the rest of the text is the
 ordinary cast-cost link: `CastCost` amounts, `ConditionalCastCost` (with `expected_selected: false`
 for "wasn't promised"), `cast_cost_expansion` for a broader promised target (CR 702.174m), and
@@ -2787,6 +2797,25 @@ spell_effect: [
 ],
 targeting: Some((groups: [(min: 1, max: 1, effect_indices: [1])])),
 ```
+
+Primitives this family uses that other cards can share:
+
+- `GainPlayerHexproofThisTurn` and `ProhibitSpellCastsThisTurn((players: All))` for "you gain
+  hexproof" and "players can't cast spells" until the turn ends (Dawn's Truce, Bilbo's Gambit).
+- `TargetPlayerSacrifices(..., restriction: GreatestPower)` (Consumed by Greed).
+- `DamageAll(amount: 2, and_target: Some((amount: 1, target: (kind: AnyTarget))))` adds damage to
+  one target in the same event (Wildfire Howl). A creature that is both the target and part of the
+  sweep is dealt the sum.
+- `ChooseHandCards(action: Exile, ..., cast_permission: Some((mana: AnyType, cast_cost: ...)))` lets
+  the controller cast the exiled card for as long as it remains exiled, optionally only when a cast
+  cost was paid (Cruelclaw's Heist).
+- `AttachedModifier(..., remove_keywords: [Flying])` for "loses flying" (Starforged Sword). A later
+  effect can still grant the keyword.
+- In a Program, a spell's `MoveGraveyardCards` to the battlefield binds the returned permanent.
+  `CreateTokenCopies(source: PreviousEffectObject(matching: ...))` can copy it (Coiling Rebirth).
+- In a Program, `DestroyAll` binds the cards it destroyed, and `ChooseCard(source:
+  CardResultCohort(players: Controller), ...)` returns one that was put into your graveyard
+  (Starfall Invocation).
 
 The same ledger records the distinct colors of mana the spell actually spent (CR 601.2h).
 `Count(ManaColorsSpentToCast)` reads that receipt wherever the cast is in scope: the object's own

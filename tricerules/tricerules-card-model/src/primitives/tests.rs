@@ -7370,6 +7370,7 @@ fn mass_effect_rejects_controller_relative_filter() {
         players: MassPlayerSet::All,
         kind: scoped,
         and_players: None,
+        and_target: None,
     }
     .validate(EffectContext::Spell)
     .is_err());
@@ -7766,6 +7767,7 @@ fn untargeted_filter_preserves_you_scope_but_defers_opponent_scope() {
             controller: TargetController::You,
             ..ObjectFilter::default()
         },
+        restriction: Default::default(),
     }
     .validate(EffectContext::Spell)
     .is_err());
@@ -21964,6 +21966,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                 players: crate::primitives::MassPlayerSet::All,
                 kind,
                 and_players: None,
+                and_target: None,
             }] if kind.kind == TargetKind::Creature
         )
     ));

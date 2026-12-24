@@ -96,6 +96,10 @@ pub(super) fn execute_effect(
         SpellEffectKind::ExtraLandPlaysThisTurn { count } => {
             misc::grant_extra_land_plays_this_turn(cx, count)
         }
+        SpellEffectKind::GainPlayerHexproofThisTurn => misc::gain_player_hexproof_this_turn(cx),
+        SpellEffectKind::ProhibitSpellCastsThisTurn(prohibition) => {
+            misc::prohibit_spell_casts_this_turn(cx, prohibition)
+        }
         SpellEffectKind::EndTheTurn => {
             let resolving = cx.engine.stack_exit_reference(cx.top);
             cx.engine.begin_ending_the_turn(resolving, cx.spell_label);

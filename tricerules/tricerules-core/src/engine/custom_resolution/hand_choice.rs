@@ -192,6 +192,33 @@ impl GameEngine {
                 &mut events,
             );
         }
+        if let Some(mana) = hand_choice.cast_permission {
+            // A replacement can send a card elsewhere; only a card in exile can be cast.
+            let exiled: Vec<_> = chosen
+                .iter()
+                .copied()
+                .filter(|object_id| {
+                    self.state
+                        .objects
+                        .get(object_id)
+                        .is_some_and(|object| object.zone == Zone::Exile)
+                })
+                .collect();
+            if !exiled.is_empty() {
+                self.grant_exile_play_permission_group(
+                    stack.item.controller,
+                    &exiled,
+                    &card_name,
+                    crate::state::ExilePlayPermissionGrant {
+                        mana,
+                        ..crate::state::ExilePlayPermissionGrant::printed(
+                            crate::state::ExilePlayPermissionScope::CastCard,
+                            crate::state::ExilePlayPermissionExpiry::WhileExiled,
+                        )
+                    },
+                )?;
+            }
+        }
         self.resume_parked_stack_with_completion(stack, result.into(), events)
     }
 

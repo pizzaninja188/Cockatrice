@@ -387,10 +387,11 @@ impl GameEngine {
     }
 
     /// CR 101.2 / 601.3: whether `caster` may begin to cast `face`, the face that would be cast
-    /// (CR 601.3a/601.3e). One query serves both providers of [`SpellCastProhibition`]: emblems
-    /// function from the command zone (CR 114.4), and battlefield static abilities function while
-    /// their wrapper condition holds, read live so "during your turn" follows the turn. Every
-    /// cast offer and every begin/commit revalidation goes through here.
+    /// (CR 601.3a/601.3e). One query serves every provider of [`SpellCastProhibition`]: emblems
+    /// function from the command zone (CR 114.4), a resolved instruction applies for its turn
+    /// (Silence), and battlefield static abilities function while their wrapper condition holds,
+    /// read live so "during your turn" follows the turn. Every cast offer and every begin/commit
+    /// revalidation goes through here.
     pub(super) fn spell_cast_permitted(&self, caster: PlayerId, face: &CardFace) -> bool {
         let prohibits =
             |controller: PlayerId,
@@ -413,7 +414,16 @@ impl GameEngine {
                 )
             })
         });
-        if by_emblem {
+        let by_resolved_rule = self.state.continuous_effects.iter().any(|effect| {
+            matches!(
+                (&effect.kind, &effect.affected),
+                (
+                    ContinuousEffectKind::ProhibitSpellCasts(prohibition),
+                    AffectedScope::Player(controller),
+                ) if prohibits(*controller, prohibition)
+            )
+        });
+        if by_emblem || by_resolved_rule {
             return false;
         }
         // Most boards carry no prohibition: settle that from the memoized static-source scan
@@ -1186,6 +1196,8 @@ impl GameEngine {
         let from_hand = matches!(source, rv1::cast_source::Location::HandIndex(_));
         // CR 702.170d: set only for a cast authorized by a plotted card's permission.
         let mut sorcery_timing_permission = false;
+        // CR 118.14: how the exile permission used for this cast lets its mana be spent.
+        let mut mana_permission = ManaSpendPermission::None;
         let (oid, exile_permission_scope) = match source {
             rv1::cast_source::Location::CommandZoneObjectId(source_oid) => {
                 if special
@@ -1336,6 +1348,7 @@ impl GameEngine {
                         return Err(EngineError::Illegal("illegal cast from exile"));
                     }
                     sorcery_timing_permission = permission.origin.requires_sorcery_timing();
+                    mana_permission = permission.mana;
                     (
                         *source_oid,
                         Some((permission.scope, permission.cast_cost.clone())),
@@ -1852,7 +1865,7 @@ impl GameEngine {
                 &cast_cost_groups,
                 &characteristic_face.cost_modifiers,
             ));
-        let payment_plan = self.prepare_spell_costs(
+        let mut payment_plan = self.prepare_spell_costs(
             player,
             idx,
             oid,
@@ -1874,6 +1887,7 @@ impl GameEngine {
                 copy_revision: self.state.objects[&oid].copy_revision,
             }),
         )?;
+        payment_plan.mana_permission = mana_permission;
 
         Ok(PreparedSpellCast {
             as_foretold_use,
@@ -1971,14 +1985,14 @@ impl GameEngine {
         let face_index = command.face_index as usize;
         let payment_plan = if let Some(selection) = &command.payment {
             let life = self.validate_explicit_payment(player, oid, convoke, &payment, selection)?;
-            payment.finish_explicit_with_any_color(
+            payment.finish_explicit_with_permission(
                 &self.state,
                 selection,
                 life,
-                self.may_spend_mana_as_any_color(player),
+                self.mana_spend_permission(player),
             )?
         } else {
-            payment.finish_with_any_color(&self.state, self.may_spend_mana_as_any_color(player))?
+            payment.finish_with_permission(&self.state, self.mana_spend_permission(player))?
         };
 
         let trefs: Vec<ObjectId> = public_targets
@@ -3210,7 +3224,7 @@ impl GameEngine {
                 "counter cost debits changed during replacement order",
             ));
         }
-        if permission == super::payment::transaction::CostPermissionStatus::MissingAnyColor {
+        if permission == super::payment::transaction::CostPermissionStatus::MissingManaPermission {
             // The answer itself was valid, but its exact retained debit lost the live permission.
             // Complete the cancellation as a logged action only after all other checks succeed.
             self.validate_resolved_cost_counter_placements(&plan, &placements)?;

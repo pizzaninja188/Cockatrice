@@ -216,6 +216,7 @@ impl OperationResults {
             | E::ChooseAndSacrifice { .. }
             | E::MoveGraveyardCards { .. }
             | E::Destroy { .. }
+            | E::DestroyAll { .. }
             | E::DestroyPreventingRegeneration { .. } => self.record_cards([])?,
             E::SearchLibrary {
                 destination:

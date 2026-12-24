@@ -74,11 +74,11 @@ impl GameEngine {
                 &costs,
                 selection,
             )?;
-            let plan = costs.finish_explicit_with_any_color(
+            let plan = costs.finish_explicit_with_permission(
                 &self.state,
                 selection,
                 life,
-                self.may_spend_mana_as_any_color(player),
+                self.mana_spend_permission(player),
             )?;
             let amount = plan.mana_spent().ok_or(EngineError::Illegal(
                 "Join Forces payment has no mana debit",

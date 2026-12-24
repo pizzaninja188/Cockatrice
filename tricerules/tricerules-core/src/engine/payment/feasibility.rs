@@ -108,7 +108,7 @@ impl GameEngine {
         else {
             return true;
         };
-        if no_sources || self.may_spend_mana_as_any_color(player) {
+        if no_sources || !self.mana_spend_permission(player).is_none() {
             // With no sources, ignoring colors also covers any live as-though permission.
             let total = available.iter().sum::<u64>();
             return demands
@@ -461,7 +461,7 @@ impl GameEngine {
         {
             return PoolPaymentFeasibility::Impossible;
         }
-        let as_any_color = self.may_spend_mana_as_any_color(player);
+        let permission = cost.combined_permission(self.mana_spend_permission(player));
         let mut candidates = Vec::new();
         if convoke || cost.waterbend_limit.is_some() {
             for &oid in &self.state.players[idx].battlefield {
@@ -495,7 +495,7 @@ impl GameEngine {
             available,
             restricted,
             snow,
-            as_any_color,
+            permission,
             candidates,
         };
         for demand in demands {
@@ -522,7 +522,7 @@ struct PoolPaymentSearch<'a> {
     restricted: BTreeMap<u32, [u32; 6]>,
     /// CR 107.4h: snow-source units per type within `available`.
     snow: [u32; 6],
-    as_any_color: bool,
+    permission: ManaSpendPermission,
     candidates: Vec<(rv1::CostObjectRef, Vec<usize>)>,
 }
 
@@ -534,12 +534,8 @@ impl PoolPaymentSearch<'_> {
     ) -> Option<PaymentWitness> {
         let mut available = self.available;
         // CR 107.4h: give each `{S}` pip a snow unit outside the fixed per-type demand.
-        let snow = super::demand::snow_assignment(
-            &demand.amounts,
-            available,
-            self.snow,
-            self.as_any_color,
-        );
+        let snow =
+            super::demand::snow_assignment(&demand.amounts, available, self.snow, self.permission);
         if snow.iter().sum::<u32>() < demand.amounts[super::demand::SNOW] {
             return None;
         }
@@ -547,14 +543,16 @@ impl PoolPaymentSearch<'_> {
         for (have, used) in available.iter_mut().zip(snow) {
             *have -= used;
         }
-        if self.as_any_color {
-            spent[5] += demand.amounts[5];
-            available[5] = available[5].checked_sub(demand.amounts[5])?;
-            let mut remaining = demand.amounts[..5]
-                .iter()
-                .map(|&n| u64::from(n))
-                .sum::<u64>()
-                + u64::from(demand.amounts[6]);
+        if !self.permission.is_none() {
+            let mut remaining = u64::from(demand.amounts[super::demand::GENERIC]);
+            for slot in 0..6 {
+                if self.permission.covers(slot) {
+                    remaining += u64::from(demand.amounts[slot]);
+                } else {
+                    spent[slot] += demand.amounts[slot];
+                    available[slot] = available[slot].checked_sub(demand.amounts[slot])?;
+                }
+            }
             for slot in [5, 0, 1, 2, 3, 4] {
                 let take = u64::from(available[slot]).min(remaining) as u32;
                 spent[slot] += take;
@@ -619,7 +617,7 @@ impl PoolPaymentSearch<'_> {
             .ok()?;
         let plan = prepared
             .clone()
-            .finish_explicit_with_any_color(&self.engine.state, &selection, life, self.as_any_color)
+            .finish_explicit_with_permission(&self.engine.state, &selection, life, self.permission)
             .ok()?;
         self.engine.prepare_cost_transaction_commit(plan).ok()?;
         Some(PaymentWitness {

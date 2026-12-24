@@ -2,7 +2,10 @@ use super::*;
 use crate::engine::damage::{DamageEvent, DamageRecipient, DamageSpec};
 
 // Resolve the retained typed occurrence, never an unrelated player with the same number.
-fn current_damage_recipient(engine: &GameEngine, target: &StackTarget) -> Option<DamageRecipient> {
+pub(super) fn current_damage_recipient(
+    engine: &GameEngine,
+    target: &StackTarget,
+) -> Option<DamageRecipient> {
     let player = match rv1::TargetRefKind::try_from(target.kind).ok()? {
         rv1::TargetRefKind::Player => true,
         rv1::TargetRefKind::Permanent => false,

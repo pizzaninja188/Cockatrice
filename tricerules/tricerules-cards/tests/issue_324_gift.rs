@@ -142,3 +142,91 @@ fn issue_324_gift_tokens_are_registered() {
     assert_eq!(GiftKind::Card.token_id(), None);
     assert_eq!(GiftKind::ExtraTurn.token_id(), None);
 }
+
+fn program(steps: &str) -> String {
+    format!(
+        r#"(id: "gift_fixture", name: "Gift Fixture", face_id: "gift_fixture",
+            mana_cost: "{{U}}", types: ["Instant"], {GROUP}
+            spell_program: Some((body: (steps: [{steps}]))))"#
+    )
+}
+
+fn equipment(removal: &str) -> String {
+    format!(
+        r#"(id: "gift_fixture", name: "Gift Fixture", face_id: "gift_fixture",
+            mana_cost: "{{1}}", types: ["Artifact", "Equipment"],
+            static_abilities: [(ability_id: "bonus", presentation: OracleLines([1]),
+                definition: AttachedModifier({removal}))])"#
+    )
+}
+
+/// Shapes the rest of the cohort added. A shape the engine would resolve wrongly must not load.
+#[test]
+fn issue_324_registry_rejects_unsupported_uses_of_the_cohort_primitives() {
+    const GIFT: &str = r#"(id: "gift", kind: Perform(GiveGift(gift: Card)))"#;
+    const DRAW: &str = r#"(id: "draw", kind: Perform(Draw(count: 1)))"#;
+    registers(&program(&format!("{GIFT}, {DRAW}")));
+    registers(&equipment("remove_keywords: [Flying]"));
+
+    let heist = |action: &str, chooser: &str, group: &str| {
+        instant(
+            GROUP,
+            &format!(
+                r#"GiveGift(gift: Card), ChooseHandCards(action: {action}, count: 1,
+                    target: (kind: OpponentPlayer), chooser: {chooser}, visibility: PublicReveal,
+                    cast_permission: Some((mana: AnyType,
+                        cast_cost: Some((group_id: "{group}", option_id: "gift")))))"#
+            ),
+        )
+    };
+    let sweep = |fields: &str| {
+        instant(
+            GROUP,
+            &format!("GiveGift(gift: Card), DamageAll(amount: 2, {fields})"),
+        )
+    };
+    for (case, source, expected) in [
+        (
+            "a gift after another program step",
+            program(&format!("{DRAW}, {GIFT}")),
+            "first",
+        ),
+        (
+            "permission to cast a discarded card",
+            heist("Discard", "Controller", "gift"),
+            "cast_permission requires a chosen, exiled card",
+        ),
+        (
+            "permission linked to an undeclared cost",
+            heist("Exile", "Controller", "kicker"),
+            "references an unknown group",
+        ),
+        (
+            "an added target that is dealt nothing",
+            sweep("and_target: Some((amount: 0, target: (kind: AnyTarget)))"),
+            "must be positive",
+        ),
+        (
+            "a keyword both removed and granted",
+            equipment("remove_keywords: [Flying], keywords: [Flying]"),
+            "must be distinct, not also granted",
+        ),
+        (
+            "a keyword removed along with every ability",
+            equipment("remove_keywords: [Flying], remove_all_abilities: true"),
+            "not combined with remove_all_abilities",
+        ),
+        (
+            "the greatest power among some other permanents",
+            instant(
+                GROUP,
+                "GiveGift(gift: Card), TargetPlayerSacrifices(target: (kind: OpponentPlayer),
+                    filter: (kind: AnyPermanent), restriction: GreatestPower)",
+            ),
+            "GreatestPower",
+        ),
+    ] {
+        let error = rejected(&source);
+        assert!(error.contains(expected), "{case}: {error}");
+    }
+}

@@ -19,17 +19,17 @@ const LIFE: usize = 8;
 /// CR 107.4h: assign `amounts[SNOW]` `{S}` pips to colors of `mana`, using at most `snow[c]`
 /// snow-source units of color `c` and leaving each color's fixed demand payable. A colored demand
 /// can use either snow or nonsnow mana, so taking snow only from each color's slack is exact.
-/// With an as-though permission only `{C}` keeps a per-type requirement.
+/// A symbol the permission covers keeps no per-type requirement.
 pub(in crate::engine) fn snow_assignment(
     amounts: &[u32; 8],
     mana: [u32; 6],
     snow: [u32; 6],
-    as_any_color: bool,
+    permission: ManaSpendPermission,
 ) -> [u32; 6] {
     let mut left = amounts[SNOW];
     let mut out = [0; 6];
     for slot in [5, 0, 1, 2, 3, 4] {
-        let reserved = if as_any_color && slot < 5 {
+        let reserved = if permission.covers(slot) {
             0
         } else {
             amounts[slot]
@@ -46,17 +46,17 @@ pub(in crate::engine) fn snow_assignment(
 impl Demand {
     #[cfg(test)]
     pub fn pay(&self, creatures: &[usize], mana: [u32; 6]) -> Option<Self> {
-        self.pay_with_any_color(creatures, mana, [0; 6], false)
+        self.pay_with_permission(creatures, mana, [0; 6], ManaSpendPermission::None)
     }
 
     /// Pay this demand with `creatures` (Convoke/Waterbend slots) and exactly `mana`, of which
     /// at most `snow[c]` units of color `c` come from snow sources. Creatures never pay `{S}`.
-    pub fn pay_with_any_color(
+    pub fn pay_with_permission(
         &self,
         creatures: &[usize],
         mana: [u32; 6],
         snow: [u32; 6],
-        as_any_color: bool,
+        permission: ManaSpendPermission,
     ) -> Option<Self> {
         let mut result = self.clone();
         for &slot in creatures {
@@ -66,21 +66,28 @@ impl Demand {
             let amount = result.amounts.get_mut(slot)?;
             *amount = amount.checked_sub(1)?;
         }
-        let assigned = snow_assignment(&result.amounts, mana, snow, as_any_color);
+        let assigned = snow_assignment(&result.amounts, mana, snow, permission);
         let mut mana = mana;
         for slot in 0..6 {
             mana[slot] -= assigned[slot];
             result.amounts[SNOW] -= assigned[slot];
         }
-        if as_any_color {
-            // Actual colorless mana is the only resource that can satisfy {C}. Reserve it first;
-            // all remaining actual mana can satisfy colored or generic pips. Paying colored
-            // demands before generic leaves the most flexible residual for later Convoke taps.
-            let true_colorless = mana[5].min(result.amounts[5]);
+        if !permission.is_none() {
+            // Unless any type can pay {C}, only actual colorless mana can. Reserve it first; all
+            // remaining actual mana can satisfy covered or generic pips. Paying typed demands
+            // before generic leaves the most flexible residual for later Convoke taps.
+            let true_colorless = if permission.covers(5) {
+                0
+            } else {
+                mana[5].min(result.amounts[5])
+            };
             result.amounts[5] -= true_colorless;
             let mut remaining =
                 mana.into_iter().map(u64::from).sum::<u64>() - u64::from(true_colorless);
-            for demand in &mut result.amounts[..5] {
+            for (slot, demand) in result.amounts[..6].iter_mut().enumerate() {
+                if !permission.covers(slot) {
+                    continue;
+                }
                 let used = remaining.min(u64::from(*demand)) as u32;
                 *demand -= used;
                 remaining -= u64::from(used);
@@ -310,19 +317,34 @@ mod tests {
         assert_eq!(demand.amounts, [0, 0, 1, 0, 0, 0, 0, 1]);
         assert_eq!(demand.label(), "{S}{B}");
         // One snow B and one nonsnow B pay {S}{B} whichever B is snow.
-        let paid = demand.pay_with_any_color(&[], [0, 0, 2, 0, 0, 0], [0, 0, 1, 0, 0, 0], false);
+        let paid = demand.pay_with_permission(
+            &[],
+            [0, 0, 2, 0, 0, 0],
+            [0, 0, 1, 0, 0, 0],
+            ManaSpendPermission::None,
+        );
         assert!(paid.is_some_and(|rest| rest.complete()));
         // A single snow B cannot pay both {S} and {B}.
         assert!(demand
-            .pay_with_any_color(&[], [0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0], false)
+            .pay_with_permission(
+                &[],
+                [0, 0, 1, 0, 0, 0],
+                [0, 0, 1, 0, 0, 0],
+                ManaSpendPermission::None
+            )
             .is_none_or(|rest| !rest.complete()));
         // Nonsnow mana never pays {S}.
         assert!(demand
-            .pay_with_any_color(&[], [0, 0, 2, 0, 0, 0], [0; 6], false)
+            .pay_with_permission(&[], [0, 0, 2, 0, 0, 0], [0; 6], ManaSpendPermission::None)
             .is_none_or(|rest| !rest.complete()));
         // Snow mana of another color pays {S} while nonsnow B pays {B}.
         assert!(demand
-            .pay_with_any_color(&[], [0, 0, 1, 0, 1, 0], [0, 0, 0, 0, 1, 0], false)
+            .pay_with_permission(
+                &[],
+                [0, 0, 1, 0, 1, 0],
+                [0, 0, 0, 0, 1, 0],
+                ManaSpendPermission::None
+            )
             .is_some_and(|rest| rest.complete()));
     }
 

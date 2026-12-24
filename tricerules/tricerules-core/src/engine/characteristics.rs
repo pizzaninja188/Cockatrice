@@ -1713,6 +1713,7 @@ impl CharacteristicsEvaluator<'_> {
                 matches!(
                     effect.kind,
                     ContinuousEffectKind::Layer6RemoveAllAbilities
+                        | ContinuousEffectKind::Layer6RemoveKeyword(_)
                         | ContinuousEffectKind::Layer6AddKeyword(_)
                         | ContinuousEffectKind::Layer6AddCantBeBlocked
                         | ContinuousEffectKind::Layer6AddKeywordFromStatic { .. }
@@ -2347,6 +2348,7 @@ fn is_characteristic_component(kind: &ContinuousEffectKind) -> bool {
         || matches!(
             kind,
             ContinuousEffectKind::Layer6RemoveAllAbilities
+                | ContinuousEffectKind::Layer6RemoveKeyword(_)
                 | ContinuousEffectKind::Layer6AddKeyword(_)
                 | ContinuousEffectKind::Layer6AddCantBeBlocked
                 | ContinuousEffectKind::Layer6AddProtection(_)
@@ -2944,7 +2946,14 @@ impl CharacteristicsEvaluator<'_> {
             result.granted_cant_be_blocked = false;
         }
         let mut last_removal_timestamp = None;
+        // Effects arrive in timestamp order, so each keyword keeps its latest removal.
+        let mut keyword_removals: Vec<(Keyword, _)> = Vec::new();
         for effect in effects {
+            if let ContinuousEffectKind::Layer6RemoveKeyword(keyword) = effect.kind {
+                result.keywords.retain(|present| *present != keyword);
+                keyword_removals.retain(|(removed, _)| *removed != keyword);
+                keyword_removals.push((keyword, effect.timestamp));
+            }
             if matches!(effect.kind, ContinuousEffectKind::Layer6RemoveAllAbilities) {
                 result.keywords.clear();
                 result.protections.clear();
@@ -2969,14 +2978,21 @@ impl CharacteristicsEvaluator<'_> {
             }
         }
         // CR 613.1f / 122.1b: keyword counters grant abilities in timestamp order. A counter
-        // created after the latest remove-all effect survives; an earlier one is removed.
+        // created after the latest effect that removes its keyword survives; an earlier one is
+        // removed.
+        let survives_removal = |keyword: Keyword, timestamp| {
+            last_removal_timestamp.is_none_or(|removal| timestamp > removal)
+                && keyword_removals
+                    .iter()
+                    .all(|(removed, removal)| *removed != keyword || timestamp > *removal)
+        };
         for (counter, count) in &object.counters {
             let CounterKind::Keyword(keyword) = counter else {
                 continue;
             };
             let timestamp = object.counter_timestamps.get(counter).copied().unwrap_or(0);
             if *count > 0
-                && last_removal_timestamp.is_none_or(|removal| timestamp > removal)
+                && survives_removal(*keyword, timestamp)
                 && !result.keywords.contains(keyword)
             {
                 result.keywords.push(*keyword);
@@ -2990,7 +3006,9 @@ impl CharacteristicsEvaluator<'_> {
             tricerules_card_model::PermanentDesignation::Suspected,
         ) {
             if last_removal_timestamp.is_none_or(|removal| record.timestamp > removal) {
-                if !result.keywords.contains(&Keyword::Menace) {
+                if survives_removal(Keyword::Menace, record.timestamp)
+                    && !result.keywords.contains(&Keyword::Menace)
+                {
                     result.keywords.push(Keyword::Menace);
                 }
                 result.granted_cant_block = true;

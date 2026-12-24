@@ -160,9 +160,9 @@ pub(in crate::engine) struct ManaPaymentPlan {
     pub(in crate::engine) life_cost: u32,
     /// Count of symbols paid with life, not life points.
     pub(in crate::engine) phyrexian_symbols_paid_with_life: u32,
-    /// The exact debit needs a currently live as-though permission, even if another allocation
-    /// from the same pool would pay the cost without it.
-    pub(in crate::engine) requires_any_color: bool,
+    /// The weakest live as-though permission this exact debit needs, beyond what the cost itself
+    /// grants, even if another allocation from the same pool would pay without it.
+    pub(in crate::engine) required_permission: ManaSpendPermission,
     /// Exact mana removed from each provenance of the pool, merged per provenance.
     debits: Vec<ManaDebit>,
     expected_pool: ManaPool,
@@ -521,7 +521,7 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
     restricted_selections: &[rv1::ManaSpendSelection],
     eligible_group_ids: &[u32],
 ) -> Result<ManaPaymentPlan, EngineError> {
-    plan_mana_payment_with_any_color(
+    plan_mana_payment_with_permission(
         state,
         player_idx,
         cost,
@@ -531,7 +531,7 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
         flex_payments,
         restricted_selections,
         eligible_group_ids,
-        false,
+        ManaSpendPermission::None,
     )
 }
 
@@ -539,7 +539,7 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
 /// `extra_mana` is fixed-type mana outside the indexed pips (cost increases and folded repeated
 /// fees); its colored part is never reduced.
 #[allow(clippy::too_many_arguments)]
-pub(in crate::engine) fn plan_mana_payment_with_any_color(
+pub(in crate::engine) fn plan_mana_payment_with_permission(
     state: &GameState,
     player_idx: usize,
     cost: &ManaCost,
@@ -549,7 +549,7 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
     flex_payments: &[rv1::FlexPipPayment],
     restricted_selections: &[rv1::ManaSpendSelection],
     eligible_group_ids: &[u32],
-    as_any_color: bool,
+    permission: ManaSpendPermission,
 ) -> Result<ManaPaymentPlan, EngineError> {
     let phyrexian = super::demand::validated_phyrexian_choices(cost, flex_payments)?;
 
@@ -615,7 +615,7 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
             solve_flex_with_required_spend(available, flex, 0, generic, unrestricted)
         }
     };
-    let any_color_demands = if as_any_color {
+    let as_though_demands = if !permission.is_none() {
         // Expand hybrid alternatives before applying generic reductions. The printed colored
         // alternatives remain colored until after reduction, even though actual mana can pay them
         // as any color. Prefer the least-mana valid alternative when several are available.
@@ -635,15 +635,17 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
         for slot in 0..6 {
             available[slot] -= snow[slot];
         }
-        let remaining = if as_any_color {
-            any_color_demands.iter().find_map(|demand| {
+        let remaining = if !permission.is_none() {
+            as_though_demands.iter().find_map(|demand| {
                 let mut available = available;
-                available[POOL_C] = available[POOL_C].checked_sub(demand.amounts[POOL_C])?;
+                if !permission.covers(POOL_C) {
+                    available[POOL_C] = available[POOL_C].checked_sub(demand.amounts[POOL_C])?;
+                }
                 let generic = demand
                     .amounts
                     .iter()
                     .enumerate()
-                    .filter(|(slot, _)| *slot != POOL_C && *slot != super::demand::SNOW)
+                    .filter(|(slot, _)| *slot == super::demand::GENERIC || permission.covers(*slot))
                     .try_fold(0u32, |sum, (_, amount)| sum.checked_add(*amount))?;
                 solve(available, &[], generic)
             })
@@ -670,7 +672,7 @@ pub(in crate::engine) fn plan_mana_payment_with_any_color(
             return Ok(ManaPaymentPlan {
                 life_cost,
                 phyrexian_symbols_paid_with_life,
-                requires_any_color: false,
+                required_permission: ManaSpendPermission::None,
                 debits,
                 expected_pool: pool.clone(),
                 expected_life: player.life,
@@ -711,7 +713,7 @@ pub(in crate::engine) fn plan_exact_mana_payment(
     Ok(ManaPaymentPlan {
         life_cost: life,
         phyrexian_symbols_paid_with_life: 0,
-        requires_any_color: false,
+        required_permission: ManaSpendPermission::None,
         debits,
         expected_pool: pool.clone(),
         expected_life: player.life,

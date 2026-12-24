@@ -110,9 +110,10 @@ fn residuals(
     pool: &crate::state::ManaPool,
     cost: &PreparedPaymentCosts,
     selection: &rv1::PaymentSelection,
-    as_any_color: bool,
+    live: ManaSpendPermission,
 ) -> Result<Vec<Demand>, EngineError> {
     let (creatures, mana, snow) = selection_inputs(pool, cost, selection)?;
+    let permission = cost.combined_permission(live);
     Ok(normalize(
         &cost.mana,
         cost.x_value,
@@ -121,7 +122,7 @@ fn residuals(
         &cost.flex_payments,
     )?
     .into_iter()
-    .filter_map(|d| d.pay_with_any_color(&creatures, mana, snow, as_any_color))
+    .filter_map(|d| d.pay_with_permission(&creatures, mana, snow, permission))
     .collect())
 }
 
@@ -131,7 +132,7 @@ pub(in crate::engine) fn explicit_snow_assignment(
     pool: &crate::state::ManaPool,
     cost: &PreparedPaymentCosts,
     selection: &rv1::PaymentSelection,
-    as_any_color: bool,
+    live: ManaSpendPermission,
 ) -> Result<[u32; 6], EngineError> {
     if !cost
         .mana
@@ -142,6 +143,7 @@ pub(in crate::engine) fn explicit_snow_assignment(
         return Ok([0; 6]);
     }
     let (creatures, mana, snow) = selection_inputs(pool, cost, selection)?;
+    let permission = cost.combined_permission(live);
     let mut first = None;
     for demand in normalize(
         &cost.mana,
@@ -160,9 +162,9 @@ pub(in crate::engine) fn explicit_snow_assignment(
         if !creatures_fit {
             continue;
         }
-        let assignment = super::demand::snow_assignment(&amounts, mana, snow, as_any_color);
+        let assignment = super::demand::snow_assignment(&amounts, mana, snow, permission);
         if demand
-            .pay_with_any_color(&creatures, mana, snow, as_any_color)
+            .pay_with_permission(&creatures, mana, snow, permission)
             .is_some_and(|rest| rest.complete())
         {
             return Ok(assignment);
@@ -287,7 +289,7 @@ impl GameEngine {
             .mana_pool,
             costs,
             selection,
-            self.may_spend_mana_as_any_color(player),
+            self.mana_spend_permission(player),
         )?
         .into_iter()
         .find(Demand::complete)
@@ -493,7 +495,7 @@ impl GameEngine {
             return Err(EngineError::Illegal("attack payment has no card source"));
         }
         selection.expected_state_revision = self.state.command_index;
-        let as_any_color = self.may_spend_mana_as_any_color(player);
+        let permission = self.mana_spend_permission(player);
         let idx = self
             .state
             .player_idx(player)
@@ -524,7 +526,7 @@ impl GameEngine {
                 && seen.insert(c.object.as_ref().map(|o| o.object_id));
             if valid {
                 selection.convoke.push(c);
-                if !residuals(pool, &prepared, &selection, as_any_color)?.is_empty() {
+                if !residuals(pool, &prepared, &selection, permission)?.is_empty() {
                     continue;
                 }
                 selection.convoke.pop();
@@ -539,7 +541,7 @@ impl GameEngine {
                 && seen.insert(Some(reference.object_id))
             {
                 selection.waterbend.push(reference);
-                if !residuals(pool, &prepared, &selection, as_any_color)?.is_empty() {
+                if !residuals(pool, &prepared, &selection, permission)?.is_empty() {
                     continue;
                 }
                 selection.waterbend.pop();
@@ -549,7 +551,7 @@ impl GameEngine {
         // Retain creatures first, then only remove unavailable or excess staged mana. The exact
         // resource planner also bounds restricted groups shared by multiple contributions.
         let fits = |costs: &PreparedPaymentCosts, selection: &rv1::PaymentSelection| {
-            residuals(pool, costs, selection, as_any_color).is_ok_and(|demands| !demands.is_empty())
+            residuals(pool, costs, selection, permission).is_ok_and(|demands| !demands.is_empty())
                 && super::mana::plan_exact_mana_payment(
                     &self.state,
                     idx,
@@ -557,7 +559,7 @@ impl GameEngine {
                     &costs.restricted_mana,
                     &costs.eligible_restricted_mana,
                     0,
-                    explicit_snow_assignment(pool, costs, selection, as_any_color)
+                    explicit_snow_assignment(pool, costs, selection, permission)
                         .unwrap_or_default(),
                 )
                 .is_ok()
@@ -616,7 +618,7 @@ impl GameEngine {
                 prepared.restricted_mana.pop();
             }
         }
-        let mut remaining = residuals(pool, &prepared, &selection, as_any_color)?;
+        let mut remaining = residuals(pool, &prepared, &selection, permission)?;
         let life = remaining
             .first()
             .ok_or(EngineError::Illegal("invalid payment selection"))?
@@ -628,7 +630,7 @@ impl GameEngine {
             &prepared.restricted_mana,
             &prepared.eligible_restricted_mana,
             life,
-            explicit_snow_assignment(pool, &prepared, &selection, as_any_color)?,
+            explicit_snow_assignment(pool, &prepared, &selection, permission)?,
         )?;
         if validate_all_resources {
             self.validate_aggregate_preview_resources(&prepared, mana)?;
@@ -662,7 +664,7 @@ impl GameEngine {
                     && self.waterbend_candidate(player, &prepared, &reference)
                 {
                     selection.waterbend.push(reference);
-                    let fits = !residuals(pool, &prepared, &selection, as_any_color)?.is_empty();
+                    let fits = !residuals(pool, &prepared, &selection, permission)?.is_empty();
                     selection.waterbend.pop();
                     if fits {
                         response.candidates.push(rv1::ObjectPaymentCandidate {
@@ -686,7 +688,7 @@ impl GameEngine {
                     continue;
                 }
                 selection.convoke.push(contribution);
-                if !residuals(pool, &prepared, &selection, as_any_color)?.is_empty() {
+                if !residuals(pool, &prepared, &selection, permission)?.is_empty() {
                     options.push(kind);
                 }
                 selection.convoke.pop();

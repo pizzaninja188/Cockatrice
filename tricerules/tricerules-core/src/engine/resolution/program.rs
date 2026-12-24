@@ -346,6 +346,7 @@ impl GameEngine {
                 card_filter: None,
                 optional: false,
                 visibility: HandChoiceVisibility::PrivateLook,
+                cast_permission: None,
             } if *count > 0
                 && target
                     == &(ObjectFilter {

@@ -144,6 +144,7 @@ impl GameEngine {
                     origin: crate::state::ExilePlayPermissionOrigin::Warp,
                     available_after_turn_instance: Some(self.state.turn_instance),
                     expiry: crate::state::ExilePlayPermissionExpiry::WhileExiled,
+                    mana: Default::default(),
                 },
             )?;
             debug_assert!(self

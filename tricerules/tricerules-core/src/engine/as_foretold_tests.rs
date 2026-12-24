@@ -807,6 +807,7 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
             origin: crate::state::ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
             expires_at_cleanup_turn_instance: None,
+            mana: Default::default(),
         });
     cast_mut(&mut command).casting_permission_id = Some(700);
     cast_mut(&mut command).cast_method = rv1::CastMethod::Permission as i32;

@@ -10,7 +10,7 @@ use super::components::{
 #[cfg(test)]
 use super::mana::plan_mana_payment_with_restricted_reduction;
 use super::mana::{
-    commit_mana_payment, mana_payment_still_valid, plan_mana_payment_with_any_color,
+    commit_mana_payment, mana_payment_still_valid, plan_mana_payment_with_permission,
     ManaPaymentPlan,
 };
 use super::ActivatedManaReduction;
@@ -351,7 +351,7 @@ pub(in crate::engine) struct CostTransactionPlan {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::engine) enum CostPermissionStatus {
     Available,
-    MissingAnyColor,
+    MissingManaPermission,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -462,13 +462,24 @@ pub(in crate::engine) struct PreparedPaymentCosts {
     pub flex_payments: Vec<rv1::FlexPipPayment>,
     pub restricted_mana: Vec<rv1::ManaSpendSelection>,
     pub eligible_restricted_mana: Vec<u32>,
+    /// CR 118.14: how this one cost lets its mana be spent, granted by the permission the spell is
+    /// cast with and locked with the cost. A live permission for every payment adds to it.
+    pub mana_permission: ManaSpendPermission,
 }
 
 impl PreparedPaymentCosts {
+    /// Every as-though permission for this payment: the live one and the cost's own.
+    pub(in crate::engine) fn combined_permission(
+        &self,
+        live: ManaSpendPermission,
+    ) -> ManaSpendPermission {
+        live.max(self.mana_permission)
+    }
+
     /// Determine whether the exact proposed debit (including selected nonmana contributions)
-    /// could satisfy the locked cost without an as-though permission. This records dependency,
+    /// could satisfy the locked cost without a live as-though permission. This records dependency,
     /// not a grant or a source, so a different live Lattice may still support a parked payment.
-    fn set_any_color_dependency(
+    fn record_permission_dependency(
         &self,
         plan: &mut ManaPaymentPlan,
         selection: Option<&rv1::PaymentSelection>,
@@ -498,21 +509,28 @@ impl PreparedPaymentCosts {
             }
             creatures.extend(std::iter::repeat_n(6, selection.waterbend.len()));
         }
-        let naturally_payable = super::demand::normalize(
+        let demands = super::demand::normalize(
             &self.mana,
             self.x_value,
             self.extra_mana,
             self.generic_reduction,
             &self.flex_payments,
-        )?
-        .into_iter()
-        .any(|demand| {
-            demand.life == plan.life_cost
-                && demand
-                    .pay_with_any_color(&creatures, mana, snow, false)
-                    .is_some_and(|remaining| remaining.complete())
-        });
-        plan.requires_any_color = !naturally_payable;
+        )?;
+        let payable = |permission| {
+            demands.iter().any(|demand| {
+                demand.life == plan.life_cost
+                    && demand
+                        .pay_with_permission(&creatures, mana, snow, permission)
+                        .is_some_and(|remaining| remaining.complete())
+            })
+        };
+        plan.required_permission = [self.mana_permission, ManaSpendPermission::AnyColor]
+            .into_iter()
+            .find(|permission| payable(*permission))
+            .unwrap_or(ManaSpendPermission::AnyType);
+        if plan.required_permission <= self.mana_permission {
+            plan.required_permission = ManaSpendPermission::None;
+        }
         Ok(())
     }
 
@@ -576,15 +594,15 @@ impl PreparedPaymentCosts {
         selection: &rv1::PaymentSelection,
         life: u32,
     ) -> Result<CostTransactionPlan, EngineError> {
-        self.finish_explicit_with_any_color(state, selection, life, false)
+        self.finish_explicit_with_permission(state, selection, life, ManaSpendPermission::None)
     }
 
-    pub fn finish_explicit_with_any_color(
+    pub fn finish_explicit_with_permission(
         mut self,
         state: &GameState,
         selection: &rv1::PaymentSelection,
         life: u32,
-        as_any_color: bool,
+        live: ManaSpendPermission,
     ) -> Result<CostTransactionPlan, EngineError> {
         let phyrexian_symbols_paid_with_life =
             super::demand::validated_phyrexian_choices(&self.mana, &self.flex_payments)?
@@ -603,12 +621,12 @@ impl PreparedPaymentCosts {
                 &state.players[self.transaction.player_idx].mana_pool,
                 &self,
                 selection,
-                as_any_color,
+                live,
             )?,
         )?;
         mana.phyrexian_symbols_paid_with_life = phyrexian_symbols_paid_with_life;
-        if as_any_color {
-            self.set_any_color_dependency(&mut mana, Some(selection))?;
+        if !self.combined_permission(live).is_none() {
+            self.record_permission_dependency(&mut mana, Some(selection))?;
         }
         let taps = selection
             .convoke
@@ -635,15 +653,16 @@ impl PreparedPaymentCosts {
 
     #[cfg(test)]
     pub fn finish(self, state: &GameState) -> Result<CostTransactionPlan, EngineError> {
-        self.finish_with_any_color(state, false)
+        self.finish_with_permission(state, ManaSpendPermission::None)
     }
 
-    pub fn finish_with_any_color(
+    pub fn finish_with_permission(
         mut self,
         state: &GameState,
-        as_any_color: bool,
+        live: ManaSpendPermission,
     ) -> Result<CostTransactionPlan, EngineError> {
-        let mut mana = plan_mana_payment_with_any_color(
+        let permission = self.combined_permission(live);
+        let mut mana = plan_mana_payment_with_permission(
             state,
             self.transaction.player_idx,
             &self.mana,
@@ -653,10 +672,10 @@ impl PreparedPaymentCosts {
             &self.flex_payments,
             &self.restricted_mana,
             &self.eligible_restricted_mana,
-            as_any_color,
+            permission,
         )?;
-        if as_any_color {
-            self.set_any_color_dependency(&mut mana, None)?;
+        if !permission.is_none() {
+            self.record_permission_dependency(&mut mana, None)?;
         }
         self.transaction.debits.insert(0, CostDebit::Mana(mana));
         Ok(self.transaction)
@@ -862,6 +881,7 @@ impl GameEngine {
         };
         super::demand::validated_phyrexian_choices(&cost, flex_payments)?;
         Ok(PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: payment
                 .waterbend
                 .then(|| super::waterbend::generic_component(&cost))
@@ -898,6 +918,7 @@ impl GameEngine {
             .player_idx(player)
             .ok_or(EngineError::UnknownPlayer(player))?;
         Ok(PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Attack,
@@ -975,7 +996,7 @@ impl GameEngine {
             cast_method,
             None,
         )?
-        .finish_with_any_color(&self.state, self.may_spend_mana_as_any_color(player))
+        .finish_with_permission(&self.state, self.mana_spend_permission(player))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1649,6 +1670,7 @@ impl GameEngine {
         }
 
         Ok(PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -1696,7 +1718,7 @@ impl GameEngine {
                 ..Default::default()
             },
         )?
-        .finish_with_any_color(&self.state, self.may_spend_mana_as_any_color(player))
+        .finish_with_permission(&self.state, self.mana_spend_permission(player))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2426,6 +2448,7 @@ impl GameEngine {
         }
 
         Ok(PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Ability,
                 player,
@@ -2493,7 +2516,7 @@ impl GameEngine {
         plan: CostTransactionPlan,
     ) -> Result<CostTransactionPlan, EngineError> {
         let (plan, permission) = self.prepare_cost_transaction_commit_with_permission(plan)?;
-        if permission == CostPermissionStatus::MissingAnyColor {
+        if permission == CostPermissionStatus::MissingManaPermission {
             return Err(EngineError::Illegal("cost transaction became stale"));
         }
         Ok(plan)
@@ -3444,13 +3467,18 @@ impl GameEngine {
         {
             return Err(EngineError::Illegal("not enough counters to pay all costs"));
         }
-        let requires_permission = plan
+        let required = plan
             .debits
             .iter()
-            .any(|debit| matches!(debit, CostDebit::Mana(mana) if mana.requires_any_color));
+            .filter_map(|debit| match debit {
+                CostDebit::Mana(mana) => Some(mana.required_permission),
+                _ => None,
+            })
+            .max()
+            .unwrap_or_default();
         Ok(
-            if requires_permission && !self.may_spend_mana_as_any_color(plan.player) {
-                CostPermissionStatus::MissingAnyColor
+            if !required.is_none() && required > self.mana_spend_permission(plan.player) {
+                CostPermissionStatus::MissingManaPermission
             } else {
                 CostPermissionStatus::Available
             },
@@ -3718,6 +3746,7 @@ impl GameEngine {
             .player_idx(player)
             .ok_or(EngineError::UnknownPlayer(player))?;
         Ok(PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Ability,
@@ -3828,6 +3857,7 @@ mod convoke_transaction_tests {
         engine.state.players[0].mana_pool.ordinary_mut().white = 1;
         engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let prepared = PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -5939,7 +5969,7 @@ mod convoke_transaction_tests {
                 context,
             )
             .expect("valid accepted group rows and resource costs prepare together")
-            .finish_with_any_color(&engine.state, engine.may_spend_mana_as_any_color(0))
+            .finish_with_permission(&engine.state, engine.mana_spend_permission(0))
             .expect("the complete prepared cost, including green mana, can be paid")
     }
 
@@ -6029,7 +6059,7 @@ mod convoke_transaction_tests {
                 ActivatedManaReduction::default(),
             )
             .expect("the selected-permanent plan captures the live source incarnation")
-            .finish_with_any_color(&selected.state, selected.may_spend_mana_as_any_color(0))
+            .finish_with_permission(&selected.state, selected.mana_spend_permission(0))
             .expect("the complete selected-permanent cost, including green mana, can be paid");
         crate::engine::resolution::move_object_to_zone(
             &mut selected.state,
@@ -7190,6 +7220,7 @@ mod convoke_transaction_tests {
         assert!(matches!(&plan.debits[2], CostDebit::Objects(payment)
             if matches!(payment.component, ObjectPaymentComponent::Sacrifice { .. })));
         let probe = PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -7277,6 +7308,7 @@ mod compleated_history_tests {
             });
         }
         PreparedPaymentCosts {
+            mana_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -7312,7 +7344,7 @@ mod compleated_history_tests {
             .diagnostic_snapshot()
             .expect("diagnostic snapshot before ordinary preparation");
         let plan = prepared
-            .finish_with_any_color(&engine.state, false)
+            .finish_with_permission(&engine.state, ManaSpendPermission::None)
             .expect("ordinary prepared payment plan");
         assert_eq!(
             engine
@@ -7366,7 +7398,12 @@ mod compleated_history_tests {
             .expect("current explicit payment selection");
         assert_eq!(phyrexian_life, expected_life_paid - non_mana_life);
         let plan = prepared
-            .finish_explicit_with_any_color(&engine.state, &selection, phyrexian_life, false)
+            .finish_explicit_with_permission(
+                &engine.state,
+                &selection,
+                phyrexian_life,
+                ManaSpendPermission::None,
+            )
             .expect("finish explicit payment with validated life amount");
         assert_eq!(
             engine
@@ -7621,7 +7658,7 @@ mod compleated_history_tests {
             .diagnostic_snapshot()
             .expect("diagnostic snapshot before atomicity preparation");
         let plan = prepared
-            .finish_with_any_color(&insufficient.state, false)
+            .finish_with_permission(&insufficient.state, ManaSpendPermission::None)
             .expect("prepared four-life payment");
         assert_eq!(
             insufficient
@@ -7658,7 +7695,7 @@ mod compleated_history_tests {
             }],
             2,
         )
-        .finish_with_any_color(&insufficient.state, false)
+        .finish_with_permission(&insufficient.state, ManaSpendPermission::None)
         .expect("fresh mana-paid retry plan");
         let mana_retry_receipt = insufficient
             .commit_cost_transaction(mana_retry)

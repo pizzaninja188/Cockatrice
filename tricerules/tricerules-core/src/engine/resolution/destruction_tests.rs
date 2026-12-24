@@ -296,24 +296,18 @@ fn issue_196_destroy_receipts_and_public_moves_use_the_actual_destination_and_ow
                 engine.state.turn_history.current.creatures_died,
                 u32::from(!exile && !matches!(caller, Caller::Attached))
             );
-            if matches!(caller, Caller::Chosen | Caller::Source) {
-                assert_eq!(result.card_entries().len(), 1);
-                let receipt = &result.card_entries()[0];
-                assert_eq!(receipt.action, CardResultAction::Destroy);
-                assert_eq!(
-                    (
-                        receipt.object_id,
-                        receipt.affected_player,
-                        receipt.zone_change_generation
-                    ),
-                    (oid, 299, 1)
-                );
-            } else {
-                assert!(
-                    result.card_entries().is_empty(),
-                    "mass/attachment effects do not publish receipts"
-                );
-            }
+            // Every destroy instruction records what it destroyed, a cohort included.
+            assert_eq!(result.card_entries().len(), 1);
+            let receipt = &result.card_entries()[0];
+            assert_eq!(receipt.action, CardResultAction::Destroy);
+            assert_eq!(
+                (
+                    receipt.object_id,
+                    receipt.affected_player,
+                    receipt.zone_change_generation
+                ),
+                (oid, 299, 1)
+            );
         }
     }
 }
@@ -461,7 +455,7 @@ fn issue_196_mass_cant_regenerate_does_not_tap_or_trigger_shielded_permanents() 
     );
     let (events, result) = resolve(&mut engine, Caller::Mass, &[oid], true);
     assert_eq!(moves(&events).len(), 1);
-    assert!(result.card_entries().is_empty());
+    assert_eq!(result.card_entries().len(), 1);
     assert_eq!(engine.state.objects[&oid].zone, Zone::Graveyard);
     assert!(engine.state.staged_trigger_groups.is_empty());
 }
@@ -548,11 +542,8 @@ fn issue_196_cohorts_preserve_move_order_and_departing_observers_in_one_trigger_
         assert_eq!(engine.state.objects[&regenerates].zone, Zone::Battlefield);
         assert_eq!(
             result.card_entries().len(),
-            if matches!(caller, Caller::Chosen) {
-                3
-            } else {
-                0
-            }
+            3,
+            "{caller:?}: only the destroyed"
         );
     }
 }

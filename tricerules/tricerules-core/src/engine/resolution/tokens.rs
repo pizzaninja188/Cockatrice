@@ -46,6 +46,28 @@ pub(super) fn create_token_copies(
             linked_exile_id.clone(),
             producer_ability_id.clone(),
         ),
+        // The exact permanent the bound instruction put onto the battlefield. `matching` reads
+        // its current characteristics, before the copy exists.
+        TokenCopySource::PreviousEffectObject { matching } => cx
+            .previous_battlefield_object()
+            .filter(|oid| {
+                matching.as_ref().is_none_or(|filter| {
+                    super::super::targeting::object_matches_scoped_mass_filter(
+                        cx.engine,
+                        *oid,
+                        filter,
+                        cx.controller,
+                    )
+                })
+            })
+            .and_then(|_| cx.previous_effect_result.object_refs().first().copied())
+            .and_then(|returned| {
+                copying::observed_token_copy_snapshot(
+                    &cx.engine.state,
+                    cx.engine.registry,
+                    returned,
+                )
+            }),
         TokenCopySource::Chosen(_) => {
             for (_, mut snapshot) in cx.target_token_copy_snapshots_in_role(0) {
                 if let Some(exception) = copy_exception.as_ref() {

@@ -1265,6 +1265,7 @@ pub(super) fn exile_with_owner_cast_permission(
                 origin: crate::state::ExilePlayPermissionOrigin::Effect,
                 available_after_turn_instance: None,
                 expiry: crate::state::ExilePlayPermissionExpiry::WhileExiled,
+                mana: Default::default(),
             },
         )?;
     }
@@ -1649,10 +1650,19 @@ pub(super) fn choose_hand_cards(
         card_filter,
         optional,
         visibility,
+        cast_permission,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let cast_permission = cast_permission
+        .filter(|permission| {
+            permission
+                .cast_cost
+                .as_ref()
+                .is_none_or(|condition| cx.top.cast_cost_condition_matches(condition))
+        })
+        .map(|permission| permission.mana);
     let Some(target) = cx
         .targets
         .first()
@@ -1675,6 +1685,7 @@ pub(super) fn choose_hand_cards(
             put_prompt: None,
             entry_cause: None,
             entry_tapped: false,
+            cast_permission,
         },
     )
 }
@@ -1758,6 +1769,7 @@ pub(super) fn put_permanent_from_hand(
             put_prompt: Some(put_prompt),
             entry_cause,
             entry_tapped: tapped,
+            cast_permission: None,
         },
     )
 }
@@ -1773,6 +1785,7 @@ struct HandCardChoiceSpec<'a> {
     put_prompt: Option<&'a str>,
     entry_cause: Option<TriggerUseKey>,
     entry_tapped: bool,
+    cast_permission: Option<ManaSpendPermission>,
 }
 fn choose_hand_cards_for_player(
     cx: &mut EffectCx<'_>,
@@ -1790,6 +1803,7 @@ fn choose_hand_cards_for_player(
         put_prompt,
         entry_cause,
         entry_tapped,
+        cast_permission,
     } = spec;
     let controller = cx.controller;
     let top = cx.top;
@@ -2009,6 +2023,7 @@ fn choose_hand_cards_for_player(
                 revealed: visibility == HandChoiceVisibility::PublicReveal,
                 entry_cause,
                 entry_tapped,
+                cast_permission,
             },
         },
     ));
@@ -2116,6 +2131,7 @@ pub(super) fn select_hand_cards_for_program(
                 revealed: false,
                 entry_cause: None,
                 entry_tapped: false,
+                cast_permission: None,
             },
         },
     ));
@@ -2357,7 +2373,12 @@ pub(super) fn target_player_sacrifices(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::TargetPlayerSacrifices { filter, .. } = effect else {
+    let SpellEffectKind::TargetPlayerSacrifices {
+        filter,
+        restriction,
+        ..
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let target = cx
@@ -2374,11 +2395,10 @@ pub(super) fn target_player_sacrifices(
         if let Some(pi) = engine.state.player_idx(tid as i32) {
             let pid = engine.state.players[pi].id;
             // Collect matching permanents on the target player's battlefield.
-            let qualifying: Vec<ObjectId> = engine.state.players[pi]
-                .battlefield
-                .iter()
-                .copied()
-                .filter(|&oid| object_matches_mass_filter(engine, oid, &filter))
+            let qualifying: Vec<ObjectId> = engine
+                .current_player_sacrifice_candidates(pid, &filter, &HashSet::new(), restriction)
+                .into_iter()
+                .map(|(oid, _)| oid)
                 .collect();
             if qualifying.is_empty() {
                 events.push(ev_log(format!(
@@ -2616,6 +2636,19 @@ fn committed_choose_card_candidate(
         controller,
         entry.affected_player,
     ) {
+        return None;
+    }
+    // A destroyed permanent counts even when its move was replaced, but only a card that reached a
+    // graveyard was "put into" one this way.
+    if entry.action == CardResultAction::Destroy
+        && !matches!(
+            entry.provenance,
+            CardResultProvenance::CommittedMovement {
+                actual_output_zone: Zone::Graveyard,
+                ..
+            }
+        )
+    {
         return None;
     }
     let (source_zone, visibility) = match entry.provenance {
@@ -4261,24 +4294,21 @@ pub(super) fn move_graveyard_cards(
             })
             .collect();
         let stack = cx.parked_stack();
-        return Ok(
-            if cx
-                .engine
-                .begin_zone_entry_batch(
-                    stack,
-                    entries,
-                    Zone::Graveyard,
-                    cx.spell_label,
-                    None,
-                    cx.events,
-                )?
-                .is_none()
-            {
-                EffectOutcome::Suspended
-            } else {
-                EffectOutcome::Continue
-            },
-        );
+        let Some(completed) = cx.engine.begin_zone_entry_batch_with_resume(
+            stack,
+            entries,
+            Zone::Graveyard,
+            cx.spell_label,
+            None,
+            cx.events,
+        )?
+        else {
+            return Ok(EffectOutcome::Suspended);
+        };
+        if let Some(result) = completed.program_operation_result {
+            *cx.effect_result = result;
+        }
+        return Ok(EffectOutcome::Continue);
     }
     // Hand and library moves share the owner-zone transaction with battlefield and stack
     // returns: each owner may replace a commander's move (CR 903.9b), and an owner putting two or
