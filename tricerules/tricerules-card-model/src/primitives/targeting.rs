@@ -333,7 +333,7 @@ impl TargetGroupDef {
                     return Err("an unpaid target filter replaces a permanent-only target".into());
                 }
                 filter.validate_target_constraints()?;
-                filter.reject_trigger_object_exclusion()
+                filter.reject_ability_target_constraints()
             }
             UnpaidTargets::StackSpell(_) => match single_role()? {
                 TargetRole::StackSpell(_) => Ok(()),
@@ -2203,7 +2203,7 @@ impl TargetMatchFilter {
         match self {
             Self::Battlefield(filter) => {
                 filter.validate_target_constraints()?;
-                filter.reject_trigger_object_exclusion()?;
+                filter.reject_ability_target_constraints()?;
                 if !filter.is_permanent_only() {
                     return Err(
                         "target-matching reduction requires permanent or graveyard targets".into(),
@@ -2482,12 +2482,18 @@ impl ObjectFilter {
         })
     }
 
-    /// For selections outside a triggered ability's own targets, where nothing binds the
-    /// observed object and the exclusion would silently match everything.
-    pub(crate) fn reject_trigger_object_exclusion(&self) -> Result<(), String> {
+    /// For selections other than an ability's own targets. Nothing there binds a trigger's
+    /// observed object, so its exclusion would silently match everything, or supplies the source
+    /// for a counted mana value limit, which would match nothing.
+    pub(crate) fn reject_ability_target_constraints(&self) -> Result<(), String> {
         if self.excludes_trigger_object() {
             return Err(
                 "excluding the trigger object requires a triggered ability's target filter".into(),
+            );
+        }
+        if self.bounds_mana_value_by_count() {
+            return Err(
+                "a counted mana value limit is supported only on an ability's target".into(),
             );
         }
         Ok(())
@@ -2566,7 +2572,7 @@ impl ObjectFilter {
     /// As [`Self::validate_characteristic_constraints`], for a consumer whose source's linked
     /// choice the engine binds. The face validator matches the link to its printed choice.
     pub(crate) fn validate_linked_characteristic_constraints(&self) -> Result<(), String> {
-        self.reject_trigger_object_exclusion()?;
+        self.reject_ability_target_constraints()?;
         self.validate_tree(false)?;
         self.reject_duplicate_terminal_filters()
     }
@@ -2602,11 +2608,6 @@ impl ObjectFilter {
     }
 
     fn validate_characteristic_leaf(&self) -> Result<(), String> {
-        if self.max_mana_value_count.is_some() {
-            return Err(
-                "a counted mana value limit is supported only on an ability's target".into(),
-            );
-        }
         if self.tapped_for_source_keyword.is_some() {
             return Err(
                 "tapped_for_source_keyword relates an object to its source and needs a targeted or \

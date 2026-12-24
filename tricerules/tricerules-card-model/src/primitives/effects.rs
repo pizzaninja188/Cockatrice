@@ -4165,7 +4165,7 @@ pub(super) fn validate_resolution_sacrifice_cost(
     source_only: bool,
 ) -> Result<(), String> {
     filter.validate_target_constraints()?;
-    filter.reject_trigger_object_exclusion()?;
+    filter.reject_ability_target_constraints()?;
     if source_only && filter.any_terminal_filter_matches(|leaf| !leaf.excluded_objects.is_empty()) {
         return Err("source-only sacrifice cannot exclude its source".into());
     }
@@ -7612,7 +7612,7 @@ impl SpellEffectKind {
                     return Err("permanent choice requires 0 <= min <= max and max > 0".into());
                 }
                 filter.validate_target_constraints()?;
-                filter.reject_trigger_object_exclusion()?;
+                filter.reject_ability_target_constraints()?;
                 if !filter.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                 }) {

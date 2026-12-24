@@ -35,6 +35,10 @@ fn issue_326_registry_rejects_cast_colors_where_no_cast_is_in_scope() {
             "a counted limit is read only for a target",
         ),
         (
+            r#"triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield, program: Some((body: (steps: [(id: "choose", bind: ["chosen"], kind: Perform(ChoosePermanents(chooser: Controller, filter: (kind: Creature, max_mana_value_count: Some(ManaColorsSpentToCast)), min: 0, max: 1)))]))))]"#,
+            "a choice on resolution is not a target",
+        ),
+        (
             r#"triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield, effect: [Exile(subject: Chosen((kind: Creature, max_mana_value: Some(2), max_mana_value_count: Some(ManaColorsSpentToCast))))])]"#,
             "one limit, not two",
         ),
@@ -51,6 +55,11 @@ fn issue_326_registry_rejects_cast_colors_where_no_cast_is_in_scope() {
     let ability_reads_own_cast = card(
         r#"triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield, effect: [GainLife(amount: Count(ManaColorsSpentToCast))])]"#,
     );
+    let choice_without_limit = card(
+        r#"triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback, trigger: WhenSelfEntersBattlefield, program: Some((body: (steps: [(id: "choose", bind: ["chosen"], kind: Perform(ChoosePermanents(chooser: Controller, filter: (kind: Creature), min: 0, max: 1)))]))))]"#,
+    );
+    CardRegistry::from_chunks_and_tokens(&[&choice_without_limit], &[])
+        .expect("only the counted limit makes the choice above invalid");
     CardRegistry::from_chunks_and_tokens(&[&ability_reads_own_cast], &[])
         .expect("a permanent's ability reads the receipt of the cast that became it");
 }

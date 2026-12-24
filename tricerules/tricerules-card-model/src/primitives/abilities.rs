@@ -3902,6 +3902,12 @@ impl ExileInsteadOfGraveyard {
             }
             Self::Dies { filter } => {
                 filter.validate_target_constraints()?;
+                if filter.bounds_mana_value_by_count() {
+                    return Err(
+                        "a counted mana value limit is supported only on an ability's target"
+                            .into(),
+                    );
+                }
                 if !filter.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                         && leaf.tapped_for_source_keyword.is_none()

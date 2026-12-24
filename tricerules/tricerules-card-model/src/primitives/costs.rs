@@ -772,11 +772,11 @@ impl CastCostGroupDef {
                     }
                     constraint.validate_for(ObjectContributionKind::CurrentPower, "cast tap")?;
                     filter.validate_target_constraints()?;
-                    filter.reject_trigger_object_exclusion()?;
+                    filter.reject_ability_target_constraints()?;
                 }
                 CastCostOptionDef::SacrificePermanent { kind, filter, .. } => {
                     filter.validate_target_constraints()?;
-                    filter.reject_trigger_object_exclusion()?;
+                    filter.reject_ability_target_constraints()?;
                     if *kind == ObjectCastCostKind::Bargain && !is_bargain_filter(filter) {
                         return Err(
                             "Bargain filter must be a permanent you control that is an artifact, an enchantment, or a token".into(),

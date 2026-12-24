@@ -384,8 +384,8 @@ controller-state `GameCondition`, and exact owning spell face/mode `CastCostRece
 are admitted; flat-list applicability and card-result requirements are rejected. Branch and
 Otherwise bodies use the same recursive finite-program subset, and a binding may join only
 compatible explicit yields from every branch and Otherwise exit. Declining an optional choice or a
-paid branch follows Otherwise. A cost-free branch whose sole instruction is a `Draw` is omitted
-when the current draw limit prevents that draw in full; paid branches remain selectable and the
+paid branch follows Otherwise. A cost-free branch whose first instruction is a `Draw` is omitted
+when the current draw limit prevents that draw in full, whatever follows it (CR 121.2b); paid branches remain selectable and the
 draw operation still applies normal draw limits when it resolves. Common targetless leaves include
 `Draw`, `Discard`, `Blight`, `ChoosePermanents`,
 `UntapChosenPermanents`, `SelectHandCards`, `PutSelectedHandCardsOnLibraryTop`, `Mill`, `ChooseCard`,

@@ -1029,7 +1029,7 @@ pub(in crate::engine) fn resolution_branch_is_selectable(
 }
 
 /// Whether one direct, cost-free draw instruction in a player-selected branch can be carried out
-/// in full under the active draw limits. A multi-effect branch keeps its normal applicability;
+/// in full under the active draw limits. A multi-effect list keeps its normal applicability;
 /// the individual draw instruction still enforces limits when it resolves.
 pub(in crate::engine) fn direct_draw_effect_is_selectable(
     engine: &GameEngine,
