@@ -393,7 +393,7 @@ fn convoke_combines_restricted_mana_and_refreshes_unavailable_group_amounts() {
                 unrestricted: false,
                 cast_spell: vec![ManaSpendFilter {
                     card_type: Some(CardTypeFilter::InstantOrSorcery),
-                    subtype: None,
+                    ..Default::default()
                 }],
                 activate_ability: vec![],
                 activate_any_ability: false,

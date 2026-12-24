@@ -42,6 +42,14 @@ fn source(engine: &mut GameEngine, player: PlayerId, counters: u32) -> ObjectId 
     id
 }
 
+fn used(engine: &GameEngine, source: ObjectId, generation: u64) -> bool {
+    engine.state.once_each_turn_uses.iter().any(|turn_use| {
+        turn_use.turn_instance == engine.state.turn_instance
+            && turn_use.source_id == source
+            && turn_use.source_generation == generation
+    })
+}
+
 fn bolt(engine: &GameEngine, player: PlayerId, cost_source: ObjectId) -> RuledCommand {
     let idx = engine.state.player_idx(player).unwrap();
     let hand_index = engine.state.players[idx]
@@ -211,7 +219,7 @@ fn as_foretold_live_threshold_exact_source_and_two_copy_history() {
         .unwrap()
         .set_counter(CounterKind::Time, 1);
     engine.apply_command(17, &bolt(&engine, 17, large)).unwrap();
-    assert_eq!(engine.state.as_foretold_uses.len(), 2);
+    assert_eq!(engine.state.once_each_turn_uses.len(), 2);
 }
 
 fn fixture_spell(spell: &str) -> GameEngine {
@@ -352,7 +360,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
                 .alternative_cost_source,
             Some(selected)
         );
-        assert!(engine.state.as_foretold_uses.is_empty());
+        assert!(engine.state.once_each_turn_uses.is_empty());
         engine
             .apply_command(
                 17,
@@ -363,7 +371,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
                 },
             )
             .unwrap();
-        assert!(engine.state.as_foretold_uses.is_empty());
+        assert!(engine.state.once_each_turn_uses.is_empty());
         engine.apply_command(17, &begin).unwrap();
         let transaction_id = engine
             .state
@@ -403,7 +411,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
             },
         );
         assert!(preview.error.is_empty(), "{}", preview.error);
-        assert!(engine.state.as_foretold_uses.is_empty());
+        assert!(engine.state.once_each_turn_uses.is_empty());
         engine
             .apply_command(
                 17,
@@ -412,11 +420,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
                 },
             )
             .unwrap();
-        assert!(engine.state.as_foretold_uses.contains(&(
-            engine.state.turn_instance,
-            id,
-            selected.zone_change_generation
-        )));
+        assert!(used(&engine, id, selected.zone_change_generation));
         assert_eq!(engine.state.stack[0].card_id, "lightning_bolt");
     }
 }
@@ -445,11 +449,7 @@ fn as_foretold_actual_bargain_can_sacrifice_its_own_cost_source() {
     }];
     engine.apply_command(17, &command).unwrap();
     assert_eq!(engine.state.objects[&id].zone, Zone::Graveyard);
-    assert!(engine.state.as_foretold_uses.contains(&(
-        engine.state.turn_instance,
-        id,
-        exact.zone_change_generation
-    )));
+    assert!(used(&engine, id, exact.zone_change_generation));
     assert_eq!(engine.state.stack[0].cast_cost_receipts.len(), 1);
     resolve(&mut engine);
     assert!(engine
@@ -590,7 +590,7 @@ fn as_foretold_real_extra_turn_and_new_incarnation_restore_separate_uses() {
         "same player/cycle, different actual turn"
     );
     assert_eq!(engine.state.turn_instance, instance + 1);
-    assert!(engine.state.as_foretold_uses.is_empty());
+    assert!(engine.state.once_each_turn_uses.is_empty());
     engine.apply_command(17, &bolt(&engine, 17, id)).unwrap();
 }
 
@@ -661,7 +661,7 @@ fn as_foretold_mandatory_discard_optional_cost_and_failed_payment_preserve_use()
     cast_mut(&mut command).cast_cost_group_selections =
         vec![rv1::CastCostGroupSelection::default()];
     reject(&mut engine, 17, &command);
-    assert!(engine.state.as_foretold_uses.is_empty());
+    assert!(engine.state.once_each_turn_uses.is_empty());
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 2;
     engine.apply_command(17, &command).unwrap();
     assert_eq!(
@@ -678,7 +678,7 @@ fn as_foretold_printed_zero_is_payable_without_a_source() {
     let offers = engine.initial_response_batch();
     assert!(!offers.legal_by_player[&17].hand_actions[0].base_cost_unpayable);
     engine.apply_command(17, &plain()).unwrap();
-    assert!(engine.state.as_foretold_uses.is_empty());
+    assert!(engine.state.once_each_turn_uses.is_empty());
 }
 
 #[test]
@@ -743,23 +743,23 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
         ),
     });
     reject(&mut engine, 17, &command);
-    // Prepared independent permission seam; no new source zone or permission is supplied by As Foretold.
-    engine.state.continuous_effects.push(ContinuousEffect {
-        trigger_grant_origin: None,
-        source_id: None,
-        affected: AffectedScope::Player(17),
-        condition: None,
-        kind: ContinuousEffectKind::LibraryTopPermission {
-            look_at_top: true,
-            cast_filter: Some(ZoneCardFilter {
-                card_type: Some(CardTypeFilter::InstantOrSorcery),
-                ..Default::default()
-            }),
-            play_lands: false,
-        },
-        duration: EffectDuration::Indefinite,
-        timestamp: engine.state.command_index,
-    });
+    // Johann supplies the independent permission, which As Foretold does not.
+    engine
+        .apply_dev_command(
+            17,
+            &rv1::DevCommand {
+                target_player_id: 17,
+                dev: Some(rv1::dev_command::Dev::PutCardInZone(
+                    rv1::DevPutCardInZone {
+                        card_name: "Johann, Apprentice Sorcerer".into(),
+                        zone: rv1::DevZone::Battlefield as i32,
+                        ready: true,
+                    },
+                )),
+            },
+        )
+        .unwrap();
+    reject(&mut engine, 17, &command);
     let offers = engine.initial_response_batch();
     let offer = offers.legal_by_player[&17]
         .zone_cast_actions
@@ -770,8 +770,11 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
         offer.alternative_costs[0].source,
         Some(engine.payment_object_ref(id))
     );
+    cast_mut(&mut command).casting_permission_id = offer.casting_permission_id;
     engine.apply_command(17, &command).unwrap();
     assert_eq!(engine.state.stack[0].id, library);
+    // Both "once each turn" permissions are spent by the one cast.
+    assert_eq!(engine.state.once_each_turn_uses.len(), 2);
     let mut engine = fixture();
     let id = source(&mut engine, 17, 1);
     let exiled = engine.state.players[0].hand[0];
@@ -814,7 +817,7 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
     reject(&mut engine, 17, &command);
     cast_mut(&mut command).alternative_cost_source = None;
     engine.apply_command(17, &command).unwrap();
-    assert!(engine.state.as_foretold_uses.is_empty());
+    assert!(engine.state.once_each_turn_uses.is_empty());
 }
 
 #[test]
@@ -847,6 +850,6 @@ fn as_foretold_does_not_grant_graveyard_origin_or_combine_with_flashback_or_harm
         cast_mut(&mut command).alternative_cost_source = None;
         engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         engine.apply_command(17, &command).unwrap();
-        assert!(engine.state.as_foretold_uses.is_empty());
+        assert!(engine.state.once_each_turn_uses.is_empty());
     }
 }

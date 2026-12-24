@@ -36,7 +36,7 @@
           ability_id: "chapter_i",
           presentation: OracleLines([2]),
           trigger: SagaChapter(chapters: [1]),
-          effect: [RevealTopCardToHandIfMatches(filter: (any_of: Some([
+          effect: [RevealTopCard(filter: (any_of: Some([
             (card_type: Some(Land)),
             (card_type: Some(NonlandPermanent)),
           ])))],

@@ -40,7 +40,7 @@ fn ajani_exact_identity_compleated_and_all_three_loyalty_abilities() {
     }
     let expected: Vec<SpellEffectKind> = ron::from_str(
         r#"[
-        RevealTopCardToHandIfMatches(
+        RevealTopCard(
             filter:(any_of:Some([(card_type:Some(Creature)),(card_type:Some(Planeswalker))])),
             unmatched:MayPutBottom),
     ]"#,

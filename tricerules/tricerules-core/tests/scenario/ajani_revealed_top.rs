@@ -15,7 +15,7 @@ fn game() -> (GameEngine, u32) {
         types: ["Planeswalker", "Ajani"], loyalty: 4,
         activated_abilities: [(
             ability_id: "reveal_01", presentation: Fallback, costs: [Loyalty(1)],
-            effect: [RevealTopCardToHandIfMatches(
+            effect: [RevealTopCard(
                 filter: (any_of: Some([(card_type: Some(Creature)), (card_type: Some(Planeswalker))])),
                 unmatched: MayPutBottom,
             ), GainLife(amount: 7, who: EachPlayer)],
@@ -356,7 +356,7 @@ fn unadmitted_spell_program_profile_stays_closed_for_both_unmatched_policies() {
             id: "revealed_top_program_fixture", name: "Revealed Top Program Fixture",
             face_id: "revealed_top_program_fixture", mana_cost: "{{0}}", types: ["Instant"],
             spell_program: Some((body: (steps: [
-                (id: "reveal", bind: [], input: None, kind: Perform(RevealTopCardToHandIfMatches(
+                (id: "reveal", bind: [], input: None, kind: Perform(RevealTopCard(
                     filter: (card_type: Some(Creature)), unmatched: {policy},
                 ))),
             ], yields: []))),

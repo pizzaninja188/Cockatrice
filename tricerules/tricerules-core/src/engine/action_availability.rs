@@ -85,6 +85,7 @@ pub(super) fn affordable_objects(
                 player,
                 oid,
                 command,
+                0,
                 &action.cost,
                 action.cost_choices.as_ref(),
                 actions
@@ -199,6 +200,7 @@ pub(super) fn affordable_objects(
             player,
             action.object_id,
             command,
+            action.min_x_value,
             &action.cost,
             action.cost_choices.as_ref(),
             actions
@@ -517,6 +519,7 @@ fn spell_payable(
     player: PlayerId,
     oid: ObjectId,
     base: rv1::CastSpell,
+    min_x: u32,
     mana: &str,
     costs: Option<&rv1::LegalCostChoices>,
     targets: Option<&rv1::SpellTargets>,
@@ -539,7 +542,9 @@ fn spell_payable(
     let Some(face) = def.face(base.face_index as usize) else {
         return Availability::Unknown;
     };
-    let characteristic_face = if base.prototyped {
+    let characteristic_face = if base.cast_method == rv1::CastMethod::Disguise as i32 {
+        Some(super::face_down::face_down_spell_face().clone())
+    } else if base.prototyped {
         face.prototyped_face()
     } else {
         Some(face.clone())
@@ -562,7 +567,14 @@ fn spell_payable(
         && costs.cast_cost_groups.is_empty()
         && engine.state.blocking_choice().is_none()
         && !face.keywords.contains(&Keyword::Convoke)
-        && !engine.minimum_printed_mana_possible(player, &mana, battlefield_abilities)
+        && !engine.minimum_printed_mana_possible(
+            player,
+            &mana,
+            engine
+                .mana_spend_permission(player)
+                .max(engine.spell_mana_spend_permission(player, oid, &characteristic_face)),
+            battlefield_abilities,
+        )
     {
         return Availability::Unavailable;
     }
@@ -571,7 +583,7 @@ fn spell_payable(
     let selections = cost_selections(&costs);
     let cast_groups = cast_group_variants(&costs);
     let mut remaining = 512;
-    for x in [0, 1] {
+    for x in [min_x, min_x + 1] {
         for targets in target_variants(engine, targets, x) {
             for selected_modes in mode_variants(engine, modes, min, max, x) {
                 for selection in &selections {

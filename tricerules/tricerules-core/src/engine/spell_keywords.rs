@@ -229,6 +229,7 @@ impl GameEngine {
             source_face_change: 0,
             source_fact: None,
             additional_instances: 0,
+            caused_by_entering: None,
             controller: fact.caster,
             ability_index: usize::MAX,
             ability_origin: Some(TriggerAbilityOrigin::SpellKeyword(origin)),

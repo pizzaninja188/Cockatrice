@@ -218,15 +218,25 @@ impl GameEngine {
         &self,
         source: ObjectId,
     ) -> Vec<StaticAbilityDef> {
-        let abilities = self.active_static_abilities(source);
-        if abilities.is_empty() || !self.printed_static_source_available(source) {
-            return Vec::new();
+        self.applying_layer_free_statics(source)
+            .map(|(_, ability)| ability.definition)
+            .collect()
+    }
+
+    /// [`Self::applying_layer_free_static_definitions`] with each ability's position among the
+    /// permanent's static abilities and its identity, for permissions a player names or uses up.
+    pub(super) fn applying_layer_free_statics(
+        &self,
+        source: ObjectId,
+    ) -> impl Iterator<Item = (usize, tricerules_card_model::IdentifiedStaticAbility)> + '_ {
+        let mut abilities = self.active_static_abilities(source);
+        if !abilities.is_empty() && !self.printed_static_source_available(source) {
+            abilities.clear();
         }
         abilities
             .into_iter()
-            .filter(|ability| self.static_wrapper_condition_holds(source, ability))
-            .map(|ability| ability.definition)
-            .collect()
+            .enumerate()
+            .filter(move |(_, ability)| self.static_wrapper_condition_holds(source, ability))
     }
 
     /// Whether one layer-free static ability's own "as long as" condition currently holds, for
@@ -767,23 +777,6 @@ impl GameEngine {
                         ContinuousEffectKind::PlayLandsFromOwnGraveyard,
                         StaticAbilityDef::PlayLandsFromOwnGraveyard,
                     ) => true,
-                    (
-                        ContinuousEffectKind::LibraryTopPermission {
-                            look_at_top: effect_look,
-                            cast_filter: effect_filter,
-                            play_lands: effect_lands,
-                        },
-                        StaticAbilityDef::LibraryTopPermission {
-                            look_at_top: ability_look,
-                            cast_filter: ability_filter,
-                            play_lands: ability_lands,
-                            ..
-                        },
-                    ) => {
-                        effect_look == ability_look
-                            && effect_filter == ability_filter
-                            && effect_lands == ability_lands
-                    }
                     _ => false,
                 });
             if !source_still_has_rule_ability {
@@ -833,77 +826,6 @@ impl GameEngine {
             self.player_rule_effect_applies(effect, pid)
                 && effect.kind == ContinuousEffectKind::PlayLandsFromOwnGraveyard
         })
-    }
-
-    fn active_library_top_permissions(&self, pid: PlayerId) -> Vec<&ContinuousEffect> {
-        self.state
-            .continuous_effects
-            .iter()
-            .filter(|effect| self.player_rule_effect_applies(effect, pid))
-            .filter(|effect| {
-                matches!(
-                    effect.kind,
-                    ContinuousEffectKind::LibraryTopPermission { .. }
-                ) && self.continuous_effect_condition_holds(effect)
-            })
-            .collect()
-    }
-
-    pub(super) fn may_look_at_library_top(&self, pid: PlayerId) -> bool {
-        self.active_library_top_permissions(pid)
-            .iter()
-            .any(|effect| {
-                matches!(
-                    effect.kind,
-                    ContinuousEffectKind::LibraryTopPermission {
-                        look_at_top: true,
-                        ..
-                    }
-                )
-            })
-    }
-
-    pub(super) fn may_cast_library_top_face(
-        &self,
-        pid: PlayerId,
-        oid: ObjectId,
-        definition: &tricerules_card_model::CardDefinition,
-        face_index: usize,
-    ) -> bool {
-        self.active_library_top_permissions(pid)
-            .iter()
-            .any(|effect| {
-                let ContinuousEffectKind::LibraryTopPermission {
-                    cast_filter: Some(filter),
-                    ..
-                } = &effect.kind
-                else {
-                    return false;
-                };
-                super::card_predicates::proposed_face_matches_filter(
-                    &self.state,
-                    self.registry,
-                    oid,
-                    pid,
-                    definition,
-                    face_index,
-                    filter,
-                )
-            })
-    }
-
-    pub(super) fn may_play_library_top_land(&self, pid: PlayerId) -> bool {
-        self.active_library_top_permissions(pid)
-            .iter()
-            .any(|effect| {
-                matches!(
-                    effect.kind,
-                    ContinuousEffectKind::LibraryTopPermission {
-                        play_lands: true,
-                        ..
-                    }
-                )
-            })
     }
 
     /// CR 604.3 / 611.3: when a permanent with static anthem abilities enters the battlefield,
@@ -1019,6 +941,7 @@ impl GameEngine {
                 | StaticAbilityDef::SetColorsOfPermanents { .. }
                 | StaticAbilityDef::AllCardsSpellsAndPermanentsAreColorless
                 | StaticAbilityDef::AllPlayersMaySpendManaAsThoughAnyColor
+                | StaticAbilityDef::ControllerMaySpendManaAsThoughAnyTypeOnSpells { .. }
                 | StaticAbilityDef::SourceLoyaltyAbilitiesAtInstantTiming => {
                     // The source-bound loyalty timing rule is read from active definitions at
                     // activation time; it does not materialize a continuous-effect payload.
@@ -1643,21 +1566,8 @@ impl GameEngine {
                         None,
                     ));
                 }
-                StaticAbilityDef::LibraryTopPermission {
-                    look_at_top,
-                    cast_filter,
-                    play_lands,
-                } => {
-                    self.state.continuous_effects.push(static_effect(
-                        AffectedScope::Player(controller),
-                        ContinuousEffectKind::LibraryTopPermission {
-                            look_at_top,
-                            cast_filter,
-                            play_lands,
-                        },
-                        ability_condition,
-                    ));
-                }
+                // Read live from the permanent by `library_top`.
+                StaticAbilityDef::LibraryTopPermission(_) => {}
                 StaticAbilityDef::DuplicantImprint { .. } => {}
                 StaticAbilityDef::BeginGameOnBattlefield(_) => {}
                 StaticAbilityDef::AsForetoldAlternativeCost

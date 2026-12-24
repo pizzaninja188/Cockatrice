@@ -4565,7 +4565,9 @@ mod tests {
 
         let power_four = ObjectFilter {
             kind: TargetKind::Creature,
-            power: Some(PowerComparison::AtLeast(4)),
+            power: Some(tricerules_card_model::primitives::PowerComparison::AtLeast(
+                4,
+            )),
             ..ObjectFilter::default()
         };
         assert!(filter_characteristics_match(&engine, &power_four, bear));

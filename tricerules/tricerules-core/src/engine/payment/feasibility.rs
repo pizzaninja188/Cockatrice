@@ -35,6 +35,7 @@ const MAX_ACTIVATION_DEPTH: usize = 64;
 
 impl GameEngine {
     /// Optimistic lower bound for a normal printed spell cost, before enumerating targets.
+    /// `permission` covers every as-though permission for the spell.
     /// All generic cost is removed and every Phyrexian pip may use life. A false result is
     /// therefore impossible even with target-based generic reductions. Complex mana engines
     /// deliberately bypass this optimization and keep the complete witness search.
@@ -42,6 +43,7 @@ impl GameEngine {
         &self,
         player: PlayerId,
         mana: &ManaCost,
+        permission: ManaSpendPermission,
         inventory: &super::candidates::AbilityInventory,
     ) -> bool {
         let Some(idx) = self.state.player_idx(player) else {
@@ -108,7 +110,7 @@ impl GameEngine {
         else {
             return true;
         };
-        if no_sources || !self.mana_spend_permission(player).is_none() {
+        if no_sources || !permission.is_none() {
             // With no sources, ignoring colors also covers any live as-though permission.
             let total = available.iter().sum::<u64>();
             return demands
@@ -727,18 +729,34 @@ mod tests {
         let forest = put(&mut e, "Forest");
         let inventory = vec![(forest, e.effective_activated_abilities(forest))];
         let before = serde_json::to_vec(&e.state).unwrap();
-        assert!(!e.minimum_printed_mana_possible(0, &ManaCost::parse("{W}").unwrap(), &inventory));
+        assert!(!e.minimum_printed_mana_possible(
+            0,
+            &ManaCost::parse("{W}").unwrap(),
+            ManaSpendPermission::None,
+            &inventory
+        ));
         // A lower bound deliberately permits generic reductions and Phyrexian life payment;
         // its positive result still requires the ordinary complete payment witness.
         assert!(e.minimum_printed_mana_possible(
             0,
             &ManaCost::parse("{100}{G}").unwrap(),
+            ManaSpendPermission::None,
             &inventory
         ));
-        assert!(e.minimum_printed_mana_possible(0, &ManaCost::parse("{W/P}").unwrap(), &inventory));
+        assert!(e.minimum_printed_mana_possible(
+            0,
+            &ManaCost::parse("{W/P}").unwrap(),
+            ManaSpendPermission::None,
+            &inventory
+        ));
         assert_eq!(serde_json::to_vec(&e.state).unwrap(), before);
         put(&mut e, "Mycosynth Lattice");
-        assert!(e.minimum_printed_mana_possible(0, &ManaCost::parse("{W}").unwrap(), &inventory));
+        assert!(e.minimum_printed_mana_possible(
+            0,
+            &ManaCost::parse("{W}").unwrap(),
+            e.mana_spend_permission(0),
+            &inventory
+        ));
     }
 
     #[test]

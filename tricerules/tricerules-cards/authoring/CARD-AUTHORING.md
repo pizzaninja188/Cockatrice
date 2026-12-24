@@ -979,7 +979,8 @@ including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTur
 `SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `PlayersMatching`, `Devotion`,
 `UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
 relative-player turn-history predicates: `Quantity` over `DeclaredAttackers` (one creature that
-attacked in two combats counts once), and `ForPlayers` with a
+attacked in two combats counts once; its filter is a `PermanentEventFilter`, and a static ability may
+use `source_only` for "as long as this attacked this turn"), and `ForPlayers` with a
 `Relative` player set and a `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn` or
 `LifeChangedThisTurn` predicate. These read
 only the condition controller and committed turn history, and are sampled when the instruction
@@ -2613,6 +2614,37 @@ explains missing cards/faces, absent or invalid fingerprints, expected/loaded ha
 invalid line or fragment spans. Identical warnings are emitted once per resolver, with a bounded cache.
 Intentional fallback with no Oracle line selection is silent. Use these diagnostics to repair
 metadata or the external card database; display text never determines legality.
+
+### The top card of your library
+
+`LibraryTopPermission((...))` is one static for everything a permanent lets its controller do with
+that card (CR 401.5, 601.3e). It is read live, so its wrapper `condition` or losing the ability ends
+the permission at once. Printed sentences become separate statics with their own `ability_id`; the
+usual pair is `(look_at_top: true)` and the cast sentence.
+
+- `cast_filter: Some((...))` casts matching spells. The filter reads the spell as it would be cast: the
+  chosen face, a face-down or prototyped one, and mana value with the chosen X. `Some(())` is any spell.
+- `once_each_turn: true` limits that cast per source object (Johann, Apprentice Sorcerer).
+- `creature_spells_enter_with: Some((PlusOnePlusOne, 1))` follows a creature spell cast this way
+  (Mikey & Don, Party Planners).
+- `play_lands: true` plays lands from there; `plot_nonland_cards: true` gives the card plot for its mana
+  cost and allows plotting it there (Fblthp, Lost on the Range).
+
+Each permission is its own offer and a library cast names the one it uses. "Reveal the top card. If
+it's a [quality], ..." is `RevealTopCard(filter: ..., matched: PutIntoHand | Draw, unmatched: ...)`.
+
+### Mana for particular spells
+
+`ControllerMaySpendManaAsThoughAnyTypeOnSpells(spell_filter: ...)` is "you can spend mana of any type
+to cast [those] spells" (CR 609.4b, Vizier of the Menagerie). It changes the payment, not the mana. A
+`cast_spell` spending restriction may name `cast_from` zones: Mm'menon, the Right Hand lists every
+origin but `Hand`.
+
+### Additional triggers caused by a permanent entering
+
+`AdditionalTriggeredAbilityInstances` takes `caused_by_entering: Some((controllers: ..., filter: ...))`
+for "if a [permanent] entering causes a triggered ability ... to trigger" (CR 603.2d, Traveling
+Chocobo). Without it every matching trigger is repeated.
 
 ### Alternative costs from a permanent
 

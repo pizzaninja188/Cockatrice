@@ -4,9 +4,9 @@ use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef, CastCostOptionRef,
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
-    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, LifeGainModification,
-    LinkedChoiceQuality, MaximumHandSizeRule, ObjectContributionKind, ObjectFilter,
-    PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput,
+    DamagePreventionSubject, EffectContext, EnteringTriggerCause, FaceChangeAction, GameCondition,
+    LifeGainModification, LinkedChoiceQuality, MaximumHandSizeRule, ObjectContributionKind,
+    ObjectFilter, PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput,
     ProhibitedPermanentScope, RelativePlayerSet, SpellCostModifier, SpellEffectKind, SpellKeyword,
     StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
     TriggerCondition, UnpaidTargets, ZoneCardFilter,
@@ -1394,26 +1394,23 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         .into(),
             });
         }
-        if let StaticAbilityDef::LibraryTopPermission {
-            look_at_top,
-            cast_filter,
-            play_lands,
-        } = ability
-        {
-            if !look_at_top && cast_filter.is_none() && !play_lands {
-                return Err(RegistryError::InvalidCard {
+        if let StaticAbilityDef::LibraryTopPermission(permission) = ability {
+            permission
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "library-top permission must grant at least one action".into(),
-                });
-            }
-            if let Some(filter) = cast_filter {
-                filter
-                    .validate()
-                    .map_err(|reason| RegistryError::InvalidCard {
-                        id: card.id.clone(),
-                        reason,
-                    })?;
-            }
+                    reason,
+                })?;
+        }
+        if let StaticAbilityDef::ControllerMaySpendManaAsThoughAnyTypeOnSpells { spell_filter } =
+            ability
+        {
+            spell_filter
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
         }
         if let StaticAbilityDef::UntapControlledPermanentsDuringOtherPlayersUntapSteps {
             permanent_types,
@@ -1449,6 +1446,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         }
         if let StaticAbilityDef::AdditionalTriggeredAbilityInstances {
             source_filter,
+            caused_by_entering,
             additional_count,
             ..
         } = ability
@@ -1462,6 +1460,11 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             }
             source_filter
                 .validate()
+                .and_then(|()| {
+                    caused_by_entering
+                        .as_ref()
+                        .map_or(Ok(()), EnteringTriggerCause::validate)
+                })
                 .map_err(|reason| RegistryError::InvalidCard {
                     id: card.id.clone(),
                     reason,
@@ -7043,7 +7046,7 @@ mod maximum_hand_size_validation_tests {
         for definition in [
             "SpellGenericReduction(casters: Controller, amount: 1)",
             "AdditionalTriggeredAbilityInstances(controllers: Controller, additional_count: 1)",
-            "LibraryTopPermission(look_at_top: true)",
+            "LibraryTopPermission((look_at_top: true))",
             "MaximumHandSize(players: Controller, maximum: Unlimited)",
         ] {
             validate_entry(&format!(

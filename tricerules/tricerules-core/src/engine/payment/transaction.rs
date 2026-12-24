@@ -465,6 +465,9 @@ pub(in crate::engine) struct PreparedPaymentCosts {
     /// CR 118.14: how this one cost lets its mana be spent, granted by the permission the spell is
     /// cast with and locked with the cost. A live permission for every payment adds to it.
     pub mana_permission: ManaSpendPermission,
+    /// CR 609.4b: what static abilities about this exact spell allow (Vizier of the Menagerie).
+    /// Unlike `mana_permission` it isn't locked: preview and payment read it again.
+    pub spell_permission: ManaSpendPermission,
 }
 
 impl PreparedPaymentCosts {
@@ -473,7 +476,11 @@ impl PreparedPaymentCosts {
         &self,
         live: ManaSpendPermission,
     ) -> ManaSpendPermission {
-        live.max(self.mana_permission)
+        live.max(self.own_permission())
+    }
+
+    fn own_permission(&self) -> ManaSpendPermission {
+        self.mana_permission.max(self.spell_permission)
     }
 
     /// Determine whether the exact proposed debit (including selected nonmana contributions)
@@ -524,11 +531,11 @@ impl PreparedPaymentCosts {
                         .is_some_and(|remaining| remaining.complete())
             })
         };
-        plan.required_permission = [self.mana_permission, ManaSpendPermission::AnyColor]
+        plan.required_permission = [self.own_permission(), ManaSpendPermission::AnyColor]
             .into_iter()
             .find(|permission| payable(*permission))
             .unwrap_or(ManaSpendPermission::AnyType);
-        if plan.required_permission <= self.mana_permission {
+        if plan.required_permission <= self.own_permission() {
             plan.required_permission = ManaSpendPermission::None;
         }
         Ok(())
@@ -882,6 +889,7 @@ impl GameEngine {
         super::demand::validated_phyrexian_choices(&cost, flex_payments)?;
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: payment
                 .waterbend
                 .then(|| super::waterbend::generic_component(&cost))
@@ -919,6 +927,7 @@ impl GameEngine {
             .ok_or(EngineError::UnknownPlayer(player))?;
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Attack,
@@ -1671,6 +1680,7 @@ impl GameEngine {
 
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -2449,6 +2459,7 @@ impl GameEngine {
 
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Ability,
                 player,
@@ -3747,6 +3758,7 @@ impl GameEngine {
             .ok_or(EngineError::UnknownPlayer(player))?;
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Ability,
@@ -3858,6 +3870,7 @@ mod convoke_transaction_tests {
         engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         let prepared = PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -7221,6 +7234,7 @@ mod convoke_transaction_tests {
             if matches!(payment.component, ObjectPaymentComponent::Sacrifice { .. })));
         let probe = PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
@@ -7309,6 +7323,7 @@ mod compleated_history_tests {
         }
         PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
+            spell_permission: ManaSpendPermission::None,
             waterbend_limit: None,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,

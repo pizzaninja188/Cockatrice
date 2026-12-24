@@ -3462,6 +3462,17 @@ pub enum EntryReplacementEffectId {
     },
 }
 
+/// One use of a static ability's "once each turn, you may cast" or "once each turn, you may pay"
+/// permission (As Foretold, Johann, Apprentice Sorcerer). It belongs to the exact permanent and
+/// turn, not to a player: a new controller shares it, and a new object has its own.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct OnceEachTurnUse {
+    pub(crate) turn_instance: u64,
+    pub(crate) source_id: ObjectId,
+    pub(crate) source_generation: u64,
+    pub(crate) ability_id: tricerules_card_model::AbilityId,
+}
+
 /// "That creature enters with X additional counters": counters one resolved ability gave to the
 /// permanent an exact cast spell will become. The spell takes them along as it enters.
 #[derive(serde::Serialize, Debug, Clone)]
@@ -5130,8 +5141,8 @@ pub struct GameState {
     pub prepared_permanents: BTreeMap<ObjectId, PreparedPermanentDesignation>,
     /// Copies keep their prepare-spell classification on the stack, independently of the source.
     pub prepare_spell_sources: BTreeMap<ObjectId, TriggerObjectRef>,
-    /// Accepted shared-source As Foretold history: actual turn, object, incarnation. Not per player.
-    pub(crate) as_foretold_uses: BTreeSet<(u64, ObjectId, u64)>,
+    /// "Once each turn" casting permissions used this turn, whoever used them.
+    pub(crate) once_each_turn_uses: BTreeSet<OnceEachTurnUse>,
     /// Event-time spell choices for delayed copy triggers, keyed by the trigger's unique id.
     pub captured_spell_copies: BTreeMap<ObjectId, StackItem>,
     /// Internal CR 702.88 grant foundation, keyed by the exact committed cast occurrence.

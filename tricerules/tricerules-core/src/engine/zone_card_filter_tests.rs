@@ -57,7 +57,7 @@ fn install_lattice(engine: &mut GameEngine) -> ObjectId {
 }
 
 #[test]
-fn lattice_zone_color_filters_and_library_top_permission_use_current_color() {
+fn lattice_zone_color_filters_and_proposed_spells_use_current_color() {
     let mut engine = fixture();
     let mut bears: Vec<_> = engine
         .state
@@ -100,21 +100,24 @@ fn lattice_zone_color_filters_and_library_top_permission_use_current_color() {
             Some(&disjunction)
         ));
     }
-    engine.state.continuous_effects.push(ContinuousEffect {
-        source_id: None,
-        affected: AffectedScope::Player(0),
-        kind: ContinuousEffectKind::LibraryTopPermission {
-            look_at_top: true,
-            cast_filter: Some(colorless_creature.clone()),
-            play_lands: false,
-        },
-        condition: None,
-        duration: EffectDuration::Indefinite,
-        timestamp: 0,
-        trigger_grant_origin: None,
-    });
-    let bear_definition = engine.registry.get("grizzly_bears").unwrap();
-    assert!(!engine.may_cast_library_top_face(0, bears[1], bear_definition, 0));
+    let bear = engine
+        .registry
+        .get("grizzly_bears")
+        .unwrap()
+        .primary_face()
+        .clone();
+    let colorless = |engine: &GameEngine| {
+        super::card_predicates::ProposedSpell::new(
+            &engine.state,
+            engine.registry,
+            bears[1],
+            0,
+            &bear,
+        )
+        .unwrap()
+        .matches(0, &colorless_creature)
+    };
+    assert!(!colorless(&engine));
     install_lattice(&mut engine);
     for oid in &bears {
         assert!(zone_card_matches_filter(
@@ -133,7 +136,7 @@ fn lattice_zone_color_filters_and_library_top_permission_use_current_color() {
             })
         ));
     }
-    assert!(engine.may_cast_library_top_face(0, bears[1], bear_definition, 0));
+    assert!(colorless(&engine));
 }
 
 #[test]

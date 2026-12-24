@@ -5481,6 +5481,104 @@ TEST_F(RuledBatchTest, LibrarySpellCastCommitMovesTheReservedDuplicateByEngineOb
     EXPECT_EQ(deck->getCards(), (QList<Server_Card *>{next}));
 }
 
+// CR 708.4: a disguise spell cast from the library top shows an opponent a face-down card only.
+TEST_F(RuledBatchTest, LibraryDisguiseCastMovesTheExactTopFaceDownWithoutNamingItToTheOpponent)
+{
+    p2Capture = std::make_unique<CapturingTestUserInterface>(&server);
+    p2->setUserInterface(p2Capture.get());
+    seedCardCatalog({"Dog Walker"});
+    Server_Card *top = addCardToDeck(p1, "Dog Walker");
+    Server_Card *next = addCardToDeck(p1, "Dog Walker");
+    ruled::v1::IpcResponse seed;
+    seed.set_ok(true);
+    auto *seedView = seed.mutable_batch()->add_events()->mutable_zone_view();
+    auto p1Seed = buildPerPlayerView(p1, {}, {});
+    for (const quint32 oid : {811u, 812u}) {
+        auto *libraryCard = p1Seed.add_library_cards();
+        libraryCard->set_object_id(oid);
+        libraryCard->set_card_id("dog_walker");
+    }
+    *seedView->add_per_player() = p1Seed;
+    *seedView->add_per_player() = buildPerPlayerView(p2, {}, {});
+    callBatchApply(seed);
+
+    ruled::v1::RuledCommand begin;
+    auto *announcement = begin.mutable_begin_spell_cast()->mutable_announcement();
+    announcement->mutable_source()->set_library_object_id(811u);
+    announcement->set_cast_method(ruled::v1::CAST_METHOD_DISGUISE);
+    ruled::v1::IpcResponse begun;
+    begun.set_ok(true);
+    auto *pending = (*begun.mutable_batch()->mutable_legal_by_player())[p1->getPlayerId()].mutable_pending_spell_cast();
+    pending->set_transaction_id(72u);
+    pending->set_reserved_object_id(811u);
+    pending->mutable_announcement()->CopyFrom(*announcement);
+    applyAcceptedCommandVisuals(p1->getPlayerId(), begin, begun);
+
+    ruled::v1::RuledCommand commit;
+    commit.mutable_commit_spell_cast()->set_transaction_id(72u);
+    ruled::v1::IpcResponse committed;
+    committed.set_ok(true);
+    auto *pushed = committed.mutable_batch()->add_events()->mutable_stack_pushed();
+    pushed->set_object_id(811u);
+    pushed->set_face_down(true);
+    pushed->set_description("Face-down spell");
+    p2Capture->gameEvents.clear();
+    applyAcceptedCommandVisuals(p1->getPlayerId(), commit, committed);
+    callBatchApply(committed);
+
+    EXPECT_EQ(p1->getZones().value(ZoneNames::STACK)->getCards(), (QList<Server_Card *>{top}));
+    EXPECT_TRUE(top->getFaceDown());
+    EXPECT_EQ(boundStackServerCardId(811u), top->getId());
+    EXPECT_EQ(p1->getZones().value(ZoneNames::DECK)->getCards(), (QList<Server_Card *>{next}));
+    const Event_MoveCard *opponentMove = lastMoveCard(*p2Capture);
+    ASSERT_NE(opponentMove, nullptr);
+    EXPECT_TRUE(opponentMove->face_down());
+    for (const auto &container : p2Capture->gameEvents) {
+        EXPECT_EQ(container.SerializeAsString().find("Dog Walker"), std::string::npos);
+    }
+}
+
+// CR 702.170f: plotting the library top exiles that physical card, not a same-name duplicate.
+TEST_F(RuledBatchTest, LibraryPlotExilesTheExactPhysicalDuplicate)
+{
+    seedCardCatalog({"Lightning Bolt"});
+    Server_Card *first = addCardToDeck(p1, "Lightning Bolt");
+    Server_Card *selected = addCardToDeck(p1, "Lightning Bolt");
+    ruled::v1::IpcResponse seed;
+    seed.set_ok(true);
+    auto *seedView = seed.mutable_batch()->add_events()->mutable_zone_view();
+    auto p1Seed = buildPerPlayerView(p1, {}, {});
+    for (const quint32 oid : {821u, 822u}) {
+        auto *libraryCard = p1Seed.add_library_cards();
+        libraryCard->set_object_id(oid);
+        libraryCard->set_card_id("lightning_bolt");
+    }
+    *seedView->add_per_player() = p1Seed;
+    *seedView->add_per_player() = buildPerPlayerView(p2, {}, {});
+    callBatchApply(seed);
+    bindLibraryObject(p1, 821u, selected);
+    bindLibraryObject(p1, 822u, first);
+
+    ruled::v1::RuledCommand plot;
+    auto *action = plot.mutable_execute_permanent_action();
+    action->set_kind(ruled::v1::PERMANENT_ACTION_KIND_PLOT);
+    action->set_object_id(821u);
+    action->set_plot_for_mana_cost(true);
+    ruled::v1::IpcResponse response;
+    response.set_ok(true);
+    auto *moved = response.mutable_batch()->add_events()->mutable_permanent_moved();
+    moved->set_object_id(821u);
+    moved->set_owner_player_id(p1->getPlayerId());
+    moved->set_controller_player_id(p1->getPlayerId());
+    moved->set_card_id("lightning_bolt");
+    moved->set_destination(ruled::v1::PermanentMoved::DESTINATION_EXILE);
+    applyAcceptedCommandVisuals(p1->getPlayerId(), plot, response);
+    callBatchApply(response);
+
+    EXPECT_EQ(p1->getZones().value(ZoneNames::DECK)->getCards(), (QList<Server_Card *>{first}));
+    EXPECT_EQ(p1->getZones().value(ZoneNames::EXILE)->getCards(), (QList<Server_Card *>{selected}));
+}
+
 TEST_F(RuledBatchTest, CancelSpellCastRestoresTheExactPhysicalCardAndHandOrder)
 {
     seedCardCatalog({"Lightning Bolt", "Giant Growth"});

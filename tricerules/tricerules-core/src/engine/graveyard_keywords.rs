@@ -20,6 +20,12 @@ use tricerules_card_model::{GraveyardKeyword, GraveyardKeywordCost, IdentifiedSt
 /// Separates a static grant's derived identity from ids drawn from the permission counter.
 const STATIC_GRANT_ID: u64 = 1 << 63;
 
+/// The permission id of the static ability at `index` on `source`. Offers and cast commands use it
+/// for every permission a static ability gives, so ids from different abilities never collide.
+pub(super) fn static_grant_id(source: ObjectId, index: u32) -> u64 {
+    STATIC_GRANT_ID | (u64::from(source) << 16) | u64::from(index)
+}
+
 /// One keyword instance an effect currently gives a graveyard card.
 struct LiveGraveyardGrant {
     keyword: GraveyardKeyword,
@@ -108,7 +114,7 @@ impl GameEngine {
                     grants.push(LiveGraveyardGrant {
                         keyword: *keyword,
                         cost: cost.clone(),
-                        id: STATIC_GRANT_ID | (u64::from(source) << 16) | index as u64,
+                        id: static_grant_id(source, index as u32),
                         origin: self.static_graveyard_grant_origin(source, ability, *keyword),
                     });
                 }

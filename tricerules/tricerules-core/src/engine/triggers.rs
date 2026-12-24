@@ -29,6 +29,8 @@ pub(super) struct CollectedTrigger {
     /// Extra trigger instances fixed at the event boundary. Trigger placement can be delayed by
     /// cost payment and must not re-evaluate a modifier that appeared or disappeared meanwhile.
     pub additional_instances: u32,
+    /// The permanent whose entering caused this ability to trigger, as it entered (CR 603.2d).
+    pub caused_by_entering: Option<TurnObjectFact>,
     /// CR 603.3d: the ability's controller — the controller of its source permanent.
     pub controller: PlayerId,
     pub ability_index: usize,
@@ -95,6 +97,7 @@ impl GameEngine {
             source_face_change: 0,
             source_fact: None,
             additional_instances: 0,
+            caused_by_entering: None,
             controller: emblem.controller,
             ability_index: 0,
             ability_origin: None,
@@ -502,6 +505,7 @@ impl GameEngine {
             source_face_change,
             source_fact: self.event_object_fact(source_id),
             additional_instances: 0,
+            caused_by_entering: None,
             controller,
             ability_index: usize::MAX,
             ability_origin: None,
@@ -657,6 +661,7 @@ impl GameEngine {
                 source_face_change: 0,
                 source_fact: None,
                 additional_instances: 0,
+                caused_by_entering: None,
                 controller: delayed.controller,
                 ability_index: 0,
                 ability_origin,
@@ -882,7 +887,14 @@ impl GameEngine {
                     ))
                 });
             }
+            let entrant = match event {
+                GameEvent::EntersBattlefield { object_id, .. } if !event_triggers.is_empty() => {
+                    self.event_object_fact(*object_id)
+                }
+                _ => None,
+            };
             for trigger in &mut event_triggers {
+                trigger.caused_by_entering = entrant.clone();
                 trigger.trigger_context.affected_player = match event {
                     GameEvent::BecameTapped { action, .. }
                         if matches!(
@@ -1172,6 +1184,7 @@ impl GameEngine {
                 let StaticAbilityDef::AdditionalTriggeredAbilityInstances {
                     controllers,
                     source_filter,
+                    caused_by_entering,
                     additional_count,
                 } = ability
                 else {
@@ -1188,7 +1201,26 @@ impl GameEngine {
                     &source_filter,
                     source_fact,
                     context,
-                ))
+                ) && caused_by_entering.as_ref().is_none_or(|cause| {
+                    // CR 603.2d: only an ability of a permanent, not Bloodghast's in a graveyard.
+                    self.state
+                        .objects
+                        .get(&trigger.source_id)
+                        .is_some_and(|source| source.zone == Zone::Battlefield)
+                        && trigger.caused_by_entering.as_ref().is_some_and(|entrant| {
+                            super::history::relative_player_set_contains(
+                                &self.state,
+                                cause.controllers,
+                                controller,
+                                entrant.controller,
+                            ) && super::history::permanent_event_fact_matches(
+                                &self.state,
+                                &cause.filter,
+                                entrant,
+                                context,
+                            )
+                        })
+                }))
                 .then_some(additional_count)
             })
             .fold(0, u32::saturating_add)
@@ -1839,6 +1871,7 @@ impl GameEngine {
                                     source_face_change: source.face_change_generation,
                                     source_fact: Some(source.event_fact()),
                                     additional_instances: 0,
+                                    caused_by_entering: None,
                                     controller: source.controller,
                                     ability_index: prior_abilities + ability_index,
                                     ability_origin: Some(TriggerAbilityOrigin::Printed(
@@ -3078,6 +3111,7 @@ impl GameEngine {
                         .unwrap_or(0),
                     source_fact: self.event_object_fact(source_id),
                     additional_instances: 0,
+                    caused_by_entering: None,
                     controller,
                     ability_index: idx,
                     ability_origin: Some(origin.clone()),
@@ -3442,6 +3476,7 @@ impl GameEngine {
                 source_face_change: source.face_change_generation,
                 source_fact: Some(source.event_fact()),
                 additional_instances: 0,
+                caused_by_entering: None,
                 controller: source.controller,
                 ability_index: *ability_index,
                 ability_origin: Some(origin.clone()),

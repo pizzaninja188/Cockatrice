@@ -154,6 +154,7 @@ impl GameEngine {
                     source_face_change: 0,
                     source_fact: None,
                     additional_instances: 0,
+                    caused_by_entering: None,
                     controller: delayed.controller,
                     ability_index: 0,
                     ability_origin: None,

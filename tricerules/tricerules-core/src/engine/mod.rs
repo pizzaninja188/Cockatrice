@@ -62,17 +62,16 @@ use tricerules_card_model::primitives::{
     ObjectCastCostKind, ObjectCharacteristic, ObjectContributionKind, ObjectFilter,
     ObjectPaymentConstraint, PermanentEventFilter, PermanentTypeFilter, PlayerComparisonMetric,
     PlayerCountAggregate, PlayerLifeAggregate, PlayerPredicate, PlayerQuantifier, PlayerRecipient,
-    PowerComparison, PowerToughnessCharacteristic, PreventedDamageClass,
-    PreventedDamageSourceFilter, PreventionAmountBasis, ProhibitedPermanentChange,
-    ProhibitedPermanentScope, ProtectionGrant, ProtectionQuality, ProtectionSubject, PtScale,
-    PtScaleBasis, RelativePlayerSet, ResolutionCost, ResolvingEffectDuration,
-    ResolvingPermanentModifier, ReturnController, SearchDestination, SearchSelectionSlot,
-    SearchZoneSelection, SpecialActionManaPurpose, SpellCastFilter, SpellCastOrigin,
-    SpellCostFilter, SpellCostModifier, SpellEffectKind, SpellKeyword, SpellManaSpentComparison,
-    StackSpellFilter, StaticAbilityDef, StaticDamagePreventionAmount, StaticEmblemEffect,
-    TapTriggerCardinality, TargetController, TargetKind, TargetOwner, TargetingCostAction,
-    TargetingCostProtected, TargetingDef, TargetingSourceFilter, TriggerCondition,
-    TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
+    PowerToughnessCharacteristic, PreventedDamageClass, PreventedDamageSourceFilter,
+    PreventionAmountBasis, ProhibitedPermanentChange, ProhibitedPermanentScope, ProtectionGrant,
+    ProtectionQuality, ProtectionSubject, PtScale, PtScaleBasis, RelativePlayerSet, ResolutionCost,
+    ResolvingEffectDuration, ResolvingPermanentModifier, ReturnController, SearchDestination,
+    SearchSelectionSlot, SearchZoneSelection, SpecialActionManaPurpose, SpellCastFilter,
+    SpellCastOrigin, SpellCostFilter, SpellCostModifier, SpellEffectKind, SpellKeyword,
+    SpellManaSpentComparison, StackSpellFilter, StaticAbilityDef, StaticDamagePreventionAmount,
+    StaticEmblemEffect, TapTriggerCardinality, TargetController, TargetKind, TargetOwner,
+    TargetingCostAction, TargetingCostProtected, TargetingDef, TargetingSourceFilter,
+    TriggerCondition, TriggeredAbilityDef, TriggeredCardReference, ZoneCardFilter,
 };
 use tricerules_card_model::primitives::{ManaSpendPermission, TokenCopySource};
 use tricerules_card_model::{
@@ -238,6 +237,7 @@ mod legendary_cast;
 #[cfg(test)]
 mod legendary_resolution_cast_tests;
 mod library_choices;
+mod library_top;
 mod life_numeric;
 mod linked_choices;
 mod mana_ability_riders;
@@ -2023,7 +2023,7 @@ impl GameEngine {
             permanent_designations: BTreeMap::new(),
             prepared_permanents: Default::default(),
             prepare_spell_sources: Default::default(),
-            as_foretold_uses: Default::default(),
+            once_each_turn_uses: Default::default(),
             captured_spell_copies: Default::default(),
             rebound_spell_grants: BTreeSet::new(),
             spell_entry_counter_grants: Vec::new(),
@@ -2343,7 +2343,7 @@ impl GameEngine {
         }
     }
 
-    /// CR 116.2k / 702.170a: pay the plot cost, then exile the card from hand as plotted.
+    /// CR 116.2k / 702.170a: pay the plot cost, then exile the card as plotted.
     fn execute_plot(
         &mut self,
         player: PlayerId,
@@ -2362,7 +2362,7 @@ impl GameEngine {
             self.mana_spend_permission(player),
         )?;
         // Payment validation is read-only; re-check the source before committing anything.
-        let option = self.plot_option(player, command.object_id, command.face_index)?;
+        let option = self.plot_option(player, command)?;
         let generation = self
             .state
             .zone_change_generation

@@ -78,6 +78,8 @@ struct DerivedZoneCard<'a>(&'a super::characteristics::Characteristics);
 struct ProposedFace<'a> {
     derived: DerivedZoneCard<'a>,
     face: &'a CardFace,
+    power: Option<i32>,
+    x: u32,
 }
 
 impl tricerules_card_model::ZoneCardCharacteristics for ProposedFace<'_> {
@@ -94,7 +96,7 @@ impl tricerules_card_model::ZoneCardCharacteristics for ProposedFace<'_> {
     }
 
     fn mana_value(&self) -> u32 {
-        self.derived.mana_value()
+        self.face.mana_cost.mana_value_on_stack(self.x)
     }
 
     fn has_subtype(&self, subtype: &str) -> bool {
@@ -106,7 +108,7 @@ impl tricerules_card_model::ZoneCardCharacteristics for ProposedFace<'_> {
     }
 
     fn printed_power(&self, _definition: &CardDefinition) -> Option<i32> {
-        self.face.power
+        self.power
     }
 }
 
@@ -170,28 +172,51 @@ pub(super) fn matches_filter_with_current_color(
     definition.matches_zone_card_filter(printed)
 }
 
-/// The selected face of this exact proposed spell is checked for a library-top permission.
-pub(super) fn proposed_face_matches_filter(
-    state: &GameState,
-    registry: &'static CardRegistry,
-    oid: ObjectId,
-    controller: PlayerId,
-    definition: &CardDefinition,
-    face_index: usize,
-    filter: &ZoneCardFilter,
-) -> bool {
-    let Some(face) = definition.face(face_index) else {
-        return false;
-    };
-    let card =
-        super::characteristics::spell_cast_characteristics(state, registry, oid, controller, face);
-    filter.matches_card(
-        &ProposedFace {
-            derived: DerivedZoneCard(&card),
+/// A proposed spell as a casting permission reads it (CR 601.3e): one face, prototyped or
+/// face-down form of a card, with {X} at a chosen value.
+pub(super) struct ProposedSpell<'a> {
+    definition: &'a CardDefinition,
+    face: &'a CardFace,
+    power: Option<i32>,
+    characteristics: super::characteristics::Characteristics,
+}
+
+impl<'a> ProposedSpell<'a> {
+    pub(super) fn new(
+        state: &GameState,
+        registry: &'static CardRegistry,
+        oid: ObjectId,
+        controller: PlayerId,
+        face: &'a CardFace,
+    ) -> Option<Self> {
+        Some(Self {
+            definition: registry.get(&state.objects.get(&oid)?.card_id)?,
             face,
-        },
-        definition,
-    )
+            power: super::characteristics::proposed_spell_power(
+                state, registry, oid, controller, face,
+            )
+            .map(|power| power.clamp(i32::MIN.into(), i32::MAX.into()) as i32),
+            characteristics: super::characteristics::spell_cast_characteristics(
+                state, registry, oid, controller, face,
+            ),
+        })
+    }
+
+    pub(super) fn is_creature(&self) -> bool {
+        self.characteristics.is_creature()
+    }
+
+    pub(super) fn matches(&self, x: u32, filter: &ZoneCardFilter) -> bool {
+        filter.matches_card(
+            &ProposedFace {
+                derived: DerivedZoneCard(&self.characteristics),
+                face: self.face,
+                power: self.power,
+                x,
+            },
+            self.definition,
+        )
+    }
 }
 
 /// Resolve the printed card definition for library searches, hand costs, and graveyard counts.

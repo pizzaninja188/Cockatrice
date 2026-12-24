@@ -31,6 +31,7 @@ fn execute_unlock(object_id: u32, generation: u64, face_index: u32) -> RuledComm
     RuledCommand {
         cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
             face_up_procedure: FaceUpProcedure::Unspecified as i32,
+            plot_for_mana_cost: false,
             kind: PermanentActionKind::UnlockRoomDoor as i32,
             object_id,
             expected_zone_change_generation: generation,

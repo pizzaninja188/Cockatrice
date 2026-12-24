@@ -136,10 +136,22 @@ pub(in crate::engine) fn apply_activated_mana_reduction(
     Ok((ManaCost { pips }, 0))
 }
 
-fn mana_filter_matches(filter: &ManaSpendFilter, characteristics: &Characteristics) -> bool {
-    filter
-        .card_type
-        .is_none_or(|card_type| characteristics.matches_card_type(card_type))
+/// `cast_from` is the zone a spell is being cast from, `None` for an ability's source.
+fn mana_filter_matches(
+    filter: &ManaSpendFilter,
+    characteristics: &Characteristics,
+    cast_from: Option<Zone>,
+) -> bool {
+    (filter.cast_from.is_empty()
+        || cast_from.is_some_and(|zone| {
+            filter
+                .cast_from
+                .iter()
+                .any(|origin| super::history::cast_origin_matches(*origin, zone))
+        }))
+        && filter
+            .card_type
+            .is_none_or(|card_type| characteristics.matches_card_type(card_type))
         && filter
             .subtype
             .as_ref()
@@ -148,7 +160,7 @@ fn mana_filter_matches(filter: &ManaSpendFilter, characteristics: &Characteristi
 
 #[derive(Clone, Copy)]
 enum ManaSpendPurpose<'a> {
-    CastSpell(&'a Characteristics),
+    CastSpell(&'a Characteristics, Zone),
     ActivateAbility(&'a Characteristics),
     SpecialAction(SpecialActionManaPurpose),
     ResolutionPayment,
@@ -163,17 +175,17 @@ fn restriction_allows_purpose(
         return true;
     }
     match purpose {
-        ManaSpendPurpose::CastSpell(characteristics) => restriction
+        ManaSpendPurpose::CastSpell(characteristics, zone) => restriction
             .cast_spell
             .iter()
-            .any(|filter| mana_filter_matches(filter, characteristics)),
+            .any(|filter| mana_filter_matches(filter, characteristics, Some(zone))),
         ManaSpendPurpose::ActivateAbility(characteristics) => {
             restriction.all_nonspell_costs
                 || restriction.activate_any_ability
                 || restriction
                     .activate_ability
                     .iter()
-                    .any(|filter| mana_filter_matches(filter, characteristics))
+                    .any(|filter| mana_filter_matches(filter, characteristics, None))
         }
         ManaSpendPurpose::SpecialAction(action) => {
             restriction.all_nonspell_costs || restriction.special_actions.contains(&action)
@@ -188,6 +200,7 @@ impl GameEngine {
     pub(in crate::engine) fn mana_spending_keywords_for_spell(
         &self,
         characteristics: &Characteristics,
+        cast_from: Zone,
         spent: &[rv1::ManaSpendSelection],
     ) -> Vec<Keyword> {
         let mut keywords = Vec::new();
@@ -218,7 +231,7 @@ impl GameEngine {
                     keywords: granted,
                 } = effect
                 {
-                    if mana_filter_matches(filter, characteristics) {
+                    if mana_filter_matches(filter, characteristics, Some(cast_from)) {
                         for keyword in granted {
                             if !keywords.contains(keyword) {
                                 keywords.push(*keyword);
@@ -428,7 +441,7 @@ impl GameEngine {
             .objects
             .get(&command.object_id)
             .ok_or(EngineError::Illegal("no such permanent"))?;
-        // Plot's source is a card in the actor's hand; every other special action names a
+        // Plot's source is a card in the actor's hand or library; every other special action names a
         // permanent the actor controls.
         if kind != Some(rv1::PermanentActionKind::Plot)
             && (object.zone != Zone::Battlefield || object.controller != player)
@@ -493,7 +506,7 @@ impl GameEngine {
                         "a card may be plotted only during your main phase with an empty stack",
                     ));
                 }
-                let option = self.plot_option(player, command.object_id, command.face_index)?;
+                let option = self.plot_option(player, command)?;
                 (option.cost, SpecialActionManaPurpose::Plot)
             }
             _ => return Err(EngineError::Illegal("unknown permanent action")),
@@ -806,6 +819,16 @@ impl GameEngine {
         )
     }
 
+    /// The zone the proposed or announced spell `spell` is being cast from (CR 601.2a).
+    fn spell_cast_zone(&self, spell: ObjectId) -> Zone {
+        self.state
+            .pending_spell_cast
+            .as_ref()
+            .filter(|pending| pending.reserved_object_id == spell)
+            .map(|pending| pending.original_zone)
+            .unwrap_or_else(|| self.state.objects[&spell].zone)
+    }
+
     pub(super) fn eligible_restricted_mana_for_spell(
         &self,
         player_idx: usize,
@@ -821,7 +844,7 @@ impl GameEngine {
         );
         self.eligible_restricted_mana_for_purpose(
             player_idx,
-            ManaSpendPurpose::CastSpell(&characteristics),
+            ManaSpendPurpose::CastSpell(&characteristics, self.spell_cast_zone(spell)),
         )
     }
 
@@ -1115,6 +1138,7 @@ mod restricted_mana_filter_tests {
         let filter = ManaSpendFilter {
             card_type: Some(CardTypeFilter::Planeswalker),
             subtype: Some("Chandra".into()),
+            ..Default::default()
         };
         let registry = tricerules_cards::registry::global();
         let engine = GameEngine::new_with_default_decks(registry, 330_002, &[0, 1], 20).unwrap();
@@ -1134,9 +1158,13 @@ mod restricted_mana_filter_tests {
         let jaya = spell(&["Planeswalker", "Jaya"]);
         let elemental_named_chandra = spell(&["Creature", "Elemental", "Chandra"]);
 
-        assert!(mana_filter_matches(&filter, &chandra));
-        assert!(!mana_filter_matches(&filter, &jaya));
-        assert!(!mana_filter_matches(&filter, &elemental_named_chandra));
+        assert!(mana_filter_matches(&filter, &chandra, None));
+        assert!(!mana_filter_matches(&filter, &jaya, None));
+        assert!(!mana_filter_matches(
+            &filter,
+            &elemental_named_chandra,
+            None
+        ));
     }
 }
 

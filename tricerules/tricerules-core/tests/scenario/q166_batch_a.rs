@@ -552,7 +552,7 @@ fn catalog(engine: &mut GameEngine, source: u32) -> Vec<rv1::AbilityInfo> {
         .expect("public recipient catalog")
 }
 
-fn granted_slot(engine: &mut GameEngine, source: u32, card_id: &str) -> u32 {
+pub(super) fn granted_slot(engine: &mut GameEngine, source: u32, card_id: &str) -> u32 {
     catalog(engine, source)
         .into_iter()
         .find(|info| {

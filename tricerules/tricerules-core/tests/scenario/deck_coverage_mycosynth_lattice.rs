@@ -435,29 +435,41 @@ fn lattice_and_kenriths_transformation_obey_layer_five_timestamp() {
 
 #[test]
 fn lattice_allows_a_colorless_filtered_library_top_cast_with_a_synthetic_permission() {
-    let mut engine = game(26_102_710, &[0, 1]);
+    // This is a synthetic permission, not a claim that Mystic Forge is implemented.
+    let registry = Box::leak(Box::new(
+        tricerules_cards::CardRegistry::from_chunks_and_tokens(
+            &[
+                include_str!("../../../tricerules-cards/data/mycosynth_lattice.ron"),
+                include_str!("../../../tricerules-cards/data/grizzly_bears.ron"),
+                include_str!("../../../tricerules-cards/data/forest.ron"),
+                r#"(id: "colorless_forge", name: "Colorless Forge", face_id: "colorless_forge",
+                mana_cost: "{4}", types: ["Artifact"], static_abilities: [(
+                    ability_id: "library_top", presentation: Fallback,
+                    definition: LibraryTopPermission((
+                        look_at_top: true, cast_filter: Some((is_colorless: Some(true))),
+                    )),
+                )])"#,
+            ],
+            &[],
+        )
+        .expect("colorless library-top fixture registry"),
+    ));
+    let mut engine = GameEngine::new(
+        registry,
+        26_102_710,
+        &[0, 1],
+        20,
+        Some(vec![vec!["forest".into(); 20]; 2]),
+        true,
+    )
+    .expect("create game");
+    advance_to_main1_from_game_start(&mut engine);
     let top = inject_library_card(&mut engine, 0, "grizzly_bears");
     engine.state.players[0]
         .library
         .retain(|object| *object != top);
     engine.state.players[0].library.push_front(top);
-    // This is a synthetic permission, not a claim that Mystic Forge is implemented.
-    engine.state.continuous_effects.push(ContinuousEffect {
-        trigger_grant_origin: None,
-        source_id: None,
-        affected: AffectedScope::Player(0),
-        kind: ContinuousEffectKind::LibraryTopPermission {
-            look_at_top: true,
-            cast_filter: Some(tricerules_cards::primitives::ZoneCardFilter {
-                is_colorless: Some(true),
-                ..Default::default()
-            }),
-            play_lands: false,
-        },
-        condition: None,
-        duration: EffectDuration::Indefinite,
-        timestamp: 0,
-    });
+    inject_permanent_on_battlefield(&mut engine, 0, "colorless_forge");
     give_mana(
         &mut engine,
         0,
@@ -475,10 +487,12 @@ fn lattice_allows_a_colorless_filtered_library_top_cast_with_a_synthetic_permiss
 
     enter_lattice(&mut engine);
     let offered = engine.initial_response_batch();
-    assert!(offered.legal_by_player[&0]
+    let casting_permission_id = offered.legal_by_player[&0]
         .zone_cast_actions
         .iter()
-        .any(|action| action.object_id == top && action.source_zone == 2));
+        .find(|action| action.object_id == top && action.source_zone == 2)
+        .expect("the colorless spell is offered")
+        .casting_permission_id;
     let view = last_zone_view(&offered);
     let owner = view
         .per_player
@@ -516,6 +530,7 @@ fn lattice_allows_a_colorless_filtered_library_top_cast_with_a_synthetic_permiss
                         }),
                         face_index: 0,
                         cast_method: rv1::CastMethod::Normal as i32,
+                        casting_permission_id,
                         ..Default::default()
                     }),
                 })),

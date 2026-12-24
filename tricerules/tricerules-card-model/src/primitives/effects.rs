@@ -12,7 +12,7 @@ use super::{
     TriggeredAbilityDef, TypeLineAddition, TypeLineReplacement,
 };
 #[cfg(test)]
-use super::{BattlefieldCreatureCountFilter, CreatureEventFilter, PermanentEventFilter};
+use super::{BattlefieldCreatureCountFilter, PermanentEventFilter};
 use crate::{
     choice_fallback, AbilityId, AbilityLinkId, ChoiceId, ChoicePresentation, ExiledCohortId,
     ManaCost,
@@ -972,6 +972,23 @@ pub enum LibraryLookRemainderPolicy {
     RandomBottom,
 }
 
+/// What a player does after revealing a top library card that matches
+/// [`SpellEffectKind::RevealTopCard`]'s filter.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RevealedTopMatchedAction {
+    /// Put that card into their hand, which isn't a draw (CR 121.5).
+    #[default]
+    PutIntoHand,
+    /// Draw a card.
+    Draw,
+}
+
+impl RevealedTopMatchedAction {
+    fn is_put_into_hand(&self) -> bool {
+        *self == Self::PutIntoHand
+    }
+}
+
 /// Esper Maduin leaves an unmatched public top card in place. Ajani, Sleeper Agent instead
 /// offers to put that one unmatched card on the bottom; matching cards still go to hand.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1827,11 +1844,17 @@ pub enum SpellEffectKind {
         top_max: Option<u32>,
         kind: LibraryPartitionKind,
     },
-    /// Reveal the controller's top library card. If it matches `filter`, put it into that
-    /// player's hand. Esper Maduin leaves an unmatched card on top; Ajani, Sleeper Agent may
-    /// put that unmatched card on the bottom instead.
-    RevealTopCardToHandIfMatches {
+    /// Reveal the controller's top library card. If it matches `filter`, take the `matched`
+    /// action: Esper Maduin puts it into that player's hand, while Iron Lad, Diverging Destiny has
+    /// them draw a card, which replacement effects and draw triggers see. Esper Maduin leaves an
+    /// unmatched card on top; Ajani, Sleeper Agent may put it on the bottom instead.
+    RevealTopCard {
         filter: ZoneCardFilter,
+        #[serde(
+            default,
+            skip_serializing_if = "RevealedTopMatchedAction::is_put_into_hand"
+        )]
+        matched: RevealedTopMatchedAction,
         #[serde(
             default,
             skip_serializing_if = "RevealedTopUnmatchedPolicy::is_keep_top"
@@ -3698,18 +3721,29 @@ pub enum ManaRetention {
 /// One OR-branch in a spending restriction. A branch may constrain card type, subtype, or both;
 /// every specified predicate must match. Chandra's Embercat uses two branches (Elemental OR
 /// Chandra planeswalker), while Vodalian Arcanist uses one InstantOrSorcery branch.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ManaSpendFilter {
     #[serde(default)]
     pub card_type: Option<CardTypeFilter>,
     #[serde(default)]
     pub subtype: Option<String>,
+    /// Spells only: the zones the spell may be cast from; empty is any zone. Mm'menon, the Right
+    /// Hand lists every zone but the hand, Hargilde, Kindly Runechanter's mana only exile.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cast_from: Vec<super::SpellCastOrigin>,
 }
 
 impl ManaSpendFilter {
     pub fn validate(&self) -> Result<(), String> {
-        if self.card_type.is_none() && self.subtype.as_deref().is_none_or(str::is_empty) {
-            return Err("mana spending filter requires a card type or subtype".into());
+        if self.card_type.is_none()
+            && self.subtype.as_deref().is_none_or(str::is_empty)
+            && self.cast_from.is_empty()
+        {
+            return Err("mana spending filter requires a card type, subtype or cast zone".into());
+        }
+        if (1..self.cast_from.len()).any(|i| self.cast_from[..i].contains(&self.cast_from[i])) {
+            return Err("mana spending filter repeats a cast_from zone".into());
         }
         if self.subtype.as_deref().is_some_and(str::is_empty) {
             return Err("mana spending filter subtype cannot be empty".into());
@@ -3737,7 +3771,35 @@ impl ManaSpendFilter {
     }
 
     fn fallback_spell_description(&self) -> String {
-        format!("{} spell", self.fallback_card_description())
+        use super::SpellCastOrigin::{Command, Exile, Graveyard, Hand, Library};
+        let spell = if self.card_type.is_none() && self.subtype.is_none() {
+            "a spell".to_owned()
+        } else {
+            format!("{} spell", self.fallback_card_description())
+        };
+        if self.cast_from.is_empty() {
+            return spell;
+        }
+        let every_zone_but_hand = [Graveyard, Exile, Library, Command]
+            .iter()
+            .all(|zone| self.cast_from.contains(zone))
+            && !self.cast_from.contains(&Hand);
+        if every_zone_but_hand {
+            return format!("{spell} from anywhere other than your hand");
+        }
+        let zones = self
+            .cast_from
+            .iter()
+            .map(|zone| match zone {
+                Hand => "your hand",
+                Graveyard => "your graveyard",
+                Exile => "exile",
+                Library => "the top of your library",
+                Command => "the command zone",
+            })
+            .collect::<Vec<_>>()
+            .join(" or ");
+        format!("{spell} from {zones}")
     }
 }
 
@@ -3890,6 +3952,13 @@ impl ManaSpendingRestriction {
             .iter()
             .chain(&self.activate_ability)
             .try_for_each(ManaSpendFilter::validate)?;
+        if self
+            .activate_ability
+            .iter()
+            .any(|filter| !filter.cast_from.is_empty())
+        {
+            return Err("only a cast_spell mana filter may name cast_from zones".into());
+        }
         self.spending_effects
             .iter()
             .try_for_each(ManaSpendingEffect::validate)
@@ -5496,7 +5565,7 @@ impl SpellEffectKind {
             | SpellEffectKind::Scry { .. }
             | SpellEffectKind::EachOpponentMayScry { .. }
             | SpellEffectKind::LibraryPartition { .. }
-            | SpellEffectKind::RevealTopCardToHandIfMatches { .. }
+            | SpellEffectKind::RevealTopCard { .. }
             | SpellEffectKind::RevealTopCardToHand
             | SpellEffectKind::RevealUntilArtifact
             | SpellEffectKind::ManifestDread
@@ -7605,7 +7674,7 @@ impl SpellEffectKind {
                     }
                 }
             }
-            SpellEffectKind::RevealTopCardToHandIfMatches { filter, .. } => filter.validate()?,
+            SpellEffectKind::RevealTopCard { filter, .. } => filter.validate()?,
             SpellEffectKind::RevealTopCardToHand => {}
             SpellEffectKind::ChoosePermanents {
                 chooser,
@@ -9793,14 +9862,6 @@ pub enum ContinuousEffectKind {
     /// CR 305.1 / 611.3: the affected player may play lands from their own graveyard while the
     /// source remains on the battlefield. Covers Icetill Explorer and Crucible of Worlds.
     PlayLandsFromOwnGraveyard,
-    /// CR 401.5 / 601: privately inspect the current top of the player's library and use the
-    /// selected-face filter to cast spells or play a land from that exact top object.
-    /// Case and Mystic Forge share the source with different face filters.
-    LibraryTopPermission {
-        look_at_top: bool,
-        cast_filter: Option<ZoneCardFilter>,
-        play_lands: bool,
-    },
 }
 
 #[cfg(test)]
@@ -10276,7 +10337,7 @@ mod issue_158_predicate_tests {
             GameCondition::Quantity {
                 count: CountExpression::DeclaredAttackers {
                     players: RelativePlayerSet::Controller,
-                    filter: CreatureEventFilter {
+                    filter: PermanentEventFilter {
                         required_subtypes: vec!["Spacecraft".into()],
                         ..Default::default()
                     },
@@ -10457,24 +10518,54 @@ mod activated_x_mana_value_limit_tests {
     #[test]
     fn revealed_top_unmatched_default_preserves_old_serialization_and_optional_policy_roundtrips() {
         let old: SpellEffectKind =
-            ron::from_str("RevealTopCardToHandIfMatches(filter:(card_type:Some(Creature)))")
+            ron::from_str("RevealTopCard(filter:(card_type:Some(Creature)))").unwrap();
+        let explicit: SpellEffectKind =
+            ron::from_str("RevealTopCard(filter:(card_type:Some(Creature)),unmatched:KeepTop)")
                 .unwrap();
-        let explicit: SpellEffectKind = ron::from_str(
-            "RevealTopCardToHandIfMatches(filter:(card_type:Some(Creature)),unmatched:KeepTop)",
-        )
-        .unwrap();
         assert_eq!(old, explicit);
         let canonical = ron::to_string(&old).unwrap();
         assert!(!canonical.contains("unmatched"));
         assert_eq!(canonical, ron::to_string(&explicit).unwrap());
         let optional: SpellEffectKind = ron::from_str(
-            "RevealTopCardToHandIfMatches(filter:(card_type:Some(Creature)),unmatched:MayPutBottom)",
-        ).unwrap();
+            "RevealTopCard(filter:(card_type:Some(Creature)),unmatched:MayPutBottom)",
+        )
+        .unwrap();
         assert_ne!(old, optional);
         assert_eq!(
             ron::from_str::<SpellEffectKind>(&ron::to_string(&optional).unwrap()).unwrap(),
             optional
         );
+        let drawn: SpellEffectKind =
+            ron::from_str("RevealTopCard(filter:(card_type:Some(Artifact)),matched:Draw)").unwrap();
+        assert_eq!(
+            ron::from_str::<SpellEffectKind>(&ron::to_string(&drawn).unwrap()).unwrap(),
+            drawn
+        );
+    }
+
+    #[test]
+    fn mana_spend_filter_names_the_zones_a_spell_may_be_cast_from() {
+        for (filter, described) in [
+            (
+                "(cast_from:[Graveyard,Exile,Library,Command])",
+                "a spell from anywhere other than your hand",
+            ),
+            (
+                "(card_type:Some(Artifact),cast_from:[Exile])",
+                "an artifact spell from exile",
+            ),
+        ] {
+            let filter: super::ManaSpendFilter = ron::from_str(filter).unwrap();
+            filter.validate().unwrap();
+            assert_eq!(
+                filter.fallback_spell_description().to_lowercase(),
+                described
+            );
+        }
+        for rejected in ["()", "(cast_from:[Exile,Exile])"] {
+            let filter: super::ManaSpendFilter = ron::from_str(rejected).unwrap();
+            assert!(filter.validate().is_err(), "{rejected}");
+        }
     }
 
     #[derive(serde::Deserialize)]

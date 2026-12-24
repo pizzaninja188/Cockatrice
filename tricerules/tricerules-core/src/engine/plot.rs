@@ -7,11 +7,12 @@
 use super::events::object_display_name;
 use super::*;
 
-/// One plot special action a hand card currently offers: the face that prints the plot
-/// ability and its plot cost.
+/// One plot special action a card currently offers and its plot cost. `face_index` is the face
+/// that prints the ability; plot given to the whole card for its mana cost names the front face.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct PlotOption {
     pub face_index: usize,
+    pub for_mana_cost: bool,
     pub cost: ManaCost,
 }
 
@@ -22,59 +23,93 @@ impl GameEngine {
         super::priority::sorcery_speed_available(&self.state, player)
     }
 
-    /// CR 702.170a: the plot abilities of a card in `player`'s own hand. Plot functions only
-    /// in hand (other zones need an effect such as CR 702.170f, which no card uses yet).
+    /// The plot abilities `player` may use on this card: a printed one on a card in their hand
+    /// (CR 702.170a), and with Fblthp, Lost on the Range also on the nonland top card of their
+    /// library, which then has plot for its mana cost as well (CR 702.170f).
     pub(super) fn plot_options(&self, player: PlayerId, object_id: ObjectId) -> Vec<PlotOption> {
         let Some(object) = self.state.objects.get(&object_id) else {
             return Vec::new();
         };
-        let in_own_hand = object.zone == Zone::Hand
-            && object.owner == player
-            && self
-                .state
-                .player_idx(player)
-                .is_some_and(|index| self.state.players[index].hand.contains(&object_id));
-        if !in_own_hand {
+        let Some(index) = self
+            .state
+            .player_idx(player)
+            .filter(|_| object.owner == player)
+        else {
             return Vec::new();
-        }
+        };
         let Some(definition) = self.registry.get(&object.card_id) else {
             return Vec::new();
         };
-        definition
+        let from_library = match object.zone {
+            Zone::Hand if self.state.players[index].hand.contains(&object_id) => false,
+            Zone::Library
+                if self.state.players[index].library.front() == Some(&object_id)
+                    && !definition.matches_card_type_outside_stack(CardTypeFilter::Land)
+                    && self.may_plot_library_top(player) =>
+            {
+                true
+            }
+            _ => return Vec::new(),
+        };
+        // CR 118.6: a card with no mana cost would have an unpayable plot cost.
+        let granted = Some(definition.mana_cost_outside_stack())
+            .filter(|cost| from_library && !cost.is_empty())
+            .map(|mut cost| {
+                // CR 107.3g: X is 0 everywhere but on the stack.
+                cost.pips.retain(|pip| *pip != ManaSymbol::X);
+                if cost.is_empty() {
+                    cost.pips.push(ManaSymbol::Generic(0));
+                }
+                PlotOption {
+                    face_index: 0,
+                    for_mana_cost: true,
+                    cost,
+                }
+            });
+        let printed = definition
             .faces_iter()
             .enumerate()
             .filter(|(face_index, _)| definition.face_available_from_hand(*face_index))
             .filter_map(|(face_index, face)| {
                 face.plot_cost.as_ref().map(|cost| PlotOption {
                     face_index,
-                    cost: self.reduced_special_action_cost(
-                        player,
-                        SpecialActionManaPurpose::Plot,
-                        cost,
-                    ),
+                    for_mana_cost: false,
+                    // Doc Aurlock, Grizzled Genius reduces only plotting from hand.
+                    cost: if from_library {
+                        cost.clone()
+                    } else {
+                        self.reduced_special_action_cost(
+                            player,
+                            SpecialActionManaPurpose::Plot,
+                            cost,
+                        )
+                    },
                 })
-            })
-            .collect()
+            });
+        granted.into_iter().chain(printed).collect()
     }
 
     /// The validated plot option named by a special-action command.
     pub(super) fn plot_option(
         &self,
         player: PlayerId,
-        object_id: ObjectId,
-        face_index: Option<u32>,
+        command: &rv1::ExecutePermanentAction,
     ) -> Result<PlotOption, EngineError> {
-        let face_index = face_index
+        let face_index = command
+            .face_index
             .map(|index| index as usize)
             .ok_or(EngineError::Illegal("plot action has no face index"))?;
-        self.plot_options(player, object_id)
+        self.plot_options(player, command.object_id)
             .into_iter()
-            .find(|option| option.face_index == face_index)
+            .find(|option| {
+                option.face_index == face_index
+                    && option.for_mana_cost == command.plot_for_mana_cost
+            })
             .ok_or(EngineError::Illegal("that card cannot be plotted"))
     }
 
     /// CR 116.2k / 702.170a-b: the plot special action, after its cost has been paid. The card
-    /// moves from hand to exile face up (a public move) and becomes plotted.
+    /// moves from hand or library to exile face up (a public move) and becomes plotted.
     pub(super) fn perform_plot_action(
         &mut self,
         player: PlayerId,

@@ -16,6 +16,7 @@ use super::targeting::{
 };
 use super::*;
 use crate::engine::events::ev_log_ability;
+use crate::state::{EntryCounterSource, OnceEachTurnUse};
 use prost::Message;
 use tricerules_card_model::ActivationTiming;
 use tricerules_card_model::PresentationPathComponent;
@@ -209,7 +210,10 @@ fn announced_cast_cost_generic_reduction(
 
 #[derive(Clone)]
 pub(in crate::engine) struct PreparedSpellCast {
-    as_foretold_use: Option<(u64, ObjectId, u64)>,
+    /// "Once each turn" permissions this cast uses up when it is completed.
+    once_each_turn_uses: Vec<OnceEachTurnUse>,
+    /// Counters the permission the spell is cast with gives the permanent it becomes.
+    entry_counters: Option<(CounterKind, u32, EntryCounterSource)>,
     idx: usize,
     pub oid: ObjectId,
     card_id: String,
@@ -381,12 +385,11 @@ impl GameEngine {
         }
     }
 
-    /// Mana abilities can create new payment resources after CR 601.2f locks the cost.
-    /// Refresh eligibility against the accepted spell face without preparing its cost again.
-    pub(super) fn eligible_restricted_mana_for_pending_spell_cast(
+    /// The accepted spell's announced characteristics, for reads made while its cost is paid.
+    fn pending_spell_face(
         &self,
         pending: &crate::state::PendingSpellCastState,
-    ) -> Result<Vec<u32>, EngineError> {
+    ) -> Result<(usize, CardFace), EngineError> {
         let prepared = &self
             .pending_spell_cast_internal
             .as_ref()
@@ -400,13 +403,31 @@ impl GameEngine {
                 pending.announcement.prototyped,
             )
             .ok_or(EngineError::Illegal("locked spell face is unavailable"))?;
-        Ok(
-            self.eligible_restricted_mana_for_spell(
-                prepared.idx,
-                pending.reserved_object_id,
-                &face,
-            ),
-        )
+        Ok((prepared.idx, face))
+    }
+
+    pub(super) fn eligible_restricted_mana_for_pending_spell_cast(
+        &self,
+        pending: &crate::state::PendingSpellCastState,
+    ) -> Result<Vec<u32>, EngineError> {
+        let (idx, face) = self.pending_spell_face(pending)?;
+        Ok(self.eligible_restricted_mana_for_spell(idx, pending.reserved_object_id, &face))
+    }
+
+    /// Mana abilities can create new payment resources after CR 601.2f locks the cost, or remove a
+    /// permanent that widened what mana may pay it. Refresh both against the accepted spell face
+    /// without preparing its cost again.
+    pub(super) fn refresh_pending_spell_payment(
+        &self,
+        pending: &crate::state::PendingSpellCastState,
+        payment: &mut super::payment::transaction::PreparedPaymentCosts,
+    ) -> Result<(), EngineError> {
+        let spell = pending.reserved_object_id;
+        let (idx, face) = self.pending_spell_face(pending)?;
+        payment.eligible_restricted_mana =
+            self.eligible_restricted_mana_for_spell(idx, spell, &face);
+        payment.spell_permission = self.spell_mana_spend_permission(pending.caster, spell, &face);
+        Ok(())
     }
 
     /// CR 101.2 / 601.3: whether `caster` may begin to cast `face`, the face that would be cast
@@ -835,8 +856,7 @@ impl GameEngine {
             .clone()
             .ok_or(EngineError::Illegal("missing locked spell cost"))?;
         let mut prepared = internal.prepared.clone();
-        prepared.payment.eligible_restricted_mana =
-            self.eligible_restricted_mana_for_pending_spell_cast(state)?;
+        self.refresh_pending_spell_payment(state, &mut prepared.payment)?;
         prepared.payment.restricted_mana = command.restricted_mana.clone();
         let mut cast = cast_from_announcement(&state.announcement);
         cast.payment = command.payment.clone();
@@ -1379,13 +1399,14 @@ impl GameEngine {
                 }
             }
             rv1::cast_source::Location::LibraryObjectId(source_oid) => {
+                // The permission itself is checked below, against the spell as it is announced.
                 if special
-                    || command.casting_permission_id.is_some()
-                    || cast_method != SpellCastMethod::Normal
+                    || !matches!(
+                        cast_method,
+                        SpellCastMethod::Normal | SpellCastMethod::Disguise
+                    )
                 {
-                    return Err(EngineError::Illegal(
-                        "library-top casts use a normal cast without an exile permission id",
-                    ));
+                    return Err(EngineError::Illegal("invalid library-top cast method"));
                 }
                 let object = self
                     .state
@@ -1398,21 +1419,6 @@ impl GameEngine {
                 {
                     return Err(EngineError::Illegal(
                         "library cast source is not the current top card",
-                    ));
-                }
-                let definition = self
-                    .registry
-                    .get(&object.card_id)
-                    .ok_or_else(|| EngineError::MissingCard(object.card_id.clone()))?;
-                let face = definition
-                    .face(face_index)
-                    .ok_or(EngineError::Illegal("bad face index"))?;
-                if face.is_land
-                    || !definition.face_available_from_hand(face_index)
-                    || !self.may_cast_library_top_face(player, *source_oid, definition, face_index)
-                {
-                    return Err(EngineError::Illegal(
-                        "selected face has no active cast-from-library permission",
                     ));
                 }
                 (*source_oid, None)
@@ -1500,7 +1506,12 @@ impl GameEngine {
                     .face_display_name(face_index)
                     .is_some_and(|display_name| display_name != face.name.as_str());
         if !disguise
-            && (from_hand || matches!(source, rv1::cast_source::Location::CommandZoneObjectId(_)))
+            && (from_hand
+                || matches!(
+                    source,
+                    rv1::cast_source::Location::CommandZoneObjectId(_)
+                        | rv1::cast_source::Location::LibraryObjectId(_)
+                ))
             && !def.face_available_from_hand(face_index)
         {
             return Err(EngineError::Illegal("face cannot be cast from hand"));
@@ -1545,9 +1556,41 @@ impl GameEngine {
         let face_instant_speed = castable_at_instant_speed(&face);
         let alternative_cost =
             self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?;
-        let as_foretold_use = alternative_cost
-            .as_ref()
-            .and_then(|alternative| alternative.as_foretold_use);
+        // CR 601.3e: the permission reads the spell as it will be, with its chosen X.
+        let library_top_cast = if matches!(source, rv1::cast_source::Location::LibraryObjectId(_)) {
+            let permission_id = command.casting_permission_id.ok_or(EngineError::Illegal(
+                "missing cast-from-library permission id",
+            ))?;
+            Some(
+                self.library_top_casts(player, oid, &characteristic_face, Some(x_value))
+                    .into_iter()
+                    .find(|cast| cast.id == permission_id)
+                    .ok_or(EngineError::Illegal(
+                        "this spell has no such cast-from-library permission",
+                    ))?,
+            )
+        } else {
+            None
+        };
+        let once_each_turn_uses = alternative_cost
+            .iter()
+            .filter_map(|alternative| alternative.once_each_turn.clone())
+            .chain(
+                library_top_cast
+                    .iter()
+                    .filter_map(|cast| cast.once_each_turn.clone()),
+            )
+            .collect();
+        // Captured now: paying a cost may remove the permanent that gives the counters.
+        let entry_counters = library_top_cast.and_then(|cast| {
+            let (counter, count) = cast.entry_counters?;
+            let source = EntryReplacementEffectId::Battlefield {
+                source_id: cast.source,
+                source_generation: self.payment_object_ref(cast.source).zone_change_generation,
+                ability_index: cast.ability_index as usize,
+            };
+            Some((counter, count, EntryCounterSource::EntryReplacement(source)))
+        });
         if cast_method == SpellCastMethod::Normal
             && alternative_cost.is_none()
             && characteristic_face.mana_cost.is_empty()
@@ -1914,9 +1957,12 @@ impl GameEngine {
             }),
         )?;
         payment_plan.mana_permission = mana_permission;
+        payment_plan.spell_permission =
+            self.spell_mana_spend_permission(player, oid, &characteristic_face);
 
         Ok(PreparedSpellCast {
-            as_foretold_use,
+            once_each_turn_uses,
+            entry_counters,
             idx,
             oid,
             card_id,
@@ -1991,7 +2037,8 @@ impl GameEngine {
         pending: &PendingSpellCastInternal,
     ) -> Result<RuledEventBatch, EngineError> {
         let PreparedSpellCast {
-            as_foretold_use,
+            once_each_turn_uses,
+            entry_counters,
             idx,
             oid,
             card_id,
@@ -2063,6 +2110,7 @@ impl GameEngine {
                     player,
                     &face,
                 ),
+                origin,
                 &command.restricted_mana,
             )
         });
@@ -2289,10 +2337,18 @@ impl GameEngine {
                 ability_source: None,
             })),
         });
-        if let Some(receipt) = as_foretold_use {
-            self.state.as_foretold_uses.insert(receipt);
-        }
+        self.state.once_each_turn_uses.extend(once_each_turn_uses);
         let fact = self.record_spell_cast(player, oid, origin, mana_value, mana_spent);
+        if let Some((counter, count, source)) = entry_counters {
+            self.state
+                .spell_entry_counter_grants
+                .push(crate::state::SpellEntryCounterGrant {
+                    spell: fact.occurrence,
+                    counter,
+                    count,
+                    source,
+                });
+        }
         if origin == Zone::Hand && prepare_source.is_none() {
             if let Some(generation) = fact.occurrence.zone_change_generation {
                 self.state.hand_cast_holders.insert(

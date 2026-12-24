@@ -998,6 +998,7 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                     face_index: None,
                     face_up_procedure: option.procedure as i32,
                     hand_index: None,
+                    plot_for_mana_cost: false,
                 });
             }
         }
@@ -1035,14 +1036,24 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                         face_index: Some(face_index as u32),
                         face_up_procedure: rv1::FaceUpProcedure::Unspecified as i32,
                         hand_index: None,
+                        plot_for_mana_cost: false,
                     });
                 }
             }
         }
     }
-    // CR 116.2k / 702.170a: plot a card from hand during your main phase with an empty stack.
+    // CR 116.2k / 702.170a: plot a card from hand, or from the top of the library with Fblthp,
+    // Lost on the Range, during your main phase with an empty stack.
     if eng.plot_timing_available(player) {
-        for (hand_index, &object_id) in eng.state.players[player_index].hand.iter().enumerate() {
+        let hand = eng.state.players[player_index].hand.iter().enumerate();
+        let library_top = eng.state.players[player_index]
+            .library
+            .front()
+            .filter(|_| !library_action_blocked(eng, player));
+        for (hand_index, &object_id) in hand
+            .map(|(index, object_id)| (Some(index as u32), object_id))
+            .chain(library_top.map(|object_id| (None, object_id)))
+        {
             let generation = eng
                 .state
                 .zone_change_generation
@@ -1072,7 +1083,8 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
                         ),
                     face_index: Some(option.face_index as u32),
                     face_up_procedure: rv1::FaceUpProcedure::Unspecified as i32,
-                    hand_index: Some(hand_index as u32),
+                    hand_index,
+                    plot_for_mana_cost: option.for_mana_cost,
                 });
             }
         }
@@ -2348,22 +2360,26 @@ fn face_cast_timing_available(
                 }))
 }
 
-/// CR 702.168a-b: cast this hand card face down for {3}. Every cast rule reads the face-down
+/// The parts of a face-down cast offer that don't depend on the zone the card is in.
+struct DisguiseCast {
+    cost: String,
+    cost_choices: rv1::LegalCostChoices,
+    eligible_restricted_mana_group_ids: Vec<u32>,
+    generic_cost_reduction: u32,
+}
+
+/// CR 702.168a-b: cast this card face down for {3}. Every cast rule reads the face-down
 /// 2/2 creature face, so a disguise land (Branch of Vitu-Ghazi) is offered here too and the
 /// printed face's timing, targets and additional costs never apply.
-#[allow(clippy::too_many_arguments)]
-fn disguise_hand_action(
+fn disguise_cast(
     eng: &GameEngine,
     pid: PlayerId,
     player_index: usize,
-    hand_index: usize,
     oid: ObjectId,
-    card_id: &str,
     face_index: usize,
     face: &CardFace,
-    instant_ok: bool,
-    sorcery_ok: bool,
-) -> Option<rv1::LegalHandAction> {
+    (instant_ok, sorcery_ok): (bool, bool),
+) -> Option<DisguiseCast> {
     if face_index != 0 || face.disguise_cost.is_none() {
         return None;
     }
@@ -2373,12 +2389,37 @@ fn disguise_hand_action(
     {
         return None;
     }
+    let card_id = &eng.state.objects[&oid].card_id;
     let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face_down, None);
     if !cost_choices.non_mana_costs_payable
         || !face_cast_timing_available(face_down, &cost_choices, instant_ok, sorcery_ok)
     {
         return None;
     }
+    Some(DisguiseCast {
+        cost: "{3}".to_string(),
+        cost_choices,
+        eligible_restricted_mana_group_ids: eng.eligible_restricted_mana_for_spell(
+            player_index,
+            oid,
+            face_down,
+        ),
+        generic_cost_reduction: eng.spell_generic_reduction(pid, oid, face_down, &[]),
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn disguise_hand_action(
+    eng: &GameEngine,
+    pid: PlayerId,
+    player_index: usize,
+    hand_index: usize,
+    oid: ObjectId,
+    face_index: usize,
+    face: &CardFace,
+    timing: (bool, bool),
+) -> Option<rv1::LegalHandAction> {
+    let cast = disguise_cast(eng, pid, player_index, oid, face_index, face, timing)?;
     let mut action = hand_action(
         rv1::HandActionKind::HandActionCastSpell,
         hand_index,
@@ -2387,11 +2428,10 @@ fn disguise_hand_action(
         false,
     );
     action.cast_method = rv1::CastMethod::Disguise as i32;
-    action.cost = "{3}".to_string();
-    action.eligible_restricted_mana_group_ids =
-        eng.eligible_restricted_mana_for_spell(player_index, oid, face_down);
-    action.generic_cost_reduction = eng.spell_generic_reduction(pid, oid, face_down, &[]);
-    action.cost_choices = Some(cost_choices);
+    action.cost = cast.cost;
+    action.eligible_restricted_mana_group_ids = cast.eligible_restricted_mana_group_ids;
+    action.generic_cost_reduction = cast.generic_cost_reduction;
+    action.cost_choices = Some(cast.cost_choices);
     Some(action)
 }
 
@@ -2638,11 +2678,9 @@ fn legal_hand_actions_for_slots(
                     player_index,
                     hand_index,
                     oid,
-                    card_id,
                     face_index,
                     face,
-                    instant_ok,
-                    sorcery_ok,
+                    (instant_ok, sorcery_ok),
                 ));
             }
             if face.is_land {
@@ -2931,6 +2969,8 @@ fn legal_zone_cast_actions_for(
                     cast_method: cast_method as i32,
                     has_convoke: face.keywords.contains(&Keyword::Convoke),
                     casting_permission_id: offer.permission_id,
+                    casting_permission_label: String::new(),
+                    min_x_value: 0,
                     all_modes_cast_cost: None,
                     preparation_source: None,
                     prototyped: false,
@@ -3093,6 +3133,8 @@ fn legal_zone_cast_actions_for(
                 cast_method: cast_method as i32,
                 has_convoke: face.keywords.contains(&Keyword::Convoke),
                 casting_permission_id: Some(permission.group_id),
+                casting_permission_label: String::new(),
+                min_x_value: 0,
                 all_modes_cast_cost: None,
                 preparation_source: match permission.origin {
                     crate::state::ExilePlayPermissionOrigin::Preparation {
@@ -3207,17 +3249,7 @@ fn legal_zone_cast_actions_for(
     // checked against it. A second library action is not offered while another command transaction
     // is awaiting a choice or payment. This is a normal cast, so timing and cost choices follow the
     // ordinary spell pipeline.
-    let library_action_blocked = eng
-        .state
-        .pending_spell_cast
-        .as_ref()
-        .is_some_and(|pending| pending.caster == pid)
-        || eng
-            .state
-            .pending_ability_activation
-            .as_ref()
-            .is_some_and(|pending| pending.actor_player_id == pid);
-    if !special && !library_action_blocked && eng.may_look_at_library_top(pid) {
+    if !special && !library_action_blocked(eng, pid) && eng.may_look_at_library_top(pid) {
         if let Some(&object_id) = eng.state.players[player_index].library.front() {
             let Some(object) = eng
                 .state
@@ -3232,13 +3264,47 @@ fn legal_zone_cast_actions_for(
                 return actions;
             };
             for (face_index, face) in definition.faces_iter().enumerate() {
-                if face.is_land
-                    || !definition.face_available_from_hand(face_index)
-                    || !eng.may_cast_library_top_face(pid, object_id, definition, face_index)
-                {
+                // Each form of the spell needs its own permission, and a face-down one is
+                // available even for a land or a creature with too much power.
+                if let Some(cast) = disguise_cast(
+                    eng,
+                    pid,
+                    player_index,
+                    object_id,
+                    face_index,
+                    face,
+                    (
+                        instant_timing_step_allowed(&eng.state),
+                        sorcery_speed_available(&eng.state, pid),
+                    ),
+                ) {
+                    push_library_top_offers(
+                        eng,
+                        pid,
+                        super::face_down::face_down_spell_face(),
+                        rv1::LegalZoneCastAction {
+                            source_zone: rv1::CastSourceZone::Library as i32,
+                            object_id,
+                            zone_change_generation: eng
+                                .payment_object_ref(object_id)
+                                .zone_change_generation,
+                            card_name: face.name.clone(),
+                            face_index: face_index as u32,
+                            cost: cast.cost,
+                            cost_choices: Some(cast.cost_choices),
+                            eligible_restricted_mana_group_ids: cast
+                                .eligible_restricted_mana_group_ids,
+                            generic_cost_reduction: cast.generic_cost_reduction,
+                            cast_method: rv1::CastMethod::Disguise as i32,
+                            ..Default::default()
+                        },
+                        &mut actions,
+                    );
+                }
+                if face.is_land || !definition.face_available_from_hand(face_index) {
                     continue;
                 }
-                actions.extend(legal_zone_face_cast_actions(
+                for action in legal_zone_face_cast_actions(
                     eng,
                     pid,
                     player_index,
@@ -3246,7 +3312,14 @@ fn legal_zone_cast_actions_for(
                     face_index,
                     face,
                     None,
-                ));
+                ) {
+                    match face.prototyped_face().filter(|_| action.prototyped) {
+                        Some(prototype) => {
+                            push_library_top_offers(eng, pid, &prototype, action, &mut actions)
+                        }
+                        None => push_library_top_offers(eng, pid, face, action, &mut actions),
+                    }
+                }
             }
         }
     }
@@ -3260,12 +3333,47 @@ fn legal_zone_cast_actions_for(
             {
                 action.alternative_costs =
                     eng.alternative_cost_options(pid, action.object_id, &face);
+                // CR 107.3b: X is 0 with these costs, which a minimum mana value may not allow.
+                if action.min_x_value > 0 {
+                    action.alternative_costs.clear();
+                }
                 action.base_cost_unpayable = face.mana_cost.is_empty();
             }
         }
     }
     actions.retain(|action| !action.base_cost_unpayable || !action.alternative_costs.is_empty());
     actions
+}
+
+/// While a player has a spell or ability proposed they may not start another from the library.
+fn library_action_blocked(eng: &GameEngine, pid: PlayerId) -> bool {
+    eng.state
+        .pending_spell_cast
+        .as_ref()
+        .is_some_and(|pending| pending.caster == pid)
+        || eng
+            .state
+            .pending_ability_activation
+            .as_ref()
+            .is_some_and(|pending| pending.actor_player_id == pid)
+}
+
+/// Offer `action`, a library card cast as `face`, once for each permission worth choosing.
+fn push_library_top_offers(
+    eng: &GameEngine,
+    pid: PlayerId,
+    face: &CardFace,
+    action: rv1::LegalZoneCastAction,
+    actions: &mut Vec<rv1::LegalZoneCastAction>,
+) {
+    for cast in eng.offered_library_top_casts(pid, action.object_id, face) {
+        actions.push(rv1::LegalZoneCastAction {
+            casting_permission_id: Some(cast.id),
+            casting_permission_label: eng.library_top_cast_label(&cast),
+            min_x_value: cast.min_x,
+            ..action.clone()
+        });
+    }
 }
 
 fn legal_zone_face_cast_actions(
@@ -3364,6 +3472,8 @@ fn legal_zone_face_cast_actions(
         } as i32,
         has_convoke: face.keywords.contains(&Keyword::Convoke),
         casting_permission_id: None,
+        casting_permission_label: String::new(),
+        min_x_value: 0,
         all_modes_cast_cost: None,
         preparation_source: None,
         prototyped: false,

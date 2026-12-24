@@ -4971,11 +4971,16 @@ pub(super) fn exile_source_then_return_transformed(
     }
 }
 
-pub(super) fn reveal_top_card_to_hand_if_matches(
+pub(super) fn reveal_top_card(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::RevealTopCardToHandIfMatches { filter, unmatched } = effect else {
+    let SpellEffectKind::RevealTopCard {
+        filter,
+        matched,
+        unmatched,
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let Some(player_idx) = cx.engine.state.player_idx(cx.controller) else {
@@ -5036,6 +5041,15 @@ pub(super) fn reveal_top_card_to_hand_if_matches(
         cx.controller, cx.spell_label
     )));
 
+    if matches && matched == tricerules_card_model::primitives::RevealedTopMatchedAction::Draw {
+        return draw(
+            cx,
+            SpellEffectKind::Draw {
+                who: Default::default(),
+                count: 1.into(),
+            },
+        );
+    }
     if matches {
         move_object_to_zone(
             &mut cx.engine.state,

@@ -1642,6 +1642,18 @@ impl CardDefinition {
         }
     }
 
+    /// The physical card's mana cost outside the stack: both halves of a split card or Room
+    /// combined (CR 709.4b), otherwise the front face's.
+    pub fn mana_cost_outside_stack(&self) -> ManaCost {
+        let mut cost = self.primary_face().mana_cost.clone();
+        if matches!(self.layout, Layout::Split | Layout::Room) {
+            for face in self.faces_iter().skip(1) {
+                cost.pips.extend(face.mana_cost.pips.iter().cloned());
+            }
+        }
+        cost
+    }
+
     /// Whether this physical card has `name` in a zone other than the battlefield or stack.
     /// Split cards have both half names there (CR 709.4); flip, double-faced, and adventurer cards
     /// use only their normal/front face (CR 710.2, 712.8a, 715.4).

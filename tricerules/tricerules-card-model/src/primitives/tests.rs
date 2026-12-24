@@ -26583,6 +26583,18 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             fixed("SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)"),
             fixed("SpellGenericReduction(casters: Controller, cast_from: [Exile, Exile], amount: 2)"), "repeats a cast_from zone"),
         (
+            fixed("LibraryTopPermission((look_at_top: true))"),
+            fixed("LibraryTopPermission(())"), "must grant at least one action"),
+        (
+            fixed("LibraryTopPermission((cast_filter: Some(()), once_each_turn: true))"),
+            fixed("LibraryTopPermission((play_lands: true, once_each_turn: true))"), "requires a cast_filter"),
+        (
+            fixed("LibraryTopPermission((cast_filter: Some(()), play_lands: true))"),
+            fixed("LibraryTopPermission((cast_filter: Some(()), play_lands: true, once_each_turn: true))"), "limits only library-top casts"),
+        (
+            fixed("LibraryTopPermission((cast_filter: Some(()), creature_spells_enter_with: Some((PlusOnePlusOne, 1))))"),
+            fixed("LibraryTopPermission((cast_filter: Some(()), creature_spells_enter_with: Some((PlusOnePlusOne, 0))))"), "needs a positive count"),
+        (
             fixed("SpecialActionGenericReduction(action: Plot, amount: 2)"),
             fixed("SpecialActionGenericReduction(action: Plot, amount: 0)"), "cost reduction must be positive"),
         (

@@ -3058,11 +3058,15 @@ mod zone_card_filter_tests {
         .expect("new game");
         let object_id = engine.state.players[0].library[0];
         let front_face_power = ZoneCardFilter {
-            printed_power: Some(PowerComparison::AtMost(1)),
+            printed_power: Some(tricerules_card_model::primitives::PowerComparison::AtMost(
+                1,
+            )),
             ..Default::default()
         };
         let back_face_power = ZoneCardFilter {
-            printed_power: Some(PowerComparison::AtLeast(3)),
+            printed_power: Some(tricerules_card_model::primitives::PowerComparison::AtLeast(
+                3,
+            )),
             ..Default::default()
         };
 

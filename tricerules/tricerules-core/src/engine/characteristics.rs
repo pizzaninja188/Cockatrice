@@ -608,6 +608,43 @@ pub(super) fn spell_cast_characteristics(
     CharacteristicsEvaluator::new(state, registry).evaluate_spell_layers(oid, characteristics)
 }
 
+/// CR 208.2a, 604.3: the power of the spell a player would cast with `face`, counted by a power-defining
+/// ability where the card is now (Maro reads the hand while it is still in the library).
+pub(super) fn proposed_spell_power(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    oid: ObjectId,
+    controller: PlayerId,
+    face: &CardFace,
+) -> Option<i64> {
+    let defined = face
+        .characteristic_defining_abilities
+        .iter()
+        .find_map(|ability| match &ability.definition {
+            CharacteristicDefiningAbility::CountScaledPowerToughness {
+                count,
+                power_per_match,
+                ..
+            } if *power_per_match != 0 => Some((count, *power_per_match)),
+            _ => None,
+        });
+    let Some((count, power_per_match)) = defined else {
+        return face.power.map(i64::from);
+    };
+    let context = ConditionContext {
+        controller,
+        source_object_id: oid,
+        source_zone_change: state.zone_change_generation.get(&oid).copied().unwrap_or(0),
+        resolving_spell_id: None,
+        stack_item: None,
+        previous_effect_result: None,
+    };
+    let matches = CharacteristicsEvaluator::new(state, registry)
+        .static_scaling_count(count, context, None)
+        .unwrap_or(0);
+    Some(i64::from(power_per_match).saturating_mul(matches))
+}
+
 /// CR 105.2/707.10: a spell on the stack uses its selected face, even when it is a copy with no
 /// backing GameObject. Only effects that reach spells apply; battlefield creature/permanent scopes
 /// must not change a creature/permanent spell. `None` for an ability.
@@ -1009,7 +1046,7 @@ impl CharacteristicsEvaluator<'_> {
                 super::history::crimes_committed_count(self.state, *players, controller),
             )),
             CountExpression::DeclaredAttackers { players, filter } => Some(i64::from(
-                super::history::declared_attackers_count(self.state, *players, filter, controller),
+                super::history::declared_attackers_count(self.state, *players, filter, context),
             )),
             CountExpression::PermanentsEnteredThisTurn {
                 controllers,

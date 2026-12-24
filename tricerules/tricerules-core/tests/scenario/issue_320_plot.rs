@@ -38,6 +38,7 @@ fn plot_command(object_id: u32, generation: u64) -> RuledCommand {
             restricted_mana: Vec::new(),
             payment: None,
             face_up_procedure: FaceUpProcedure::Unspecified as i32,
+            plot_for_mana_cost: false,
         })),
     }
 }

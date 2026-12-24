@@ -1,12 +1,13 @@
 //! CR 118.9: a permanent may let its controller pay another mana cost rather than a spell's mana
 //! cost. That changes a cast's base cost only; it grants neither timing nor zone permission.
 use super::*;
+use crate::state::OnceEachTurnUse;
 
 /// The alternative base cost chosen for one cast, fixed before any cost is paid.
 pub(super) struct PreparedAlternativeCost {
     pub(super) mana: ManaCost,
-    /// As Foretold's once-per-turn use: turn, source and source incarnation.
-    pub(super) as_foretold_use: Option<(u64, ObjectId, u64)>,
+    /// The use a "once each turn" permission spends (As Foretold).
+    pub(super) once_each_turn: Option<OnceEachTurnUse>,
 }
 
 struct AlternativeCost {
@@ -45,19 +46,32 @@ impl GameEngine {
             .filter(|source| self.controller_of(*source) == Some(player))
             .filter_map(|source| {
                 // The command names only the source, so each source offers one cost.
-                self.applying_layer_free_static_definitions(source)
-                    .into_iter()
-                    .find_map(|ability| {
+                self.applying_layer_free_statics(source)
+                    .find_map(|(_, ability)| {
                         self.alternative_cost_from(source, &ability, player, spell, face)
                     })
             })
             .collect()
     }
 
+    /// This turn's one use of the "once each turn" permission `ability` on `source`.
+    pub(super) fn once_each_turn_use(
+        &self,
+        source: ObjectId,
+        ability: &tricerules_card_model::AbilityId,
+    ) -> OnceEachTurnUse {
+        OnceEachTurnUse {
+            turn_instance: self.state.turn_instance,
+            source_id: source,
+            source_generation: self.payment_object_ref(source).zone_change_generation,
+            ability_id: ability.clone(),
+        }
+    }
+
     fn alternative_cost_from(
         &self,
         source: ObjectId,
-        ability: &StaticAbilityDef,
+        ability: &tricerules_card_model::IdentifiedStaticAbility,
         player: PlayerId,
         spell: ObjectId,
         face: &CardFace,
@@ -68,12 +82,12 @@ impl GameEngine {
             .get(&source)
             .copied()
             .unwrap_or(0);
-        let (label, prepared) = match ability {
+        let (label, prepared) = match &ability.definition {
             StaticAbilityDef::AsForetoldAlternativeCost => {
                 let counters = self.state.objects[&source].counter_count(CounterKind::Time);
-                let turn_use = (self.state.turn_instance, source, generation);
+                let turn_use = self.once_each_turn_use(source, &ability.ability_id);
                 if counters < face.mana_cost.mana_value()
-                    || self.state.as_foretold_uses.contains(&turn_use)
+                    || self.state.once_each_turn_uses.contains(&turn_use)
                 {
                     return None;
                 }
@@ -81,7 +95,7 @@ impl GameEngine {
                     format!("As Foretold — {counters} time counters"),
                     PreparedAlternativeCost {
                         mana: ManaCost::parse("{0}").expect("constant zero cost"),
-                        as_foretold_use: Some(turn_use),
+                        once_each_turn: Some(turn_use),
                     },
                 )
             }
@@ -104,7 +118,7 @@ impl GameEngine {
                     self.effective_face(source)?.name.clone(),
                     PreparedAlternativeCost {
                         mana: cost.clone(),
-                        as_foretold_use: None,
+                        once_each_turn: None,
                     },
                 )
             }

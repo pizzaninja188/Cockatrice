@@ -16,14 +16,14 @@
         ability_id: "static_02",
         presentation: OracleLines([3]),
         condition: Some(CaseSolved(solved: true)),
-        definition: LibraryTopPermission(
+        definition: LibraryTopPermission((
             look_at_top: true,
             cast_filter: Some((any_of: Some([
                 (card_type: Some(Creature)),
                 (card_type: Some(Enchantment)),
             ]))),
             play_lands: true,
-        ),
+        )),
     )],
     triggered_abilities: [(
         ability_id: "triggered_01",

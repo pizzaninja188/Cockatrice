@@ -318,6 +318,8 @@ pub(super) fn cast_origin_matches(origin: SpellCastOrigin, zone: Zone) -> bool {
         (SpellCastOrigin::Hand, Zone::Hand)
             | (SpellCastOrigin::Graveyard, Zone::Graveyard)
             | (SpellCastOrigin::Exile, Zone::Exile)
+            | (SpellCastOrigin::Library, Zone::Library)
+            | (SpellCastOrigin::Command, Zone::Command)
     )
 }
 
@@ -851,8 +853,8 @@ fn graveyard_cohort_members<'a>(
 pub(super) fn declared_attackers_count(
     state: &GameState,
     players: RelativePlayerSet,
-    filter: &CreatureEventFilter,
-    controller: PlayerId,
+    filter: &PermanentEventFilter,
+    context: ConditionContext<'_>,
 ) -> u32 {
     clamp_public_count(
         state
@@ -861,37 +863,13 @@ pub(super) fn declared_attackers_count(
             .declared_attackers
             .iter()
             .filter(|fact| {
-                relative_player_set_contains(state, players, controller, fact.controller)
-                    && creature_event_fact_matches(filter, fact)
+                relative_player_set_contains(state, players, context.controller, fact.controller)
+                    && permanent_event_fact_matches(state, filter, fact, context)
             })
             .map(|fact| (fact.object_id, fact.zone_change_generation))
             .collect::<HashSet<_>>()
             .len(),
     )
-}
-
-pub(super) fn creature_event_fact_matches(
-    filter: &CreatureEventFilter,
-    fact: &TurnObjectFact,
-) -> bool {
-    filter
-        .required_subtypes
-        .iter()
-        .all(|subtype| fact.has_type(subtype))
-        && filter
-            .required_keywords
-            .iter()
-            .all(|keyword| fact.keywords.contains(keyword))
-        && filter
-            .excluded_keywords
-            .iter()
-            .all(|keyword| !fact.keywords.contains(keyword))
-        && filter.power.is_none_or(|comparison| {
-            fact.power.is_some_and(|power| match comparison {
-                PowerComparison::AtLeast(minimum) => power >= minimum,
-                PowerComparison::AtMost(maximum) => power <= maximum,
-            })
-        })
 }
 
 pub(super) fn permanent_event_fact_matches(
@@ -2298,7 +2276,7 @@ impl GameEngine {
                 unreachable!("registry rejects attached-object counter counts outside attached static modifiers")
             }
             CountExpression::DeclaredAttackers { players, filter } => i64::from(
-                declared_attackers_count(&self.state, *players, filter, context.controller),
+                declared_attackers_count(&self.state, *players, filter, condition_context),
             ),
             CountExpression::Affine { constant, terms } => {
                 terms.iter().fold(*constant as i64, |value, term| {
@@ -4780,7 +4758,7 @@ mod tests {
             &GameCondition::Quantity {
                 count: CountExpression::DeclaredAttackers {
                     players: RelativePlayerSet::Controller,
-                    filter: CreatureEventFilter {
+                    filter: PermanentEventFilter {
                         required_subtypes: vec!["Thopter".into()],
                         ..Default::default()
                     },

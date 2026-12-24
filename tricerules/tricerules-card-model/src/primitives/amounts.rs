@@ -61,11 +61,12 @@ pub enum CountExpression {
     /// Luxior's attached-object P/T modifier counts every physical counter entry on the currently
     /// attached object. This specialized leaf is admitted only by AttachedModifier.count.
     AttachedObjectCounterCount,
-    /// Witchstalker Frenzy and Search Party Captain count distinct declared creatures.
+    /// Witchstalker Frenzy and Search Party Captain count distinct declared creatures; The Lunar
+    /// Whale asks whether the source itself attacked. Read as each creature was when it attacked.
     DeclaredAttackers {
         players: RelativePlayerSet,
         #[serde(default)]
-        filter: CreatureEventFilter,
+        filter: PermanentEventFilter,
     },
     /// A flat, signed affine sum (Calamitous Cave-In, Thunder Salvo). Nested sums are invalid.
     Affine {
@@ -404,7 +405,8 @@ impl CountExpression {
                 object: ConditionObjectRef::Source,
                 ..
             } => true,
-            Self::PermanentsEnteredThisTurn { filter, .. } => filter.reads_source(),
+            Self::PermanentsEnteredThisTurn { filter, .. }
+            | Self::DeclaredAttackers { filter, .. } => filter.reads_source(),
             _ => self.sub_quantities().any(Self::requires_source_context),
         }
     }

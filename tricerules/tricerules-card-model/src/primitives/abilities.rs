@@ -2158,6 +2158,10 @@ pub enum SpellCastOrigin {
     Hand,
     Graveyard,
     Exile,
+    /// The top of the caster's library (Case of the Locked Hothouse, Johann).
+    Library,
+    /// The command zone, as a commander (CR 903.8).
+    Command,
 }
 
 /// CR 101.2 / 601.3: a rule that the selected players can't begin to cast spells matching
@@ -3805,6 +3809,15 @@ pub struct CounterReplacementPermanents {
     pub filter: PermanentEventFilter,
 }
 
+impl EnteringTriggerCause {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        if matches!(self.controllers, RelativePlayerSet::TargetedPlayer { .. }) {
+            return Err("caused_by_entering cannot select a targeted player".into());
+        }
+        self.filter.validate()
+    }
+}
+
 /// How a counter-placement replacement changes each modified kind's count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CounterCountModification {
@@ -4140,11 +4153,15 @@ pub enum StaticAbilityDef {
     /// trigger additional times. The source filter is evaluated from the ability source's
     /// event-time characteristics so leaves-the-battlefield abilities retain correct LKI.
     /// Bifur, Melodic Rider doubles Dwarf abilities; Roaming Throne is the broader chosen-type
-    /// precedent for this reusable trigger-instance operation.
+    /// precedent for this reusable trigger-instance operation. `caused_by_entering` limits it to
+    /// abilities one matching permanent's entering caused to trigger: Traveling Chocobo reads a
+    /// land or Bird its controller controls, Panharmonicon an artifact or creature of any player.
     AdditionalTriggeredAbilityInstances {
         controllers: RelativePlayerSet,
         #[serde(default)]
         source_filter: PermanentEventFilter,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        caused_by_entering: Option<EnteringTriggerCause>,
         additional_count: u32,
     },
     /// CR 603.2 / 603.6a: a permanent entering that matches `entering` doesn't cause triggered
@@ -4322,7 +4339,7 @@ pub enum StaticAbilityDef {
         amount: Amount,
     },
     /// CR 116.2 / 118.7: one kind of special action costs this permanent's controller less generic
-    /// mana. Doc Aurlock reduces plotting a card; Inquisitive Glimmer reduces unlocking a door.
+    /// mana. Doc Aurlock reduces plotting a card from hand; Inquisitive Glimmer reduces unlocking a door.
     SpecialActionGenericReduction {
         action: SpecialActionManaPurpose,
         amount: u32,
@@ -4532,6 +4549,12 @@ pub enum StaticAbilityDef {
     /// CR 609.4b: Mycosynth Lattice lets every player spend mana as though it were mana of
     /// any color. This does not change the actual mana, true colorless costs, or restrictions.
     AllPlayersMaySpendManaAsThoughAnyColor,
+    /// CR 609.4b: this permanent's controller may spend mana of any type to cast matching spells,
+    /// from any zone, so `{C}` in their costs is covered too. Vizier of the Menagerie names
+    /// creature spells. Costs other than casting a matching spell keep their own requirements.
+    ControllerMaySpendManaAsThoughAnyTypeOnSpells {
+        spell_filter: SpellCostFilter,
+    },
     /// CR 113.6b / 611.3 / 613.1f: while this card is in its owner's graveyard,
     /// their creatures gain the keyword if they control a land of the required subtype.
     /// Anger (Mountain/haste), Brawn (Forest/trample), and Wonder (Island/flying)
@@ -4658,17 +4681,81 @@ pub enum StaticAbilityDef {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         spell_filter: Option<SpellCostFilter>,
     },
-    /// CR 401.5 / 601: look at the current top of your library and use the selected-face filter
-    /// to cast spells from it; lands are a separate permission. Case of the Locked Hothouse and
-    /// Mystic Forge share the top-library source, while supplying different face filters.
-    LibraryTopPermission {
-        #[serde(default)]
-        look_at_top: bool,
-        #[serde(default)]
-        cast_filter: Option<ZoneCardFilter>,
-        #[serde(default)]
-        play_lands: bool,
-    },
+    /// CR 401.5 / 601: what this permanent's controller may do with the top card of their library.
+    /// Case of the Locked Hothouse and Vizier of the Menagerie differ only in these fields.
+    LibraryTopPermission(LibraryTopPermission),
+}
+
+/// The permissions one static ability gives for the top card of its controller's library.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibraryTopPermission {
+    /// CR 401.5: look at that card any time.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub look_at_top: bool,
+    /// Cast a spell matching this filter from there. It reads the spell as it would be cast
+    /// (CR 601.3e): the chosen face, a prototyped or face-down one, with {X} at its chosen value.
+    /// An empty filter is any spell (The Lunar Whale).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_filter: Option<ZoneCardFilter>,
+    /// "Once each turn, you may cast": each source object has its own use (Assemble the Players,
+    /// Johann, Apprentice Sorcerer).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub once_each_turn: bool,
+    /// "If you cast a creature spell this way, that creature enters with" these additional
+    /// counters (Mikey & Don, Party Planners). It follows the spell, not this permanent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub creature_spells_enter_with: Option<(CounterKind, u32)>,
+    /// Play a land from there, counted and timed as any land play.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub play_lands: bool,
+    /// CR 702.170f: a nonland top card has plot, its plot cost equal to its mana cost, and may be
+    /// plotted from there, also for a plot cost of its own (Fblthp, Lost on the Range).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub plot_nonland_cards: bool,
+}
+
+impl LibraryTopPermission {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        let Self {
+            look_at_top,
+            cast_filter,
+            once_each_turn,
+            creature_spells_enter_with,
+            play_lands,
+            plot_nonland_cards,
+        } = self;
+        if !look_at_top && cast_filter.is_none() && !play_lands && !plot_nonland_cards {
+            return Err("library-top permission must grant at least one action".into());
+        }
+        if cast_filter.is_none() && (*once_each_turn || creature_spells_enter_with.is_some()) {
+            return Err("a library-top cast limit or rider requires a cast_filter".into());
+        }
+        if *once_each_turn && (*play_lands || *plot_nonland_cards) {
+            return Err("once_each_turn limits only library-top casts".into());
+        }
+        if let Some((counter, count)) = creature_spells_enter_with {
+            counter.validate()?;
+            if *count == 0 {
+                return Err("creature_spells_enter_with needs a positive count".into());
+            }
+        }
+        cast_filter
+            .as_ref()
+            .filter(|filter| **filter != ZoneCardFilter::default())
+            .map_or(Ok(()), ZoneCardFilter::validate)
+    }
+}
+
+/// The entering permanent that must have caused a triggered ability to trigger
+/// ([`StaticAbilityDef::AdditionalTriggeredAbilityInstances`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnteringTriggerCause {
+    /// Who must control the entering permanent, relative to the static ability's controller.
+    pub controllers: RelativePlayerSet,
+    #[serde(default)]
+    pub filter: PermanentEventFilter,
 }
 
 impl StaticAbilityDef {

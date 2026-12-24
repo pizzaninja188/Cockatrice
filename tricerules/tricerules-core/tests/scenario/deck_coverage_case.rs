@@ -78,7 +78,21 @@ fn solved_case_with_library_top(card_id: &str) -> (GameEngine, u32, u32) {
     (engine, case, top)
 }
 
-fn begin_library_spell_cast(top: u32, generation: u64, face_index: u32) -> RuledCommand {
+fn library_permission_id(engine: &mut GameEngine, top: u32) -> Option<u64> {
+    engine.initial_response_batch().legal_by_player[&0]
+        .zone_cast_actions
+        .iter()
+        .find(|action| action.object_id == top)
+        .expect("the solved Case offers the library top")
+        .casting_permission_id
+}
+
+fn begin_library_spell_cast(
+    top: u32,
+    generation: u64,
+    face_index: u32,
+    casting_permission_id: Option<u64>,
+) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::BeginSpellCast(rv1::BeginSpellCast {
             announcement: Some(rv1::SpellCastAnnouncement {
@@ -88,6 +102,7 @@ fn begin_library_spell_cast(top: u32, generation: u64, face_index: u32) -> Ruled
                 }),
                 face_index,
                 cast_method: rv1::CastMethod::Normal as i32,
+                casting_permission_id,
                 ..Default::default()
             }),
         })),
@@ -674,6 +689,7 @@ fn solved_case_can_play_the_land_back_face_of_a_modal_dfc() {
 #[test]
 fn stale_non_top_library_identity_cannot_be_cast() {
     let (mut engine, _, old_top) = solved_case_with_library_top("grizzly_bears");
+    let casting_permission_id = library_permission_id(&mut engine, old_top);
     let generation = engine
         .state
         .zone_change_generation
@@ -684,7 +700,10 @@ fn stale_non_top_library_identity_cannot_be_cast() {
     engine.state.players[0].library.push_front(new_top);
 
     assert!(engine
-        .apply_scenario_command(0, &begin_library_spell_cast(old_top, generation, 0))
+        .apply_scenario_command(
+            0,
+            &begin_library_spell_cast(old_top, generation, 0, casting_permission_id)
+        )
         .is_err());
     assert_eq!(engine.state.players[0].library.front(), Some(&new_top));
     assert!(engine.state.pending_spell_cast.is_none());
@@ -693,13 +712,17 @@ fn stale_non_top_library_identity_cannot_be_cast() {
 #[test]
 fn library_top_stays_private_during_begin_and_cancel_restores_the_exact_top() {
     let (mut engine, _, top) = solved_case_with_library_top("grizzly_bears");
+    let casting_permission_id = library_permission_id(&mut engine, top);
     engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let original_generation_entry = engine.state.zone_change_generation.get(&top).copied();
     let generation = original_generation_entry.unwrap_or(0);
 
     engine
-        .apply_scenario_command(0, &begin_library_spell_cast(top, generation, 0))
+        .apply_scenario_command(
+            0,
+            &begin_library_spell_cast(top, generation, 0, casting_permission_id),
+        )
         .expect("begin casting from the current top");
     let transaction_id = engine
         .state
@@ -838,6 +861,7 @@ fn solved_case_keeps_an_unchanged_library_top_visible_during_a_hand_cast() {
 #[test]
 fn library_cast_commit_does_not_recheck_a_permission_source_removed_after_begin() {
     let (mut engine, case, top) = solved_case_with_library_top("grizzly_bears");
+    let casting_permission_id = library_permission_id(&mut engine, top);
     engine.state.players[0].mana_pool.ordinary_mut().green = 1;
     engine.state.players[0].mana_pool.ordinary_mut().colorless = 1;
     let generation = engine
@@ -847,7 +871,10 @@ fn library_cast_commit_does_not_recheck_a_permission_source_removed_after_begin(
         .copied()
         .unwrap_or(0);
     engine
-        .apply_scenario_command(0, &begin_library_spell_cast(top, generation, 0))
+        .apply_scenario_command(
+            0,
+            &begin_library_spell_cast(top, generation, 0, casting_permission_id),
+        )
         .expect("begin the proposed cast while Case permission is active");
     let transaction_id = engine
         .state

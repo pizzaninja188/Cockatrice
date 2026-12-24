@@ -133,7 +133,11 @@ bool supportedSchema()
         // can_target_opponent; seat player ids are never projected.
         // Alternative costs (CR 118.9) rename the As Foretold source and offer fields for any granting
         // permanent; numbers and types are unchanged. The source is a generation-paired CostObjectRef.
-        const QByteArray expected("6f7306613f60bf7a5434861248a4d2997800cb0f62847c440c48b881c7e0be3c");
+        // Library-top permissions add LegalZoneCastAction.casting_permission_label, a public permanent's
+        // name, and min_x_value, a number. Plot adds plot_for_mana_cost to LegalPermanentAction and
+        // ExecutePermanentAction, a boolean; a library plot reuses the paired object_id, which is the
+        // recipient-private library top. The offers are per-player and add no object or player identity.
+        const QByteArray expected("7f3bfb192b44292776f58f39328cd66ab516fce144e91bbcd17a387b4b213d4b");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
