@@ -1202,7 +1202,16 @@ fn spell_payment_result_actions(
             CastCostOptionDef::DiscardCard { .. } => Some(CardResultAction::Discard),
             CastCostOptionDef::TapPermanents { .. } => Some(CardResultAction::Tap),
             CastCostOptionDef::SacrificePermanent { .. } => Some(CardResultAction::Sacrifice),
+            CastCostOptionDef::ExileGraveyardCards { .. }
+            | CastCostOptionDef::CollectEvidence { .. }
+            | CastCostOptionDef::ExilePermanent { .. }
+            | CastCostOptionDef::Behold { exile: true, .. } => Some(CardResultAction::Exile),
             CastCostOptionDef::Blight { .. }
+            | CastCostOptionDef::ChooseObject { .. }
+            | CastCostOptionDef::ReturnPermanent { .. }
+            | CastCostOptionDef::Waterbend { .. }
+            | CastCostOptionDef::PayXLife { .. }
+            | CastCostOptionDef::BlightX { .. }
             | CastCostOptionDef::Mana { .. }
             | CastCostOptionDef::Behold { .. }
             | CastCostOptionDef::PayLife { .. }
@@ -3791,8 +3800,17 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
             _ => {}
         }
     }
+    // "Each card exiled with it" consumes every link this source produces, cast costs included.
+    let mut returns_every_link = false;
+    for (_, effects, program) in face_linked_exile_abilities(face) {
+        visit_linked_exile_ability_effects(effects, program, &mut |effect| {
+            returns_every_link |=
+                matches!(effect, SpellEffectKind::ReturnCardsExiledWithSourceToHand);
+            Ok(())
+        })?;
+    }
     for (link_id, (producers, consumers)) in uses {
-        if producers != 1 || consumers != 1 {
+        if producers != 1 || (consumers != 1 && !(returns_every_link && consumers == 0)) {
             return Err(format!(
                 "linked exile id '{link_id}' requires exactly one producer and one consumer"
             ));
@@ -5176,9 +5194,8 @@ impl CardRegistry {
                                 "additional graveyard exile",
                             )
                             .and_then(|_| {
-                                if constraint.aggregate_minimum().is_some()
-                                    && filter == &ZoneCardFilter::default()
-                                {
+                                // The default filter reads "cards": any card may pay.
+                                if filter == &ZoneCardFilter::default() {
                                     Ok(())
                                 } else {
                                     filter.validate()
@@ -5209,6 +5226,18 @@ impl CardRegistry {
                             });
                         }
                     }
+                }
+                let announced_x_options = face
+                    .cast_cost_groups
+                    .iter()
+                    .flat_map(|group| &group.options)
+                    .filter(|option| option.announces_x())
+                    .count();
+                if announced_x_options + usize::from(face.mana_cost.has_x()) > 1 {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "a spell announces at most one X".into(),
+                    });
                 }
                 for group in &face.cast_cost_groups {
                     group

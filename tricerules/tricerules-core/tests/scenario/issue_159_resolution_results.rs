@@ -329,6 +329,7 @@ fn cast_blight(object_id: u32, generation: u64) -> CastCostGroupSelection {
         ),
         expected_zone_change_generation: generation,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 
@@ -508,6 +509,7 @@ fn kicker_option() -> CastCostGroupSelection {
         selected_object: None,
         expected_zone_change_generation: 0,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 

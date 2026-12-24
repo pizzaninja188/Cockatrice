@@ -15,6 +15,7 @@ fn mana_option(option_index: u32) -> CastCostGroupSelection {
         selected_object: None,
         expected_zone_change_generation: 0,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 

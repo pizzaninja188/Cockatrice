@@ -374,6 +374,7 @@ fn issue_366_songcrafter_mage_grants_harmonize_with_its_tap_reduction() {
         selected_object: Some(SelectedObject::PermanentId(mage)),
         expected_zone_change_generation: generation_of(&e, mage),
         battlefield_objects: None,
+        ..Default::default()
     }];
     assert!(cast(&mut e, command.clone()).is_err());
     mana(

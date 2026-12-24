@@ -1518,6 +1518,7 @@ fn cast_blight(
         ),
         expected_zone_change_generation: generation,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 

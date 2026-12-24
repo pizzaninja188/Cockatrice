@@ -57,6 +57,7 @@ fn q29_destroy_islands_batch_maps_definitions() {
         let SpellEffectKind::DestroyAll {
             kind,
             prevent_regeneration,
+            mana_value_x: None,
         } = effect
         else {
             panic!("{}: destroy all", card.id);

@@ -441,6 +441,8 @@ pub enum ActivatedAbilityOccurrence {
 pub enum ActivationUseIdentity {
     Ability(ActivatedAbilityOccurrence),
     Loyalty,
+    /// Counts resolutions rather than activations.
+    Resolution(ActivatedAbilityOccurrence),
 }
 
 /// Vector positions are wire slots, including inactive tombstones. No definitions or legality
@@ -1171,6 +1173,8 @@ pub struct PlayerState {
     /// The turn whose one use of the inherent speed ability is spent (CR 702.179d). It is spent
     /// when the ability triggers, so countering that ability does not refund it.
     pub speed_triggered_turn_instance: Option<u64>,
+    /// CR 613.11 timestamp of "you have no maximum hand size for the rest of the game".
+    pub no_maximum_hand_size_since: Option<u64>,
     pub library: VecDeque<ObjectId>,
     pub hand: Vec<ObjectId>,
     pub battlefield: Vec<ObjectId>,
@@ -1211,6 +1215,7 @@ impl PlayerState {
             has_enduring_story: false,
             speed: None,
             speed_triggered_turn_instance: None,
+            no_maximum_hand_size_since: None,
             library: VecDeque::new(),
             hand: Vec::new(),
             battlefield: Vec::new(),
@@ -4168,6 +4173,15 @@ fn counter_amount_is_unused(amount: &u32) -> bool {
     *amount == 0
 }
 
+/// A revealed hand card's or chosen exile card's values when the cost was paid: its last-known
+/// information once that incarnation leaves the zone (CR 608.2h).
+#[derive(serde::Serialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ChosenCardValues {
+    pub power: Option<i64>,
+    pub toughness: Option<i64>,
+    pub mana_value: i64,
+}
+
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub enum CastCostObjectReceipt {
     RevealedHand {
@@ -4175,10 +4189,27 @@ pub enum CastCostObjectReceipt {
         zone_change_generation: u64,
         card_id: String,
         card_name: String,
+        values: ChosenCardValues,
     },
     ChosenPermanent {
         object_id: ObjectId,
         zone_change_generation: u64,
+        card_id: String,
+        card_name: String,
+    },
+    /// The caster's own card in exile, chosen but not moved (Close Encounter).
+    ChosenExileCard {
+        object_id: ObjectId,
+        zone_change_generation: u64,
+        card_id: String,
+        card_name: String,
+        values: ChosenCardValues,
+    },
+    /// Exiled to pay the cost. The generation is the card's incarnation in exile, set once the
+    /// payment commits; `None` when it never reached exile.
+    Exiled {
+        object_id: ObjectId,
+        zone_change_generation: Option<u64>,
         card_id: String,
         card_name: String,
     },
@@ -4744,6 +4775,11 @@ pub enum EventObserverMatcher {
         target_turn_instance: Option<u64>,
     },
     CreatureCombatDamageToPlayerThisTurn {
+        controller: PlayerId,
+        created_turn_instance: u64,
+    },
+    /// "Whenever a creature dies this turn" (Ruinous Waterbending). Fires for every death.
+    CreatureDiesThisTurn {
         controller: PlayerId,
         created_turn_instance: u64,
     },
@@ -5336,6 +5372,9 @@ pub struct GameState {
     /// annotation is generation-bound so blink, bounce, and recast create an ordinary permanent.
     #[serde(serialize_with = "crate::diagnostic_json::serialize_set")]
     pub(crate) warped_permanent_incarnations: HashSet<(ObjectId, u64)>,
+    /// Cards their warp ability exiled, by incarnation in exile ("a warped creature card").
+    #[serde(serialize_with = "crate::diagnostic_json::serialize_set")]
+    pub(crate) warped_exile_incarnations: HashSet<(ObjectId, u64)>,
     /// Exact multi-object contexts keyed by the delayed trigger's primary observed object.
     /// Mobilize keeps its whole token cohort here without making ubiquitous TriggerContext
     /// values heap-owning or reconstructing identity from card names.

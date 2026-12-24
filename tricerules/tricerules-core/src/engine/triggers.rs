@@ -644,7 +644,7 @@ impl GameEngine {
                 _ => {}
             }
         }
-        delayed.extend(self.collect_repeating_combat_damage_observers(events));
+        delayed.extend(self.collect_repeating_observers(events));
         let mut collected = self.collect_event_triggers(events);
         collected.extend(delayed.into_iter().map(|(watched, delayed)| {
             let ability_text = delayed.ability_text();
@@ -687,7 +687,8 @@ impl GameEngine {
         }
     }
 
-    fn collect_repeating_combat_damage_observers(
+    /// Delayed triggers that fire on every matching event rather than once.
+    fn collect_repeating_observers(
         &self,
         events: &[GameEvent],
     ) -> Vec<(Option<TriggerObjectRef>, DelayedTriggerPayload)> {
@@ -722,10 +723,14 @@ impl GameEngine {
                 }
                 continue;
             }
-            let EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
+            let (EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller,
                 created_turn_instance,
-            } = &observer.matcher
+            }
+            | EventObserverMatcher::CreatureDiesThisTurn {
+                controller,
+                created_turn_instance,
+            }) = &observer.matcher
             else {
                 continue;
             };
@@ -741,6 +746,27 @@ impl GameEngine {
                 continue;
             };
             if payload.controller != *controller {
+                continue;
+            }
+
+            if matches!(
+                observer.matcher,
+                EventObserverMatcher::CreatureDiesThisTurn { .. }
+            ) {
+                delayed.extend(events.iter().filter_map(|event| match event {
+                    GameEvent::Dies {
+                        source,
+                        was_creature: true,
+                    } => Some((
+                        Some(TriggerObjectRef {
+                            object_id: source.object_id,
+                            zone_change_generation: source.zone_change_generation,
+                            controller_at_event: source.controller,
+                        }),
+                        payload.as_ref().clone(),
+                    )),
+                    _ => None,
+                }));
                 continue;
             }
 

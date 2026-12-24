@@ -2657,6 +2657,11 @@ impl Compiler<'_> {
                         } if *optional
                             && matches!(self.context, EffectContext::Spell | EffectContext::Ability)
                     );
+                    // Ward with alternatives (Titania, Rugged Rumbler): the player whose spell or
+                    // ability is being countered pays from their own hand.
+                    let affected_player_discards = *optional
+                        && *chooser == PlayerRecipient::AffectedPlayer
+                        && self.context == EffectContext::Ability;
                     let chooser_supported = *chooser == PlayerRecipient::Controller
                         || targeted_opponent_chooser
                         || (matches!(
@@ -2705,6 +2710,11 @@ impl Compiler<'_> {
                         // "Unless they sacrifice ... or discard a card" (Thornplate Intimidator):
                         // the target pays from its own permanents and hand. No other player may
                         // pay for a player who left (CR 800.4f), so the choice falls through.
+                        if affected_player_discards
+                            && matches!(&branch.cost, ResolutionCost::DiscardCard { .. })
+                        {
+                            optional_cost_falls_through = true;
+                        }
                         if targeted_opponent_chooser
                             && !matches!(&branch.cost, ResolutionCost::None)
                         {
@@ -2747,7 +2757,8 @@ impl Compiler<'_> {
                             ResolutionCost::DiscardCard { .. }
                                 if *optional
                                     && (*chooser == PlayerRecipient::Controller
-                                        || targeted_opponent_chooser) =>
+                                        || targeted_opponent_chooser
+                                        || affected_player_discards) =>
                             {
                                 has_paid_branch = true;
                             }
@@ -6419,6 +6430,17 @@ fn compile_operation(
                 cost.validate_ward_cost().map_err(|reason| {
                     format!("CounterTriggeringStackObjectUnlessPays in a resolution program: {reason}")
                 })?;
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            SpellEffectKind::CounterTriggeringStackObject => {
+                required_inputs.insert(ProgramRequiredInput::TriggerAffectedPlayer);
+                required_inputs.insert(ProgramRequiredInput::TriggerTargetingStackObject);
+                if context != EffectContext::Ability {
+                    return Err(
+                        "CounterTriggeringStackObject requires an ability-owned trigger".into(),
+                    );
+                }
                 effect.validate(context)?;
                 Ok(Vec::new())
             }

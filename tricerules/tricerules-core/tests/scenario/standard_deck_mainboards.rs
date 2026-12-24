@@ -94,6 +94,7 @@ fn requiting_hex_rewards_the_optional_blight_payment() {
                     selected_object: Some(SelectedObject::PermanentId(blighted)),
                     expected_zone_change_generation: generation,
                     battlefield_objects: None,
+                    ..Default::default()
                 }],
             ),
         )

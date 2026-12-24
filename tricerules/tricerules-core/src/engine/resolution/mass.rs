@@ -284,6 +284,7 @@ pub(super) fn destroy_all(
 ) -> Result<EffectOutcome, EngineError> {
     let SpellEffectKind::DestroyAll {
         kind,
+        mana_value_x,
         prevent_regeneration,
     } = effect
     else {
@@ -293,7 +294,14 @@ pub(super) fn destroy_all(
     // then their "dies" triggers fire together. Indestructible permanents survive
     // (CR 702.12b). `prevent_regeneration` bypasses shields (Wrath of God).
     // Untargeted, so hexproof/shroud are irrelevant.
-    let victims = battlefield_objects_matching(cx.engine, &kind);
+    let mut victims = battlefield_objects_matching(cx.engine, &kind);
+    if let Some(comparison) = mana_value_x {
+        victims.retain(|oid| {
+            cx.engine
+                .characteristics(*oid)
+                .is_some_and(|c| comparison.holds(c.mana_value, cx.top.chosen_x))
+        });
+    }
     destroy_cohort(cx, victims, prevent_regeneration)
 }
 

@@ -719,6 +719,7 @@ fn q48_mass_destroy_maps_definitions() {
         let SpellEffectKind::DestroyAll {
             kind,
             prevent_regeneration,
+            mana_value_x: None,
         } = destroy
         else {
             panic!("{id}: DestroyAll");

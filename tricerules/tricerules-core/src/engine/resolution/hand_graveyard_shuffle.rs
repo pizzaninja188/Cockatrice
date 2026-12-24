@@ -25,6 +25,19 @@ pub(super) fn begin(
         publish_choice(cx.engine, shuffle, cx.events)?;
         return Ok(EffectOutcome::Suspended);
     }
+    move_now(cx, players, true)
+}
+
+/// "Shuffle your graveyard into your library": the hand stays.
+pub(super) fn shuffle_graveyard(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
+    move_now(cx, vec![cx.controller], false)
+}
+
+fn move_now(
+    cx: &mut EffectCx<'_>,
+    players: Vec<PlayerId>,
+    with_hands: bool,
+) -> Result<EffectOutcome, EngineError> {
     cx.effect_result
         .set(crate::state::ProgramValue::PlayerCohort(players.clone()));
     match move_cards(
@@ -32,6 +45,7 @@ pub(super) fn begin(
         cx.parked_stack(),
         cx.spell_label,
         players,
+        with_hands,
         cx.events,
     )? {
         CohortMoveProgress::Committed(_) => Ok(EffectOutcome::Continue),
@@ -39,13 +53,14 @@ pub(super) fn begin(
     }
 }
 
-/// Shuffle the hands and graveyards of `players` into their libraries. A player whose hand and
-/// graveyard are both empty still shuffles (CR 701.24d).
+/// Shuffle the graveyards, and `with_hands` the hands, of `players` into their libraries. A player
+/// with no such cards still shuffles (CR 701.24d).
 fn move_cards(
     engine: &mut GameEngine,
     stack: ParkedStackResolution,
     spell_label: &str,
     players: Vec<PlayerId>,
+    with_hands: bool,
     events: &mut Vec<rv1::RuledEvent>,
 ) -> Result<CohortMoveProgress, EngineError> {
     let mut object_ids = Vec::new();
@@ -60,6 +75,7 @@ fn move_cards(
             player
                 .hand
                 .iter()
+                .filter(|_| with_hands)
                 .chain(&player.graveyard)
                 .copied()
                 .filter(|object_id| {
@@ -232,6 +248,7 @@ impl GameEngine {
             shuffle.stack,
             &shuffle.spell_label,
             shuffle.accepted,
+            true,
             events,
         )? {
             CohortMoveProgress::Committed(stack) => Ok(Some((*stack, completion))),

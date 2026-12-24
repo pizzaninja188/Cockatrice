@@ -170,11 +170,22 @@ fn decimate_rejects_a_wrong_type_then_allows_one_artifact_creature_for_two_targe
     engine
         .apply_scenario_command(0, &cast_spell(hand_slot, legal_targets))
         .expect("artifact creature satisfies Decimate's artifact and creature targets");
+    // Chosen twice but destroyed once, so one regeneration shield saves it.
+    engine
+        .state
+        .objects
+        .get_mut(&artifact_creature)
+        .unwrap()
+        .regeneration_shields = 1;
     resolve_entire_stack_two_player(&mut engine);
 
-    for destroyed in [card, artifact_creature, enchantment, land] {
+    for destroyed in [card, enchantment, land] {
         assert_eq!(engine.state.objects[&destroyed].zone, Zone::Graveyard);
     }
+    assert_eq!(
+        engine.state.objects[&artifact_creature].zone,
+        Zone::Battlefield
+    );
     assert_eq!(
         engine.state.objects[&wrong_artifact_target].zone,
         Zone::Battlefield

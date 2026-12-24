@@ -1879,6 +1879,7 @@ impl GameEngine {
                     | EventObserverMatcher::NextInstantOrSorceryThisTurn { .. }
                     | EventObserverMatcher::NextHandInstantOrSorceryThisTurn { .. }
                     | EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn { .. }
+                    | EventObserverMatcher::CreatureDiesThisTurn { .. }
             )
         });
         Ok(())

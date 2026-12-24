@@ -8,15 +8,17 @@
   mana_cost: "{2}{R}{G}",
   types: ["Sorcery"],
   spell_effect: [
-    Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact]))),
-    Destroy(subject: Chosen((kind: Creature))),
-    Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Enchantment]))),
-    Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Land]))),
+    DestroyTargets(targets: [
+      (kind: AnyPermanent, permanent_types: [Artifact]),
+      (kind: Creature),
+      (kind: AnyPermanent, permanent_types: [Enchantment]),
+      (kind: AnyPermanent, permanent_types: [Land]),
+    ]),
   ],
   targeting: Some((groups: [
     (min: 1, max: 1, effect_indices: [0]),
-    (min: 1, max: 1, effect_indices: [1]),
-    (min: 1, max: 1, effect_indices: [2]),
-    (min: 1, max: 1, effect_indices: [3]),
+    (min: 1, max: 1, effect_indices: [0]),
+    (min: 1, max: 1, effect_indices: [0]),
+    (min: 1, max: 1, effect_indices: [0]),
   ])),
 )

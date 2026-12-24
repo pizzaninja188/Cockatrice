@@ -21,6 +21,19 @@ pub(in crate::engine) struct SacrificeSnapshot {
     pub(in crate::engine) died: bool,
 }
 
+fn reject_cost_objects(selection: &rv1::CastCostGroupSelection) -> Result<(), EngineError> {
+    if selection.selected_object.is_some()
+        || selection.battlefield_objects.is_some()
+        || selection.graveyard_objects.is_some()
+        || selection.exile_object.is_some()
+    {
+        return Err(EngineError::Illegal(
+            "this cast cost option cannot select an object",
+        ));
+    }
+    Ok(())
+}
+
 fn payment_sacrifice_events(snapshots: Vec<SacrificeSnapshot>) -> impl Iterator<Item = GameEvent> {
     snapshots.into_iter().flat_map(|snapshot| {
         let player = snapshot.source.controller;
@@ -108,6 +121,23 @@ pub(super) enum CostDebit {
     },
     ReturnTappedCreature {
         object: rv1::CostObjectRef,
+        owner: PlayerId,
+    },
+    /// One permanent returned to its owner's hand or exiled as an announced cast cost.
+    MovePermanent {
+        object: rv1::CostObjectRef,
+        owner: PlayerId,
+        destination: Zone,
+    },
+    /// A beheld hand card exiled as part of the same cost.
+    ExileHandCard {
+        object_id: ObjectId,
+        generation: u64,
+        owner: PlayerId,
+    },
+    ObserveExile {
+        object_id: ObjectId,
+        generation: u64,
         owner: PlayerId,
     },
     ObserveHand {
@@ -1043,6 +1073,7 @@ impl GameEngine {
         let mut combined_mana = mana_cost.clone();
         // Repeated fees fold into counts here so an announced count never allocates per repetition.
         let mut extra_mana = FixedMana::generic(extra_generic);
+        let mut waterbend_limit = None;
         let mut cast_cost_receipts = Vec::new();
         let mut group_selections: HashMap<usize, Vec<&rv1::CastCostGroupSelection>> =
             HashMap::new();
@@ -1152,7 +1183,9 @@ impl GameEngine {
                         }
                         vec![]
                     }
-                    CastCostOptionDef::Behold { criterion, .. } => {
+                    CastCostOptionDef::Behold {
+                        criterion, exile, ..
+                    } => {
                         let hand_filter = criterion.hand_filter();
                         let permanent_filter = criterion.permanent_filter();
                         use rv1::cast_cost_group_selection::SelectedObject;
@@ -1182,21 +1215,31 @@ impl GameEngine {
                                     .get(&object_id)
                                     .copied()
                                     .unwrap_or(0);
-                                debits.push(CostDebit::ObserveHand {
-                                    object_id,
-                                    generation,
-                                    owner: object.owner,
-                                });
-                                vec![CastCostObjectReceipt::RevealedHand {
-                                    object_id,
-                                    zone_change_generation: generation,
-                                    card_id: object.card_id.clone(),
-                                    card_name: object_display_name(
-                                        &self.state,
-                                        self.registry,
+                                if *exile {
+                                    debits.push(CostDebit::ExileHandCard {
                                         object_id,
-                                    ),
-                                }]
+                                        generation,
+                                        owner: object.owner,
+                                    });
+                                    vec![self.exiled_cost_object_receipt(object_id)]
+                                } else {
+                                    debits.push(CostDebit::ObserveHand {
+                                        object_id,
+                                        generation,
+                                        owner: object.owner,
+                                    });
+                                    vec![CastCostObjectReceipt::RevealedHand {
+                                        object_id,
+                                        zone_change_generation: generation,
+                                        card_id: object.card_id.clone(),
+                                        card_name: object_display_name(
+                                            &self.state,
+                                            self.registry,
+                                            object_id,
+                                        ),
+                                        values: self.chosen_card_values(object_id),
+                                    }]
+                                }
                             }
                             Some(SelectedObject::PermanentId(object_id)) => {
                                 if !self.ability_cost_permanent_matches(
@@ -1221,15 +1264,155 @@ impl GameEngine {
                                         "stale behold permanent selection",
                                     ));
                                 }
-                                debits.push(CostDebit::ObservePermanent {
+                                if *exile {
+                                    debits.push(self.plan_object_payment(
+                                        player,
+                                        ObjectPaymentComponent::announced_move(
+                                            &permanent_filter,
+                                            Zone::Exile,
+                                        ),
+                                        &[self.payment_object_ref(object_id)],
+                                    )?);
+                                    vec![self.exiled_cost_object_receipt(object_id)]
+                                } else {
+                                    debits.push(CostDebit::ObservePermanent {
+                                        object_id,
+                                        generation,
+                                        controller: player,
+                                    });
+                                    vec![CastCostObjectReceipt::ChosenPermanent {
+                                        object_id,
+                                        zone_change_generation: generation,
+                                        card_id: object.card_id.clone(),
+                                        card_name: object_display_name(
+                                            &self.state,
+                                            self.registry,
+                                            object_id,
+                                        ),
+                                    }]
+                                }
+                            }
+                            None | Some(SelectedObject::PlayerId(_)) => {
+                                return Err(EngineError::Illegal(
+                                    "behold requires a selected object",
+                                ))
+                            }
+                        }
+                    }
+                    CastCostOptionDef::ChooseObject {
+                        permanent, card, ..
+                    } => {
+                        let (debit, receipt) = self.plan_chosen_cost_object(
+                            player, player_idx, source_oid, permanent, card, selection,
+                        )?;
+                        debits.push(debit);
+                        vec![receipt]
+                    }
+                    CastCostOptionDef::ExileGraveyardCards { .. }
+                    | CastCostOptionDef::CollectEvidence { .. } => {
+                        let component = ObjectPaymentComponent::cast_graveyard_exile(
+                            option,
+                            self.payment_object_ref(source_oid),
+                        )
+                        .expect("a graveyard-exile option");
+                        if selection.selected_object.is_some()
+                            || selection.battlefield_objects.is_some()
+                        {
+                            return Err(EngineError::Illegal(
+                                "graveyard-exile cast cost selects only graveyard cards",
+                            ));
+                        }
+                        let selected = selection.graveyard_objects.clone().unwrap_or_default();
+                        if !selected.objects.is_empty() {
+                            debits.push(self.plan_object_payment(
+                                player,
+                                component,
+                                &selected.objects,
+                            )?);
+                        } else {
+                            // CR 107.3 allows evidence 0; every other demand needs a card.
+                            component.validate(self, player, &[])?;
+                        }
+                        vec![]
+                    }
+                    CastCostOptionDef::ReturnPermanent { filter, .. }
+                    | CastCostOptionDef::ExilePermanent { filter, .. } => {
+                        let Some([selected]) = selection
+                            .battlefield_objects
+                            .as_ref()
+                            .filter(|_| selection.selected_object.is_none())
+                            .map(|selected| selected.objects.as_slice())
+                        else {
+                            return Err(EngineError::Illegal(
+                                "this cast cost requires exactly one permanent",
+                            ));
+                        };
+                        let exile = matches!(option, CastCostOptionDef::ExilePermanent { .. });
+                        debits.push(self.plan_object_payment(
+                            player,
+                            ObjectPaymentComponent::announced_move(
+                                filter,
+                                if exile { Zone::Exile } else { Zone::Hand },
+                            ),
+                            &[*selected],
+                        )?);
+                        if exile {
+                            vec![self.exiled_cost_object_receipt(selected.object_id)]
+                        } else {
+                            vec![CastCostObjectReceipt::ChosenPermanent {
+                                object_id: selected.object_id,
+                                zone_change_generation: selected.zone_change_generation,
+                                card_id: self.state.objects[&selected.object_id].card_id.clone(),
+                                card_name: object_display_name(
+                                    &self.state,
+                                    self.registry,
+                                    selected.object_id,
+                                ),
+                            }]
+                        }
+                    }
+                    CastCostOptionDef::Waterbend { cost, .. } => {
+                        reject_cost_objects(selection)?;
+                        if waterbend_limit.is_some() {
+                            return Err(EngineError::Illegal("multiple Waterbend components"));
+                        }
+                        waterbend_limit = Some(super::waterbend::generic_component(cost)?);
+                        combined_mana.pips.extend(cost.pips.iter().cloned());
+                        debits.push(CostDebit::Waterbend);
+                        vec![]
+                    }
+                    CastCostOptionDef::PayXLife { .. } => {
+                        reject_cost_objects(selection)?;
+                        if x_value > 0 {
+                            debits.push(CostDebit::Life { amount: x_value });
+                        }
+                        vec![]
+                    }
+                    CastCostOptionDef::BlightX { .. } => {
+                        if x_value > self.greatest_controlled_toughness(player) {
+                            return Err(EngineError::Illegal(
+                                "X can't be greater than the greatest toughness you control",
+                            ));
+                        }
+                        use rv1::cast_cost_group_selection::SelectedObject;
+                        match selection.selected_object {
+                            None if x_value == 0 => vec![],
+                            Some(SelectedObject::PermanentId(object_id)) if x_value > 0 => {
+                                let reference = rv1::CostObjectRef {
                                     object_id,
-                                    generation,
-                                    controller: player,
-                                });
+                                    zone_change_generation: selection
+                                        .expected_zone_change_generation,
+                                };
+                                debits.push(self.plan_object_payment(
+                                    player,
+                                    ObjectPaymentComponent::Blight { count: x_value },
+                                    &[reference],
+                                )?);
                                 vec![CastCostObjectReceipt::ChosenPermanent {
                                     object_id,
-                                    zone_change_generation: generation,
-                                    card_id: object.card_id.clone(),
+                                    zone_change_generation: selection
+                                        .expected_zone_change_generation,
+                                    card_id: self.state.objects[&object_id].card_id.clone(),
                                     card_name: object_display_name(
                                         &self.state,
                                         self.registry,
@@ -1237,9 +1420,9 @@ impl GameEngine {
                                     ),
                                 }]
                             }
-                            None | Some(SelectedObject::PlayerId(_)) => {
+                            _ => {
                                 return Err(EngineError::Illegal(
-                                    "behold requires a selected object",
+                                    "Blight X requires one creature unless X is 0",
                                 ))
                             }
                         }
@@ -1681,7 +1864,7 @@ impl GameEngine {
         Ok(PreparedPaymentCosts {
             mana_permission: ManaSpendPermission::None,
             spell_permission: ManaSpendPermission::None,
-            waterbend_limit: None,
+            waterbend_limit,
             transaction: CostTransactionPlan {
                 purpose: CostPurpose::Spell,
                 player,
@@ -2580,6 +2763,8 @@ impl GameEngine {
                     CostDebit::SacrificeGroup { .. }
                         | CostDebit::Exile { .. }
                         | CostDebit::ExileGroup { .. }
+                        | CostDebit::MovePermanent { .. }
+                        | CostDebit::ExileHandCard { .. }
                         | CostDebit::Discard { .. }
                         | CostDebit::PutHandCardOnLibraryBottom { .. }
                 )
@@ -2643,6 +2828,8 @@ impl GameEngine {
                     | CostDebit::SacrificeGroup { .. }
                     | CostDebit::ReturnUnblockedAttacker { .. }
                     | CostDebit::ReturnTappedCreature { .. }
+                    | CostDebit::MovePermanent { .. }
+                    | CostDebit::ExileHandCard { .. }
             )
             .then(|| self.snapshot_zone_event());
             match debit {
@@ -2941,14 +3128,73 @@ impl GameEngine {
                         rv1::permanent_moved::Destination::Hand,
                     ));
                 }
-                CostDebit::ObserveHand { .. } | CostDebit::ObservePermanent { .. } => {}
+                CostDebit::MovePermanent {
+                    object,
+                    owner,
+                    destination,
+                } => {
+                    let oid = object.object_id;
+                    if let Some(source) = zones.as_ref().and_then(|snapshot| snapshot.source(oid)) {
+                        payment
+                            .trigger_events
+                            .push(GameEvent::LeavesBattlefield { source });
+                    }
+                    if destination == Zone::Exile {
+                        self.commit_exile_cost(&mut payment, oid, owner);
+                    } else {
+                        move_object_to_zone(&mut self.state, self.registry, oid, destination, None)
+                            .expect("prevalidated returned-permanent cost must commit");
+                        payment.move_events.push(permanent_moved_event(
+                            &self.state,
+                            oid,
+                            owner,
+                            rv1::permanent_moved::Destination::Hand,
+                        ));
+                    }
+                    self.remove_combat_participants(&[oid], &mut payment.move_events);
+                }
+                CostDebit::ExileHandCard {
+                    object_id, owner, ..
+                } => self.commit_exile_cost(&mut payment, object_id, owner),
+                CostDebit::ObserveHand { .. }
+                | CostDebit::ObservePermanent { .. }
+                | CostDebit::ObserveExile { .. } => {}
             }
             if let Some(zones) = zones {
                 payment.trigger_events.push(self.finish_zone_event(zones));
             }
             self.reconcile_combat_characteristics(&mut payment.move_events);
         }
+        // The linked record names the card's incarnation in exile, not the one that paid.
+        for object in payment
+            .cast_cost_receipts
+            .iter_mut()
+            .flat_map(|receipt| &mut receipt.objects)
+        {
+            if let CastCostObjectReceipt::Exiled {
+                object_id,
+                zone_change_generation,
+                ..
+            } = object
+            {
+                *zone_change_generation = self
+                    .state
+                    .objects
+                    .get(object_id)
+                    .filter(|object| object.zone == Zone::Exile)
+                    .map(|_| self.payment_object_ref(*object_id).zone_change_generation);
+            }
+        }
         Ok(payment)
+    }
+
+    fn exiled_cost_object_receipt(&self, object_id: ObjectId) -> CastCostObjectReceipt {
+        CastCostObjectReceipt::Exiled {
+            object_id,
+            zone_change_generation: None,
+            card_id: self.state.objects[&object_id].card_id.clone(),
+            card_name: object_display_name(&self.state, self.registry, object_id),
+        }
     }
 
     fn commit_resolved_cost_counter_placement(
@@ -3135,7 +3381,9 @@ impl GameEngine {
                 CostDebit::ReturnUnblockedAttacker { object, .. } => {
                     consumed.insert(object.object_id)
                 }
-                CostDebit::ReturnTappedCreature { object, .. } => consumed.insert(object.object_id),
+                CostDebit::ReturnTappedCreature { object, .. }
+                | CostDebit::MovePermanent { object, .. } => consumed.insert(object.object_id),
+                CostDebit::ExileHandCard { object_id, .. } => consumed.insert(*object_id),
                 CostDebit::ExileGroup { objects, .. } => {
                     objects.iter().all(|(oid, _, _)| consumed.insert(*oid))
                 }
@@ -3432,7 +3680,29 @@ impl GameEngine {
                                 permanent.owner == *owner && self.state.player_idx(*owner).is_some()
                             })
                 }
+                CostDebit::MovePermanent { object, owner, .. } => {
+                    self.payment_object_ref(object.object_id) == *object
+                        && self
+                            .state
+                            .objects
+                            .get(&object.object_id)
+                            .is_some_and(|permanent| {
+                                permanent.zone == Zone::Battlefield
+                                    && permanent.owner == *owner
+                                    && self.state.player_idx(*owner).is_some()
+                            })
+                }
+                CostDebit::ObserveExile {
+                    object_id,
+                    generation,
+                    owner,
+                } => self.warped_exile_card(*owner, *object_id) == Some(*generation),
                 CostDebit::ObserveHand {
+                    object_id,
+                    generation,
+                    owner,
+                }
+                | CostDebit::ExileHandCard {
                     object_id,
                     generation,
                     owner,

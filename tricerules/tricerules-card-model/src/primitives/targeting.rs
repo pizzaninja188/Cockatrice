@@ -366,6 +366,8 @@ pub enum TargetRole<'a> {
     /// An activated or triggered ability, never a spell, currently on the stack. Mana abilities
     /// never use the stack and therefore cannot enter this target role (CR 605.3b).
     StackAbility,
+    /// An activated or triggered ability, or a spell that matches the filter.
+    StackSpellOrAbility(&'a StackSpellFilter),
     /// A card in a graveyard constrained by its owner and card characteristics.
     GraveyardCard(&'a GraveyardFilter),
 }
@@ -377,6 +379,7 @@ impl TargetRole<'_> {
             Self::CreaturePermanent
             | Self::StackSpell(_)
             | Self::StackAbility
+            | Self::StackSpellOrAbility(_)
             | Self::GraveyardCard(_) => true,
         }
     }
@@ -387,7 +390,10 @@ impl TargetRole<'_> {
                 matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
             }),
             Self::CreaturePermanent => true,
-            Self::StackSpell(_) | Self::StackAbility | Self::GraveyardCard(_) => false,
+            Self::StackSpell(_)
+            | Self::StackAbility
+            | Self::StackSpellOrAbility(_)
+            | Self::GraveyardCard(_) => false,
         }
     }
 
@@ -397,7 +403,10 @@ impl TargetRole<'_> {
                 filter.all_terminal_filters_match(|leaf| matches!(leaf.kind, TargetKind::Creature))
             }
             Self::CreaturePermanent => true,
-            Self::StackSpell(_) | Self::StackAbility | Self::GraveyardCard(_) => false,
+            Self::StackSpell(_)
+            | Self::StackAbility
+            | Self::StackSpellOrAbility(_)
+            | Self::GraveyardCard(_) => false,
         }
     }
 }

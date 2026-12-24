@@ -124,6 +124,7 @@ fn issue_154_changeling_can_be_beheld_as_a_dragon_from_hand() {
                     selected_object: Some(SelectedObject::HandIndex(changeling_slot as u32)),
                     expected_zone_change_generation: 0,
                     battlefield_objects: None,
+                    ..Default::default()
                 }],
             ),
         )

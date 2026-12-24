@@ -208,6 +208,7 @@ fn issue_230_harmonize_reuses_reduction_and_exiles_on_resolution_or_countering()
                         .copied()
                         .unwrap_or(0),
                     battlefield_objects: None,
+                    ..Default::default()
                 }]
             } else {
                 vec![]

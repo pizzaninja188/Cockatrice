@@ -368,6 +368,18 @@ impl GameEngine {
         // a later Reliquary Tower removes Winter's limit, while a later Winter replaces the
         // Tower's for as long as Delirium holds.
         let mut effects = Vec::new();
+        if let Some(timestamp) = self
+            .state
+            .player_idx(player)
+            .and_then(|index| self.state.players[index].no_maximum_hand_size_since)
+        {
+            effects.push((
+                timestamp,
+                0,
+                MaximumHandSizeRule::Unlimited,
+                self.static_source_condition_context(0, player),
+            ));
+        }
         for oid in self
             .state
             .players

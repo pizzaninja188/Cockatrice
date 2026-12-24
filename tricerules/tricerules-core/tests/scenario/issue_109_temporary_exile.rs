@@ -1703,6 +1703,7 @@ fn observer_restore_rebuilds_program_permanent_choice_after_candidate_owner_conc
                         selected_object: None,
                         expected_zone_change_generation: 0,
                         battlefield_objects: None,
+                        ..Default::default()
                     }],
                     ..Default::default()
                 })),

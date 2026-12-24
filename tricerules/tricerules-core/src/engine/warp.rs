@@ -127,6 +127,11 @@ impl GameEngine {
                 .get(&watched.object_id)
                 .is_some_and(|o| o.zone == Zone::Exile)
         {
+            self.state.warped_exile_incarnations.insert((
+                watched.object_id,
+                self.payment_object_ref(watched.object_id)
+                    .zone_change_generation,
+            ));
             let label = format!(
                 "Warp — {}",
                 self.registry

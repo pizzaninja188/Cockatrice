@@ -16,6 +16,7 @@ fn mana_option(group_index: u32, option_index: u32) -> CastCostGroupSelection {
         selected_object: None,
         expected_zone_change_generation: 0,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 
@@ -171,6 +172,7 @@ fn behold_reveals_only_the_selected_dragon_until_the_spell_leaves_the_stack() {
                     selected_object: Some(SelectedObject::HandIndex(dragon_slot as u32)),
                     expected_zone_change_generation: 0,
                     battlefield_objects: None,
+                    ..Default::default()
                 }],
             ),
         )
@@ -245,6 +247,7 @@ fn stale_behold_permanent_rejects_the_atomic_cast_without_spending_mana() {
                     selected_object: Some(SelectedObject::PermanentId(dragon)),
                     expected_zone_change_generation: published_generation,
                     battlefield_objects: None,
+                    ..Default::default()
                 }],
             ),
         )
@@ -323,6 +326,7 @@ fn osseous_exhale_uses_the_behold_receipt_after_the_revealed_dragon_leaves_hand(
                 selected_object: Some(SelectedObject::HandIndex(dragon as u32)),
                 expected_zone_change_generation: 0,
                 battlefield_objects: None,
+                ..Default::default()
             }],
         ),
     )
@@ -434,6 +438,7 @@ fn osseous_exhale_all_illegal_targets_do_not_resolve_the_behold_branch() {
                 selected_object: Some(SelectedObject::HandIndex(dragon as u32)),
                 expected_zone_change_generation: 0,
                 battlefield_objects: None,
+                ..Default::default()
             }],
         ),
     )
@@ -506,6 +511,7 @@ fn osseous_exhale_rejects_a_noncombat_target_before_paying_behold() {
                 selected_object: Some(SelectedObject::HandIndex(dragon as u32)),
                 expected_zone_change_generation: 0,
                 battlefield_objects: None,
+                ..Default::default()
             }],
         ),
     );
@@ -553,6 +559,7 @@ fn dispelling_exhale_payment_cost(behold: bool, seed: u64) -> u32 {
             selected_object: Some(SelectedObject::HandIndex(dragon as u32)),
             expected_zone_change_generation: 0,
             battlefield_objects: None,
+            ..Default::default()
         }]
     } else {
         vec![]

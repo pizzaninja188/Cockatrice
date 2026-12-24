@@ -675,6 +675,8 @@ fn role_phrase(role: TargetRole<'_>, group: &TargetGroupDef, plural: bool) -> Op
         TargetRole::StackAbility => {
             Some(Phrase::new(noun("activated or triggered ability", plural)))
         }
+        // Each such card authors its own prompt.
+        TargetRole::StackSpellOrAbility(_) => None,
         TargetRole::GraveyardCard(filter) => graveyard(
             filter,
             plural,

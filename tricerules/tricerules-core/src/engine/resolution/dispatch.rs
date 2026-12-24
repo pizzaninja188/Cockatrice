@@ -81,6 +81,9 @@ pub(super) fn execute_effect(
         }
         effect @ SpellEffectKind::Fight { .. } => damage::fight(cx, effect)?,
         effect @ SpellEffectKind::DamageTargets { .. } => damage::damage_targets(cx, effect)?,
+        SpellEffectKind::TriggerObjectDealsDamageEqualToPower { who } => {
+            damage::trigger_object_deals_damage_equal_to_power(cx, who)?
+        }
         effect @ SpellEffectKind::DamagePlayer { .. } => damage::damage_player(cx, effect)?,
         effect @ SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { .. } => {
             damage::damage_attacked_player_or_planeswalker(cx, effect)?
@@ -114,6 +117,22 @@ pub(super) fn execute_effect(
             EffectOutcome::Continue
         }
         SpellEffectKind::JoinForces => join_forces::begin(cx)?,
+        SpellEffectKind::ShuffleGraveyardIntoLibrary => {
+            hand_graveyard_shuffle::shuffle_graveyard(cx)?
+        }
+        SpellEffectKind::NoMaximumHandSizeForRestOfGame => {
+            let controller = cx.controller;
+            let state = &mut cx.engine.state;
+            state.next_game_rule_timestamp = state.next_game_rule_timestamp.saturating_add(1);
+            let timestamp = state.next_game_rule_timestamp;
+            if let Some(index) = cx.engine.state.player_idx(controller) {
+                cx.engine.state.players[index].no_maximum_hand_size_since = Some(timestamp);
+            }
+            cx.events.push(ev_log(format!(
+                "P{controller} has no maximum hand size for the rest of the game."
+            )));
+            EffectOutcome::Continue
+        }
         SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { who, optional } => {
             hand_graveyard_shuffle::begin(cx, who, optional)?
         }
@@ -213,7 +232,21 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::ApplyCombatRestriction { .. } => {
             restrictions::apply_combat_restriction(cx, effect)?
         }
-        SpellEffectKind::Blight { count } => blight::blight(cx, count)?,
+        SpellEffectKind::Blight { count } => {
+            let player = cx.controller;
+            blight::blight(cx, player, count)?
+        }
+        SpellEffectKind::TargetPlayerBlights { count, .. } => {
+            let player = cx
+                .targets
+                .first()
+                .and_then(|&id| cx.engine.state.player_idx(id as i32))
+                .map(|index| cx.engine.state.players[index].id);
+            match player {
+                Some(player) => blight::blight(cx, player, count)?,
+                None => EffectOutcome::Continue,
+            }
+        }
         effect @ (SpellEffectKind::RemoveCounters { .. }
         | SpellEffectKind::RemoveAllCounters { .. }
         | SpellEffectKind::PutCounterSnapshot { .. }) => {
@@ -242,6 +275,7 @@ pub(super) fn execute_effect(
         }
         SpellEffectKind::Proliferate => proliferate::proliferate(cx)?,
         effect @ (SpellEffectKind::Destroy { .. }
+        | SpellEffectKind::DestroyTargets { .. }
         | SpellEffectKind::DestroyPreventingRegeneration { .. }) => misc::destroy(cx, effect)?,
         effect @ SpellEffectKind::Sacrifice { .. } => misc::sacrifice(cx, effect)?,
         effect @ SpellEffectKind::SacrificeAll { .. } => mass::sacrifice_all(cx, effect)?,
@@ -251,6 +285,18 @@ pub(super) fn execute_effect(
         }
         effect @ SpellEffectKind::ReturnTargetSpellToOwnersHand { .. } => {
             stack_ops::return_target_spell_to_owners_hand(cx, effect)?
+        }
+        SpellEffectKind::CounterTargetSpellOrAbility { .. } => {
+            if let Some(&target) = cx.targets.first() {
+                stack_ops::counter_stack_object(cx.engine, target, cx.spell_label, cx.events)?;
+            }
+            EffectOutcome::Continue
+        }
+        SpellEffectKind::CounterTriggeringStackObject => {
+            if let Some(target) = cx.top.trigger_context.targeting_stack_object {
+                stack_ops::counter_stack_object_ref(cx.engine, target, cx.spell_label, cx.events)?;
+            }
+            EffectOutcome::Continue
         }
         effect @ SpellEffectKind::CounterTargetAbility => {
             stack_ops::counter_target_ability(cx, effect)?
@@ -476,6 +522,9 @@ pub(super) fn execute_effect(
                 .phase_out_selected_permanents(&selected, cx.events)?;
             EffectOutcome::Continue
         }
+        SpellEffectKind::ReturnCardsExiledWithSourceToHand => {
+            zones::return_cards_exiled_with_source_to_hand(cx)?
+        }
         SpellEffectKind::ExileWarpedObject => {
             cx.engine.resolve_warp_exile(cx.top, cx.events)?;
             EffectOutcome::Continue
@@ -532,8 +581,8 @@ pub(super) fn execute_effect(
         SpellEffectKind::ReturnDifferentNamedPermanentsFromGraveyard => {
             zones::return_different_named_permanents_from_graveyard(cx)?
         }
-        SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueXOrLess { filter } => {
-            zones::return_all_graveyard_permanents_with_mana_value_x_or_less(cx, &filter)?
+        SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX { comparison, filter } => {
+            zones::return_all_graveyard_permanents_with_mana_value_x(cx, comparison, &filter)?
         }
         effect @ SpellEffectKind::ChooseCard { .. } => zones::choose_card(cx, effect)?,
         effect @ SpellEffectKind::ChooseLinkedExiledCard { .. } => {

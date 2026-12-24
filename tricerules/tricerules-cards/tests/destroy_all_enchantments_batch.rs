@@ -85,6 +85,7 @@ fn destroy_all_enchantments_batch_maps_definitions() {
         let [SpellEffectKind::DestroyAll {
             kind,
             prevent_regeneration,
+            mana_value_x: None,
         }] = f.spell_effect.as_slice()
         else {
             panic!("{id}: one mass destruction");

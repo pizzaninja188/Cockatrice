@@ -1530,6 +1530,11 @@ impl GameEngine {
                         fact.caster,
                     )
                 }),
+            GameCondition::AbilityResolvedThisTurn { times } => context
+                .stack_item
+                .and_then(super::resolution::ability_resolution_key)
+                .and_then(|key| self.state.activation_uses_this_turn.get(&key))
+                .is_some_and(|count| count == times),
             GameCondition::SelfWasCast => trigger_context
                 .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                 .and_then(|trigger| trigger.entering_spell)
@@ -1666,6 +1671,29 @@ impl GameEngine {
                             .unwrap_or(0)
                             == expected_generation
                         && super::combat::has_combat_role(&self.state, object_id, *role)
+                }),
+            GameCondition::ObjectMatches {
+                object: ConditionObjectRef::CastCostObject,
+                filter,
+            } => self
+                .condition_object_identity(ConditionObjectRef::CastCostObject, context)
+                .is_some_and(|key| {
+                    let lki = &self.state.last_known_information;
+                    if self.object_is_current_battlefield_generation(key.0, key.1) {
+                        return super::targeting::object_matches_scoped_mass_filter(
+                            self,
+                            key.0,
+                            filter.as_ref(),
+                            context.controller,
+                        );
+                    }
+                    lki.types(&key).is_some_and(|types| {
+                        filter.required_subtypes.iter().all(|subtype| {
+                            types.contains(subtype)
+                                || (lki.all_creature_types(&key).unwrap_or(false)
+                                    && tricerules_card_model::is_creature_type(subtype))
+                        })
+                    })
                 }),
             GameCondition::ObjectMatches { object, filter } => self
                 .condition_object_identity(object.clone(), context)
@@ -1873,8 +1901,29 @@ impl GameEngine {
                 .trigger_context
                 .observed_object
                 .map(|object| (object.object_id, object.zone_change_generation)),
+            ConditionObjectRef::CastCostObject => {
+                Self::chosen_cast_cost_object(context).and_then(|object| match object {
+                    crate::state::CastCostObjectReceipt::ChosenPermanent {
+                        object_id,
+                        zone_change_generation,
+                        ..
+                    } => Some((*object_id, *zone_change_generation)),
+                    _ => None,
+                })
+            }
             ConditionObjectRef::TargetAlias(_) => None,
         }
+    }
+
+    fn chosen_cast_cost_object(
+        context: ConditionContext<'_>,
+    ) -> Option<&crate::state::CastCostObjectReceipt> {
+        context
+            .stack_item?
+            .cast_cost_receipts
+            .iter()
+            .flat_map(|receipt| &receipt.objects)
+            .next()
     }
 
     /// An exact bound object's characteristic (see [`Self::object_characteristic_at_generation`]).
@@ -1885,6 +1934,39 @@ impl GameEngine {
         characteristic: ObjectCharacteristic,
         context: ConditionContext<'_>,
     ) -> Option<i64> {
+        // A revealed hand card or a card in exile: its characteristics off the battlefield, where
+        // a `*` power is still defined (CR 604.3).
+        if *object == ConditionObjectRef::CastCostObject {
+            if let Some(
+                crate::state::CastCostObjectReceipt::RevealedHand {
+                    object_id,
+                    zone_change_generation,
+                    values,
+                    ..
+                }
+                | crate::state::CastCostObjectReceipt::ChosenExileCard {
+                    object_id,
+                    zone_change_generation,
+                    values,
+                    ..
+                },
+            ) = Self::chosen_cast_cost_object(context)
+            {
+                // Once that incarnation left its zone, the receipt holds its last-known values.
+                let current = self.payment_object_ref(*object_id).zone_change_generation
+                    == *zone_change_generation;
+                let values = if current {
+                    self.chosen_card_values(*object_id)
+                } else {
+                    *values
+                };
+                return match characteristic {
+                    ObjectCharacteristic::Power => values.power,
+                    ObjectCharacteristic::Toughness => values.toughness,
+                    ObjectCharacteristic::ManaValue => Some(values.mana_value),
+                };
+            }
+        }
         let (object_id, generation) = self.condition_object_identity(object.clone(), context)?;
         self.object_characteristic_at_generation(object_id, generation, characteristic)
     }

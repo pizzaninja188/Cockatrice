@@ -88,9 +88,16 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         excluded: Option<ObjectId>,
     },
     ExileGraveyardCards {
-        count: u32,
+        constraint: ObjectPaymentConstraint,
         source: rv1::CostObjectRef,
         filter: Option<ZoneCardFilter>,
+        /// A spell cast from the graveyard isn't one of the cards that pay for it.
+        exclude_source: bool,
+    },
+    /// Return one permanent to its owner's hand or exile it.
+    MovePermanent {
+        filter: PermanentPaymentFilter,
+        destination: Zone,
     },
     PutHandCardOnLibraryBottom {
         destination: Zone,
@@ -156,6 +163,46 @@ impl ObjectPaymentComponent {
         }
     }
 
+    pub(in crate::engine) fn announced_move(filter: &ObjectFilter, destination: Zone) -> Self {
+        Self::MovePermanent {
+            filter: PermanentPaymentFilter::Announced {
+                source: None,
+                filter: Box::new(filter.clone()),
+            },
+            destination,
+        }
+    }
+
+    /// The graveyard cohort an announced cast-cost option exiles, for the spell `source`.
+    /// "Total mana value of the targets" is lowered to a fixed minimum before payment.
+    pub(in crate::engine) fn cast_graveyard_exile(
+        option: &CastCostOptionDef,
+        source: rv1::CostObjectRef,
+    ) -> Option<Self> {
+        let (constraint, filter) = match option {
+            CastCostOptionDef::ExileGraveyardCards { count, filter, .. } => {
+                (ObjectPaymentConstraint::ExactCount(*count), filter.clone())
+            }
+            CastCostOptionDef::CollectEvidence { minimum, .. } => (
+                ObjectPaymentConstraint::AggregateMinimum {
+                    minimum: match minimum {
+                        EvidenceMinimum::Fixed(minimum) => *minimum,
+                        EvidenceMinimum::TargetsManaValue => 0,
+                    },
+                    contribution: ObjectContributionKind::ManaValue,
+                },
+                None,
+            ),
+            _ => return None,
+        };
+        Some(Self::ExileGraveyardCards {
+            constraint,
+            source,
+            filter,
+            exclude_source: true,
+        })
+    }
+
     pub(in crate::engine) fn announced_tap(
         source: Option<ObjectId>,
         filter: &ObjectFilter,
@@ -203,9 +250,10 @@ impl ObjectPaymentComponent {
                 excluded: None,
             },
             ResolutionCost::ExileGraveyardCards { count, filter } => Self::ExileGraveyardCards {
-                count: *count,
+                constraint: ObjectPaymentConstraint::ExactCount(*count),
                 source,
                 filter: filter.clone(),
+                exclude_source: false,
             },
             ResolutionCost::PutHandCardOnLibraryBottom => Self::PutHandCardOnLibraryBottom {
                 destination: Zone::Library,
@@ -266,8 +314,14 @@ impl ObjectPaymentComponent {
                         .player_idx(player)
                         .is_some_and(|index| engine.state.players[index].hand.contains(&oid))
             }
-            Self::ExileGraveyardCards { filter, .. } => {
+            Self::ExileGraveyardCards {
+                filter,
+                source,
+                exclude_source,
+                ..
+            } => {
                 object.zone == Zone::Graveyard
+                    && (!exclude_source || source.object_id != oid)
                     && object.owner == player
                     && engine
                         .state
@@ -308,6 +362,7 @@ impl ObjectPaymentComponent {
                     && super::super::prepare_untap(engine, oid).is_some()
                     && filter.matches(engine, player, oid)
             }
+            Self::MovePermanent { filter, .. } => filter.matches(engine, player, oid),
             Self::Blight { .. } => engine.can_blight_creature(player, oid),
         }
     }
@@ -360,10 +415,11 @@ impl ObjectPaymentComponent {
     ) -> Result<(), EngineError> {
         let count_valid = match self {
             Self::Tap { demand, .. } => engine.object_payment_selection_satisfies(*demand, objects),
-            Self::Sacrifice { count, .. }
-            | Self::Untap { count, .. }
-            | Self::ExileGraveyardCards { count, .. } => {
+            Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
                 *count > 0 && objects.len() == *count as usize
+            }
+            Self::ExileGraveyardCards { constraint, .. } => {
+                engine.object_payment_selection_satisfies(*constraint, objects)
             }
             _ => objects.len() == 1,
         };
@@ -436,6 +492,196 @@ impl GameEngine {
         }))
     }
 
+    /// The largest X "greatest toughness among creatures you control" allows.
+    pub(in crate::engine) fn greatest_controlled_toughness(&self, player: PlayerId) -> u32 {
+        self.state
+            .players
+            .iter()
+            .flat_map(|state| state.battlefield.iter())
+            .filter_map(|oid| self.characteristics(*oid))
+            .filter(|c| c.controller == player && c.is_creature())
+            .filter_map(|c| c.toughness)
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// The current generation of a card `owner` owns that its warp ability exiled (CR 702.185).
+    pub(in crate::engine) fn warped_exile_card(
+        &self,
+        owner: PlayerId,
+        oid: ObjectId,
+    ) -> Option<u64> {
+        let object = self.state.objects.get(&oid)?;
+        let generation = self.payment_object_ref(oid).zone_change_generation;
+        (object.zone == Zone::Exile
+            && object.owner == owner
+            && self
+                .state
+                .warped_exile_incarnations
+                .contains(&(oid, generation)))
+        .then_some(generation)
+    }
+
+    /// The values a receipt keeps for a card chosen off the battlefield.
+    pub(in crate::engine) fn chosen_card_values(
+        &self,
+        oid: ObjectId,
+    ) -> crate::state::ChosenCardValues {
+        super::super::card_predicates::zone_card_characteristics(&self.state, self.registry, oid)
+            .map(|card| crate::state::ChosenCardValues {
+                power: card.signed_power,
+                toughness: card.signed_toughness,
+                mana_value: i64::from(card.mana_value),
+            })
+            .unwrap_or_default()
+    }
+
+    /// Cards that may be chosen for the card half of a "choose a creature you control or ..." cost.
+    pub(in crate::engine) fn chosen_cost_card_candidates(
+        &self,
+        player: PlayerId,
+        source: ObjectId,
+        card: &ChosenCostCard,
+    ) -> Vec<ObjectId> {
+        let Some(state) = self
+            .state
+            .player_idx(player)
+            .map(|index| &self.state.players[index])
+        else {
+            return Vec::new();
+        };
+        let matches = |oid: &ObjectId| {
+            super::super::card_predicates::zone_card_matches_filter(
+                &self.state,
+                self.registry,
+                *oid,
+                Some(card.filter()),
+            )
+        };
+        match card {
+            ChosenCostCard::RevealFromHand(_) => state
+                .hand
+                .iter()
+                .copied()
+                .filter(|oid| *oid != source && matches(oid))
+                .collect(),
+            ChosenCostCard::OwnedWarpedInExile(_) => {
+                let mut cards = self
+                    .state
+                    .warped_exile_incarnations
+                    .iter()
+                    .map(|(oid, _)| *oid)
+                    .filter(|oid| {
+                        *oid != source
+                            && self.warped_exile_card(player, *oid).is_some()
+                            && matches(oid)
+                    })
+                    .collect::<Vec<_>>();
+                cards.sort_unstable();
+                cards.dedup();
+                cards
+            }
+        }
+    }
+
+    /// Validate one "choose a creature you control or ..." selection.
+    pub(super) fn plan_chosen_cost_object(
+        &self,
+        player: PlayerId,
+        player_idx: usize,
+        source: ObjectId,
+        permanent: &ObjectFilter,
+        card: &ChosenCostCard,
+        selection: &rv1::CastCostGroupSelection,
+    ) -> Result<(CostDebit, CastCostObjectReceipt), EngineError> {
+        use rv1::cast_cost_group_selection::SelectedObject;
+        let illegal = || EngineError::Illegal("illegal or stale chosen cast-cost object");
+        let describe = |oid: ObjectId| {
+            (
+                self.state.objects[&oid].card_id.clone(),
+                super::super::events::object_display_name(&self.state, self.registry, oid),
+            )
+        };
+        match (&selection.selected_object, &selection.exile_object) {
+            (Some(SelectedObject::PermanentId(object_id)), None) => {
+                let object_id = *object_id;
+                let generation = self.payment_object_ref(object_id).zone_change_generation;
+                if generation != selection.expected_zone_change_generation
+                    || !self.ability_cost_permanent_matches(player, None, object_id, permanent)
+                {
+                    return Err(illegal());
+                }
+                let (card_id, card_name) = describe(object_id);
+                Ok((
+                    CostDebit::ObservePermanent {
+                        object_id,
+                        generation,
+                        controller: player,
+                    },
+                    CastCostObjectReceipt::ChosenPermanent {
+                        object_id,
+                        zone_change_generation: generation,
+                        card_id,
+                        card_name,
+                    },
+                ))
+            }
+            (Some(SelectedObject::HandIndex(slot)), None)
+                if matches!(card, ChosenCostCard::RevealFromHand(_)) =>
+            {
+                let object_id = self.state.players[player_idx]
+                    .hand
+                    .get(*slot as usize)
+                    .copied()
+                    .filter(|oid| {
+                        self.chosen_cost_card_candidates(player, source, card)
+                            .contains(oid)
+                    })
+                    .ok_or_else(illegal)?;
+                let generation = self.payment_object_ref(object_id).zone_change_generation;
+                let (card_id, card_name) = describe(object_id);
+                Ok((
+                    CostDebit::ObserveHand {
+                        object_id,
+                        generation,
+                        owner: player,
+                    },
+                    CastCostObjectReceipt::RevealedHand {
+                        object_id,
+                        zone_change_generation: generation,
+                        card_id,
+                        card_name,
+                        values: self.chosen_card_values(object_id),
+                    },
+                ))
+            }
+            (None, Some(object))
+                if matches!(card, ChosenCostCard::OwnedWarpedInExile(_))
+                    && self.payment_object_ref(object.object_id) == *object
+                    && self
+                        .chosen_cost_card_candidates(player, source, card)
+                        .contains(&object.object_id) =>
+            {
+                let (card_id, card_name) = describe(object.object_id);
+                Ok((
+                    CostDebit::ObserveExile {
+                        object_id: object.object_id,
+                        generation: object.zone_change_generation,
+                        owner: player,
+                    },
+                    CastCostObjectReceipt::ChosenExileCard {
+                        object_id: object.object_id,
+                        zone_change_generation: object.zone_change_generation,
+                        card_id,
+                        card_name,
+                        values: self.chosen_card_values(object.object_id),
+                    },
+                ))
+            }
+            _ => Err(illegal()),
+        }
+    }
+
     /// Lower only after revalidation, before any mutation. Keeping resource debits separate
     /// lets mana, Convoke/Waterbend taps, and other non-object requirements retain their own
     /// planning windows while sharing the same ordered commit.
@@ -450,10 +696,16 @@ impl GameEngine {
                 generation: objects[0].zone_change_generation,
                 owner: self.state.objects[&objects[0].object_id].owner,
             },
+            ObjectPaymentComponent::MovePermanent { destination, .. } => CostDebit::MovePermanent {
+                object: objects[0],
+                owner: self.state.objects[&objects[0].object_id].owner,
+                destination,
+            },
             ObjectPaymentComponent::ExileGraveyardCards {
-                count,
+                constraint,
                 source,
                 filter,
+                exclude_source,
             } => CostDebit::ExileGroup {
                 objects: objects
                     .into_iter()
@@ -462,10 +714,10 @@ impl GameEngine {
                         (object.object_id, object.zone_change_generation, owner)
                     })
                     .collect(),
-                constraint: ObjectPaymentConstraint::ExactCount(count),
+                constraint,
                 filter,
                 source: source.object_id,
-                exclude_source: false,
+                exclude_source,
             },
             ObjectPaymentComponent::PutHandCardOnLibraryBottom { destination } => {
                 CostDebit::PutHandCardOnLibraryBottom {

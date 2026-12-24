@@ -180,6 +180,86 @@ pub(super) fn creature_deals_damage_equal_to_power(
     Ok(EffectOutcome::Continue)
 }
 
+/// The event's permanent is the source (CR 120.2b), under its own or last-known controller. A
+/// permanent that is not a creature deals no damage (Champion of the Path ruling).
+pub(super) fn trigger_object_deals_damage_equal_to_power(
+    cx: &mut EffectCx<'_>,
+    who: PlayerRecipient,
+) -> Result<EffectOutcome, EngineError> {
+    let Some(object) = cx.top.trigger_context.observed_object else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let (source, generation) = (object.object_id, object.zone_change_generation);
+    let live = cx
+        .engine
+        .object_is_current_battlefield_generation(source, generation);
+    let is_creature = if live {
+        cx.engine
+            .characteristics(source)
+            .is_some_and(|c| c.is_creature())
+    } else {
+        cx.engine
+            .state
+            .last_known_information
+            .types(&(source, generation))
+            .is_some_and(|types| types.iter().any(|t| t == "Creature"))
+    };
+    let Some(controller) = cx
+        .engine
+        .controller_at_generation(source, generation)
+        .filter(|_| is_creature)
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let amount = cx
+        .engine
+        .object_power_toughness(source, generation)
+        .0
+        .clamp(0, i64::from(u32::MAX)) as u32;
+    let source_label = if live {
+        object_display_name(&cx.engine.state, cx.engine.registry, source)
+    } else {
+        cx.engine
+            .state
+            .last_known_information
+            .names(&(source, generation))
+            .and_then(|names| names.iter().find(|name| !name.is_empty()))
+            .cloned()
+            .unwrap_or_else(|| "Unknown source".to_string())
+    };
+    let source_has_lifelink =
+        cx.engine
+            .object_has_keyword_at_generation(source, generation, Keyword::Lifelink);
+    let damage = player_recipients(cx, who)
+        .into_iter()
+        .map(|player| {
+            let mut event = DamageEvent::noncombat(
+                source,
+                controller,
+                source_label.clone(),
+                DamageRecipient::Player(player),
+                amount,
+            );
+            event.source.zone_change_generation = Some(generation);
+            DamageSpec {
+                event,
+                source_has_deathtouch: false,
+                source_has_lifelink,
+            }
+        })
+        .collect();
+    let parked_stack = cx.parked_stack();
+    let Some(completed) =
+        cx.engine
+            .process_or_park_damage_batch_with_stack(parked_stack, damage, cx.events)?
+    else {
+        return Ok(EffectOutcome::Suspended);
+    };
+    cx.engine
+        .commit_completed_damage_batch(&completed, cx.events)?;
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn fight(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,

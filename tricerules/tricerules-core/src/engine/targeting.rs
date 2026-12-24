@@ -765,7 +765,9 @@ pub(super) fn target_ref_role_legality_error(
     if kind != rv1::TargetRefKind::Unspecified && !matches!(role, TargetRole::Filtered(_)) {
         let expected = match role {
             TargetRole::CreaturePermanent => rv1::TargetRefKind::Permanent,
-            TargetRole::StackSpell(_) | TargetRole::StackAbility => rv1::TargetRefKind::Stack,
+            TargetRole::StackSpell(_)
+            | TargetRole::StackAbility
+            | TargetRole::StackSpellOrAbility(_) => rv1::TargetRefKind::Stack,
             TargetRole::GraveyardCard(_) => rv1::TargetRefKind::Graveyard,
             TargetRole::Filtered(_) => unreachable!(),
         };
@@ -819,6 +821,21 @@ pub(super) fn target_ref_role_legality_error(
                 .iter()
                 .any(|item| item.id == tid && item.ability_text.is_some()),
             "target must be an activated or triggered ability on the stack",
+        ),
+        TargetRole::StackSpellOrAbility(spell_filter) => (
+            engine
+                .state
+                .stack
+                .iter()
+                .any(|item| item.id == tid && item.ability_text.is_some())
+                || stack_spell_target_legal(
+                    &engine.state,
+                    engine.registry,
+                    tid,
+                    spell_filter,
+                    caster,
+                ),
+            "target must be an ability or a matching spell on the stack",
         ),
         TargetRole::GraveyardCard(filter) => (
             graveyard_target_legal(engine, filter, tid, caster, source, trigger_context),

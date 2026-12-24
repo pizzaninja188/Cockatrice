@@ -969,7 +969,9 @@ impl CardFace {
         }
         for group in &self.cast_cost_groups {
             for option in &group.options {
-                if let CastCostOptionDef::Mana { cost, .. } = option {
+                if let CastCostOptionDef::Mana { cost, .. }
+                | CastCostOptionDef::Waterbend { cost, .. } = option
+                {
                     push_mana_cost_colors(&mut collected, cost);
                 }
             }

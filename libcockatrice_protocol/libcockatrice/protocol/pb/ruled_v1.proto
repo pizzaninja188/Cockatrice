@@ -651,6 +651,10 @@ message CastCostGroupSelection {
   // Scalar announced repetitions for an engine-published Multikicker option. Absence means
   // one; skip the optional group for zero. Other options accept only absent or one.
   optional uint32 repetitions = 7 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Generation-bound cards in the caster's graveyard for a graveyard-exile option.
+  CostObjectRefs graveyard_objects = 9 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // The caster's own card in exile chosen by a CHOOSE_OBJECT option.
+  CostObjectRef exile_object = 10 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message ManaSpendSelection {
@@ -1319,6 +1323,16 @@ enum CastCostOptionKind {
   CAST_COST_OPTION_KIND_PAY_LIFE = 8;
   // CR 702.174a: promise a gift by choosing one opponent from valid_player_ids.
   CAST_COST_OPTION_KIND_GIFT = 9;
+  // Exile cards from the caster's graveyard: candidate_objects with an exact object_min/object_max,
+  // or an aggregate mana-value minimum (CR 701.59, collect evidence).
+  CAST_COST_OPTION_KIND_EXILE_GRAVEYARD_CARDS = 10;
+  // Return or exile one battlefield permanent from candidate_objects.
+  CAST_COST_OPTION_KIND_RETURN_PERMANENT = 11;
+  CAST_COST_OPTION_KIND_EXILE_PERMANENT = 12;
+  // CR 701.67: additional_mana_cost, payable in part by tapping artifacts and creatures.
+  CAST_COST_OPTION_KIND_WATERBEND = 13;
+  // Choose a permanent, a hand card to reveal, or a card in valid_exile_objects.
+  CAST_COST_OPTION_KIND_CHOOSE_OBJECT = 14;
 }
 
 message LegalCastCostOption {
@@ -1347,6 +1361,10 @@ message LegalCastCostOption {
   repeated uint32 valid_player_ids = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Generic mana this spell costs less once the option is chosen ("costs {2} less if it's bargained").
   uint32 generic_cost_reduction = 17 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Presence marks an option that announces the spell's X (pay X life, blight X)
+  // although its mana cost has none. X goes in the cast's x_value; this bound is inclusive.
+  optional uint32 maximum_x = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  repeated CostObjectCandidate valid_exile_objects = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message LegalCastCostGroup {

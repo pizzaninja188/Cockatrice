@@ -47,6 +47,9 @@ pub enum GameCondition {
     /// copy of the spell inherits the choice (CR 707.10); a permanent copy effect and a token
     /// that was never a spell do not.
     SelfCastCostPaid(CastCostReceiptCondition),
+    /// "If this is the third time this ability has resolved this turn" (Soulbright Seeker). Counts
+    /// resolutions, the current one included, by this exact activated ability of this object.
+    AbilityResolvedThisTurn { times: u32 },
     /// Kodama of the East Tree's CR 603.4 condition: the exact permanent observed on entry was
     /// not put onto the battlefield by this same triggered ability occurrence.
     TriggerObjectWasNotPutWithThisAbility,
@@ -144,6 +147,9 @@ fn validate_condition_object_reference(object: &ConditionObjectRef) -> Result<()
             Err("target alias markers are valid only in a CardProgram source".into())
         }
         ConditionObjectRef::TriggerObject => Err(TRIGGER_OBJECT_CONDITION_UNSUPPORTED.into()),
+        ConditionObjectRef::CastCostObject => {
+            Err("a cast-cost object supports only a type or subtype ObjectMatches condition".into())
+        }
         _ => Ok(()),
     }
 }
@@ -465,6 +471,12 @@ impl GameCondition {
             | GameCondition::SelfWasCast
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
             | GameCondition::TriggeringSpellManaSpent { .. } => Ok(()),
+            // Admitted only by `validate_direct_activated_legacy_effect`: resolutions are counted
+            // for activated abilities whose own effect list asks.
+            GameCondition::AbilityResolvedThisTurn { .. } => Err(
+                "AbilityResolvedThisTurn requires a Conditional in an activated ability's effect list"
+                    .into(),
+            ),
             GameCondition::SelfCastCostPaid(condition) => {
                 condition.group_id.validate()?;
                 condition.option_id.validate()
@@ -478,6 +490,24 @@ impl GameCondition {
             GameCondition::ActivePlayer { .. } | GameCondition::CurrentPhase { .. } => Ok(()),
             GameCondition::ObjectWasDealtDamageThisTurn { object } => {
                 validate_condition_object_reference(object)
+            }
+            // Read from last-known information once the object has moved, which records types
+            // and subtypes: "if the sacrificed permanent was a Vehicle" (Hellish Sideswipe).
+            GameCondition::ObjectMatches {
+                object: ConditionObjectRef::CastCostObject,
+                filter,
+            } => {
+                if filter.required_subtypes.is_empty()
+                    || **filter
+                        != (ObjectFilter {
+                            kind: super::TargetKind::AnyPermanent,
+                            required_subtypes: filter.required_subtypes.clone(),
+                            ..Default::default()
+                        })
+                {
+                    return Err("a cast-cost object condition reads only permanent subtypes".into());
+                }
+                Ok(())
             }
             GameCondition::ObjectMatches { object, filter } => {
                 validate_condition_object_reference(object)?;
@@ -982,6 +1012,9 @@ pub enum ConditionObjectRef {
     /// in the effect amounts of a trigger that supplies one
     /// ([`super::TriggerCondition::supplies_battlefield_event_object`]).
     TriggerObject,
+    /// The object chosen or revealed for this spell's own "choose a creature you control or ..."
+    /// cast cost (Monstrous Emergence, Close Encounter), read as it last existed if it has moved.
+    CastCostObject,
 }
 
 /// Which battlefield creatures contribute to a [`CountExpression`] or creature-count condition.

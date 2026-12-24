@@ -7372,6 +7372,7 @@ fn mass_effect_rejects_controller_relative_filter() {
     };
     assert!(SpellEffectKind::DestroyAll {
         kind: scoped.clone(),
+        mana_value_x: None,
         prevent_regeneration: false,
     }
     .validate(EffectContext::Spell)
@@ -7392,10 +7393,70 @@ fn mass_effect_rejects_controller_relative_filter() {
             kind: TargetKind::Creature,
             ..Default::default()
         },
+        mana_value_x: None,
         prevent_regeneration: true,
     }
     .validate(EffectContext::Spell)
     .is_ok());
+}
+
+#[test]
+fn issue_338_effects_and_costs_reject_owners_that_cannot_supply_their_inputs() {
+    let effect = |source: &str| ron::from_str::<SpellEffectKind>(source).expect(source);
+    let x_bounded = effect("DestroyAll(kind: (kind: Creature), mana_value_x: Some(AtMost))");
+    assert!(x_bounded.validate(EffectContext::Spell).is_ok());
+    assert!(x_bounded.validate(EffectContext::Ability).is_err());
+    let linked_return = effect("ReturnCardsExiledWithSourceToHand");
+    assert!(linked_return.validate(EffectContext::Ability).is_ok());
+    assert!(linked_return.validate(EffectContext::Spell).is_err());
+
+    // Only an activated ability's own effect list counts its resolutions.
+    let counted = |times: u32| {
+        effect(&format!(
+            "Conditional(condition: AbilityResolvedThisTurn(times: {times}), \
+             effect: Draw(who: Controller, count: 1))"
+        ))
+    };
+    assert!(counted(3).validate_direct_activated_legacy_effect().is_ok());
+    assert!(counted(0)
+        .validate_direct_activated_legacy_effect()
+        .is_err());
+    assert!(counted(3).validate(EffectContext::Ability).is_err());
+    assert!(counted(3).validate(EffectContext::Spell).is_err());
+
+    let destroy = |targets: &str| effect(&format!("DestroyTargets(targets: [{targets}])"));
+    assert!(destroy("(kind: Creature), (kind: AnyPermanent)")
+        .validate(EffectContext::Spell)
+        .is_ok());
+    for invalid in ["(kind: Creature)", "(kind: Creature), (kind: AnyPlayer)"] {
+        assert!(
+            destroy(invalid).validate(EffectContext::Spell).is_err(),
+            "{invalid}"
+        );
+    }
+
+    let spell = |mana_cost: &str, option: &str| {
+        let card = format!(
+            r#"(id: "cost_probe", name: "Cost Probe", face_id: "cost_probe",
+                mana_cost: "{mana_cost}", types: ["Sorcery"],
+                cast_cost_groups: [(group_id: "cost", presentation: Fallback,
+                    min: 1, options: [{option}])],
+                spell_effect: [Draw(who: Controller, count: 1)])"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&card], &[]).map(|_| ())
+    };
+    spell("{2}", r#"PayXLife(option_id: "life")"#).expect("one announced X");
+    spell("{2}", r#"Waterbend(option_id: "bend", cost: "{3}")"#).expect("fixed waterbend");
+    for (mana_cost, option) in [
+        ("{X}", r#"PayXLife(option_id: "life")"#),
+        (
+            "{2}",
+            r#"PayXLife(option_id: "life"), BlightX(option_id: "blight")"#,
+        ),
+        ("{2}", r#"Waterbend(option_id: "bend", cost: "{X}")"#),
+    ] {
+        assert!(spell(mana_cost, option).is_err(), "{mana_cost} {option}");
+    }
 }
 
 #[test]
@@ -7698,6 +7759,7 @@ fn untargeted_filters_reject_source_exclusion() {
     };
     assert!(SpellEffectKind::DestroyAll {
         kind: filter.clone(),
+        mana_value_x: None,
         prevent_regeneration: false,
     }
     .validate(EffectContext::Spell)

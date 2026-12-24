@@ -137,7 +137,12 @@ bool supportedSchema()
         // name, and min_x_value, a number. Plot adds plot_for_mana_cost to LegalPermanentAction and
         // ExecutePermanentAction, a boolean; a library plot reuses the paired object_id, which is the
         // recipient-private library top. The offers are per-player and add no object or player identity.
-        const QByteArray expected("7f3bfb192b44292776f58f39328cd66ab516fce144e91bbcd17a387b4b213d4b");
+        // Announced additional costs add CAST_COST_OPTION_KIND_* values and the per-player
+        // LegalCastCostOption.maximum_x, a number. Graveyard and exile choices reuse existing types:
+        // LegalCastCostOption.valid_exile_objects is a CostObjectCandidate, and
+        // CastCostGroupSelection.graveyard_objects and exile_object are generation-paired
+        // CostObjectRefs, so all of them are projected by type.
+        const QByteArray expected("0526888473ae914c401ad81d2943316a0836bdde6113433cdda360c0ecc786ed");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

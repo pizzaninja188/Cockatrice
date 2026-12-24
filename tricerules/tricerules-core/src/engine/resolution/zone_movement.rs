@@ -565,6 +565,9 @@ pub(in crate::engine) fn commit_zone_move(
         state
             .warped_permanent_incarnations
             .retain(|&(object_id, generation)| object_id != oid || generation != prior_generation);
+        state
+            .warped_exile_incarnations
+            .retain(|&(object_id, _)| object_id != oid);
         *state.zone_change_generation.entry(oid).or_insert(0) += 1;
         state.move_disclosure_receipts.insert(
             oid,

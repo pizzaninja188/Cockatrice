@@ -420,6 +420,20 @@ fn mode_variants(
         .collect()
 }
 
+/// Whether a chosen cast-cost option announces the spell's X.
+fn announces_x(costs: &rv1::LegalCostChoices, selections: &[rv1::CastCostGroupSelection]) -> bool {
+    selections.iter().any(|selection| {
+        costs
+            .cast_cost_groups
+            .iter()
+            .filter(|group| group.group_index == selection.group_index)
+            .flat_map(|group| &group.options)
+            .any(|option| {
+                option.option_index == selection.option_index && option.maximum_x.is_some()
+            })
+    })
+}
+
 fn cast_group_variants(costs: &rv1::LegalCostChoices) -> Vec<Vec<rv1::CastCostGroupSelection>> {
     use rv1::cast_cost_group_selection::SelectedObject;
     let groups = costs
@@ -478,22 +492,46 @@ fn cast_group_variants(costs: &rv1::LegalCostChoices) -> Vec<Vec<rv1::CastCostGr
                                         }) {
                                             continue;
                                         }
-                                        variants.push(rv1::CastCostGroupSelection {
-                                            battlefield_objects: Some(rv1::CostObjectRefs {
-                                                objects: objects
-                                                    .into_iter()
-                                                    .filter_map(|o| o.object)
-                                                    .collect(),
-                                            }),
-                                            ..base.clone()
+                                        let refs = Some(rv1::CostObjectRefs {
+                                            objects: objects
+                                                .into_iter()
+                                                .filter_map(|o| o.object)
+                                                .collect(),
                                         });
+                                        variants.push(
+                                            if option.kind
+                                                == rv1::CastCostOptionKind::ExileGraveyardCards
+                                                    as i32
+                                            {
+                                                rv1::CastCostGroupSelection {
+                                                    graveyard_objects: refs,
+                                                    ..base.clone()
+                                                }
+                                            } else {
+                                                rv1::CastCostGroupSelection {
+                                                    battlefield_objects: refs,
+                                                    ..base.clone()
+                                                }
+                                            },
+                                        );
                                     }
+                                }
+                                for candidate in &option.valid_exile_objects {
+                                    variants.push(rv1::CastCostGroupSelection {
+                                        exile_object: candidate.object,
+                                        ..base.clone()
+                                    });
+                                }
+                                // Blight X with X = 0 chooses no creature.
+                                if option.maximum_x.is_some() && !variants.is_empty() {
+                                    variants.push(base.clone());
                                 }
                                 if variants.is_empty()
                                     && matches!(
                                         rv1::CastCostOptionKind::try_from(option.kind),
                                         Ok(rv1::CastCostOptionKind::Mana
-                                            | rv1::CastCostOptionKind::PayLife)
+                                            | rv1::CastCostOptionKind::PayLife
+                                            | rv1::CastCostOptionKind::Waterbend)
                                     )
                                 {
                                     variants.push(base);
@@ -595,7 +633,12 @@ fn spell_payable(
                                 return Availability::Unknown;
                             }
                             let mut command = base.clone();
-                            command.x_value = if mana.has_x() { x } else { 0 };
+                            command.x_value =
+                                if mana.has_x() || announces_x(&costs, cast_group_selections) {
+                                    x
+                                } else {
+                                    0
+                                };
                             command.targets = targets.clone();
                             command.selected_modes = selected_modes.clone();
                             command.cost_selections = selection.clone();

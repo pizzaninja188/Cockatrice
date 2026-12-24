@@ -404,6 +404,10 @@ fn default_one() -> u32 {
     1
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 fn is_one(count: &u32) -> bool {
     *count == 1
 }
@@ -591,6 +595,33 @@ pub enum ObjectCastCostKind {
     Bargain,
 }
 
+/// The card half of [`CastCostOptionDef::ChooseObject`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChosenCostCard {
+    /// Reveal a matching card from the caster's hand.
+    RevealFromHand(ZoneCardFilter),
+    /// Choose a matching warped card the caster owns in exile: one exiled by its warp ability
+    /// (CR 702.185).
+    OwnedWarpedInExile(ZoneCardFilter),
+}
+
+impl ChosenCostCard {
+    pub fn filter(&self) -> &ZoneCardFilter {
+        match self {
+            Self::RevealFromHand(filter) | Self::OwnedWarpedInExile(filter) => filter,
+        }
+    }
+}
+
+/// How much evidence a cast cost collects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EvidenceMinimum {
+    Fixed(u32),
+    /// "Collect evidence X, where X is the total mana value of the permanents this spell targets"
+    /// (Urgent Necropsy).
+    TargetsManaValue,
+}
+
 /// One mutually distinguishable option in a cast-cost group.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -618,6 +649,73 @@ pub enum CastCostOptionDef {
         #[serde(default)]
         presentation: ChoicePresentation,
         criterion: BeholdCriterion,
+        /// "Behold a Kithkin and exile it": the chosen permanent or hand card is exiled as part of
+        /// the same cost and linked to the permanent this spell becomes (the Champion cycle).
+        #[serde(default, skip_serializing_if = "is_false")]
+        exile: bool,
+    },
+    /// "Choose a creature you control or reveal a creature card from your hand" (Monstrous
+    /// Emergence) and "... or a warped creature card you own in exile" (Close Encounter). Not
+    /// targeting; `ConditionObjectRef::CastCostObject` reads the chosen object.
+    ChooseObject {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        permanent: Box<ObjectFilter>,
+        card: ChosenCostCard,
+    },
+    /// Exile an exact number of cards from the caster's graveyard: Soaring Stoneglider's two, and
+    /// the three cards of a forage (CR 701.61), whose other half is a Food sacrifice option.
+    ExileGraveyardCards {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        count: u32,
+        #[serde(default)]
+        filter: Option<ZoneCardFilter>,
+    },
+    /// CR 701.59: exile cards from the caster's graveyard with at least this total mana value.
+    CollectEvidence {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        minimum: EvidenceMinimum,
+    },
+    /// Return one matching permanent to its owner's hand (Fear of Isolation).
+    ReturnPermanent {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        filter: Box<ObjectFilter>,
+    },
+    /// Exile one matching permanent, linked to the permanent this spell becomes (Fear of
+    /// Abduction's "each card exiled with it" includes the creature exiled to cast it).
+    ExilePermanent {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        filter: Box<ObjectFilter>,
+    },
+    /// CR 701.67: this cost joins the spell's total, and each generic mana of it may be paid by
+    /// tapping an untapped artifact or creature.
+    Waterbend {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+        cost: ManaCost,
+    },
+    /// "Pay X life" (Vicious Rivalry, Fix What's Broken): announces the spell's X.
+    PayXLife {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
+    },
+    /// "Blight X. X can't be greater than the greatest toughness among creatures you control"
+    /// (Soul Immolation): announces the spell's X.
+    BlightX {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
     },
     /// Discard one other card chosen from the caster's hand. Bone Shards and Bitter Triumph use
     /// this as one announced cost option.
@@ -725,6 +823,12 @@ impl CastCostGroupDef {
         {
             return Err("Gift must be one optional cast-cost option".into());
         }
+        // One announced X per spell, always chosen with its option.
+        if self.options.iter().any(CastCostOptionDef::announces_x)
+            && (self.max != 1 || self.options.len() != 1)
+        {
+            return Err("an X-announcing cast cost must be its group's only option".into());
+        }
         let mut option_ids = std::collections::HashSet::new();
         for option in &self.options {
             let option_id = option.option_id();
@@ -753,7 +857,40 @@ impl CastCostGroupDef {
                     }
                 }
                 CastCostOptionDef::Behold { criterion, .. } => criterion.validate()?,
-                CastCostOptionDef::DiscardCard { .. } | CastCostOptionDef::Gift { .. } => {}
+                CastCostOptionDef::DiscardCard { .. }
+                | CastCostOptionDef::Gift { .. }
+                | CastCostOptionDef::PayXLife { .. }
+                | CastCostOptionDef::BlightX { .. } => {}
+                CastCostOptionDef::ChooseObject {
+                    permanent, card, ..
+                } => {
+                    permanent.validate_target_constraints()?;
+                    permanent.reject_ability_target_constraints()?;
+                    card.filter().validate()?;
+                }
+                CastCostOptionDef::ExileGraveyardCards { count, filter, .. } => {
+                    if *count == 0 {
+                        return Err("graveyard-card exile option requires a positive count".into());
+                    }
+                    if let Some(filter) = filter {
+                        filter.validate()?;
+                    }
+                }
+                CastCostOptionDef::CollectEvidence { minimum, .. } => {
+                    if *minimum == EvidenceMinimum::Fixed(0) {
+                        return Err("collect evidence option requires a positive amount".into());
+                    }
+                }
+                CastCostOptionDef::ReturnPermanent { filter, .. }
+                | CastCostOptionDef::ExilePermanent { filter, .. } => {
+                    filter.validate_target_constraints()?;
+                    filter.reject_ability_target_constraints()?;
+                }
+                CastCostOptionDef::Waterbend { cost, .. } => {
+                    if cost.is_empty() || cost.has_x() {
+                        return Err("waterbend option requires a nonempty cost without {X}".into());
+                    }
+                }
                 CastCostOptionDef::PayLife { amount, .. } => {
                     if *amount == 0 || *amount > i32::MAX as u32 {
                         return Err("life payment option requires a positive i32 amount".into());
@@ -837,6 +974,12 @@ impl CastCostOptionDef {
         (unit.total() > 0 && unit.total() <= i32::MAX as u64).then_some(unit)
     }
 
+    /// Whether choosing this option announces the spell's X (CR 107.3a, 601.2b), for a spell whose
+    /// mana cost has none.
+    pub fn announces_x(&self) -> bool {
+        matches!(self, Self::PayXLife { .. } | Self::BlightX { .. })
+    }
+
     /// The most repetitions whose combined fee stays signed-representable. This is numeric
     /// representability only; affordability is validated against the complete proposal.
     pub fn multikicker_maximum_repetitions(&self) -> Option<u32> {
@@ -853,6 +996,14 @@ impl CastCostOptionDef {
             | Self::PayLife { option_id, .. }
             | Self::TapPermanents { option_id, .. }
             | Self::SacrificePermanent { option_id, .. }
+            | Self::ChooseObject { option_id, .. }
+            | Self::ExileGraveyardCards { option_id, .. }
+            | Self::CollectEvidence { option_id, .. }
+            | Self::ReturnPermanent { option_id, .. }
+            | Self::ExilePermanent { option_id, .. }
+            | Self::Waterbend { option_id, .. }
+            | Self::PayXLife { option_id, .. }
+            | Self::BlightX { option_id, .. }
             | Self::Gift { option_id, .. } => option_id,
         }
     }
@@ -866,6 +1017,14 @@ impl CastCostOptionDef {
             | Self::PayLife { presentation, .. }
             | Self::TapPermanents { presentation, .. }
             | Self::SacrificePermanent { presentation, .. }
+            | Self::ChooseObject { presentation, .. }
+            | Self::ExileGraveyardCards { presentation, .. }
+            | Self::CollectEvidence { presentation, .. }
+            | Self::ReturnPermanent { presentation, .. }
+            | Self::ExilePermanent { presentation, .. }
+            | Self::Waterbend { presentation, .. }
+            | Self::PayXLife { presentation, .. }
+            | Self::BlightX { presentation, .. }
             | Self::Gift { presentation, .. } => presentation,
         }
     }
@@ -880,6 +1039,14 @@ impl CastCostOptionDef {
             | Self::Behold { .. }
             | Self::DiscardCard { .. }
             | Self::PayLife { .. }
+            | Self::ChooseObject { .. }
+            | Self::ExileGraveyardCards { .. }
+            | Self::CollectEvidence { .. }
+            | Self::ReturnPermanent { .. }
+            | Self::ExilePermanent { .. }
+            | Self::Waterbend { .. }
+            | Self::PayXLife { .. }
+            | Self::BlightX { .. }
             | Self::Gift { .. } => None,
         }
     }
@@ -894,6 +1061,19 @@ impl CastCostOptionDef {
                 ManaCostChoiceKind::Offspring => format!("Offspring {cost}"),
             },
             Self::Behold { option_id, .. } => choice_fallback("Behold", option_id),
+            Self::ChooseObject { option_id, .. } => choice_fallback("Choose", option_id),
+            Self::ExileGraveyardCards { count, .. } => {
+                format!("Exile {count} cards from your graveyard")
+            }
+            Self::CollectEvidence { minimum, .. } => match minimum {
+                EvidenceMinimum::Fixed(amount) => format!("Collect evidence {amount}"),
+                EvidenceMinimum::TargetsManaValue => "Collect evidence X".into(),
+            },
+            Self::ReturnPermanent { .. } => "Return a permanent to its owner's hand".into(),
+            Self::ExilePermanent { .. } => "Exile a permanent".into(),
+            Self::Waterbend { cost, .. } => format!("Waterbend {cost}"),
+            Self::PayXLife { .. } => "Pay X life".into(),
+            Self::BlightX { .. } => "Blight X".into(),
             Self::DiscardCard { .. } => "Discard a card".into(),
             Self::PayLife { amount, .. } => format!("Pay {amount} life"),
             Self::Gift { .. } => "Promise a gift to an opponent".into(),

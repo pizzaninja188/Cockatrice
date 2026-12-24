@@ -219,6 +219,7 @@ fn resolve(
             &mut cx,
             SpellEffectKind::DestroyAll {
                 kind: ObjectFilter::default_creature(),
+                mana_value_x: None,
                 prevent_regeneration,
             },
         ),

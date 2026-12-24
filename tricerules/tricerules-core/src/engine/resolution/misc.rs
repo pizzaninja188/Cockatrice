@@ -223,6 +223,17 @@ pub(super) fn destroy(
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
     let (subject, prevent_regeneration) = match effect {
+        SpellEffectKind::DestroyTargets { targets } => {
+            let mut objects = Vec::new();
+            for role in 0..targets.len() {
+                for object in cx.current_battlefield_targets(role) {
+                    if !objects.contains(&object) {
+                        objects.push(object);
+                    }
+                }
+            }
+            return destroy_objects(cx, objects, false);
+        }
         SpellEffectKind::Destroy { subject } => (subject, false),
         SpellEffectKind::DestroyPreventingRegeneration { subject } => (subject, true),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
@@ -248,6 +259,15 @@ pub(super) fn destroy(
             ));
         }
     };
+    destroy_objects(cx, subjects, prevent_regeneration)
+}
+
+/// Destroy distinct permanents in one event (CR 603.3b, 700.1).
+fn destroy_objects(
+    cx: &mut EffectCx<'_>,
+    subjects: Vec<ObjectId>,
+    prevent_regeneration: bool,
+) -> Result<EffectOutcome, EngineError> {
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let effect_result = &mut *cx.effect_result;
@@ -751,17 +771,25 @@ pub(super) fn create_delayed_trigger_this_turn(
     let SpellEffectKind::CreateDelayedTriggerThisTurn { ability } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    if !matches!(
-        &ability.trigger,
-        TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer { .. }
-    ) {
-        return Err(EngineError::Illegal(
-            "turn-limited delayed observer has an unsupported trigger condition",
-        ));
-    }
-    let matcher = EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
-        controller: cx.controller,
-        created_turn_instance: cx.engine.state.turn_instance,
+    let (controller, created_turn_instance) = (cx.controller, cx.engine.state.turn_instance);
+    let matcher = match &ability.trigger {
+        TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer { .. } => {
+            EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
+                controller,
+                created_turn_instance,
+            }
+        }
+        TriggerCondition::WheneverCreatureDies { .. } => {
+            EventObserverMatcher::CreatureDiesThisTurn {
+                controller,
+                created_turn_instance,
+            }
+        }
+        _ => {
+            return Err(EngineError::Illegal(
+                "turn-limited delayed observer has an unsupported trigger condition",
+            ))
+        }
     };
     create_delayed_trigger_inner(
         cx,

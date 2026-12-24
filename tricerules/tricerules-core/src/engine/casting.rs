@@ -1660,7 +1660,8 @@ impl GameEngine {
         let face_targeting = face.targeting.clone();
         let modal_spell = face.modal_spell.clone();
         let additional_costs = face.additional_costs.clone();
-        let cast_cost_groups = face.cast_cost_groups.clone();
+        let mut cast_cost_groups = face.cast_cost_groups.clone();
+        self.bind_target_evidence(&mut cast_cost_groups, targets);
         let chosen_costs = |condition: &CastCostReceiptCondition| {
             command_satisfies_cast_cost_condition(
                 cast_cost_group_selections,
@@ -1742,7 +1743,14 @@ impl GameEngine {
             }
             None => {}
         }
-        let has_x = face_mana.has_x();
+        // CR 107.3a: X comes from the mana cost, or from an additional cost that announces it.
+        let has_x = face_mana.has_x()
+            || cast_cost_group_selections.iter().any(|selection| {
+                cast_cost_groups
+                    .get(selection.group_index as usize)
+                    .and_then(|group| group.options.get(selection.option_index as usize))
+                    .is_some_and(CastCostOptionDef::announces_x)
+            });
         if x_value != 0 && !has_x {
             return Err(EngineError::Illegal("x_value given but cost has no {X}"));
         }
@@ -1979,6 +1987,39 @@ impl GameEngine {
             convoke: face.keywords.contains(&Keyword::Convoke),
             payment: payment_plan,
         })
+    }
+
+    /// CR 601.2f: "collect evidence X, where X is the total mana value of the permanents this
+    /// spell targets" is a fixed amount once the targets are announced.
+    fn bind_target_evidence(&self, groups: &mut [CastCostGroupDef], targets: &[rv1::TargetRef]) {
+        for option in groups.iter_mut().flat_map(|group| &mut group.options) {
+            if let CastCostOptionDef::CollectEvidence { minimum, .. } = option {
+                if *minimum == EvidenceMinimum::TargetsManaValue {
+                    let distinct = targets
+                        .iter()
+                        .filter(|target| {
+                            matches!(
+                                target.kind(),
+                                rv1::TargetRefKind::Permanent | rv1::TargetRefKind::Unspecified
+                            )
+                        })
+                        .map(|target| target.object_id)
+                        .filter(|oid| {
+                            self.state
+                                .objects
+                                .get(oid)
+                                .is_some_and(|object| object.zone == Zone::Battlefield)
+                        })
+                        .collect::<HashSet<_>>();
+                    *minimum = EvidenceMinimum::Fixed(
+                        distinct
+                            .into_iter()
+                            .filter_map(|oid| self.characteristics(oid))
+                            .fold(0, |total, value| total.saturating_add(value.mana_value)),
+                    );
+                }
+            }
+        }
     }
 
     pub(super) fn cast_spell(
@@ -7505,6 +7546,7 @@ mod mana_payment_tests {
                 expected_zone_change_generation: 0,
                 battlefield_objects: None,
                 repetitions: None,
+                ..Default::default()
             }],
             &groups,
             &condition,
@@ -7517,6 +7559,7 @@ mod mana_payment_tests {
                 expected_zone_change_generation: 0,
                 battlefield_objects: None,
                 repetitions: None,
+                ..Default::default()
             }],
             &groups,
             &condition,

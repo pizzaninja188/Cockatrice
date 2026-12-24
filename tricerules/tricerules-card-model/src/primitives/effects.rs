@@ -1519,6 +1519,24 @@ pub const OCTOPUS_TOKEN_ID: &str = "octopus_u_8_8";
 /// printed 0/0 is never used: every creation sets its size through `CreateTokens::power_toughness`.
 pub const ENDURE_SPIRIT_TOKEN_ID: &str = "spirit_w_x_x";
 
+/// How a mana value compares with the X its spell announced. X outside the stack counts as 0 in
+/// the compared object's own mana cost (CR 202.3e).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum XManaValueComparison {
+    #[default]
+    AtMost,
+    Exactly,
+}
+
+impl XManaValueComparison {
+    pub fn holds(self, mana_value: u32, x: u32) -> bool {
+        match self {
+            Self::AtMost => mana_value <= x,
+            Self::Exactly => mana_value == x,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SpellEffectKind {
     /// Triskaidekaphile and Twenty-Toed Toad check public thresholds as their triggers resolve.
@@ -1653,6 +1671,12 @@ pub enum SpellEffectKind {
     CreatureDealsDamageEqualToPower {
         source: ObjectFilter,
         target: ObjectFilter,
+    },
+    /// "Whenever another Elemental you control enters, it deals damage equal to its power to ..."
+    /// (Champion of the Path): the event's permanent is the damage source, live or as it last
+    /// existed. A permanent that is not a creature deals no damage.
+    TriggerObjectDealsDamageEqualToPower {
+        who: PlayerRecipient,
     },
     /// CR 701.14: two creatures deal noncombat damage equal to their current power to each
     /// other simultaneously. A chosen subject is a genuine CR 115 target; source, attachment,
@@ -1949,6 +1973,12 @@ pub enum SpellEffectKind {
         #[serde(default = "default_destroy_subject")]
         subject: EffectSubject,
     },
+    /// CR 701.8 with one separately announced target instance per filter: "Destroy target artifact,
+    /// target creature, ..." (Decimate, Urgent Necropsy). Everything chosen is destroyed in one
+    /// event, and a permanent chosen for several instances is destroyed once.
+    DestroyTargets {
+        targets: Vec<ObjectFilter>,
+    },
     /// CR 701.17: sacrifice an untargeted subject. Source-bound triggers such as Command Bridge
     /// use this instead of destroy so indestructible and regeneration never apply.
     Sacrifice {
@@ -2121,6 +2151,14 @@ pub enum SpellEffectKind {
     /// Disallow, and Tishana's Tidebinder share this rules action. Mana abilities never use the
     /// stack and cannot be targeted.
     CounterTargetAbility,
+    /// "Counter target activated ability, triggered ability, or noncreature spell" (Louisoix's
+    /// Sacrifice). `spell_filter` limits only spells.
+    CounterTargetSpellOrAbility {
+        spell_filter: StackSpellFilter,
+    },
+    /// Counters the spell or ability whose targeting fired this trigger. Ward with a choice of
+    /// costs (Titania, Rugged Rumbler) reaches it when its Program choice is declined.
+    CounterTriggeringStackObject,
     /// CR 702.21: counter the exact spell or ability whose target-selection event created this
     /// trigger unless that object's controller pays `cost`. This is an untargeted event reference,
     /// not a CR 115 stack target. Cackling Prowler and Dirgur Island Dragon use mana; Spectral
@@ -2354,6 +2392,10 @@ pub enum SpellEffectKind {
     /// Vronos's closed delayed child: phase out the exact planeswalker incarnations captured
     /// when its +1 resolved, without retargeting or checking their later types/controllers.
     PhaseOutObservedObjects,
+    /// "Return the exiled card to its owner's hand" / "put each card exiled with it into its
+    /// owner's hand" (CR 607.2a): every card still in exile that this source incarnation exiled,
+    /// by a linked ability or by an exiling cast cost. The Champion cycle and Fear of Abduction.
+    ReturnCardsExiledWithSourceToHand,
     /// CR 702.185: exile the observed permanent incarnation and grant its owner Warp's
     /// later-turn permission. Runtime delayed effect shared by all Warp cards.
     ExileWarpedObject,
@@ -2418,6 +2460,11 @@ pub enum SpellEffectKind {
     },
     TargetPlayerLosesLife {
         amount: u32,
+        target: ObjectFilter,
+    },
+    /// "Target opponent blights 2" (Champion of the Weird): the target chooses the creature.
+    TargetPlayerBlights {
+        count: u32,
         target: ObjectFilter,
     },
     /// Vraska's fixed-nine poison difference. The count is snapshotted at resolution and
@@ -2606,11 +2653,12 @@ pub enum SpellEffectKind {
         players: RelativePlayerSet,
         filter: ZoneCardFilter,
     },
-    /// Ascend from Avernus: return matching permanent cards from the controller's graveyard
-    /// whose out-of-stack mana value is at most the cast spell's chosen X (CR 107.3a, 107.3i,
-    /// 107.3g, 202.3e). This is kept separate from the fixed-bound return for its one proven
-    /// X-bound cohort card rather than adding speculative expression support to every filter.
-    ReturnAllGraveyardPermanentsWithManaValueXOrLess {
+    /// Return matching permanent cards from the controller's graveyard whose out-of-stack mana
+    /// value compares with the cast spell's chosen X (CR 107.3a, 107.3i, 107.3g, 202.3e): at most
+    /// X for Ascend from Avernus, exactly X for Fix What's Broken.
+    ReturnAllGraveyardPermanentsWithManaValueX {
+        #[serde(default)]
+        comparison: XManaValueComparison,
         filter: ZoneCardFilter,
     },
     /// Eerie Ultimatum: choose any number of differently named permanent cards from the
@@ -2712,6 +2760,9 @@ pub enum SpellEffectKind {
     DestroyAll {
         #[serde(default = "ObjectFilter::default_creature")]
         kind: ObjectFilter,
+        /// "with mana value X or less" for the spell's announced X (Vicious Rivalry).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mana_value_x: Option<XManaValueComparison>,
         #[serde(default)]
         prevent_regeneration: bool,
     },
@@ -3169,6 +3220,10 @@ pub enum SpellEffectKind {
     /// moves, and a player with no cards there may still do it. The bound player cohort holds the
     /// players who did, for `Draw(who: ProgramInputPlayers)`. Step Between Worlds is optional;
     /// Timetwister and Midnight Clock (`Controller`) are not.
+    /// "Shuffle your graveyard into your library" (Spirit Water Revival).
+    ShuffleGraveyardIntoLibrary,
+    /// "You have no maximum hand size for the rest of the game" (Spirit Water Revival).
+    NoMaximumHandSizeForRestOfGame,
     ShuffleHandAndGraveyardIntoLibrary {
         who: PlayerRecipient,
         #[serde(default, skip_serializing_if = "is_false")]
@@ -4405,7 +4460,7 @@ impl SpellEffectKind {
         }
         if !effect.supports_conditional_instruction() {
             return Err(
-                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, and PutCounters effects"
+                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, and AddMana effects"
                     .into(),
             );
         }
@@ -4453,6 +4508,8 @@ impl SpellEffectKind {
                 | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
                 // Kitnap: "If the gift wasn't promised, put three stun counters on it."
                 | SpellEffectKind::PutCounters { .. }
+                // Soulbright Seeker: "add {R}{R}{R}{R}."
+                | SpellEffectKind::AddMana { .. }
         )
     }
 
@@ -4492,6 +4549,19 @@ impl SpellEffectKind {
                     | SpellEffectKind::GrantKeywordsAllPermanents { .. }
                     // Bilbo's Gambit: "players can't cast spells this turn."
                     | SpellEffectKind::ProhibitSpellCastsThisTurn(_)
+                    // Analyze the Pollen: "search your library for a creature or land card."
+                    | SpellEffectKind::SearchLibrary { .. }
+                    // Behind the Mask: "it has base power and toughness 1/1."
+                    | SpellEffectKind::SetBasePowerToughness { .. }
+                    // Extract a Confession: "each opponent sacrifices a creature with the
+                    // greatest power."
+                    | SpellEffectKind::ChooseAndSacrifice { .. }
+                    // Ruinous Waterbending: "whenever a creature dies this turn, ..."
+                    | SpellEffectKind::CreateDelayedTriggerThisTurn { .. }
+                    // Spirit Water Revival: "instead shuffle your graveyard into your library,
+                    // draw seven cards, and you have no maximum hand size".
+                    | SpellEffectKind::ShuffleGraveyardIntoLibrary
+                    | SpellEffectKind::NoMaximumHandSizeForRestOfGame
             )
     }
 
@@ -4893,7 +4963,8 @@ impl SpellEffectKind {
     /// accepting it through a nested legacy wrapper would bypass that contract.
     pub(crate) fn contains_legacy_ward_payment(&self) -> bool {
         match self {
-            Self::CounterTriggeringStackObjectUnlessPays { .. } => true,
+            Self::CounterTriggeringStackObjectUnlessPays { .. }
+            | Self::CounterTriggeringStackObject => true,
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.contains_legacy_ward_payment()
             }
@@ -5232,12 +5303,13 @@ impl SpellEffectKind {
     }
 
     pub(crate) fn contains_repeating_combat_observer_profile(&self) -> bool {
-        self.contains_legacy_flat_signature(|leaf| {
-            matches!(
-                leaf,
-                Self::CreateDelayedTriggerThisTurn { .. }
-                    | Self::CreateWatchedCombatDamageDrawUntilNextTurn { .. }
-            )
+        self.contains_legacy_flat_signature(|leaf| match leaf {
+            Self::CreateDelayedTriggerThisTurn { ability } => !matches!(
+                ability.trigger,
+                TriggerCondition::WheneverCreatureDies { .. }
+            ),
+            Self::CreateWatchedCombatDamageDrawUntilNextTurn { .. } => true,
+            _ => false,
         })
     }
 
@@ -5354,6 +5426,9 @@ impl SpellEffectKind {
             }
             SpellEffectKind::CreatureDealsDamageEqualToPower { source, target } => {
                 vec![TargetRole::Filtered(source), TargetRole::Filtered(target)]
+            }
+            SpellEffectKind::DestroyTargets { targets } => {
+                targets.iter().map(TargetRole::Filtered).collect()
             }
             SpellEffectKind::SetBasePowerToughness { target, .. } => {
                 vec![TargetRole::Filtered(target)]
@@ -5479,6 +5554,7 @@ impl SpellEffectKind {
             | SpellEffectKind::GainControl { target, .. }
             | SpellEffectKind::TargetPlayerGainsLife { target, .. }
             | SpellEffectKind::TargetPlayerLosesLife { target, .. }
+            | SpellEffectKind::TargetPlayerBlights { target, .. }
             | SpellEffectKind::PoisonTargetUpToNine { target }
             | SpellEffectKind::PutPoisonCountersOnTargetPlayer { target, .. }
             | SpellEffectKind::TargetPlayerDraws { target, .. }
@@ -5505,6 +5581,9 @@ impl SpellEffectKind {
                 vec![TargetRole::StackSpell(spell_filter)]
             }
             SpellEffectKind::CounterTargetAbility => vec![TargetRole::StackAbility],
+            SpellEffectKind::CounterTargetSpellOrAbility { spell_filter } => {
+                vec![TargetRole::StackSpellOrAbility(spell_filter)]
+            }
             SpellEffectKind::MoveGraveyardCards { filter, .. }
             | SpellEffectKind::GrantGraveyardKeyword { filter, .. } => {
                 vec![TargetRole::GraveyardCard(filter)]
@@ -5516,6 +5595,7 @@ impl SpellEffectKind {
                 _ => Vec::new(),
             },
             SpellEffectKind::DamagePlayer { .. }
+            | SpellEffectKind::TriggerObjectDealsDamageEqualToPower { .. }
             | SpellEffectKind::CreateTokenCopies {
                 source:
                     TokenCopySource::Source
@@ -5548,6 +5628,7 @@ impl SpellEffectKind {
             | SpellEffectKind::EachOpponentMayDiscardOrLoseLife { .. }
             | SpellEffectKind::Blight { .. }
             | SpellEffectKind::CounterTriggeringStackObjectUnlessPays { .. }
+            | SpellEffectKind::CounterTriggeringStackObject
             | SpellEffectKind::CounterTriggeringSpell
             | SpellEffectKind::TriggeringSpellEntersWithCounters { .. }
             | SpellEffectKind::CopyTriggeringActivatedAbility
@@ -5555,6 +5636,8 @@ impl SpellEffectKind {
             | SpellEffectKind::MoveCohortPartition { .. }
             | SpellEffectKind::ShuffleLibrary { .. }
             | SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. }
+            | SpellEffectKind::ShuffleGraveyardIntoLibrary
+            | SpellEffectKind::NoMaximumHandSizeForRestOfGame
             | SpellEffectKind::ChoosePermanents { .. }
             | SpellEffectKind::ChooseProliferatedPermanents
             | SpellEffectKind::SelectHandCards { .. }
@@ -5595,11 +5678,12 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileObservedObjects
             | SpellEffectKind::PhaseOutObservedObjects
             | SpellEffectKind::ExileWarpedObject
+            | SpellEffectKind::ReturnCardsExiledWithSourceToHand
             | SpellEffectKind::ReturnLinkedExiledCards { .. }
             | SpellEffectKind::ReturnOtherLinkedExiledCards { .. }
             | SpellEffectKind::ReturnExiledCohortToOwnersBattlefield { .. }
             | SpellEffectKind::ReturnAllGraveyardPermanents { .. }
-            | SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueXOrLess { .. }
+            | SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX { .. }
             | SpellEffectKind::ReturnDifferentNamedPermanentsFromGraveyard
             | SpellEffectKind::ChooseCard { .. }
             | SpellEffectKind::ChooseLinkedExiledCard { .. }
@@ -5673,6 +5757,7 @@ impl SpellEffectKind {
                 TargetRole::CreaturePermanent
                 | TargetRole::StackSpell(_)
                 | TargetRole::StackAbility
+                | TargetRole::StackSpellOrAbility(_)
                 | TargetRole::GraveyardCard(_) => None,
             })
             .collect()
@@ -6220,6 +6305,16 @@ impl SpellEffectKind {
             } else {
                 Err("EquipPlaneswalker requires exactly an AnyPermanent target you control with only the Planeswalker type restriction".into())
             };
+        }
+        if let Self::Conditional {
+            condition: super::GameCondition::AbilityResolvedThisTurn { times },
+            effect,
+        } = self
+        {
+            if *times == 0 {
+                return Err("an ability resolution count must be positive".into());
+            }
+            return Self::validate_conditional_instruction(effect, EffectContext::Ability);
         }
         self.validate_inner(EffectContext::Ability, false, true)
     }
@@ -7119,7 +7214,23 @@ impl SpellEffectKind {
                 );
             }
         }
-        if let SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueXOrLess { filter } = self {
+        if context != EffectContext::Spell
+            && matches!(
+                self,
+                SpellEffectKind::DestroyAll {
+                    mana_value_x: Some(_),
+                    ..
+                }
+            )
+        {
+            return Err("X-bounded DestroyAll requires a spell instruction".into());
+        }
+        if context != EffectContext::Ability
+            && matches!(self, SpellEffectKind::ReturnCardsExiledWithSourceToHand)
+        {
+            return Err("ReturnCardsExiledWithSourceToHand requires an ability source".into());
+        }
+        if let SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX { filter, .. } = self {
             filter.validate()?;
             if context != EffectContext::Spell {
                 return Err(
@@ -7169,7 +7280,11 @@ impl SpellEffectKind {
         if matches!(self, SpellEffectKind::RemoveCounters { count: 0, .. }) {
             return Err("counter removal requires a positive count".into());
         }
-        if matches!(self, SpellEffectKind::Blight { count: 0 }) {
+        if matches!(
+            self,
+            SpellEffectKind::Blight { count: 0 }
+                | SpellEffectKind::TargetPlayerBlights { count: 0, .. }
+        ) {
             return Err("Blight requires a positive counter count".into());
         }
         if let SpellEffectKind::Explore { subject } = self {
@@ -7481,7 +7596,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_cast_cost_conditional_instruction() {
                     return Err(
-                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, ApplyPermanentModifier, Tap, MoveGraveyardCards, GrantKeywordsAllPermanents, and ProhibitSpellCastsThisTurn"
+                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, ApplyPermanentModifier, Tap, MoveGraveyardCards, GrantKeywordsAllPermanents, ProhibitSpellCastsThisTurn, SearchLibrary, SetBasePowerToughness, ChooseAndSacrifice, CreateDelayedTriggerThisTurn, ShuffleGraveyardIntoLibrary, and NoMaximumHandSizeForRestOfGame"
                             .into(),
                     );
                 }
@@ -7961,6 +8076,7 @@ impl SpellEffectKind {
             ),
             SpellEffectKind::TargetPlayerGainsLife { target, .. }
             | SpellEffectKind::TargetPlayerLosesLife { target, .. }
+            | SpellEffectKind::TargetPlayerBlights { target, .. }
             | SpellEffectKind::PoisonTargetUpToNine { target }
             | SpellEffectKind::PutPoisonCountersOnTargetPlayer { target, .. }
             | SpellEffectKind::DrainTarget { target, .. }
@@ -8503,6 +8619,11 @@ impl SpellEffectKind {
                 ability.validate_shape()
             }
             SpellEffectKind::CreateDelayedTriggerThisTurn { ability } => {
+                let creature_dies = ability.trigger
+                    == TriggerCondition::WheneverCreatureDies {
+                        controller: CastTriggerPlayer::AnyPlayer,
+                        filter: Default::default(),
+                    };
                 let expected_trigger = matches!(
                     ability.trigger,
                     TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
@@ -8511,9 +8632,9 @@ impl SpellEffectKind {
                         cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
                     }
                 );
-                if !expected_trigger {
+                if !expected_trigger && !creature_dies {
                     return Err(
-                        "CreateDelayedTriggerThisTurn requires the grouped controller-creature combat-damage-to-any-player trigger".into(),
+                        "CreateDelayedTriggerThisTurn requires the grouped controller-creature combat-damage-to-any-player trigger or an unfiltered creature-dies trigger".into(),
                     );
                 }
                 if ability.program.is_some()
@@ -8529,7 +8650,20 @@ impl SpellEffectKind {
                         "CreateDelayedTriggerThisTurn child ability cannot have a Program, modal, target, optionality, intervening-if, or trigger limit".into(),
                     );
                 }
-                if !matches!(
+                if creature_dies {
+                    if !matches!(
+                        ability.effect.as_slice(),
+                        [SpellEffectKind::GainLife {
+                            amount: Amount::Fixed(1..),
+                            ..
+                        }]
+                    ) {
+                        return Err(
+                            "a creature-dies CreateDelayedTriggerThisTurn requires a fixed GainLife"
+                                .into(),
+                        );
+                    }
+                } else if !matches!(
                     ability.effect.as_slice(),
                     [
                         SpellEffectKind::Draw {
@@ -9119,6 +9253,20 @@ impl SpellEffectKind {
                 Ok(())
             }
             SpellEffectKind::ShufflePermanentsIntoOwnersLibraries { .. } => Ok(()),
+            SpellEffectKind::DestroyTargets { targets } => {
+                if targets.len() < 2 {
+                    return Err("DestroyTargets requires at least two target filters".into());
+                }
+                targets.iter().try_for_each(|target| {
+                    if !target.is_permanent_only() {
+                        return Err(format!(
+                            "DestroyTargets cannot target players, got {:?}",
+                            target.kind
+                        ));
+                    }
+                    target.validate_characteristic_constraints()
+                })
+            }
             // CR 702.6a: equip is an activated ability that only attaches to creatures you
             // control — never a spell effect, and the filter must be creature-typed.
             SpellEffectKind::Equip { target } => {
@@ -9341,6 +9489,7 @@ impl SpellEffectKind {
                 effect.reads_trigger_object()
             }
             Self::MayBehold { if_beheld, .. } => if_beheld.iter().any(Self::reads_trigger_object),
+            Self::TriggerObjectDealsDamageEqualToPower { .. } => true,
             _ => false,
         }
     }
@@ -10187,7 +10336,8 @@ mod issue_513_graveyard_return_context_tests {
         )
         .is_err());
 
-        let x_bounded = SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueXOrLess {
+        let x_bounded = SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX {
+            comparison: XManaValueComparison::AtMost,
             filter: ZoneCardFilter {
                 card_type: Some(CardTypeFilter::Creature),
                 ..Default::default()

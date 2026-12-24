@@ -6,7 +6,7 @@
   mana_cost: "{X}{W}{W}{W}",
   types: ["Sorcery"],
   spell_effect: [
-    ReturnAllGraveyardPermanentsWithManaValueXOrLess(filter: (any_of: Some([
+    ReturnAllGraveyardPermanentsWithManaValueX(filter: (any_of: Some([
       (card_type: Some(Creature)),
       (card_type: Some(Planeswalker)),
     ]))),

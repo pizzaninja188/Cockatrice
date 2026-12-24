@@ -27,6 +27,7 @@ fn discard_option(hand_index: usize) -> CastCostGroupSelection {
         selected_object: Some(SelectedObject::HandIndex(hand_index as u32)),
         expected_zone_change_generation: 0,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 
@@ -38,6 +39,7 @@ fn pay_life_option() -> CastCostGroupSelection {
         selected_object: None,
         expected_zone_change_generation: 0,
         battlefield_objects: None,
+        ..Default::default()
     }
 }
 

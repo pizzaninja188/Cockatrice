@@ -8,7 +8,7 @@ use crate::state::{
     OwnerZoneDestination, PendingLinkedExileAction, PendingLinkedExileChoiceStage,
     SpecialCastCompletion,
 };
-use tricerules_card_model::primitives::ExilePlayPermissionDuration;
+use tricerules_card_model::primitives::{ExilePlayPermissionDuration, XManaValueComparison};
 use tricerules_card_model::PresentationPathComponent;
 
 fn entry_counter_instruction(
@@ -3974,15 +3974,16 @@ pub(super) fn return_different_named_permanents_from_graveyard(
     Ok(EffectOutcome::Suspended)
 }
 
-pub(super) fn return_all_graveyard_permanents_with_mana_value_x_or_less(
+pub(super) fn return_all_graveyard_permanents_with_mana_value_x(
     cx: &mut EffectCx<'_>,
+    comparison: XManaValueComparison,
     filter: &ZoneCardFilter,
 ) -> Result<EffectOutcome, EngineError> {
     return_matching_graveyard_permanents(
         cx,
         RelativePlayerSet::Controller,
         filter,
-        Some(cx.top.chosen_x),
+        Some((comparison, cx.top.chosen_x)),
     )
 }
 
@@ -3990,7 +3991,7 @@ fn return_matching_graveyard_permanents(
     cx: &mut EffectCx<'_>,
     players: RelativePlayerSet,
     filter: &ZoneCardFilter,
-    max_mana_value: Option<u32>,
+    announced_x: Option<(XManaValueComparison, u32)>,
 ) -> Result<EffectOutcome, EngineError> {
     let controller = cx.controller;
     let permanent_filter = ZoneCardFilter {
@@ -4040,14 +4041,16 @@ fn return_matching_graveyard_permanents(
                 zone_card_matches_filter(&engine.state, engine.registry, *oid, Some(filter))
             })
             .filter(|oid| {
-                max_mana_value.is_none_or(|maximum| {
+                announced_x.is_none_or(|(comparison, x)| {
                     let Some(object) = engine.state.objects.get(oid) else {
                         return false;
                     };
                     engine
                         .registry
                         .get(&object.card_id)
-                        .is_some_and(|definition| definition.mana_value_outside_stack() <= maximum)
+                        .is_some_and(|definition| {
+                            comparison.holds(definition.mana_value_outside_stack(), x)
+                        })
                 })
             })
             .map(|oid| plain_return_entry(engine, oid, controller))
@@ -4440,6 +4443,76 @@ pub(super) fn return_linked_exiled_cards(
             EffectOutcome::Continue
         },
     )
+}
+
+/// CR 607.2a: the cards this source incarnation exiled, through any of its linked abilities or
+/// its spell's exiling cast costs, go to their owners' hands together.
+pub(super) fn return_cards_exiled_with_source_to_hand(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    let (Some(source), Some(occurrence)) = (
+        cx.top.source_permanent_id,
+        cx.top.trigger_context.linked_exile_occurrence,
+    ) else {
+        return Err(EngineError::Illegal(
+            "linked exile requires an ability source",
+        ));
+    };
+    let state = &cx.engine.state;
+    let mut returnees = Vec::new();
+    for record in state
+        .linked_exile_records
+        .iter()
+        .filter(|(key, _)| {
+            key.source_object_id == source
+                && key.source_zone_change == cx.top.source_zone_change
+                && key.occurrence == occurrence
+        })
+        .flat_map(|(_, records)| records)
+    {
+        let Some(object) = state.objects.get(&record.object_id) else {
+            continue;
+        };
+        let current = object.zone == Zone::Exile
+            && state
+                .zone_change_generation
+                .get(&record.object_id)
+                .copied()
+                .unwrap_or(0)
+                == record.zone_change_generation;
+        let entry = (record.object_id, object.owner);
+        if current && !returnees.contains(&entry) {
+            returnees.push(entry);
+        }
+    }
+    if returnees.is_empty() {
+        return Ok(EffectOutcome::Continue);
+    }
+    let engine = &mut *cx.engine;
+    let events = &mut *cx.events;
+    let snapshot = engine.snapshot_zone_event();
+    for (object_id, owner) in returnees {
+        let name = object_display_name(&engine.state, engine.registry, object_id);
+        move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            object_id,
+            Zone::Hand,
+            None,
+        )?;
+        events.push(ev_log(format!(
+            "{} returns {name} to its owner's hand.",
+            cx.spell_label
+        )));
+        events.push(permanent_moved_event(
+            &engine.state,
+            object_id,
+            owner,
+            rv1::permanent_moved::Destination::Hand,
+        ));
+    }
+    engine.fire_zone_triggers(snapshot, vec![], events);
+    Ok(EffectOutcome::Continue)
 }
 
 pub(super) fn return_other_linked_exiled_cards(

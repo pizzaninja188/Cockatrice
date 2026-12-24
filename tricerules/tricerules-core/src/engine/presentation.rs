@@ -380,6 +380,7 @@ pub(super) fn spell_stack_presentation(
                     option_id,
                     presentation,
                 } => (option_id, presentation),
+                option => (option.option_id(), option.presentation()),
             };
             Some(presentation_ref(
                 registry,

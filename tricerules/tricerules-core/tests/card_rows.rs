@@ -9,11 +9,11 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use tricerules_cards::{CounterKind, Keyword};
-use tricerules_core::state::BlockingChoice;
+use tricerules_cards::{CastCostOptionDef, CounterKind, Keyword};
+use tricerules_core::state::{BlockingChoice, Zone};
 use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
 use tricerules_proto::ruled::v1::cost_selection::Selection;
-use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs};
+use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs, PaymentMana, PaymentSelection};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -74,12 +74,15 @@ struct Cast {
     targets: Vec<Target>,
     #[serde(default)]
     modes: Vec<(u32, Vec<Target>)>,
-    /// Chosen optional costs: the cost group, its option, and the permanents that pay it.
+    /// Chosen cast costs: the cost group, its option, and the objects that pay it, from any zone.
     #[serde(default)]
     costs: Vec<(u32, u32, Vec<String>)>,
     /// The hand cards that pay a printed "discard a card", in order.
     #[serde(default)]
     discard: Vec<String>,
+    /// Permanents tapped for a waterbend cost. `mana` then pays exactly the rest.
+    #[serde(default)]
+    waterbend: Vec<String>,
     /// Promises the gift (cost group 0) to this player.
     #[serde(default)]
     gift: Option<u32>,
@@ -234,21 +237,73 @@ impl Run {
         targets.iter().map(|target| self.target(target)).collect()
     }
 
-    fn cast_costs(&self, costs: &[(u32, u32, Vec<String>)]) -> Vec<CastCostGroupSelection> {
+    fn reference(&self, object_id: u32) -> CostObjectRef {
         let generations = &self.engine.state.zone_change_generation;
-        let reference = |object_id| CostObjectRef {
+        CostObjectRef {
             object_id,
             zone_change_generation: generations.get(&object_id).copied().unwrap_or(0),
-        };
+        }
+    }
+
+    /// Each option takes its objects in the field its kind and their zone call for.
+    fn cast_costs(
+        &self,
+        spell: u32,
+        costs: &[(u32, u32, Vec<String>)],
+    ) -> Vec<CastCostGroupSelection> {
+        let state = &self.engine.state;
+        let card = tricerules_cards::registry::global()
+            .get(&state.objects[&spell].card_id)
+            .unwrap();
         costs
             .iter()
-            .map(|(group_index, option_index, paid)| CastCostGroupSelection {
-                group_index: *group_index,
-                option_index: *option_index,
-                battlefield_objects: (!paid.is_empty()).then(|| CostObjectRefs {
-                    objects: self.objects(paid).into_iter().map(reference).collect(),
-                }),
-                ..Default::default()
+            .map(|(group_index, option_index, paid)| {
+                let mut selection = CastCostGroupSelection {
+                    group_index: *group_index,
+                    option_index: *option_index,
+                    ..Default::default()
+                };
+                let objects: Vec<_> = self
+                    .objects(paid)
+                    .into_iter()
+                    .map(|id| self.reference(id))
+                    .collect();
+                let Some(first) = objects.first().copied() else {
+                    return selection;
+                };
+                let option = card
+                    .primary_face()
+                    .cast_cost_groups
+                    .get(*group_index as usize)
+                    .and_then(|group| group.options.get(*option_index as usize));
+                let object = &state.objects[&first.object_id];
+                match object.zone {
+                    Zone::Graveyard => {
+                        selection.graveyard_objects = Some(CostObjectRefs { objects })
+                    }
+                    Zone::Exile => selection.exile_object = Some(first),
+                    Zone::Hand => {
+                        let hand = &state.players[state.player_idx(object.owner).unwrap()].hand;
+                        let slot = hand.iter().position(|id| *id == first.object_id).unwrap();
+                        selection.selected_object = Some(SelectedObject::HandIndex(slot as u32));
+                    }
+                    _ if matches!(
+                        option,
+                        Some(
+                            CastCostOptionDef::Behold { .. }
+                                | CastCostOptionDef::Blight { .. }
+                                | CastCostOptionDef::BlightX { .. }
+                                | CastCostOptionDef::ChooseObject { .. }
+                        )
+                    ) =>
+                    {
+                        selection.selected_object =
+                            Some(SelectedObject::PermanentId(first.object_id));
+                        selection.expected_zone_change_generation = first.zone_change_generation;
+                    }
+                    _ => selection.battlefield_objects = Some(CostObjectRefs { objects }),
+                }
+                selection
             })
             .collect()
     }
@@ -305,12 +360,29 @@ impl Run {
                 };
                 if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
                     spell.cost_selections = discards;
-                    spell.cast_cost_group_selections = self.cast_costs(&cast.costs);
+                    spell.cast_cost_group_selections = self.cast_costs(object, &cast.costs);
                     let gift = cast.gift.map(|player| CastCostGroupSelection {
                         selected_object: Some(SelectedObject::PlayerId(player)),
                         ..Default::default()
                     });
                     spell.cast_cost_group_selections.extend(gift);
+                    if !cast.waterbend.is_empty() {
+                        let taps = self.objects(&cast.waterbend);
+                        spell.payment = Some(PaymentSelection {
+                            expected_state_revision: self.engine.state.command_index,
+                            source: Some(self.reference(object)),
+                            waterbend: taps.into_iter().map(|id| self.reference(id)).collect(),
+                            mana: Some(PaymentMana {
+                                w: mana.w,
+                                u: mana.u,
+                                b: mana.b,
+                                r: mana.r,
+                                g: mana.g,
+                                c: mana.c,
+                            }),
+                            ..Default::default()
+                        });
+                    }
                 }
                 let player = player.id;
                 give_mana(&mut self.engine, player, mana);

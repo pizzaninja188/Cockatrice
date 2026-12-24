@@ -1,19 +1,23 @@
 use super::*;
 use crate::engine::events::finish_with_events;
 
-pub(super) fn blight(cx: &mut EffectCx<'_>, count: u32) -> Result<EffectOutcome, EngineError> {
-    let candidates = cx.engine.blight_candidates(cx.controller);
+/// `player` blights: the resolving controller, or the target of "target opponent blights N".
+pub(super) fn blight(
+    cx: &mut EffectCx<'_>,
+    player: PlayerId,
+    count: u32,
+) -> Result<EffectOutcome, EngineError> {
+    let candidates = cx.engine.blight_candidates(player);
     if candidates.is_empty() {
         let receipt = crate::state::BlightReceipt {
-            player: cx.controller,
+            player,
             count,
             creature: None,
         };
         cx.engine
             .fire_triggers(&[GameEvent::Blighted(receipt)], cx.events);
         cx.events.push(ev_log(format!(
-            "P{} blights {count}; no creature can receive counters.",
-            cx.controller
+            "P{player} blights {count}; no creature can receive counters."
         )));
         return Ok(EffectOutcome::Blighted(receipt));
     }
@@ -37,7 +41,7 @@ pub(super) fn blight(cx: &mut EffectCx<'_>, count: u32) -> Result<EffectOutcome,
             rv1::ResolutionChoiceRequired {
                 resolution_prompt_id: 0,
                 candidate_player_ids: Vec::new(),
-                deciding_player_id: cx.controller,
+                deciding_player_id: player,
                 source_object_id: cx.top.id,
                 prompt_text: prompt.clone(),
                 choice_kind: rv1::ChoiceKind::CostObjects as i32,
@@ -54,7 +58,7 @@ pub(super) fn blight(cx: &mut EffectCx<'_>, count: u32) -> Result<EffectOutcome,
     });
     let stack = cx.parked_stack();
     cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
-        cx.controller,
+        player,
         PendingResolutionPresentation {
             source_object_id: cx.top.id,
             candidates,

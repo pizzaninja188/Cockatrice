@@ -13163,3 +13163,51 @@ TEST_F(RuledBatchTest, StagedActivationTargetsKeepPlayerAndPermanentIdentityDoma
     reply->mutable_targets(0)->set_zone_change_generation(1);
     EXPECT_FALSE(canonicalizeClientCommand(p1->getPlayerId(), command));
 }
+
+// Announced graveyard and exile cast-cost objects reach only the caster, under relay identities that
+// their reply translates back.
+TEST_F(RuledBatchTest, CastCostGraveyardAndExileObjectsArePrivateAndRoundTrip)
+{
+    // An object id that collides with a player id always gets another identity.
+    const quint32 graveyardId = static_cast<quint32>(p2->getPlayerId());
+    const quint32 exileId = static_cast<quint32>(p1->getPlayerId());
+    ruled::v1::RuledEventBatch batch;
+    auto *action = (*batch.mutable_legal_by_player())[p1->getPlayerId()].add_hand_actions();
+    auto *group = action->mutable_cost_choices()->add_cast_cost_groups();
+    auto *evidence = group->add_options();
+    evidence->set_kind(ruled::v1::CAST_COST_OPTION_KIND_EXILE_GRAVEYARD_CARDS);
+    evidence->set_maximum_x(3);
+    auto *candidate = evidence->add_candidate_objects();
+    candidate->mutable_object()->set_object_id(graveyardId);
+    candidate->mutable_object()->set_zone_change_generation(4);
+    auto *chosen = group->add_options();
+    chosen->set_kind(ruled::v1::CAST_COST_OPTION_KIND_CHOOSE_OBJECT);
+    auto *exiled = chosen->add_valid_exile_objects()->mutable_object();
+    exiled->set_object_id(exileId);
+    exiled->set_zone_change_generation(6);
+    ASSERT_TRUE(prepareIdentityBatch(batch));
+    EXPECT_EQ(redactFor(batch, p2).legal_by_player().count(p1->getPlayerId()), 0u);
+
+    const auto projected = redactFor(batch, p1);
+    const auto &offer = projected.legal_by_player()
+                            .at(p1->getPlayerId())
+                            .hand_actions(0)
+                            .cost_choices()
+                            .cast_cost_groups(0);
+    EXPECT_EQ(offer.options(0).maximum_x(), 3u);
+    EXPECT_NE(offer.options(0).candidate_objects(0).object().object_id(), graveyardId);
+    EXPECT_NE(offer.options(1).valid_exile_objects(0).object().object_id(), exileId);
+
+    ruled::v1::RuledCommand command;
+    auto *cast = command.mutable_cast_spell();
+    cast->mutable_source()->set_hand_index(0);
+    *cast->add_cast_cost_group_selections()->mutable_graveyard_objects()->add_objects() =
+        offer.options(0).candidate_objects(0).object();
+    *cast->add_cast_cost_group_selections()->mutable_exile_object() = offer.options(1).valid_exile_objects(0).object();
+    ASSERT_TRUE(canonicalizeClientCommand(p1->getPlayerId(), command));
+    const auto &graveyard = cast->cast_cost_group_selections(0).graveyard_objects().objects(0);
+    EXPECT_EQ(graveyard.object_id(), graveyardId);
+    EXPECT_EQ(graveyard.zone_change_generation(), 4u);
+    EXPECT_EQ(cast->cast_cost_group_selections(1).exile_object().object_id(), exileId);
+    EXPECT_EQ(cast->cast_cost_group_selections(1).exile_object().zone_change_generation(), 6u);
+}

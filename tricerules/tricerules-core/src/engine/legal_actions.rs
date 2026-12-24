@@ -1807,6 +1807,149 @@ fn legal_spell_cost_choices(
                                 ..base
                             }
                         }
+                        CastCostOptionDef::ChooseObject {
+                            permanent, card, ..
+                        } => {
+                            let permanents = eng
+                                .state
+                                .players
+                                .iter()
+                                .flat_map(|state| state.battlefield.iter().copied())
+                                .filter(|oid| {
+                                    eng.ability_cost_permanent_matches(
+                                        player, None, *oid, permanent,
+                                    )
+                                })
+                                .collect::<Vec<_>>();
+                            let cards = eng.chosen_cost_card_candidates(player, source, card);
+                            let from_hand = matches!(card, ChosenCostCard::RevealFromHand(_));
+                            rv1::LegalCastCostOption {
+                                kind: rv1::CastCostOptionKind::ChooseObject as i32,
+                                selectable: !permanents.is_empty() || !cards.is_empty(),
+                                valid_permanent_generations: permanents
+                                    .iter()
+                                    .map(|oid| eng.payment_object_ref(*oid).zone_change_generation)
+                                    .collect(),
+                                valid_permanent_ids: permanents,
+                                valid_hand_indices: eng.state.players[player_idx]
+                                    .hand
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|(_, oid)| from_hand && cards.contains(oid))
+                                    .map(|(slot, _)| slot as u32)
+                                    .collect(),
+                                valid_exile_objects: cards
+                                    .iter()
+                                    .filter(|_| !from_hand)
+                                    .map(|oid| cost_object_candidate(eng, *oid, 0))
+                                    .collect(),
+                                ..base
+                            }
+                        }
+                        CastCostOptionDef::ExileGraveyardCards { .. }
+                        | CastCostOptionDef::CollectEvidence { .. } => {
+                            let component = ObjectPaymentComponent::cast_graveyard_exile(
+                                option,
+                                eng.payment_object_ref(source),
+                            )
+                            .expect("a graveyard-exile option");
+                            let ObjectPaymentComponent::ExileGraveyardCards { constraint, .. } =
+                                &component
+                            else {
+                                unreachable!("a graveyard-exile component")
+                            };
+                            let constraint = *constraint;
+                            let candidates = component.candidates(eng, player);
+                            let value = |oid: &ObjectId| {
+                                eng.object_payment_contribution(
+                                    *oid,
+                                    ObjectContributionKind::ManaValue,
+                                    None,
+                                )
+                                .unwrap_or(0)
+                            };
+                            let (object_min, object_max, selectable) = match constraint {
+                                ObjectPaymentConstraint::ExactCount(count) => {
+                                    (count, count, candidates.len() >= count as usize)
+                                }
+                                ObjectPaymentConstraint::AggregateMinimum { minimum, .. } => (
+                                    u32::from(minimum > 0),
+                                    candidates.len() as u32,
+                                    candidates.iter().map(value).sum::<i64>() >= i64::from(minimum),
+                                ),
+                            };
+                            rv1::LegalCastCostOption {
+                                kind: rv1::CastCostOptionKind::ExileGraveyardCards as i32,
+                                selectable,
+                                candidate_objects: candidates
+                                    .iter()
+                                    .map(|oid| cost_object_candidate(eng, *oid, value(oid)))
+                                    .collect(),
+                                object_min,
+                                object_max,
+                                aggregate_minimum: aggregate_constraint_proto(constraint),
+                                ..base
+                            }
+                        }
+                        CastCostOptionDef::ReturnPermanent { filter, .. }
+                        | CastCostOptionDef::ExilePermanent { filter, .. } => {
+                            let exile = matches!(option, CastCostOptionDef::ExilePermanent { .. });
+                            let candidates = ObjectPaymentComponent::announced_move(
+                                filter,
+                                if exile { Zone::Exile } else { Zone::Hand },
+                            )
+                            .candidates(eng, player);
+                            rv1::LegalCastCostOption {
+                                kind: if exile {
+                                    rv1::CastCostOptionKind::ExilePermanent
+                                } else {
+                                    rv1::CastCostOptionKind::ReturnPermanent
+                                } as i32,
+                                selectable: !candidates.is_empty(),
+                                candidate_objects: candidates
+                                    .iter()
+                                    .map(|oid| cost_object_candidate(eng, *oid, 0))
+                                    .collect(),
+                                object_min: 1,
+                                object_max: 1,
+                                ..base
+                            }
+                        }
+                        CastCostOptionDef::Waterbend { cost, .. } => rv1::LegalCastCostOption {
+                            kind: rv1::CastCostOptionKind::Waterbend as i32,
+                            additional_mana_cost: cost.to_string(),
+                            selectable: true,
+                            ..base
+                        },
+                        CastCostOptionDef::PayXLife { .. } => rv1::LegalCastCostOption {
+                            kind: rv1::CastCostOptionKind::PayLife as i32,
+                            maximum_x: Some(
+                                u32::try_from(eng.state.players[player_idx].life)
+                                    .unwrap_or(0)
+                                    .min(MAXIMUM_ANNOUNCED_X),
+                            ),
+                            selectable: true,
+                            ..base
+                        },
+                        CastCostOptionDef::BlightX { .. } => {
+                            let candidates = eng.blight_candidates(player);
+                            rv1::LegalCastCostOption {
+                                kind: rv1::CastCostOptionKind::Blight as i32,
+                                maximum_x: Some(if candidates.is_empty() {
+                                    0
+                                } else {
+                                    eng.greatest_controlled_toughness(player)
+                                        .min(MAXIMUM_ANNOUNCED_X)
+                                }),
+                                selectable: true,
+                                valid_permanent_generations: candidates
+                                    .iter()
+                                    .map(|oid| eng.payment_object_ref(*oid).zone_change_generation)
+                                    .collect(),
+                                valid_permanent_ids: candidates,
+                                ..base
+                            }
+                        }
                         CastCostOptionDef::DiscardCard { .. } => {
                             let eligible = ObjectPaymentComponent::discard(Some(source))
                                 .candidates(eng, player);
@@ -1952,6 +2095,9 @@ fn legal_spell_cost_choices(
     withhold_cast_costs_without_targets(eng, player, source, card_id, face, &mut legal);
     legal
 }
+
+/// The largest X a client offers for a cast; the complete payment is validated separately.
+const MAXIMUM_ANNOUNCED_X: u32 = 99;
 
 /// CR 601.2c: a cost that changes its spell's targets can't be chosen while too few of the targets
 /// it asks for exist. Brave the Wilds can't be bargained by a player who controls no land, and Wear

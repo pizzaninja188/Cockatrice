@@ -45,6 +45,7 @@ pub(super) fn flip_coin_and_destroy_nonlands(
                 excluded_permanent_types: vec![PermanentTypeFilter::Land],
                 ..Default::default()
             },
+            mana_value_x: None,
             prevent_regeneration: false,
         },
     )

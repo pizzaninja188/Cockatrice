@@ -576,6 +576,55 @@ impl GameEngine {
         Some(Cow::Borrowed(printed))
     }
 
+    /// CR 607.2i: cards exiled as a cost to cast this spell are linked to the permanent it
+    /// becomes. A permanent entering as a copy of something else has another pair of abilities.
+    fn link_cast_cost_exiles(&mut self, event: &BattlefieldEntryEvent) {
+        let exiled: Vec<_> = event
+            .cast_cost_receipts
+            .iter()
+            .flat_map(|receipt| &receipt.objects)
+            .filter_map(|object| match object {
+                crate::state::CastCostObjectReceipt::Exiled {
+                    object_id,
+                    zone_change_generation: Some(generation),
+                    ..
+                } => Some(crate::state::LinkedExiledObject {
+                    object_id: *object_id,
+                    zone_change_generation: *generation,
+                }),
+                _ => None,
+            })
+            .collect();
+        if exiled.is_empty()
+            || self.state.objects[&event.object_id]
+                .copiable_values
+                .is_some()
+        {
+            return;
+        }
+        let (Some(origin), Some(occurrence)) = (
+            self.battlefield_entry_cast_cost_origin(event),
+            self.linked_exile_occurrence(event.object_id),
+        ) else {
+            return;
+        };
+        let key = crate::state::LinkedExileKey {
+            source_object_id: event.object_id,
+            source_zone_change: self.state.zone_change_generation[&event.object_id],
+            producer: crate::state::AbilityDefinitionId {
+                card_id: origin.original_card_id,
+                face_id: origin.face_id,
+                ability_path: vec![
+                    tricerules_card_model::AbilityId::new("cast_cost").expect("static ability id")
+                ],
+            },
+            ability_link_id: tricerules_card_model::AbilityLinkId::new("cast_cost")
+                .expect("static link id"),
+            occurrence,
+        };
+        self.state.linked_exile_records.insert(key, exiled);
+    }
+
     fn battlefield_entry_cast_cost_origin(
         &self,
         event: &BattlefieldEntryEvent,
@@ -3437,6 +3486,7 @@ impl GameEngine {
                 })
             })
             .collect();
+        self.link_cast_cost_exiles(&event);
         if event.cast_by.is_some() || !cast_cost_options.is_empty() {
             self.state
                 .entered_spell_cast_receipts

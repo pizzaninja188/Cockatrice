@@ -1137,6 +1137,27 @@ mod player_recipient_order_tests {
     }
 }
 
+/// The per-turn resolution counter of an activated ability that asks how often it has resolved.
+/// Other abilities keep none, so ordinary play records nothing.
+pub(super) fn ability_resolution_key(item: &StackItem) -> Option<crate::state::ActivationUseKey> {
+    let asks = item
+        .activated_ability
+        .as_ref()?
+        .effect
+        .iter()
+        .any(|effect| {
+            matches!(effect, SpellEffectKind::Conditional { condition, .. }
+            if matches!(condition, GameCondition::AbilityResolvedThisTurn { .. }))
+        });
+    Some(crate::state::ActivationUseKey {
+        object_id: item.source_permanent_id.filter(|_| asks)?,
+        zone_change_generation: item.source_zone_change,
+        identity: crate::state::ActivationUseIdentity::Resolution(
+            item.activated_ability_occurrence.clone()?,
+        ),
+    })
+}
+
 fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
     match who {
         PlayerRecipient::EachPlayerWho { players, predicate } => {
@@ -2053,6 +2074,10 @@ impl GameEngine {
                 events,
             )?;
             return Ok(progress);
+        }
+        // The ability is now resolving; a resumed choice does not pass here again.
+        if let Some(key) = ability_resolution_key(&top) {
+            *self.state.activation_uses_this_turn.entry(key).or_insert(0) += 1;
         }
 
         // CR 603.5: a targeted triggered ability chooses targets as it is put on the stack, then

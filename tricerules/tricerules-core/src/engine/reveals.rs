@@ -301,6 +301,7 @@ pub(super) fn active_reveals(eng: &GameEngine) -> Vec<rv1::CardsRevealed> {
                         zone_change_generation,
                         card_id,
                         card_name,
+                        ..
                     } = object
                     {
                         Some(rv1::RevealedCard {

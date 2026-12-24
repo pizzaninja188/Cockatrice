@@ -762,7 +762,10 @@ impl GameEngine {
             ChooserLeaf::Proliferate => matches!(effect, SpellEffectKind::Proliferate),
             ChooserLeaf::Populate => matches!(effect, SpellEffectKind::Populate),
             ChooserLeaf::Amass => matches!(effect, SpellEffectKind::Amass { .. }),
-            ChooserLeaf::Blight => matches!(effect, SpellEffectKind::Blight { .. }),
+            ChooserLeaf::Blight => matches!(
+                effect,
+                SpellEffectKind::Blight { .. } | SpellEffectKind::TargetPlayerBlights { .. }
+            ),
             ChooserLeaf::TargetPlayerSacrifices => {
                 matches!(effect, SpellEffectKind::TargetPlayerSacrifices { .. })
             }
