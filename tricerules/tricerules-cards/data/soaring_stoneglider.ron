@@ -1,0 +1,22 @@
+// Oracle 62d18d2b-fa68-49cd-b62d-803728ddfa8b; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost with a choice).
+(
+  id: "soaring_stoneglider",
+  name: "Soaring Stoneglider",
+  face_id: "soaring_stoneglider",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Elephant", "Cleric"],
+  power: 4,
+  toughness: 3,
+  keywords: [Flying, Vigilance],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ExileGraveyardCards(option_id: "exile_two", count: 2),
+      Mana(option_id: "pay_1w", kind: AdditionalPayment, cost: "{1}{W}"),
+    ],
+  )],
+)

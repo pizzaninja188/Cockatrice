@@ -1,0 +1,64 @@
+// Oracle fc76ec95-f001-44df-89b2-b0f1b10c8e11; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 601.2h (the beheld object is exiled as the cost is paid), 607.2a (linked exile). If the spell
+// does not resolve, the card stays in exile (ruling). CR 122.1d (stun counters).
+(
+  id: "champions_of_the_shoal",
+  name: "Champions of the Shoal",
+  face_id: "champions_of_the_shoal",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Merfolk", "Soldier"],
+  power: 4,
+  toughness: 6,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      Behold(
+        option_id: "behold",
+        presentation: OracleLines([1]),
+        criterion: (required_subtype: "Merfolk"),
+        exile: true,
+      ),
+    ],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "enters_tap_stun",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        Tap(subject: Chosen((kind: Creature))),
+        PutCounters(counter: Stun, count: 1, subject: Chosen((kind: Creature))),
+      ],
+      targeting: Some((groups: [(
+        min: 0,
+        max: 1,
+        prompt: "Choose up to one target creature",
+        effect_indices: [0, 1],
+      )])),
+    ),
+    (
+      ability_id: "tapped_tap_stun",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTapped,
+      effect: [
+        Tap(subject: Chosen((kind: Creature))),
+        PutCounters(counter: Stun, count: 1, subject: Chosen((kind: Creature))),
+      ],
+      targeting: Some((groups: [(
+        min: 0,
+        max: 1,
+        prompt: "Choose up to one target creature",
+        effect_indices: [0, 1],
+      )])),
+    ),
+    (
+      ability_id: "leaves_return",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfLeavesBattlefield,
+      effect: [ReturnCardsExiledWithSourceToHand],
+    ),
+  ],
+)

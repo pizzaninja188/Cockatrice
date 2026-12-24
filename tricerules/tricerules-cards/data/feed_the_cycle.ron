@@ -1,0 +1,32 @@
+// Oracle c338eedb-9b70-4b77-b5d6-8ea74b7bea3e; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.61 (forage)
+// and 601.2b: forage or {B} is one required choice, and forage itself is one of its two printed
+// actions.
+(
+  id: "feed_the_cycle",
+  name: "Feed the Cycle",
+  face_id: "feed_the_cycle",
+  mana_cost: "{1}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ExileGraveyardCards(option_id: "forage_exile", count: 3),
+      SacrificePermanent(
+        option_id: "forage_food",
+        kind: AdditionalPayment,
+        filter: (kind: AnyPermanent, controller: You, required_subtypes: ["Food"]),
+      ),
+      Mana(option_id: "pay_b", kind: AdditionalPayment, cost: "{B}"),
+    ],
+  )],
+  spell_effect: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Creature, Planeswalker])))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature or planeswalker",
+    effect_indices: [0],
+  )])),
+)

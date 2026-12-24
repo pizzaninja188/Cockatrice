@@ -1,0 +1,43 @@
+// Oracle 71982b17-1d9a-4f98-b8b5-d232e3a8cf1d; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost), 115.1 (graveyard target), 202.3 (mana value) and 111 (Lander token).
+// The rulings treat X in a graveyard card as 0.
+(
+  id: "scrounge_for_eternity",
+  name: "Scrounge for Eternity",
+  face_id: "scrounge_for_eternity",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (any_of: Some([
+          (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+          (kind: Creature, controller: You),
+        ])),
+      ),
+    ],
+  )],
+  spell_effect: [
+    MoveGraveyardCards(
+      filter: (card: Some((any_of: Some([
+        (card_type: Some(Creature), max_mana_value: Some(5)),
+        (required_subtypes: ["Spacecraft"], max_mana_value: Some(5)),
+      ])))),
+      destination: Battlefield(tapped: false),
+    ),
+    CreateTokens(token: "lander", count: 1),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature or Spacecraft card with mana value 5 or less from your graveyard",
+    effect_indices: [0],
+  )])),
+)

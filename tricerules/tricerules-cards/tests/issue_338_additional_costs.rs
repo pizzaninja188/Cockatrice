@@ -224,26 +224,6 @@ fn issue_338_registers_exactly_the_reviewed_eleven() {
 }
 
 #[test]
-fn issue_338_excluded_additional_cost_forms_stay_unregistered() {
-    let registry = tricerules_cards::registry::global();
-    for (id, name) in [
-        ("feed_the_cycle", "Feed the Cycle"),
-        ("fear_of_isolation", "Fear of Isolation"),
-        ("soaring_stoneglider", "Soaring Stoneglider"),
-        ("champion_of_the_clachan", "Champion of the Clachan"),
-    ] {
-        assert!(
-            registry.get(id).is_none(),
-            "{id} still prints unsupported clauses and must stay unregistered"
-        );
-        assert!(
-            registry.id_for_name(name).is_none(),
-            "{id} must not resolve by name"
-        );
-    }
-}
-
-#[test]
 fn issue_338_emits_the_reviewed_cast_cost_groups() {
     assert_eq!(
         group("corrupted_conviction").options,
@@ -296,6 +276,7 @@ fn issue_338_emits_the_reviewed_cast_cost_groups() {
                 criterion: BeholdCriterion {
                     required_subtype: "Kithkin".to_string(),
                 },
+                exile: false,
             },
             mana("pay_mana", "{2}"),
         ]
@@ -309,6 +290,7 @@ fn issue_338_emits_the_reviewed_cast_cost_groups() {
                 criterion: BeholdCriterion {
                     required_subtype: "Merfolk".to_string(),
                 },
+                exile: false,
             },
             mana("pay_mana", "{2}"),
         ]

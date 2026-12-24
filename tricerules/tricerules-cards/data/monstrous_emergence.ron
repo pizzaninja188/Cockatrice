@@ -1,0 +1,34 @@
+// Oracle 5542ea4d-34ab-4f89-8894-793a7038f501; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b (a
+// nontargeted choice as an additional cost), 113.7a/608.2h (a creature that has left uses its last-
+// known power) and 120.3.
+(
+  id: "monstrous_emergence",
+  name: "Monstrous Emergence",
+  face_id: "monstrous_emergence",
+  mana_cost: "{1}{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ChooseObject(
+        option_id: "choose_creature",
+        presentation: OracleLines([1]),
+        permanent: (kind: Creature, controller: You),
+        card: RevealFromHand((card_type: Some(Creature))),
+      ),
+    ],
+  )],
+  spell_effect: [DamageTarget(
+    amount: Count(ObjectCharacteristic(object: CastCostObject, characteristic: Power)),
+    target: (kind: Creature),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0],
+  )])),
+)

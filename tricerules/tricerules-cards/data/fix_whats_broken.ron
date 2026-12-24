@@ -1,0 +1,22 @@
+// Oracle 7f8f46c0-889a-4c9a-9bfa-2b43db608d55; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 107.3a (X
+// announced by the additional cost), 119.4 (life payment) and 202.3e: X in a graveyard card is 0.
+(
+  id: "fix_whats_broken",
+  name: "Fix What's Broken",
+  face_id: "fix_what_s_broken",
+  mana_cost: "{2}{W}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      PayXLife(option_id: "pay_x_life", presentation: OracleLines([1])),
+    ],
+  )],
+  spell_effect: [ReturnAllGraveyardPermanentsWithManaValueX(
+    comparison: Exactly,
+    filter: (any_of: Some([(card_type: Some(Artifact)), (card_type: Some(Creature))])),
+  )],
+)

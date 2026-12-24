@@ -1,0 +1,44 @@
+// Oracle 4a220e0c-e463-4264-9a96-658cf842b82e; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 601.2h (the beheld object is exiled as the cost is paid), 607.2a (linked exile). If the spell
+// does not resolve, the card stays in exile (ruling).
+(
+  id: "champion_of_the_clachan",
+  name: "Champion of the Clachan",
+  face_id: "champion_of_the_clachan",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Kithkin", "Knight"],
+  power: 4,
+  toughness: 5,
+  keywords: [Flash],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([2]),
+    min: 1,
+    options: [
+      Behold(
+        option_id: "behold",
+        presentation: OracleLines([2]),
+        criterion: (required_subtype: "Kithkin"),
+        exile: true,
+      ),
+    ],
+  )],
+  static_abilities: [(
+    ability_id: "other_kithkin",
+    presentation: OracleLines([3]),
+    definition: AnthemPt(
+      filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, required_subtypes: ["Kithkin"])),
+      delta_power: 1,
+      delta_toughness: 1,
+    ),
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "leaves_return",
+      presentation: OracleLines([4]),
+      trigger: WhenSelfLeavesBattlefield,
+      effect: [ReturnCardsExiledWithSourceToHand],
+    ),
+  ],
+)

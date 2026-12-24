@@ -1,0 +1,40 @@
+// Oracle 762679dd-4345-43c3-929b-15959443aeb0; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 602.1 and 605.1a: the ability has a target, so it is not a mana ability. Only the third
+// resolution in a turn adds mana (ruling).
+(
+  id: "soulbright_seeker",
+  name: "Soulbright Seeker",
+  face_id: "soulbright_seeker",
+  mana_cost: "{R}",
+  types: ["Creature", "Elemental", "Sorcerer"],
+  power: 2,
+  toughness: 1,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      Behold(option_id: "behold", criterion: (required_subtype: "Elemental")),
+      Mana(option_id: "pay_2", kind: AdditionalPayment, cost: "{2}"),
+    ],
+  )],
+  activated_abilities: [(
+    ability_id: "grant_trample",
+    presentation: OracleLines([2]),
+    costs: [Mana("{R}")],
+    effect: [
+      GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [Trample]),
+      Conditional(
+        condition: AbilityResolvedThisTurn(times: 3),
+        effect: AddMana(amount: (r: 4), retention: EndOfStep),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

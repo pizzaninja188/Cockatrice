@@ -1,0 +1,25 @@
+// Oracle 96480e86-70a8-401d-abf8-a7d509311b73; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.59 (collect
+// evidence) and 101.4 (opponents choose in turn order, then sacrifice together).
+(
+  id: "extract_a_confession",
+  name: "Extract a Confession",
+  face_id: "extract_a_confession",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "evidence",
+    presentation: OracleLines([1]),
+    options: [CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: Fixed(6))],
+  )],
+  spell_effect: [
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence", expected_selected: false),
+      effect: ChooseAndSacrifice(players: EachOpponent, count: 1),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence"),
+      effect: ChooseAndSacrifice(players: EachOpponent, count: 1, restriction: GreatestPower),
+    ),
+  ],
+)

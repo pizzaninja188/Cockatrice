@@ -1,0 +1,38 @@
+// Oracle ea96fe35-88ed-432b-a495-08e787d23d0b; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 120.3 and 701.25 (surveil). The surveil depends only on the cast receipt.
+(
+  id: "piercing_exhale",
+  name: "Piercing Exhale",
+  face_id: "piercing_exhale",
+  mana_cost: "{1}{G}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "behold",
+    presentation: OracleLines([1]),
+    options: [Behold(
+      option_id: "behold",
+      presentation: OracleLines([1]),
+      criterion: (required_subtype: "Dragon"),
+    )],
+  )],
+  spell_effect: [
+    CreatureDealsDamageEqualToPower(
+      source: (kind: Creature, controller: You),
+      target: (kind: AnyPermanent, permanent_types: [Creature, Planeswalker]),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "behold", option_id: "behold"),
+      effect: LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil),
+    ),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0]),
+    (
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature or planeswalker",
+      effect_indices: [0],
+    ),
+  ])),
+)

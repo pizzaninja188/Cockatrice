@@ -1,0 +1,34 @@
+// Oracle 032fdd08-2ea7-442e-8162-0a8e5a585253; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b (a
+// nontargeted choice as an additional cost), 113.7a/608.2h (a creature that has left uses its last-
+// known power) and 120.3. CR 702.185 (warped card in exile).
+(
+  id: "close_encounter",
+  name: "Close Encounter",
+  face_id: "close_encounter",
+  mana_cost: "{1}{G}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ChooseObject(
+        option_id: "choose_creature",
+        presentation: OracleLines([1]),
+        permanent: (kind: Creature, controller: You),
+        card: OwnedWarpedInExile((card_type: Some(Creature))),
+      ),
+    ],
+  )],
+  spell_effect: [DamageTarget(
+    amount: Count(ObjectCharacteristic(object: CastCostObject, characteristic: Power)),
+    target: (kind: Creature),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0],
+  )])),
+)

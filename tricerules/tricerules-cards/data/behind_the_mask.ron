@@ -1,0 +1,52 @@
+// Oracle 85ac3efc-5e19-4661-b52f-116f57e39581; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.59 (collect
+// evidence), 613.1d (layer 4) and 613.4b (layer 7b).
+(
+  id: "behind_the_mask",
+  name: "Behind the Mask",
+  face_id: "behind_the_mask",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "evidence",
+    presentation: OracleLines([1]),
+    options: [CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: Fixed(6))],
+  )],
+  spell_effect: [
+    AddTypes(
+      subject: Chosen((any_of: Some([
+        (kind: AnyPermanent, permanent_types: [Artifact]),
+        (kind: Creature),
+      ]))),
+      addition: (card_types: [Artifact, Creature]),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence", expected_selected: false),
+      effect: SetBasePowerToughness(
+        target: (any_of: Some([
+        (kind: AnyPermanent, permanent_types: [Artifact]),
+        (kind: Creature),
+      ])),
+        power: Fixed(4),
+        toughness: Fixed(3),
+      ),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence"),
+      effect: SetBasePowerToughness(
+        target: (any_of: Some([
+        (kind: AnyPermanent, permanent_types: [Artifact]),
+        (kind: Creature),
+      ])),
+        power: Fixed(1),
+        toughness: Fixed(1),
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target artifact or creature",
+    effect_indices: [0, 1, 2],
+  )])),
+)

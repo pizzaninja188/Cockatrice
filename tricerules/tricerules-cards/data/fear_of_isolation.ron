@@ -1,0 +1,25 @@
+// Oracle 0ee28549-5909-4372-8376-34010b7b6654; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost).
+(
+  id: "fear_of_isolation",
+  name: "Fear of Isolation",
+  face_id: "fear_of_isolation",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Creature", "Nightmare"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ReturnPermanent(
+        option_id: "return_permanent",
+        presentation: OracleLines([1]),
+        filter: (kind: AnyPermanent, controller: You),
+      ),
+    ],
+  )],
+)

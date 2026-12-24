@@ -1,0 +1,28 @@
+// Oracle 7d3a0216-871b-4c1b-adb1-de99b832f577; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.67
+// (waterbend), 611.2c (the creatures affected are fixed as it resolves) and 603.7 (a delayed
+// trigger for every creature that dies this turn).
+(
+  id: "ruinous_waterbending",
+  name: "Ruinous Waterbending",
+  face_id: "ruinous_waterbending",
+  mana_cost: "{1}{B}{B}",
+  types: ["Sorcery", "Lesson"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    options: [Waterbend(option_id: "waterbend", presentation: OracleLines([1]), cost: "{4}")],
+  )],
+  spell_effect: [
+    PumpAll(filter: (), power: -2, toughness: -2),
+    ConditionalCastCost(
+      condition: (group_id: "additional_cost", option_id: "waterbend"),
+      effect: CreateDelayedTriggerThisTurn(ability: (
+        ability_id: "creature_dies_gain",
+        presentation: OracleLines([2]),
+        trigger: WheneverCreatureDies(controller: AnyPlayer, filter: ()),
+        effect: [GainLife(amount: 1)],
+      )),
+    ),
+  ],
+)

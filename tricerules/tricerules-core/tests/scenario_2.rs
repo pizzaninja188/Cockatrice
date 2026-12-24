@@ -966,3 +966,6 @@ mod x_multi_target;
 
 #[path = "scenario/x_pumps_batch.rs"]
 mod x_pumps_batch;
+
+#[path = "scenario/issue_338_cast_costs.rs"]
+mod issue_338_cast_costs;

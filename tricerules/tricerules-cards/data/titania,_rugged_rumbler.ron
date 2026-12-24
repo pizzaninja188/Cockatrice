@@ -1,0 +1,42 @@
+// Oracle e380e37d-926b-4a4b-a275-7844bf4956d5; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost with a choice) and 702.21 (ward): the targeting player may discard a
+// card or pay {2}, and otherwise the spell or ability is countered.
+(
+  id: "titania,_rugged_rumbler",
+  name: "Titania, Rugged Rumbler",
+  face_id: "titania_rugged_rumbler",
+  mana_cost: "{2}{B/G}",
+  types: ["Creature", "Human", "Villain"],
+  supertypes: ["Legendary"],
+  power: 5,
+  toughness: 5,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      DiscardCard(option_id: "discard"),
+      Mana(option_id: "pay_2", kind: AdditionalPayment, cost: "{2}"),
+    ],
+  )],
+  triggered_abilities: [(
+    ability_id: "ward",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((body: (steps: [
+      (id: "ward", kind: Choose(
+        choice: "ward",
+        chooser: AffectedPlayer,
+        optional: true,
+        branches: [
+          (branch_id: "discard", cost: DiscardCard(filter: None), body: ()),
+          (branch_id: "pay_2", cost: Mana("{2}"), body: ()),
+        ],
+        otherwise: (steps: [
+          (id: "counter", kind: Perform(CounterTriggeringStackObject)),
+        ]),
+      )),
+    ]))),
+  )],
+)

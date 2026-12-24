@@ -1,0 +1,28 @@
+// Oracle ec7d550b-9e13-4249-89c7-6ad43f71ea11; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.59 (collect
+// evidence) and 701.23 (search). With evidence the search also finds a nonbasic land (ruling).
+(
+  id: "analyze_the_pollen",
+  name: "Analyze the Pollen",
+  face_id: "analyze_the_pollen",
+  mana_cost: "{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "evidence",
+    presentation: OracleLines([1]),
+    options: [CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: Fixed(8))],
+  )],
+  spell_effect: [
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence", expected_selected: false),
+      effect: SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true),
+    ),
+    ConditionalCastCost(
+      condition: (group_id: "evidence", option_id: "collect_evidence"),
+      effect: SearchLibrary(
+        filter: Some((any_of: Some([(card_type: Some(Creature)), (card_type: Some(Land))]))),
+        reveal: true,
+      ),
+    ),
+  ],
+)

@@ -1,0 +1,47 @@
+// Oracle 1aae80a5-079c-48f3-aad1-563931e1a031; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost), 101.4 and 701.21: every opponent chooses an enchantment, those are
+// sacrificed together, then the same for creatures (ruling).
+(
+  id: "vile_mutilator",
+  name: "Vile Mutilator",
+  face_id: "vile_mutilator",
+  mana_cost: "{5}{B}{B}",
+  types: ["Creature", "Demon"],
+  power: 6,
+  toughness: 5,
+  keywords: [Flying, Trample],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (any_of: Some([
+          (kind: Creature, controller: You),
+          (kind: AnyPermanent, controller: You, permanent_types: [Enchantment]),
+        ])),
+      ),
+    ],
+  )],
+  triggered_abilities: [(
+    ability_id: "enters_sacrifice",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      ChooseAndSacrifice(
+        players: EachOpponent,
+        count: 1,
+        filter: (kind: AnyPermanent, permanent_types: [Enchantment], token: Some(false)),
+      ),
+      ChooseAndSacrifice(
+        players: EachOpponent,
+        count: 1,
+        filter: (kind: Creature, token: Some(false)),
+      ),
+    ],
+  )],
+)

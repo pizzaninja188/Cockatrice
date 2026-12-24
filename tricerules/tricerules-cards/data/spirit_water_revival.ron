@@ -1,0 +1,22 @@
+// Oracle 68979160-b5ce-4787-8a1e-1f40e614c3b0; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.67
+// (waterbend), 701.24 (shuffle) and 402.2 (maximum hand size).
+(
+  id: "spirit_water_revival",
+  name: "Spirit Water Revival",
+  face_id: "spirit_water_revival",
+  mana_cost: "{1}{U}{U}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    options: [Waterbend(option_id: "waterbend", presentation: OracleLines([1]), cost: "{6}")],
+  )],
+  spell_effect: [
+    ConditionalCastCost(condition: (group_id: "additional_cost", option_id: "waterbend", expected_selected: false), effect: Draw(count: 2)),
+    ConditionalCastCost(condition: (group_id: "additional_cost", option_id: "waterbend"), effect: ShuffleGraveyardIntoLibrary),
+    ConditionalCastCost(condition: (group_id: "additional_cost", option_id: "waterbend"), effect: Draw(count: 7)),
+    ConditionalCastCost(condition: (group_id: "additional_cost", option_id: "waterbend"), effect: NoMaximumHandSizeForRestOfGame),
+    ExileResolvingSpell,
+  ],
+)

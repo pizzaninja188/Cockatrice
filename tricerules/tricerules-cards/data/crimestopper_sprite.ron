@@ -1,0 +1,37 @@
+// Oracle 5e238e67-00f2-4656-bf69-0115e47321a5; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.59 (collect
+// evidence), 603.6a, 701.26a and 122.1d. An already tapped target still gets the stun counter
+// (ruling).
+(
+  id: "crimestopper_sprite",
+  name: "Crimestopper Sprite",
+  face_id: "crimestopper_sprite",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Faerie", "Detective"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "evidence",
+    presentation: OracleLines([1]),
+    options: [CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: Fixed(6))],
+  )],
+  triggered_abilities: [(
+    ability_id: "enters_tap",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      Tap(subject: Chosen((kind: Creature))),
+      Conditional(
+        condition: SelfCastCostPaid((group_id: "evidence", option_id: "collect_evidence")),
+        effect: PutCounters(counter: Stun, count: 1, subject: Chosen((kind: Creature))),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0, 1],
+    )])),
+  )],
+)

@@ -1,0 +1,50 @@
+// Oracle 8f5495d7-ac44-47cd-aa39-48a35034b390; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost), 607.2a (linked exile) and 603.6c. The creature exiled to cast this
+// spell is also "exiled with it". The enters ability still exiles after this creature has left
+// (ruling).
+(
+  id: "fear_of_abduction",
+  name: "Fear of Abduction",
+  face_id: "fear_of_abduction",
+  mana_cost: "{4}{W}{W}",
+  types: ["Enchantment", "Creature", "Nightmare"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ExilePermanent(
+        option_id: "exile_creature",
+        presentation: OracleLines([1]),
+        filter: (kind: Creature, controller: You),
+      ),
+    ],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "enters_exile",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Exile(
+        subject: Chosen((kind: Creature, controller: Opponent)),
+        linked_exile_id: Some("exiled_with_this"),
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature an opponent controls",
+        effect_indices: [0],
+      )])),
+    ),
+    (
+      ability_id: "leaves_return",
+      presentation: OracleLines([4]),
+      trigger: WhenSelfLeavesBattlefield,
+      effect: [ReturnCardsExiledWithSourceToHand],
+    ),
+  ],
+)

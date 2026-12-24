@@ -1,0 +1,22 @@
+// Oracle 90898c76-21f9-4597-88fe-dc9179911cde; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 107.3a (X
+// announced by the additional cost), 119.4 (life payment) and 202.3e: X in a permanent is 0.
+(
+  id: "vicious_rivalry",
+  name: "Vicious Rivalry",
+  face_id: "vicious_rivalry",
+  mana_cost: "{2}{B}{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      PayXLife(option_id: "pay_x_life", presentation: OracleLines([1])),
+    ],
+  )],
+  spell_effect: [DestroyAll(
+    kind: (kind: AnyPermanent, permanent_types: [Artifact, Creature]),
+    mana_value_x: Some(AtMost),
+  )],
+)

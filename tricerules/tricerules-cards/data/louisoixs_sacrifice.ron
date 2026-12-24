@@ -1,0 +1,31 @@
+// Oracle 42d8ab49-703a-4fd3-84d0-0a3ac1eafca8; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost with a choice), 701.6 (counter) and 605.3b: mana abilities never use
+// the stack.
+(
+  id: "louisoixs_sacrifice",
+  name: "Louisoix's Sacrifice",
+  face_id: "louisoix_s_sacrifice",
+  mana_cost: "{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice_legend",
+        kind: AdditionalPayment,
+        filter: (kind: Creature, controller: You, required_supertypes: ["Legendary"]),
+      ),
+      Mana(option_id: "pay_2", kind: AdditionalPayment, cost: "{2}"),
+    ],
+  )],
+  spell_effect: [CounterTargetSpellOrAbility(spell_filter: (card_type: Some(Noncreature)))],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target activated ability, triggered ability, or noncreature spell",
+    effect_indices: [0],
+  )])),
+)

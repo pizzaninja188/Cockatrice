@@ -1,0 +1,46 @@
+// Oracle d919d8e9-d1ba-42de-9884-12e38dca78ac; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost), 701.8 and 608.2h: the sacrificed permanent is read as it last
+// existed.
+(
+  id: "hellish_sideswipe",
+  name: "Hellish Sideswipe",
+  face_id: "hellish_sideswipe",
+  mana_cost: "{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (any_of: Some([
+          (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+          (kind: Creature, controller: You),
+        ])),
+      ),
+    ],
+  )],
+  spell_effect: [
+    Destroy(subject: Chosen((any_of: Some([
+      (kind: Creature),
+      (kind: AnyPermanent, required_subtypes: ["Vehicle"]),
+    ])))),
+    Conditional(
+      condition: ObjectMatches(
+        object: CastCostObject,
+        filter: (kind: AnyPermanent, required_subtypes: ["Vehicle"]),
+      ),
+      effect: Draw(count: 1),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature or Vehicle",
+    effect_indices: [0],
+  )])),
+)

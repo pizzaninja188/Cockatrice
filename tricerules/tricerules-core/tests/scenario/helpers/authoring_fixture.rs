@@ -38,6 +38,12 @@ pub(crate) fn game(seed: u64, players: &[i32], card: &str, ability: Option<usize
     if card == "decimate" {
         cards.push("ominous_seas");
     }
+    match card {
+        "champion_of_the_clachan" => cards.push("goldmeadow_harrier"),
+        "champions_of_the_perfect" => cards.push("elvish_visionary"),
+        "urgent_necropsy" => cards.push("hill_giant"),
+        _ => {}
+    }
     if card == "primevals_glorious_rebirth" {
         cards.extend(["ghalta,_primal_hunger", "alhammarrets_archive"]);
     }
@@ -150,6 +156,37 @@ pub(crate) fn game(seed: u64, players: &[i32], card: &str, ability: Option<usize
             // this eleven-mana creature's ten-mana cost with the one-MV Apparatus fixture.
             e.state.players[player].mana_pool.ordinary_mut().colorless = 11;
         }
+    }
+    // Beheld from the battlefield as the cast cost.
+    match card {
+        "champion_of_the_clachan" => {
+            super::relocate_to_battlefield(&mut e, 0, "goldmeadow_harrier", false);
+        }
+        "champions_of_the_perfect" => {
+            super::relocate_to_battlefield(&mut e, 0, "elvish_visionary", false);
+        }
+        "urgent_necropsy" => {
+            // Evidence for the mana value of an artifact and a creature.
+            let dead = super::take_oid_from_library_or_hand(&mut e, 0, "hill_giant");
+            e.state.players[0].graveyard.push(dead);
+            e.state.objects.get_mut(&dead).unwrap().zone = Zone::Graveyard;
+        }
+        "treacherous_greed" => {
+            // The sacrificed creature must have dealt damage this turn.
+            let bears = e.state.players[0]
+                .battlefield
+                .iter()
+                .copied()
+                .find(|oid| e.state.objects[oid].card_id == "grizzly_bears")
+                .unwrap();
+            let generation = super::generation_of(&e, bears);
+            e.state
+                .turn_history
+                .current
+                .dealt_damage_objects
+                .push((bears, generation));
+        }
+        _ => {}
     }
     if card == "fanatic_of_rhonas" && ability == Some(1) {
         // Ferocious needs a controlled creature with current power at least four.

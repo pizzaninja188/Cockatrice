@@ -1,0 +1,42 @@
+// Oracle 1726f9cd-6f18-4509-b95b-bca82ba795a4; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 601.2h (the beheld object is exiled as the cost is paid), 607.2a (linked exile). If the spell
+// does not resolve, the card stays in exile (ruling). CR 701.68 (blight).
+(
+  id: "champion_of_the_weird",
+  name: "Champion of the Weird",
+  face_id: "champion_of_the_weird",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Goblin", "Berserker"],
+  power: 5,
+  toughness: 5,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      Behold(
+        option_id: "behold",
+        presentation: OracleLines([1]),
+        criterion: (required_subtype: "Goblin"),
+        exile: true,
+      ),
+    ],
+  )],
+  activated_abilities: [(
+    ability_id: "opponent_blights",
+    presentation: OracleLines([2]),
+    costs: [PayLife(amount: 1), Blight(count: 2)],
+    effect: [TargetPlayerBlights(count: 2, target: (kind: OpponentPlayer))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target opponent", effect_indices: [0])])),
+    timing: SorcerySpeed,
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "leaves_return",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfLeavesBattlefield,
+      effect: [ReturnCardsExiledWithSourceToHand],
+    ),
+  ],
+)

@@ -1,0 +1,43 @@
+// Oracle b326ccd5-8ad2-441c-9d73-82ee6390dd36; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.4 (behold),
+// 601.2h (the beheld object is exiled as the cost is paid), 607.2a (linked exile). If the spell
+// does not resolve, the card stays in exile (ruling).
+(
+  id: "champion_of_the_path",
+  name: "Champion of the Path",
+  face_id: "champion_of_the_path",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Elemental", "Sorcerer"],
+  power: 7,
+  toughness: 3,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      Behold(
+        option_id: "behold",
+        presentation: OracleLines([1]),
+        criterion: (required_subtype: "Elemental"),
+        exile: true,
+      ),
+    ],
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "elemental_enters_damage",
+      presentation: OracleLines([2]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (required_subtypes: ["Elemental"], exclude_source: true),
+      ),
+      effect: [TriggerObjectDealsDamageEqualToPower(who: EachOpponent)],
+    ),
+    (
+      ability_id: "leaves_return",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfLeavesBattlefield,
+      effect: [ReturnCardsExiledWithSourceToHand],
+    ),
+  ],
+)

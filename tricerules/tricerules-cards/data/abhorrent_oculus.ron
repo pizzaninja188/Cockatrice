@@ -1,0 +1,28 @@
+// Oracle b1a0e129-27f0-4a09-b00d-497e18777306; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost, owed even on a free cast per the ruling), 503.1a and 701.62 (manifest
+// dread).
+(
+  id: "abhorrent_oculus",
+  name: "Abhorrent Oculus",
+  face_id: "abhorrent_oculus",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Eye"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      ExileGraveyardCards(option_id: "exile_six", presentation: OracleLines([1]), count: 6),
+    ],
+  )],
+  triggered_abilities: [(
+    ability_id: "opponent_upkeep_manifest",
+    presentation: OracleLines([3]),
+    trigger: AtBeginningOfUpkeep(player: Opponent),
+    effect: [ManifestDread],
+  )],
+)

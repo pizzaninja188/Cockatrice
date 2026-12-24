@@ -1,0 +1,25 @@
+// Oracle 338747e8-bed8-4e60-8b19-5c2b80799477; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.68 (blight),
+// 107.3a (X announced by the additional cost, at most the greatest toughness among your creatures)
+// and 120.3: one damage event.
+(
+  id: "soul_immolation",
+  name: "Soul Immolation",
+  face_id: "soul_immolation",
+  mana_cost: "{3}{R}{R}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      BlightX(option_id: "blight_x", presentation: OracleLines([1])),
+    ],
+  )],
+  spell_effect: [DamageAll(
+    amount: "X",
+    players: Opponents,
+    kind: (kind: Creature),
+    and_players: Some(Opponents),
+  )],
+)

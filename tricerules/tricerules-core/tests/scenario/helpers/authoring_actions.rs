@@ -500,7 +500,10 @@ fn cast_cost_option_selection(
         let mut objects = vec![];
         let mut contribution = 0i64;
         for candidate in &option.candidate_objects {
-            if contribution >= minimum && objects.len() >= option.object_min as usize {
+            // A published total of zero grows with the chosen targets (Urgent Necropsy), so that
+            // offer takes every candidate.
+            let grows = option.aggregate_minimum.is_some() && minimum == 0;
+            if !grows && contribution >= minimum && objects.len() >= option.object_min as usize {
                 break;
             }
             if option.object_max > 0 && objects.len() == option.object_max as usize {
@@ -518,7 +521,14 @@ fn cast_cost_option_selection(
         if contribution < minimum || objects.len() < option.object_min as usize {
             return Err("cast-cost cohort lacks offered candidates".into());
         }
-        selection.battlefield_objects = Some(CostObjectRefs { objects });
+        let refs = Some(CostObjectRefs { objects });
+        if option.kind() == CastCostOptionKind::ExileGraveyardCards {
+            selection.graveyard_objects = refs;
+        } else {
+            selection.battlefield_objects = refs;
+        }
+    } else if option.maximum_x.is_some() {
+        // The fixture announces X = 0, which selects no object.
     } else if let Some(&id) = option.valid_permanent_ids.first() {
         selection.selected_object = Some(SelectedObject::PermanentId(id));
         selection.expected_zone_change_generation = option
@@ -528,9 +538,11 @@ fn cast_cost_option_selection(
             .ok_or("cast-cost permanent omitted its generation")?;
     } else if let Some(&slot) = option.valid_hand_indices.first() {
         selection.selected_object = Some(SelectedObject::HandIndex(slot));
+    } else if let Some(candidate) = option.valid_exile_objects.first() {
+        selection.exile_object = candidate.object;
     } else if !matches!(
         option.kind(),
-        CastCostOptionKind::Mana | CastCostOptionKind::PayLife
+        CastCostOptionKind::Mana | CastCostOptionKind::PayLife | CastCostOptionKind::Waterbend
     ) {
         return Err("cast-cost option offered no object candidate".into());
     }

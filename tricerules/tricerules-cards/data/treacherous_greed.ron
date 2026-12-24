@@ -1,0 +1,29 @@
+// Oracle 5483f787-7aca-4efe-a39a-ea29f8c07f0d; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 601.2b/f-h
+// (required additional cost) and 120.3 (damage history). The creature needs to have dealt damage
+// this turn to anything.
+(
+  id: "treacherous_greed",
+  name: "Treacherous Greed",
+  face_id: "treacherous_greed",
+  mana_cost: "{1}{W}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      SacrificePermanent(
+        option_id: "sacrifice",
+        presentation: OracleLines([1]),
+        kind: AdditionalPayment,
+        filter: (kind: Creature, controller: You, dealt_damage_this_turn: Some(true)),
+      ),
+    ],
+  )],
+  spell_effect: [
+    Draw(count: 3),
+    LoseLife(amount: Fixed(3), who: EachOpponent),
+    GainLife(amount: 3),
+  ],
+)

@@ -1,0 +1,33 @@
+// Oracle 378a6203-0d47-4165-bdc2-43dfdfb4d15d; source and rulings checked 2026-12-24 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. CR 701.59 (collect
+// evidence) and 601.2b-f: X is locked in once the targets are chosen (ruling). A permanent chosen
+// for two targets counts once.
+(
+  id: "urgent_necropsy",
+  name: "Urgent Necropsy",
+  face_id: "urgent_necropsy",
+  mana_cost: "{2}{B}{G}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: TargetsManaValue),
+    ],
+  )],
+  spell_effect: [
+    DestroyTargets(targets: [
+      (kind: AnyPermanent, permanent_types: [Artifact]),
+      (kind: AnyPermanent, permanent_types: [Creature]),
+      (kind: AnyPermanent, permanent_types: [Enchantment]),
+      (kind: AnyPermanent, permanent_types: [Planeswalker]),
+    ]),
+  ],
+  targeting: Some((groups: [
+    (min: 0, max: 1, prompt: "Choose up to one target artifact", effect_indices: [0]),
+    (min: 0, max: 1, prompt: "Choose up to one target creature", effect_indices: [0]),
+    (min: 0, max: 1, prompt: "Choose up to one target enchantment", effect_indices: [0]),
+    (min: 0, max: 1, prompt: "Choose up to one target planeswalker", effect_indices: [0]),
+  ])),
+)
