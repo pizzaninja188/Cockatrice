@@ -357,10 +357,13 @@ struct RuledPermanentAction
     QString label;
     QString manaCost;
     std::optional<quint32> faceIndex;
-    // CR 116.2k / 702.170a: set when the special action's source is a hand card (Plot).
+    // CR 116.2k / 702.170a: set when the special action's source is a hand card (Plot). A library
+    // top card has no hand index.
     std::optional<quint32> handIndex;
     // CR 701.40b / 702.168c: which procedure turns a face-down permanent face up.
     ruled::v1::FaceUpProcedure faceUpProcedure = ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED;
+    // CR 702.170: plot an effect gave the card, for its mana cost, instead of its printed plot ability.
+    bool plotForManaCost = false;
     QSet<quint32> eligibleRestrictedManaGroupIds;
 };
 
@@ -646,6 +649,11 @@ struct RuledCastActionKey
                std::tie(other.sourceId, other.faceIndex, other.source, other.method, other.castingPermissionId,
                         other.prototyped);
     }
+    friend size_t qHash(const RuledCastActionKey &key, size_t seed = 0)
+    {
+        return qHashMulti(seed, key.sourceId, key.faceIndex, static_cast<int>(key.source),
+                          static_cast<int>(key.method), key.castingPermissionId, key.prototyped);
+    }
 };
 
 // CR 709/712/715: one playable face of a hand card the engine offers for a hand action. Split,
@@ -676,6 +684,8 @@ struct RuledFaceOption
     bool prototyped = false;
     std::optional<RuledAlternativeCostSource> alternativeCostSource;
     QString alternativeCostLabel;
+    /// Smallest X the casting permission accepts (a minimum mana value counts X).
+    int minimumX = 0;
 };
 
 struct RuledExilePlayPermissionGroup
@@ -701,11 +711,11 @@ struct RuledHandActionSet
     /// Hand slot -> the engine-authored faces offered there. More than one entry means the player
     /// must choose which face to cast or play.
     QHash<int, QVector<RuledFaceOption>> faceOptionsByIndex;
-    /// Public-zone object IDs whose cast action needs a target.
-    QSet<int> needsTargetIndices;
     /// CastSpell target requirements keyed by (hand slot, face index). A multi-face slot may mix
     /// a nontargeting permanent face with a targeting spell face (Bonecrusher Giant // Stomp).
     QSet<int> needsTargetCastKeys;
+    /// The same for casts outside the hand, whose faces may each come from several permissions.
+    QSet<RuledCastActionKey> needsTargetZoneCastKeys;
     /// Modal metadata keyed by RuledClientState::spellTargetKey(hand slot, face index).
     QMap<RuledCastActionKey, QVector<RuledModalSpellOption>> modalOptionsByCastKey;
     QMap<RuledCastActionKey, int> modalMinModesByCastKey;
@@ -1498,9 +1508,9 @@ public:
         return zoneCastActions.handIndices.contains(static_cast<int>(objectId)) &&
                zoneCastSourceByOid.value(static_cast<int>(objectId), RuledCastSource::Hand) == source;
     }
-    [[nodiscard]] bool zoneActionNeedsTarget(quint32 objectId) const
+    [[nodiscard]] bool zoneActionNeedsTarget(const RuledCastActionKey &key) const
     {
-        return zoneCastActions.needsTargetIndices.contains(static_cast<int>(objectId));
+        return zoneCastActions.needsTargetZoneCastKeys.contains(key);
     }
     [[nodiscard]] QString zoneActionCost(quint32 objectId,
                                          int faceIndex,
@@ -2102,12 +2112,14 @@ public:
                                                                          quint64 zoneChangeGeneration,
                                                                          ruled::v1::PermanentActionKind kind,
                                                                          std::optional<quint32> faceIndex,
-                                                                         ruled::v1::FaceUpProcedure faceUpProcedure) const
+                                                                         ruled::v1::FaceUpProcedure faceUpProcedure,
+                                                                         bool plotForManaCost = false) const
     {
         const auto actions = permanentActionsByOid.value(oid);
         const auto it = std::find_if(actions.cbegin(), actions.cend(), [&](const RuledPermanentAction &action) {
             return action.zoneChangeGeneration == zoneChangeGeneration && action.kind == kind &&
-                   action.faceIndex == faceIndex && action.faceUpProcedure == faceUpProcedure;
+                   action.faceIndex == faceIndex && action.faceUpProcedure == faceUpProcedure &&
+                   action.plotForManaCost == plotForManaCost;
         });
         return it == actions.cend() ? std::nullopt : std::optional<RuledPermanentAction>{*it};
     }

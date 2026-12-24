@@ -2954,11 +2954,16 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
             displayName += tr(" — Mayhem");
         }
         state->zoneCastActions.indicesByCardName.insert(cardName, objectId);
+        // An exile permission names itself through its group; a library permission has no group.
+        QString permissionLabel = permissionGroups.value(castingPermissionId).sourceLabel;
+        if (permissionLabel.isEmpty()) {
+            permissionLabel = QString::fromStdString(action.casting_permission_label());
+        }
         appendCastFaceOptions(state->zoneCastActions.faceOptionsByIndex[objectId],
             {faceIndex, displayName, QString::fromStdString(action.cost()),
              static_cast<int>(action.generic_cost_reduction()), castMethod, action.has_convoke(),
              action.zone_change_generation(), castingPermissionId,
-             permissionGroups.value(castingPermissionId).sourceLabel, prototyped}, action);
+             permissionLabel, prototyped, std::nullopt, QString{}, static_cast<int>(action.min_x_value())}, action);
         state->zoneCastSourceByOid.insert(objectId, source);
         if (source == RuledCastSource::Exile && action.has_preparation_source()) {
             const auto &preparedSource = action.preparation_source();
@@ -2967,7 +2972,7 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
                                                                preparedSource.zone_change_generation());
         }
         if (action.needs_target()) {
-            state->zoneCastActions.needsTargetIndices.insert(objectId);
+            state->zoneCastActions.needsTargetZoneCastKeys.insert(castKey);
         }
         state->zoneCastCostsByCastKey.insert(castKey, QString::fromStdString(action.cost()));
         if (action.has_cost_choices()) {
@@ -3064,6 +3069,7 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
             parsed.handIndex = action.hand_index();
         }
         parsed.faceUpProcedure = action.face_up_procedure();
+        parsed.plotForManaCost = action.plot_for_mana_cost();
         for (const quint32 groupId : action.eligible_restricted_mana_group_ids()) {
             parsed.eligibleRestrictedManaGroupIds.insert(groupId);
         }

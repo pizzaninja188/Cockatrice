@@ -11,6 +11,7 @@
 #include <libcockatrice/game/zones/card_zone_logic.h>
 #include "ruled_actions.h"
 #include "ruled_activation.h"
+#include "ruled_alternative_cost_source_hover.h"
 #include "ruled_payment_ui.h"
 
 #include <QComboBox>
@@ -31,30 +32,6 @@
 
 namespace
 {
-class AlternativeCostSourceHover
-{
-    QPointer<AbstractGame> game;
-    QPointer<CardItem> hovered;
-
-public:
-    explicit AlternativeCostSourceHover(AbstractGame *value) : game(value) {}
-    ~AlternativeCostSourceHover() { show(std::nullopt); }
-    void show(std::optional<RuledAlternativeCostSource> source)
-    {
-        if (hovered)
-            hovered->setHovered(false);
-        hovered = nullptr;
-        if (source && game) {
-            const auto *state = game->getGameEventHandler()->ruled();
-            if (state && state->battlefieldGenerationByOid.contains(source->objectId) &&
-                state->battlefieldGenerationByOid.value(source->objectId) == source->zoneChangeGeneration)
-                hovered = RuledActions::findBattlefieldCardItemByEngineOid(game, source->objectId);
-        }
-        if (hovered)
-            hovered->setHovered(true);
-    }
-};
-
 bool isSpecialCastCandidate(const RuledClientState *state, quint32 oid)
 {
     return state && state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast) &&
@@ -844,7 +821,8 @@ bool RuledPaymentUi::promptForRuledSpellXIfNeeded()
     bool ok = false;
     const int chosenX = QInputDialog::getInt(
         nullptr, RuledPlayerActions::tr("Choose X"),
-        RuledPlayerActions::tr("Value of X for %1:").arg(actions->pendingRuledSpellCast.cardName), 0, 0, 99, 1, &ok);
+        RuledPlayerActions::tr("Value of X for %1:").arg(actions->pendingRuledSpellCast.cardName),
+        actions->pendingRuledSpellCast.minimumX, actions->pendingRuledSpellCast.minimumX, 99, 1, &ok);
     if (!ok) {
         clearPendingRuledSpellCast();
         return false; // user cancelled the cast at the X prompt
@@ -2010,7 +1988,8 @@ QSet<quint32> RuledPaymentUi::eligibleRestrictedManaForPendingAbility() const
                                                       actions->pendingActivatedAbility.expectedZoneChangeGeneration,
                                                       actions->pendingActivatedAbility.permanentActionKind,
                                                       actions->pendingActivatedAbility.permanentActionFaceIndex,
-                                                      actions->pendingActivatedAbility.permanentActionFaceUpProcedure);
+                                                      actions->pendingActivatedAbility.permanentActionFaceUpProcedure,
+                                                      actions->pendingActivatedAbility.permanentActionPlotForManaCost);
         return action.has_value() ? action->eligibleRestrictedManaGroupIds : QSet<quint32>{};
     }
     return state->eligibleRestrictedManaForAbility(actions->pendingActivatedAbility.permanentOid,
@@ -2269,6 +2248,55 @@ void RuledPaymentUi::resumePendingRuledPaymentAfterEngineCommand()
     }
 }
 
+void RuledPaymentUi::beginPermanentAction(const RuledPermanentAction &action, const QString &cardName)
+{
+    actions->manaPaymentCounterIds.clear();
+    clearRestrictedManaPaymentSelections();
+    actions->midCastLandTapStack.clear();
+    if (actions->pendingRuledSpellCast.valid) {
+        cancelPendingRuledSpellCast();
+    }
+    actions->ruledPendingCast->beginAbility();
+    auto &pending = actions->pendingActivatedAbility;
+    pending.permanentAction = true;
+    pending.permanentActionKind = action.kind;
+    pending.permanentActionFaceIndex = action.faceIndex;
+    pending.permanentActionFaceUpProcedure = action.faceUpProcedure;
+    pending.permanentActionPlotForManaCost = action.plotForManaCost;
+    pending.expectedZoneChangeGeneration = action.zoneChangeGeneration;
+    pending.permanentOid = action.objectId;
+    pending.abilityIndex = -1;
+    pending.abilityText = action.label;
+    pending.cardName = cardName;
+    pending.remainingCost = RuledPendingCast::parseSimpleManaCost(action.manaCost);
+    pending.flexPips = RuledPendingCast::parseFlexPips(action.manaCost);
+    continuePendingActivatedAbilityAfterChoice();
+}
+
+bool RuledPaymentUi::beginLibraryTopPermanentAction(const RuledPrivateLibraryTop &top,
+                                                    const RuledPermanentAction &offer)
+{
+    const RuledClientState *const state = actions->player->getGame()->getGameEventHandler()->ruled();
+    if (!state || state->privateLibraryTop != top || offer.objectId != top.objectId ||
+        offer.zoneChangeGeneration != top.zoneChangeGeneration) {
+        return false;
+    }
+    // A special action is not a mana ability, so it cannot interrupt a payment or a target choice.
+    if (state->isResolutionManaWindow() || applicable() || state->pendingAbilityActivation ||
+        state->hasPendingTriggerTarget() ||
+        state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CopySource) ||
+        actions->pendingActivatedAbility.valid || actions->pendingRuledSpellCast.waitingForTarget) {
+        return false;
+    }
+    const auto current = state->permanentActionFor(offer.objectId, offer.zoneChangeGeneration, offer.kind,
+                                                   offer.faceIndex, offer.faceUpProcedure, offer.plotForManaCost);
+    if (!current) {
+        return false;
+    }
+    beginPermanentAction(*current, top.cardName);
+    return true;
+}
+
 bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
                                          int ruledHandIndex,
                                          int faceIndex,
@@ -2405,6 +2433,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
             face.castingPermissionId == castingPermissionId && face.prototyped == prototyped &&
             face.alternativeCostSource == alternativeCostSource) {
             actions->pendingRuledSpellCast.hasConvoke = face.hasConvoke;
+            actions->pendingRuledSpellCast.minimumX = face.minimumX;
             actions->pendingRuledSpellCast.sourceZoneChangeGeneration = face.zoneChangeGeneration;
         }
 
@@ -2482,7 +2511,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
         (selectedModes.isEmpty() &&
          (source == RuledCastSource::Hand
               ? geh->handActionNeedsTarget(ruled::v1::HAND_ACTION_CAST_SPELL, ruledHandIndex, faceIndex)
-              : geh->zoneActionNeedsTarget(static_cast<quint32>(ruledHandIndex))));
+              : geh->zoneActionNeedsTarget(castKey)));
     actions->pendingRuledSpellCast.activeTargetGroupPosition = actions->pendingRuledSpellCast.waitingForTarget ? 0 : -1;
     if (actions->pendingRuledSpellCast.activeModePosition >= 0) {
         const auto &targetData = selectedModes.at(actions->pendingRuledSpellCast.activeModePosition).targets;
@@ -2892,36 +2921,16 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
             return true;
         }
         const RuledPermanentAction permanentAction = permanentMenuActions.value(chosen);
-        actions->manaPaymentCounterIds.clear();
-        clearRestrictedManaPaymentSelections();
-        actions->midCastLandTapStack.clear();
-        if (actions->pendingRuledSpellCast.valid) {
-            cancelPendingRuledSpellCast();
-        }
-        actions->ruledPendingCast->beginAbility();
-        actions->pendingActivatedAbility.permanentAction = true;
-        actions->pendingActivatedAbility.permanentActionKind = permanentAction.kind;
-        actions->pendingActivatedAbility.permanentActionFaceIndex = permanentAction.faceIndex;
-        actions->pendingActivatedAbility.permanentActionFaceUpProcedure = permanentAction.faceUpProcedure;
-        actions->pendingActivatedAbility.expectedZoneChangeGeneration = permanentAction.zoneChangeGeneration;
-        actions->pendingActivatedAbility.permanentOid = oid;
-        actions->pendingActivatedAbility.abilityIndex = -1;
-        actions->pendingActivatedAbility.abilityText = permanentAction.label;
+        QString cardName = card->getName();
         if (permanentAction.kind == ruled::v1::PERMANENT_ACTION_KIND_TURN_FACE_UP) {
             PlayerLogic *const zonePlayer = card->getZone() ? card->getZone()->getPlayer() : nullptr;
             const int zonePlayerId = zonePlayer ? zonePlayer->getPlayerInfo()->getId() : -1;
-            actions->pendingActivatedAbility.cardName =
-                handler->privateFaceDownNameForCard(zonePlayerId, card->getId());
-            if (actions->pendingActivatedAbility.cardName.isEmpty()) {
-                actions->pendingActivatedAbility.cardName = RuledPlayerActions::tr("face-down permanent");
+            cardName = handler->privateFaceDownNameForCard(zonePlayerId, card->getId());
+            if (cardName.isEmpty()) {
+                cardName = RuledPlayerActions::tr("face-down permanent");
             }
-        } else {
-            actions->pendingActivatedAbility.cardName = card->getName();
         }
-        actions->pendingActivatedAbility.remainingCost =
-            RuledPendingCast::parseSimpleManaCost(permanentAction.manaCost);
-        actions->pendingActivatedAbility.flexPips = RuledPendingCast::parseFlexPips(permanentAction.manaCost);
-        continuePendingActivatedAbilityAfterChoice();
+        beginPermanentAction(permanentAction, cardName);
         return true;
     }
 

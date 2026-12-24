@@ -787,12 +787,23 @@ bool RuledPlayerActions::tryRuledLibraryTopCast(const RuledPrivateLibraryTop &to
         state->privateLibraryTop->zoneChangeGeneration != top.zoneChangeGeneration ||
         offer.zoneChangeGeneration != top.zoneChangeGeneration ||
         !state->isZoneCastActionLegal(top.objectId, offer.faceIndex, RuledCastSource::Library, offer.castMethod,
-                                      offer.castingPermissionId, top.zoneChangeGeneration, offer.prototyped)) {
+                                      offer.castingPermissionId, top.zoneChangeGeneration, offer.prototyped,
+                                      offer.alternativeCostSource)) {
         return false;
     }
     return ruledPayment->beginRuledSpellCast(nullptr, static_cast<int>(top.objectId), offer.faceIndex, offer.faceName,
                                              offer.manaCost, offer.genericCostReduction, RuledCastSource::Library,
-                                             offer.castMethod, offer.castingPermissionId, offer.prototyped);
+                                             offer.castMethod, offer.castingPermissionId, offer.prototyped, 0,
+                                             top.zoneChangeGeneration, offer.alternativeCostSource);
+}
+
+bool RuledPlayerActions::tryRuledLibraryTopPlot(const RuledPrivateLibraryTop &top, const RuledPermanentAction &offer)
+{
+    AbstractGame *const game = player ? player->getGame() : nullptr;
+    if (!game || !RuledActions::isRuledGameForPlayer(player) || RuledActions::gameplayInputLocked(game)) {
+        return false;
+    }
+    return ruledPayment->beginLibraryTopPermanentAction(top, offer);
 }
 
 bool RuledPlayerActions::tryRuledLibraryTopLand(const RuledPrivateLibraryTop &top, const RuledFaceOption &offer)

@@ -719,6 +719,7 @@ bool RuledPendingCast::sameAbilityFlexiblePrompt(const PendingActivatedAbility &
            captured.abilityIndex == current.abilityIndex && captured.permanentAction == current.permanentAction &&
            captured.permanentActionKind == current.permanentActionKind && captured.permanentActionFaceIndex == current.permanentActionFaceIndex &&
            captured.permanentActionFaceUpProcedure == current.permanentActionFaceUpProcedure &&
+           captured.permanentActionPlotForManaCost == current.permanentActionPlotForManaCost &&
            captured.xValue == current.xValue && captured.manaOptionIndex == current.manaOptionIndex &&
            captured.remainingCost == current.remainingCost && sameCounterGroupFlexPips(captured.flexPips, current.flexPips) &&
            sameCounterGroupFlexPayments(captured.flexPayments, current.flexPayments) &&
@@ -1278,7 +1279,7 @@ static QString ruledCastOptionLabel(const RuledFaceOption &face)
     return face.manaCost.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, face.manaCost);
 }
 
-static QString castMenuLabel(const RuledFaceOption &face, const QVector<RuledFaceOption> &faces)
+QString RuledPendingCast::castMenuLabel(const RuledFaceOption &face, const QVector<RuledFaceOption> &faces)
 {
     QString label = ruledCastOptionLabel(face);
     if (face.alternativeCostSource) {

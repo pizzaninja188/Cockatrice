@@ -55,6 +55,10 @@ public:
     void backPendingRuledCastCostObject();
     void continuePendingSpellAfterChoice();
     void continuePendingActivatedAbilityAfterChoice();
+    /// Start paying for one engine-offered special action. The source may have no physical card.
+    void beginPermanentAction(const RuledPermanentAction &action, const QString &cardName);
+    /// CR 702.170: plot the card on top of this player's library.
+    bool beginLibraryTopPermanentAction(const RuledPrivateLibraryTop &top, const RuledPermanentAction &offer);
     bool tryPayRuledAbilityWithCounter(const QString &counterName);
     bool tryPayRuledRestrictedMana(quint32 groupId, QChar symbol);
     void cancelPendingActivatedAbility();

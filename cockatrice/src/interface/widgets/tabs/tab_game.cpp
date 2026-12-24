@@ -21,6 +21,7 @@
 #include "../game/prompt/game_prompt_widget.h"
 #include <libcockatrice/game/replay.h>
 #include "../../../game/ruled/ruled_actions.h"
+#include "../../../game/ruled/ruled_alternative_cost_source_hover.h"
 #include "../../../game/ruled/ruled_interaction_ui.h"
 #include "../../../game/ruled/ruled_activation_prompt.h"
 #include "../../../game/ruled/ruled_auto_pass_policy.h"
@@ -153,6 +154,7 @@ static void tgDbgLog(const QString &msg)
 #include <qnamespace.h>
 #include <qobjectdefs.h>
 #include <utility>
+#include <memory>
 
 class Event_GameJoined;
 namespace google
@@ -3446,8 +3448,12 @@ void TabGame::refreshRuledLibraryTopUi()
         previousMenu->deleteLater();
     }
     bool hasAction = false;
-    for (const RuledFaceOption &offer : state->zoneActionFaceOptions(top.objectId, RuledCastSource::Library)) {
-        QAction *const action = menu->addAction(tr("Cast %1").arg(offer.faceName));
+    const auto castOffers = state->zoneActionFaceOptions(top.objectId, RuledCastSource::Library);
+    const auto sourceHover = std::make_shared<AlternativeCostSourceHover>(game);
+    QHash<QAction *, std::optional<RuledAlternativeCostSource>> alternativeCostSources;
+    for (const RuledFaceOption &offer : castOffers) {
+        QAction *const action = menu->addAction(RuledPendingCast::castMenuLabel(offer, castOffers));
+        alternativeCostSources.insert(action, offer.alternativeCostSource);
         hasAction = true;
         connect(action, &QAction::triggered, this, [this, top, offer]() {
             if (!game || RuledActions::gameplayInputLocked(game)) {
@@ -3476,8 +3482,27 @@ void TabGame::refreshRuledLibraryTopUi()
             }
         });
     }
+    for (const RuledPermanentAction &offer : state->permanentActionsForOid(top.objectId)) {
+        QAction *const action = menu->addAction(offer.label);
+        hasAction = true;
+        connect(action, &QAction::triggered, this, [this, top, offer]() {
+            if (!game || RuledActions::gameplayInputLocked(game)) {
+                return;
+            }
+            if (PlayerLogic *localPlayer = game->getPlayerManager()->getPlayers().value(
+                    game->getPlayerManager()->getLocalPlayerId(), nullptr)) {
+                if (RuledActions::actions(localPlayer)) {
+                    RuledActions::actions(localPlayer)->tryRuledLibraryTopPlot(top, offer);
+                }
+            }
+        });
+    }
+    connect(menu, &QMenu::hovered, menu, [sourceHover, alternativeCostSources](QAction *action) {
+        sourceHover->show(alternativeCostSources.value(action));
+    });
+    connect(menu, &QMenu::aboutToHide, menu, [sourceHover]() { sourceHover->show(std::nullopt); });
     if (!hasAction) {
-        QAction *const unavailable = menu->addAction(tr("No legal cast or land play is available"));
+        QAction *const unavailable = menu->addAction(tr("No legal action is available"));
         unavailable->setEnabled(false);
     }
     ruledLibraryTopActions->setText(tr("Choose action"));

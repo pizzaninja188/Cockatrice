@@ -4582,6 +4582,94 @@ TEST_F(RuledClientTest, LibraryTopViewAndOffersAreAppliedAndClearedWithTheZoneSn
     EXPECT_FALSE(state->isZoneLandActionLegal(800u, RuledCastSource::Library));
 }
 
+// Issue #332: The Lunar Whale offers both halves of Bonecrusher Giant; only Stomp needs a target.
+TEST_F(RuledClientTest, LibraryTopFacesKeepTheirOwnTargetRequirement)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const quint32 faceIndex : {0u, 1u}) {
+        auto *cast = actions.add_zone_cast_actions();
+        cast->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_LIBRARY);
+        cast->set_object_id(800u);
+        cast->set_face_index(faceIndex);
+        cast->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+        cast->set_casting_permission_id(41u);
+        cast->set_needs_target(faceIndex == 1u);
+    }
+    apply(batch);
+
+    const auto needsTarget = [&](int faceIndex) {
+        return state->zoneActionNeedsTarget(RuledClientState::zoneCastActionKey(
+            800, faceIndex, RuledCastSource::Library, ruled::v1::CAST_METHOD_NORMAL, 41u, false));
+    };
+    EXPECT_FALSE(needsTarget(0));
+    EXPECT_TRUE(needsTarget(1));
+}
+
+// Issue #332: several permissions for one library top stay distinct offers, and plot is offered beside them.
+TEST_F(RuledClientTest, LibraryTopOffersNameTheirPermissionMinimumXAndPlotCost)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const auto &[id, source, minimumX] :
+         {std::tuple<quint64, const char *, quint32>{41, "Glarb, Calamity's Augur", 3},
+          std::tuple<quint64, const char *, quint32>{42, "Johann, Apprentice Sorcerer", 0}}) {
+        auto *cast = actions.add_zone_cast_actions();
+        cast->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_LIBRARY);
+        cast->set_object_id(800u);
+        cast->set_card_name("Blaze");
+        cast->set_cost("{X}{R}");
+        cast->set_zone_change_generation(12u);
+        cast->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+        cast->set_casting_permission_id(id);
+        cast->set_casting_permission_label(source);
+        cast->set_min_x_value(minimumX);
+    }
+    for (const bool forManaCost : {false, true}) {
+        auto *plot = actions.add_permanent_actions();
+        plot->set_kind(ruled::v1::PERMANENT_ACTION_KIND_PLOT);
+        plot->set_object_id(800u);
+        plot->set_zone_change_generation(12u);
+        plot->set_face_index(0u);
+        plot->set_mana_cost(forManaCost ? "{4}{R}" : "{2}{R}");
+        plot->set_plot_for_mana_cost(forManaCost);
+    }
+    apply(batch);
+
+    const auto faces = state->zoneActionFaceOptions(800u, RuledCastSource::Library);
+    ASSERT_EQ(faces.size(), 2);
+    EXPECT_EQ(RuledPendingCast::castMenuLabel(faces[0], faces),
+              QStringLiteral("Cast Blaze — Glarb, Calamity's Augur ({X}{R})"));
+    EXPECT_EQ(faces[0].minimumX, 3);
+    EXPECT_EQ(RuledPendingCast::castMenuLabel(faces[1], faces),
+              QStringLiteral("Cast Blaze — Johann, Apprentice Sorcerer ({X}{R})"));
+    EXPECT_EQ(faces[1].minimumX, 0);
+
+    const auto plotCost = [&](bool forManaCost) {
+        const auto plot = state->permanentActionFor(800u, 12u, ruled::v1::PERMANENT_ACTION_KIND_PLOT, 0u,
+                                                    ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED, forManaCost);
+        return plot ? plot->manaCost : QString();
+    };
+    EXPECT_EQ(plotCost(false), QStringLiteral("{2}{R}"));
+    EXPECT_EQ(plotCost(true), QStringLiteral("{4}{R}"));
+    EXPECT_FALSE(state->permanentActionsForOid(800u).first().handIndex.has_value());
+
+    // A pending plot follows its own offer, not the other cost for the same card.
+    PendingActivatedAbility pending;
+    pending.valid = true;
+    pending.permanentAction = true;
+    pending.permanentActionKind = ruled::v1::PERMANENT_ACTION_KIND_PLOT;
+    pending.permanentActionFaceIndex = 0u;
+    pending.permanentActionPlotForManaCost = true;
+    pending.permanentOid = 800u;
+    pending.expectedZoneChangeGeneration = 12u;
+    pending.abilityIndex = -1;
+    EXPECT_TRUE(ruledPendingAbilitySourceStillCurrent(*state, pending));
+    actions.mutable_permanent_actions()->RemoveLast();
+    apply(batch);
+    EXPECT_FALSE(ruledPendingAbilitySourceStillCurrent(*state, pending));
+}
+
 TEST_F(RuledClientTest, AdventureCastFacesCarryEngineNamesAndCosts)
 {
     ruled::v1::RuledEventBatch batch;

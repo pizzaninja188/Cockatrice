@@ -369,6 +369,7 @@ QJsonValue value(const RuledPermanentAction &v)
     result.insert("faceIndex", value(v.faceIndex));
     result.insert("handIndex", value(v.handIndex));
     result.insert("faceUpProcedure", static_cast<int>(v.faceUpProcedure));
+    result.insert("plotForManaCost", value(v.plotForManaCost));
     result.insert("eligibleRestrictedManaGroupIds", value(v.eligibleRestrictedManaGroupIds));
     return result;
 }
@@ -506,6 +507,7 @@ QJsonValue value(const RuledFaceOption &v)
     result.insert("permissionSourceLabel", value(v.permissionSourceLabel));
     result.insert("alternativeCostSource", alternativeCostSourceValue(v.alternativeCostSource));
     result.insert("alternativeCostLabel", value(v.alternativeCostLabel));
+    result.insert("minimumX", value(v.minimumX));
     result.insert("prototyped", value(v.prototyped));
     return result;
 }
@@ -522,8 +524,8 @@ QJsonValue value(const RuledHandActionSet &v)
     QJsonObject result;
     result.insert("handIndices", value(v.handIndices));
     result.insert("faceOptionsByIndex", value(v.faceOptionsByIndex));
-    result.insert("needsTargetIndices", value(v.needsTargetIndices));
     result.insert("needsTargetCastKeys", value(v.needsTargetCastKeys));
+    result.insert("needsTargetZoneCastKeys", value(v.needsTargetZoneCastKeys));
     result.insert("modalOptionsByCastKey", value(v.modalOptionsByCastKey));
     result.insert("modalMinModesByCastKey", value(v.modalMinModesByCastKey));
     result.insert("modalMaxModesByCastKey", value(v.modalMaxModesByCastKey));
@@ -585,6 +587,7 @@ QJsonValue value(const PendingActivatedAbility &v)
     result.insert("permanentActionKind", value(v.permanentActionKind));
     result.insert("permanentActionFaceIndex", value(v.permanentActionFaceIndex));
     result.insert("permanentActionFaceUpProcedure", static_cast<int>(v.permanentActionFaceUpProcedure));
+    result.insert("permanentActionPlotForManaCost", value(v.permanentActionPlotForManaCost));
     result.insert("sourceZone", value(v.sourceZone));
     result.insert("expectedZoneChangeGeneration", value(v.expectedZoneChangeGeneration));
     result.insert("permanentOid", value(v.permanentOid));
@@ -687,6 +690,7 @@ QJsonValue value(const PendingRuledSpellCast &v)
     result.insert("damageAllocationTotal", value(v.damageAllocationTotal));
     result.insert("targetDamageAllocations", value(v.targetDamageAllocations));
     result.insert("xPips", value(v.xPips));
+    result.insert("minimumX", value(v.minimumX));
     result.insert("xValue", value(v.xValue));
     result.insert("genericCostReduction", value(v.genericCostReduction));
     result.insert("castCostGenericReduction", value(v.castCostGenericReduction));

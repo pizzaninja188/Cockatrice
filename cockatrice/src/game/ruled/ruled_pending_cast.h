@@ -531,6 +531,7 @@ struct PendingActivatedAbility
     ruled::v1::PermanentActionKind permanentActionKind = ruled::v1::PERMANENT_ACTION_KIND_UNSPECIFIED;
     std::optional<quint32> permanentActionFaceIndex;
     ruled::v1::FaceUpProcedure permanentActionFaceUpProcedure = ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED;
+    bool permanentActionPlotForManaCost = false;
     ruled::v1::AbilitySourceZone sourceZone = ruled::v1::ABILITY_SOURCE_ZONE_BATTLEFIELD;
     quint64 expectedZoneChangeGeneration = 0;
     quint32 permanentOid = 0;
@@ -940,7 +941,8 @@ template <typename PendingPayment>
     if (pending.permanentAction) {
         return state
             .permanentActionFor(pending.permanentOid, pending.expectedZoneChangeGeneration, pending.permanentActionKind,
-                                pending.permanentActionFaceIndex, pending.permanentActionFaceUpProcedure)
+                                pending.permanentActionFaceIndex, pending.permanentActionFaceUpProcedure,
+                                pending.permanentActionPlotForManaCost)
             .has_value();
     }
     const bool sourceStillCurrent =
@@ -1056,6 +1058,8 @@ struct PendingRuledSpellCast
     int damageAllocationTotal = 0;
     QVector<int> targetDamageAllocations;
     int xPips = 0;
+    /// Smallest X the engine accepts for this offer.
+    int minimumX = 0;
     int xValue = 0;
     int genericCostReduction = 0;
     int castCostGenericReduction = 0;
@@ -2202,6 +2206,9 @@ public:
     static std::optional<RuledFaceOption>
     chooseFace(QWidget *parent, const QString &cardName, const QVector<RuledFaceOption> &faces,
                const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource = {});
+
+    /// Menu text for one offer among `faces`: cast method, permission source and alternative cost.
+    static QString castMenuLabel(const RuledFaceOption &face, const QVector<RuledFaceOption> &faces);
 
     /// Build one engine-authoritative menu model for alternate actions on a physical card.
     /// Castable faces precede zone abilities so a cycler in hand exposes both Cast and Cycle.
