@@ -1,0 +1,32 @@
+// Oracle 4469ff35-54ec-4ff5-bc19-3808ae0f711b; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c); both abilities count the distinct colors of
+// mana paid as a spell was cast (CR 601.2h). The first is a replacement effect (CR 614.1c), so
+// casting this for one color gives a 1/1 and an uncast copy enters as a 0/0. The second is a cast
+// trigger that resolves before the creature spell: it changes how that
+// exact spell's permanent enters, and does nothing if the spell has left the stack. This card is
+// not yet on the battlefield while it is cast, so it never triggers itself. CR 107.4e (hybrid),
+// 702.17 (reach), 702.19 (trample).
+(
+  id: "wildgrowth_archaic",
+  name: "Wildgrowth Archaic",
+  face_id: "wildgrowth_archaic",
+  mana_cost: "{2/G}{2/G}",
+  types: ["Creature", "Avatar"],
+  power: 0,
+  toughness: 0,
+  keywords: [Reach, Trample],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: EntersWithCounters(counter: PlusOnePlusOne, amount: Count(ManaColorsSpentToCast)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(Creature))),
+    effect: [TriggeringSpellEntersWithCounters(
+      counter: PlusOnePlusOne,
+      count: Count(TriggeringSpellManaColorsSpent),
+    )],
+  )],
+)

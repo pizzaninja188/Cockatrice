@@ -1,0 +1,18 @@
+[
+  (
+    name: "sundering archaic puts a card from any graveyard on the bottom of its owner's library",
+    setup: [
+      Battlefield(card: "sundering_archaic"),
+      Graveyard(card: "grizzly_bears", player: 1),
+      Graveyard(card: "shock"),
+    ],
+    play: [
+      Activate(source: "sundering_archaic", mana: "{2}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Library"), InZone("shock", "Graveyard")]),
+      Activate(source: "sundering_archaic", mana: "{2}", targets: [Object("shock")]),
+      ResolveAll,
+      Expect([InZone("shock", "Library"), Untapped("sundering_archaic")]),
+    ],
+  ),
+]

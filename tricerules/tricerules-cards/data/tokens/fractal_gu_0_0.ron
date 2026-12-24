@@ -1,0 +1,10 @@
+// 0/0 green and blue Fractal creature token (Snarl Song).
+(
+  id: "fractal_gu_0_0",
+  name: "Fractal",
+  face_id: "fractal",
+  types: ["Creature", "Fractal"],
+  colors: [Green, Blue],
+  power: 0,
+  toughness: 0,
+)

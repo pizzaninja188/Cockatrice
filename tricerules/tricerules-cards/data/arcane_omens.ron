@@ -1,0 +1,17 @@
+// Oracle 863cbd12-da20-456e-8698-06fba4d9bd5c; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c). X is the number of distinct colors of mana
+// actually paid as this spell was cast (CR 601.2h), read as it resolves (CR 608.2h), so a free
+// cast or an uncast copy has X = 0 and nothing is discarded (CR 707.10, rulings). CR 701.9
+// (discard): the target player chooses, and discards their whole hand if it is smaller than X.
+(
+  id: "arcane_omens",
+  name: "Arcane Omens",
+  face_id: "arcane_omens",
+  mana_cost: "{4}{B}",
+  types: ["Sorcery"],
+  spell_effect: [ChooseHandCards(
+    action: Discard,
+    count: Count(ManaColorsSpentToCast),
+    target: (kind: AnyPlayer),
+  )],
+)

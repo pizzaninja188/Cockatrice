@@ -1,0 +1,23 @@
+// Oracle 3b6fb13b-f126-4697-90a1-64b14ffcecd6; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c); X is the number of distinct colors of mana
+// paid (CR 601.2h). The tokens are created as 0/0 and then get the counters in the same
+// resolution (CR 608.2c), before state-based actions are checked (CR 704.3), so they die only
+// when X is 0. The counters go on every token actually created (CR 111.2, 614.1a).
+(
+  id: "snarl_song",
+  name: "Snarl Song",
+  face_id: "snarl_song",
+  mana_cost: "{5}{G}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "create_fractals", bind: ["fractals"],
+      kind: Perform(CreateTokens(token: "fractal_gu_0_0", count: 2))),
+    (id: "put_counters", input: Some("fractals"),
+      kind: Perform(PutCounters(
+        counter: PlusOnePlusOne,
+        count: Count(ManaColorsSpentToCast),
+        subject: PreviousEffectObjects,
+      ))),
+    (id: "gain_life", kind: Perform(GainLife(amount: Count(ManaColorsSpentToCast)))),
+  ]))),
+)

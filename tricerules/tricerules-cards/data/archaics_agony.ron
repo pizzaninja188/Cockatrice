@@ -1,0 +1,24 @@
+// Oracle 55d1a788-fe9a-4e19-a524-6709f728ea28; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c); X is the number of distinct colors of mana
+// paid (CR 601.2h). CR 120.10: excess damage counts damage already marked on the creature, and a
+// source with deathtouch makes everything past 1 excess (rulings). The number is fixed as the
+// damage is dealt, so the exile that follows (CR 608.2c) never looks at the creature again. The
+// cards stay exiled if they are not played (CR 406.3).
+(
+  id: "archaics_agony",
+  name: "Archaic's Agony",
+  face_id: "archaic_s_agony",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged", "excess"],
+      kind: Perform(DamageTarget(amount: Count(ManaColorsSpentToCast), target: (kind: Creature)))),
+    (id: "exile_excess", input: Some("excess"),
+      kind: Perform(ExileTopWithPlayPermission(player: Controller, count: Count(ProgramInputCount)))),
+  ]), target_bindings: [
+    (instruction_id: "damage", role: Target, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 1, max: 1, prompt: "Choose target creature", effect_indices: [],
+  )])),
+)

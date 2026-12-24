@@ -1,0 +1,44 @@
+// Oracle fdd4b3a9-83ce-41bf-82e2-7808657e2c09; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c); X is the number of distinct colors of mana
+// paid for this creature's own cast (CR 601.2h), or 0 if it wasn't cast (rulings). The choice to
+// draw is made on resolution (CR 608.2d) and covers all X cards. The discard depends on cards
+// actually drawn, so declining, X = 0 or a draw that is replaced leads to none. CR 702.20
+// (vigilance), 603.6a (enters trigger).
+(
+  id: "transcendent_archaic",
+  name: "Transcendent Archaic",
+  face_id: "transcendent_archaic",
+  mana_cost: "{7}",
+  types: ["Creature", "Avatar"],
+  power: 6,
+  toughness: 6,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "draw_choice", kind: Choose(
+        choice: "draw",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "draw_cards",
+          cost: None,
+          body: (steps: [
+            (id: "draw_x", bind: ["drawn"],
+              kind: Perform(Draw(count: Count(ManaColorsSpentToCast)))),
+            (id: "if_drawn", kind: IfResult(
+              condition: CardResultCount(result: "drawn", min: Some(1)),
+              yes: (steps: [
+                (id: "discard_two", kind: Perform(Discard(quantity: Exact(2)))),
+              ]),
+              no: (),
+            )),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

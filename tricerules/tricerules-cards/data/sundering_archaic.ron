@@ -1,0 +1,32 @@
+// Oracle b095526e-94a4-416b-83de-d6271804ccf3; source and rulings checked 2026-12-23 against
+// Scryfall. Converge is an ability word (CR 207.2c). The limit is the number of distinct colors of
+// mana paid for this creature's own cast (CR 601.2h), checked as the target is chosen (CR 603.3d)
+// and again on resolution (CR 608.2b), also after this creature has left. If it wasn't cast the
+// limit is 0 (rulings). The second ability takes a card from any graveyard (CR 404.1) and puts it
+// on the bottom of its owner's library.
+(
+  id: "sundering_archaic",
+  name: "Sundering Archaic",
+  face_id: "sundering_archaic",
+  mana_cost: "{6}",
+  types: ["Creature", "Avatar"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Exile(subject: Chosen((
+      kind: AnyPermanent,
+      excluded_permanent_types: [Land],
+      controller: Opponent,
+      max_mana_value_count: Some(ManaColorsSpentToCast),
+    )))],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}")],
+    effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: LibraryBottom)],
+  )],
+)
