@@ -1,0 +1,43 @@
+// Oracle d4453b3e-733e-4038-81da-135a6a03079c (pinned oracle_cards snapshot); Scryfall rulings checked 2026-12-23.
+// CR 702.182a (job select) and 111.10 (the Hero token); CR 301.5 / 701.3 (attach), 613.1d/f and 613.4c (equipped-creature modifiers).
+// CR 508.4: an enchantment creature enters attacking a defender its controller chooses; it was never declared as an attacker.
+// Rulings 2025-06-06: the Hero enters as a 1/1, then the Equipment attaches; with two Heroes it attaches to only one.
+(
+  id: "summoners_grimoire",
+  name: "Summoner's Grimoire",
+  face_id: "summoners_grimoire",
+  mana_cost: "{3}{G}",
+  types: ["Artifact", "Book", "Equipment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "create_tokens", bind: ["created_tokens"],
+        kind: Perform(CreateTokens(token: "hero_c_1_1", count: 1))),
+      (id: "attach_created_tokens", input: Some("created_tokens"),
+        kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+    ]))),
+  )],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(add_types: (creature_types: ["Shaman"]), triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleFragment(line: 2, part: Quote(1)),
+        trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+        effect: [PutPermanentFromHand(
+          filter: Some((card_type: Some(Creature))),
+          tapped_and_attacking: Some((card_type: Some(Enchantment))),
+        )],
+      )]),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{3}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

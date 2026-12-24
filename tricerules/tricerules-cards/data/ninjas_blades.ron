@@ -1,0 +1,51 @@
+// Oracle cdaffb13-c2a4-4bc5-a9d6-c1a0d1686a81 (pinned oracle_cards snapshot); Scryfall rulings checked 2026-12-23.
+// CR 702.182a (job select) and 111.10 (the Hero token); CR 301.5 / 701.3 (attach), 613.1d/f and 613.4c (equipped-creature modifiers).
+// CR 701.9c: a card discarded to a hidden zone unrevealed has no known mana value, so no life is lost.
+// Rulings 2025-06-06: the Hero enters as a 1/1, then the Equipment attaches; with two Heroes it attaches to only one.
+// X in the discarded card's mana cost is 0.
+(
+  id: "ninjas_blades",
+  name: "Ninja's Blades",
+  face_id: "ninjas_blades",
+  mana_cost: "{2}{B}",
+  types: ["Artifact", "Equipment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    program: Some((body: (steps: [
+      (id: "create_tokens", bind: ["created_tokens"],
+        kind: Perform(CreateTokens(token: "hero_c_1_1", count: 1))),
+      (id: "attach_created_tokens", input: Some("created_tokens"),
+        kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+    ]))),
+  )],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(add_types: (creature_types: ["Ninja"]), delta_power: 1, delta_toughness: 1, triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleFragment(line: 2, part: Quote(1)),
+        trigger: WheneverSelfDealsCombatDamageToPlayer,
+        program: Some((body: (steps: [
+          (id: "draw", kind: Perform(Draw(count: 1))),
+          (id: "discard", bind: ["discarded"], kind: Perform(Discard(who: Controller, quantity: Exact(1)))),
+          (id: "lose_life", input: Some("discarded"), kind: Perform(LoseLife(
+            amount: Amount(Count(CardResultCharacteristicSum(
+              filter: (source: PreviousEffect, action: Discard, players: Controller),
+              characteristic: ManaValue,
+            ))),
+            who: AffectedPlayer,
+          ))),
+        ]))),
+      )]),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

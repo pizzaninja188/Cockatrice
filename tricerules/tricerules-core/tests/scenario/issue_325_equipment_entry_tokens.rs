@@ -13,8 +13,8 @@ use crate::helpers::*;
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::{AttachmentRecipient, GameEngine, TurnStep, Zone};
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, AttackAssignment, ChoiceKind, DeclareAttackers, ResolutionChoiceDecision,
-    RuledCommand, TargetRef, TargetRefKind,
+    ruled_command::Cmd, AttackAssignment, ChoiceKind, CombatDefenderOption, DeclareAttackers,
+    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice, TargetRef, TargetRefKind,
 };
 
 const HERO: &str = "hero_c_1_1";
@@ -206,6 +206,8 @@ fn entry_cases() -> Vec<EntryCase> {
         case("sages_nouliths", HERO, 2, 1, Some("Cleric"), &[]),
         case("dark_knights_greatsword", HERO, 4, 1, Some("Knight"), &[]),
         case("astrologians_planisphere", HERO, 1, 1, Some("Wizard"), &[]),
+        case("ninjas_blades", HERO, 2, 2, Some("Ninja"), &[]),
+        case("summoners_grimoire", HERO, 1, 1, Some("Shaman"), &[]),
         // Living weapon: a 0/0 black Phyrexian Germ.
         case("flayer_husk", GERM, 1, 1, None, &[]),
         case("sickleslicer", GERM, 2, 2, None, &[]),
@@ -661,4 +663,187 @@ fn issue_325_astrologians_planisphere_counts_noncreature_spells_and_the_third_dr
         e.state.objects[&hero].counter_count(CounterKind::PlusOnePlusOne),
         3
     );
+}
+
+/// Attack player 1 with an equipped Grizzly Bears and stop at the discard Ninja's Blades asks for.
+fn ninjas_blades_discard_prompt(e: &mut GameEngine) {
+    let (blades, _hero) = cast_equipment(e, "ninjas_blades");
+    let bears = equip_to_bears(e, blades);
+    attack_with(e, bears);
+    while e.state.turn_step != TurnStep::CombatDamage {
+        pass_round(e);
+    }
+    assert_eq!(e.state.stack.len(), 1, "one combat damage trigger");
+    pass_round(e);
+}
+
+/// Ninja's Blades: "That player" is the player who was dealt the damage, not every opponent and
+/// not the discarding controller.
+#[test]
+fn issue_325_ninjas_blades_drains_only_the_damaged_player() {
+    let mut e = engine_with_players(325_870, &[0, 1, 2]);
+    inject_card_into_hand(&mut e, 0, "divination");
+    ninjas_blades_discard_prompt(&mut e);
+    let divination = e.state.players[0]
+        .hand
+        .iter()
+        .copied()
+        .find(|id| e.state.objects[id].card_id == "divination")
+        .expect("Divination in hand");
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![divination]))
+        .expect("discard Divination");
+    assert_eq!(e.state.objects[&divination].zone, Zone::Graveyard);
+    let life = |player: usize| e.state.players[player].life;
+    // 20 - 3 combat damage - 3 for Divination's mana value.
+    assert_eq!((life(0), life(1), life(2)), (20, 14, 20));
+}
+
+/// CR 800.4a: the damaged player left while the discard was being chosen, so nobody loses life.
+#[test]
+fn issue_325_ninjas_blades_ignores_a_damaged_player_who_left() {
+    let mut e = engine_with_players(325_875, &[0, 1, 2]);
+    let divination = inject_card_into_hand(&mut e, 0, "divination");
+    ninjas_blades_discard_prompt(&mut e);
+    e.apply_scenario_command(1, &concede())
+        .expect("the damaged player concedes");
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![divination]))
+        .expect("discard Divination");
+    assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+    let life = |player: usize| e.state.players[player].life;
+    assert_eq!((life(0), life(1), life(2)), (20, 17, 20));
+}
+
+/// CR 701.9c: a card Library of Leng puts on top of the library unrevealed has undefined
+/// characteristics, so no life is lost. Discarded to the graveyard instead, it counts.
+#[test]
+fn issue_325_ninjas_blades_reads_no_mana_value_from_a_hidden_discard() {
+    for (hidden, expected_life) in [(true, 17), (false, 14)] {
+        let mut e = engine(325_880);
+        inject_permanent_on_battlefield(&mut e, 0, "library_of_leng");
+        let divination = inject_card_into_hand(&mut e, 0, "divination");
+        ninjas_blades_discard_prompt(&mut e);
+        let batch = e
+            .apply_scenario_command(0, &submit_resolution_choice(vec![divination]))
+            .expect("choose Divination");
+        assert_eq!(
+            find_resolution_choice(&batch)
+                .expect("Library of Leng destination")
+                .choice_kind(),
+            ChoiceKind::PrivateReplacement
+        );
+        e.apply_scenario_command(0, &submit_resolution_choice(vec![u32::from(hidden)]))
+            .expect("choose the destination");
+        let zone = if hidden {
+            Zone::Library
+        } else {
+            Zone::Graveyard
+        };
+        assert_eq!(e.state.objects[&divination].zone, zone);
+        assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+        assert_eq!(e.state.players[1].life, expected_life, "hidden: {hidden}");
+    }
+}
+
+/// Attack player 1 with an equipped Grizzly Bears and choose `card` for Summoner's Grimoire.
+fn grimoire_puts(e: &mut GameEngine, card: u32) -> tricerules_proto::ruled::v1::RuledEventBatch {
+    let (grimoire, _hero) = cast_equipment(e, "summoners_grimoire");
+    let bears = equip_to_bears(e, grimoire);
+    attack_with_open_trigger(e, bears);
+    pass_round(e);
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![card]))
+        .expect("choose the card")
+}
+
+fn attack_with_open_trigger(e: &mut GameEngine, attacker: u32) {
+    e.apply_scenario_command(0, &primitive_yield())
+        .expect("main1 to beginning of combat");
+    pass_round(e);
+    e.apply_scenario_command(0, &attack_player_one(e, attacker))
+        .expect("declare the attacker");
+    assert_eq!(e.state.stack.len(), 1, "one attack trigger");
+}
+
+/// CR 508.4: the enchantment creature's controller chooses which player it enters attacking, and
+/// needn't choose the one the equipped creature attacks. The prompt doesn't name the card, which
+/// is still in hand.
+#[test]
+fn issue_325_summoners_grimoire_chooses_what_the_enchantment_creature_attacks() {
+    let mut e = engine_with_players(325_890, &[0, 1, 2]);
+    let entrant = inject_card_into_hand(&mut e, 0, "hero_of_the_nyxborn");
+    let batch = grimoire_puts(&mut e, entrant);
+    let prompt = find_resolution_choice(&batch).expect("defender choice");
+    assert_eq!(prompt.choice_kind(), ChoiceKind::AttackingTokenDefender);
+    assert_eq!(prompt.deciding_player_id, 0);
+    assert!(!prompt.prompt_text.contains("Nyxborn"), "{prompt:?}");
+    assert_eq!(e.state.objects[&entrant].zone, Zone::Hand, "not yet");
+    let option = prompt
+        .combat_defender_options
+        .iter()
+        .find(|option| option.defending_player_id == 2)
+        .copied()
+        .expect("player 2 can be attacked");
+    let submit = |option: CombatDefenderOption| RuledCommand {
+        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+            chosen_combat_defender: Some(option),
+            ..Default::default()
+        })),
+    };
+    let own = CombatDefenderOption {
+        defending_player_id: 0,
+        ..option
+    };
+    assert!(e.apply_scenario_command(0, &submit(own)).is_err());
+    assert!(e.state.pending_resolution.is_some(), "prompt is kept");
+
+    e.apply_scenario_command(0, &submit(option))
+        .expect("attack player 2");
+    assert_eq!(e.state.objects[&entrant].zone, Zone::Battlefield);
+    assert!(e.state.objects[&entrant].tapped);
+    // Only its enters trigger (a Human Soldier token) is waiting.
+    assert_eq!(e.state.stack.len() + e.state.pending_triggers.len(), 1);
+    finish_unblocked_combat(&mut e);
+    let life = |player: usize| e.state.players[player].life;
+    assert_eq!((life(1), life(2)), (18, 18));
+}
+
+/// A creature that isn't an enchantment enters without asking what it attacks.
+#[test]
+fn issue_325_summoners_grimoire_other_creatures_do_not_attack() {
+    let mut e = engine_with_players(325_900, &[0, 1, 2]);
+    let entrant = inject_card_into_hand(&mut e, 0, "grizzly_bears");
+    grimoire_puts(&mut e, entrant);
+    assert!(e.state.pending_resolution.is_none());
+    assert_eq!(e.state.objects[&entrant].zone, Zone::Battlefield);
+    assert!(!e.state.objects[&entrant].tapped);
+    let combat = e.state.combat.as_ref().expect("combat");
+    assert!(!combat.attacking.contains(&entrant));
+}
+
+/// CR 800.4a: a defender who leaves while the choice is open can't be chosen; another still can.
+#[test]
+fn issue_325_summoners_grimoire_cannot_attack_a_player_who_left() {
+    let mut e = engine_with_players(325_910, &[0, 1, 2]);
+    let entrant = inject_card_into_hand(&mut e, 0, "nyleas_forerunner");
+    let batch = grimoire_puts(&mut e, entrant);
+    let options = find_resolution_choice(&batch)
+        .expect("defender choice")
+        .combat_defender_options;
+    let submit = |player: i32| RuledCommand {
+        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+            chosen_combat_defender: options
+                .iter()
+                .find(|option| option.defending_player_id == player)
+                .copied(),
+            ..Default::default()
+        })),
+    };
+    e.apply_scenario_command(2, &concede())
+        .expect("player 2 leaves");
+    assert!(e.apply_scenario_command(0, &submit(2)).is_err());
+    assert_eq!(e.state.objects[&entrant].zone, Zone::Hand);
+    e.apply_scenario_command(0, &submit(1))
+        .expect("attack player 1");
+    assert!(e.state.objects[&entrant].tapped);
+    let combat = e.state.combat.as_ref().expect("combat");
+    assert_eq!(combat.attack_assignments[&entrant].defending_player, 1);
 }
