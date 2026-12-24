@@ -505,13 +505,15 @@ struct RuledPendingCastCostSelection
         None,
         Hand,
         Permanent,
+        Graveyard,
+        Exile,
         /// CR 702.174a: selectedId is the engine player id a gift is promised to.
         Player,
     };
     int groupIndex = -1;
     int optionIndex = -1;
     ObjectKind objectKind = ObjectKind::None;
-    /// Stable Server_Card.id for hand choices; engine ObjectId for battlefield choices; engine
+    /// Stable Server_Card.id for hand choices; engine ObjectId for public-zone choices; engine
     /// player id for a promised gift.
     quint32 selectedId = 0;
     quint64 expectedZoneChangeGeneration = 0;
@@ -1269,6 +1271,8 @@ enum class RuledCastCostCandidateKind
 {
     Hand,
     Permanent,
+    Graveyard,
+    Exile,
 };
 
 /// Engine-authored click affordance for the object stage of a cast-cost option. This stays
@@ -1290,9 +1294,21 @@ ruledCastCostObjectEligibility(const PendingRuledSpellCast &spell, RuledCastCost
     if (option == group.options.cend() || !option->selectable || !ruledCastCostUsesObjectChoice(option->kind)) {
         return RuledTargetClickEligibility::Illegal;
     }
-    const bool legal = kind == RuledCastCostCandidateKind::Hand
-                           ? ruledCastCostUsesHandChoice(option->kind) && option->validHandIndices.contains(id)
-                           : ruledCastCostUsesPermanentChoice(option->kind) && option->validPermanentIds.contains(id);
+    bool legal = false;
+    switch (kind) {
+        case RuledCastCostCandidateKind::Hand:
+            legal = ruledCastCostUsesHandChoice(option->kind) && option->validHandIndices.contains(id);
+            break;
+        case RuledCastCostCandidateKind::Permanent:
+            legal = ruledCastCostUsesPermanentChoice(option->kind) && option->validPermanentIds.contains(id);
+            break;
+        case RuledCastCostCandidateKind::Graveyard:
+            legal = ruledCastCostUsesGraveyardChoice(option->kind) && option->validPermanentIds.contains(id);
+            break;
+        case RuledCastCostCandidateKind::Exile:
+            legal = ruledCastCostUsesExileChoice(option->kind) && option->validExileGenerations.contains(id);
+            break;
+    }
     return legal ? RuledTargetClickEligibility::Legal : RuledTargetClickEligibility::Illegal;
 }
 
@@ -2145,6 +2161,11 @@ public:
     bool stageGift(int optionIndex, quint32 player);
     /// True when a modal opponent prompt for this sole Gift option may still stage `player`.
     bool giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const;
+    /// Stage the X announced with a cast-cost option picked before a modal prompt opened from
+    /// `before`; then await its object, if it needs one. False, changing nothing, if that is stale.
+    bool stageCastCostX(const PendingRuledSpellCast &before, int optionIndex, int chosenX);
+    /// Open the object stage of a legal option in the current group.
+    void awaitCastCostObject(const RuledCastCostOption &option);
     bool expandRepeatedCastX(int chosenX);
     bool finalizeRepeatedCastManaCost(qint64 increase, qint64 reduction);
     static QString formatSimpleManaCost(const QMap<QChar, int> &cost);

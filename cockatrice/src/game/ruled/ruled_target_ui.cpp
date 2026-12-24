@@ -274,6 +274,15 @@ RuledTargetClickEligibility RuledTargetUi::cardEligibility(const RuledPlayerActi
                             : ruledCastCostObjectEligibility(actions->pendingRuledSpellCast,
                                                              RuledCastCostCandidateKind::Permanent, oid);
         }
+        if (zoneName == ZoneNames::GRAVE || zoneName == ZoneNames::EXILE) {
+            const quint32 oid = RuledActions::resolvePublicZoneObjectId(state, card);
+            return oid == 0 ? RuledTargetClickEligibility::Illegal
+                            : ruledCastCostObjectEligibility(actions->pendingRuledSpellCast,
+                                                             zoneName == ZoneNames::GRAVE
+                                                                 ? RuledCastCostCandidateKind::Graveyard
+                                                                 : RuledCastCostCandidateKind::Exile,
+                                                             oid);
+        }
         return RuledTargetClickEligibility::Illegal;
     }
     RuledTargetCandidateKind kind = RuledTargetCandidateKind::Battlefield;

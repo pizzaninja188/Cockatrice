@@ -591,6 +591,21 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
                 case ruled::v1::CAST_COST_OPTION_KIND_GIFT:
                     parsedOption.kind = RuledCastCostOptionKind::Gift;
                     break;
+                case ruled::v1::CAST_COST_OPTION_KIND_EXILE_GRAVEYARD_CARDS:
+                    parsedOption.kind = RuledCastCostOptionKind::ExileGraveyardCards;
+                    break;
+                case ruled::v1::CAST_COST_OPTION_KIND_RETURN_PERMANENT:
+                    parsedOption.kind = RuledCastCostOptionKind::ReturnPermanent;
+                    break;
+                case ruled::v1::CAST_COST_OPTION_KIND_EXILE_PERMANENT:
+                    parsedOption.kind = RuledCastCostOptionKind::ExilePermanent;
+                    break;
+                case ruled::v1::CAST_COST_OPTION_KIND_WATERBEND:
+                    parsedOption.kind = RuledCastCostOptionKind::Waterbend;
+                    break;
+                case ruled::v1::CAST_COST_OPTION_KIND_CHOOSE_OBJECT:
+                    parsedOption.kind = RuledCastCostOptionKind::ChooseObject;
+                    break;
                 default:
                     parsedOption.kind = RuledCastCostOptionKind::Unspecified;
                     break;
@@ -599,6 +614,8 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
             parsedOption.additionalManaCost = QString::fromStdString(option.additional_mana_cost());
             if (option.has_maximum_repetitions())
                 parsedOption.maximumRepetitions = option.maximum_repetitions();
+            if (option.has_maximum_x())
+                parsedOption.maximumX = option.maximum_x();
             parsedOption.selectable = option.selectable() && parsedOption.kind != RuledCastCostOptionKind::Unspecified;
             if (parsedOption.maximumRepetitions &&
                 (!RuledPendingCast::repeatedCastCostFee(parsedOption, *parsedOption.maximumRepetitions)))
@@ -633,6 +650,11 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
                 parsedOption.validPermanentIds.insert(oid);
                 parsedOption.validPermanentGenerations.insert(oid, candidate.object().zone_change_generation());
                 parsedOption.candidateContributions.insert(oid, candidate.contribution());
+            }
+            for (const auto &candidate : option.valid_exile_objects()) {
+                if (candidate.has_object())
+                    parsedOption.validExileGenerations.insert(candidate.object().object_id(),
+                                                              candidate.object().zone_change_generation());
             }
             parsedOption.objectMin = static_cast<int>(option.object_min());
             parsedOption.objectMax = static_cast<int>(option.object_max());

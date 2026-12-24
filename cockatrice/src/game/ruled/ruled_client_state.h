@@ -500,6 +500,13 @@ enum class RuledCastCostOptionKind : int
     PayLife,
     /// CR 702.174a: promise a gift to one opponent from validPlayerIds.
     Gift,
+    ExileGraveyardCards,
+    ReturnPermanent,
+    ExilePermanent,
+    /// CR 701.67: joins the mana cost; the engine then offers the artifacts and creatures to tap.
+    Waterbend,
+    /// Choose a permanent, a hand card to reveal, or a card in validExileGenerations.
+    ChooseObject,
 };
 
 struct RuledCastCostOption
@@ -509,8 +516,10 @@ struct RuledCastCostOption
     RuledCastCostOptionKind kind = RuledCastCostOptionKind::Unspecified;
     QString additionalManaCost;
     QSet<quint32> validHandIndices;
+    /// Object ids on the battlefield, or in the caster's graveyard for ExileGraveyardCards.
     QSet<quint32> validPermanentIds;
     QHash<quint32, quint64> validPermanentGenerations;
+    QHash<quint32, quint64> validExileGenerations;
     QHash<quint32, int> validPermanentGenericReductions;
     QHash<quint32, qint64> candidateContributions;
     int objectMin = 0;
@@ -521,6 +530,8 @@ struct RuledCastCostOption
     /// Generic mana the spell costs less once this option is chosen.
     int genericCostReduction = 0;
     std::optional<quint32> maximumRepetitions;
+    /// Present when choosing this option announces the spell's X, up to this value.
+    std::optional<quint32> maximumX;
     /// Engine-published opponents a Gift option may name, in APNAP order.
     QVector<quint32> validPlayerIds;
 };

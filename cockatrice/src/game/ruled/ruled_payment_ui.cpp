@@ -1661,6 +1661,17 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildCommand(RuledPlayerA
                 castSelection->set_permanent_id(selection.selectedId);
                 castSelection->set_expected_zone_change_generation(selection.expectedZoneChangeGeneration);
             }
+        } else if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Graveyard) {
+            auto *objects = castSelection->mutable_graveyard_objects();
+            for (const quint32 oid : selection.selectedObjectIds) {
+                auto *object = objects->add_objects();
+                object->set_object_id(oid);
+                object->set_zone_change_generation(selection.selectedObjectGenerations.value(oid));
+            }
+        } else if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Exile) {
+            auto *object = castSelection->mutable_exile_object();
+            object->set_object_id(selection.selectedId);
+            object->set_zone_change_generation(selection.expectedZoneChangeGeneration);
         } else if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Player) {
             castSelection->set_player_id(selection.selectedId);
         }

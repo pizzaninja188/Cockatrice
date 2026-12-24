@@ -154,6 +154,16 @@ inline QJsonValue value(RuledCastCostOptionKind v)
             return QStringLiteral("PayLife");
         case RuledCastCostOptionKind::Gift:
             return QStringLiteral("Gift");
+        case RuledCastCostOptionKind::ExileGraveyardCards:
+            return QStringLiteral("ExileGraveyardCards");
+        case RuledCastCostOptionKind::ReturnPermanent:
+            return QStringLiteral("ReturnPermanent");
+        case RuledCastCostOptionKind::ExilePermanent:
+            return QStringLiteral("ExilePermanent");
+        case RuledCastCostOptionKind::Waterbend:
+            return QStringLiteral("Waterbend");
+        case RuledCastCostOptionKind::ChooseObject:
+            return QStringLiteral("ChooseObject");
     }
     return QJsonObject{{"unknown_enum_value", static_cast<int>(v)}};
 }
@@ -182,6 +192,10 @@ inline QJsonValue value(RuledPendingCastCostSelection::ObjectKind v)
             return QStringLiteral("Hand");
         case RuledPendingCastCostSelection::ObjectKind::Permanent:
             return QStringLiteral("Permanent");
+        case RuledPendingCastCostSelection::ObjectKind::Graveyard:
+            return QStringLiteral("Graveyard");
+        case RuledPendingCastCostSelection::ObjectKind::Exile:
+            return QStringLiteral("Exile");
         case RuledPendingCastCostSelection::ObjectKind::Player:
             return QStringLiteral("Player");
     }

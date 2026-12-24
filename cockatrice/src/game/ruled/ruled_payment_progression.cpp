@@ -171,6 +171,17 @@ std::optional<quint32> promptGiftRecipient(PlayerLogic *caster, const QString &c
     return index < 0 ? std::nullopt : std::optional<quint32>(players.at(index));
 }
 
+/// CR 601.2b: the X a cast-cost option announces, bounded by the engine; nullopt when cancelled.
+std::optional<int> promptCastCostX(const QString &cardName, const RuledCastCostOption &option)
+{
+    const quint32 maximum = std::min(*option.maximumX, static_cast<quint32>(std::numeric_limits<int>::max()));
+    bool accepted = false;
+    const int chosen = QInputDialog::getInt(nullptr, QObject::tr("Choose X"),
+                                            QObject::tr("%1 for %2. Value of X:").arg(option.label, cardName), 0, 0,
+                                            static_cast<int>(maximum), 1, &accepted);
+    return accepted ? std::optional<int>(chosen) : std::nullopt;
+}
+
 std::optional<quint32>
 promptBoundedManaCount(QWidget *parent, const QString &title, const QString &label, quint32 maximum)
 {
@@ -258,6 +269,23 @@ bool RuledPaymentUi::tryHandlePriorityCostClick(CardItem *card)
                 expectedGeneration = option->validPermanentGenerations.value(candidateId);
                 genericReduction = option->validPermanentGenericReductions.value(candidateId);
             }
+        } else if (card->getZone()->getName() == ZoneNames::GRAVE ||
+                   card->getZone()->getName() == ZoneNames::EXILE) {
+            const bool graveyard = card->getZone()->getName() == ZoneNames::GRAVE;
+            const int ownerPlayerId = card->getOwner() ? card->getOwner()->getPlayerInfo()->getId() : -1;
+            candidateId = graveyard ? handler->graveyardEngineOidForOwnedCard(ownerPlayerId, card->getId())
+                                    : handler->exileEngineOidForOwnedCard(ownerPlayerId, card->getId());
+            if (candidateId != 0 &&
+                ruledCastCostObjectEligibility(actions->pendingRuledSpellCast,
+                                               graveyard ? RuledCastCostCandidateKind::Graveyard
+                                                         : RuledCastCostCandidateKind::Exile,
+                                               candidateId) == RuledTargetClickEligibility::Legal) {
+                objectKind = graveyard ? RuledPendingCastCostSelection::ObjectKind::Graveyard
+                                       : RuledPendingCastCostSelection::ObjectKind::Exile;
+                stableId = candidateId;
+                expectedGeneration = graveyard ? option->validPermanentGenerations.value(candidateId)
+                                               : option->validExileGenerations.value(candidateId);
+            }
         }
         if (objectKind == RuledPendingCastCostSelection::ObjectKind::None) {
             actions->pendingRuledSpellCast.castCostObjectError =
@@ -265,7 +293,7 @@ bool RuledPaymentUi::tryHandlePriorityCostClick(CardItem *card)
             emit actions->ruledSpellCastPendingChanged(true);
             return true;
         }
-        if (ruledCastCostUsesPermanentCohort(option->kind)) {
+        if (ruledCastCostUsesObjectCohort(option->kind)) {
             auto selection = std::find_if(
                 actions->pendingRuledSpellCast.castCostSelections.begin(),
                 actions->pendingRuledSpellCast.castCostSelections.end(), [&](const auto &entry) {
@@ -1056,18 +1084,11 @@ bool RuledPaymentUi::promptForNextRuledCastCostGroup()
                 return false;
             }
             if (ruledCastCostUsesObjectChoice(linked->kind)) {
-                if (ruledCastCostUsesPermanentCohort(linked->kind)) {
-                    actions->pendingRuledSpellCast.castCostSelections.append(
-                        {group.groupIndex, linked->optionIndex, RuledPendingCastCostSelection::ObjectKind::Permanent, 0,
-                         0, 0});
-                }
-                actions->pendingRuledSpellCast.activeCastCostOption = linked->optionIndex;
-                actions->pendingRuledSpellCast.waitingForCastCostObject = true;
-                actions->pendingRuledSpellCast.castCostObjectError.clear();
+                actions->ruledPendingCast->awaitCastCostObject(*linked);
                 emit actions->ruledSpellCastPendingChanged(true);
                 return true;
             }
-            if (linked->kind == RuledCastCostOptionKind::Mana) {
+            if (ruledCastCostAddsMana(linked->kind)) {
                 const auto additional = RuledPendingCast::parseSimpleManaCost(linked->additionalManaCost);
                 for (auto it = additional.constBegin(); it != additional.constEnd(); ++it) {
                     actions->pendingRuledSpellCast.remainingCost[it.key()] += it.value();
@@ -1152,7 +1173,9 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
             !actions->pendingRuledSpellCast.modeLinkedCastCosts.contains(coordinate)) {
             if (option == group.options.cend())
                 return;
-            if (option->kind == RuledCastCostOptionKind::Mana) {
+            if (option->maximumX)
+                actions->pendingRuledSpellCast.xValue = 0;
+            if (ruledCastCostAddsMana(option->kind)) {
                 const auto additional =
                     selected->repetitions
                         ? RuledPendingCast::repeatedCastCostFee(*option, *selected->repetitions)
@@ -1171,7 +1194,17 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
             ruledCastCostGroupSelectionCount(actions->pendingRuledSpellCast, group.groupIndex) >= group.max) {
             return;
         }
-        if (option->kind == RuledCastCostOptionKind::Mana) {
+        if (option->maximumX) {
+            const auto beforePrompt = actions->pendingRuledSpellCast;
+            const auto chosenX = promptCastCostX(beforePrompt.cardName, *option);
+            // exec() can reconcile legal offers, cancel this announcement, or begin another.
+            if (!chosenX || !actions->ruledPendingCast->stageCastCostX(beforePrompt, optionIndex, *chosenX))
+                return;
+            if (actions->pendingRuledSpellCast.waitingForCastCostObject) {
+                emit actions->ruledSpellCastPendingChanged(true);
+                return;
+            }
+        } else if (ruledCastCostAddsMana(option->kind)) {
             if (option->maximumRepetitions) {
                 const auto beforePrompt = actions->pendingRuledSpellCast;
                 const auto count =
@@ -1203,14 +1236,7 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
             if (!promiseGift(*option))
                 return;
         } else if (ruledCastCostUsesObjectChoice(option->kind)) {
-            if (ruledCastCostUsesPermanentCohort(option->kind)) {
-                actions->pendingRuledSpellCast.castCostSelections.append(
-                    {group.groupIndex, option->optionIndex, RuledPendingCastCostSelection::ObjectKind::Permanent, 0, 0,
-                     0});
-            }
-            actions->pendingRuledSpellCast.activeCastCostOption = option->optionIndex;
-            actions->pendingRuledSpellCast.waitingForCastCostObject = true;
-            actions->pendingRuledSpellCast.castCostObjectError.clear();
+            actions->ruledPendingCast->awaitCastCostObject(*option);
             emit actions->ruledSpellCastPendingChanged(true);
             return;
         } else {
@@ -1250,7 +1276,7 @@ void RuledPaymentUi::confirmPendingRuledCastCostGroup()
             selection->selectedObjectIds.size() > option->objectMax ||
             (option->aggregateMinimum > 0 && total < option->aggregateMinimum)) {
             actions->pendingRuledSpellCast.castCostObjectError =
-                RuledPlayerActions::tr("The selected permanents do not satisfy %1.").arg(option->label);
+                RuledPlayerActions::tr("The selected objects do not satisfy %1.").arg(option->label);
             emit actions->ruledSpellCastPendingChanged(true);
             return;
         }
@@ -1305,6 +1331,11 @@ void RuledPaymentUi::backPendingRuledCastCostObject()
                      });
     if (selection != actions->pendingRuledSpellCast.castCostSelections.end())
         actions->pendingRuledSpellCast.castCostSelections.erase(selection);
+    const auto option = std::find_if(group.options.cbegin(), group.options.cend(), [&](const auto &entry) {
+        return entry.optionIndex == actions->pendingRuledSpellCast.activeCastCostOption;
+    });
+    if (option != group.options.cend() && option->maximumX)
+        actions->pendingRuledSpellCast.xValue = 0;
     actions->pendingRuledSpellCast.waitingForCastCostObject = false;
     actions->pendingRuledSpellCast.activeCastCostOption = -1;
     actions->pendingRuledSpellCast.castCostObjectError.clear();

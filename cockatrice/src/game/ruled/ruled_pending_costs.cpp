@@ -564,11 +564,11 @@ bool RuledPendingCast::stageRepeatedCastCost(int optionIndex, quint32 count)
 
 namespace
 {
-/// The sole option of the current optional cast-cost group, if a modal prompt opened from `before`
+/// The sole option of the current cast-cost group, if a modal prompt opened from `before`
 /// may still stage it: same draft and source, same group, nothing staged meanwhile.
 std::optional<std::pair<RuledCastCostOption, RuledCastCostOption>>
-soleOptionalCastCostStillCurrent(const PendingRuledSpellCast &before, const PendingRuledSpellCast &spell,
-                                 bool awaitingOption, int optionIndex)
+soleCastCostStillCurrent(const PendingRuledSpellCast &before, const PendingRuledSpellCast &spell,
+                         bool awaitingOption, int optionIndex)
 {
     if (!before.valid || !awaitingOption || before.draftId != spell.draftId ||
         spell.stage != PendingRuledSpellCast::Stage::Announcing || spell.engineTransactionId != 0 ||
@@ -580,9 +580,8 @@ soleOptionalCastCostStillCurrent(const PendingRuledSpellCast &before, const Pend
         return std::nullopt;
     const auto &original = before.castCostGroups.at(before.nextCastCostGroup);
     const auto &current = spell.castCostGroups.at(spell.nextCastCostGroup);
-    if (original.groupIndex != current.groupIndex || current.min != 0 || current.max != 1 ||
-        current.options.size() != 1 || original.options.size() != 1 ||
-        ruledCastCostGroupSelectionCount(spell, current.groupIndex) != 0)
+    if (original.groupIndex != current.groupIndex || current.max != 1 || current.options.size() != 1 ||
+        original.options.size() != 1 || ruledCastCostGroupSelectionCount(spell, current.groupIndex) != 0)
         return std::nullopt;
     const auto &oldOption = original.options.first();
     const auto &liveOption = current.options.first();
@@ -604,9 +603,43 @@ bool RuledPendingCast::stageGift(int optionIndex, quint32 player)
 
 bool RuledPendingCast::giftPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex, quint32 player) const
 {
-    const auto options = soleOptionalCastCostStillCurrent(before, spell, isAwaitingRuledCastCostOption(), optionIndex);
-    return options && options->second.kind == RuledCastCostOptionKind::Gift &&
+    const auto options = soleCastCostStillCurrent(before, spell, isAwaitingRuledCastCostOption(), optionIndex);
+    return options && spell.castCostGroups.at(spell.nextCastCostGroup).min == 0 &&
+           options->second.kind == RuledCastCostOptionKind::Gift &&
            options->second.validPlayerIds.contains(player);
+}
+
+bool RuledPendingCast::stageCastCostX(const PendingRuledSpellCast &before, int optionIndex, int chosenX)
+{
+    const auto options = soleCastCostStillCurrent(before, spell, isAwaitingRuledCastCostOption(), optionIndex);
+    if (!options || !options->second.maximumX || chosenX < 0 ||
+        static_cast<quint32>(chosenX) > *options->second.maximumX)
+        return false;
+    const RuledCastCostOption option = options->second;
+    spell.xValue = chosenX;
+    // Blight 0 chooses no creature.
+    if (chosenX > 0 && ruledCastCostUsesObjectChoice(option.kind)) {
+        awaitCastCostObject(option);
+    } else {
+        spell.castCostSelections.append({spell.castCostGroups.at(spell.nextCastCostGroup).groupIndex, optionIndex,
+                                         RuledPendingCastCostSelection::ObjectKind::None, 0, 0, 0});
+    }
+    return true;
+}
+
+void RuledPendingCast::awaitCastCostObject(const RuledCastCostOption &option)
+{
+    if (ruledCastCostUsesObjectCohort(option.kind)) {
+        spell.castCostSelections.append({spell.castCostGroups.at(spell.nextCastCostGroup).groupIndex,
+                                         option.optionIndex,
+                                         ruledCastCostUsesGraveyardChoice(option.kind)
+                                             ? RuledPendingCastCostSelection::ObjectKind::Graveyard
+                                             : RuledPendingCastCostSelection::ObjectKind::Permanent,
+                                         0, 0, 0});
+    }
+    spell.activeCastCostOption = option.optionIndex;
+    spell.waitingForCastCostObject = true;
+    spell.castCostObjectError.clear();
 }
 
 bool RuledPendingCast::repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const
@@ -925,6 +958,13 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
                 } else if (selection.repetitions && *selection.repetitions != 1) {
                     return false;
                 }
+                if (option->maximumX && static_cast<quint32>(spell.xValue) > *option->maximumX)
+                    return false;
+                if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Exile) {
+                    return option->validExileGenerations.contains(selection.selectedId) &&
+                           option->validExileGenerations.value(selection.selectedId) ==
+                               selection.expectedZoneChangeGeneration;
+                }
                 if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Hand) {
                     const int slot = state.engineHandSlotForServerCard(localPlayerId, selection.selectedId);
                     return slot >= 0 && option->validHandIndices.contains(static_cast<quint32>(slot));
@@ -933,8 +973,9 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
                     return option->kind == RuledCastCostOptionKind::Gift &&
                            option->validPlayerIds.contains(selection.selectedId);
                 }
-                if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Permanent) {
-                    if (ruledCastCostUsesPermanentCohort(option->kind)) {
+                if (selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Permanent ||
+                    selection.objectKind == RuledPendingCastCostSelection::ObjectKind::Graveyard) {
+                    if (ruledCastCostUsesObjectCohort(option->kind)) {
                         qint64 total = 0;
                         for (const quint32 oid : selection.selectedObjectIds) {
                             if (!option->validPermanentIds.contains(oid) ||
@@ -961,8 +1002,8 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
                            option->validPermanentGenericReductions.value(selection.selectedId) ==
                                selection.genericCostReduction;
                 }
-                return option->kind == RuledCastCostOptionKind::Mana ||
-                       option->kind == RuledCastCostOptionKind::PayLife;
+                return ruledCastCostAddsMana(option->kind) || option->kind == RuledCastCostOptionKind::PayLife ||
+                       (option->maximumX && spell.xValue == 0);
             });
         const bool pendingCastCostObjectStillLegal =
             !spell.waitingForCastCostObject || (spell.nextCastCostGroup < latest.castCostGroups.size() && [&]() {
@@ -1157,7 +1198,8 @@ bool RuledPendingCast::pendingRuledCastCostObjectUsesExplicitConfirmation() cons
     const auto option = std::find_if(group.options.cbegin(), group.options.cend(), [&](const auto &entry) {
         return entry.optionIndex == spell.activeCastCostOption;
     });
-    return option != group.options.cend() && ruledCastCostUsesPermanentCohort(option->kind) && option->objectMax > 1;
+    return option != group.options.cend() && ruledCastCostUsesObjectCohort(option->kind) &&
+           (option->objectMax > 1 || option->objectMin == 0);
 }
 
 bool RuledPendingCast::isAwaitingRuledSpellCostSelection() const
@@ -1279,7 +1321,15 @@ bool RuledPendingCast::isAwaitingRuledGraveyardCostSelection() const
 bool RuledPendingCast::isRuledGraveyardCostObjectSelected(quint32 objectId) const
 {
     return ruledPendingGraveyardCostSelectionContains(ability, objectId) ||
-           ruledPendingGraveyardCostSelectionContains(spell, objectId);
+           ruledPendingGraveyardCostSelectionContains(spell, objectId) ||
+           (spell.valid && std::any_of(spell.castCostSelections.cbegin(), spell.castCostSelections.cend(),
+                                       [objectId](const auto &selection) {
+                                           using ObjectKind = RuledPendingCastCostSelection::ObjectKind;
+                                           return (selection.objectKind == ObjectKind::Graveyard &&
+                                                   selection.selectedObjectIds.contains(objectId)) ||
+                                                  (selection.objectKind == ObjectKind::Exile &&
+                                                   selection.selectedId == objectId);
+                                       }));
 }
 
 bool RuledPendingCast::getRuledGraveyardCostSelectionProgress(int &required, int &selected) const
@@ -1314,7 +1364,7 @@ QString RuledPendingCast::pendingRuledSpellPromptText() const
         }
         const QString instruction = ruledCastCostSelectionPrompt(*option);
         QString progress;
-        if (ruledCastCostUsesPermanentCohort(option->kind)) {
+        if (ruledCastCostUsesObjectCohort(option->kind)) {
             const auto selection = std::find_if(
                 spell.castCostSelections.cbegin(), spell.castCostSelections.cend(), [&](const auto &entry) {
                     return entry.groupIndex == group.groupIndex && entry.optionIndex == option->optionIndex;
@@ -1325,7 +1375,12 @@ QString RuledPendingCast::pendingRuledSpellPromptText() const
                                     qint64{0}, [&](qint64 value, quint32 oid) {
                                         return value + selection->selectedObjectContributions.value(oid);
                                     });
-                progress = option->aggregateMinimum > 0
+                if (option->contributionKind == RuledObjectContributionKind::ManaValue)
+                    progress = QCoreApplication::translate("PlayerActions", "\nSelected: %1, total mana value: %2")
+                                   .arg(selection->selectedObjectIds.size())
+                                   .arg(total);
+                else
+                    progress = option->aggregateMinimum > 0
                                ? QCoreApplication::translate("PlayerActions", "\nSelected: %1, total power: %2 / %3")
                                      .arg(selection->selectedObjectIds.size())
                                      .arg(total)
@@ -1393,7 +1448,9 @@ bool RuledPendingCast::declineCastCostGroup()
         }
         const auto option = std::find_if(group.options.cbegin(), group.options.cend(),
                                          [&it](const auto &entry) { return entry.optionIndex == it->optionIndex; });
-        if (option != group.options.cend() && option->kind == RuledCastCostOptionKind::Mana) {
+        if (option != group.options.cend() && option->maximumX)
+            spell.xValue = 0;
+        if (option != group.options.cend() && ruledCastCostAddsMana(option->kind)) {
             const auto extra = it->repetitions
                                    ? repeatedCastCostFee(*option, *it->repetitions).value_or(QMap<QChar, int>{})
                                    : parseSimpleManaCost(option->additionalManaCost);

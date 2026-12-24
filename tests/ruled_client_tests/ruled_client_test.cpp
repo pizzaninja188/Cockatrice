@@ -17075,6 +17075,140 @@ TEST(RuledPendingCastTest, GiftDeclinedThenPromisedForATargetNamesItsRecipient)
     EXPECT_EQ(spell.castCostSelections.first().selectedId, 5u);
 }
 
+namespace
+{
+PendingRuledSpellCast &beginSpellWithSoleCastCost(RuledPendingCast &pending, const RuledCastCostOption &option)
+{
+    auto &spell = pending.beginSpell();
+    RuledCastCostGroup group;
+    group.groupIndex = 0;
+    group.min = 1;
+    group.options = {option};
+    spell.castCostGroups = {group};
+    return spell;
+}
+} // namespace
+
+// Soul Immolation blights X: X is announced with the option, and only X > 0 needs a creature.
+TEST(RuledPendingCastTest, CastCostXIsBoundedAndAsksForItsObjectOnlyWhenPositive)
+{
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::Blight;
+    option.selectable = true;
+    option.maximumX = 3;
+    option.validPermanentIds = {900};
+    RuledPendingCast pending;
+    auto &spell = beginSpellWithSoleCastCost(pending, option);
+    const auto prompt = spell;
+    EXPECT_FALSE(pending.stageCastCostX(prompt, 0, 4));
+    EXPECT_FALSE(pending.stageCastCostX(prompt, 0, -1));
+    EXPECT_FALSE(pending.stageCastCostX(prompt, 1, 2));
+    EXPECT_EQ(spell.xValue, 0);
+    EXPECT_FALSE(spell.waitingForCastCostObject);
+
+    ASSERT_TRUE(pending.stageCastCostX(prompt, 0, 3));
+    EXPECT_EQ(spell.xValue, 3);
+    EXPECT_TRUE(spell.waitingForCastCostObject);
+    EXPECT_TRUE(spell.castCostSelections.isEmpty());
+    EXPECT_FALSE(pending.stageCastCostX(prompt, 0, 1)) << "the prompt is no longer current";
+
+    RuledPendingCast zero;
+    auto &unblighted = beginSpellWithSoleCastCost(zero, option);
+    const auto zeroPrompt = unblighted;
+    ASSERT_TRUE(zero.stageCastCostX(zeroPrompt, 0, 0));
+    EXPECT_FALSE(unblighted.waitingForCastCostObject);
+    ASSERT_EQ(unblighted.castCostSelections.size(), 1);
+    EXPECT_EQ(unblighted.castCostSelections.first().objectKind, RuledPendingCastCostSelection::ObjectKind::None);
+}
+
+// Collect evidence spends graveyard cards by total mana value; Urgent Necropsy's total depends on
+// targets chosen later, so its choice may be empty but is always confirmed.
+TEST(RuledPendingCastTest, CollectEvidenceConfirmsOnTotalManaValue)
+{
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.label = QStringLiteral("Collect evidence 6");
+    option.kind = RuledCastCostOptionKind::ExileGraveyardCards;
+    option.contributionKind = RuledObjectContributionKind::ManaValue;
+    option.selectable = true;
+    option.validPermanentIds = {70, 71};
+    option.objectMin = 1;
+    option.objectMax = 2;
+    option.aggregateMinimum = 6;
+    RuledPendingCast pending;
+    auto &spell = beginSpellWithSoleCastCost(pending, option);
+    pending.awaitCastCostObject(option);
+    ASSERT_EQ(spell.castCostSelections.size(), 1);
+    auto &selection = spell.castCostSelections.first();
+    EXPECT_EQ(selection.objectKind, RuledPendingCastCostSelection::ObjectKind::Graveyard);
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Graveyard, 70),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Permanent, 70),
+              RuledTargetClickEligibility::Illegal);
+    EXPECT_TRUE(pending.pendingRuledCastCostObjectUsesExplicitConfirmation());
+    selection.selectedObjectIds = {70};
+    selection.selectedObjectContributions = {{70, 4}};
+    EXPECT_FALSE(pending.pendingRuledCastCostObjectCanConfirm());
+    selection.selectedObjectIds = {70, 71};
+    selection.selectedObjectContributions = {{70, 4}, {71, 2}};
+    EXPECT_TRUE(pending.pendingRuledCastCostObjectCanConfirm());
+    EXPECT_TRUE(pending.pendingRuledSpellPromptText().contains(QStringLiteral("total mana value: 6")));
+    EXPECT_TRUE(pending.isRuledGraveyardCostObjectSelected(71));
+    EXPECT_FALSE(pending.isRuledGraveyardCostObjectSelected(72));
+
+    option.objectMin = 0;
+    option.objectMax = 0;
+    option.aggregateMinimum = 0;
+    RuledPendingCast necropsy;
+    beginSpellWithSoleCastCost(necropsy, option);
+    necropsy.awaitCastCostObject(option);
+    EXPECT_TRUE(necropsy.pendingRuledCastCostObjectUsesExplicitConfirmation());
+    EXPECT_TRUE(necropsy.pendingRuledCastCostObjectCanConfirm());
+}
+
+// Close Encounter chooses a creature or the caster's own warped card in exile.
+TEST(RuledPendingTargetTest, ChooseObjectCostAcceptsEachPublishedZone)
+{
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::ChooseObject;
+    option.selectable = true;
+    option.validPermanentIds = {900};
+    option.validExileGenerations = {{77, 5}};
+    RuledPendingCast pending;
+    auto &spell = beginSpellWithSoleCastCost(pending, option);
+    pending.awaitCastCostObject(option);
+    EXPECT_TRUE(spell.castCostSelections.isEmpty()) << "one click is the whole choice";
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Exile, 77),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Exile, 78),
+              RuledTargetClickEligibility::Illegal);
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Permanent, 900),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(ruledCastCostObjectEligibility(spell, RuledCastCostCandidateKind::Graveyard, 77),
+              RuledTargetClickEligibility::Illegal);
+}
+
+// Benevolent River Spirit: the waterbend cost joins the mana cost, and declining removes it.
+TEST(RuledPendingCastTest, WaterbendCostIsManaThatDecliningRemoves)
+{
+    EXPECT_TRUE(ruledCastCostAddsMana(RuledCastCostOptionKind::Waterbend));
+    EXPECT_FALSE(ruledCastCostUsesObjectChoice(RuledCastCostOptionKind::Waterbend));
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::Waterbend;
+    option.additionalManaCost = QStringLiteral("{6}");
+    option.selectable = true;
+    RuledPendingCast pending;
+    auto &spell = beginSpellWithSoleCastCost(pending, option);
+    spell.castCostGroups.first().min = 0;
+    spell.remainingCost = {{'X', 7}, {'U', 2}};
+    spell.castCostSelections.append({0, 0, RuledPendingCastCostSelection::ObjectKind::None, 0, 0, 0});
+    ASSERT_TRUE(pending.declineCastCostGroup());
+    EXPECT_EQ(spell.remainingCost.value('X'), 1);
+}
+
 TEST(RuledPendingCastTest, SnowManaSymbolCountsAsEngineValidatedPip)
 {
     // CR 107.4h: the client cannot see snow provenance, so {S} counts like generic mana and the

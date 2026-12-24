@@ -45,7 +45,8 @@ inline bool ruledCostNeedsConfirmation(const RuledCostChoice &choice)
 
 inline bool ruledCastCostUsesHandChoice(RuledCastCostOptionKind kind)
 {
-    return kind == RuledCastCostOptionKind::Behold || kind == RuledCastCostOptionKind::DiscardCard;
+    return kind == RuledCastCostOptionKind::Behold || kind == RuledCastCostOptionKind::DiscardCard ||
+           kind == RuledCastCostOptionKind::ChooseObject;
 }
 
 inline bool ruledCastCostUsesPermanentChoice(RuledCastCostOptionKind kind)
@@ -53,18 +54,38 @@ inline bool ruledCastCostUsesPermanentChoice(RuledCastCostOptionKind kind)
     return kind == RuledCastCostOptionKind::Behold ||
            kind == RuledCastCostOptionKind::TapPermanentForGenericReduction ||
            kind == RuledCastCostOptionKind::Blight || kind == RuledCastCostOptionKind::TapPermanents ||
-           kind == RuledCastCostOptionKind::SacrificePermanent;
+           kind == RuledCastCostOptionKind::SacrificePermanent || kind == RuledCastCostOptionKind::ReturnPermanent ||
+           kind == RuledCastCostOptionKind::ExilePermanent || kind == RuledCastCostOptionKind::ChooseObject;
+}
+
+inline bool ruledCastCostUsesGraveyardChoice(RuledCastCostOptionKind kind)
+{
+    return kind == RuledCastCostOptionKind::ExileGraveyardCards;
+}
+
+inline bool ruledCastCostUsesExileChoice(RuledCastCostOptionKind kind)
+{
+    return kind == RuledCastCostOptionKind::ChooseObject;
 }
 
 inline bool ruledCastCostUsesObjectChoice(RuledCastCostOptionKind kind)
 {
-    return ruledCastCostUsesHandChoice(kind) || ruledCastCostUsesPermanentChoice(kind);
+    return ruledCastCostUsesHandChoice(kind) || ruledCastCostUsesPermanentChoice(kind) ||
+           ruledCastCostUsesGraveyardChoice(kind) || ruledCastCostUsesExileChoice(kind);
 }
 
-inline bool ruledCastCostUsesPermanentCohort(RuledCastCostOptionKind kind)
+/// Options paid with a bounded set of generation-bound objects rather than one click.
+inline bool ruledCastCostUsesObjectCohort(RuledCastCostOptionKind kind)
 {
-    return kind == RuledCastCostOptionKind::TapPermanents ||
-           kind == RuledCastCostOptionKind::SacrificePermanent;
+    return kind == RuledCastCostOptionKind::TapPermanents || kind == RuledCastCostOptionKind::SacrificePermanent ||
+           kind == RuledCastCostOptionKind::ReturnPermanent || kind == RuledCastCostOptionKind::ExilePermanent ||
+           ruledCastCostUsesGraveyardChoice(kind);
+}
+
+/// Options whose additionalManaCost joins the spell's mana cost.
+inline bool ruledCastCostAddsMana(RuledCastCostOptionKind kind)
+{
+    return kind == RuledCastCostOptionKind::Mana || kind == RuledCastCostOptionKind::Waterbend;
 }
 
 inline QString ruledCostSelectionPrompt(const RuledCostChoice &choice, const QString &name)
@@ -125,6 +146,24 @@ inline QString ruledCastCostSelectionPrompt(const RuledCastCostOption &option)
         return tr("%1: choose one permanent to sacrifice, then confirm.").arg(option.label);
     if (option.kind == RuledCastCostOptionKind::DiscardCard)
         return tr("%1: click a card in your hand.").arg(option.label);
+    if (option.kind == RuledCastCostOptionKind::ReturnPermanent ||
+        option.kind == RuledCastCostOptionKind::ExilePermanent)
+        return tr("%1: click a permanent you control.").arg(option.label);
+    if (option.kind == RuledCastCostOptionKind::ExileGraveyardCards) {
+        if (option.contributionKind != RuledObjectContributionKind::ManaValue)
+            return tr("%1: choose %2 card(s) in your graveyard, then confirm.").arg(option.label).arg(option.objectMin);
+        return option.aggregateMinimum > 0
+                   ? tr("%1: choose cards in your graveyard with total mana value %2 or greater, then confirm.")
+                         .arg(option.label)
+                         .arg(option.aggregateMinimum)
+                   : tr("%1: choose cards in your graveyard with at least the total mana value of the targets you "
+                        "will choose, then confirm.")
+                         .arg(option.label);
+    }
+    if (option.kind == RuledCastCostOptionKind::ChooseObject)
+        return option.validExileGenerations.isEmpty()
+                   ? tr("%1: click an authorized card in your hand or permanent you control.").arg(option.label)
+                   : tr("%1: click a permanent you control or an authorized card in exile.").arg(option.label);
     return tr("%1: click an authorized card in your hand or permanent you control.").arg(option.label);
 }
 
