@@ -1,0 +1,28 @@
+// Oracle ef71ef07-8a35-41ec-a851-d95e9e3a221b; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 400.3 (owner's hand), 101.2 and 601.3 (players can't cast spells). The spell is
+// returned rather than countered.
+(
+  id: "bilbos_gambit",
+  name: "Bilbo's Gambit",
+  face_id: "bilbo_s_gambit",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Treasure),
+    ReturnTargetSpellToOwnersHand(),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: ProhibitSpellCastsThisTurn((players: All)),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [1],
+  )])),
+)

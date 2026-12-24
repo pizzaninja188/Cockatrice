@@ -1,0 +1,38 @@
+// Oracle a1bd1e83-40ac-449f-838c-ef308f275a5d; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 303.4 (Aura), 613.1b (control), 122.1d (stun). Ruling: a permanent that enters as a
+// copy wasn't promised a gift, so it puts the counters.
+(
+  id: "kitnap",
+  name: "Kitnap",
+  face_id: "kitnap",
+  mana_cost: "{2}{U}{U}",
+  types: ["Enchantment", "Aura"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [AuraAttach(target: (kind: Creature))],
+  static_abilities: [(ability_id: "control", presentation: OracleLines([4]), definition: ControlsAttached)],
+  triggered_abilities: [
+    (
+      ability_id: "gift",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(SelfCastCostPaid((group_id: "gift", option_id: "gift"))),
+      effect: [GiveGift(gift: Card)],
+    ),
+    (
+      ability_id: "tap_and_stun",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        Tap(subject: AttachedObject),
+        Conditional(
+          condition: SelfCastCostPaid((group_id: "gift", option_id: "gift", expected_selected: false)),
+          effect: PutCounters(counter: Stun, count: 3, subject: AttachedObject),
+        ),
+      ],
+    ),
+  ],
+)

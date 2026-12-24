@@ -1,0 +1,30 @@
+// Oracle 07634620-a83a-4ca0-8a60-2a21368a2661; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; the third target exists only if promised), 603.6a (the creatures enter together).
+(
+  id: "dewdrop_cure",
+  name: "Dewdrop Cure",
+  face_id: "dewdrop_cure",
+  mana_cost: "{2}{W}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    MoveGraveyardCards(
+      filter: (card: Some((card_type: Some(Creature), max_mana_value: Some(2)))),
+      destination: Battlefield(),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 3,
+    effect_indices: [1],
+    cast_cost_expansion: Some((
+      condition: (group_id: "gift", option_id: "gift"),
+      unpaid: Count(min: 0, max: 2),
+    )),
+  )])),
+)

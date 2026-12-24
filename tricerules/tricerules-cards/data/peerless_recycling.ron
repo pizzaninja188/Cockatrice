@@ -1,0 +1,30 @@
+// Oracle 938c03fc-8adf-4c7a-8ae1-eca8401f7a83; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; two targets only if promised), 110.4a (permanent card), 608.2b.
+(
+  id: "peerless_recycling",
+  name: "Peerless Recycling",
+  face_id: "peerless_recycling",
+  mana_cost: "{1}{G}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    MoveGraveyardCards(
+      filter: (card: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))),
+      destination: Hand,
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 2,
+    max: 2,
+    effect_indices: [1],
+    cast_cost_expansion: Some((
+      condition: (group_id: "gift", option_id: "gift"),
+      unpaid: Count(min: 1, max: 1),
+    )),
+  )])),
+)

@@ -1,0 +1,44 @@
+// Oracle 7024532b-f99b-43a7-b0ed-5b3e7ec7592b; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 701.8 (destroy). Ruling: the creature card is chosen while the spell resolves. A
+// destroyed creature card that went elsewhere wasn't put into your graveyard this way.
+(
+  id: "starfall_invocation",
+  name: "Starfall Invocation",
+  face_id: "starfall_invocation",
+  mana_cost: "{3}{W}{W}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_program: Some((body: (steps: [
+    (id: "gift", kind: Perform(GiveGift(gift: Card))),
+    (id: "destroy", bind: ["destroyed"], kind: Perform(DestroyAll(kind: (kind: Creature)))),
+    (id: "gift_branch", kind: Choose(
+      choice: "gift_branch",
+      chooser: Controller,
+      optional: false,
+      branches: [
+        (
+          branch_id: "promised",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "gift", option_id: "gift")),
+          body: (steps: [(id: "return", input: Some("destroyed"), kind: Perform(ChooseCard(
+            source: CardResultCohort(players: Controller),
+            filter: (card_type: Some(Creature)),
+            destination: Battlefield(),
+            optional: false,
+          )))]),
+        ),
+        (
+          branch_id: "not_promised",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "gift", option_id: "gift", expected_selected: false)),
+          body: (),
+        ),
+      ],
+      otherwise: (),
+    )),
+  ]))),
+)

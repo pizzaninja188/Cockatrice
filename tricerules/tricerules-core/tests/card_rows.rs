@@ -11,6 +11,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use tricerules_cards::{CounterKind, Keyword};
 use tricerules_core::state::BlockingChoice;
+use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
+use tricerules_proto::ruled::v1::cost_selection::Selection;
 use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs};
 
 #[derive(Debug, Deserialize)]
@@ -75,6 +77,12 @@ struct Cast {
     /// Chosen optional costs: the cost group, its option, and the permanents that pay it.
     #[serde(default)]
     costs: Vec<(u32, u32, Vec<String>)>,
+    /// The hand cards that pay a printed "discard a card", in order.
+    #[serde(default)]
+    discard: Vec<String>,
+    /// Promises the gift (cost group 0) to this player.
+    #[serde(default)]
+    gift: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -268,6 +276,17 @@ impl Run {
                     .iter()
                     .position(|id| *id == object)
                     .unwrap_or_else(|| panic!("{} is not in hand", cast.card));
+                let discards = cast.discard.iter().enumerate().map(|(index, name)| {
+                    let card = self.object(name);
+                    let slot = player.hand.iter().position(|id| *id == card);
+                    CostSelection {
+                        cost_index: index as u32,
+                        selection: Some(Selection::HandIndex(
+                            slot.expect("the discarded card is in hand") as u32,
+                        )),
+                    }
+                });
+                let discards: Vec<_> = discards.collect();
                 let printed = || {
                     let card = &self.engine.state.objects[&object].card_id;
                     let card = tricerules_cards::registry::global().get(card).unwrap();
@@ -285,7 +304,13 @@ impl Run {
                     cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect())
                 };
                 if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
+                    spell.cost_selections = discards;
                     spell.cast_cost_group_selections = self.cast_costs(&cast.costs);
+                    let gift = cast.gift.map(|player| CastCostGroupSelection {
+                        selected_object: Some(SelectedObject::PlayerId(player)),
+                        ..Default::default()
+                    });
+                    spell.cast_cost_group_selections.extend(gift);
                 }
                 let player = player.id;
                 give_mana(&mut self.engine, player, mana);
@@ -349,7 +374,10 @@ impl Run {
 
     fn step(&mut self, step: &Step) {
         match step {
-            Step::Pass => pass_priority_round(&mut self.engine),
+            Step::Pass => {
+                pass_priority_round(&mut self.engine);
+                answer_trigger_order_in_engine_order(&mut self.engine);
+            }
             Step::ResolveAll => {
                 for _ in 0..64 {
                     answer_simultaneous_entry_order_in_engine_order(&mut self.engine);
@@ -481,7 +509,10 @@ impl Run {
                 assert_eq!(actual, *player, "controller of {name}");
             }
             Expect::Tokens(player, token, count) => assert_eq!(
-                battlefield_token_oids(&self.engine, *player, token).len(),
+                battlefield_token_oids(&self.engine, *player, token)
+                    .iter()
+                    .filter(|id| state.objects[id].is_token())
+                    .count(),
                 *count,
                 "{token} tokens of player {player}"
             ),

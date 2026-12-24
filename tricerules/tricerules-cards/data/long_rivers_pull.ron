@@ -1,0 +1,27 @@
+// Oracle f1993767-1d07-49c8-b8dc-04ec9840a999; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; the broader target only if promised), 701.6 (counter), 608.2b.
+(
+  id: "long_rivers_pull",
+  name: "Long River's Pull",
+  face_id: "long_river_s_pull",
+  mana_cost: "{U}{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    CounterTargetSpell(spell_filter: ()),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [1],
+    cast_cost_expansion: Some((
+      condition: (group_id: "gift", option_id: "gift"),
+      unpaid: StackSpell((card_type: Some(Creature))),
+    )),
+  )])),
+)

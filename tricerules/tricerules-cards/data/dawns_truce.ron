@@ -1,0 +1,24 @@
+// Oracle 37c06f89-db36-4937-9404-2b07cd22e1a6; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 702.11c (a player with hexproof), 702.12 (indestructible), 611.2c (the affected
+// permanents are fixed on resolution).
+(
+  id: "dawns_truce",
+  name: "Dawn's Truce",
+  face_id: "dawn_s_truce",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    GainPlayerHexproofThisTurn,
+    GrantKeywordsAllPermanents(filter: (kind: AnyPermanent, controller: You), keywords: [Hexproof]),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: GrantKeywordsAllPermanents(filter: (kind: AnyPermanent, controller: You), keywords: [Indestructible]),
+    ),
+  ],
+)

@@ -1,0 +1,32 @@
+// Oracle b548578c-4910-402c-8e78-498924e0a9be; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 701.21 (sacrifice), 208.5 (power comparison), 608.2c (the return follows the sacrifice).
+(
+  id: "consumed_by_greed",
+  name: "Consumed by Greed",
+  face_id: "consumed_by_greed",
+  mana_cost: "{1}{B}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    TargetPlayerSacrifices(target: (kind: OpponentPlayer), restriction: GreatestPower),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature)))), destination: Hand),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [1],
+  ), (
+    min: 1,
+    max: 1,
+    effect_indices: [2],
+    cast_cost_expansion: Some((condition: (group_id: "gift", option_id: "gift"))),
+  )])),
+)

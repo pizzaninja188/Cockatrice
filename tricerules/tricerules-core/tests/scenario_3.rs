@@ -484,6 +484,8 @@ mod issue_322_bargain;
 
 #[path = "scenario/issue_324_gift.rs"]
 mod issue_324_gift;
+#[path = "scenario/issue_324_gift_targets.rs"]
+mod issue_324_gift_targets;
 
 #[path = "scenario/issue_325_equipment_entry_tokens.rs"]
 mod issue_325_equipment_entry_tokens;

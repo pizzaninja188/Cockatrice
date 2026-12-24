@@ -1,0 +1,35 @@
+// Oracle ac7d1986-8388-4e4c-973e-d90382b12acf; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; the creature target exists only if promised), 601.2b (discard cost), 121.1 (draw).
+(
+  id: "sazacaps_brew",
+  name: "Sazacap's Brew",
+  face_id: "sazacap_s_brew",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  additional_costs: [DiscardCard],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: TappedFish),
+    TargetPlayerDraws(count: 2, target: (kind: AnyPlayer)),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: PumpTarget(subject: Chosen((kind: Creature, controller: You)), power: 2, toughness: 0),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target player",
+    effect_indices: [1],
+  ), (
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature you control",
+    effect_indices: [2],
+    cast_cost_expansion: Some((condition: (group_id: "gift", option_id: "gift"))),
+  )])),
+)

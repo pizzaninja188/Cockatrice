@@ -1,0 +1,25 @@
+// Oracle 04fd8c1f-80e5-4b3d-b63e-7af6ccafbbaa; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; the target exists only if promised), 120.4 (one damage event). Ruling: if the target
+// is illegal the spell doesn't resolve, so no creature is dealt damage.
+(
+  id: "wildfire_howl",
+  name: "Wildfire Howl",
+  face_id: "wildfire_howl",
+  mana_cost: "{1}{R}{R}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    DamageAll(amount: 2, and_target: Some((amount: 1, target: (kind: AnyTarget)))),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    effect_indices: [1],
+    cast_cost_expansion: Some((condition: (group_id: "gift", option_id: "gift"))),
+  )])),
+)

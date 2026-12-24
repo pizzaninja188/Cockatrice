@@ -1,0 +1,61 @@
+// Oracle 367bb252-41e1-4f98-9d22-442dd332cccf; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 603.7 (delayed trigger), 400.7 (the returned card is a new object), 122.6
+// (it enters with the counter).
+(
+  id: "parting_gust",
+  name: "Parting Gust",
+  face_id: "parting_gust",
+  mana_cost: "{W}{W}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_program: Some((body: (steps: [
+    (id: "gift", kind: Perform(GiveGift(gift: TappedFish))),
+    (id: "exile", bind: ["exiled"], kind: Perform(Exile(subject: Chosen((kind: Creature, token: Some(false)))))),
+    (id: "gift_branch", kind: Choose(
+      choice: "gift_branch",
+      chooser: Controller,
+      optional: false,
+      branches: [
+        (
+          branch_id: "promised",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "gift", option_id: "gift")),
+          body: (),
+        ),
+        (
+          branch_id: "not_promised",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "gift", option_id: "gift", expected_selected: false)),
+          body: (steps: [(id: "return_later", input: Some("exiled"), kind: Perform(CreateDelayedTrigger(
+            subject: Some(PreviousEffectObject),
+            ability: (
+              ability_id: "delayed_return",
+              presentation: OracleLines([2]),
+              trigger: AtBeginningOfNextEndStep,
+              effect: [ReturnTriggeredCard(
+                reference: ExactTriggerObject,
+                from: [Exile],
+                destination: Battlefield,
+                controller: Owner,
+                entry_counters: [(counter: PlusOnePlusOne, count: 1)],
+              )],
+            ),
+          )))]),
+        ),
+      ],
+      otherwise: (),
+    )),
+  ]), target_bindings: [
+    (instruction_id: "exile", role: Subject, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target nontoken creature",
+    effect_indices: [],
+  )])),
+)

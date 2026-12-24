@@ -1,0 +1,29 @@
+// Oracle 5b919920-b1b6-499b-a7fe-c630778a7831; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; the creature target exists only if promised), 611.2c (the set is fixed on resolution).
+(
+  id: "valley_rally",
+  name: "Valley Rally",
+  face_id: "valley_rally",
+  mana_cost: "{2}{R}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Food),
+    PumpAll(filter: (controller: YouControl), power: 2, toughness: 0),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: GrantKeywords(subject: Chosen((kind: Creature, controller: You)), keywords: [FirstStrike]),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature you control",
+    effect_indices: [2],
+    cast_cost_expansion: Some((condition: (group_id: "gift", option_id: "gift"))),
+  )])),
+)

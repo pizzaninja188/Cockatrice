@@ -1,0 +1,27 @@
+// Oracle 27905301-333e-4cdd-90cf-188159fcf8e9; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift; two targets only if promised), 701.8 (destroy), 608.2b.
+(
+  id: "wear_down",
+  name: "Wear Down",
+  face_id: "wear_down",
+  mana_cost: "{1}{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: Card),
+    Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Enchantment]))),
+  ],
+  targeting: Some((groups: [(
+    min: 2,
+    max: 2,
+    effect_indices: [1],
+    cast_cost_expansion: Some((
+      condition: (group_id: "gift", option_id: "gift"),
+      unpaid: Count(min: 1, max: 1),
+    )),
+  )])),
+)

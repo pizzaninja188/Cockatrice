@@ -1,0 +1,36 @@
+// Oracle adc8976a-0871-4fd6-9c4c-822ba9549b4b; Oracle text and rulings fetched from Scryfall 2026-12-23.
+// CR 702.174 (gift), 122.1a (+1/+1 counter), 701.14 (fight; no damage if either creature is gone).
+(
+  id: "longstalk_brawl",
+  name: "Longstalk Brawl",
+  face_id: "longstalk_brawl",
+  mana_cost: "{G}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "gift",
+    presentation: OracleLines([1]),
+    options: [Gift(option_id: "gift", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [
+    GiveGift(gift: TappedFish),
+    ConditionalCastCost(
+      condition: (group_id: "gift", option_id: "gift"),
+      effect: PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((kind: Creature, controller: You))),
+    ),
+    Fight(
+      first: Chosen((kind: Creature, controller: You)),
+      second: Chosen((kind: Creature, controller: NotYou)),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature you control",
+    effect_indices: [1, 2],
+  ), (
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature you don't control",
+    effect_indices: [2],
+  )])),
+)
