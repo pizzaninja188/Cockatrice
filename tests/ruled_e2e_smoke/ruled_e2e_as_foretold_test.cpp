@@ -151,9 +151,9 @@ TEST_F(RuledE2ESmokeTest, ActualAsForetoldKeepsPrivateSourceAndExactPhysicalCast
     const int otherPhysical = p1.handServerCardBySlot.at(boltSlots.front());
     const auto *offer = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QStringLiteral("Lightning Bolt"));
     ASSERT_NE(offer, nullptr);
-    ASSERT_EQ(offer->as_foretold_costs_size(), 2);
-    const auto selected = offer->as_foretold_costs(1).source();
-    const auto remaining = offer->as_foretold_costs(0).source();
+    ASSERT_EQ(offer->alternative_costs_size(), 2);
+    const auto selected = offer->alternative_costs(1).source();
+    const auto remaining = offer->alternative_costs(0).source();
     ASSERT_NE(selected.object_id(), remaining.object_id());
     const int sourcePhysical = p1.serverCardByEngineOid.at(selected.object_id());
     for (const auto *client : {&p1, &p2}) {
@@ -167,7 +167,7 @@ TEST_F(RuledE2ESmokeTest, ActualAsForetoldKeepsPrivateSourceAndExactPhysicalCast
         auto *announcement = command.mutable_begin_spell_cast()->mutable_announcement();
         announcement->mutable_source()->set_hand_index(slot);
         announcement->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
-        *announcement->mutable_as_foretold_source() = selected;
+        *announcement->mutable_alternative_cost_source() = selected;
         auto *target = announcement->add_targets();
         target->set_object_id(opponent);
         target->set_kind(ruled::v1::TARGET_REF_KIND_PLAYER);
@@ -176,8 +176,8 @@ TEST_F(RuledE2ESmokeTest, ActualAsForetoldKeepsPrivateSourceAndExactPhysicalCast
     };
     const auto handBefore = p1.handServerCardBySlot;
     ASSERT_TRUE(begin());
-    ASSERT_TRUE(p1.latestLegal.pending_spell_cast().announcement().has_as_foretold_source());
-    EXPECT_EQ(p1.latestLegal.pending_spell_cast().announcement().as_foretold_source().SerializeAsString(),
+    ASSERT_TRUE(p1.latestLegal.pending_spell_cast().announcement().has_alternative_cost_source());
+    EXPECT_EQ(p1.latestLegal.pending_spell_cast().announcement().alternative_cost_source().SerializeAsString(),
               selected.SerializeAsString());
     EXPECT_FALSE(p2.latestLegal.has_pending_spell_cast());
     for (const auto *client : {&p1, &p2})
@@ -191,7 +191,7 @@ TEST_F(RuledE2ESmokeTest, ActualAsForetoldKeepsPrivateSourceAndExactPhysicalCast
     EXPECT_EQ(p1.handServerCardBySlot, handBefore);
     offer = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QStringLiteral("Lightning Bolt"));
     ASSERT_NE(offer, nullptr);
-    ASSERT_EQ(offer->as_foretold_costs_size(), 2);
+    ASSERT_EQ(offer->alternative_costs_size(), 2);
     ASSERT_TRUE(begin());
     const auto pending = p1.latestLegal.pending_spell_cast();
     const int beforePreview = p1.paymentPreviewCount;
@@ -224,10 +224,10 @@ TEST_F(RuledE2ESmokeTest, ActualAsForetoldKeepsPrivateSourceAndExactPhysicalCast
     ASSERT_TRUE(settle());
     offer = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QStringLiteral("Lightning Bolt"));
     ASSERT_NE(offer, nullptr);
-    ASSERT_EQ(offer->as_foretold_costs_size(), 1);
-    EXPECT_EQ(offer->as_foretold_costs(0).source().SerializeAsString(), remaining.SerializeAsString());
+    ASSERT_EQ(offer->alternative_costs_size(), 1);
+    EXPECT_EQ(offer->alternative_costs(0).source().SerializeAsString(), remaining.SerializeAsString());
     EXPECT_FALSE(p2.latestLegal.has_pending_spell_cast());
     for (const auto &action : p2.latestLegal.hand_actions())
-        EXPECT_EQ(action.as_foretold_costs_size(), 0);
+        EXPECT_EQ(action.alternative_costs_size(), 0);
 }
 } // namespace ruled_e2e

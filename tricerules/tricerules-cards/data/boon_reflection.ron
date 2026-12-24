@@ -2,7 +2,7 @@
 // Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
 // CR 119.3/614.5/616 (life gain is not damage and each replacement applies once; identical
 // multipliers compose).
-// One shipped typed static: Rhox Faithmender's `DoubleControllerLifeGain`.
+// One shipped typed static: Rhox Faithmender's `ReplaceControllerLifeGain(Double)`.
 // Pinned 2020-08-07 rulings:
 //   "The effects of multiple Boon Reflections are cumulative ... four times ... eight times." ->
 //     EXERCISED with two copies.
@@ -19,6 +19,6 @@
   static_abilities: [(
     ability_id: "static_01",
     presentation: OracleLines([1]),
-    definition: DoubleControllerLifeGain,
+    definition: ReplaceControllerLifeGain(Double),
   )],
 )

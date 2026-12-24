@@ -229,6 +229,29 @@ impl GameEngine {
         scope
     }
 
+    /// Add the recorded creature type to a static "are the chosen type" type addition. Bound with
+    /// the same timing as [`Self::bind_linked_scope`].
+    pub(super) fn bind_linked_type_addition(
+        &self,
+        source: ObjectId,
+        ability: &mut StaticAbilityDef,
+    ) {
+        let StaticAbilityDef::AddTypesToPermanents {
+            addition,
+            chosen_creature_type: Some(link),
+            ..
+        } = ability
+        else {
+            return;
+        };
+        if let Some(LinkedChoiceValue::CreatureType(chosen)) = self.linked_choice_for(source, link)
+        {
+            if !addition.creature_types.contains(chosen) {
+                addition.creature_types.push(chosen.clone());
+            }
+        }
+    }
+
     /// One public annotation for each choice the permanent's printed abilities made.
     pub(super) fn linked_choice_labels(&self, source: ObjectId) -> Vec<String> {
         // Most permanents choose nothing, and views ask this for every permanent.

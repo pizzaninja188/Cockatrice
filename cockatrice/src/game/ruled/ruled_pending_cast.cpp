@@ -704,7 +704,7 @@ bool RuledPendingCast::sameSpellFlexiblePrompt(const PendingRuledSpellCast &capt
            captured.source == current.source && captured.sourceZoneChangeGeneration == current.sourceZoneChangeGeneration &&
            captured.faceIndex == current.faceIndex && captured.castMethod == current.castMethod &&
            captured.prototyped == current.prototyped && captured.castingPermissionId == current.castingPermissionId &&
-           captured.asForetoldSource == current.asForetoldSource &&
+           captured.alternativeCostSource == current.alternativeCostSource &&
            captured.resolutionPromptId == current.resolutionPromptId && captured.xValue == current.xValue &&
            captured.remainingCost == current.remainingCost && sameCounterGroupFlexPips(captured.flexPips, current.flexPips) &&
            sameCounterGroupFlexPayments(captured.flexPayments, current.flexPayments);
@@ -1272,8 +1272,8 @@ static QString ruledCastOptionLabel(const RuledFaceOption &face)
     if (!face.permissionSourceLabel.isEmpty()) {
         label += QObject::tr(" — %1").arg(face.permissionSourceLabel);
     }
-    if (!face.asForetoldLabel.isEmpty()) {
-        label += QObject::tr(" — %1").arg(face.asForetoldLabel);
+    if (!face.alternativeCostLabel.isEmpty()) {
+        label += QObject::tr(" — %1").arg(face.alternativeCostLabel);
     }
     return face.manaCost.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, face.manaCost);
 }
@@ -1281,14 +1281,14 @@ static QString ruledCastOptionLabel(const RuledFaceOption &face)
 static QString castMenuLabel(const RuledFaceOption &face, const QVector<RuledFaceOption> &faces)
 {
     QString label = ruledCastOptionLabel(face);
-    if (face.asForetoldSource) {
-        QVector<RuledAsForetoldSource> sources;
+    if (face.alternativeCostSource) {
+        QVector<RuledAlternativeCostSource> sources;
         for (const auto &candidate : faces) {
-            if (candidate.asForetoldSource && !sources.contains(*candidate.asForetoldSource))
-                sources.append(*candidate.asForetoldSource);
+            if (candidate.alternativeCostSource && !sources.contains(*candidate.alternativeCostSource))
+                sources.append(*candidate.alternativeCostSource);
         }
         if (sources.size() > 1)
-            label += QObject::tr(" (source %1; hover to locate)").arg(sources.indexOf(*face.asForetoldSource) + 1);
+            label += QObject::tr(" (source %1; hover to locate)").arg(sources.indexOf(*face.alternativeCostSource) + 1);
     }
     return label;
 }
@@ -1309,7 +1309,7 @@ RuledPendingCast::cardActionMenuOptions(const QVector<RuledFaceOption> &castFace
         if (manaAbilitiesOnly)
             break;
         options.append({RuledCardActionMenuOption::Kind::CastFace, face.faceIndex, castMenuLabel(face, castFaces), true, 0,
-                        face.castMethod, face.prototyped, face.castingPermissionId, face.asForetoldSource});
+                        face.castMethod, face.prototyped, face.castingPermissionId, face.alternativeCostSource});
     }
     for (const int abilityIndex : abilityIndices) {
         const auto ability = state.activatedAbilityForOid(sourceOid, abilityIndex);
@@ -1342,7 +1342,7 @@ RuledPendingCast::cardActionMenuOptions(const QVector<RuledFaceOption> &castFace
 std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
                                                             const QString &cardName,
                                                             const QVector<RuledFaceOption> &faces,
-                                                            const std::function<void(std::optional<RuledAsForetoldSource>)> &hoverSource)
+                                                            const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource)
 {
     if (faces.isEmpty()) {
         return std::nullopt;
@@ -1356,7 +1356,7 @@ std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
         auto *action = menu.addAction(castMenuLabel(faces.at(i), faces));
         actions.append(action);
         if (hoverSource)
-            QObject::connect(action, &QAction::hovered, &menu, [hoverSource, source = faces.at(i).asForetoldSource] {
+            QObject::connect(action, &QAction::hovered, &menu, [hoverSource, source = faces.at(i).alternativeCostSource] {
                 hoverSource(source);
             });
     }

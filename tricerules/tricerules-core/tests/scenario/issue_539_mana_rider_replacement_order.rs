@@ -230,7 +230,7 @@ fn begin_spell_payment(engine: &mut GameEngine, card_id: &str) -> u64 {
         unreachable!("cast announcement")
     };
     let announcement = rv1::SpellCastAnnouncement {
-        as_foretold_source: None,
+        alternative_cost_source: None,
         targets: cast.targets,
         x_value: cast.x_value,
         flex_payments: cast.flex_payments,

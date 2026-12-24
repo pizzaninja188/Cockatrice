@@ -2464,8 +2464,8 @@ impl Compiler<'_> {
                     if effect.contains_chain_veil_permission() {
                         return Err("Chain Veil permission is not admitted in a Program".into());
                     }
-                    if effect.contains_counter_triggering_spell() {
-                        return Err("CounterTriggeringSpell is not admitted in a Program".into());
+                    if effect.contains_flat_triggering_spell_instruction() {
+                        return Err("CounterTriggeringSpell and CopyTriggeringSpell are not admitted in a Program".into());
                     }
                     if effect.contains_memory_jar_leaf() {
                         return Err("Memory Jar hand cohorts cannot occur in a Program".into());

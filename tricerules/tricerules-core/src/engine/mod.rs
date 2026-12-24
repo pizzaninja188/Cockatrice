@@ -248,7 +248,7 @@ mod mayhem_tests;
 #[cfg(test)]
 mod multikicker_tests;
 
-mod as_foretold;
+mod alternative_costs;
 #[cfg(test)]
 mod as_foretold_tests;
 #[cfg(test)]
@@ -2007,6 +2007,7 @@ impl GameEngine {
 
         let state = GameState {
             seed,
+            starting_life,
             automation: BTreeMap::new(),
             players,
             objects,

@@ -2151,6 +2151,25 @@ Leyline Axe and Gemstone Caverns are analogues; the shared evidence is
 `tricerules-core/tests/scenario/issue_330_leylines.rs`. Opening-hand reveals (CR 103.6b, the
 Chancellor cycle) are a different action and are not modeled yet.
 
+### Life gain replacements and life thresholds (Leyline of Hope)
+
+"If you would gain life, you gain that much life plus 1 instead" is the static
+`ReplaceControllerLifeGain(Plus(1))`; "twice that much" is `ReplaceControllerLifeGain(Double)` (Boon
+Reflection). Each applies once to each life-gain event. CR 616.1 lets the player order them; the
+engine asks nothing and applies every addition before every doubling, which gains the most life.
+"At least 7 life more than your starting life total" is
+`Quantity(count: ControllerLifeAboveStartingTotal, min: Some(7))`. It reads the game's own starting
+total, so it is right in Commander.
+
+### Copying the spell that triggered (Leyline of Resonance)
+
+"Whenever you cast [a spell], copy that spell. You may choose new targets for the copy" is an
+ordinary spell-cast trigger with the flat effect `CopyTriggeringSpell()`; `count` makes more copies.
+It copies the spell as it last existed on the stack if it has already left. "That targets only a
+single creature you control" is the cast filter
+`targets_only: Some((controllers: Controller, matching: (permanent_type: Some(Creature))))`: every
+target must be the same object, and that object must match as the spell is cast (CR 115.9c).
+
 ### Exile instead of a graveyard (Leyline of the Void, Rest in Peace)
 
 "If [an object] would be put into a graveyard, exile it instead" is a CR 614.1a/614.6 replacement
@@ -2274,11 +2293,15 @@ the ordinary ability around it:
   Mare), or of the chosen type;
 - the filter of `WheneverPermanentEntersBattlefield`, for a creature type only (Molten Echoes).
 
-Two readers name the link directly because no filter expresses them:
+Three readers name the link directly because no filter expresses them:
 
 - `ProduceManaOfChosenColor(link_id, amount, restriction)` makes `amount` (default 1) mana of the
   color, optionally with the ordinary mana restriction (Sunken Citadel);
-- `AtBeginningOfChosenPlayerUpkeep(link_id)` triggers in the chosen opponent's upkeep (Black Vise).
+- `AtBeginningOfChosenPlayerUpkeep(link_id)` triggers in the chosen opponent's upkeep (Black Vise);
+- `AddTypesToPermanents(filter, chosen_creature_type: Some(link_id))` adds the chosen creature type.
+  With `also_spells_and_owned_cards: true` it is also true for "creature spells you control and
+  creature cards you own that aren't on the battlefield" (Leyline of Transformation). That form takes
+  only creature types and the plain filter "creatures you control".
 
 A link has exactly one choice and any number of readers. The registry rejects a reader with no
 matching choice, a choice with no reader, a quality the reader cannot use, a chosen color beside the
@@ -2591,7 +2614,16 @@ invalid line or fragment spans. Identical warnings are emitted once per resolver
 Intentional fallback with no Oracle line selection is silent. Use these diagnostics to repair
 metadata or the external card database; display text never determines legality.
 
-### Keep target prompts narrow
+### Alternative costs from a permanent
+
+"You may pay [cost] rather than pay the mana cost for spells you cast" is the static
+`ControllerSpellAlternativeCost(cost: "{W}{U}{B}{R}{G}")` (Leyline of Mutation, CR 118.9). An optional
+`spell_filter` narrows the spells ("for Dragon spells you cast"); it reads the proposed spell's
+current characteristics. The cost is mana without X. It replaces only the base cost: additional costs,
+increases and reductions still apply, X is 0, and it does not combine with another alternative cost.
+The caster picks the exact source permanent, and nothing limits its uses. The offers, the
+announcement and the client are shared with As Foretold in `engine/alternative_costs.rs`; a permanent
+offers one such cost.
 
 `AsForetoldAlternativeCost` is intentionally specialized to As Foretold: its live Time-counter
 threshold supplies a zero alternative base cost, without a new cast origin or timing permission.
@@ -2605,6 +2637,8 @@ Private legal hand/zone actions publish finite source/cost options. `base_cost_u
 an ordinary paid choice for an absent mana cost while retaining those explicit alternatives;
 printed `{0}` remains payable. The client preserves exact source selection through Begin/reconnect
 and trusts accepted locked payment costs. It does not derive eligibility from Oracle text.
+
+### Keep target prompts narrow
 
 `TargetGroupDef.for_each_opponent: true` expands one optional controller-chosen target slot
 for each opponent. Vronos and Grasp of Fate share this target contract; currently admission is

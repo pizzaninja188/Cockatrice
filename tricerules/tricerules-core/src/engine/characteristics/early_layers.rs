@@ -25,6 +25,21 @@ pub(super) struct EarlyEntryProjection<'a> {
 struct EarlyLayerInputs<'a> {
     effects: Vec<&'a ContinuousEffect>,
     entry: Option<&'a EarlyEntryProjection<'a>>,
+    /// CR 601.2 / 707.10: evaluate this object as a spell with these base characteristics, whose
+    /// controller is the caster. It may still be in the zone it is cast from, or be a copy of a
+    /// spell with no object at all.
+    spell: Option<(ObjectId, &'a Characteristics)>,
+}
+
+/// Whether `effect` can change a characteristic through layer 5 of an object on the stack.
+fn reaches_spells(effect: &ContinuousEffect, spell: ObjectId) -> bool {
+    is_earlier_characteristic_component(&effect.kind)
+        && match effect.affected {
+            AffectedScope::Single(affected) => affected == spell,
+            AffectedScope::CardsSpellsAndPermanents
+            | AffectedScope::PermanentsSpellsAndOwnedCards { .. } => true,
+            _ => false,
+        }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -154,6 +169,7 @@ impl CharacteristicsEvaluator<'_> {
                 .chain(entry_effects)
                 .collect(),
             entry: Some(&projection),
+            spell: None,
         };
         self.evaluate_early_inputs(event.object_id, true, &inputs)?
             .objects
@@ -270,8 +286,54 @@ impl CharacteristicsEvaluator<'_> {
         let inputs = EarlyLayerInputs {
             effects: self.state.continuous_effects.iter().collect(),
             entry: None,
+            spell: None,
         };
         self.evaluate_early_inputs(queried, world_required, &inputs)
+    }
+
+    /// `base` with the layer 3-5 effects that reach a spell applied (CR 613.1c-613.1e).
+    pub(super) fn evaluate_spell_layers(
+        &self,
+        spell: ObjectId,
+        base: Characteristics,
+    ) -> Characteristics {
+        if !self
+            .state
+            .continuous_effects
+            .iter()
+            .any(|effect| reaches_spells(effect, spell))
+        {
+            return base;
+        }
+        let inputs = EarlyLayerInputs {
+            effects: self.state.continuous_effects.iter().collect(),
+            entry: None,
+            spell: Some((spell, &base)),
+        };
+        self.evaluate_early_inputs(spell, true, &inputs)
+            .and_then(|mut view| view.objects.remove(&spell))
+            .map_or_else(|| base.clone(), |object| object.characteristics)
+    }
+
+    /// CR 109.5: whose spell or card an object outside the battlefield is: a spell's controller,
+    /// or a card's owner. `None` for an ability and for a token that is not a spell.
+    fn off_battlefield_player(
+        &self,
+        inputs: &EarlyLayerInputs<'_>,
+        oid: ObjectId,
+    ) -> Option<PlayerId> {
+        if let Some((_, base)) = inputs.spell.filter(|(spell, _)| *spell == oid) {
+            return Some(base.controller);
+        }
+        let object = self.state.objects.get(&oid)?;
+        if object.zone == Zone::Stack {
+            if let Some(item) = self.state.stack.iter().find(|item| item.id == oid) {
+                return item.ability_text.is_none().then_some(item.controller);
+            }
+        }
+        // CR 406.3a: a face-down exiled card has no characteristics, so it isn't a creature card.
+        (self.state.is_card_object(oid) && !(object.zone == Zone::Exile && object.face_down))
+            .then_some(object.owner)
     }
 
     fn evaluate_early_inputs(
@@ -280,7 +342,10 @@ impl CharacteristicsEvaluator<'_> {
         world_required: bool,
         inputs: &EarlyLayerInputs<'_>,
     ) -> Option<EarlyLayerView> {
-        let queried_object = self.state.objects.get(&queried)?;
+        let queried_object = self.state.objects.get(&queried);
+        if queried_object.is_none() && inputs.spell.is_none() {
+            return None;
+        }
         // A world view is necessary for inter-object early-layer dependencies and counts.
         // Ordinary queries with only later-layer effects need just their own base object.
         let world_required = world_required
@@ -325,7 +390,19 @@ impl CharacteristicsEvaluator<'_> {
                 oid != queried
                     && (object.zone == Zone::Battlefield || linked_exile_objects.contains(&oid))
             });
-        for (&oid, object) in std::iter::once((&queried, queried_object)).chain(others) {
+        if let Some((spell, base)) = inputs.spell {
+            view.objects.insert(
+                spell,
+                EarlyObject {
+                    characteristics: base.clone(),
+                    printed_rules_text_present: true,
+                },
+            );
+        }
+        let queried_object = queried_object
+            .filter(|_| inputs.spell.is_none())
+            .map(|object| (&queried, object));
+        for (&oid, object) in queried_object.into_iter().chain(others) {
             if let Some(entry) = inputs.entry.filter(|entry| entry.event.object_id == oid) {
                 view.objects.insert(oid, entry.base.clone());
             } else if let Some(characteristics) = self.base_characteristics_through_layer_2(oid) {
@@ -404,20 +481,45 @@ impl CharacteristicsEvaluator<'_> {
                     .is_some_and(|started| started.contains(&origin));
             }
         }
-        if !matches!(
-            effect.affected,
-            AffectedScope::Single(_) | AffectedScope::CardsSpellsAndPermanents
-        ) && view.projected_entrant != Some(oid)
-            && !self
+        let on_battlefield = view.projected_entrant == Some(oid)
+            || self
                 .state
                 .objects
                 .get(&oid)
-                .is_some_and(|object| object.zone == Zone::Battlefield)
+                .is_some_and(|object| object.zone == Zone::Battlefield);
+        // "The same is true for creature spells you control and creature cards you own that aren't
+        // on the battlefield": the battlefield filter does not describe these objects.
+        let reached_elsewhere = !on_battlefield
+            && match &effect.affected {
+                AffectedScope::PermanentsSpellsAndOwnedCards {
+                    reference_player, ..
+                } => {
+                    let reference = effect
+                        .source_id
+                        .and_then(|source| view.objects.get(&source))
+                        .map_or(*reference_player, |source| {
+                            source.characteristics.controller
+                        });
+                    object.characteristics.is_creature()
+                        && self.off_battlefield_player(inputs, oid) == Some(reference)
+                }
+                AffectedScope::CardsSpellsAndPermanents => {
+                    inputs.spell.is_some_and(|(spell, _)| spell == oid)
+                }
+                _ => false,
+            };
+        if !on_battlefield
+            && !reached_elsewhere
+            && !matches!(
+                effect.affected,
+                AffectedScope::Single(_) | AffectedScope::CardsSpellsAndPermanents
+            )
         {
             return false;
         }
         if !((matches!(effect.affected, AffectedScope::CardsSpellsAndPermanents)
             && view.projected_entrant == Some(oid))
+            || reached_elsewhere
             || effect_scope_affects_with_reference(
                 self.state,
                 self.registry,

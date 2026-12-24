@@ -12,7 +12,7 @@
   static_abilities: [
     (
       ability_id: "static_01", presentation: OracleLines([1]),
-      definition: DoubleControllerLifeGain,
+      definition: ReplaceControllerLifeGain(Double),
     ),
     (
       ability_id: "static_02", presentation: OracleLines([2]),

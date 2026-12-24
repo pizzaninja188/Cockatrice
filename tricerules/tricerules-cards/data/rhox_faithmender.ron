@@ -12,7 +12,7 @@
 //   3. "In a Two-Headed Giant game, only Rhox Faithmender's controller is affected by it." -> N/A:
 //      the scenario engine models a two-player free-for-all, not shared team life.
 // Two independent typed entries: the printed `Lifelink` keyword of Child of Night and
-// Alhammarret's Archive's reviewed `DoubleControllerLifeGain` replacement.
+// Alhammarret's Archive's reviewed `ReplaceControllerLifeGain(Double)` replacement.
 (
   id: "rhox_faithmender",
   name: "Rhox Faithmender",
@@ -26,7 +26,7 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([2]),
-      definition: DoubleControllerLifeGain,
+      definition: ReplaceControllerLifeGain(Double),
     ),
   ],
 )

@@ -898,10 +898,10 @@ bool RuledPendingCast::reconcileSpellCosts(const RuledClientState &state, int lo
         const bool sourceStillLegal =
             spell.source == RuledCastSource::Hand
                 ? state.isHandCastActionLegal(spell.handIndex, spell.faceIndex, spell.castMethod, spell.prototyped,
-                                               spell.asForetoldSource)
+                                               spell.alternativeCostSource)
                 : state.isZoneCastActionLegal(static_cast<quint32>(spell.handIndex), spell.faceIndex, spell.source,
                                               spell.castMethod, spell.castingPermissionId,
-                                              spell.sourceZoneChangeGeneration, spell.prototyped, spell.asForetoldSource);
+                                              spell.sourceZoneChangeGeneration, spell.prototyped, spell.alternativeCostSource);
         const auto latest = state.spellCostData(spell.handIndex, spell.faceIndex, spell.source, spell.castMethod,
                                                 spell.castingPermissionId, spell.prototyped);
         const bool castCostSelectionsStillLegal =

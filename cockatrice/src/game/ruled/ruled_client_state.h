@@ -651,12 +651,12 @@ struct RuledCastActionKey
 // CR 709/712/715: one playable face of a hand card the engine offers for a hand action. Split,
 // modal-double-faced, and Adventure cards can yield multiple options for one physical slot. Names
 // and cast costs are engine-authored because Cockatrice may display only the permanent/front face.
-struct RuledAsForetoldSource
+struct RuledAlternativeCostSource
 {
     quint32 objectId = 0;
     quint64 zoneChangeGeneration = 0;
-    bool operator==(const RuledAsForetoldSource &) const = default;
-    bool operator<(const RuledAsForetoldSource &other) const
+    bool operator==(const RuledAlternativeCostSource &) const = default;
+    bool operator<(const RuledAlternativeCostSource &other) const
     {
         return std::tie(objectId, zoneChangeGeneration) < std::tie(other.objectId, other.zoneChangeGeneration);
     }
@@ -674,8 +674,8 @@ struct RuledFaceOption
     quint64 castingPermissionId = 0;
     QString permissionSourceLabel;
     bool prototyped = false;
-    std::optional<RuledAsForetoldSource> asForetoldSource;
-    QString asForetoldLabel;
+    std::optional<RuledAlternativeCostSource> alternativeCostSource;
+    QString alternativeCostLabel;
 };
 
 struct RuledExilePlayPermissionGroup
@@ -1473,12 +1473,12 @@ public:
                                              int faceIndex,
                                              ruled::v1::CastMethod method,
                                              bool prototyped = false,
-                                             std::optional<RuledAsForetoldSource> asForetoldSource = std::nullopt) const
+                                             std::optional<RuledAlternativeCostSource> alternativeCostSource = std::nullopt) const
     {
         const auto options = handActionFaceOptions(ruled::v1::HAND_ACTION_CAST_SPELL, slot);
         return std::any_of(options.cbegin(), options.cend(), [=](const RuledFaceOption &option) {
             return option.faceIndex == faceIndex && option.castMethod == method && option.prototyped == prototyped &&
-                   option.asForetoldSource == asForetoldSource;
+                   option.alternativeCostSource == alternativeCostSource;
         });
     }
     [[nodiscard]] QVector<RuledFaceOption> zoneActionFaceOptions(quint32 objectId, RuledCastSource source) const
@@ -1488,8 +1488,8 @@ public:
         }
         QVector<RuledFaceOption> options = zoneCastActions.faceOptionsByIndex.value(static_cast<int>(objectId));
         std::sort(options.begin(), options.end(), [](const RuledFaceOption &a, const RuledFaceOption &b) {
-            return std::tie(a.faceIndex, a.castMethod, a.castingPermissionId, a.prototyped, a.asForetoldSource) <
-                   std::tie(b.faceIndex, b.castMethod, b.castingPermissionId, b.prototyped, b.asForetoldSource);
+            return std::tie(a.faceIndex, a.castMethod, a.castingPermissionId, a.prototyped, a.alternativeCostSource) <
+                   std::tie(b.faceIndex, b.castMethod, b.castingPermissionId, b.prototyped, b.alternativeCostSource);
         });
         return options;
     }
@@ -1557,7 +1557,7 @@ public:
                                              quint64 castingPermissionId = 0,
                                              std::optional<quint64> expectedGeneration = std::nullopt,
                                              bool prototyped = false,
-                                             std::optional<RuledAsForetoldSource> asForetoldSource = std::nullopt) const
+                                             std::optional<RuledAlternativeCostSource> alternativeCostSource = std::nullopt) const
     {
         if (!isZoneActionLegal(objectId, source)) {
             return false;
@@ -1567,7 +1567,7 @@ public:
             return option.faceIndex == faceIndex && option.castMethod == method &&
                    option.castingPermissionId == castingPermissionId &&
                    option.prototyped == prototyped &&
-                   option.asForetoldSource == asForetoldSource &&
+                   option.alternativeCostSource == alternativeCostSource &&
                    (!expectedGeneration || option.zoneChangeGeneration == *expectedGeneration);
         });
     }

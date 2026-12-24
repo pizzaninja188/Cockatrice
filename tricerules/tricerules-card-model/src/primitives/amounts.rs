@@ -90,6 +90,10 @@ pub enum CountExpression {
         players: RelativePlayerSet,
         aggregate: PlayerLifeAggregate,
     },
+    /// The controller's life total minus their starting life total; negative while they are below
+    /// it. "At least 7 life more than your starting life total" is a minimum of 7 (Leyline of Hope,
+    /// Righteous Valkyrie), "greater than or equal to" a minimum of 0 (Path of Bravery).
+    ControllerLifeAboveStartingTotal,
     /// Count cards in an engine-owned payment or immediately preceding effect cohort. Gerrard's
     /// Verdict and Gorging Vulture share this without re-examining an object's current zone.
     CardsMatchingResult { filter: CardResultFilter },
@@ -694,6 +698,7 @@ impl CountExpression {
             | Self::PermanentsSacrificedThisTurn { .. }
             | Self::CrimesCommittedThisTurn { .. }
             | Self::ControllerSpeed
+            | Self::ControllerLifeAboveStartingTotal
             | Self::SourceTotalCounterCount
             | Self::Devotion { .. }
             | Self::UnlockedRoomDoorCount { .. }

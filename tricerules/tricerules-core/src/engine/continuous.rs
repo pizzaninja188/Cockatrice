@@ -991,7 +991,8 @@ impl GameEngine {
             timestamp,
         };
 
-        for (definition, static_ability) in statics {
+        for (definition, mut static_ability) in statics {
+            self.bind_linked_type_addition(object_id, &mut static_ability.definition);
             // Store every static component, even while its printed source is suppressed.
             // Evaluation decides availability; refresh must preserve later restoration.
             let static_start = self.state.continuous_effects.len();
@@ -1045,7 +1046,7 @@ impl GameEngine {
                 | StaticAbilityDef::DiscardToLibrary
                 | StaticAbilityDef::DoubleControllerDraws { .. }
                 | StaticAbilityDef::LimitDrawsPerTurn { .. }
-                | StaticAbilityDef::DoubleControllerLifeGain
+                | StaticAbilityDef::ReplaceControllerLifeGain(_)
                 | StaticAbilityDef::WinControllerInsteadOfEmptyLibraryDraw
                 | StaticAbilityDef::ReplaceControllerDrawWithLibraryChoice { .. }
                 | StaticAbilityDef::ZurWeirding
@@ -1659,7 +1660,8 @@ impl GameEngine {
                 }
                 StaticAbilityDef::DuplicantImprint { .. } => {}
                 StaticAbilityDef::BeginGameOnBattlefield(_) => {}
-                StaticAbilityDef::AsForetoldAlternativeCost => {}
+                StaticAbilityDef::AsForetoldAlternativeCost
+                | StaticAbilityDef::ControllerSpellAlternativeCost { .. } => {}
             }
             for effect in &mut self.state.continuous_effects[static_start..] {
                 if effect.trigger_grant_origin.is_none() {

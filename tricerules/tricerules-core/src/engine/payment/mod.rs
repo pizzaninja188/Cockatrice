@@ -29,7 +29,7 @@ pub(in crate::engine) use transaction::{
 use super::*;
 use tricerules_card_model::ManaSpendingRestriction;
 
-fn spell_cost_filter_matches(
+pub(in crate::engine) fn spell_cost_filter_matches(
     filter: &SpellCostFilter,
     characteristics: &super::characteristics::Characteristics,
 ) -> bool {
@@ -136,20 +136,7 @@ pub(in crate::engine) fn apply_activated_mana_reduction(
     Ok((ManaCost { pips }, 0))
 }
 
-fn mana_filter_matches_face(filter: &ManaSpendFilter, face: &CardFace) -> bool {
-    filter
-        .card_type
-        .is_none_or(|card_type| face.matches_card_type(card_type))
-        && filter
-            .subtype
-            .as_ref()
-            .is_none_or(|subtype| face.has_subtype(subtype))
-}
-
-fn mana_filter_matches_characteristics(
-    filter: &ManaSpendFilter,
-    characteristics: &Characteristics,
-) -> bool {
+fn mana_filter_matches(filter: &ManaSpendFilter, characteristics: &Characteristics) -> bool {
     filter
         .card_type
         .is_none_or(|card_type| characteristics.matches_card_type(card_type))
@@ -161,7 +148,7 @@ fn mana_filter_matches_characteristics(
 
 #[derive(Clone, Copy)]
 enum ManaSpendPurpose<'a> {
-    CastSpell(&'a CardFace),
+    CastSpell(&'a Characteristics),
     ActivateAbility(&'a Characteristics),
     SpecialAction(SpecialActionManaPurpose),
     ResolutionPayment,
@@ -176,17 +163,17 @@ fn restriction_allows_purpose(
         return true;
     }
     match purpose {
-        ManaSpendPurpose::CastSpell(face) => restriction
+        ManaSpendPurpose::CastSpell(characteristics) => restriction
             .cast_spell
             .iter()
-            .any(|filter| mana_filter_matches_face(filter, face)),
+            .any(|filter| mana_filter_matches(filter, characteristics)),
         ManaSpendPurpose::ActivateAbility(characteristics) => {
             restriction.all_nonspell_costs
                 || restriction.activate_any_ability
                 || restriction
                     .activate_ability
                     .iter()
-                    .any(|filter| mana_filter_matches_characteristics(filter, characteristics))
+                    .any(|filter| mana_filter_matches(filter, characteristics))
         }
         ManaSpendPurpose::SpecialAction(action) => {
             restriction.all_nonspell_costs || restriction.special_actions.contains(&action)
@@ -200,17 +187,9 @@ fn restriction_allows_purpose(
 impl GameEngine {
     pub(in crate::engine) fn mana_spending_keywords_for_spell(
         &self,
-        card_id: &str,
-        face_index: usize,
+        characteristics: &Characteristics,
         spent: &[rv1::ManaSpendSelection],
     ) -> Vec<Keyword> {
-        let Some(face) = self
-            .registry
-            .get(card_id)
-            .and_then(|definition| definition.face(face_index))
-        else {
-            return Vec::new();
-        };
         let mut keywords = Vec::new();
         for selection in spent {
             if [
@@ -239,7 +218,7 @@ impl GameEngine {
                     keywords: granted,
                 } = effect
                 {
-                    if mana_filter_matches_face(filter, face) {
+                    if mana_filter_matches(filter, characteristics) {
                         for keyword in granted {
                             if !keywords.contains(keyword) {
                                 keywords.push(*keyword);
@@ -830,9 +809,20 @@ impl GameEngine {
     pub(super) fn eligible_restricted_mana_for_spell(
         &self,
         player_idx: usize,
+        spell: ObjectId,
         face: &CardFace,
     ) -> Vec<u32> {
-        self.eligible_restricted_mana_for_purpose(player_idx, ManaSpendPurpose::CastSpell(face))
+        let characteristics = super::characteristics::spell_cast_characteristics(
+            &self.state,
+            self.registry,
+            spell,
+            self.state.players[player_idx].id,
+            face,
+        );
+        self.eligible_restricted_mana_for_purpose(
+            player_idx,
+            ManaSpendPurpose::CastSpell(&characteristics),
+        )
     }
 
     pub(super) fn eligible_restricted_mana_for_ability(
@@ -1126,22 +1116,27 @@ mod restricted_mana_filter_tests {
             card_type: Some(CardTypeFilter::Planeswalker),
             subtype: Some("Chandra".into()),
         };
-        let chandra = CardFace {
-            types: vec!["Planeswalker".into(), "Chandra".into()],
-            ..Default::default()
+        let registry = tricerules_cards::registry::global();
+        let engine = GameEngine::new_with_default_decks(registry, 330_002, &[0, 1], 20).unwrap();
+        let spell = |types: &[&str]| {
+            super::super::characteristics::spell_cast_characteristics(
+                &engine.state,
+                registry,
+                engine.state.players[0].hand[0],
+                0,
+                &CardFace {
+                    types: types.iter().map(ToString::to_string).collect(),
+                    ..Default::default()
+                },
+            )
         };
-        let jaya = CardFace {
-            types: vec!["Planeswalker".into(), "Jaya".into()],
-            ..Default::default()
-        };
-        let elemental_named_chandra = CardFace {
-            types: vec!["Creature".into(), "Elemental".into(), "Chandra".into()],
-            ..Default::default()
-        };
+        let chandra = spell(&["Planeswalker", "Chandra"]);
+        let jaya = spell(&["Planeswalker", "Jaya"]);
+        let elemental_named_chandra = spell(&["Creature", "Elemental", "Chandra"]);
 
-        assert!(mana_filter_matches_face(&filter, &chandra));
-        assert!(!mana_filter_matches_face(&filter, &jaya));
-        assert!(!mana_filter_matches_face(&filter, &elemental_named_chandra));
+        assert!(mana_filter_matches(&filter, &chandra));
+        assert!(!mana_filter_matches(&filter, &jaya));
+        assert!(!mana_filter_matches(&filter, &elemental_named_chandra));
     }
 }
 

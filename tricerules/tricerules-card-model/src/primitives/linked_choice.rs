@@ -136,6 +136,16 @@ impl StaticAbilityDef {
         if let Self::AnthemPt { filter, .. } | Self::AnthemKeyword { filter, .. } = self {
             filter.matching.collect_linked_choices(&mut readers);
         }
+        if let Self::AddTypesToPermanents {
+            chosen_creature_type: Some(link_id),
+            ..
+        } = self
+        {
+            readers.push(LinkedChoiceReader {
+                link_id,
+                readable: CREATURE_TYPE,
+            });
+        }
         readers
     }
 }

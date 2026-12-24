@@ -616,6 +616,11 @@ pub(crate) fn detach_stack_item(engine: &mut GameEngine, target_id: ObjectId) ->
         }
     }
     engine.state.captured_spell_copies.remove(&target_id);
+    for captured in engine.state.captured_spell_copies.values_mut() {
+        if captured.id == st.id && captured.cast_occurrence == st.cast_occurrence {
+            *captured = st.clone();
+        }
+    }
     Some(st)
 }
 
@@ -1004,9 +1009,26 @@ pub(super) fn copy_target_spell(
                 .and_then(|id| cx.engine.state.stack.iter().find(|spell| spell.id == *id))
                 .cloned(),
         ),
-        SpellEffectKind::CopyCapturedSpell { count } => (
+        SpellEffectKind::CopyTriggeringSpell { count } => (
             count,
-            cx.engine.state.captured_spell_copies.remove(&cx.top.id),
+            cx.engine
+                .state
+                .captured_spell_copies
+                .remove(&cx.top.id)
+                .map(|captured| {
+                    // CR 608.2h: a spell still on the stack is copied as it is now, for example
+                    // with targets changed since it was cast.
+                    cx.engine
+                        .state
+                        .stack
+                        .iter()
+                        .find(|spell| {
+                            spell.id == captured.id
+                                && spell.cast_occurrence == captured.cast_occurrence
+                        })
+                        .cloned()
+                        .unwrap_or(captured)
+                }),
         ),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };

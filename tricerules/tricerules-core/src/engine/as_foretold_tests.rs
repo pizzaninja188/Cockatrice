@@ -56,7 +56,7 @@ fn bolt(engine: &GameEngine, player: PlayerId, cost_source: ObjectId) -> RuledCo
                 expected_zone_change_generation: None,
             }),
             cast_method: rv1::CastMethod::Normal as i32,
-            as_foretold_source: Some(engine.payment_object_ref(cost_source)),
+            alternative_cost_source: Some(engine.payment_object_ref(cost_source)),
             targets: vec![rv1::TargetRef {
                 object_id: 41,
                 kind: rv1::TargetRefKind::Player as i32,
@@ -78,15 +78,15 @@ fn as_foretold_actual_live_source_offers_and_casts_bolt_for_zero() {
         .find(|a| a.card_name == "Lightning Bolt")
         .unwrap();
     assert_eq!(
-        offer.as_foretold_costs.len(),
+        offer.alternative_costs.len(),
         1,
         "one exact live As Foretold zero-cost offer"
     );
     assert_eq!(
-        offer.as_foretold_costs[0].source,
+        offer.alternative_costs[0].source,
         Some(engine.payment_object_ref(source))
     );
-    assert_eq!(offer.as_foretold_costs[0].cost, "{0}");
+    assert_eq!(offer.alternative_costs[0].cost, "{0}");
     engine
         .apply_command(17, &bolt(&engine, 17, source))
         .unwrap();
@@ -98,7 +98,7 @@ fn as_foretold_actual_live_source_offers_and_casts_bolt_for_zero() {
     assert!(engine.initial_response_batch().legal_by_player[&17]
         .hand_actions
         .iter()
-        .all(|a| a.as_foretold_costs.is_empty()));
+        .all(|a| a.alternative_costs.is_empty()));
 }
 
 fn reject(engine: &mut GameEngine, actor: PlayerId, command: &RuledCommand) {
@@ -179,7 +179,7 @@ fn as_foretold_live_threshold_exact_source_and_two_copy_history() {
         .unwrap()
         .set_counter(CounterKind::Time, 1);
     let offers = engine.initial_response_batch();
-    let costs = &offers.legal_by_player[&17].hand_actions[0].as_foretold_costs;
+    let costs = &offers.legal_by_player[&17].hand_actions[0].alternative_costs;
     assert_eq!(
         costs
             .iter()
@@ -189,7 +189,7 @@ fn as_foretold_live_threshold_exact_source_and_two_copy_history() {
     );
     let mut stale = bolt(&engine, 17, large);
     cast_mut(&mut stale)
-        .as_foretold_source
+        .alternative_cost_source
         .as_mut()
         .unwrap()
         .zone_change_generation += 1;
@@ -271,13 +271,13 @@ fn as_foretold_true_absent_cost_requires_an_alternative_cost() {
     let offers = engine.initial_response_batch();
     assert!(
         offers.legal_by_player[&17].hand_actions[0]
-            .as_foretold_costs
+            .alternative_costs
             .len()
             == 1
     );
     reject(&mut engine, 17, &plain());
     let mut cast = plain();
-    cast_mut(&mut cast).as_foretold_source = Some(engine.payment_object_ref(id));
+    cast_mut(&mut cast).alternative_cost_source = Some(engine.payment_object_ref(id));
     reject(&mut engine, 17, &cast);
     cast_mut(&mut cast).cost_selections = vec![rv1::CostSelection {
         cost_index: 0,
@@ -315,7 +315,7 @@ fn hand_cast(engine: &GameEngine, oid: ObjectId, source: ObjectId) -> RuledComma
         .unwrap();
     cast_mut(&mut command).source.as_mut().unwrap().location =
         Some(rv1::cast_source::Location::HandIndex(index as u32));
-    cast_mut(&mut command).as_foretold_source = Some(engine.payment_object_ref(source));
+    cast_mut(&mut command).alternative_cost_source = Some(engine.payment_object_ref(source));
     command
 }
 
@@ -327,7 +327,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
         let selected = engine.payment_object_ref(id);
         let mut command = bolt(&engine, 17, id);
         let announcement = casting::announcement_from_cast(cast_mut(&mut command));
-        assert_eq!(announcement.as_foretold_source, Some(selected));
+        assert_eq!(announcement.alternative_cost_source, Some(selected));
         let begin = RuledCommand {
             cmd: Some(rv1::ruled_command::Cmd::BeginSpellCast(
                 rv1::BeginSpellCast {
@@ -349,7 +349,7 @@ fn as_foretold_pending_receipt_cancel_retry_and_source_loss_are_locked() {
                 .as_ref()
                 .unwrap()
                 .announcement
-                .as_foretold_source,
+                .alternative_cost_source,
             Some(selected)
         );
         assert!(engine.state.as_foretold_uses.is_empty());
@@ -486,8 +486,8 @@ fn as_foretold_prototype_uses_selected_characteristics_and_retains_them() {
             .iter()
             .find(|a| a.hand_index == hand && a.prototyped)
             .unwrap();
-        assert_eq!(normal.as_foretold_costs.len(), usize::from(counters == 9));
-        assert_eq!(prototype.as_foretold_costs.len(), 1);
+        assert_eq!(normal.alternative_costs.len(), usize::from(counters == 9));
+        assert_eq!(prototype.alternative_costs.len(), 1);
         if counters == 5 {
             reject(&mut engine, 17, &command);
         }
@@ -523,7 +523,7 @@ fn as_foretold_nonzero_x_and_competing_methods_reject_without_consuming() {
     );
     let id = source(&mut engine, 17, 1);
     let mut command = plain();
-    cast_mut(&mut command).as_foretold_source = Some(engine.payment_object_ref(id));
+    cast_mut(&mut command).alternative_cost_source = Some(engine.payment_object_ref(id));
     cast_mut(&mut command).x_value = 1;
     reject(&mut engine, 17, &command);
     cast_mut(&mut command).x_value = 0;
@@ -657,7 +657,7 @@ fn as_foretold_mandatory_discard_optional_cost_and_failed_payment_preserve_use()
     );
     let id = source(&mut engine, 17, 1);
     let mut command = plain();
-    cast_mut(&mut command).as_foretold_source = Some(engine.payment_object_ref(id));
+    cast_mut(&mut command).alternative_cost_source = Some(engine.payment_object_ref(id));
     cast_mut(&mut command).cast_cost_group_selections =
         vec![rv1::CastCostGroupSelection::default()];
     reject(&mut engine, 17, &command);
@@ -767,7 +767,7 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
         .find(|a| a.object_id == library)
         .unwrap();
     assert_eq!(
-        offer.as_foretold_costs[0].source,
+        offer.alternative_costs[0].source,
         Some(engine.payment_object_ref(id))
     );
     engine.apply_command(17, &command).unwrap();
@@ -812,7 +812,7 @@ fn as_foretold_library_needs_its_independent_permission_and_required_exile_cost_
     cast_mut(&mut command).casting_permission_id = Some(700);
     cast_mut(&mut command).cast_method = rv1::CastMethod::Permission as i32;
     reject(&mut engine, 17, &command);
-    cast_mut(&mut command).as_foretold_source = None;
+    cast_mut(&mut command).alternative_cost_source = None;
     engine.apply_command(17, &command).unwrap();
     assert!(engine.state.as_foretold_uses.is_empty());
 }
@@ -840,11 +840,11 @@ fn as_foretold_does_not_grant_graveyard_origin_or_combine_with_flashback_or_harm
                 engine.payment_object_ref(spell).zone_change_generation,
             ),
         });
-        cast_mut(&mut command).as_foretold_source = Some(engine.payment_object_ref(id));
+        cast_mut(&mut command).alternative_cost_source = Some(engine.payment_object_ref(id));
         reject(&mut engine, 17, &command);
         cast_mut(&mut command).cast_method = method as i32;
         reject(&mut engine, 17, &command);
-        cast_mut(&mut command).as_foretold_source = None;
+        cast_mut(&mut command).alternative_cost_source = None;
         engine.state.players[0].mana_pool.ordinary_mut().blue = 1;
         engine.apply_command(17, &command).unwrap();
         assert!(engine.state.as_foretold_uses.is_empty());

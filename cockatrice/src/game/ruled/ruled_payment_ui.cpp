@@ -341,9 +341,9 @@ void RuledPaymentUi::reconcileEnginePendingSpellCast()
         rebuilt.xValue = static_cast<int>(announcement.x_value());
         rebuilt.castMethod = announcement.cast_method();
         rebuilt.prototyped = announcement.prototyped();
-        if (announcement.has_as_foretold_source()) {
-            rebuilt.asForetoldSource = RuledAsForetoldSource{announcement.as_foretold_source().object_id(),
-                                                           announcement.as_foretold_source().zone_change_generation()};
+        if (announcement.has_alternative_cost_source()) {
+            rebuilt.alternativeCostSource = RuledAlternativeCostSource{announcement.alternative_cost_source().object_id(),
+                                                           announcement.alternative_cost_source().zone_change_generation()};
         }
         rebuilt.castingPermissionId =
             announcement.has_casting_permission_id() ? announcement.casting_permission_id() : 0;
@@ -1538,10 +1538,10 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildCommand(RuledPlayerA
     auto *cast = ruledCommand.mutable_begin_spell_cast()->mutable_announcement();
     cast->set_cast_method(pendingRuledSpellCast.castMethod);
     cast->set_prototyped(pendingRuledSpellCast.prototyped);
-    if (pendingRuledSpellCast.asForetoldSource) {
-        cast->mutable_as_foretold_source()->set_object_id(pendingRuledSpellCast.asForetoldSource->objectId);
-        cast->mutable_as_foretold_source()->set_zone_change_generation(
-            pendingRuledSpellCast.asForetoldSource->zoneChangeGeneration);
+    if (pendingRuledSpellCast.alternativeCostSource) {
+        cast->mutable_alternative_cost_source()->set_object_id(pendingRuledSpellCast.alternativeCostSource->objectId);
+        cast->mutable_alternative_cost_source()->set_zone_change_generation(
+            pendingRuledSpellCast.alternativeCostSource->zoneChangeGeneration);
     }
     if (pendingRuledSpellCast.castingPermissionId != 0) {
         cast->set_casting_permission_id(pendingRuledSpellCast.castingPermissionId);

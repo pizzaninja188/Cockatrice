@@ -551,7 +551,8 @@ pub(super) fn entry_characteristics_through_layer_5(
 /// CR 601.2f: characteristics of a proposed spell while its cost is determined. Legal-action
 /// generation evaluates the card before its physical object is moved to the stack, so start from
 /// the selected face and apply the type/color layers that the current effect model allows to
-/// affect that exact object. Battlefield permanent scopes do not affect a spell candidate.
+/// affect that exact object. Battlefield permanent scopes do not affect a spell candidate, and the
+/// card counts as `controller`'s spell even while it is still in the zone it is cast from.
 pub(super) fn spell_cast_characteristics(
     state: &GameState,
     registry: &'static CardRegistry,
@@ -559,7 +560,7 @@ pub(super) fn spell_cast_characteristics(
     controller: PlayerId,
     face: &CardFace,
 ) -> Characteristics {
-    let mut characteristics = Characteristics {
+    let characteristics = Characteristics {
         mana_value: face.mana_cost.mana_value_on_stack(0),
         controller,
         names: vec![face.name.clone()],
@@ -589,20 +590,20 @@ pub(super) fn spell_cast_characteristics(
         signed_power: face.power.map(i64::from),
         signed_toughness: face.toughness.map(i64::from),
     };
-    let evaluator = CharacteristicsEvaluator::new(state, registry);
-    evaluator.apply_layer_4_type(oid, &mut characteristics, &mut Vec::new());
-    evaluator.apply_layer_5_color(oid, &mut characteristics, &mut Vec::new(), false);
-    characteristics
+    CharacteristicsEvaluator::new(state, registry).evaluate_spell_layers(oid, characteristics)
 }
 
-/// CR 105.2/707.10: a spell uses its selected face, even when it is a copy with no
-/// backing GameObject. Only effects that actually affect this stack object apply;
-/// battlefield creature/permanent scopes must not color a creature/permanent spell.
-pub(super) fn stack_spell_colors(
+/// CR 105.2/707.10: a spell on the stack uses its selected face, even when it is a copy with no
+/// backing GameObject. Only effects that reach spells apply; battlefield creature/permanent scopes
+/// must not change a creature/permanent spell. `None` for an ability.
+pub(super) fn stack_spell_characteristics(
     state: &GameState,
     registry: &'static CardRegistry,
     item: &StackItem,
-) -> Option<Vec<Color>> {
+) -> Option<Characteristics> {
+    if item.ability_text.is_some() {
+        return None;
+    }
     // CR 708.4: a disguise spell has only its face-down characteristics (colorless).
     let printed_face = if item.cast_method == SpellCastMethod::Disguise {
         super::face_down::face_down_spell_face()
@@ -616,31 +617,18 @@ pub(super) fn stack_spell_colors(
     } else {
         printed_face
     };
-    let mut characteristics = Characteristics {
-        mana_value: face.mana_cost.mana_value_on_stack(item.chosen_x),
-        controller: item.controller,
-        names: vec![face.name.clone()],
-        types: face.types.clone(),
-        all_creature_types: false,
-        supertypes: face.supertypes.clone(),
-        colors: face.colors(),
-        keywords: face.keywords.clone(),
-        protections: Vec::new(),
-        evasions: Vec::new(),
-        granted_cant_be_blocked: false,
-        granted_cant_block: false,
-        power: None,
-        toughness: None,
-        signed_power: None,
-        signed_toughness: None,
-    };
-    CharacteristicsEvaluator::new(state, registry).apply_layer_5_color(
-        item.id,
-        &mut characteristics,
-        &mut Vec::new(),
-        item.ability_text.is_none(),
-    );
-    Some(characteristics.colors)
+    let mut characteristics =
+        spell_cast_characteristics(state, registry, item.id, item.controller, face);
+    characteristics.mana_value = face.mana_cost.mana_value_on_stack(item.chosen_x);
+    Some(characteristics)
+}
+
+pub(super) fn stack_spell_colors(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    item: &StackItem,
+) -> Option<Vec<Color>> {
+    stack_spell_characteristics(state, registry, item).map(|characteristics| characteristics.colors)
 }
 
 fn characteristic_condition_requires_world_view(condition: &GameCondition) -> bool {
@@ -996,6 +984,9 @@ impl CharacteristicsEvaluator<'_> {
             } => Some(i64::from(super::history::spells_cast_last_turn_count(
                 self.state, *players, filter, *aggregate, controller,
             ))),
+            CountExpression::ControllerLifeAboveStartingTotal => Some(
+                super::history::life_above_starting_total(self.state, controller),
+            ),
             CountExpression::ControllerSpeed => {
                 Some(super::speed::speed_value(self.state, controller))
             }
@@ -1420,126 +1411,6 @@ impl CharacteristicsEvaluator<'_> {
         }
         visiting.pop();
         controller
-    }
-
-    /// CR 205.1b / 613.1d: additive type-changing effects retain every printed and previously
-    /// added type. Equal timestamps use insertion order so replay remains deterministic.
-    fn apply_layer_4_type(
-        &self,
-        oid: ObjectId,
-        result: &mut Characteristics,
-        started: &mut Vec<TriggerAbilityOrigin>,
-    ) {
-        let mut effects: Vec<(usize, &ContinuousEffect)> = self
-            .state
-            .continuous_effects
-            .iter()
-            .enumerate()
-            .filter(|(_, effect)| {
-                matches!(
-                    effect.kind,
-                    ContinuousEffectKind::Layer4AddTypes(_)
-                        | ContinuousEffectKind::Layer4RemoveCreature
-                        | ContinuousEffectKind::Layer4RemovePlaneswalker
-                        | ContinuousEffectKind::Layer4SetTypeLine(_)
-                        | ContinuousEffectKind::Layer4SetBasicLandType(_)
-                        | ContinuousEffectKind::Layer4SetCreatureTypes(_)
-                        | ContinuousEffectKind::Layer4SetAllCreatureTypes
-                )
-            })
-            .filter(|(_, effect)| effect_affects(self.state, self.registry, effect, oid, result))
-            .filter(|(_, effect)| {
-                component_group(self.state, self.registry, effect)
-                    .is_some_and(|origin| started.contains(&origin))
-                    || self.characteristic_effect_condition_holds(effect, oid, result)
-            })
-            .collect();
-        effects.sort_by_key(|(index, effect)| (effect.timestamp, *index));
-
-        for (_, effect) in effects {
-            if let Some(origin) = component_group(self.state, self.registry, effect) {
-                if !started.contains(&origin) {
-                    started.push(origin);
-                }
-            }
-            match &effect.kind {
-                ContinuousEffectKind::Layer4AddTypes(addition) => {
-                    apply_type_line_addition(result, addition);
-                }
-                ContinuousEffectKind::Layer4RemoveCreature => {
-                    apply_creature_type_removal(result);
-                }
-                ContinuousEffectKind::Layer4RemovePlaneswalker => {
-                    apply_planeswalker_type_removal(result);
-                }
-                ContinuousEffectKind::Layer4SetTypeLine(replacement) => {
-                    apply_type_line_replacement(result, replacement);
-                }
-                ContinuousEffectKind::Layer4SetBasicLandType(land_type) => {
-                    apply_basic_land_type(result, *land_type);
-                }
-                ContinuousEffectKind::Layer4SetCreatureTypes(creature_types) => {
-                    result.all_creature_types = false;
-                    result.types.retain(|value| !is_creature_type(value));
-                    if result.is_creature() || result.has_type("Kindred") {
-                        for creature_type in creature_types {
-                            if !result.types.contains(creature_type) {
-                                result.types.push(creature_type.clone());
-                            }
-                        }
-                    }
-                }
-                ContinuousEffectKind::Layer4SetAllCreatureTypes => {
-                    result.all_creature_types = true;
-                    result.types.retain(|value| !is_creature_type(value));
-                }
-                _ => unreachable!("filtered to layer-4 type effects"),
-            }
-        }
-    }
-
-    fn apply_layer_5_color(
-        &self,
-        oid: ObjectId,
-        result: &mut Characteristics,
-        started: &mut Vec<TriggerAbilityOrigin>,
-        is_explicit_spell: bool,
-    ) {
-        let mut effects: Vec<(usize, &ContinuousEffect)> = self
-            .state
-            .continuous_effects
-            .iter()
-            .enumerate()
-            .filter(|(_, effect)| matches!(effect.kind, ContinuousEffectKind::Layer5SetColors(_)))
-            .filter(|(_, effect)| {
-                if is_explicit_spell
-                    && matches!(effect.affected, AffectedScope::CardsSpellsAndPermanents)
-                {
-                    // A copied spell may still be parked for target choices and have no object or
-                    // stack entry. The explicit StackItem establishes that this recipient is a spell.
-                    global_color_source_started(self.state, self.registry, effect)
-                } else {
-                    effect_affects(self.state, self.registry, effect, oid, result)
-                }
-            })
-            .filter(|(_, effect)| {
-                component_group(self.state, self.registry, effect)
-                    .is_some_and(|origin| started.contains(&origin))
-                    || self.characteristic_effect_condition_holds(effect, oid, result)
-            })
-            .collect();
-        effects.sort_by_key(|(index, effect)| (effect.timestamp, *index));
-        for (_, effect) in effects {
-            if let Some(origin) = component_group(self.state, self.registry, effect) {
-                if !started.contains(&origin) {
-                    started.push(origin);
-                }
-            }
-            let ContinuousEffectKind::Layer5SetColors(colors) = &effect.kind else {
-                unreachable!("filtered to layer-5 color effects");
-            };
-            result.colors.clone_from(colors);
-        }
     }
 
     /// Whether a one-layer static keyword grant still has its generating ability. Only removal
@@ -2261,6 +2132,17 @@ fn effect_scope_affects_with_reference(
                 characteristics,
             )
         }
+        AffectedScope::PermanentsSpellsAndOwnedCards {
+            reference_player,
+            filter,
+        } => permanent_matches_target_scope(
+            state,
+            filter,
+            reference_override.unwrap_or(*reference_player),
+            None,
+            oid,
+            characteristics,
+        ),
         AffectedScope::PermanentsMatching {
             reference_player,
             filter,

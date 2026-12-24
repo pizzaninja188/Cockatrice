@@ -58,6 +58,42 @@ pub(super) fn zone_card_characteristics_through_layer_5(
 /// [`ZoneCardFilter`] reads an in-game card's derived characteristics through this view.
 struct DerivedZoneCard<'a>(&'a super::characteristics::Characteristics);
 
+/// A spell being cast, or a land being played, as the face its player chose.
+struct ProposedFace<'a> {
+    derived: DerivedZoneCard<'a>,
+    face: &'a CardFace,
+}
+
+impl tricerules_card_model::ZoneCardCharacteristics for ProposedFace<'_> {
+    fn has_name(&self, name: &str) -> bool {
+        self.derived.has_name(name)
+    }
+
+    fn matches_card_type(&self, filter: CardTypeFilter) -> bool {
+        self.derived.matches_card_type(filter)
+    }
+
+    fn colors(&self) -> Vec<Color> {
+        self.derived.colors()
+    }
+
+    fn mana_value(&self) -> u32 {
+        self.derived.mana_value()
+    }
+
+    fn has_subtype(&self, subtype: &str) -> bool {
+        self.derived.has_subtype(subtype)
+    }
+
+    fn has_supertype(&self, supertype: &str) -> bool {
+        self.derived.has_supertype(supertype)
+    }
+
+    fn printed_power(&self, _definition: &CardDefinition) -> Option<i32> {
+        self.face.power
+    }
+}
+
 impl tricerules_card_model::ZoneCardCharacteristics for DerivedZoneCard<'_> {
     fn has_name(&self, name: &str) -> bool {
         self.0.has_name(name)
@@ -101,12 +137,11 @@ pub(super) fn matches_filter_with_current_color(
     definition: &CardDefinition,
     filter: &ZoneCardFilter,
     colors: Option<&[Color]>,
-    face_index: Option<usize>,
 ) -> bool {
     if let Some(branches) = &filter.any_of {
-        return branches.iter().any(|branch| {
-            matches_filter_with_current_color(definition, branch, colors, face_index)
-        });
+        return branches
+            .iter()
+            .any(|branch| matches_filter_with_current_color(definition, branch, colors));
     }
     let printed = if filter.has_color_leaf() {
         if !colors.is_some_and(|colors| filter.color_leaves_match(colors)) {
@@ -116,10 +151,7 @@ pub(super) fn matches_filter_with_current_color(
     } else {
         filter
     };
-    match face_index {
-        Some(index) => definition.matches_zone_card_filter_for_face(index, printed),
-        None => definition.matches_zone_card_filter(printed),
-    }
+    definition.matches_zone_card_filter(printed)
 }
 
 /// The selected face of this exact proposed spell is checked for a library-top permission.
@@ -135,11 +167,15 @@ pub(super) fn proposed_face_matches_filter(
     let Some(face) = definition.face(face_index) else {
         return false;
     };
-    let colors = filter_checks_color(filter).then(|| {
-        super::characteristics::spell_cast_characteristics(state, registry, oid, controller, face)
-            .colors
-    });
-    matches_filter_with_current_color(definition, filter, colors.as_deref(), Some(face_index))
+    let card =
+        super::characteristics::spell_cast_characteristics(state, registry, oid, controller, face);
+    filter.matches_card(
+        &ProposedFace {
+            derived: DerivedZoneCard(&card),
+            face,
+        },
+        definition,
+    )
 }
 
 /// Resolve the printed card definition for library searches, hand costs, and graveyard counts.
@@ -180,7 +216,7 @@ pub(super) fn zone_card_matches_filter(
                     .map(|values| values.colors)
             })
             .flatten();
-        matches_filter_with_current_color(definition, filter, colors.as_deref(), None)
+        matches_filter_with_current_color(definition, filter, colors.as_deref())
     })
 }
 
@@ -218,7 +254,7 @@ pub(super) fn linked_exile_card_matches_filter(
                         .map(|values| values.colors)
                 })
                 .flatten();
-            matches_filter_with_current_color(definition, filter, colors.as_deref(), None)
+            matches_filter_with_current_color(definition, filter, colors.as_deref())
         })
     })
 }

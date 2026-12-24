@@ -38,7 +38,7 @@ impl GameEngine {
                 ordinal: None,
                 ordinal_scope: Default::default(),
             },
-            effect: vec![SpellEffectKind::CopyCapturedSpell { count: 1 }],
+            effect: vec![SpellEffectKind::CopyTriggeringSpell { count: 1 }],
             program: None,
             modal: None,
             targeting: None,
@@ -99,7 +99,7 @@ impl GameEngine {
         let needs_copy_snapshot = matched.iter().any(|(_, delayed)| {
             matches!(
                 delayed.ability.effect.as_slice(),
-                [SpellEffectKind::CopyCapturedSpell { .. }]
+                [SpellEffectKind::CopyTriggeringSpell { .. }]
             )
         });
         let snapshot = needs_copy_snapshot
@@ -116,7 +116,7 @@ impl GameEngine {
             .map(|(_, delayed)| {
                 let copy_payload = matches!(
                     delayed.ability.effect.as_slice(),
-                    [SpellEffectKind::CopyCapturedSpell { .. }]
+                    [SpellEffectKind::CopyTriggeringSpell { .. }]
                 );
                 let rebound_payload = matches!(
                     delayed.ability.effect.as_slice(),

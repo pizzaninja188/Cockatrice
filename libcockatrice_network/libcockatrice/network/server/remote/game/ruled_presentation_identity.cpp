@@ -131,7 +131,9 @@ bool supportedSchema()
         // TargetCastCostRequirement.excluded_targets reuses TargetCandidateRef, projected by type.
         // LegalTargetGroup.valid_player_ids (per-player) replaces can_target_self and
         // can_target_opponent; seat player ids are never projected.
-        const QByteArray expected("a8e1c1a9bad2e7582abb7f296e51683630f257d5dac124930637bdcd9cdeed04");
+        // Alternative costs (CR 118.9) rename the As Foretold source and offer fields for any granting
+        // permanent; numbers and types are unchanged. The source is a generation-paired CostObjectRef.
+        const QByteArray expected("6f7306613f60bf7a5434861248a4d2997800cb0f62847c440c48b881c7e0be3c");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

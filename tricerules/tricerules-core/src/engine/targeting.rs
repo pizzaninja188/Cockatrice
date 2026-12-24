@@ -479,35 +479,12 @@ impl TargetSourceIdentity {
                 |ability| Self::captured_for_ability(source_id, item.source_zone_change, ability),
             )
         } else {
-            let locked_qualities = engine
-                .registry
-                .get(&item.card_id)
-                .and_then(|definition| definition.face(item.face_index))
-                .and_then(|printed_face| {
-                    let prototype;
-                    let face = if item.prototyped {
-                        prototype = printed_face.prototyped_face()?;
-                        &prototype
-                    } else {
-                        printed_face
-                    };
-                    let values = super::characteristics::spell_cast_characteristics(
-                        &engine.state,
-                        engine.registry,
-                        item.id,
-                        item.controller,
-                        face,
-                    );
-                    let colors = super::characteristics::stack_spell_colors(
-                        &engine.state,
-                        engine.registry,
-                        item,
-                    )?;
-                    Some(SourceQualities {
-                        colors,
-                        ..SourceQualities::of(&values)
-                    })
-                });
+            let locked_qualities = super::characteristics::stack_spell_characteristics(
+                &engine.state,
+                engine.registry,
+                item,
+            )
+            .map(|characteristics| SourceQualities::of(&characteristics));
             Self {
                 object_id: item.id,
                 expected_zone: Zone::Stack,

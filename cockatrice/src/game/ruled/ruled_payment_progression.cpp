@@ -31,15 +31,15 @@
 
 namespace
 {
-class AsForetoldSourceHover
+class AlternativeCostSourceHover
 {
     QPointer<AbstractGame> game;
     QPointer<CardItem> hovered;
 
 public:
-    explicit AsForetoldSourceHover(AbstractGame *value) : game(value) {}
-    ~AsForetoldSourceHover() { show(std::nullopt); }
-    void show(std::optional<RuledAsForetoldSource> source)
+    explicit AlternativeCostSourceHover(AbstractGame *value) : game(value) {}
+    ~AlternativeCostSourceHover() { show(std::nullopt); }
+    void show(std::optional<RuledAlternativeCostSource> source)
     {
         if (hovered)
             hovered->setHovered(false);
@@ -144,7 +144,7 @@ bool hasExactCastOffer(const RuledClientState *state,
         return current.faceIndex == captured.faceIndex && current.castMethod == captured.castMethod &&
                current.castingPermissionId == captured.castingPermissionId &&
                current.prototyped == captured.prototyped &&
-               current.asForetoldSource == captured.asForetoldSource &&
+               current.alternativeCostSource == captured.alternativeCostSource &&
                current.zoneChangeGeneration == captured.zoneChangeGeneration;
     });
 }
@@ -2281,7 +2281,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
                                          bool prototyped,
                                          quint64 resolutionPromptId,
                                          quint64 expectedSourceZoneChangeGeneration,
-                                         std::optional<RuledAsForetoldSource> asForetoldSource)
+                                         std::optional<RuledAlternativeCostSource> alternativeCostSource)
 {
     RuledClientState *const geh = actions->player->getGame()->getGameEventHandler()->ruled();
     const quint32 specialCastOid = geh->specialCastObjectForSource(ruledHandIndex, source);
@@ -2296,9 +2296,9 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
         expectedGeneration = geh->privateLibraryTop->zoneChangeGeneration;
     }
     if (source == RuledCastSource::Hand
-            ? !geh->isHandCastActionLegal(ruledHandIndex, faceIndex, castMethod, prototyped, asForetoldSource)
+            ? !geh->isHandCastActionLegal(ruledHandIndex, faceIndex, castMethod, prototyped, alternativeCostSource)
             : !geh->isZoneCastActionLegal(static_cast<quint32>(ruledHandIndex), faceIndex, source, castMethod,
-                                          castingPermissionId, expectedGeneration, prototyped, asForetoldSource)) {
+                                          castingPermissionId, expectedGeneration, prototyped, alternativeCostSource)) {
         return false;
     }
     if (actions->pendingRuledSpellCast.valid && actions->pendingRuledSpellCast.waitingForTarget &&
@@ -2307,7 +2307,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
         actions->pendingRuledSpellCast.castMethod == castMethod &&
         actions->pendingRuledSpellCast.castingPermissionId == castingPermissionId &&
         actions->pendingRuledSpellCast.prototyped == prototyped &&
-        actions->pendingRuledSpellCast.asForetoldSource == asForetoldSource) {
+        actions->pendingRuledSpellCast.alternativeCostSource == alternativeCostSource) {
         // Target ranges with an explicit confirmation surface may also be confirmed by clicking
         // the spell again. In particular, 0-1 means "skip this target", not "cancel the cast".
         if (ruledTargetRangeUsesExplicitConfirmation(actions->pendingRuledSpellCast.minTargets,
@@ -2367,7 +2367,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
             currentOffers.cbegin(), currentOffers.cend(), [&](const auto &offer) {
                 return offer.faceIndex == faceIndex && offer.castMethod == castMethod &&
                        offer.castingPermissionId == castingPermissionId && offer.prototyped == prototyped &&
-                       offer.asForetoldSource == asForetoldSource &&
+                       offer.alternativeCostSource == alternativeCostSource &&
                        (source == RuledCastSource::Hand || offer.zoneChangeGeneration == expectedSourceZoneChangeGeneration);
             });
         if (!exactOfferStillLegal)
@@ -2395,7 +2395,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
     actions->pendingRuledSpellCast.castingPermissionId = castingPermissionId;
     actions->pendingRuledSpellCast.resolutionPromptId = resolutionPromptId;
     actions->pendingRuledSpellCast.prototyped = prototyped;
-    actions->pendingRuledSpellCast.asForetoldSource = asForetoldSource;
+    actions->pendingRuledSpellCast.alternativeCostSource = alternativeCostSource;
     actions->pendingRuledSpellCast.faceIndex = faceIndex;
     const auto paymentFaces = source == RuledCastSource::Hand
                                   ? geh->handActionFaceOptions(ruled::v1::HAND_ACTION_CAST_SPELL, ruledHandIndex)
@@ -2403,7 +2403,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
     for (const auto &face : paymentFaces)
         if (face.faceIndex == faceIndex && face.castMethod == castMethod &&
             face.castingPermissionId == castingPermissionId && face.prototyped == prototyped &&
-            face.asForetoldSource == asForetoldSource) {
+            face.alternativeCostSource == alternativeCostSource) {
             actions->pendingRuledSpellCast.hasConvoke = face.hasConvoke;
             actions->pendingRuledSpellCast.sourceZoneChangeGeneration = face.zoneChangeGeneration;
         }
@@ -2837,10 +2837,10 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
 
     const auto cardOptions =
         RuledPendingCast::cardActionMenuOptions(castFaces, *handler, oid, manaAbilitiesOnly, paymentContributions);
-    AsForetoldSourceHover sourceHover(actions->player->getGame());
+    AlternativeCostSourceHover sourceHover(actions->player->getGame());
     QObject::connect(&menu, &QMenu::hovered, &menu, [&](QAction *action) {
         const int index = menu.actions().indexOf(action) - permanentActions.size();
-        sourceHover.show(index >= 0 && index < cardOptions.size() ? cardOptions.at(index).asForetoldSource
+        sourceHover.show(index >= 0 && index < cardOptions.size() ? cardOptions.at(index).alternativeCostSource
                                                                : std::nullopt);
     });
     QVector<QAction *> cardMenuActions;
@@ -2945,10 +2945,10 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
             if (face.faceIndex == selectedOption.index && face.castMethod == selectedOption.castMethod &&
                 face.castingPermissionId == selectedOption.castingPermissionId &&
                 face.prototyped == selectedOption.prototyped &&
-                face.asForetoldSource == selectedOption.asForetoldSource) {
+                face.alternativeCostSource == selectedOption.alternativeCostSource) {
                 beginRuledSpellCast(card, castHandIndex, face.faceIndex, face.faceName, face.manaCost,
                                     face.genericCostReduction, castSource, face.castMethod, face.castingPermissionId,
-                                    face.prototyped, 0, face.zoneChangeGeneration, face.asForetoldSource);
+                                    face.prototyped, 0, face.zoneChangeGeneration, face.alternativeCostSource);
                 return true;
             }
         }
@@ -3393,7 +3393,7 @@ bool RuledPaymentUi::startPublicZoneCast(RuledPlayerActions *actions, CardItem *
     if (options.isEmpty()) {
         return false;
     }
-    AsForetoldSourceHover sourceHover(actions->player->getGame());
+    AlternativeCostSourceHover sourceHover(actions->player->getGame());
     const auto choice = RuledPendingCast::chooseFace(RuledActions::tab(actions->player->getGame()), card->getName(), options,
                                                     [&](auto source) { sourceHover.show(source); });
     if (choice) {
@@ -3402,7 +3402,7 @@ bool RuledPaymentUi::startPublicZoneCast(RuledPlayerActions *actions, CardItem *
         actions->ruledPayment->beginRuledSpellCast(card, static_cast<int>(oid), choice->faceIndex, choice->faceName,
                                                    choice->manaCost, choice->genericCostReduction, source,
                                                    choice->castMethod, choice->castingPermissionId, choice->prototyped,
-                                                   promptId, choice->zoneChangeGeneration, choice->asForetoldSource);
+                                                   promptId, choice->zoneChangeGeneration, choice->alternativeCostSource);
     }
     return true;
 }
@@ -3441,7 +3441,7 @@ bool RuledPaymentUi::tryStartRuledSpellCast(CardItem *card)
         }
         RuledFaceOption option = options.first();
         if (options.size() > 1) {
-            AsForetoldSourceHover sourceHover(actions->player->getGame());
+            AlternativeCostSourceHover sourceHover(actions->player->getGame());
             const auto chosen =
                 RuledPendingCast::chooseFace(RuledActions::tab(actions->player->getGame()), card->getName(), options,
                                              [&](auto source) { sourceHover.show(source); });
@@ -3458,7 +3458,7 @@ bool RuledPaymentUi::tryStartRuledSpellCast(CardItem *card)
         }
         return beginRuledSpellCast(card, static_cast<int>(objectId), option.faceIndex, option.faceName, cost,
                                    option.genericCostReduction, source, option.castMethod, option.castingPermissionId,
-                                   option.prototyped, promptId, option.zoneChangeGeneration, option.asForetoldSource);
+                                   option.prototyped, promptId, option.zoneChangeGeneration, option.alternativeCostSource);
     }
 
     const int ruledHandIndex = RuledActions::resolveHandActionIndex(geh, ruled::v1::HAND_ACTION_CAST_SPELL, card);
@@ -3476,7 +3476,7 @@ bool RuledPaymentUi::tryStartRuledSpellCast(CardItem *card)
     const auto &face = faces.first();
     return beginRuledSpellCast(card, ruledHandIndex, face.faceIndex, face.faceName, face.manaCost,
                                face.genericCostReduction, RuledCastSource::Hand, face.castMethod,
-                               face.castingPermissionId, face.prototyped, 0, 0, face.asForetoldSource);
+                               face.castingPermissionId, face.prototyped, 0, 0, face.alternativeCostSource);
 }
 
 bool RuledPaymentUi::tryRuledSpellCastFaceMenu(CardItem *card)
@@ -3544,9 +3544,9 @@ bool RuledPaymentUi::tryRuledSpellCastFaceMenu(CardItem *card)
         return beginRuledSpellCast(card, sourceIndex, face.faceIndex, face.faceName, face.manaCost,
                                    face.genericCostReduction, fromHand ? RuledCastSource::Hand : publicSource,
                                    face.castMethod, face.castingPermissionId, face.prototyped, promptId,
-                                   face.zoneChangeGeneration, face.asForetoldSource);
+                                   face.zoneChangeGeneration, face.alternativeCostSource);
     }
-    AsForetoldSourceHover sourceHover(actions->player->getGame());
+    AlternativeCostSourceHover sourceHover(actions->player->getGame());
     const auto chosen = RuledPendingCast::chooseFace(RuledActions::tab(actions->player->getGame()), card->getName(), faces,
                                                     [&](auto source) { sourceHover.show(source); });
     if (!chosen.has_value()) {
@@ -3557,6 +3557,6 @@ bool RuledPaymentUi::tryRuledSpellCastFaceMenu(CardItem *card)
     beginRuledSpellCast(card, sourceIndex, chosen->faceIndex, chosen->faceName, chosen->manaCost,
                         chosen->genericCostReduction, fromHand ? RuledCastSource::Hand : publicSource,
                         chosen->castMethod, chosen->castingPermissionId, chosen->prototyped, promptId,
-                        chosen->zoneChangeGeneration, chosen->asForetoldSource);
+                        chosen->zoneChangeGeneration, chosen->alternativeCostSource);
     return true;
 }

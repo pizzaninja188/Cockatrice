@@ -8,7 +8,7 @@ use super::{
     SpellCostFilter, SpellEffectKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind,
     TargetingDef, ZoneCardFilter,
 };
-use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ModalDef};
+use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ManaCost, ModalDef};
 use serde::{Deserialize, Serialize};
 
 /// Mana abilities whose output is derived from live state print no enumerated options.
@@ -2211,6 +2211,9 @@ pub struct SpellCastFilter {
     /// when the spell becomes cast. Forum Necroscribe and Graduation Day use `Creature`.
     #[serde(default)]
     pub targeted_permanent_type: Option<PermanentTypeFilter>,
+    /// CR 115.9c: "targets only a single creature you control".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub targets_only: Option<SoleTargetFilter>,
     #[serde(default)]
     pub required_subtypes: Vec<String>,
     #[serde(default)]
@@ -2226,6 +2229,30 @@ pub struct SpellCastFilter {
     /// `WheneverPlayerCastsSpell` trigger accepts it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_chosen_quality: Option<AbilityLinkId>,
+}
+
+/// CR 115.9c: exactly one permanent was chosen as the spell's targets, however many targets it has,
+/// and that permanent matches as the spell becomes cast. Leyline of Resonance reads a creature you
+/// control, Exterminator Magmarch a nonland permanent an opponent controls.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SoleTargetFilter {
+    /// The permanent's controller, relative to the player reading the filter.
+    pub controllers: RelativePlayerSet,
+    #[serde(default)]
+    pub matching: PermanentEventFilter,
+}
+
+impl SoleTargetFilter {
+    fn validate(&self) -> Result<(), String> {
+        if matches!(self.controllers, RelativePlayerSet::TargetedPlayer { .. }) {
+            return Err("targets_only cannot name an unbound target player".into());
+        }
+        if self.matching.reads_source() {
+            return Err("targets_only cannot read the filter's source".into());
+        }
+        self.matching.validate()
+    }
 }
 
 impl SpellCastFilter {
@@ -2249,6 +2276,9 @@ impl SpellCastFilter {
             .is_some_and(|(min, max)| min > max)
         {
             return Err("cast filter mana-value minimum cannot exceed maximum".into());
+        }
+        if let Some(sole_target) = &self.targets_only {
+            sole_target.validate()?;
         }
         if self
             .required_subtypes
@@ -2685,9 +2715,9 @@ impl TriggeredAbilityDef {
                 .modes
                 .iter()
                 .flat_map(|mode| &mode.effects)
-                .any(SpellEffectKind::contains_counter_triggering_spell)
+                .any(SpellEffectKind::contains_flat_triggering_spell_instruction)
         }) {
-            return Err("CounterTriggeringSpell requires a flat cast-triggered ability".into());
+            return Err("CounterTriggeringSpell and CopyTriggeringSpell require a flat cast-triggered ability".into());
         }
         if self.modal.as_ref().is_some_and(|modal| {
             modal
@@ -3774,6 +3804,15 @@ pub enum CounterCountModification {
     PlusOne,
 }
 
+/// How [`StaticAbilityDef::ReplaceControllerLifeGain`] changes one life gain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LifeGainModification {
+    /// "you gain twice that much life instead": Boon Reflection, Rhox Faithmender.
+    Double,
+    /// "you gain that much life plus N instead": Leyline of Hope, Heron of Hope.
+    Plus(u32),
+}
+
 impl CounterPlacementReplacementDef {
     /// Card-data contract: player scopes are relative sets, not targets, and the replacement
     /// must name at least one recipient domain.
@@ -4015,9 +4054,9 @@ pub enum StaticAbilityDef {
     /// ability its controller activates. Multiple active instances accumulate. This specialized
     /// rule combines with the printed cost before payment rather than placing a separate counter.
     ControllerPlaneswalkerLoyaltyCostsAdditionalOne,
-    /// Alhammarret's Archive, Rhox Faithmender and Boon Reflection replace their controller's
-    /// individual incoming life-gain events with twice that amount (CR 119 / 614.5).
-    DoubleControllerLifeGain,
+    /// CR 119.10 / 614.5: replaces each life gain of this permanent's controller. Alhammarret's
+    /// Archive, Rhox Faithmender and Boon Reflection double it; Leyline of Hope adds 1.
+    ReplaceControllerLifeGain(LifeGainModification),
     /// Thought Reflection and Teferi's Ageless Insight replace individual draw events.
     DoubleControllerDraws {
         condition: DrawReplacementCondition,
@@ -4455,7 +4494,17 @@ pub enum StaticAbilityDef {
     /// The evolving permanent scope includes the source unless explicitly excluded by filter.
     AddTypesToPermanents {
         filter: ObjectFilter,
+        #[serde(default, skip_serializing_if = "TypeLineAddition::is_empty")]
         addition: TypeLineAddition,
+        /// CR 607.2d: also the creature type chosen by this source's linked
+        /// [`Self::AsEntersChoose`] ability (Leyline of Transformation, Arcane Adaptation).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chosen_creature_type: Option<AbilityLinkId>,
+        /// "The same is true for creature spells you control and creature cards you own that aren't
+        /// on the battlefield." `filter` describes only the permanents. Adds creature types only:
+        /// Leyline of Transformation a chosen one, Roshan, Hidden Magister a printed one.
+        #[serde(default, skip_serializing_if = "is_false")]
+        also_spells_and_owned_cards: bool,
     },
     /// CR 105.3 / 613.1e: matching permanents are exactly `colors`, replacing their other colors.
     /// Leyline of the Guildpact makes nonland permanents its controller controls all five colors,
@@ -4588,6 +4637,15 @@ pub enum StaticAbilityDef {
     /// As Foretold's live Time-counter threshold and once-per-turn alternative base cost.
     /// Specialized: grants no origin/timing permission and shares usage across controllers.
     AsForetoldAlternativeCost,
+    /// CR 118.9: this permanent's controller may pay `cost` rather than the mana cost of a spell
+    /// they cast that matches `spell_filter` (`None` is any spell). It grants no zone or timing
+    /// permission, and additional costs still apply. Leyline of Mutation and Fist of Suns apply to
+    /// every spell, Rooftop Storm to Zombie creature spells.
+    ControllerSpellAlternativeCost {
+        cost: ManaCost,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spell_filter: Option<SpellCostFilter>,
+    },
     /// CR 401.5 / 601: look at the current top of your library and use the selected-face filter
     /// to cast spells from it; lands are a separate permission. Case of the Locked Hothouse and
     /// Mystic Forge share the top-library source, while supplying different face filters.

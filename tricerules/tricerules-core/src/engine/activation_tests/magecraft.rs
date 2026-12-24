@@ -440,7 +440,7 @@ fn magecraft_real_storm_counts_casts_and_captured_copies_survive_original_depart
     assert!(
         matches!(
             storm.ability.effect.as_slice(),
-            [SpellEffectKind::CopyCapturedSpell { count: 2 }]
+            [SpellEffectKind::CopyTriggeringSpell { count: 2 }]
         ),
         "the earlier Opt copy is not a third cast for storm"
     );

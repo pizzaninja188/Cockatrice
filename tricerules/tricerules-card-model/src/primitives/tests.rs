@@ -24706,6 +24706,116 @@ fn begin_game_on_battlefield_admits_permanent_front_faces_with_valid_riders() {
 }
 
 #[test]
+fn leyline_ability_definitions_reject_forms_the_engine_does_not_read() {
+    let card = |statics: &str, triggers: &str| {
+        let source = format!(
+            r#"(id:"synthetic_leyline",name:"Synthetic Leyline",face_id:"synthetic_leyline",
+            mana_cost:"{{2}}",types:["Enchantment"],static_abilities:[{statics}],
+            triggered_abilities:[{triggers}])"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&source], &[])
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    };
+    let one = |definition: &str| {
+        card(
+            &format!(r#"(ability_id:"one",presentation:Fallback,definition:{definition})"#),
+            "",
+        )
+    };
+    let chosen = |definition: &str| {
+        card(
+            &format!(
+                r#"(ability_id:"one",presentation:Fallback,definition:AsEntersChoose(quality:CreatureType,link_id:"kind")),
+                (ability_id:"two",presentation:Fallback,definition:{definition})"#
+            ),
+            "",
+        )
+    };
+    let trigger = |filter: &str, body: &str| {
+        card(
+            "",
+            &format!(
+                r#"(ability_id:"one",presentation:Fallback,trigger:WheneverPlayerCastsSpell(caster:Controller,filter:{filter}),{body})"#
+            ),
+        )
+    };
+    let adds = |filter: &str, rest: &str| format!("AddTypesToPermanents(filter:{filter},{rest})");
+    let yours = "(kind:Creature,controller:You)";
+    let sole =
+        "(targets_only:Some((controllers:Controller,matching:(permanent_type:Some(Creature)))))";
+
+    for accepted in [
+        one("ReplaceControllerLifeGain(Plus(1))"),
+        one("ReplaceControllerLifeGain(Double)"),
+        one(r#"ControllerSpellAlternativeCost(cost:"{W}{U}{B}{R}{G}")"#),
+        one(
+            r#"ControllerSpellAlternativeCost(cost:"{0}",spell_filter:Some((required_subtypes:["Zombie"])))"#,
+        ),
+        chosen(&adds(
+            yours,
+            r#"chosen_creature_type:Some("kind"),also_spells_and_owned_cards:true"#,
+        )),
+        chosen(&adds(
+            "(kind:Creature)",
+            r#"chosen_creature_type:Some("kind")"#,
+        )),
+        one(&adds(
+            yours,
+            r#"addition:(creature_types:["Assassin"]),also_spells_and_owned_cards:true"#,
+        )),
+        trigger(sole, "effect:[CopyTriggeringSpell()]"),
+    ] {
+        assert_eq!(accepted, Ok(()));
+    }
+    for (rejected, reason) in [
+        (one("ReplaceControllerLifeGain(Plus(0))"), "at least 1"),
+        (
+            one(r#"ControllerSpellAlternativeCost(cost:"")"#),
+            "without {X}",
+        ),
+        (
+            one(r#"ControllerSpellAlternativeCost(cost:"{X}{R}")"#),
+            "without {X}",
+        ),
+        (
+            one(r#"ControllerSpellAlternativeCost(cost:"{0}",spell_filter:Some(()))"#),
+            "must constrain",
+        ),
+        // Neither a printed nor a chosen type, and a type no ability chose.
+        (one(&adds(yours, "")), ""),
+        (
+            one(&adds(yours, r#"chosen_creature_type:Some("kind")"#)),
+            "",
+        ),
+        (
+            one(&adds(
+                yours,
+                "addition:(card_types:[Artifact]),also_spells_and_owned_cards:true",
+            )),
+            "only creature types",
+        ),
+        (
+            chosen(&adds(
+                "(kind:Creature)",
+                r#"chosen_creature_type:Some("kind"),also_spells_and_owned_cards:true"#,
+            )),
+            "creatures you control",
+        ),
+        (
+            trigger(
+                sole,
+                "program:Some((body:(steps:[(id:\"copy\",kind:Perform(CopyTriggeringSpell()))])))",
+            ),
+            "",
+        ),
+    ] {
+        let error = rejected.expect_err(reason);
+        assert!(error.contains(reason), "expected {reason:?} in {error:?}");
+    }
+}
+
+#[test]
 fn gemstone_luck_counter_has_its_own_round_trip_and_display_label() {
     let luck: super::CounterKind = ron::from_str("Luck").expect("luck is a named counter kind");
     assert_eq!(luck.label(), "luck");

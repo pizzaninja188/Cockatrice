@@ -393,7 +393,7 @@ pub(super) fn execute_effect(
                 .register_next_hand_spell_rebound(cx.top, cx.controller, cx.spell_label);
             EffectOutcome::Continue
         }
-        effect @ SpellEffectKind::CopyCapturedSpell { .. } => {
+        effect @ SpellEffectKind::CopyTriggeringSpell { .. } => {
             stack_ops::copy_target_spell(cx, effect)?
         }
         SpellEffectKind::CastReboundedCard => zones::cast_rebounded_card(cx)?,

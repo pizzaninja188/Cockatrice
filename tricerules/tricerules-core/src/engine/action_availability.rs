@@ -93,7 +93,7 @@ pub(super) fn affordable_objects(
                 &action.modes,
                 action.min_modes,
                 action.max_modes,
-                &action.as_foretold_costs,
+                &action.alternative_costs,
                 action.base_cost_unpayable,
                 battlefield_abilities,
             );
@@ -207,7 +207,7 @@ pub(super) fn affordable_objects(
             &action.modes,
             action.min_modes,
             action.max_modes,
-            &action.as_foretold_costs,
+            &action.alternative_costs,
             action.base_cost_unpayable,
             battlefield_abilities,
         );
@@ -523,7 +523,7 @@ fn spell_payable(
     modes: &[rv1::LegalSpellMode],
     min: u32,
     max: u32,
-    alternatives: &[rv1::AsForetoldCostOption],
+    alternatives: &[rv1::AlternativeCostOption],
     base_unpayable: bool,
     battlefield_abilities: &AbilityInventory,
 ) -> Availability {
@@ -595,7 +595,7 @@ fn spell_payable(
                                 .chain(alternatives.iter().map(|a| a.source))
                                 .collect::<Vec<_>>();
                             for alternative in options {
-                                command.as_foretold_source = alternative;
+                                command.alternative_cost_source = alternative;
                                 let Ok(prepared) = engine.prepare_spell_cast(player, &command)
                                 else {
                                     continue;
@@ -622,6 +622,7 @@ fn spell_payable(
                                         &|e| {
                                             e.eligible_restricted_mana_for_spell(
                                                 idx,
+                                                oid,
                                                 &characteristic_face,
                                             )
                                         },

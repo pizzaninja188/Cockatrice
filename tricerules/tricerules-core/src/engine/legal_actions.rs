@@ -503,7 +503,11 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                         })
                         .and_then(|face| {
                             eng.state.player_idx(p.id).map(|player_index| {
-                                eng.eligible_restricted_mana_for_spell(player_index, face)
+                                eng.eligible_restricted_mana_for_spell(
+                                    player_index,
+                                    pending.reserved_object_id,
+                                    face,
+                                )
                             })
                         })
                         .unwrap_or_default(),
@@ -2400,7 +2404,7 @@ fn disguise_hand_action(
     action.cast_method = rv1::CastMethod::Disguise as i32;
     action.cost = "{3}".to_string();
     action.eligible_restricted_mana_group_ids =
-        eng.eligible_restricted_mana_for_spell(player_index, face_down);
+        eng.eligible_restricted_mana_for_spell(player_index, oid, face_down);
     action.generic_cost_reduction = eng.spell_generic_reduction(pid, oid, face_down, &[]);
     action.cost_choices = Some(cost_choices);
     Some(action)
@@ -2414,7 +2418,7 @@ fn hand_action(
     needs_target: bool,
 ) -> rv1::LegalHandAction {
     rv1::LegalHandAction {
-        as_foretold_costs: Vec::new(),
+        alternative_costs: Vec::new(),
         base_cost_unpayable: false,
         kind: kind as i32,
         hand_index: hand_index as u32,
@@ -2453,7 +2457,7 @@ fn hand_prototype_variant(
         prototype.cost = prototype_face.mana_cost.to_string();
     }
     prototype.eligible_restricted_mana_group_ids =
-        eng.eligible_restricted_mana_for_spell(player_index, &prototype_face);
+        eng.eligible_restricted_mana_for_spell(player_index, oid, &prototype_face);
     prototype.generic_cost_reduction =
         eng.spell_generic_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
     Some(prototype)
@@ -2486,7 +2490,7 @@ fn zone_prototype_variant(
         };
     }
     prototype.eligible_restricted_mana_group_ids =
-        eng.eligible_restricted_mana_for_spell(player_index, &prototype_face);
+        eng.eligible_restricted_mana_for_spell(player_index, oid, &prototype_face);
     prototype.generic_cost_reduction =
         eng.spell_generic_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
     Some(prototype)
@@ -2703,7 +2707,7 @@ fn legal_hand_actions_for_slots(
                     .has_targets(),
                 );
                 action.eligible_restricted_mana_group_ids =
-                    eng.eligible_restricted_mana_for_spell(player_index, face);
+                    eng.eligible_restricted_mana_for_spell(player_index, oid, face);
                 action.cost = face.mana_cost.to_string();
                 action.has_convoke = face.keywords.contains(&Keyword::Convoke);
                 action.generic_cost_reduction =
@@ -2790,16 +2794,16 @@ fn legal_hand_actions_for_slots(
             continue;
         }
         let oid = eng.state.players[player_index].hand[action.hand_index as usize];
-        if let Some(face) = as_foretold_cast_face(eng, oid, action.face_index, action.prototyped) {
-            action.as_foretold_costs = eng.as_foretold_cost_options(pid, &face);
+        if let Some(face) = alternative_cost_face(eng, oid, action.face_index, action.prototyped) {
+            action.alternative_costs = eng.alternative_cost_options(pid, oid, &face);
             action.base_cost_unpayable = face.mana_cost.is_empty();
         }
     }
-    actions.retain(|action| !action.base_cost_unpayable || !action.as_foretold_costs.is_empty());
+    actions.retain(|action| !action.base_cost_unpayable || !action.alternative_costs.is_empty());
     actions
 }
 
-fn as_foretold_cast_face(
+fn alternative_cost_face(
     eng: &GameEngine,
     oid: ObjectId,
     face_index: u32,
@@ -2905,7 +2909,7 @@ fn legal_zone_cast_actions_for(
                     continue;
                 }
                 let mut action = rv1::LegalZoneCastAction {
-                    as_foretold_costs: Vec::new(),
+                    alternative_costs: Vec::new(),
                     base_cost_unpayable: false,
                     source_zone: rv1::CastSourceZone::Graveyard as i32,
                     object_id: oid,
@@ -2928,8 +2932,11 @@ fn legal_zone_cast_actions_for(
                     modes: vec![],
                     cost: offer.cost.to_string(),
                     cost_choices: None,
-                    eligible_restricted_mana_group_ids: eng
-                        .eligible_restricted_mana_for_spell(player_index, face),
+                    eligible_restricted_mana_group_ids: eng.eligible_restricted_mana_for_spell(
+                        player_index,
+                        oid,
+                        face,
+                    ),
                     generic_cost_reduction: eng.spell_generic_reduction(
                         pid,
                         oid,
@@ -3069,7 +3076,7 @@ fn legal_zone_cast_actions_for(
                 _ => cast_method,
             };
             let mut action = rv1::LegalZoneCastAction {
-                as_foretold_costs: Vec::new(),
+                alternative_costs: Vec::new(),
                 base_cost_unpayable: false,
                 source_zone: rv1::CastSourceZone::Exile as i32,
                 object_id: object.id,
@@ -3087,8 +3094,11 @@ fn legal_zone_cast_actions_for(
                 modes: vec![],
                 cost,
                 cost_choices: None,
-                eligible_restricted_mana_group_ids: eng
-                    .eligible_restricted_mana_for_spell(player_index, face),
+                eligible_restricted_mana_group_ids: eng.eligible_restricted_mana_for_spell(
+                    player_index,
+                    object.id,
+                    face,
+                ),
                 generic_cost_reduction: eng.spell_generic_reduction(
                     pid,
                     object.id,
@@ -3261,14 +3271,15 @@ fn legal_zone_cast_actions_for(
                 continue;
             }
             if let Some(face) =
-                as_foretold_cast_face(eng, action.object_id, action.face_index, action.prototyped)
+                alternative_cost_face(eng, action.object_id, action.face_index, action.prototyped)
             {
-                action.as_foretold_costs = eng.as_foretold_cost_options(pid, &face);
+                action.alternative_costs =
+                    eng.alternative_cost_options(pid, action.object_id, &face);
                 action.base_cost_unpayable = face.mana_cost.is_empty();
             }
         }
     }
-    actions.retain(|action| !action.base_cost_unpayable || !action.as_foretold_costs.is_empty());
+    actions.retain(|action| !action.base_cost_unpayable || !action.alternative_costs.is_empty());
     actions
 }
 
@@ -3324,7 +3335,7 @@ fn legal_zone_face_cast_actions(
     )
     .has_targets();
     let mut action = rv1::LegalZoneCastAction {
-        as_foretold_costs: Vec::new(),
+        alternative_costs: Vec::new(),
         base_cost_unpayable: false,
         source_zone: match legendary_zone {
             Some(Zone::Graveyard) => rv1::CastSourceZone::Graveyard,
@@ -3350,8 +3361,11 @@ fn legal_zone_face_cast_actions(
             face.mana_cost.to_string()
         },
         cost_choices: Some(cost_choices.clone()),
-        eligible_restricted_mana_group_ids: eng
-            .eligible_restricted_mana_for_spell(player_index, face),
+        eligible_restricted_mana_group_ids: eng.eligible_restricted_mana_for_spell(
+            player_index,
+            object_id,
+            face,
+        ),
         generic_cost_reduction: eng.spell_generic_reduction(
             pid,
             object_id,

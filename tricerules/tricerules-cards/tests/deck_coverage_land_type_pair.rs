@@ -24,7 +24,10 @@ fn yavimaya_exact_identity_adds_forest_to_every_land_without_authored_mana() {
         ability.presentation,
         AbilityPresentation::OracleLines(vec![1])
     );
-    let StaticAbilityDef::AddTypesToPermanents { filter, addition } = &ability.definition else {
+    let StaticAbilityDef::AddTypesToPermanents {
+        filter, addition, ..
+    } = &ability.definition
+    else {
         panic!("all-land subtype addition");
     };
     assert_eq!(filter.kind, TargetKind::AnyPermanent);

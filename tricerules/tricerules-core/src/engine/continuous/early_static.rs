@@ -26,15 +26,31 @@ pub(in crate::engine) fn materialize_early_static_components(
         })
     };
     match ability {
-        StaticAbilityDef::AddTypesToPermanents { filter, addition } => emit(
-            AffectedScope::PermanentsMatching {
-                reference_player: controller,
-                filter: Box::new(filter.clone()),
-                exclude: None,
-            },
-            ContinuousEffectKind::Layer4AddTypes(addition.clone()),
-            None,
-        ),
+        // `GameEngine::bind_linked_type_addition` has moved a chosen creature type into `addition`.
+        StaticAbilityDef::AddTypesToPermanents {
+            filter,
+            addition,
+            chosen_creature_type: _,
+            also_spells_and_owned_cards,
+        } => {
+            let filter = Box::new(filter.clone());
+            emit(
+                if *also_spells_and_owned_cards {
+                    AffectedScope::PermanentsSpellsAndOwnedCards {
+                        reference_player: controller,
+                        filter,
+                    }
+                } else {
+                    AffectedScope::PermanentsMatching {
+                        reference_player: controller,
+                        filter,
+                        exclude: None,
+                    }
+                },
+                ContinuousEffectKind::Layer4AddTypes(addition.clone()),
+                None,
+            )
+        }
         StaticAbilityDef::SetColorsOfPermanents { filter, colors } => emit(
             AffectedScope::PermanentsMatching {
                 reference_player: controller,

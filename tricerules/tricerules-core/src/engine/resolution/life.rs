@@ -1,4 +1,5 @@
 use super::*;
+use tricerules_card_model::primitives::LifeGainModification;
 
 /// CR 119.3 / 119.9: `player` gains `amount` life — emit `LifeChanged`, log it, and fire
 /// [`GameEvent::LifeGained`].
@@ -43,7 +44,6 @@ pub(in crate::engine) fn apply_life_gain_without_triggers(
     let Some(pi) = engine.state.player_idx(player) else {
         return Ok(None);
     };
-    let mut amount = amount;
     let mut sources = engine
         .state
         .objects
@@ -51,20 +51,32 @@ pub(in crate::engine) fn apply_life_gain_without_triggers(
         .filter_map(|(&oid, object)| (object.zone == Zone::Battlefield).then_some(oid))
         .collect::<Vec<_>>();
     sources.sort_unstable();
-    // Mandatory identical pure x2 replacements commute. Apply every active occurrence once
-    // (CR 614.5); future noncommuting/optional effects require affected-player ordering.
+    // Every active occurrence applies once (CR 614.5). The affected player may order additions and
+    // doublings (CR 616.1); the engine takes the order that gains the most life, every addition
+    // before every doubling, instead of suspending each life gain for that choice.
+    let mut added: u64 = 0;
+    let mut doublings: u32 = 0;
     for source in sources {
         if engine.controller_of(source) != Some(player) {
             continue;
         }
         for ability in engine.active_static_ability_definitions(source) {
-            if matches!(ability, StaticAbilityDef::DoubleControllerLifeGain) {
-                amount = amount
-                    .checked_mul(2)
-                    .ok_or(EngineError::LifeNumericRange("life gain replacement"))?;
+            match ability {
+                StaticAbilityDef::ReplaceControllerLifeGain(LifeGainModification::Plus(more)) => {
+                    added = added.saturating_add(u64::from(more));
+                }
+                StaticAbilityDef::ReplaceControllerLifeGain(LifeGainModification::Double) => {
+                    doublings = doublings.saturating_add(1);
+                }
+                _ => {}
             }
         }
     }
+    let amount = u64::from(amount)
+        .saturating_add(added)
+        .checked_mul(1_u64.checked_shl(doublings).unwrap_or(u64::MAX))
+        .and_then(|amount| u32::try_from(amount).ok())
+        .ok_or(EngineError::LifeNumericRange("life gain replacement"))?;
     let delta =
         i32::try_from(amount).map_err(|_| EngineError::LifeNumericRange("life gain delta"))?;
     let first_this_turn = engine.state.turn_history.current.player(player).life_gained == 0;

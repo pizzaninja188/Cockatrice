@@ -4,12 +4,12 @@ use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef, CastCostOptionRef,
     CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
-    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, LinkedChoiceQuality,
-    MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, PermanentEventFilter,
-    ProgramCastPaymentProfile, ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet,
-    SpellCostModifier, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
-    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, UnpaidTargets,
-    ZoneCardFilter,
+    DamagePreventionSubject, EffectContext, FaceChangeAction, GameCondition, LifeGainModification,
+    LinkedChoiceQuality, MaximumHandSizeRule, ObjectContributionKind, ObjectFilter,
+    PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput,
+    ProhibitedPermanentScope, RelativePlayerSet, SpellCostModifier, SpellEffectKind, SpellKeyword,
+    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
+    TriggerCondition, UnpaidTargets, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -1527,13 +1527,41 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
-        if let StaticAbilityDef::AddTypesToPermanents { addition, .. } = ability {
-            addition
-                .validate()
-                .map_err(|reason| RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason,
-                })?;
+        if let StaticAbilityDef::AddTypesToPermanents {
+            filter,
+            addition,
+            chosen_creature_type,
+            also_spells_and_owned_cards,
+        } = ability
+        {
+            let invalid = |reason: String| RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason,
+            };
+            if !(addition.is_empty() && chosen_creature_type.is_some()) {
+                addition.validate().map_err(invalid)?;
+            }
+            // Off the battlefield only creature types are read from derived characteristics
+            // everywhere; a card type there also decides timing, permanents and play permissions.
+            if *also_spells_and_owned_cards
+                && !(addition.card_types.is_empty() && addition.land_types.is_empty())
+            {
+                return Err(invalid(
+                    "also_spells_and_owned_cards adds only creature types".into(),
+                ));
+            }
+            // Nothing else about a permanent carries over to spells and cards.
+            let creatures_you_control = ObjectFilter {
+                kind: TargetKind::Creature,
+                controller: TargetController::You,
+                ..Default::default()
+            };
+            if *also_spells_and_owned_cards && *filter != creatures_you_control {
+                return Err(invalid(
+                    "also_spells_and_owned_cards requires the filter \"creatures you control\""
+                        .into(),
+                ));
+            }
         }
         let permanent_scope = match ability {
             StaticAbilityDef::GrantKeywordToPermanents { filter, .. }
@@ -1928,6 +1956,36 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
             }
+        }
+        if let StaticAbilityDef::ControllerSpellAlternativeCost { cost, spell_filter } = ability {
+            let invalid = |reason: String| RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason,
+            };
+            // A cost of {0} is written out: an empty cost cannot be paid (CR 118.6).
+            if cost.is_empty() || cost.has_x() {
+                return Err(invalid(
+                    "ControllerSpellAlternativeCost requires a printed cost without {X}".into(),
+                ));
+            }
+            if let Some(filter) = spell_filter {
+                if filter.is_unrestricted() {
+                    return Err(invalid(
+                        "ControllerSpellAlternativeCost spell_filter must constrain the spell"
+                            .into(),
+                    ));
+                }
+                filter.validate().map_err(invalid)?;
+            }
+        }
+        if matches!(
+            ability,
+            StaticAbilityDef::ReplaceControllerLifeGain(LifeGainModification::Plus(0))
+        ) {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason: "a life gain increase must add at least 1".into(),
+            });
         }
         if let StaticAbilityDef::ConditionalSelfModifier {
             condition,

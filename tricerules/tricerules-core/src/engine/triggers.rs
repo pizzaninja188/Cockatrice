@@ -132,7 +132,7 @@ impl GameEngine {
             return false;
         };
         if !self.relative_player_matches(*caster, fact.caster, controller)
-            || !super::history::spell_cast_matches(filter, fact)
+            || !super::history::spell_cast_matches(&self.state, filter, fact, controller)
         {
             return false;
         }
@@ -148,7 +148,12 @@ impl GameEngine {
                     .filter(|prior| {
                         prior.caster == fact.caster
                             && prior.ordinal <= fact.ordinal
-                            && super::history::spell_cast_matches(filter, prior)
+                            && super::history::spell_cast_matches(
+                                &self.state,
+                                filter,
+                                prior,
+                                controller,
+                            )
                     })
                     .count() as u32,
             };
@@ -1656,7 +1661,6 @@ impl GameEngine {
                                             card,
                                             filter,
                                             receipt.known_colors.as_deref(),
-                                            None,
                                         )
                                     })
                             })
@@ -2779,14 +2783,31 @@ impl GameEngine {
                 })
                 })
                 .collect(),
-            GameEvent::SpellCast { fact } => sources
-                .iter()
-                .flat_map(|source| {
-                    self.matching_snapshot_abilities(source, |tc| {
-                        self.spell_cast_trigger_matches(tc, fact, source.controller)
+            GameEvent::SpellCast { fact } => {
+                sources
+                    .iter()
+                    .flat_map(|source| {
+                        self.matching_snapshot_abilities(source, |tc| {
+                            self.spell_cast_trigger_matches(tc, fact, source.controller)
+                        })
                     })
-                })
-                .collect(),
+                    .map(|mut trigger| {
+                        // "Copy that spell" copies the last-known spell if it leaves the stack first.
+                        if trigger.ability.effect.iter().any(|effect| {
+                            matches!(effect, SpellEffectKind::CopyTriggeringSpell { .. })
+                        }) {
+                            trigger.captured_spell = self
+                                .state
+                                .stack
+                                .iter()
+                                .find(|spell| spell.id == fact.occurrence.object_id)
+                                .cloned()
+                                .map(Box::new);
+                        }
+                        trigger
+                    })
+                    .collect()
+            }
             GameEvent::SpellCopied { fact } => {
                 debug_assert!(fact.occurrence.zone_change_generation.is_none());
                 sources

@@ -2138,9 +2138,12 @@ pub enum SpellEffectKind {
     /// sorcery cast this turn, then stage an ordinary trigger that grants the captured spell
     /// Rebound. The trigger stores only the exact committed cast occurrence.
     NextHandInstantOrSorceryGainsReboundThisTurn,
-    /// Engine-created delayed trigger instruction; its captured spell is stored with the trigger.
-    #[serde(skip_deserializing)]
-    CopyCapturedSpell {
+    /// CR 707.10: "copy that spell" for the exact spell whose cast created this untargeted trigger;
+    /// its controller may choose new targets for each copy. The spell is copied as it last existed
+    /// on the stack if it has left (CR 608.2h). Leyline of Resonance and Reflective Golem print it;
+    /// storm and [`Self::CopyNextSpellThisTurn`] use the same instruction.
+    CopyTriggeringSpell {
+        #[serde(default = "one")]
         count: u32,
     },
     /// Engine-created executor for one delayed Rebound trigger; its private context identifies
@@ -3353,6 +3356,11 @@ pub trait ZoneCardCharacteristics {
     /// Includes Changeling's every-creature-type CDA (CR 702.73).
     fn has_subtype(&self, subtype: &str) -> bool;
     fn has_supertype(&self, supertype: &str) -> bool;
+    /// The printed power a filter's printed-only leaf reads: the card's primary face unless the
+    /// reader has chosen another one.
+    fn printed_power(&self, definition: &crate::CardDefinition) -> Option<i32> {
+        definition.primary_face().power
+    }
 }
 
 impl ZoneCardFilter {
@@ -3501,9 +3509,7 @@ impl ZoneCardFilter {
                 .has_adventure
                 .is_none_or(|required| (definition.layout == crate::Layout::Adventure) == required)
             && self.printed_power.is_none_or(|comparison| {
-                definition
-                    .primary_face()
-                    .power
+                card.printed_power(definition)
                     .is_some_and(|power| comparison.matches_signed(i64::from(power)))
             })
     }
@@ -5174,8 +5180,14 @@ impl SpellEffectKind {
         })
     }
 
-    pub(crate) fn contains_counter_triggering_spell(&self) -> bool {
-        self.contains_legacy_flat_signature(|leaf| matches!(leaf, Self::CounterTriggeringSpell))
+    /// "Counter that spell" and "copy that spell" are read from a trigger's flat effect list.
+    pub(crate) fn contains_flat_triggering_spell_instruction(&self) -> bool {
+        self.contains_legacy_flat_signature(|leaf| {
+            matches!(
+                leaf,
+                Self::CounterTriggeringSpell | Self::CopyTriggeringSpell { .. }
+            )
+        })
     }
 
     pub(crate) fn contains_type_choice_sacrifice(&self) -> bool {
@@ -5445,7 +5457,7 @@ impl SpellEffectKind {
                 ..
             }
             | SpellEffectKind::CopyNextSpellThisTurn
-            | SpellEffectKind::CopyCapturedSpell { .. }
+            | SpellEffectKind::CopyTriggeringSpell { .. }
             | SpellEffectKind::NextHandInstantOrSorceryGainsReboundThisTurn
             | SpellEffectKind::CastReboundedCard
             | SpellEffectKind::GrantCapturedSpellRebound
@@ -6576,15 +6588,15 @@ impl SpellEffectKind {
         }
         let wrapped_counter = match self {
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
-                effect.contains_counter_triggering_spell()
+                effect.contains_flat_triggering_spell_instruction()
             }
             Self::MayBehold { if_beheld, .. } => if_beheld
                 .iter()
-                .any(Self::contains_counter_triggering_spell),
+                .any(Self::contains_flat_triggering_spell_instruction),
             _ => false,
         };
         if wrapped_counter {
-            return Err("CounterTriggeringSpell requires a flat cast-triggered ability".into());
+            return Err("CounterTriggeringSpell and CopyTriggeringSpell require a flat cast-triggered ability".into());
         }
         if context == EffectContext::Spell && self.uses_trigger_object_reference() {
             return Err("spells cannot reference a trigger object".into());
@@ -9138,7 +9150,9 @@ impl SpellEffectKind {
             return true;
         }
         match self {
-            Self::CounterTriggeringSpell | Self::TriggeringSpellEntersWithCounters { .. } => true,
+            Self::CounterTriggeringSpell
+            | Self::CopyTriggeringSpell { .. }
+            | Self::TriggeringSpellEntersWithCounters { .. } => true,
             Self::Draw { who, .. } => *who == PlayerRecipient::EachOtherPlayerThanAffectedPlayer,
             Self::ConditionalCastCost { effect, .. } => effect.requires_triggering_spell_context(),
             Self::MayBehold { if_beheld, .. } => if_beheld

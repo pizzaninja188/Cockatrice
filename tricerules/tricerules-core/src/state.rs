@@ -4521,6 +4521,13 @@ pub enum AffectedScope {
         filter: Box<ObjectFilter>,
         exclude: Option<ObjectId>,
     },
+    /// Permanents matching `filter`, plus creature spells the source's controller controls and
+    /// creature cards they own that aren't on the battlefield (Leyline of Transformation, Arcane
+    /// Adaptation). Read only by layer-4 effects of a static ability.
+    PermanentsSpellsAndOwnedCards {
+        reference_player: PlayerId,
+        filter: Box<ObjectFilter>,
+    },
     /// The permanent currently attached to the Aura or Equipment with `source_oid`. Resolved
     /// dynamically from the source object's `attached_to`, so re-equipping moves every modifier
     /// together without recreating effects.
@@ -5000,8 +5007,11 @@ pub struct SpellCastFact {
     pub mana_colors_spent: ManaColorsSpent,
     pub matched_card_types: Vec<CardTypeFilter>,
     /// Deduplicated derived types of generation-matching battlefield permanents targeted when the
-    /// spell became cast. No target identities are retained in turn history.
+    /// spell became cast.
     pub targeted_permanent_types: Vec<PermanentTypeFilter>,
+    /// CR 115.9c: the battlefield permanent that was the only object or player targeted, with its
+    /// characteristics as the spell became cast.
+    pub sole_target: Option<Box<TurnObjectFact>>,
     pub ordinal: u32,
 }
 
@@ -5067,6 +5077,8 @@ pub(crate) struct ChainVeilPermission {
 #[derive(serde::Serialize, Clone, Debug)]
 pub struct GameState {
     pub seed: u64,
+    /// CR 103.4: every player's life total as the game began.
+    pub starting_life: i32,
     /// Seat-private shortcut preferences; reconstructed from accepted automation commands.
     pub(crate) automation: BTreeMap<PlayerId, crate::engine::automation::Policy>,
     pub players: Vec<PlayerState>,

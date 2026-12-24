@@ -1066,14 +1066,18 @@ impl GameEngine {
             .filter_map(|object| {
                 let fact = match object.zone {
                     Zone::Battlefield => self.event_object_fact(object.id)?,
-                    Zone::Graveyard if self.state.is_card_object(object.id) => {
-                        let definition = self.registry.get(&object.card_id)?;
-                        let faces: Vec<_> =
-                            if matches!(definition.layout, Layout::Split | Layout::Room) {
-                                definition.faces_iter().collect()
-                            } else {
-                                vec![definition.primary_face()]
-                            };
+                    Zone::Graveyard | Zone::Exile if self.state.is_card_object(object.id) => {
+                        // A face-down exiled card has no characteristics (CR 406.3a).
+                        let characteristics =
+                            super::card_predicates::zone_card_characteristics_through_layer_5(
+                                &self.state,
+                                self.registry,
+                                object.id,
+                            );
+                        let (types, all_creature_types) = characteristics
+                            .map_or_else(Default::default, |card| {
+                                (card.types, card.all_creature_types)
+                            });
                         TurnObjectFact {
                             object_id: object.id,
                             zone_change_generation: self
@@ -1085,54 +1089,8 @@ impl GameEngine {
                             owner: object.owner,
                             controller: object.owner,
                             is_token: false,
-                            types: faces
-                                .iter()
-                                .flat_map(|face| face.types.iter().cloned())
-                                .collect(),
-                            all_creature_types: faces.iter().any(|face| {
-                                face.characteristic_defining_abilities
-                                    .iter()
-                                    .any(|ability| {
-                                        ability.definition
-                                            == CharacteristicDefiningAbility::Changeling
-                                    })
-                            }),
-                            keywords: vec![],
-                            power: None,
-                        }
-                    }
-                    Zone::Exile if self.state.is_card_object(object.id) => {
-                        let definition = self.registry.get(&object.card_id)?;
-                        let faces: Vec<_> = if object.face_down {
-                            Vec::new()
-                        } else if matches!(definition.layout, Layout::Split | Layout::Room) {
-                            definition.faces_iter().collect()
-                        } else {
-                            vec![definition.primary_face()]
-                        };
-                        TurnObjectFact {
-                            object_id: object.id,
-                            zone_change_generation: self
-                                .state
-                                .zone_change_generation
-                                .get(&object.id)
-                                .copied()
-                                .unwrap_or(0),
-                            owner: object.owner,
-                            controller: object.owner,
-                            is_token: false,
-                            types: faces
-                                .iter()
-                                .flat_map(|face| face.types.iter().cloned())
-                                .collect(),
-                            all_creature_types: faces.iter().any(|face| {
-                                face.characteristic_defining_abilities
-                                    .iter()
-                                    .any(|ability| {
-                                        ability.definition
-                                            == CharacteristicDefiningAbility::Changeling
-                                    })
-                            }),
+                            types,
+                            all_creature_types,
                             keywords: vec![],
                             power: None,
                         }

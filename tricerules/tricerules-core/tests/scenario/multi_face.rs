@@ -1228,6 +1228,7 @@ fn record_spell_cast(
             mana_colors_spent: Default::default(),
             matched_card_types: vec![],
             targeted_permanent_types: vec![],
+            sole_target: None,
             ordinal,
         });
 }

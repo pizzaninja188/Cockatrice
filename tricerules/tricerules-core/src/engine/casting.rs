@@ -244,7 +244,7 @@ pub(in crate::engine) struct PendingSpellCastInternal {
 
 fn cast_from_announcement(announcement: &rv1::SpellCastAnnouncement) -> rv1::CastSpell {
     rv1::CastSpell {
-        as_foretold_source: announcement.as_foretold_source,
+        alternative_cost_source: announcement.alternative_cost_source,
         targets: announcement.targets.clone(),
         x_value: announcement.x_value,
         flex_payments: announcement.flex_payments.clone(),
@@ -265,7 +265,7 @@ pub(in crate::engine) fn announcement_from_cast(
     cast: &rv1::CastSpell,
 ) -> rv1::SpellCastAnnouncement {
     rv1::SpellCastAnnouncement {
-        as_foretold_source: cast.as_foretold_source,
+        alternative_cost_source: cast.alternative_cost_source,
         targets: cast.targets.clone(),
         x_value: cast.x_value,
         flex_payments: cast.flex_payments.clone(),
@@ -383,7 +383,13 @@ impl GameEngine {
         } else {
             (*face).clone()
         };
-        Ok(self.eligible_restricted_mana_for_spell(prepared.idx, &face))
+        Ok(
+            self.eligible_restricted_mana_for_spell(
+                prepared.idx,
+                pending.reserved_object_id,
+                &face,
+            ),
+        )
     }
 
     /// CR 101.2 / 601.3: whether `caster` may begin to cast `face`, the face that would be cast
@@ -1520,18 +1526,21 @@ impl GameEngine {
         }
         let face_is_sorcery = face.is_sorcery;
         let face_instant_speed = castable_at_instant_speed(&face);
-        let as_foretold_use =
-            self.prepare_as_foretold_cost(player, command, &characteristic_face, cast_method)?;
+        let alternative_cost =
+            self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?;
+        let as_foretold_use = alternative_cost
+            .as_ref()
+            .and_then(|alternative| alternative.as_foretold_use);
         if cast_method == SpellCastMethod::Normal
-            && as_foretold_use.is_none()
+            && alternative_cost.is_none()
             && characteristic_face.mana_cost.is_empty()
         {
             return Err(EngineError::Illegal(
                 "a spell with no mana cost requires an alternative cost",
             ));
         }
-        let face_mana = if as_foretold_use.is_some() {
-            ManaCost::parse("{0}").expect("constant zero cost")
+        let face_mana = if let Some(alternative) = alternative_cost {
+            alternative.mana
         } else {
             match cast_method {
                 SpellCastMethod::WithoutManaCost => ManaCost::default(),
@@ -1601,7 +1610,7 @@ impl GameEngine {
         };
         let cost_modifiers = face.cost_modifiers.clone();
         let eligible_restricted_mana =
-            self.eligible_restricted_mana_for_spell(idx, &characteristic_face);
+            self.eligible_restricted_mana_for_spell(idx, oid, &characteristic_face);
         let sorcery_ok = super::priority::sorcery_speed_available(&self.state, player);
         let instant_ok = super::priority::instant_timing_step_allowed(&self.state);
         let conditional_instant = face
@@ -1983,6 +1992,20 @@ impl GameEngine {
             convoke,
         } = prepared;
         let face_index = command.face_index as usize;
+        let spell_face = if cast_method == SpellCastMethod::Disguise {
+            Some(super::face_down::face_down_spell_face().clone())
+        } else {
+            self.registry
+                .get(&card_id)
+                .and_then(|definition| definition.face(face_index))
+                .and_then(|face| {
+                    if command.prototyped {
+                        face.prototyped_face()
+                    } else {
+                        Some(face.clone())
+                    }
+                })
+        };
         let payment_plan = if let Some(selection) = &command.payment {
             let life = self.validate_explicit_payment(player, oid, convoke, &payment, selection)?;
             payment.finish_explicit_with_permission(
@@ -2026,8 +2049,18 @@ impl GameEngine {
         let returned_attacker_assignment = payment.returned_attacker_assignment;
         let life_paid = payment.life_paid;
         let mana_spent = payment.mana_spent;
-        let mana_spending_keywords =
-            self.mana_spending_keywords_for_spell(&card_id, face_index, &command.restricted_mana);
+        let mana_spending_keywords = spell_face.map_or_else(Vec::new, |face| {
+            self.mana_spending_keywords_for_spell(
+                &super::characteristics::spell_cast_characteristics(
+                    &self.state,
+                    self.registry,
+                    oid,
+                    player,
+                    &face,
+                ),
+                &command.restricted_mana,
+            )
+        });
         let mut paid_costs_line = format_paid_card_costs_log(&payment.paid_card_costs);
         if let Some(returned_name) = &payment.sneak_returned_name {
             let returned = format!("returning {returned_name}");
@@ -6057,7 +6090,7 @@ mod cast_snapshot_tests {
                 ..Default::default()
             };
             assert!(
-                super::super::history::spell_cast_matches(&filter, &fact),
+                super::super::history::spell_cast_matches(&e.state, &filter, &fact, 0),
                 "later target changes do not rewrite the committed cast fact"
             );
 

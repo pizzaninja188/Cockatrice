@@ -299,6 +299,18 @@ pub(super) fn graveyard_entry_fact(
     })
 }
 
+/// CR 103.4 / 119.1: how far `player`'s life total is above their starting life total; negative
+/// below it, and 0 for a player who has left the game.
+pub(super) fn life_above_starting_total(state: &GameState, player: PlayerId) -> i64 {
+    state
+        .players
+        .iter()
+        .find(|candidate| candidate.id == player && !candidate.has_lost)
+        .map_or(0, |candidate| {
+            i64::from(candidate.life) - i64::from(state.starting_life)
+        })
+}
+
 /// Whether a spell cast from `zone` satisfies an authored cast-origin predicate.
 pub(super) fn cast_origin_matches(origin: SpellCastOrigin, zone: Zone) -> bool {
     matches!(
@@ -309,9 +321,12 @@ pub(super) fn cast_origin_matches(origin: SpellCastOrigin, zone: Zone) -> bool {
     )
 }
 
+/// Whether a committed cast matches `filter`, read by `reference` ("you" in the filter).
 pub(super) fn spell_cast_matches(
+    state: &GameState,
     filter: &SpellCastFilter,
     fact: &crate::state::SpellCastFact,
+    reference: PlayerId,
 ) -> bool {
     // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
     filter.source_chosen_quality.is_none()
@@ -329,6 +344,25 @@ pub(super) fn spell_cast_matches(
         && filter
             .targeted_permanent_type
             .is_none_or(|kind| fact.targeted_permanent_types.contains(&kind))
+        && filter.targets_only.as_ref().is_none_or(|sole| {
+            fact.sole_target.as_ref().is_some_and(|target| {
+                relative_player_set_contains(state, sole.controllers, reference, target.controller)
+                    && permanent_event_fact_matches(
+                        state,
+                        &sole.matching,
+                        target,
+                        // Validation keeps source-reading fields out of this filter.
+                        ConditionContext {
+                            controller: reference,
+                            source_object_id: 0,
+                            source_zone_change: 0,
+                            resolving_spell_id: None,
+                            stack_item: None,
+                            previous_effect_result: None,
+                        },
+                    )
+            })
+        })
         && filter.required_subtypes.iter().all(|subtype| {
             fact.types.contains(subtype)
                 || (fact.all_creature_types && tricerules_card_model::is_creature_type(subtype))
@@ -345,7 +379,7 @@ pub(super) fn spell_cast_matches(
         && filter.any_of.as_ref().is_none_or(|branches| {
             branches
                 .iter()
-                .any(|branch| spell_cast_matches(branch, fact))
+                .any(|branch| spell_cast_matches(state, branch, fact, reference))
         })
 }
 
@@ -397,7 +431,9 @@ pub(super) fn spell_cast_count_in_record(
                     }
                     _ => chosen == Some(fact.caster),
                 };
-                selected && excluded != Some(fact.occurrence) && spell_cast_matches(filter, fact)
+                selected
+                    && excluded != Some(fact.occurrence)
+                    && spell_cast_matches(state, filter, fact, controller)
             })
             .count(),
     )
@@ -416,7 +452,7 @@ fn max_player_spell_cast_count_in_record(
     let mut per_caster: BTreeMap<PlayerId, usize> = BTreeMap::new();
     for fact in record.spell_casts.iter().filter(|fact| {
         relative_player_set_contains(state, players, controller, fact.caster)
-            && spell_cast_matches(filter, fact)
+            && spell_cast_matches(state, filter, fact, controller)
     }) {
         *per_caster.entry(fact.caster).or_default() += 1;
     }
@@ -1212,6 +1248,30 @@ impl GameEngine {
                     .flatten()
             })
             .collect::<Vec<_>>();
+        // CR 115.9c counts the different objects and players chosen, not the targets.
+        let sole_target = targets
+            .split_first()
+            .filter(|(first, rest)| {
+                rest.iter()
+                    .all(|target| target.kind == first.kind && target.object_id == first.object_id)
+            })
+            .filter(|(first, _)| {
+                first.zone_change_generation.is_some_and(|expected| {
+                    self.state
+                        .objects
+                        .get(&first.object_id)
+                        .is_some_and(|object| object.zone == Zone::Battlefield)
+                        && self
+                            .state
+                            .zone_change_generation
+                            .get(&first.object_id)
+                            .copied()
+                            .unwrap_or(0)
+                            == expected
+                })
+            })
+            .and_then(|(first, _)| self.event_object_fact(first.object_id))
+            .map(Box::new);
         let targeted_permanent_types = [
             PermanentTypeFilter::Creature,
             PermanentTypeFilter::Artifact,
@@ -1227,12 +1287,13 @@ impl GameEngine {
                 .any(|characteristics| characteristics.has_type(kind.as_str()))
         })
         .collect();
-        let colors = super::characteristics::stack_spell_colors(
+        // CR 708.4: cast triggers and history see only a face-down spell's 2/2 characteristics.
+        let characteristics = super::characteristics::stack_spell_characteristics(
             &self.state,
             self.registry,
             &self.state.stack[item_index],
         )
-        .unwrap_or_default();
+        .expect("committed cast has a validated face");
         let item = &mut self.state.stack[item_index];
         let occurrence = StackObjectRef {
             object_id,
@@ -1250,15 +1311,7 @@ impl GameEngine {
             .registry
             .get(&item.card_id)
             .expect("committed cast has a validated definition");
-        // CR 708.4: cast triggers and history see only a face-down spell's 2/2 characteristics.
-        let face = if item.cast_method == SpellCastMethod::Disguise {
-            super::face_down::face_down_spell_face()
-        } else {
-            definition
-                .face(item.face_index)
-                .expect("committed cast has a validated face")
-        };
-        let mut types = face.types.clone();
+        let mut types = characteristics.types.clone();
         // CR 715.3b: existing Adventure data encodes the alternative face through layout,
         // even when its type list omits the Adventure spell subtype (e.g. Stomp).
         if definition.layout == tricerules_card_model::Layout::Adventure
@@ -1274,22 +1327,17 @@ impl GameEngine {
             origin,
             face_index: item.face_index,
             types,
-            colors,
-            all_creature_types: face
-                .characteristic_defining_abilities
-                .iter()
-                .any(|ability| {
-                    ability.definition
-                        == tricerules_card_model::CharacteristicDefiningAbility::Changeling
-                }),
+            colors: characteristics.colors.clone(),
+            all_creature_types: characteristics.all_creature_types,
             mana_value,
             mana_spent,
             mana_colors_spent: item.mana_spent_to_cast.colors,
             matched_card_types: CardTypeFilter::ALL
                 .into_iter()
-                .filter(|filter| face.matches_card_type(*filter))
+                .filter(|filter| characteristics.matches_card_type(*filter))
                 .collect(),
             targeted_permanent_types,
+            sole_target,
             ordinal: 0,
         };
         self.state.turn_history.current.spells_cast = self
@@ -1487,11 +1535,13 @@ impl GameEngine {
                 })
                 .is_some_and(|fact| {
                     spell_cast_matches(
+                        &self.state,
                         &SpellCastFilter {
                             origin: Some(*origin),
                             ..SpellCastFilter::default()
                         },
                         fact,
+                        fact.caster,
                     )
                 }),
             GameCondition::SelfWasCast => trigger_context
@@ -2345,6 +2395,9 @@ impl GameEngine {
             CountExpression::ControllerSpeed => {
                 super::speed::speed_value(&self.state, context.controller)
             }
+            CountExpression::ControllerLifeAboveStartingTotal => {
+                life_above_starting_total(&self.state, context.controller)
+            }
             CountExpression::CrimesCommittedThisTurn { players } => i64::from(
                 crimes_committed_count(&self.state, *players, context.controller),
             ),
@@ -2480,6 +2533,14 @@ mod tests {
 
     #[test]
     fn zenith_multicolor_filter_counts_distinct_colors_and_conjoins_predicates() {
+        let engine = GameEngine::new_with_default_decks(
+            tricerules_cards::registry::global(),
+            330_001,
+            &[0, 1],
+            20,
+        )
+        .unwrap();
+        let state = &engine.state;
         let mut fact = crate::state::SpellCastFact {
             cast_method: SpellCastMethod::Normal,
             occurrence: StackObjectRef {
@@ -2497,6 +2558,7 @@ mod tests {
             mana_colors_spent: Default::default(),
             matched_card_types: vec![CardTypeFilter::Instant],
             targeted_permanent_types: vec![],
+            sole_target: None,
             ordinal: 1,
         };
         let mut filter = SpellCastFilter {
@@ -2510,22 +2572,27 @@ mod tests {
             (vec![Color::Red, Color::Blue, Color::Red], true),
         ] {
             fact.colors = colors;
-            assert_eq!(spell_cast_matches(&filter, &fact), expected);
-            assert!(spell_cast_matches(&SpellCastFilter::default(), &fact));
+            assert_eq!(spell_cast_matches(state, &filter, &fact, 20), expected);
+            assert!(spell_cast_matches(
+                state,
+                &SpellCastFilter::default(),
+                &fact,
+                20
+            ));
         }
         filter.is_color = Some(Color::Green);
-        assert!(!spell_cast_matches(&filter, &fact));
+        assert!(!spell_cast_matches(state, &filter, &fact, 20));
         filter.is_color = Some(Color::Blue);
         filter.card_type = Some(CardTypeFilter::Creature);
-        assert!(!spell_cast_matches(&filter, &fact));
+        assert!(!spell_cast_matches(state, &filter, &fact, 20));
         filter.card_type = Some(CardTypeFilter::Instant);
         filter.any_of = Some(vec![SpellCastFilter {
             origin: Some(SpellCastOrigin::Exile),
             ..Default::default()
         }]);
-        assert!(!spell_cast_matches(&filter, &fact));
+        assert!(!spell_cast_matches(state, &filter, &fact, 20));
         fact.origin = Zone::Exile;
-        assert!(spell_cast_matches(&filter, &fact));
+        assert!(spell_cast_matches(state, &filter, &fact, 20));
     }
 
     #[test]

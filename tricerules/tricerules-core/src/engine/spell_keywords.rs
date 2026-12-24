@@ -73,18 +73,21 @@ impl GameEngine {
             origins.extend(emblem.effects.iter().enumerate().filter_map(
                 |(effect_index, effect)| {
                     matches!(
-                        effect,
-                        StaticEmblemEffect::GrantSpellKeyword {
-                            filter,
-                            keyword: granted,
-                        } if *granted == keyword
-                            && super::history::spell_cast_matches(filter, fact)
+                                            effect,
+                                            StaticEmblemEffect::GrantSpellKeyword {
+                                                filter,
+                                                keyword: granted,
+                                            } if *granted == keyword
+                                                && super::history::spell_cast_matches(
+                    &self.state, filter, fact, fact.caster)
+                                        )
+                    .then_some(
+                        SpellKeywordOrigin::StaticEmblemGrant {
+                            keyword,
+                            emblem_id: emblem.object_id,
+                            effect_index,
+                        },
                     )
-                    .then_some(SpellKeywordOrigin::StaticEmblemGrant {
-                        keyword,
-                        emblem_id: emblem.object_id,
-                        effect_index,
-                    })
                 },
             ));
         }
@@ -116,7 +119,14 @@ impl GameEngine {
                     keyword: granted,
                 } = &ability.definition
                 {
-                    if *granted == keyword && super::history::spell_cast_matches(filter, fact) {
+                    if *granted == keyword
+                        && super::history::spell_cast_matches(
+                            &self.state,
+                            filter,
+                            fact,
+                            fact.caster,
+                        )
+                    {
                         origins.push(SpellKeywordOrigin::StaticGrant {
                             keyword,
                             source_id: source,
@@ -157,7 +167,7 @@ impl GameEngine {
                         "Storm — copy this spell {earlier_casts} time{}",
                         if earlier_casts == 1 { "" } else { "s" }
                     ),
-                    SpellEffectKind::CopyCapturedSpell {
+                    SpellEffectKind::CopyTriggeringSpell {
                         count: earlier_casts,
                     },
                 )

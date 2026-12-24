@@ -51,7 +51,7 @@ fn begin_mind_stone_cast(engine: &mut GameEngine) -> u64 {
         unreachable!()
     };
     let announcement = SpellCastAnnouncement {
-        as_foretold_source: None,
+        alternative_cost_source: None,
         targets: cast.targets,
         x_value: cast.x_value,
         flex_payments: cast.flex_payments,

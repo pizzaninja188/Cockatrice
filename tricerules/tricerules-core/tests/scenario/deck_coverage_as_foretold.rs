@@ -104,9 +104,9 @@ fn as_foretold_actual_bolt_offer_uses_only_selected_exact_copy() {
         .iter()
         .find(|a| a.hand_index == slot)
         .unwrap();
-    assert_eq!(offer.as_foretold_costs.len(), 2);
+    assert_eq!(offer.alternative_costs.len(), 2);
     let selected = offer
-        .as_foretold_costs
+        .alternative_costs
         .iter()
         .find(|c| c.source.unwrap().object_id == second)
         .unwrap()
@@ -118,7 +118,7 @@ fn as_foretold_actual_bolt_offer_uses_only_selected_exact_copy() {
                 expected_zone_change_generation: None,
             }),
             cast_method: rv1::CastMethod::Normal as i32,
-            as_foretold_source: selected,
+            alternative_cost_source: selected,
             targets: vec![rv1::TargetRef {
                 object_id: 29,
                 kind: rv1::TargetRefKind::Player as i32,
@@ -138,6 +138,6 @@ fn as_foretold_actual_bolt_offer_uses_only_selected_exact_copy() {
         .iter()
         .find(|a| a.card_name == "Lightning Bolt")
         .unwrap();
-    assert_eq!(offer.as_foretold_costs.len(), 1);
-    assert_eq!(offer.as_foretold_costs[0].source.unwrap().object_id, first);
+    assert_eq!(offer.alternative_costs.len(), 1);
+    assert_eq!(offer.alternative_costs[0].source.unwrap().object_id, first);
 }

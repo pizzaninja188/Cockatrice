@@ -12742,19 +12742,19 @@ TEST_F(RuledBatchTest, PublicMovementIdentityIsRestoredOnlyWhenEngineAuthorizesI
 
 TEST(RuledProtocolVisibilityTest, AsForetoldOffersAndAnnouncementHavePrivateFieldClassification)
 {
-    for (const auto *descriptor : {ruled::v1::AsForetoldCostOption::descriptor()}) {
+    for (const auto *descriptor : {ruled::v1::AlternativeCostOption::descriptor()}) {
         for (int i = 0; i < descriptor->field_count(); ++i)
             EXPECT_EQ(descriptor->field(i)->options().GetExtension(ruled::v1::field_visibility),
                       ruled::v1::FIELD_VISIBILITY_PER_PLAYER);
     }
     for (const auto *descriptor : {ruled::v1::LegalHandAction::descriptor(), ruled::v1::LegalZoneCastAction::descriptor()}) {
-        for (const auto *name : {"as_foretold_costs", "base_cost_unpayable"}) {
+        for (const auto *name : {"alternative_costs", "base_cost_unpayable"}) {
             const auto *field = descriptor->FindFieldByName(name);
             ASSERT_NE(field, nullptr);
             EXPECT_EQ(field->options().GetExtension(ruled::v1::field_visibility), ruled::v1::FIELD_VISIBILITY_PER_PLAYER);
         }
     }
-    const auto *field = ruled::v1::SpellCastAnnouncement::descriptor()->FindFieldByName("as_foretold_source");
+    const auto *field = ruled::v1::SpellCastAnnouncement::descriptor()->FindFieldByName("alternative_cost_source");
     ASSERT_NE(field, nullptr);
     EXPECT_EQ(field->options().GetExtension(ruled::v1::field_visibility), ruled::v1::FIELD_VISIBILITY_PER_PLAYER);
 }
@@ -12783,17 +12783,17 @@ TEST_F(RuledBatchTest, AsForetoldOffersAndPendingSourceArePrivateToCaster)
     hand->set_kind(ruled::v1::HAND_ACTION_CAST_SPELL);
     hand->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
     hand->set_card_name("Private As Foretold spell");
-    auto *cost = hand->add_as_foretold_costs();
+    auto *cost = hand->add_alternative_costs();
     cost->set_label("private exact source selection");
     cost->set_cost("{0}");
     cost->mutable_source()->set_object_id(sourceId);
     cost->mutable_source()->set_zone_change_generation(generation);
     auto *zone = legal.add_zone_cast_actions();
-    *zone->add_as_foretold_costs() = *cost;
+    *zone->add_alternative_costs() = *cost;
     auto *pending = legal.mutable_pending_spell_cast();
     pending->set_transaction_id(91);
     pending->mutable_announcement()->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
-    *pending->mutable_announcement()->mutable_as_foretold_source() = cost->source();
+    *pending->mutable_announcement()->mutable_alternative_cost_source() = cost->source();
     ASSERT_TRUE(prepareIdentityBatch(batch));
     ruled::v1::CostObjectRef receipt;
     for (Server_AbstractParticipant *recipient : {static_cast<Server_AbstractParticipant *>(p1),
@@ -12803,11 +12803,11 @@ TEST_F(RuledBatchTest, AsForetoldOffersAndPendingSourceArePrivateToCaster)
         if (recipient == p1) {
             ASSERT_TRUE(projected.legal_by_player().contains(p1->getPlayerId()));
             const auto &own = projected.legal_by_player().at(p1->getPlayerId());
-            receipt = own.hand_actions(0).as_foretold_costs(0).source();
+            receipt = own.hand_actions(0).alternative_costs(0).source();
             EXPECT_NE(receipt.object_id(), sourceId);
             EXPECT_NE(receipt.zone_change_generation(), generation);
-            EXPECT_EQ(own.zone_cast_actions(0).as_foretold_costs(0).source().SerializeAsString(), receipt.SerializeAsString());
-            EXPECT_EQ(own.pending_spell_cast().announcement().as_foretold_source().SerializeAsString(), receipt.SerializeAsString());
+            EXPECT_EQ(own.zone_cast_actions(0).alternative_costs(0).source().SerializeAsString(), receipt.SerializeAsString());
+            EXPECT_EQ(own.pending_spell_cast().announcement().alternative_cost_source().SerializeAsString(), receipt.SerializeAsString());
         } else {
             EXPECT_TRUE(projected.legal_by_player().empty());
             EXPECT_EQ(projected.SerializeAsString().find("private exact source selection"), std::string::npos);
@@ -12816,21 +12816,21 @@ TEST_F(RuledBatchTest, AsForetoldOffersAndPendingSourceArePrivateToCaster)
     const auto commandFor = [&](bool begin) {
         ruled::v1::RuledCommand command;
         if (begin)
-            *command.mutable_begin_spell_cast()->mutable_announcement()->mutable_as_foretold_source() = receipt;
+            *command.mutable_begin_spell_cast()->mutable_announcement()->mutable_alternative_cost_source() = receipt;
         else
-            *command.mutable_cast_spell()->mutable_as_foretold_source() = receipt;
+            *command.mutable_cast_spell()->mutable_alternative_cost_source() = receipt;
         return command;
     };
     for (const bool begin : {false, true}) {
         auto command = commandFor(begin);
         ASSERT_TRUE(canonicalizeClientCommand(p1->getPlayerId(), command));
-        const auto &canonical = begin ? command.begin_spell_cast().announcement().as_foretold_source()
-                                      : command.cast_spell().as_foretold_source();
+        const auto &canonical = begin ? command.begin_spell_cast().announcement().alternative_cost_source()
+                                      : command.cast_spell().alternative_cost_source();
         EXPECT_EQ(canonical.object_id(), sourceId);
         EXPECT_EQ(canonical.zone_change_generation(), generation);
         auto unissued = commandFor(begin);
-        auto *source = begin ? unissued.mutable_begin_spell_cast()->mutable_announcement()->mutable_as_foretold_source()
-                             : unissued.mutable_cast_spell()->mutable_as_foretold_source();
+        auto *source = begin ? unissued.mutable_begin_spell_cast()->mutable_announcement()->mutable_alternative_cost_source()
+                             : unissued.mutable_cast_spell()->mutable_alternative_cost_source();
         source->set_object_id(0xfffffff0u);
         EXPECT_FALSE(canonicalizeClientCommand(p1->getPlayerId(), unissued));
     }
