@@ -1,0 +1,41 @@
+// Oracle 529178e8-425e-4d59-948c-ca7d0663f6ff; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.21 (ward), 401.5 and 614.1c (the counter goes with the spell).
+(
+  id: "mikey_&_don,_party_planners",
+  name: "Mikey & Don, Party Planners",
+  face_id: "mikey_don_party_planners",
+  mana_cost: "{2}{G/U}{G/U}",
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([3]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((any_of: Some([
+          (required_subtypes: ["Mutant"]),
+          (required_subtypes: ["Ninja"]),
+          (required_subtypes: ["Turtle"]),
+        ]))),
+        creature_spells_enter_with: Some((PlusOnePlusOne, 1)),
+        play_lands: true,
+      )),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "ward",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((body: (steps: [
+      (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}")))),
+    ]))),
+  )],
+)

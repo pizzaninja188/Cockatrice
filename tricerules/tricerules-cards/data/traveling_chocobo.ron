@@ -1,0 +1,42 @@
+// Oracle 2e5675d3-3fb0-43b5-a65c-95aacbe48bf9; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5 and 603.2d (additional triggers).
+(
+  id: "traveling_chocobo",
+  name: "Traveling Chocobo",
+  face_id: "traveling_chocobo",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Bird"],
+  power: 3,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((required_subtypes: ["Bird"])),
+        play_lands: true,
+      )),
+    ),
+    (
+      ability_id: "additional_triggers",
+      presentation: OracleLines([3]),
+      definition: AdditionalTriggeredAbilityInstances(
+        controllers: Controller,
+        caused_by_entering: Some((
+          controllers: Controller,
+          filter: (any_of: Some([
+            (permanent_type: Some(Land)),
+            (required_subtypes: ["Bird"]),
+          ])),
+        )),
+        additional_count: 1,
+      ),
+    ),
+  ],
+)

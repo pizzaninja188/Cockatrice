@@ -1,0 +1,28 @@
+// Oracle 8068f80f-88ee-4c0b-a0fb-3a6337f83f22; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5 and 601.3e (an adventurer card may be cast as its instant or sorcery Adventure).
+(
+  id: "johann,_apprentice_sorcerer",
+  name: "Johann, Apprentice Sorcerer",
+  face_id: "johann_apprentice_sorcerer",
+  mana_cost: "{2}{U}{R}",
+  types: ["Creature", "Human", "Wizard", "Sorcerer"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 5,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((card_type: Some(InstantOrSorcery))),
+        once_each_turn: true,
+      )),
+    ),
+  ],
+)

@@ -1,0 +1,37 @@
+// Oracle b1e0841d-b004-40f9-a644-aecb422f6ad5; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5, 508.3d (whenever you attack) and 701.17 (mill).
+(
+  id: "madame_web,_clairvoyant",
+  name: "Madame Web, Clairvoyant",
+  face_id: "madame_web_clairvoyant",
+  mana_cost: "{4}{U}{U}",
+  types: ["Creature", "Mutant", "Advisor"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((any_of: Some([
+          (required_subtypes: ["Spider"]),
+          (card_type: Some(Noncreature)),
+        ]))),
+      )),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "mill",
+    presentation: OracleLines([3]),
+    trigger: WheneverControllerAttacks(),
+    effect: [Mill(count: 1)],
+    may: true,
+  )],
+)

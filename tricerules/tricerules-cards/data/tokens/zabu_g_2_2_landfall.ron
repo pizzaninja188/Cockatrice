@@ -1,0 +1,19 @@
+(
+  id: "zabu_g_2_2_landfall",
+  name: "Zabu",
+  face_id: "zabu",
+  types: ["Creature", "Cat"],
+  supertypes: ["Legendary"],
+  colors: [Green],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "landfall",
+    presentation: Fallback,
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Land)),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)

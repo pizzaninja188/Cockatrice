@@ -1,0 +1,35 @@
+// Oracle df9409e6-bd6d-4b5b-b807-fcf347ee940a; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.2 (deathtouch), 401.5, 202.3e (X counts in the spell's mana value) and 701.25 (surveil).
+(
+  id: "glarb,_calamitys_augur",
+  name: "Glarb, Calamity's Augur",
+  face_id: "glarb_calamity_s_augur",
+  mana_cost: "{B}{G}{U}",
+  types: ["Creature", "Frog", "Wizard", "Noble"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 4,
+  keywords: [Deathtouch],
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([3]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((min_mana_value: Some(4))),
+        play_lands: true,
+      )),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "surveil",
+    presentation: OracleLines([4]),
+    costs: [Tap],
+    effect: [LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+)

@@ -1,0 +1,32 @@
+// Oracle 4f890d42-e4f1-4eed-aa6c-718865de8927; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5, 601.3e and 609.4b (spending mana as though it were of any type, for creature spells
+// cast from any zone).
+(
+  id: "vizier_of_the_menagerie",
+  name: "Vizier of the Menagerie",
+  face_id: "vizier_of_the_menagerie",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Snake", "Cleric"],
+  power: 3,
+  toughness: 4,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((card_type: Some(Creature))),
+      )),
+    ),
+    (
+      ability_id: "any_type_mana",
+      presentation: OracleLines([3]),
+      definition: ControllerMaySpendManaAsThoughAnyTypeOnSpells(spell_filter: (card_type: Some(Creature))),
+    ),
+  ],
+)

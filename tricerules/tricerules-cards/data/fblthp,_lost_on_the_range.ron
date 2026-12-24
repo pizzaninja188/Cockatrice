@@ -1,0 +1,34 @@
+// Oracle 764f6412-c4ff-4eec-9a9d-870661f97f8b; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.21 (ward), 401.5 and 702.170a/d/f (plot from the library). Oracle lines 3 and 4 are one
+// permission: the plot cost they give and the zone it is used from.
+(
+  id: "fblthp,_lost_on_the_range",
+  name: "Fblthp, Lost on the Range",
+  face_id: "fblthp_lost_on_the_range",
+  mana_cost: "{1}{U}{U}",
+  types: ["Creature", "Homunculus"],
+  supertypes: ["Legendary"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "plot_from_library",
+      presentation: OracleLines([3, 4]),
+      definition: LibraryTopPermission((plot_nonland_cards: true)),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "ward",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((body: (steps: [
+      (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}")))),
+    ]))),
+  )],
+)

@@ -1,0 +1,56 @@
+[
+  (
+    name: "hakoda sacrifices themself to save the rest",
+    setup: [
+      Battlefield(card: "hakoda,_selfless_commander"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Expect([Has("hakoda,_selfless_commander", Vigilance)]),
+      Activate(source: "hakoda,_selfless_commander", ability: 0),
+      ResolveAll,
+      Expect([
+        InZone("hakoda,_selfless_commander", "Graveyard"),
+        PowerToughness("grizzly_bears", 2, 7),
+        Has("grizzly_bears", Indestructible),
+        PowerToughness("hill_giant", 3, 3),
+        Lacks("hill_giant", Indestructible),
+      ]),
+    ],
+  ),
+  (
+    name: "madame web may mill whenever you attack",
+    setup: [Battlefield(card: "madame_web,_clairvoyant"), Battlefield(card: "grizzly_bears"), LibraryTop(card: "shock")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Pass,
+      ChooseBranch(0),
+      ResolveAll,
+      Expect([InZone("shock", "Graveyard"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "madame web need not mill",
+    setup: [Battlefield(card: "madame_web,_clairvoyant"), Battlefield(card: "grizzly_bears"), LibraryTop(card: "shock")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Pass,
+      Decline,
+      ResolveAll,
+      Expect([InZone("shock", "Library"), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "glarb surveils two",
+    setup: [Battlefield(card: "glarb,_calamitys_augur"), LibraryTop(card: "shock")],
+    play: [
+      Expect([Has("glarb,_calamitys_augur", Deathtouch)]),
+      Activate(source: "glarb,_calamitys_augur", ability: 0),
+      Pass,
+      Choose(["shock"]),
+      ResolveAll,
+      Expect([Tapped("glarb,_calamitys_augur"), InZone("shock", "Graveyard"), LibraryLost(0, 1)]),
+    ],
+  ),
+]

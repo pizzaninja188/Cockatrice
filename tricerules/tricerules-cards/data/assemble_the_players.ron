@@ -1,0 +1,25 @@
+// Oracle 180ba940-2b11-4953-b7ce-74847e1aebfd; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5 (looking at and casting the top card), 601.3e (a face-down spell has power 2) and 708.4.
+(
+  id: "assemble_the_players",
+  name: "Assemble the Players",
+  face_id: "assemble_the_players",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((card_type: Some(Creature), printed_power: Some(AtMost(2)))),
+        once_each_turn: true,
+      )),
+    ),
+  ],
+)

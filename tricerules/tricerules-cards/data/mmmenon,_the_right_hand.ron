@@ -1,0 +1,48 @@
+// Oracle de58fa4b-eeeb-4dc8-aab9-6521b15678cc; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.9 (flying), 401.5, 106.6 (restricted mana) and 613.1f (granted mana abilities).
+(
+  id: "mmmenon,_the_right_hand",
+  name: "Mm'menon, the Right Hand",
+  face_id: "mm_menon_the_right_hand",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Jellyfish", "Advisor"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([3]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((card_type: Some(Artifact))),
+      )),
+    ),
+    (
+      ability_id: "artifacts_tap_for_mana",
+      presentation: OracleLines([4]),
+      definition: GrantActivatedAbilityToPermanents(
+        filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+        activated_abilities: [(
+          ability_id: "mana",
+          presentation: OracleFragment(line: 4, part: Quote(1)),
+          costs: [Tap],
+          effect: [ProduceMana(
+            options: [(u: 1)],
+            restriction: Some((
+              restriction_id: "not_from_hand",
+              presentation: OracleLines([4]),
+              cast_spell: [(cast_from: [Graveyard, Exile, Library, Command])],
+            )),
+          )],
+        )],
+      ),
+    ),
+  ],
+)

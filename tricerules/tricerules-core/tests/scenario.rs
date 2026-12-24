@@ -456,6 +456,9 @@ mod issue_320_plot;
 #[path = "scenario/issue_320_plot_cohort.rs"]
 mod issue_320_plot_cohort;
 
+#[path = "scenario/issue_332_library_top.rs"]
+mod issue_332_library_top;
+
 #[path = "scenario/issue_323_generated_eight_clause_batch.rs"]
 mod issue_323_generated_eight_clause_batch;
 

@@ -1,0 +1,33 @@
+// Oracle 88eeb519-5782-4732-bd34-81d1ee6dbc8f; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 401.5, 305.1 (land plays) and 111.4 (the named token).
+(
+  id: "ka-zar_of_the_savage_land",
+  name: "Ka-Zar of the Savage Land",
+  face_id: "ka_zar_of_the_savage_land",
+  mana_cost: "{4}{G}",
+  types: ["Creature", "Human", "Barbarian", "Hero"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 2,
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([1]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((
+        play_lands: true,
+      )),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "create_zabu",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "zabu_g_2_2_landfall", count: 1)],
+  )],
+)

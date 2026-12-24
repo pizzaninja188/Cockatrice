@@ -1,0 +1,27 @@
+// Oracle 3e715032-0d21-441b-b2d4-c91084728718; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.9 (flying), 702.20 (vigilance), 401.5 and 121.1 (the artifact card is drawn).
+(
+  id: "iron_lad,_diverging_destiny",
+  name: "Iron Lad, Diverging Destiny",
+  face_id: "iron_lad_diverging_destiny",
+  mana_cost: "{2}{U}",
+  types: ["Artifact", "Creature", "Human", "Hero"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying, Vigilance],
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "reveal_top",
+    presentation: OracleLines([3]),
+    costs: [Tap],
+    effect: [RevealTopCard(filter: (card_type: Some(Artifact)), matched: Draw)],
+  )],
+)

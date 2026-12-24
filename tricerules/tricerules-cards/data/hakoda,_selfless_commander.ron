@@ -1,0 +1,37 @@
+// Oracle de3a469a-e38b-456b-994d-abec1b010e42; source and rulings checked 2026-12-24 against the pinned
+// Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings.
+// CR 702.20 (vigilance), 401.5 and 611.2c (the creatures are those controlled as it resolves).
+(
+  id: "hakoda,_selfless_commander",
+  name: "Hakoda, Selfless Commander",
+  face_id: "hakoda_selfless_commander",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Warrior", "Ally"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 5,
+  keywords: [Vigilance],
+  static_abilities: [
+    (
+      ability_id: "look_at_top",
+      presentation: OracleLines([2]),
+      definition: LibraryTopPermission((look_at_top: true)),
+    ),
+    (
+      ability_id: "library_top_permission",
+      presentation: OracleLines([3]),
+      definition: LibraryTopPermission((
+        cast_filter: Some((required_subtypes: ["Ally"])),
+      )),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "sacrifice",
+    presentation: OracleLines([4]),
+    costs: [SacrificeSelf],
+    effect: [
+      PumpAll(filter: (controller: YouControl), power: 0, toughness: 5),
+      GrantKeywordsAll(filter: (controller: YouControl), keywords: [Indestructible]),
+    ],
+  )],
+)
