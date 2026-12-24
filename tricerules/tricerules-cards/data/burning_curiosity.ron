@@ -13,11 +13,6 @@
   )],
   spell_effect: [ExileTopWithPlayPermission(
     player: Controller,
-    count: 2,
-    count_by_cast_cost: Some((
-      condition: (group_id: "cast_cost_01", option_id: "option_01"),
-      if_selected: 3,
-      otherwise: 2,
-    )),
+    count: CastCost(cast_cost: (group_id: "cast_cost_01", option_id: "option_01"), when_true: 3, otherwise: 2),
   )],
 )

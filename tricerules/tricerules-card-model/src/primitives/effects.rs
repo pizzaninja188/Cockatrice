@@ -2100,6 +2100,14 @@ pub enum SpellEffectKind {
     /// CR 603.2 / 701.6: counter the exact spell whose cast created this untargeted trigger.
     /// Jace, Unraveler of Secrets and Jin-Gitaxias, Progress Tyrant share this instruction.
     CounterTriggeringSpell,
+    /// "That creature enters with X additional counters on it": the exact spell whose cast created
+    /// this untargeted trigger puts `count` more counters on the permanent it becomes (CR 614.1c).
+    /// The count is fixed as this resolves; a spell that has left the stack is unaffected, and so
+    /// is a copy of it. Wildgrowth Archaic; Torgal, A Fine Hound uses the same instruction.
+    TriggeringSpellEntersWithCounters {
+        counter: CounterKind,
+        count: Amount,
+    },
     /// Copy the exact nonmana activated ability that caused the owning trigger. Rings of
     /// Brighthearth and Locus of Enlightenment use this resultless trigger-only instruction.
     CopyTriggeringActivatedAbility,
@@ -2426,14 +2434,13 @@ pub enum SpellEffectKind {
     },
     /// Exile the top card of the named player's library and let that player play the exact
     /// resulting object for the stated window. Clockwork Percussionist and Impossible Inferno
-    /// use the default "until the end of your next turn"; Heroes for Hire uses "this turn". The
+    /// use the default "until the end of your next turn"; Heroes for Hire uses "this turn".
+    /// Burning Curiosity's count reads a cast cost, Archaic's Agony's the excess damage dealt. The
     /// engine owns physical identity, expiry, and legality.
     ExileTopWithPlayPermission {
         player: PlayerRecipient,
-        #[serde(default = "default_one")]
-        count: u32,
-        #[serde(default)]
-        count_by_cast_cost: Option<CastCostConditionalAmount>,
+        #[serde(default = "default_amount_one")]
+        count: Amount,
         #[serde(
             default,
             skip_serializing_if = "ExilePlayPermissionDuration::is_default"
@@ -2628,10 +2635,11 @@ pub enum SpellEffectKind {
     /// `chooser` distinguishes the affected-player default (Mind Rot), controller-selected
     /// revealed cards (Coercion, Thoughtseize), and seeded random choice (Hymn to Tourach).
     /// When `count` exceeds the hand size, the player discards all remaining cards.
-    /// Cards covered: Mind Rot, Hymn to Tourach, Coercion, and Thoughtseize.
+    /// Cards covered: Mind Rot, Hymn to Tourach, Coercion, Thoughtseize, and Arcane Omens
+    /// (X is read as the spell resolves).
     ChooseHandCards {
         action: HandCardAction,
-        count: u32,
+        count: Amount,
         target: ObjectFilter,
         #[serde(default)]
         chooser: HandCardChooser,
@@ -4235,9 +4243,8 @@ impl SpellEffectKind {
     /// are not walked; each helper owns that recursion. This is the single amount vocabulary
     /// that every amount-dependency helper derives from, so a new `Amount` field is added here.
     ///
-    /// [`Self::LoseLife`]'s target- and reveal-based `LifeAmount`s and
-    /// [`Self::ExileTopWithPlayPermission`]'s `count_by_cast_cost` receipt are separate
-    /// vocabularies with their own validation.
+    /// [`Self::LoseLife`]'s target- and reveal-based `LifeAmount`s are a separate vocabulary with
+    /// their own validation.
     pub(crate) fn amounts(&self) -> impl Iterator<Item = &Amount> {
         let amount = match self {
             Self::DamageTarget { amount, .. }
@@ -4259,6 +4266,7 @@ impl SpellEffectKind {
             | Self::LookChooseToHand { count: amount, .. }
             | Self::PutCounters { count: amount, .. }
             | Self::PutCountersAll { count: amount, .. }
+            | Self::TriggeringSpellEntersWithCounters { count: amount, .. }
             | Self::PutCountersAllPlaneswalkers { count: amount, .. }
             | Self::Amass { count: amount, .. }
             | Self::CreateTokens { count: amount, .. }
@@ -4266,6 +4274,8 @@ impl SpellEffectKind {
             | Self::CreateTokenCopies { count: amount, .. }
             | Self::CreateAttackingTokens { count: amount, .. }
             | Self::SelectHandCards { count: amount, .. }
+            | Self::ChooseHandCards { count: amount, .. }
+            | Self::ExileTopWithPlayPermission { count: amount, .. }
             | Self::SearchLibrary { count: amount, .. }
             | Self::SetSourceBasePower { amount } => Some(amount),
             Self::LoseLife {
@@ -5458,6 +5468,7 @@ impl SpellEffectKind {
             | SpellEffectKind::Blight { .. }
             | SpellEffectKind::CounterTriggeringStackObjectUnlessPays { .. }
             | SpellEffectKind::CounterTriggeringSpell
+            | SpellEffectKind::TriggeringSpellEntersWithCounters { .. }
             | SpellEffectKind::CopyTriggeringActivatedAbility
             | SpellEffectKind::RevealCohort
             | SpellEffectKind::MoveCohortPartition { .. }
@@ -6554,6 +6565,15 @@ impl SpellEffectKind {
         if context == EffectContext::Spell && self.requires_triggering_spell_context() {
             return Err("spells cannot reference triggering-spell context".into());
         }
+        // A spell chooses its targets before its costs are paid (CR 601.2c, 601.2h), so its own
+        // payment cannot bound them.
+        if context == EffectContext::Spell
+            && self.target_roles().iter().any(|role| {
+                matches!(role, TargetRole::Filtered(filter) if filter.bounds_mana_value_by_count())
+            })
+        {
+            return Err("a counted mana value limit is supported only on an ability's target".into());
+        }
         let wrapped_counter = match self {
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.contains_counter_triggering_spell()
@@ -7037,6 +7057,7 @@ impl SpellEffectKind {
             );
         }
         if let SpellEffectKind::PutCounters { counter, .. }
+        | SpellEffectKind::TriggeringSpellEntersWithCounters { counter, .. }
         | SpellEffectKind::RemoveCounters { counter, .. }
         | SpellEffectKind::RemoveAllCounters {
             counter: Some(counter),
@@ -7396,6 +7417,8 @@ impl SpellEffectKind {
             | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
             | SpellEffectKind::PutCounters { count: amount, .. }
             | SpellEffectKind::PutCountersAll { count: amount, .. }
+            | SpellEffectKind::TriggeringSpellEntersWithCounters { count: amount, .. }
+            | SpellEffectKind::ChooseHandCards { count: amount, .. }
             | SpellEffectKind::PutCountersAllPlaneswalkers { count: amount, .. }
             | SpellEffectKind::Amass { count: amount, .. }
             | SpellEffectKind::CreateTokens { count: amount, .. }
@@ -8824,21 +8847,12 @@ impl SpellEffectKind {
                 Ok(())
             }
             SpellEffectKind::ExileTopWithPlayPermission {
-                count,
-                count_by_cast_cost,
-                ..
+                count, ..
             } => {
-                if *count == 0 {
+                if matches!(count, Amount::Fixed(0)) {
                     return Err("ExileTopWithPlayPermission requires a positive count".into());
                 }
-                if count_by_cast_cost.as_ref().is_some_and(|conditional| {
-                    conditional.if_selected == 0 || conditional.otherwise == 0
-                }) {
-                    return Err(
-                        "ExileTopWithPlayPermission cast-cost counts must be positive".into(),
-                    );
-                }
-                Ok(())
+                count.validate_effect(context)
             }
             SpellEffectKind::LookChooseBattlefield {
                 count,
@@ -9124,7 +9138,7 @@ impl SpellEffectKind {
             return true;
         }
         match self {
-            Self::CounterTriggeringSpell => true,
+            Self::CounterTriggeringSpell | Self::TriggeringSpellEntersWithCounters { .. } => true,
             Self::Draw { who, .. } => *who == PlayerRecipient::EachOtherPlayerThanAffectedPlayer,
             Self::ConditionalCastCost { effect, .. } => effect.requires_triggering_spell_context(),
             Self::MayBehold { if_beheld, .. } => if_beheld
@@ -10008,7 +10022,7 @@ mod pupu_ufo_effect_validation_tests {
     fn generic_hand_targeting_cannot_use_the_battlefield_entry_action() {
         let effect = SpellEffectKind::ChooseHandCards {
             action: HandCardAction::PutOntoBattlefield,
-            count: 1,
+            count: Amount::Fixed(1),
             target: ObjectFilter::default(),
             chooser: HandCardChooser::AffectedPlayer,
             card_filter: Some(CardTypeFilter::Land),

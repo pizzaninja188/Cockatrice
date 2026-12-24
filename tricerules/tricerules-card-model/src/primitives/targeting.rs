@@ -2,9 +2,9 @@
 
 use super::target_prompt::target_group_prompt;
 use super::{
-    CastCostReceiptCondition, Color, CompiledBlock, CompiledInstructionKind, CompiledProgram,
-    ConditionObjectRef, HandCardAction, HandCardChooser, HandChoiceVisibility, Keyword,
-    PermanentChoiceConstraint, PlayerRecipient, SpellEffectKind, ZoneCardFilter,
+    Amount, CastCostReceiptCondition, Color, CompiledBlock, CompiledInstructionKind,
+    CompiledProgram, ConditionObjectRef, HandCardAction, HandCardChooser, HandChoiceVisibility,
+    Keyword, PermanentChoiceConstraint, PlayerRecipient, SpellEffectKind, ZoneCardFilter,
 };
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -41,7 +41,7 @@ pub(crate) fn is_private_affected_player_discard_profile(effect: &SpellEffectKin
         };
 
     *action == HandCardAction::Discard
-        && *count > 0
+        && matches!(count, Amount::Fixed(1..))
         && exact_player_target
         && *chooser == HandCardChooser::AffectedPlayer
         && card_filter.is_none()
@@ -2407,6 +2407,13 @@ pub struct ObjectFilter {
     pub min_mana_value: Option<u32>,
     #[serde(default)]
     pub max_mana_value: Option<u32>,
+    /// "With mana value less than or equal to the number of ...": an ability's target limit that is
+    /// counted live, both as the target is chosen and when CR 608.2b rechecks it. Sundering
+    /// Archaic counts the colors spent to cast its source. The engine narrows it to
+    /// `max_mana_value` where the ability's controller and source are known; anywhere else the
+    /// filter matches nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_mana_value_count: Option<Box<super::CountExpression>>,
     /// Rooftop Assassin / Downwind Ambusher observe actual damage to this incarnation.
     #[serde(default)]
     pub was_dealt_damage_this_turn: Option<bool>,
@@ -2462,6 +2469,11 @@ impl ObjectFilter {
         })
     }
 
+    /// Whether a terminal predicate limits mana value by a live count.
+    pub fn bounds_mana_value_by_count(&self) -> bool {
+        self.any_terminal_filter_matches(|leaf| leaf.max_mana_value_count.is_some())
+    }
+
     /// Whether a terminal predicate excludes the object the ability's trigger observed.
     pub fn excludes_trigger_object(&self) -> bool {
         self.any_terminal_filter_matches(|leaf| {
@@ -2508,6 +2520,17 @@ impl ObjectFilter {
 
     fn validate_target_leaf(&self) -> Result<(), String> {
         self.validate_characteristic_leaf_inner()?;
+        if let Some(count) = &self.max_mana_value_count {
+            if self.max_mana_value.is_some()
+                || !matches!(self.kind, TargetKind::Creature | TargetKind::AnyPermanent)
+            {
+                return Err(
+                    "a counted mana value limit replaces max_mana_value on a permanent target"
+                        .into(),
+                );
+            }
+            count.validate_target_limit()?;
+        }
         if self.tapped_for_source_keyword.is_some()
             && !matches!(self.kind, TargetKind::Creature | TargetKind::AnyPermanent)
         {
@@ -2579,6 +2602,11 @@ impl ObjectFilter {
     }
 
     fn validate_characteristic_leaf(&self) -> Result<(), String> {
+        if self.max_mana_value_count.is_some() {
+            return Err(
+                "a counted mana value limit is supported only on an ability's target".into(),
+            );
+        }
         if self.tapped_for_source_keyword.is_some() {
             return Err(
                 "tapped_for_source_keyword relates an object to its source and needs a targeted or \
@@ -2747,6 +2775,7 @@ impl ObjectFilter {
             || !self.excluded_permanent_types.is_empty()
             || self.min_mana_value.is_some()
             || self.max_mana_value.is_some()
+            || self.max_mana_value_count.is_some()
             || self.was_dealt_damage_this_turn.is_some()
             || self.dealt_damage_this_turn.is_some()
             || self.required_counter.is_some()
@@ -2880,6 +2909,7 @@ impl ObjectFilter {
             excluded_permanent_types,
             min_mana_value,
             max_mana_value,
+            max_mana_value_count,
             was_dealt_damage_this_turn: _,
             dealt_damage_this_turn: _,
             required_counter: _,
@@ -2919,7 +2949,12 @@ impl ObjectFilter {
             (reads_types, Type),
             (name.is_some(), Text),
             (*controller != TargetController::Any, Control),
-            (min_mana_value.is_some() || max_mana_value.is_some(), Copy),
+            (
+                min_mana_value.is_some()
+                    || max_mana_value.is_some()
+                    || max_mana_value_count.is_some(),
+                Copy,
+            ),
         ]
         .into_iter()
         .find_map(|(reads, layer)| reads.then_some(layer))

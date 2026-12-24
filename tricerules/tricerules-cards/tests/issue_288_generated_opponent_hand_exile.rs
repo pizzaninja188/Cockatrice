@@ -4,7 +4,7 @@ use tricerules_cards::primitives::{
     HandCardAction, HandCardChooser, HandChoiceVisibility, ObjectFilter, SpellEffectKind,
     TargetKind,
 };
-use tricerules_cards::{AbilityPresentation, TriggerCondition};
+use tricerules_cards::{AbilityPresentation, Amount, TriggerCondition};
 
 const ISSUE_288_CARD_IDS: [&str; 2] = ["skullcap_snail", "unscrupulous_agent"];
 
@@ -24,7 +24,7 @@ fn issue_288_registers_exactly_the_reviewed_two_card_cohort() {
                         ability.effect.as_slice(),
                         [SpellEffectKind::ChooseHandCards {
                             action: HandCardAction::Exile,
-                            count: 1,
+                            count: Amount::Fixed(1),
                             target: ObjectFilter {
                                 kind: TargetKind::OpponentPlayer,
                                 ..
@@ -92,7 +92,7 @@ fn issue_288_emits_exact_private_affected_player_exile_trigger() {
             panic!("{id} must emit ChooseHandCards");
         };
         assert_eq!(*action, HandCardAction::Exile, "{id}");
-        assert_eq!(*count, 1, "{id}");
+        assert_eq!(*count, Amount::Fixed(1), "{id}");
         assert_eq!(target.kind, TargetKind::OpponentPlayer, "{id}");
         assert_eq!(*chooser, HandCardChooser::AffectedPlayer, "{id}");
         assert!(card_filter.is_none(), "{id}");

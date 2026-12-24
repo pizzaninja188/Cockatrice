@@ -272,6 +272,7 @@ mod resolution;
 pub(crate) mod reveals;
 mod sagas;
 mod speed;
+mod spell_entry_counters;
 mod spell_keywords;
 mod state_based;
 mod targeting;
@@ -2024,6 +2025,7 @@ impl GameEngine {
             as_foretold_uses: Default::default(),
             captured_spell_copies: Default::default(),
             rebound_spell_grants: BTreeSet::new(),
+            spell_entry_counter_grants: Vec::new(),
             hand_cast_holders: BTreeMap::new(),
             scheduled_rebounds: Vec::new(),
             captured_activated_abilities: Default::default(),

@@ -412,7 +412,7 @@ fn q49_raid_maps_definitions() {
                         ..
                     }] => {
                         assert_eq!(*action, HandCardAction::Discard, "{id}");
-                        assert_eq!(*count, 1, "{id}");
+                        assert_eq!(*count, Amount::Fixed(1), "{id}");
                         assert_eq!(
                             target.kind,
                             tricerules_cards::primitives::TargetKind::OpponentPlayer,

@@ -23,8 +23,7 @@ fn issue_259_registers_all_thirteen_generated_cards_with_exact_typed_etbs() {
             ability.effect,
             [SpellEffectKind::ExileTopWithPlayPermission {
                 player: PlayerRecipient::Controller,
-                count: 1,
-                count_by_cast_cost: None,
+                count: Amount::Fixed(1),
                 duration: tricerules_cards::primitives::ExilePlayPermissionDuration::UntilEndOfRecipientNextTurn,
             }]
         );

@@ -164,26 +164,7 @@ impl GameEngine {
                 .ok_or(EngineError::ProgramInvariant(
                     "GrantCapturedSpellRebound requires its captured spell occurrence",
                 ))?;
-        let occurrence_is_live = self.state.stack.iter().any(|spell| {
-            spell.id == occurrence.object_id
-                && spell.cast_occurrence == Some(occurrence)
-                && match occurrence.zone_change_generation {
-                    Some(generation) => {
-                        self.state
-                            .objects
-                            .get(&occurrence.object_id)
-                            .is_some_and(|object| object.zone == Zone::Stack)
-                            && self
-                                .state
-                                .zone_change_generation
-                                .get(&occurrence.object_id)
-                                .copied()
-                                == Some(generation)
-                    }
-                    None => true,
-                }
-        });
-        if occurrence_is_live {
+        if self.cast_occurrence_is_on_stack(occurrence) {
             self.state
                 .rebound_spell_grants
                 .insert((occurrence.object_id, occurrence.zone_change_generation));
@@ -191,7 +172,7 @@ impl GameEngine {
         Ok(())
     }
 
-    /// Drop only the grant attached to this exact committed cast, preserving later incarnations.
+    /// Drop only what was granted to this exact committed cast, preserving later incarnations.
     pub(super) fn clear_rebound_grant_for_stack_item(&mut self, item: &StackItem) {
         if let Some(occurrence) = item.cast_occurrence {
             self.state
@@ -200,6 +181,9 @@ impl GameEngine {
             self.state
                 .hand_cast_holders
                 .remove(&(occurrence.object_id, occurrence.zone_change_generation));
+            self.state
+                .spell_entry_counter_grants
+                .retain(|grant| grant.spell != occurrence);
         }
     }
 }

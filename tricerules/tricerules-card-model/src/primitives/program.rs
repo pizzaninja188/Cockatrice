@@ -390,6 +390,9 @@ pub enum CountResultKind {
     RevealedPrefix,
     JoinForcesManaPaid,
     TappedPermanents,
+    /// Damage dealt beyond lethal damage, loyalty or defense (CR 120.10): Archaic's Agony exiles
+    /// that many cards and Hell to Pay creates that many Treasures.
+    ExcessDamage,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -3092,6 +3095,11 @@ fn compile_program_condition(
             }
             let slot = result_slot(result, names, slots)?;
             let cardinality = match &slots[slot.0 as usize].result_type {
+                // A drawn card is hidden, so only the number one player drew is readable.
+                ResultType::DrawReceipt {
+                    who: PlayerRecipient::Controller | PlayerRecipient::AffectedPlayer,
+                    cardinality,
+                } if card_type.is_none() => cardinality,
                 ResultType::CardResultCohort { cardinality, .. }
                 | ResultType::TargetCardResultCohort { cardinality, .. }
                 | ResultType::CastPaymentCohort { cardinality, .. }
@@ -4815,7 +4823,7 @@ fn compile_operation(
                     action: CardResultAction::Discard,
                     cardinality: Cardinality {
                         min: 0,
-                        max: Some(*count),
+                        max: amount_upper_bound(count),
                     },
                     target_group_index,
                 }])
@@ -5551,15 +5559,25 @@ fn compile_operation(
             }
             SpellEffectKind::ExileTopWithPlayPermission {
                 player: PlayerRecipient::Controller,
-                count: 1,
-                count_by_cast_cost: None,
+                count,
                 ..
-            } if context == EffectContext::Spell => {
+            } if context == EffectContext::Spell
+                && matches!(
+                    count,
+                    Amount::Fixed(1) | Amount::Count(CountExpression::ProgramInputCount)
+                ) =>
+            {
+                if matches!(count, Amount::Count(_)) {
+                    admitted_program_input_count = true;
+                    dependency.require(&|actual| {
+                        matches!(actual, ResultType::Count(CountResultKind::ExcessDamage))
+                    })?;
+                }
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::ExileTopWithPlayPermission { .. } => Err(
-                "ExileTopWithPlayPermission in a resolution program supports only one Controller card without a cast-cost conditional on a spell".into(),
+                "ExileTopWithPlayPermission in a resolution program supports only one Controller card, or as many as a bound excess-damage count, on a spell".into(),
             ),
             SpellEffectKind::ChooseCard {
                 filter,
@@ -5645,7 +5663,11 @@ fn compile_operation(
                     }
                 }
                 validate_program_target_filter(target, "DamageTarget target")?;
-                Ok(vec![ResultType::DamagedPermanents])
+                let mut results = vec![ResultType::DamagedPermanents];
+                if result_bind_count == 2 {
+                    results.push(ResultType::Count(CountResultKind::ExcessDamage));
+                }
+                Ok(results)
             }
             // CR 120.3: a sweep's receipt holds every permanent it actually damaged (Anger of
             // the Gods, Underworld Fires). Amounts stay fixed or the resolving spell's X.
@@ -7171,6 +7193,7 @@ fn validate_program_live_amount(role: &str, amount: &Amount) -> Result<(), Strin
     validate_program_amount(amount)?;
     match amount {
         Amount::Fixed(_) => Ok(()),
+        _ if amount.uses_own_cast_mana() => Ok(()),
         Amount::Count(count) => validate_program_quantity(count, role),
         Amount::Conditional { condition, .. } => validate_program_condition(condition),
         Amount::DivideRoundedDown { amount, .. } => validate_program_live_amount(role, amount),
@@ -7184,12 +7207,14 @@ fn validate_program_amount(amount: &Amount) -> Result<(), String> {
     if matches!(amount, Amount::Count(CountExpression::ProgramInputCount)) {
         return Ok(());
     }
-    amount.validate_live_without_trigger_object()?;
+    amount.validate_program_live()?;
     if amount.card_result_filter().is_some() {
         return Err("program amounts cannot read an implicit card result; result consumers require typed bindings".into());
     }
     match amount {
-        Amount::Conditional { condition, .. } => condition.validate_live(),
+        Amount::Conditional { condition, .. } if condition.own_cast_mana_quantity().is_none() => {
+            condition.validate_live()
+        }
         Amount::DivideRoundedDown { amount, .. } => validate_program_amount(amount),
         _ => Ok(()),
     }

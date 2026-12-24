@@ -135,6 +135,7 @@ mod tests {
                 counter_placements: Vec::new(),
                 counter_placement_proposals: Vec::new(),
                 additional_counter_logs: Vec::new(),
+                excess: 0,
             });
         }
         let mut events = Vec::new();

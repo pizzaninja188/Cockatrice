@@ -28,7 +28,7 @@ fn standstill_named_count_uses_typed_cohorts_and_rejects_missing_or_wrong_result
     );
     let wrong_type = source.replace(
         "Sacrifice(subject: Source)",
-        "Draw(who: Controller, count: 1)",
+        "DamageAll(amount: 1, kind: (kind: Creature))",
     );
     assert_ne!(
         wrong_type, source,

@@ -339,19 +339,18 @@ impl GameEngine {
         let card_count = match effect.as_ref() {
             SpellEffectKind::ChooseHandCards {
                 action: HandCardAction::Discard,
-                count,
+                count: Amount::Fixed(count @ 1..),
                 target,
                 chooser: HandCardChooser::AffectedPlayer,
                 card_filter: None,
                 optional: false,
                 visibility: HandChoiceVisibility::PrivateLook,
                 cast_permission: None,
-            } if *count > 0
-                && target
-                    == &(ObjectFilter {
-                        kind: TargetKind::AnyPlayer,
-                        ..ObjectFilter::default()
-                    }) =>
+            } if target
+                == &(ObjectFilter {
+                    kind: TargetKind::AnyPlayer,
+                    ..ObjectFilter::default()
+                }) =>
             {
                 *count
             }
@@ -1657,13 +1656,18 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
         previous_result: &OperationResults,
         branch: &CompiledChooseBranch,
     ) -> bool {
-        if branch.cost != ResolutionCost::None || branch.body.steps.len() != 1 {
+        if branch.cost != ResolutionCost::None {
             return true;
         }
-        let CompiledInstructionKind::Perform(effect) = &branch.body.steps[0].kind else {
+        let Some(CompiledInstructionKind::Perform(effect)) =
+            branch.body.steps.first().map(|step| &step.kind)
+        else {
             return true;
         };
-        super::zones::direct_program_search_is_selectable(self, top, effect.as_ref())
+        // CR 121.2b, 121.3: "you may draw" can't be chosen when that draw can't be made in full,
+        // whatever follows it ("If you draw one or more cards this way, ...").
+        (branch.body.steps.len() != 1
+            || super::zones::direct_program_search_is_selectable(self, top, effect.as_ref()))
             && super::direct_draw_effect_is_selectable(
                 self,
                 top,
@@ -2832,22 +2836,23 @@ fn program_result_condition_holds(
             min,
             max,
         } => {
-            let Some(ProgramValue::CardResultCohort(result)) =
-                run.slots.get(result.0 as usize).and_then(Option::as_ref)
-            else {
-                return Err(EngineError::ProgramInvariant(
-                    "card result count condition read an unavailable or wrong-typed slot",
-                ));
-            };
-            let count = result
-                .cards
-                .iter()
-                .filter(|entry| match card_type {
-                    Some(card_type) => entry.matched_card_types.contains(card_type),
-                    None => true,
-                })
-                .count()
-                .min(u32::MAX as usize) as u32;
+            let count = match run.slots.get(result.0 as usize).and_then(Option::as_ref) {
+                Some(ProgramValue::CardResultCohort(result)) => result
+                    .cards
+                    .iter()
+                    .filter(|entry| match card_type {
+                        Some(card_type) => entry.matched_card_types.contains(card_type),
+                        None => true,
+                    })
+                    .count(),
+                Some(ProgramValue::DrawReceipt(cards)) if card_type.is_none() => cards.len(),
+                _ => {
+                    return Err(EngineError::ProgramInvariant(
+                        "card result count condition read an unavailable or wrong-typed slot",
+                    ))
+                }
+            }
+            .min(u32::MAX as usize) as u32;
             Ok(min.is_none_or(|minimum| count >= minimum)
                 && max.is_none_or(|maximum| count <= maximum))
         }

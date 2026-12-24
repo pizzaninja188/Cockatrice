@@ -166,6 +166,7 @@ fn battlefield(
         excluded_permanent_types,
         min_mana_value,
         max_mana_value,
+        max_mana_value_count,
         was_dealt_damage_this_turn,
         dealt_damage_this_turn,
         required_counter,
@@ -370,6 +371,14 @@ fn battlefield(
     phrase
         .qualifiers
         .extend(bounds("mana value", *min_mana_value, *max_mana_value));
+    if let Some(count) = max_mana_value_count {
+        phrase.add(match count.as_ref() {
+            super::CountExpression::ManaColorsSpentToCast => {
+                "with mana value no greater than the number of colors of mana spent to cast the source"
+            }
+            _ => return None,
+        });
+    }
     for keyword in required_keywords {
         phrase.add(format!("with {}", keyword.as_str().to_ascii_lowercase()));
     }

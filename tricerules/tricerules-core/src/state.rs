@@ -3462,6 +3462,16 @@ pub enum EntryReplacementEffectId {
     },
 }
 
+/// "That creature enters with X additional counters": counters one resolved ability gave to the
+/// permanent an exact cast spell will become. The spell takes them along as it enters.
+#[derive(serde::Serialize, Debug, Clone)]
+pub(crate) struct SpellEntryCounterGrant {
+    pub(crate) spell: StackObjectRef,
+    pub(crate) counter: CounterKind,
+    pub(crate) count: u32,
+    pub(crate) source: EntryCounterSource,
+}
+
 /// Provenance for one instruction that gives counters to a permanent as it enters.
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) enum EntryCounterSource {
@@ -5116,6 +5126,9 @@ pub struct GameState {
     /// Keeping it in engine state makes diagnostic snapshots reflect active grants; stack-item
     /// copy snapshots do not include this separate state set.
     pub(crate) rebound_spell_grants: BTreeSet<(ObjectId, Option<u64>)>,
+    /// Extra entry counters for spells still on the stack, in the order they were given. A copy
+    /// of a spell isn't the spell that was cast and never takes them.
+    pub(crate) spell_entry_counter_grants: Vec<SpellEntryCounterGrant>,
     /// Actual holder of each committed physical cast that began in a hand, keyed by its exact
     /// stack incarnation. Copies and spell snapshots do not carry this noncopiable provenance.
     #[serde(serialize_with = "serialize_hand_cast_holders_as_ordered_pairs")]

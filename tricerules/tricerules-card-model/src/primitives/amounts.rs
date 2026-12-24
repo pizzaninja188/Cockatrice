@@ -516,6 +516,17 @@ impl CountExpression {
         Ok(())
     }
 
+    /// Validate a count that limits which objects an ability can target. It is read while targets
+    /// are chosen and again on resolution, so it must need only the ability's controller and
+    /// source: the source's own cast, or a public count.
+    pub(crate) fn validate_target_limit(&self) -> Result<(), String> {
+        if self.reads_own_cast_mana() || self.is_static_available() {
+            self.validate()
+        } else {
+            Err("a target's counted mana value limit requires the mana spent to cast its source or a public count".into())
+        }
+    }
+
     /// Whether this is read from the mana receipt of the object's own cast.
     pub(crate) fn reads_own_cast_mana(&self) -> bool {
         matches!(self, Self::ManaColorsSpentToCast | Self::ManaSpentToCast)
@@ -1086,7 +1097,13 @@ impl Amount {
     /// statics, activations). A trigger object's characteristic exists only with the trigger
     /// that observed it, so it is rejected rather than silently resolved as zero.
     pub(crate) fn validate_live(&self) -> Result<(), String> {
-        self.validate_live_without_trigger_object()?;
+        if self.uses_own_cast_mana() {
+            return Err(
+                "cast-payment history requires an intrinsic entry replacement, a resolving spell or its permanent's ability"
+                    .into(),
+            );
+        }
+        self.validate_program_live()?;
         if self.reads_trigger_object() {
             return Err(
                 "a trigger object's characteristic requires a triggered ability that supplies it"
@@ -1096,9 +1113,11 @@ impl Amount {
         Ok(())
     }
 
-    /// [`Self::validate_live`] for a triggered-ability Program, which admits a trigger-object
-    /// read through its typed `TriggerBattlefieldObject` required input instead.
-    pub(crate) fn validate_live_without_trigger_object(&self) -> Result<(), String> {
+    /// [`Self::validate_live`] for a resolution Program. Its owner is a resolving spell or an
+    /// ability, so its own cast's mana receipt is in scope as it is for an effect list, and a
+    /// triggered ability reads its trigger object through the typed `TriggerBattlefieldObject`
+    /// required input.
+    pub(crate) fn validate_program_live(&self) -> Result<(), String> {
         if self.uses_previous_effect_card_result() {
             return Err(
                 "PreviousEffect result references require an authored Program input".into(),
@@ -1112,11 +1131,8 @@ impl Amount {
                 "affected-player result count requires a resolving player draw instruction".into(),
             );
         }
-        if self.uses_own_cast_mana() || self.entry_cast_cost_reference().is_some() {
-            return Err(
-                "cast-payment history requires an intrinsic entry replacement, a resolving spell or its permanent's ability"
-                    .into(),
-            );
+        if self.entry_cast_cost_reference().is_some() {
+            return Err("a cast-payment count requires an intrinsic entry replacement".into());
         }
         if self.requires_triggering_spell_context() {
             return Err("triggering-spell mana spending requires a spell-cast trigger".into());

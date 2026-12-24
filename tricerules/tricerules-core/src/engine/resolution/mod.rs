@@ -1873,25 +1873,27 @@ impl GameEngine {
             };
             if resolves_to_battlefield {
                 let attached_to = aura_recipient;
+                let mut entry = BattlefieldEntryEvent {
+                    phyrexian_symbols_paid_with_life: top.phyrexian_symbols_paid_with_life,
+                    mana_spent_to_cast: top.mana_spent_to_cast,
+                    face_index: top.face_index,
+                    unlock_room_door: Some(top.face_index),
+                    chosen_x: top.chosen_x,
+                    cast_by: top
+                        .cast_by
+                        .filter(|_| !top.is_copy && top.cast_occurrence.is_some()),
+                    cast_cost_receipts: top.cast_cost_receipts.clone(),
+                    tapped: top.cast_method == SpellCastMethod::Sneak,
+                    ..BattlefieldEntryEvent::new(
+                        top.id,
+                        top.controller,
+                        self.player_life_snapshot(),
+                    )
+                };
+                self.take_spell_entry_counters(&top, &mut entry);
                 match self.begin_battlefield_entry(
                     top.clone(),
-                    BattlefieldEntryEvent {
-                        phyrexian_symbols_paid_with_life: top.phyrexian_symbols_paid_with_life,
-                        mana_spent_to_cast: top.mana_spent_to_cast,
-                        face_index: top.face_index,
-                        unlock_room_door: Some(top.face_index),
-                        chosen_x: top.chosen_x,
-                        cast_by: top
-                            .cast_by
-                            .filter(|_| !top.is_copy && top.cast_occurrence.is_some()),
-                        cast_cost_receipts: top.cast_cost_receipts.clone(),
-                        tapped: top.cast_method == SpellCastMethod::Sneak,
-                        ..BattlefieldEntryEvent::new(
-                            top.id,
-                            top.controller,
-                            self.player_life_snapshot(),
-                        )
-                    },
+                    entry,
                     BattlefieldEntryCompletion::PermanentSpell { attached_to },
                     events,
                 )? {

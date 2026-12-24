@@ -2730,6 +2730,10 @@ pub(super) fn permanent_matches_filter_characteristics(
     if filter.source_chosen_quality.is_some() {
         return false;
     }
+    // Targeting narrows a counted limit to a number first; no other reader knows the source.
+    if filter.max_mana_value_count.is_some() {
+        return false;
+    }
     let Some(object) = state.objects.get(&oid) else {
         return false;
     };

@@ -315,6 +315,13 @@ structural path. `ManifestDread -> ManifestedPermanent -> AttachEquipment` remai
 typed receipt, while `AttachEquipment` also supports targeted-subject mechanics on Swordsman and
 Sharp Scoundrel.
 
+A `DamageTarget` in a Program has a second result for "excess damage dealt this way" (CR 120.10):
+`bind: ["damaged", "excess"]`. It is a count, read with `Count(ProgramInputCount)`, of the damage
+past what the permanent could still take: lethal damage after marked damage, 1 if the source has
+deathtouch, loyalty, or defense, whichever is least. It is fixed as the damage is dealt, so the
+consumer never looks at the creature again. Players take no excess damage. Archaic's Agony exiles
+that many cards.
+
 For "if a creature (permanent) dealt damage this way would die this turn, exile it instead", bind
 a `DamageTarget` or `DamageAll` result as `DamagedPermanents` and consume it with
 `ExileIfWouldDieThisTurn(input: damaged, subject: DealtDamageThisWay(filter))`, where the filter is
@@ -440,13 +447,13 @@ library-loss state, and an Abundance replacement suspends/resumes the started dr
 re-running `Choose` or counting as an actual card draw.
 
 A spell Program also admits the resultless
-`ExileTopWithPlayPermission` leaf only as `player: Controller`, `count: 1`, and
-`count_by_cast_cost: None`, with either `duration` (the default until-the-end-of-your-next-turn
+`ExileTopWithPlayPermission` leaf only as `player: Controller`, with `count: 1` or
+`count: Count(ProgramInputCount)` over a bound excess-damage count, and with either `duration` (the default until-the-end-of-your-next-turn
 window, or `ThisTurn` as on Heroes for Hire). It uses the existing permission operation, keeps ordinary costs and
 timing for playing the exiled card, and creates no permission when the library is empty. Impossible
 Inferno uses this profile in its Delirium arm. Burning Curiosity and Clockwork
-Percussionist remain effect-list consumers of the same operation. Other Program recipients,
-counts, cast-cost conditionals, and ability contexts remain unsupported. Spell-face and modal-spell
+Percussionist remain effect-list consumers of the same operation; Burning Curiosity's `count` is a
+`CastCost(...)` amount. Other Program recipients, counts, and ability contexts remain unsupported. Spell-face and modal-spell
 programs limit draw/discard recipients to `Controller`. Triggered ability programs may also use
 `AffectedPlayer` for a draw/discard recipient or as a `Choose` chooser when their trigger supplies
 that captured event-time player. For `Draw`, ability programs also admit
@@ -749,7 +756,8 @@ other than exactly one remain unsupported. The target remains subject to the usu
 legality checks and destruction/replacement rules.
 
 One separate spell-only profile binds a targeted hand discard. `ChooseHandCards` must use
-`action: Discard`, a positive fixed count, an exact default `target: AnyPlayer` or
+`action: Discard`, a positive fixed count (a counted "discards X cards", Arcane Omens, stays in an
+effect list), an exact default `target: AnyPlayer` or
 `target: OpponentPlayer`, `chooser: AffectedPlayer`, no card filter, `optional: false`, and
 private-look visibility. Bind its result once with
 `ProgramTargetRole::Target` to that instruction's target group, whose schema is exactly one
@@ -1371,7 +1379,8 @@ yield compatible types, and an `If` binding exports their joined result to its p
 Conditions are evaluated on entry and are not reevaluated after a private choice resumes.
 
 `IfResult(CardResultCount(result: "name", min: ..., max: ..., card_type: ...))` checks a named,
-earlier in-scope `CardResultCohort` or imported `CastPaymentCohort`. It has ordinary optional
+earlier in-scope `CardResultCohort` or imported `CastPaymentCohort`. Without `card_type` it also reads
+a `Draw` result, for "if you draw one or more cards this way" (Transcendent Archaic). It has ordinary optional
 minimum/maximum bounds: at least one bound is required, and a bound cannot exceed the producer's
 declared cardinality. Optional `card_type` matches the result's recorded `matched_card_types`;
 runtime does not classify the current card after it moves. Discard-payment receipts retain their
@@ -2858,6 +2867,17 @@ effect: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 0, scale
   basis: Amount(Count(TriggeringSpellManaColorsSpent)), power_per_unit: 1, toughness_per_unit: 0,
 )))],
 ```
+
+"That creature enters with X additional counters on it" is
+`TriggeringSpellEntersWithCounters(counter: PlusOnePlusOne, count: ...)` in the same kind of trigger
+(Wildgrowth Archaic). It follows that exact spell: a countered spell loses the counters, a copy never
+gets them, and each such effect is its own placement for counter replacements.
+
+"Target ... with mana value less than or equal to the number of colors of mana spent to cast this
+creature" is `max_mana_value_count: Some(ManaColorsSpentToCast)` on an ability's permanent target
+(Sundering Archaic). It is counted when the target is chosen and again on resolution, also after the
+source has left. It takes that count or a public one. A spell's own targets reject it, because they
+are chosen before mana is paid, and so do filters that aren't targets.
 
 `Count(ManaSpentToCast)` is the amount of mana spent on the same cast, with the same scope. "If it
 wasn't cast or no mana was spent to cast it" is a quantity of at most zero (Freestrider Commando).

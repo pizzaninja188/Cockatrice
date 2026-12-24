@@ -397,6 +397,17 @@ pub(super) fn execute_effect(
             stack_ops::copy_target_spell(cx, effect)?
         }
         SpellEffectKind::CastReboundedCard => zones::cast_rebounded_card(cx)?,
+        SpellEffectKind::TriggeringSpellEntersWithCounters { counter, count } => {
+            let count = cx.engine.resolve_amount(
+                &count,
+                AmountContext::for_stack_item(cx.top, cx.top.controller)
+                    .with_previous_effect_result(cx.previous_effect_result),
+            );
+            let source = zones::entry_counter_source(cx);
+            cx.engine
+                .grant_triggering_spell_entry_counters(cx.top, counter, count, source)?;
+            EffectOutcome::Continue
+        }
         SpellEffectKind::GrantCapturedSpellRebound => {
             cx.engine.grant_captured_spell_rebound(cx.top)?;
             EffectOutcome::Continue

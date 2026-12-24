@@ -1481,12 +1481,20 @@ fn registry_rejects_cast_payment_import_outside_exact_mandatory_discard_spell_pr
 
 #[test]
 fn registry_rejects_named_card_result_count_on_non_cohort_slot() {
-    expect_named_count_rejection(
-        "named_count_wrong_result_type",
-        r#"(id: "produce", bind: ["cohort"], kind: Perform(Draw(who: Controller, count: 1)))"#,
-        r#"CardResultCount(result: "cohort", min: Some(1), max: None)"#,
-        "not a compatible card-result cohort",
-    );
+    // Only the number of cards drawn is readable, never their hidden card types.
+    for (producer, card_type) in [
+        ("DamageAll(amount: 1, kind: (kind: Creature))", "None"),
+        ("Draw(who: Controller, count: 1)", "Some(Land)"),
+    ] {
+        expect_named_count_rejection(
+            "named_count_wrong_result_type",
+            &format!(r#"(id: "produce", bind: ["cohort"], kind: Perform({producer}))"#),
+            &format!(
+                r#"CardResultCount(result: "cohort", card_type: {card_type}, min: Some(1), max: None)"#
+            ),
+            "not a compatible card-result cohort",
+        );
+    }
 }
 
 #[test]
@@ -2703,12 +2711,15 @@ fn issue_159_exact_cohorts_grouped_permissions_and_second_from_top_deserialize()
     );
 
     let exile: super::SpellEffectKind = ron::from_str(
-        "ExileTopWithPlayPermission(player: Controller, count: 2, count_by_cast_cost: Some((condition: (group_id: \"cast_cost_01\", option_id: \"option_01\", expected_selected: true), if_selected: 3, otherwise: 2)))",
+        "ExileTopWithPlayPermission(player: Controller, count: CastCost(cast_cost: (group_id: \"cast_cost_01\", option_id: \"option_01\"), when_true: 3, otherwise: 2))",
     )
     .expect("one permission instruction can carry a receipt-conditioned result cohort");
     assert!(matches!(
         exile,
-        super::SpellEffectKind::ExileTopWithPlayPermission { count: 2, .. }
+        super::SpellEffectKind::ExileTopWithPlayPermission {
+            count: super::Amount::CastCost { .. },
+            ..
+        }
     ));
 
     let placement: super::LibraryPlacement = ron::from_str("OwnerChoiceSecondFromTopOrBottom")
@@ -11147,7 +11158,7 @@ fn spell_program_accepts_resultless_controller_exile_permission_leaf() {
     let definition = program_fixture(
         r#"(steps: [
             (id: "exile_top", kind: Perform(ExileTopWithPlayPermission(
-                player: Controller, count: 1, count_by_cast_cost: None,
+                player: Controller, count: 1,
             ))),
         ], yields: [])"#,
     );
@@ -11160,11 +11171,11 @@ fn spell_program_rejects_other_exile_permission_leaf_profiles() {
     let effects = [
         (
             "other player",
-            "ExileTopWithPlayPermission(player: EachOpponent, count: 1, count_by_cast_cost: None)",
+            "ExileTopWithPlayPermission(player: EachOpponent, count: 1)",
         ),
         (
             "other count",
-            "ExileTopWithPlayPermission(player: Controller, count: 2, count_by_cast_cost: None)",
+            "ExileTopWithPlayPermission(player: Controller, count: 2)",
         ),
     ];
     for (label, effect) in effects {
@@ -11178,10 +11189,9 @@ fn spell_program_rejects_other_exile_permission_leaf_profiles() {
 
     let conditional_body = r#"(steps: [
         (id: "exile_top", kind: Perform(ExileTopWithPlayPermission(
-            player: Controller, count: 1,
-            count_by_cast_cost: Some((condition: (group_id: "cast_cost_01",
-                option_id: "option_01", expected_selected: true),
-                if_selected: 2, otherwise: 1)),
+            player: Controller,
+            count: CastCost(cast_cost: (group_id: "cast_cost_01", option_id: "option_01"),
+                when_true: 2, otherwise: 1),
         ))),
     ], yields: [])"#;
     let conditional_definition = program_fixture(conditional_body).replace(
@@ -11196,7 +11206,7 @@ fn spell_program_rejects_other_exile_permission_leaf_profiles() {
     let ability_definition = ability_program_fixture(
         "exile_permission_ability",
         r#"(steps: [(id: "exile_top", kind: Perform(ExileTopWithPlayPermission(
-            player: Controller, count: 1, count_by_cast_cost: None,
+            player: Controller, count: 1,
         )))], yields: [])"#,
     );
     assert!(

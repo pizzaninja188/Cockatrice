@@ -866,9 +866,7 @@ pub(super) fn damage_all(
         return Ok(EffectOutcome::Suspended);
     };
     engine.commit_completed_damage_batch(&completed, events)?;
-    let receipt = engine.damaged_permanents_receipt(&completed);
-    cx.effect_result
-        .set(crate::state::ProgramValue::DamagedPermanents(receipt));
+    engine.record_damage_results(&completed, cx.effect_result);
 
     Ok(EffectOutcome::Continue)
 }

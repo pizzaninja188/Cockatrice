@@ -197,7 +197,11 @@ impl OperationResults {
                 self.set(ProgramValue::CreatedTokenBatch(Vec::new()))
             }
             E::DamageTarget { .. } | E::DamageAll { .. } => {
-                self.set(ProgramValue::DamagedPermanents(Vec::new()))
+                self.set(ProgramValue::DamagedPermanents(Vec::new()));
+                self.record_count(
+                    tricerules_card_model::primitives::CountResultKind::ExcessDamage,
+                    0,
+                );
             }
             E::CreateTokenCopies {
                 source: TokenCopySource::TriggerObject | TokenCopySource::LinkedExile { .. },

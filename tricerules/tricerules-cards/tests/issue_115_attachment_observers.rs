@@ -46,7 +46,7 @@ fn issue_115_cards_and_treasure_have_exact_shared_shapes() {
         skull_face.triggered_abilities[0].effect.as_slice(),
         [SpellEffectKind::ChooseHandCards {
             action: tricerules_cards::primitives::HandCardAction::Discard,
-            count: 1,
+            count: tricerules_cards::Amount::Fixed(1),
             chooser: HandCardChooser::Controller,
             card_filter: Some(CardTypeFilter::Nonland),
             optional: true,

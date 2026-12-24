@@ -252,6 +252,9 @@ pub(crate) struct CompletedDamage {
     pub counter_placement_proposals: Vec<super::replacement::ProposedCounterPlacement>,
     #[serde(default)]
     pub additional_counter_logs: Vec<DamageAdditionalCounterLog>,
+    /// This event's part of the excess damage dealt to its permanent (CR 120.10). Fixed when the
+    /// final amounts are known, before any of the damage's results change the permanent.
+    pub excess: u32,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -749,10 +752,90 @@ impl GameEngine {
         Ok(Some(completed))
     }
 
+    /// CR 120.10: split the batch's excess damage among its events. Damage to one permanent from
+    /// several sources is measured together, so each event uses up what the earlier ones left.
+    fn assign_excess_damage(&self, completed: &mut [CompletedDamage]) {
+        let mut remaining: BTreeMap<ObjectId, u32> = BTreeMap::new();
+        for damage in completed {
+            let DamageRecipient::Permanent(object_id) = damage.spec.event.recipient else {
+                continue;
+            };
+            let dealt = damage.result.dealt;
+            let deathtouch = damage.spec.source_has_deathtouch;
+            let absorbed = match remaining.get(&object_id) {
+                // CR 702.2c: any damage from a source with deathtouch is lethal to a creature.
+                Some(&left)
+                    if deathtouch
+                        && self
+                            .characteristics(object_id)
+                            .is_some_and(|c| c.is_creature()) =>
+                {
+                    left.min(1)
+                }
+                Some(&left) => left,
+                None => self.damage_before_excess(object_id, deathtouch),
+            };
+            damage.excess = dealt.saturating_sub(absorbed);
+            remaining.insert(object_id, absorbed.saturating_sub(dealt));
+        }
+    }
+
+    /// How much damage this permanent takes before the rest is excess: lethal damage given the
+    /// damage already marked, loyalty, or defense. The least of them gives the greatest excess,
+    /// which CR 120.10 uses for a permanent with several of those types.
+    fn damage_before_excess(&self, object_id: ObjectId, deathtouch: bool) -> u32 {
+        let (Some(characteristics), Some(object)) = (
+            self.characteristics(object_id),
+            self.state.objects.get(&object_id),
+        ) else {
+            return u32::MAX;
+        };
+        let lethal = characteristics.is_creature().then(|| {
+            let lethal = characteristics
+                .signed_toughness
+                .unwrap_or(0)
+                .saturating_sub(i64::from(object.damage))
+                .clamp(0, i64::from(u32::MAX)) as u32;
+            if deathtouch {
+                lethal.min(1)
+            } else {
+                lethal
+            }
+        });
+        let loyalty = characteristics
+            .has_type("Planeswalker")
+            .then(|| object.counter_count(CounterKind::Loyalty));
+        let defense = characteristics
+            .has_type("Battle")
+            .then(|| object.counter_count(CounterKind::Defense));
+        [lethal, loyalty, defense]
+            .into_iter()
+            .flatten()
+            .min()
+            .unwrap_or(u32::MAX)
+    }
+
+    /// Publish what a completed damage instruction did: who it damaged and the excess damage.
+    pub(crate) fn record_damage_results(
+        &self,
+        completed: &[CompletedDamage],
+        results: &mut OperationResults,
+    ) {
+        results.set(crate::state::ProgramValue::DamagedPermanents(
+            self.damaged_permanents_receipt(completed),
+        ));
+        results.record_count(
+            tricerules_card_model::primitives::CountResultKind::ExcessDamage,
+            completed
+                .iter()
+                .fold(0, |total, damage| total.saturating_add(damage.excess)),
+        );
+    }
+
     /// CR 120.3: the exact battlefield permanents this committed batch dealt nonzero damage
     /// to, after replacement and prevention, so redirected recipients count and fully
     /// prevented ones do not. Players are never members.
-    pub(crate) fn damaged_permanents_receipt(
+    fn damaged_permanents_receipt(
         &self,
         completed: &[CompletedDamage],
     ) -> Vec<crate::state::TriggerObjectRef> {
@@ -796,13 +879,11 @@ impl GameEngine {
         stack: &ParkedStackResolution,
         completed: &[CompletedDamage],
     ) -> OperationResults {
+        let mut results = OperationResults::default();
         if stack.program().is_some_and(|run| run.in_flight.is_some()) {
-            OperationResults::from_value(crate::state::ProgramValue::DamagedPermanents(
-                self.damaged_permanents_receipt(completed),
-            ))
-        } else {
-            OperationResults::default()
+            self.record_damage_results(completed, &mut results);
         }
+        results
     }
 
     pub(super) fn attach_counter_placement_receipts(
@@ -1087,28 +1168,29 @@ impl GameEngine {
                             .map(|(application, _)| (event_index, application.clone()))
                     })
             else {
-                return Ok(DamageBatchProgress::Complete(
-                    batch
-                        .damage
-                        .into_iter()
-                        .map(|damage| {
-                            let recipient_generation = damage.recipient_generation;
-                            CompletedDamage {
-                                result: DamageResult {
-                                    attempted: damage.spec.event.amount,
-                                    dealt: damage.remaining,
-                                    prevented: damage.prevented_total,
-                                },
-                                recipient_generation,
-                                prevention_debits: damage.prevention_debits,
-                                counter_placements: Vec::new(),
-                                counter_placement_proposals: damage.counter_placement_proposals,
-                                additional_counter_logs: damage.additional_counter_logs,
-                                spec: damage.spec,
-                            }
-                        })
-                        .collect(),
-                ));
+                let mut completed: Vec<_> = batch
+                    .damage
+                    .into_iter()
+                    .map(|damage| {
+                        let recipient_generation = damage.recipient_generation;
+                        CompletedDamage {
+                            result: DamageResult {
+                                attempted: damage.spec.event.amount,
+                                dealt: damage.remaining,
+                                prevented: damage.prevented_total,
+                            },
+                            recipient_generation,
+                            prevention_debits: damage.prevention_debits,
+                            counter_placements: Vec::new(),
+                            counter_placement_proposals: damage.counter_placement_proposals,
+                            additional_counter_logs: damage.additional_counter_logs,
+                            excess: 0,
+                            spec: damage.spec,
+                        }
+                    })
+                    .collect();
+                self.assign_excess_damage(&mut completed);
+                return Ok(DamageBatchProgress::Complete(completed));
             };
             let pending_counter_placements =
                 batch.damage[event_index].counter_placement_proposals.len();
@@ -2489,6 +2571,64 @@ impl GameEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CR 120.10: excess past what is lethal now, with deathtouch, marked damage and several
+    /// sources at once.
+    #[test]
+    fn excess_damage_is_measured_against_what_the_permanent_can_still_take() {
+        let decks = Some(vec![vec!["plains".into(); 7], vec!["plains".into(); 7]]);
+        let mut engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            326_200,
+            &[0, 1],
+            20,
+            decks,
+            true,
+        )
+        .expect("engine");
+        let bear = move_bear_to_battlefield(&mut engine);
+        engine.state.objects.get_mut(&bear).unwrap().card_id = "grizzly_bears".into();
+        let excess = |engine: &GameEngine, events: &[(u32, bool)]| {
+            let mut completed: Vec<_> = events
+                .iter()
+                .map(|&(amount, deathtouch)| CompletedDamage {
+                    spec: DamageSpec {
+                        event: DamageEvent::noncombat(
+                            bear,
+                            0,
+                            "excess",
+                            DamageRecipient::Permanent(bear),
+                            amount,
+                        ),
+                        source_has_deathtouch: deathtouch,
+                        source_has_lifelink: false,
+                    },
+                    result: DamageResult {
+                        attempted: amount,
+                        dealt: amount,
+                        prevented: 0,
+                    },
+                    recipient_generation: None,
+                    prevention_debits: Vec::new(),
+                    counter_placements: Vec::new(),
+                    counter_placement_proposals: Vec::new(),
+                    additional_counter_logs: Vec::new(),
+                    excess: 0,
+                })
+                .collect();
+            engine.assign_excess_damage(&mut completed);
+            completed.iter().map(|d| d.excess).collect::<Vec<_>>()
+        };
+        assert_eq!(excess(&engine, &[(5, false)]), [3]);
+        assert_eq!(excess(&engine, &[(2, false)]), [0]);
+        assert_eq!(excess(&engine, &[(5, true)]), [4]);
+        assert_eq!(excess(&engine, &[(0, true)]), [0]);
+        assert_eq!(excess(&engine, &[(1, false), (3, false)]), [0, 2]);
+        assert_eq!(excess(&engine, &[(3, false), (2, true)]), [1, 2]);
+        engine.state.objects.get_mut(&bear).unwrap().damage = 1;
+        assert_eq!(excess(&engine, &[(5, false)]), [4]);
+        assert_eq!(excess(&engine, &[(5, true)]), [4]);
+    }
 
     #[test]
     fn pending_stack_damage_is_cancelled_when_permanent_phases_out() {

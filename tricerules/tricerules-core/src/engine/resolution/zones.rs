@@ -41,7 +41,7 @@ fn entry_counter_instruction(
     (counter_bag, placements)
 }
 
-fn entry_counter_source(cx: &EffectCx<'_>) -> EntryCounterSource {
+pub(super) fn entry_counter_source(cx: &EffectCx<'_>) -> EntryCounterSource {
     EntryCounterSource::ResolutionEffect {
         stack_object_id: cx.top.id,
         stack_zone_change_generation: cx
@@ -768,7 +768,6 @@ pub(super) fn exile_top_with_play_permission(
     let SpellEffectKind::ExileTopWithPlayPermission {
         player,
         count,
-        count_by_cast_cost,
         duration,
     } = effect
     else {
@@ -780,13 +779,11 @@ pub(super) fn exile_top_with_play_permission(
         }
         ExilePlayPermissionDuration::ThisTurn => "this turn",
     };
-    let count = count_by_cast_cost.map_or(count, |conditional| {
-        if cx.top.cast_cost_condition_matches(&conditional.condition) {
-            conditional.if_selected
-        } else {
-            conditional.otherwise
-        }
-    });
+    let count = cx.engine.resolve_amount(
+        &count,
+        AmountContext::for_stack_item(cx.top, cx.top.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
     let recipients = player_recipients(cx, player);
     let spell_label = cx.spell_label.to_string();
     for recipient in recipients {
@@ -1663,6 +1660,11 @@ pub(super) fn choose_hand_cards(
                 .is_none_or(|condition| cx.top.cast_cost_condition_matches(condition))
         })
         .map(|permission| permission.mana);
+    let count = cx.engine.resolve_amount(
+        &count,
+        AmountContext::for_stack_item(cx.top, cx.top.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
     let Some(target) = cx
         .targets
         .first()
@@ -1833,7 +1835,7 @@ fn choose_hand_cards_for_player(
     });
 
     if visibility == HandChoiceVisibility::PublicReveal
-        && (eligible.is_empty() || chooser == HandCardChooser::Random)
+        && (count == 0 || eligible.is_empty() || chooser == HandCardChooser::Random)
     {
         events.extend(super::super::reveals::reveal_cards(
             &engine.state,
@@ -1851,6 +1853,11 @@ fn choose_hand_cards_for_player(
                     .join(", ")
             )));
         }
+    }
+
+    // "Discards X cards" with X = 0 asks for nothing.
+    if count == 0 {
+        return Ok(EffectOutcome::Continue);
     }
 
     if chooser == HandCardChooser::Random {

@@ -1231,6 +1231,32 @@ fn target_filter_legal_with_context(
     )
 }
 
+/// A counted mana value limit as it stands now, for the exact source incarnation whose ability
+/// chooses or rechecks the target (CR 601.2c, 608.2b).
+fn target_mana_value_limit(
+    engine: &GameEngine,
+    limit: &tricerules_card_model::CountExpression,
+    controller: PlayerId,
+    source: &TargetSourceIdentity,
+) -> u32 {
+    engine.resolve_amount(
+        &tricerules_card_model::Amount::Count(limit.clone()),
+        super::AmountContext {
+            affected_player: None,
+            entry_cast_cost_receipts: &[],
+            entry_cast_cost_origin: None,
+            entry_mana_spent: None,
+            stack_item: None,
+            controller,
+            source_object_id: source.object_id,
+            source_zone_change: source.zone_change_generation.unwrap_or(0),
+            resolving_spell_id: None,
+            chosen_x: 0,
+            previous_effect_result: None,
+        },
+    )
+}
+
 fn target_filter_legal_for_ref(
     engine: &GameEngine,
     filter: &ObjectFilter,
@@ -1244,6 +1270,21 @@ fn target_filter_legal_for_ref(
         return branches.iter().any(|branch| {
             target_filter_legal_for_ref(engine, branch, target, caster, source, trigger_context)
         });
+    }
+    if let Some(limit) = &filter.max_mana_value_count {
+        let filter = ObjectFilter {
+            max_mana_value: Some(target_mana_value_limit(engine, limit, caster, source)),
+            max_mana_value_count: None,
+            ..filter.clone()
+        };
+        return target_filter_legal_for_ref(
+            engine,
+            &filter,
+            target,
+            caster,
+            source,
+            trigger_context,
+        );
     }
     let target_is_player = match target.kind() {
         rv1::TargetRefKind::Player => true,
