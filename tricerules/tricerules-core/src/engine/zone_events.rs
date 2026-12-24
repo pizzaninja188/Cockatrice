@@ -1059,6 +1059,8 @@ impl GameEngine {
             });
             source.event_conditions_checked = true;
         }
+        let mut zone_cards =
+            super::card_predicates::graveyard_and_exile_characteristics(&self.state, self.registry);
         let mut objects: Vec<_> = self
             .state
             .objects
@@ -1068,13 +1070,8 @@ impl GameEngine {
                     Zone::Battlefield => self.event_object_fact(object.id)?,
                     Zone::Graveyard | Zone::Exile if self.state.is_card_object(object.id) => {
                         // A face-down exiled card has no characteristics (CR 406.3a).
-                        let characteristics =
-                            super::card_predicates::zone_card_characteristics_through_layer_5(
-                                &self.state,
-                                self.registry,
-                                object.id,
-                            );
-                        let (types, all_creature_types) = characteristics
+                        let (types, all_creature_types) = zone_cards
+                            .remove(&object.id)
                             .map_or_else(Default::default, |card| {
                                 (card.types, card.all_creature_types)
                             });

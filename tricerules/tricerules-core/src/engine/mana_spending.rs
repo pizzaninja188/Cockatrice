@@ -112,14 +112,7 @@ impl GameEngine {
         let Some(item) = self.state.stack.iter().find(|item| item.id == object_id) else {
             return self.characteristics(object_id);
         };
-        let face = self.registry.get(&item.card_id)?.face(item.face_index)?;
-        Some(super::characteristics::spell_cast_characteristics(
-            &self.state,
-            self.registry,
-            item.id,
-            item.controller,
-            face,
-        ))
+        super::characteristics::stack_spell_characteristics(&self.state, self.registry, item)
     }
 
     /// Keep the public mana group id stable while giving each source-bound trigger rider a

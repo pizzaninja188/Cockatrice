@@ -361,6 +361,26 @@ impl GameEngine {
         })
     }
 
+    /// The characteristics a spell is announced with: face down for Disguise (CR 702.168a), the
+    /// secondary ones for Prototype (CR 718.3), otherwise the chosen face.
+    fn announced_spell_face(
+        &self,
+        card_id: &str,
+        face_index: usize,
+        method: SpellCastMethod,
+        prototyped: bool,
+    ) -> Option<CardFace> {
+        if method == SpellCastMethod::Disguise {
+            return Some(super::face_down::face_down_spell_face().clone());
+        }
+        let face = self.registry.get(card_id)?.face(face_index)?;
+        if prototyped {
+            face.prototyped_face()
+        } else {
+            Some(face.clone())
+        }
+    }
+
     /// Mana abilities can create new payment resources after CR 601.2f locks the cost.
     /// Refresh eligibility against the accepted spell face without preparing its cost again.
     pub(super) fn eligible_restricted_mana_for_pending_spell_cast(
@@ -373,16 +393,13 @@ impl GameEngine {
             .ok_or(EngineError::Illegal("missing locked spell cost"))?
             .prepared;
         let face = self
-            .registry
-            .get(&prepared.card_id)
-            .and_then(|definition| definition.face(pending.announcement.face_index as usize))
+            .announced_spell_face(
+                &prepared.card_id,
+                pending.announcement.face_index as usize,
+                prepared.cast_method,
+                pending.announcement.prototyped,
+            )
             .ok_or(EngineError::Illegal("locked spell face is unavailable"))?;
-        let face = if pending.announcement.prototyped {
-            face.prototyped_face()
-                .ok_or(EngineError::Illegal("locked spell has no Prototype mode"))?
-        } else {
-            (*face).clone()
-        };
         Ok(
             self.eligible_restricted_mana_for_spell(
                 prepared.idx,
@@ -1992,20 +2009,8 @@ impl GameEngine {
             convoke,
         } = prepared;
         let face_index = command.face_index as usize;
-        let spell_face = if cast_method == SpellCastMethod::Disguise {
-            Some(super::face_down::face_down_spell_face().clone())
-        } else {
-            self.registry
-                .get(&card_id)
-                .and_then(|definition| definition.face(face_index))
-                .and_then(|face| {
-                    if command.prototyped {
-                        face.prototyped_face()
-                    } else {
-                        Some(face.clone())
-                    }
-                })
-        };
+        let spell_face =
+            self.announced_spell_face(&card_id, face_index, cast_method, command.prototyped);
         let payment_plan = if let Some(selection) = &command.payment {
             let life = self.validate_explicit_payment(player, oid, convoke, &payment, selection)?;
             payment.finish_explicit_with_permission(

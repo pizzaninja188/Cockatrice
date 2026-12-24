@@ -2213,7 +2213,7 @@ pub struct SpellCastFilter {
     pub targeted_permanent_type: Option<PermanentTypeFilter>,
     /// CR 115.9c: "targets only a single creature you control".
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub targets_only: Option<SoleTargetFilter>,
+    pub targets_only: Option<Box<SoleTargetFilter>>,
     #[serde(default)]
     pub required_subtypes: Vec<String>,
     #[serde(default)]
@@ -2709,6 +2709,18 @@ impl TriggeredAbilityDef {
                 || effect.contains_delayed_planeswalker_phase_out()
         }) {
             return Err("delayed planeswalker phasing requires a direct activated parent and its exact delayed child".into());
+        }
+        // One instruction takes the trigger's single captured spell, and its count makes the copies.
+        let copies = self
+            .effect
+            .iter()
+            .filter_map(|effect| match effect {
+                SpellEffectKind::CopyTriggeringSpell { count } => Some(*count),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        if copies.len() > 1 || copies.contains(&0) {
+            return Err("an ability needs one CopyTriggeringSpell with a positive count".into());
         }
         if self.modal.as_ref().is_some_and(|modal| {
             modal

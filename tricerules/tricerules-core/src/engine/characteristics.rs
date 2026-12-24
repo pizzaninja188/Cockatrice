@@ -519,6 +519,21 @@ pub(super) fn physical_card_characteristics_through_layer_5(
     .characteristics_through_layer_5(oid)
 }
 
+/// [`physical_card_characteristics_through_layer_5`] for several cards outside the battlefield, in
+/// ascending ID order. Zone events read every graveyard and exile card this way.
+pub(super) fn physical_cards_characteristics_through_layer_5(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    cards: &[ObjectId],
+) -> BTreeMap<ObjectId, Characteristics> {
+    super::read_memo::count_evaluation();
+    CharacteristicsEvaluator {
+        physical_cards: true,
+        ..CharacteristicsEvaluator::new(state, registry)
+    }
+    .cards_through_layer_5(cards)
+}
+
 /// CR 800.4c's out-of-index reconciliation still needs the controller that live layer-2
 /// effects assign to a phased object. Keep this derived value private to that rule hook; a phased
 /// permanent has no current characteristics or controller for ordinary game actions.

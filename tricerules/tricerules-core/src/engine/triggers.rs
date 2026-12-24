@@ -235,6 +235,15 @@ impl GameEngine {
         }
     }
 
+    /// CR 608.2h: a trigger that copies its spell uses that spell as it last existed on the stack.
+    pub(super) fn refresh_captured_spell(&mut self, item: &StackItem) {
+        for captured in self.state.captured_spell_copies.values_mut() {
+            if captured.id == item.id && captured.cast_occurrence == item.cast_occurrence {
+                *captured = item.clone();
+            }
+        }
+    }
+
     fn trigger_public_presentation(
         &self,
         source_id: ObjectId,

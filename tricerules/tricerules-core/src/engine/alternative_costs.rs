@@ -124,6 +124,20 @@ impl GameEngine {
         spell: ObjectId,
         face: &CardFace,
     ) -> Vec<rv1::AlternativeCostOption> {
+        // CR 118.9d: the commander tax applies to an alternative cost too. The printed cost beside
+        // these offers already shows it; the locked total adds it separately.
+        let in_command_zone = self
+            .state
+            .objects
+            .get(&spell)
+            .is_some_and(|object| object.zone == Zone::Command);
+        let shown = |mana: ManaCost| {
+            if in_command_zone {
+                self.commander_cost(player, spell, mana)
+            } else {
+                mana
+            }
+        };
         self.alternative_costs(player, spell, face)
             .into_iter()
             .map(|option| rv1::AlternativeCostOption {
@@ -132,7 +146,7 @@ impl GameEngine {
                     zone_change_generation: option.generation,
                 }),
                 label: option.label,
-                cost: option.prepared.mana.to_string(),
+                cost: shown(option.prepared.mana).to_string(),
             })
             .collect()
     }

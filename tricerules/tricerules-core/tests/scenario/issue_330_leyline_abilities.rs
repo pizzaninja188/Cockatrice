@@ -6,7 +6,7 @@
 use super::helpers::*;
 use crate::helpers::ScenarioCommandExt;
 use tricerules_cards::{Color, CounterKind};
-use tricerules_core::Zone;
+use tricerules_core::{EngineDeck, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 
 const HOPE: &str = "leyline_of_hope";
@@ -520,4 +520,115 @@ fn issue_330_leyline_of_transformation_keeps_a_colorless_lattice_spell_colorless
     let spell = engine.characteristics(bears).unwrap();
     assert_eq!(spell.colors, Vec::<Color>::new());
     assert!(spell.types.iter().any(|kind| kind == "Dragon"));
+}
+
+#[test]
+fn issue_330_leyline_of_mutation_shows_and_charges_commander_tax() {
+    let deck = |commander: &str| EngineDeck {
+        mainboard: vec!["forest".into(); 10],
+        commanders: vec![commander.into()],
+    };
+    let mut engine = GameEngine::new_with_commander_decks(
+        tricerules_cards::registry::global(),
+        330_103,
+        &[0, 1],
+        40,
+        Some(vec![
+            deck("atraxa,_praetors_voice"),
+            deck("kami_of_the_crescent_moon"),
+        ]),
+        true,
+    )
+    .unwrap();
+    advance_to_main1_from_game_start(&mut engine);
+    let leyline = inject_permanent_on_battlefield(&mut engine, 0, MUTATION);
+    let commander = engine.state.players[0].command_zone[0];
+    // One earlier cast from the command zone.
+    engine.state.players[0]
+        .commander_cast_counts
+        .insert(commander, 1);
+    let generation = reference(&engine, commander).zone_change_generation;
+    let command = RuledCommand {
+        cmd: Some(Cmd::CastSpell(CastSpell {
+            cast_method: CastMethod::Normal as i32,
+            source: Some(CastSource {
+                location: Some(rv1::cast_source::Location::CommandZoneObjectId(commander)),
+                expected_zone_change_generation: Some(generation),
+            }),
+            alternative_cost_source: Some(reference(&engine, leyline)),
+            ..Default::default()
+        })),
+    };
+    give_mana(&mut engine, 0, WUBRG);
+    reject_unchanged(&mut engine, 0, &command);
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            c: 2,
+            ..Default::default()
+        },
+    );
+    let batch = engine.initial_response_batch();
+    let offer = batch.legal_by_player[&0]
+        .zone_cast_actions
+        .iter()
+        .find(|action| action.object_id == commander)
+        .expect("the commander is castable for the alternative cost");
+    assert_eq!(offer.alternative_costs[0].cost, "{2}{W}{U}{B}{R}{G}");
+    engine.apply_scenario_command(0, &command).unwrap();
+    let pool = engine.state.players[0].mana_pool.unrestricted();
+    assert_eq!((pool.colorless, pool.white), (0, 0));
+}
+
+#[test]
+fn issue_330_leyline_of_resonance_copies_a_modal_spell_with_its_current_target() {
+    let mut engine = new_engine(330_121);
+    inject_permanent_on_battlefield(&mut engine, 0, RESONANCE);
+    let first = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    let second = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    let charm = inject_card_into_hand(&mut engine, 0, "boros_charm");
+    grant_pool(&mut engine, 0);
+    let command = cast_modal_spell(
+        hand_slot(&engine, 0, charm),
+        vec![(2, target_object(first))],
+    );
+    engine.apply_scenario_command(0, &command).unwrap();
+    assert_eq!(engine.state.stack.len(), 2);
+    let batch = pass_both_players_with_batch(&mut engine);
+    find_resolution_choice(&batch).expect("new targets for the copy");
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![second]))
+        .unwrap();
+    // The copy keeps the chosen mode, and only it has resolved.
+    pass_both_players(&mut engine);
+    let double_strike = tricerules_cards::Keyword::DoubleStrike;
+    assert!(engine.effective_has_keyword(second, double_strike));
+    assert!(!engine.effective_has_keyword(first, double_strike));
+    pass_both_players(&mut engine);
+    assert!(engine.effective_has_keyword(first, double_strike));
+}
+
+#[test]
+fn issue_330_leyline_of_transformation_types_a_face_down_spell_without_revealing_it() {
+    let mut engine = new_engine(330_135);
+    transformation(&mut engine, "Dragon");
+    let walker = inject_card_into_hand(&mut engine, 0, "dog_walker");
+    grant_pool(&mut engine, 0);
+    let mut command = cast_spell(hand_slot(&engine, 0, walker), vec![]);
+    cast_mut(&mut command).cast_method = CastMethod::Disguise as i32;
+    engine.apply_scenario_command(0, &command).unwrap();
+    let fact = engine
+        .state
+        .turn_history
+        .current
+        .spell_casts
+        .last()
+        .unwrap();
+    assert_eq!(fact.types, ["Creature", "Dragon"]);
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(
+        engine.characteristics(walker).unwrap().types,
+        ["Creature", "Dragon"]
+    );
 }

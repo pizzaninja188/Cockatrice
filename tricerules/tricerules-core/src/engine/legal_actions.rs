@@ -494,22 +494,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                     payment_preview: Some(payment_preview),
                     resolution_time_offer: pending.resolution_time_offer,
                     eligible_restricted_mana_group_ids: eng
-                        .state
-                        .objects
-                        .get(&pending.reserved_object_id)
-                        .and_then(|object| eng.registry.get(&object.card_id))
-                        .and_then(|definition| {
-                            definition.face(pending.announcement.face_index as usize)
-                        })
-                        .and_then(|face| {
-                            eng.state.player_idx(p.id).map(|player_index| {
-                                eng.eligible_restricted_mana_for_spell(
-                                    player_index,
-                                    pending.reserved_object_id,
-                                    face,
-                                )
-                            })
-                        })
+                        .eligible_restricted_mana_for_pending_spell_cast(pending)
                         .unwrap_or_default(),
                 }
             });

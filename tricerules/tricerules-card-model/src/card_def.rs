@@ -982,7 +982,8 @@ impl CardFace {
         }
         for ability in &self.static_abilities {
             match &ability.definition {
-                StaticAbilityDef::Madness { cost } => {
+                StaticAbilityDef::Madness { cost }
+                | StaticAbilityDef::ControllerSpellAlternativeCost { cost, .. } => {
                     push_mana_cost_colors(&mut collected, cost);
                 }
                 StaticAbilityDef::AttachedModifier {

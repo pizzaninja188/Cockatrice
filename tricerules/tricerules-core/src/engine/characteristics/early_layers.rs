@@ -29,13 +29,15 @@ struct EarlyLayerInputs<'a> {
     /// controller is the caster. It may still be in the zone it is cast from, or be a copy of a
     /// spell with no object at all.
     spell: Option<(ObjectId, &'a Characteristics)>,
+    /// Further cards outside the battlefield to evaluate in the same view as the queried one.
+    cards: &'a [ObjectId],
 }
 
-/// Whether `effect` can change a characteristic through layer 5 of an object on the stack.
-fn reaches_spells(effect: &ContinuousEffect, spell: ObjectId) -> bool {
+/// Whether `effect` can change a characteristic through layer 5 of `oid` outside the battlefield.
+pub(super) fn reaches_beyond_battlefield(effect: &ContinuousEffect, oid: ObjectId) -> bool {
     is_earlier_characteristic_component(&effect.kind)
         && match effect.affected {
-            AffectedScope::Single(affected) => affected == spell,
+            AffectedScope::Single(affected) => affected == oid,
             AffectedScope::CardsSpellsAndPermanents
             | AffectedScope::PermanentsSpellsAndOwnedCards { .. } => true,
             _ => false,
@@ -170,6 +172,7 @@ impl CharacteristicsEvaluator<'_> {
                 .collect(),
             entry: Some(&projection),
             spell: None,
+            cards: &[],
         };
         self.evaluate_early_inputs(event.object_id, true, &inputs)?
             .objects
@@ -287,8 +290,45 @@ impl CharacteristicsEvaluator<'_> {
             effects: self.state.continuous_effects.iter().collect(),
             entry: None,
             spell: None,
+            cards: &[],
         };
         self.evaluate_early_inputs(queried, world_required, &inputs)
+    }
+
+    /// Characteristics through layer 5 of several cards outside the battlefield, in one view of the
+    /// battlefield instead of one for each card. `cards` is in ascending order.
+    pub(super) fn cards_through_layer_5(
+        &self,
+        cards: &[ObjectId],
+    ) -> BTreeMap<ObjectId, Characteristics> {
+        let reached = cards.iter().any(|&card| {
+            self.state
+                .continuous_effects
+                .iter()
+                .any(|effect| reaches_beyond_battlefield(effect, card))
+        });
+        if !reached {
+            return cards
+                .iter()
+                .filter_map(|&card| Some((card, self.base_characteristics_through_layer_2(card)?)))
+                .collect();
+        }
+        let inputs = EarlyLayerInputs {
+            effects: self.state.continuous_effects.iter().collect(),
+            entry: None,
+            spell: None,
+            cards,
+        };
+        let Some(mut view) = cards
+            .first()
+            .and_then(|&first| self.evaluate_early_inputs(first, true, &inputs))
+        else {
+            return BTreeMap::new();
+        };
+        cards
+            .iter()
+            .filter_map(|card| Some((*card, view.objects.remove(card)?.characteristics)))
+            .collect()
     }
 
     /// `base` with the layer 3-5 effects that reach a spell applied (CR 613.1c-613.1e).
@@ -301,7 +341,7 @@ impl CharacteristicsEvaluator<'_> {
             .state
             .continuous_effects
             .iter()
-            .any(|effect| reaches_spells(effect, spell))
+            .any(|effect| reaches_beyond_battlefield(effect, spell))
         {
             return base;
         }
@@ -309,6 +349,7 @@ impl CharacteristicsEvaluator<'_> {
             effects: self.state.continuous_effects.iter().collect(),
             entry: None,
             spell: Some((spell, &base)),
+            cards: &[],
         };
         self.evaluate_early_inputs(spell, true, &inputs)
             .and_then(|mut view| view.objects.remove(&spell))
@@ -329,6 +370,15 @@ impl CharacteristicsEvaluator<'_> {
         if object.zone == Zone::Stack {
             if let Some(item) = self.state.stack.iter().find(|item| item.id == oid) {
                 return item.ability_text.is_none().then_some(item.controller);
+            }
+            // A spell whose costs are still being paid has no stack item yet.
+            if let Some(pending) = self
+                .state
+                .pending_spell_cast
+                .as_ref()
+                .filter(|pending| pending.reserved_object_id == oid)
+            {
+                return Some(pending.caster);
             }
         }
         // CR 406.3a: a face-down exiled card has no characteristics, so it isn't a creature card.
@@ -388,7 +438,9 @@ impl CharacteristicsEvaluator<'_> {
             .flat_map(|objects| objects.iter())
             .filter(|(&oid, object)| {
                 oid != queried
-                    && (object.zone == Zone::Battlefield || linked_exile_objects.contains(&oid))
+                    && (object.zone == Zone::Battlefield
+                        || linked_exile_objects.contains(&oid)
+                        || inputs.cards.binary_search(&oid).is_ok())
             });
         if let Some((spell, base)) = inputs.spell {
             view.objects.insert(

@@ -1541,8 +1541,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             if !(addition.is_empty() && chosen_creature_type.is_some()) {
                 addition.validate().map_err(invalid)?;
             }
-            // Off the battlefield only creature types are read from derived characteristics
-            // everywhere; a card type there also decides timing, permanents and play permissions.
+            // Off the battlefield a card type also decides timing, permanents and play permissions,
+            // which read the printed card. (Discard triggers and linked-exile filters still read
+            // printed subtypes too; no card combines either with a creature type.)
             if *also_spells_and_owned_cards
                 && !(addition.card_types.is_empty() && addition.land_types.is_empty())
             {

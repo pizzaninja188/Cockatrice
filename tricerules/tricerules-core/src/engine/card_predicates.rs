@@ -55,6 +55,22 @@ pub(super) fn zone_card_characteristics_through_layer_5(
         .flatten()
 }
 
+/// [`zone_card_characteristics_through_layer_5`] for every graveyard and exile card.
+pub(super) fn graveyard_and_exile_characteristics(
+    state: &GameState,
+    registry: &'static CardRegistry,
+) -> BTreeMap<ObjectId, super::characteristics::Characteristics> {
+    let mut cards = state
+        .objects
+        .values()
+        .filter(|object| matches!(object.zone, Zone::Graveyard | Zone::Exile))
+        .map(|object| object.id)
+        .filter(|&oid| is_zone_card_with_characteristics(state, oid))
+        .collect::<Vec<_>>();
+    cards.sort_unstable();
+    super::characteristics::physical_cards_characteristics_through_layer_5(state, registry, &cards)
+}
+
 /// [`ZoneCardFilter`] reads an in-game card's derived characteristics through this view.
 struct DerivedZoneCard<'a>(&'a super::characteristics::Characteristics);
 

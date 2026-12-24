@@ -1025,6 +1025,8 @@ impl GameEngine {
         for item in &departing_items {
             self.refresh_captured_activated_ability(item);
             self.state.captured_activated_abilities.remove(&item.id);
+            self.refresh_captured_spell(item);
+            self.state.captured_spell_copies.remove(&item.id);
             self.clear_rebound_grant_for_stack_item(item);
         }
         self.state

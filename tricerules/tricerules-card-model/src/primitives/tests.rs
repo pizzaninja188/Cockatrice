@@ -24782,6 +24782,14 @@ fn leyline_ability_definitions_reject_forms_the_engine_does_not_read() {
             one(r#"ControllerSpellAlternativeCost(cost:"{0}",spell_filter:Some(()))"#),
             "must constrain",
         ),
+        (
+            trigger(sole, "effect:[CopyTriggeringSpell(count:0)]"),
+            "positive count",
+        ),
+        (
+            trigger(sole, "effect:[CopyTriggeringSpell(),CopyTriggeringSpell()]"),
+            "one CopyTriggeringSpell",
+        ),
         // Neither a printed nor a chosen type, and a type no ability chose.
         (one(&adds(yours, "")), ""),
         (

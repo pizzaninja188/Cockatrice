@@ -615,12 +615,8 @@ pub(crate) fn detach_stack_item(engine: &mut GameEngine, target_id: ObjectId) ->
                 .remove(&(observed.object_id, observed.zone_change_generation));
         }
     }
+    engine.refresh_captured_spell(&st);
     engine.state.captured_spell_copies.remove(&target_id);
-    for captured in engine.state.captured_spell_copies.values_mut() {
-        if captured.id == st.id && captured.cast_occurrence == st.cast_occurrence {
-            *captured = st.clone();
-        }
-    }
     Some(st)
 }
 
