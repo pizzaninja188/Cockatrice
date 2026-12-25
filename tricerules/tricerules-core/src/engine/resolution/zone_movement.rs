@@ -164,28 +164,30 @@ pub(in crate::engine) fn record_last_known_characteristics(
         .record_names((oid, generation), characteristics.names);
 }
 
-/// CR 614.1a / 614.6: whether a replacement exiles `oid` instead of putting it into a graveyard
-/// from `origin`. Callers that move several objects at once prepare every move before committing
-/// any, so a replacement whose source leaves in the same event still applies to the rest, and to
-/// itself (Rest in Peace destroyed by Wrath of God). Every such replacement exiles, so the order
-/// CR 616.1 lets the affected player choose cannot change the outcome.
+/// CR 614.1a / 614.6: the replacement that exiles `oid` instead of putting it into a graveyard from
+/// `origin`, if any applies. Callers that move several objects at once prepare every move before
+/// committing any, so a replacement whose source leaves in the same event still applies to the
+/// rest, and to itself (Rest in Peace destroyed by Wrath of God).
+///
+/// CR 616.1 lets the affected object's controller choose among several. The choice only matters
+/// when one of them does more than exile, and that controller would then normally choose a plain
+/// exile, so the engine applies one of those first and otherwise the lowest source id instead of
+/// suspending every departure for a prompt.
 fn graveyard_entry_exiled_instead(
     state: &GameState,
     registry: &'static CardRegistry,
     oid: ObjectId,
     origin: Option<Zone>,
     prior_generation: u64,
-) -> bool {
-    let Some(object) = state.objects.get(&oid) else {
-        return false;
-    };
+) -> Option<ExileConsequence> {
+    let object = state.objects.get(&oid)?;
     let dies = origin == Some(Zone::Battlefield);
     if origin == Some(Zone::Stack)
         && state
             .exiled_instead_of_graveyard_spells
             .contains(&(oid, prior_generation))
     {
-        return true;
+        return Some(ExileConsequence::default());
     }
     // CR 122.1h finality counters, and "if it would die this turn" effects bound to this exact
     // permanent (Puncturing Blow).
@@ -195,7 +197,7 @@ fn graveyard_entry_exiled_instead(
                 effect.object_id == oid && effect.zone_change_generation == prior_generation
             }))
     {
-        return true;
+        return Some(ExileConsequence::default());
     }
     let mut sources = state
         .players
@@ -205,12 +207,15 @@ fn graveyard_entry_exiled_instead(
     sources.sort_unstable();
     // The moving object's characteristics, as it exists before the move, read at most once.
     let mut moving = None;
+    let mut chosen = None;
     for source in sources {
         let replacements =
             super::super::continuous::active_static_abilities_from(state, registry, source)
                 .into_iter()
                 .filter_map(|ability| match ability.definition {
-                    StaticAbilityDef::ExileInsteadOfGraveyard(replacement) => Some(replacement),
+                    StaticAbilityDef::ExileInsteadOfGraveyard(replacement) => {
+                        Some((ability.ability_id, replacement))
+                    }
                     _ => None,
                 })
                 .collect::<Vec<_>>();
@@ -229,8 +234,8 @@ fn graveyard_entry_exiled_instead(
         };
         let moving =
             moving.get_or_insert_with(|| moving_object_characteristics(state, registry, oid));
-        if replacements.iter().any(|replacement| {
-            exile_instead_applies(
+        for (ability_id, replacement) in &replacements {
+            if !exile_instead_applies(
                 state,
                 registry,
                 replacement,
@@ -239,12 +244,51 @@ fn graveyard_entry_exiled_instead(
                 oid,
                 dies,
                 moving.as_ref(),
-            )
-        }) {
-            return true;
+            ) {
+                continue;
+            }
+            let consequence = exile_consequence(
+                state,
+                registry,
+                source,
+                source_controller,
+                ability_id,
+                replacement,
+            );
+            if consequence == ExileConsequence::default() {
+                return Some(consequence);
+            }
+            chosen.get_or_insert(consequence);
         }
     }
-    false
+    chosen
+}
+
+fn exile_consequence(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    source: ObjectId,
+    source_controller: PlayerId,
+    ability_id: &tricerules_card_model::AbilityId,
+    replacement: &ExileInsteadOfGraveyard,
+) -> ExileConsequence {
+    let ExileInsteadOfGraveyard::Dies {
+        linked_exile_id,
+        controller_gains_life,
+        ..
+    } = replacement
+    else {
+        return ExileConsequence::default();
+    };
+    ExileConsequence {
+        linked_pair: linked_exile_id.as_ref().and_then(|link| {
+            super::super::characteristics::printed_exile_link_key(
+                state, registry, source, ability_id, link,
+            )
+        }),
+        life_gain: (*controller_gains_life > 0)
+            .then_some((source_controller, *controller_gains_life)),
+    }
 }
 
 /// The characteristics a graveyard replacement reads: the permanent or spell as it currently
@@ -305,7 +349,7 @@ fn exile_instead_applies(
                     )
                 })
         }
-        ExileInsteadOfGraveyard::Dies { filter } => {
+        ExileInsteadOfGraveyard::Dies { filter, .. } => {
             dies && moving.is_some_and(|characteristics| {
                 super::super::characteristics::permanent_matches_target_scope(
                     state,
@@ -348,10 +392,22 @@ pub(in crate::engine) fn prepare_zone_move(
     {
         return Ok(None);
     }
-    if z == Zone::Graveyard
-        && graveyard_entry_exiled_instead(state, registry, oid, old_zone, prior_generation)
-    {
-        z = Zone::Exile;
+    let mut exile_consequence = ExileConsequence::default();
+    if z == Zone::Graveyard {
+        if let Some(consequence) =
+            graveyard_entry_exiled_instead(state, registry, oid, old_zone, prior_generation)
+        {
+            z = Zone::Exile;
+            exile_consequence = consequence;
+            // The gain is part of this event, so what forbids or replaces it applies even if it
+            // leaves too.
+            exile_consequence.life_gain = exile_consequence.life_gain.filter(|(player, _)| {
+                super::super::continuous::player_can_gain_life(state, registry, *player)
+            });
+            if let Some((player, amount)) = &mut exile_consequence.life_gain {
+                *amount = super::life::replaced_life_gain(state, registry, *player, *amount)?;
+            }
+        }
     }
     // An ability can be activated from hand or graveyard and its source can leave as a cost.
     // Capture the layered qualities at the actual departure, not from its newly changed zone.
@@ -443,6 +499,7 @@ pub(in crate::engine) fn prepare_zone_move(
         old_zone,
         prior_generation,
         z,
+        exile_consequence,
         leaving_battlefield,
         last_known_characteristics,
         copy,
@@ -480,6 +537,7 @@ pub(in crate::engine) fn commit_zone_move(
         old_zone,
         prior_generation,
         z,
+        exile_consequence,
         leaving_battlefield,
         last_known_characteristics,
         copy,
@@ -595,6 +653,20 @@ pub(in crate::engine) fn commit_zone_move(
             .active_exile_play_permissions
             .retain(|permission| permission.object_id != oid);
     }
+
+    if let Some(pair) = exile_consequence.linked_pair {
+        state
+            .linked_exile_records
+            .entry(pair)
+            .or_default()
+            .push(LinkedExiledObject {
+                object_id: oid,
+                zone_change_generation: prior_generation + 1,
+            });
+    }
+    state
+        .pending_replacement_life_gains
+        .extend(exile_consequence.life_gain);
 
     // CR 400.7: a zone change creates a new game object. Remove any Single-target continuous
     // effects on this object so they don't apply if the same ObjectId is reused later.

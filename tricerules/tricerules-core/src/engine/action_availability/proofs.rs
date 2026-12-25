@@ -33,6 +33,7 @@ pub(super) fn announcements_complete(
                         && group.valid_permanent_ids.len()
                             + group.valid_stack_ids.len()
                             + group.valid_graveyard_ids.len()
+                            + group.valid_exile_ids.len()
                             + engine.state.players.len()
                             < 128
                 })
@@ -227,7 +228,7 @@ pub(in crate::engine) fn payment_impossible(
         &cost.mana,
         cost.x_value,
         cost.extra_mana,
-        cost.generic_reduction,
+        cost.reduction,
         &cost.flex_payments,
     ) else {
         return false;

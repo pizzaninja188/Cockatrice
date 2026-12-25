@@ -677,10 +677,9 @@ impl ActivatedAbilityDef {
                 || self.modal.is_some()
                 || self.program.is_some()
                 || self.source_zone != AbilitySourceZone::Battlefield
-                || !matches!(self.costs.as_slice(), [AbilityCost::Loyalty(_)])
                 || self.requires_opponent_target_choice())
         {
-            return Err("counter distribution requires one direct nonmodal battlefield loyalty ability with controller-chosen targets".into());
+            return Err("counter distribution requires one direct nonmodal battlefield activated ability with controller-chosen targets".into());
         }
         if let Some(modal) = &self.modal {
             return self.validate_modal_shape(modal);
@@ -1635,6 +1634,12 @@ pub enum TriggerCondition {
         #[serde(default)]
         player: CastTriggerPlayer,
     },
+    /// Avatar Aang: whenever a player waterbends, earthbends, firebends or airbends. Specialised:
+    /// it is the only printed observer of the bending actions, and it watches all four.
+    WheneverPlayerBends {
+        #[serde(default)]
+        player: CastTriggerPlayer,
+    },
     /// Whenever a player searches their own library. The searcher and library owner are distinct
     /// event facts so effects that search another player's library do not satisfy this condition.
     /// Wan Shi Tong, Librarian and Ob Nixilis, Unshackled share the event seam.
@@ -2410,6 +2415,12 @@ pub struct TriggeredAbilityDef {
     /// None is unlimited; zero is invalid. If a lifetime limit is also present, both apply.
     #[serde(default)]
     pub max_triggers_per_turn: Option<u32>,
+    /// CR 603.2h: "Do this only once each turn" (Baron Strucker, Irreverent Gremlin). The limit is
+    /// spent when the ability's controller takes the optional action, not when it triggers. Until
+    /// then it can trigger any number of times; afterwards it neither triggers nor offers the
+    /// action again this turn while that player controls its source.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub once_each_turn_action: bool,
     /// CR 113.6 / 113.6k / 113.6m: the zone this triggered ability functions from. An ability
     /// that returns "this card from your graveyard" functions only while its card is in its
     /// owner's graveyard; Flamewake Phoenix, Darklight Phoenix and Forsaken Miner observe
@@ -2453,6 +2464,7 @@ impl TriggeredAbilityDef {
             && !self.may
             && !self.triggers_only_once
             && self.max_triggers_per_turn.is_none()
+            && !self.once_each_turn_action
         {
             if self.is_earthbend_return() {
                 // CR 701.66 reminder text; the engine creates this trigger, so no Oracle line
@@ -2591,7 +2603,63 @@ impl TriggeredAbilityDef {
         if self.max_triggers_per_turn == Some(0) {
             return Err("max_triggers_per_turn must be positive".into());
         }
+        if self.once_each_turn_action && !self.has_single_optional_action() {
+            return Err(
+                "once_each_turn_action requires one optional action: an untargeted `may` or a Program with one optional Choose"
+                    .into(),
+            );
+        }
         Ok(())
+    }
+
+    pub(crate) fn has_trigger_limit(&self) -> bool {
+        self.triggers_only_once
+            || self.max_triggers_per_turn.is_some()
+            || self.once_each_turn_action
+    }
+
+    /// Whether resolving this ability offers exactly one action the controller may take.
+    fn has_single_optional_action(&self) -> bool {
+        if self.modal.is_some() {
+            return false;
+        }
+        let Some(program) = &self.program else {
+            return self.may
+                && !self.effect.is_empty()
+                && self
+                    .effect
+                    .iter()
+                    .all(|effect| effect.target_roles().is_empty());
+        };
+        // The engine closes every later choice once the action is taken, so nested ones count too.
+        fn choices(block: &super::AuthoredBlock) -> usize {
+            block
+                .steps
+                .iter()
+                .map(|step| {
+                    let own = matches!(
+                        step.kind,
+                        super::InstructionKind::Choose { .. }
+                            | super::InstructionKind::DrawCountChoice { .. }
+                            | super::InstructionKind::Endure { .. }
+                    );
+                    let nested = step.kind.child_blocks().into_iter().map(choices);
+                    usize::from(own) + nested.sum::<usize>()
+                })
+                .sum()
+        }
+        !self.may
+            && choices(&program.body) == 1
+            && program.body.steps.iter().any(|step| {
+                matches!(
+                    &step.kind,
+                    super::InstructionKind::Choose {
+                        chooser: super::PlayerRecipient::Controller,
+                        optional: true,
+                        ..
+                    }
+                )
+            })
     }
 
     /// A resolving grant has no stable ability-definition owner in the registry. Reject both a
@@ -2671,7 +2739,7 @@ impl TriggeredAbilityDef {
                         "an exile triggered ability requires the becomes-plotted trigger".into(),
                     );
                 }
-                if self.triggers_only_once || self.max_triggers_per_turn.is_some() {
+                if self.has_trigger_limit() {
                     return Err(
                         "trigger limits are tracked per battlefield object, not per exiled card"
                             .into(),
@@ -2689,7 +2757,7 @@ impl TriggeredAbilityDef {
                             .into(),
                     );
                 }
-                if self.triggers_only_once || self.max_triggers_per_turn.is_some() {
+                if self.has_trigger_limit() {
                     return Err(
                         "trigger limits are tracked per battlefield object, not per graveyard card"
                             .into(),
@@ -2711,6 +2779,7 @@ impl TriggeredAbilityDef {
             && self.while_condition.is_none()
             && !self.triggers_only_once
             && self.max_triggers_per_turn.is_none()
+            && !self.once_each_turn_action
     }
 
     pub(crate) fn validate_delayed_phase_out_child(&self) -> Result<(), String> {
@@ -3865,6 +3934,15 @@ pub enum LifeGainModification {
     Plus(u32),
 }
 
+/// How [`StaticAbilityDef::ReplaceMill`] changes the number of cards one player mills.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MillModification {
+    /// "they mill twice that many cards instead": Bruvac the Grandiloquent.
+    Double,
+    /// "they mill that many cards plus N instead": The Water Crystal.
+    Plus(u32),
+}
+
 impl CounterPlacementReplacementDef {
     /// Card-data contract: player scopes are relative sets, not targets, and the replacement
     /// must name at least one recipient domain.
@@ -3951,9 +4029,9 @@ pub enum AttackTaxDefender {
 
 /// CR 614.1a / 614.6: "If [an object] would be put into a graveyard, exile it instead." The
 /// replaced event never happens, so the object does not die (CR 700.4) and "dies" or
-/// "put into a graveyard" abilities don't trigger. Every variant has the same exile outcome, so
-/// several applying to one event need no CR 616.1 ordering choice. Player scopes are relative to
-/// the source's current controller.
+/// "put into a graveyard" abilities don't trigger. Player scopes are relative to the source's
+/// current controller. When several apply to one event the engine makes the CR 616.1 choice for the
+/// affected player: a replacement that only exiles is used before one with a further consequence.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExileInsteadOfGraveyard {
     /// "If a card [or token] would be put into [a / an opponent's / your] graveyard from
@@ -3971,7 +4049,17 @@ pub enum ExileInsteadOfGraveyard {
     /// "If a creature an opponent controls would die" (CR 700.4): a battlefield permanent
     /// matching `filter` as it last existed there. Misery's Shadow and Stone of Erech use
     /// `controller: Opponent`; Void Maw's "another creature" excludes the source.
-    Dies { filter: Box<ObjectFilter> },
+    Dies {
+        filter: Box<ObjectFilter>,
+        /// CR 607.2a: the exiled cards are linked to this ability, for a later ability that names
+        /// them "exiled with" the source (The Darkness Crystal).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        linked_exile_id: Option<AbilityLinkId>,
+        /// "... and you gain N life", part of the same replacement (The Darkness Crystal). The
+        /// source's controller gains it once for each object exiled.
+        #[serde(default, skip_serializing_if = "is_zero_u32")]
+        controller_gains_life: u32,
+    },
     /// "If this creature would die": the source itself. Possessed Skaab, Gloomshrieker and
     /// Wildwood Escort.
     SelfDies,
@@ -3991,7 +4079,21 @@ impl ExileInsteadOfGraveyard {
                 }
                 Ok(())
             }
-            Self::Dies { filter } => {
+            Self::Dies {
+                filter,
+                linked_exile_id,
+                ..
+            } => {
+                if let Some(link) = linked_exile_id {
+                    link.validate()?;
+                    // CR 406.6: only a card can be "exiled with" the source and found again.
+                    if !filter.all_terminal_filters_match(|leaf| leaf.token == Some(false)) {
+                        return Err(
+                            "a linked ExileInsteadOfGraveyard Dies filter must exclude tokens"
+                                .into(),
+                        );
+                    }
+                }
                 filter.validate_target_constraints()?;
                 if filter.bounds_mana_value_by_count() {
                     return Err(
@@ -4109,6 +4211,12 @@ pub enum StaticAbilityDef {
     /// CR 119.10 / 614.5: replaces each life gain of this permanent's controller. Alhammarret's
     /// Archive, Rhox Faithmender and Boon Reflection double it; Leyline of Hope adds 1.
     ReplaceControllerLifeGain(LifeGainModification),
+    /// CR 614.1a, 701.17: "If [players] would mill one or more cards, they mill ... instead."
+    /// The Water Crystal adds four; Bruvac the Grandiloquent doubles.
+    ReplaceMill {
+        players: RelativePlayerSet,
+        modification: MillModification,
+    },
     /// Thought Reflection and Teferi's Ageless Insight replace individual draw events.
     DoubleControllerDraws {
         condition: DrawReplacementCondition,
@@ -4372,6 +4480,16 @@ pub enum StaticAbilityDef {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         cast_from: Vec<SpellCastOrigin>,
         amount: Amount,
+    },
+    /// CR 118.7c: matching spells cost these typed mana symbols less. Each reduces mana of its own
+    /// type in the cost first, then generic mana. Specialised: Aang, Master of Elements is the only
+    /// permanent whose reduction for other spells carries over to generic mana. Edgewalker and
+    /// Ragemonger reduce "only the amount of colored mana", which this doesn't express.
+    SpellManaReduction {
+        casters: RelativePlayerSet,
+        #[serde(default)]
+        spell_filter: Option<SpellCostFilter>,
+        mana: ManaCost,
     },
     /// CR 116.2 / 118.7: one kind of special action costs this permanent's controller less generic
     /// mana. Doc Aurlock reduces plotting a card from hand; Inquisitive Glimmer reduces unlocking a door.
@@ -4943,6 +5061,7 @@ impl StaticAbilityDef {
             Self::MaximumHandSize { .. }
                 | Self::AdditionalTriggeredAbilityInstances { .. }
                 | Self::SpellGenericReduction { .. }
+                | Self::SpellManaReduction { .. }
                 | Self::SpecialActionGenericReduction { .. }
                 | Self::ActivatedAbilityGenericReduction { .. }
                 | Self::ProhibitPermanentChange { .. }
@@ -5007,6 +5126,10 @@ pub enum MaximumHandSizeRule {
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+fn is_zero_u32(value: &u32) -> bool {
+    *value == 0
 }
 
 fn is_zero_i32(value: &i32) -> bool {
@@ -5100,6 +5223,7 @@ mod combat_damage_trigger_cardinality_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             source_zone: Default::default(),
         };
         assert!(ability
@@ -5142,6 +5266,7 @@ mod triggered_program_receipt_context_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             source_zone: Default::default(),
         }
     }
@@ -5266,6 +5391,7 @@ mod activated_x_exile_all_owner_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             source_zone: Default::default(),
         }
     }
@@ -5441,5 +5567,34 @@ mod activated_x_exile_all_owner_tests {
                 "a valid LoyaltyX owner must not widen the existing {label} admission boundary: {error}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod once_each_turn_action_tests {
+    use super::*;
+
+    #[test]
+    fn the_limited_action_is_the_only_choice_the_ability_offers() {
+        const ABILITY: &str = r#"(ability_id: "limited", presentation: Fallback,
+            trigger: WhenSelfEntersBattlefield, once_each_turn_action: true,
+            program: Some((body: (steps: [OUTER]))))"#;
+        let choose = |id: &str, body: &str| {
+            format!(
+                r#"(id: "{id}", kind: Choose(choice: "{id}", chooser: Controller, optional: true,
+                    branches: [(branch_id: "act", presentation: Generated, cost: None,
+                        requirement: EffectsApplicable, body: (steps: [{body}]))],
+                    otherwise: ()))"#
+            )
+        };
+        let draw = r#"(id: "draw", kind: Perform(Draw(count: 1)))"#;
+        let single = |steps: &str| {
+            ron::from_str::<TriggeredAbilityDef>(&ABILITY.replace("OUTER", steps))
+                .unwrap()
+                .has_single_optional_action()
+        };
+        assert!(single(&choose("outer", draw)));
+        assert!(!single(draw));
+        assert!(!single(&choose("outer", &choose("inner", draw))));
     }
 }

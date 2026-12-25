@@ -739,7 +739,8 @@ impl GameEngine {
             rv1::TargetRefKind::Player => false,
             rv1::TargetRefKind::Permanent
             | rv1::TargetRefKind::Stack
-            | rv1::TargetRefKind::Graveyard => true,
+            | rv1::TargetRefKind::Graveyard
+            | rv1::TargetRefKind::Exile => true,
             rv1::TargetRefKind::Unspecified => self.state.objects.contains_key(&target.object_id),
         };
         match protected {
@@ -808,6 +809,12 @@ impl GameEngine {
             candidates.extend(group.valid_graveyard_ids.iter().map(|&object_id| {
                 rv1::TargetCandidateRef {
                     kind: rv1::TargetRefKind::Graveyard as i32,
+                    object_id,
+                }
+            }));
+            candidates.extend(group.valid_exile_ids.iter().map(|&object_id| {
+                rv1::TargetCandidateRef {
+                    kind: rv1::TargetRefKind::Exile as i32,
                     object_id,
                 }
             }));
@@ -1043,13 +1050,15 @@ impl GameEngine {
             .fold(0, u32::saturating_add)
     }
 
-    pub(super) fn spell_generic_reduction(
+    /// CR 601.2f: what the spell's own text and static abilities take off its cost before any
+    /// target or cast-cost option is announced.
+    pub(super) fn spell_cost_reduction(
         &self,
         player: PlayerId,
         source_oid: ObjectId,
         face: &CardFace,
         modifiers: &[SpellCostModifier],
-    ) -> u32 {
+    ) -> FixedMana {
         let context = ConditionContext {
             controller: player,
             source_object_id: source_oid,
@@ -1111,48 +1120,67 @@ impl GameEngine {
             .get(&source_oid)
             .map_or(Zone::Hand, |object| object.zone);
         debug_assert_ne!(cast_zone, Zone::Stack);
-        sources.into_iter().fold(intrinsic, |total, source_id| {
-            let Some(source_controller) = self.controller_of(source_id) else {
-                return total;
-            };
-            self.applying_layer_free_static_definitions(source_id)
-                .into_iter()
-                .fold(total, |total, ability| {
-                    let StaticAbilityDef::SpellGenericReduction {
-                        casters,
-                        spell_filter,
-                        cast_from,
-                        amount,
-                    } = &ability
-                    else {
-                        return total;
-                    };
-                    let caster_matches = match casters {
-                        RelativePlayerSet::Controller => player == source_controller,
-                        RelativePlayerSet::Opponents => {
-                            self.state.are_opponents(player, source_controller)
+        sources
+            .into_iter()
+            .fold(FixedMana::generic(intrinsic), |total, source_id| {
+                let Some(source_controller) = self.controller_of(source_id) else {
+                    return total;
+                };
+                self.applying_layer_free_static_definitions(source_id)
+                    .into_iter()
+                    .fold(total, |total, ability| {
+                        let (casters, spell_filter, cast_from) = match &ability {
+                            StaticAbilityDef::SpellGenericReduction {
+                                casters,
+                                spell_filter,
+                                cast_from,
+                                ..
+                            } => (casters, spell_filter, cast_from.as_slice()),
+                            StaticAbilityDef::SpellManaReduction {
+                                casters,
+                                spell_filter,
+                                ..
+                            } => (casters, spell_filter, [].as_slice()),
+                            _ => return total,
+                        };
+                        let caster_matches = match casters {
+                            RelativePlayerSet::Controller => player == source_controller,
+                            RelativePlayerSet::Opponents => {
+                                self.state.are_opponents(player, source_controller)
+                            }
+                            RelativePlayerSet::All => true,
+                            RelativePlayerSet::TargetedPlayer { .. } => false,
+                        };
+                        if !caster_matches
+                            || !(cast_from.is_empty()
+                                || cast_from.iter().any(|origin| {
+                                    super::history::cast_origin_matches(*origin, cast_zone)
+                                }))
+                            || spell_filter.as_ref().is_some_and(|filter| {
+                                !spell_cost_filter_matches(filter, &spell_characteristics)
+                            })
+                        {
+                            return total;
                         }
-                        RelativePlayerSet::All => true,
-                        RelativePlayerSet::TargetedPlayer { .. } => false,
-                    };
-                    if !caster_matches
-                        || !(cast_from.is_empty()
-                            || cast_from.iter().any(|origin| {
-                                super::history::cast_origin_matches(*origin, cast_zone)
-                            }))
-                        || spell_filter.as_ref().is_some_and(|filter| {
-                            !spell_cost_filter_matches(filter, &spell_characteristics)
-                        })
-                    {
-                        return total;
-                    }
-                    let ability_context =
-                        self.static_source_condition_context(source_id, source_controller);
-                    total.saturating_add(
-                        self.resolve_amount(amount, AmountContext::from_condition(ability_context)),
-                    )
-                })
-        })
+                        let reduction = match &ability {
+                            StaticAbilityDef::SpellGenericReduction { amount, .. } => {
+                                let context = self
+                                    .static_source_condition_context(source_id, source_controller);
+                                FixedMana::generic(
+                                    self.resolve_amount(
+                                        amount,
+                                        AmountContext::from_condition(context),
+                                    ),
+                                )
+                            }
+                            StaticAbilityDef::SpellManaReduction { mana, .. } => {
+                                mana.fixed_mana().unwrap_or_default()
+                            }
+                            _ => unreachable!("only cost reductions get here"),
+                        };
+                        total.saturating_add(reduction)
+                    })
+            })
     }
 
     pub(super) fn spell_target_generic_reduction(

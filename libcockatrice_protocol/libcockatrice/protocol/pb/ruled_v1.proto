@@ -693,6 +693,7 @@ enum TargetRefKind {
   TARGET_REF_KIND_PERMANENT = 2;
   TARGET_REF_KIND_STACK = 3;
   TARGET_REF_KIND_GRAVEYARD = 4;
+  TARGET_REF_KIND_EXILE = 5;
 }
 
 message TargetRef {
@@ -979,6 +980,8 @@ message LegalTargetGroup {
       [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Seat ids of the players this group may target.
   repeated uint32 valid_player_ids = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Face-up cards in exile ("target creature card exiled with ...").
+  repeated uint32 valid_exile_ids = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message RequiredTargetGroupCost {
@@ -1120,6 +1123,9 @@ message LegalHandAction {
   repeated AlternativeCostOption alternative_costs = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // No payable printed base cost. Only explicit alternative-cost options may be selected.
   bool base_cost_unpayable = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Typed mana symbols this cast costs less, such as "{W}{U}"; empty for none. CR 118.7c: each
+  // reduces mana of its own type in the announced cost, or generic mana when none is left.
+  string typed_cost_reduction = 20 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // A public source zone for engine-authored cast and land-play actions.
@@ -1160,6 +1166,8 @@ message LegalZoneCastAction {
   string casting_permission_label = 23 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Library casts: the smallest X the permission accepts (a minimum mana value counts X).
   uint32 min_x_value = 24 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // As in LegalHandAction.
+  string typed_cost_reduction = 25 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // A caster-private alternative base cost for an otherwise available cast action. Eligibility,

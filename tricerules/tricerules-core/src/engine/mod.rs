@@ -1148,7 +1148,8 @@ struct SpellCopyFact {
 #[derive(Clone)]
 enum GameEvent {
     Discarded(crate::state::DiscardBatch),
-    Waterbent {
+    /// One completed waterbend, earthbend, firebend or airbend (Avatar Aang).
+    Bent {
         player: PlayerId,
     },
     /// CR 701.34a: a completed Proliferate action is distinct even when it affects no recipients.
@@ -2034,6 +2035,7 @@ impl GameEngine {
             scheduled_rebounds: Vec::new(),
             captured_activated_abilities: Default::default(),
             linked_exile_records: Default::default(),
+            pending_replacement_life_gains: Vec::new(),
             pending_linked_exile_play: None,
             hideaway_look_permissions: Default::default(),
             linked_choices: Vec::new(),
@@ -2076,6 +2078,7 @@ impl GameEngine {
             activated_ability_slots: BTreeMap::new(),
             triggered_once: HashSet::new(),
             trigger_uses_this_turn: HashMap::new(),
+            once_each_turn_actions: Default::default(),
             trigger_modes_used_this_turn: HashMap::new(),
             next_trigger_grant_id: 0,
             next_tap_action_id: 0,
@@ -2215,20 +2218,16 @@ impl GameEngine {
                 == generation
     }
 
-    /// Central CR 701.27 / 710 face-change primitive. Ineligible actions are no-ops.
-    pub(super) fn change_permanent_face(
-        &mut self,
+    /// The index and values of the face `action` would turn this permanent to, or `None` when the permanent can't be changed that way (CR 701.27c-d, 710).
+    pub(super) fn face_change_destination(
+        &self,
         permanent_id: ObjectId,
         action: FaceChangeAction,
-        events: &mut Vec<rv1::RuledEvent>,
-    ) -> Result<bool, EngineError> {
-        let Some(obj) = self.state.objects.get(&permanent_id) else {
-            return Ok(false);
-        };
+    ) -> Option<(usize, &CardFace)> {
+        let obj = self.state.objects.get(&permanent_id)?;
         if obj.zone != Zone::Battlefield {
-            return Ok(false);
+            return None;
         }
-        let controller = obj.controller;
         let current_face = obj.face_up_index;
         let definition = self.registry.get(&obj.card_id);
         let intrinsic_layout = if obj.is_token() {
@@ -2252,7 +2251,7 @@ impl GameEngine {
             {
                 1
             }
-            _ => return Ok(false),
+            _ => return None,
         };
         let intrinsic_face = obj
             .token_faces
@@ -2263,17 +2262,28 @@ impl GameEngine {
         if action == FaceChangeAction::Transform
             && !intrinsic_face.is_some_and(CardFace::is_permanent)
         {
-            return Ok(false);
+            return None;
         }
-        let Some(face) = obj
+        let face = obj
             .copiable_values
             .as_ref()
             .map(|values| &values.face)
-            .or(intrinsic_face)
-        else {
+            .or(intrinsic_face)?;
+        Some((new_face, face))
+    }
+
+    /// Central CR 701.27 / 710 face-change primitive. Ineligible actions are no-ops.
+    pub(super) fn change_permanent_face(
+        &mut self,
+        permanent_id: ObjectId,
+        action: FaceChangeAction,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<bool, EngineError> {
+        let Some((new_face, face)) = self.face_change_destination(permanent_id, action) else {
             return Ok(false);
         };
         let new_face_values = (face.power, face.toughness);
+        let controller = self.state.objects[&permanent_id].controller;
 
         if let Some(o) = self.state.objects.get_mut(&permanent_id) {
             o.face_up_index = new_face;

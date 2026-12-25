@@ -4572,6 +4572,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         count: Amount::Fixed(1),
         source: TokenCopySource::TriggerObject,
         copy_exception: None,
+        sacrifice_timing: None,
     };
     assert!(effect.uses_trigger_object_reference());
     assert!(effect
@@ -4592,6 +4593,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        once_each_turn_action: false,
         source_zone: Default::default(),
     };
     assert!(ability
@@ -7157,6 +7159,7 @@ fn opponent_land_mana_is_restricted_to_the_tap_activated_ability_shape() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        once_each_turn_action: false,
         source_zone: Default::default(),
     };
     assert!(triggered.validate_shape().is_err());
@@ -7269,6 +7272,7 @@ fn count_scaled_mana_rejects_triggered_and_reflexive_appearances() {
         intervening_if: None,
         triggers_only_once: false,
         max_triggers_per_turn: None,
+        once_each_turn_action: false,
         source_zone: Default::default(),
     };
     assert!(triggered
@@ -9144,6 +9148,7 @@ fn ability_program_fixture(
                 program: Some((body: {body})), modal: None, targeting: None,
                 may: false, intervening_if: None, triggers_only_once: false,
                 max_triggers_per_turn: None,
+                once_each_turn_action: false,
             )])"#
     );
     let registry = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[])
@@ -15255,6 +15260,7 @@ fn program_target_aliases_preserve_singleton_requiredness_and_reject_invalid_use
                     modal: None, targeting: None, may: false,
                     intervening_if: None, triggers_only_once: false,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                 )
             )))
     ], yields: []), target_bindings: [], target_aliases: [
@@ -16044,6 +16050,7 @@ fn targeted_ability_effect_program_fixture(
                 targeting: Some((groups: [(min: {min}, max: {max}, prompt: "Choose target", effect_indices: [])])),
                 may: false, intervening_if: None, triggers_only_once: false,
                 max_triggers_per_turn: None,
+                once_each_turn_action: false,
             )])"#
     )
 }
@@ -19521,7 +19528,7 @@ fn spell_program_accepts_fixed_controller_of_target_group_damage_riders() {
 }
 
 #[test]
-fn spell_program_admits_positive_fixed_damage_to_each_opponent() {
+fn program_admits_positive_fixed_damage_to_each_opponent() {
     let compile = |card_id: &str, context: crate::primitives::EffectContext, amount: &str| {
         let body = format!(
             r#"(steps: [(id: "damage_each_opponent", bind: [], input: None,
@@ -19561,25 +19568,30 @@ fn spell_program_admits_positive_fixed_damage_to_each_opponent() {
                 who: crate::primitives::PlayerRecipient::EachOpponent,
             })
     ));
-    for (amount, id_suffix) in [("0", "zero"), ("\"X\"", "x")] {
-        let error = compile(
-            &format!("invalid_each_opponent_damage_{id_suffix}"),
-            crate::primitives::EffectContext::Spell,
-            amount,
-        )
-        .expect_err("zero and variable all-opponent damage are outside this admission");
-        assert!(
-            error.contains("requires a positive fixed amount"),
-            "{amount}: {error}"
-        );
+    for context in [
+        crate::primitives::EffectContext::Spell,
+        crate::primitives::EffectContext::Ability,
+    ] {
+        for (amount, id_suffix) in [("0", "zero"), ("\"X\"", "x")] {
+            let error = compile(
+                &format!("invalid_each_opponent_damage_{id_suffix}"),
+                context,
+                amount,
+            )
+            .expect_err("zero and variable all-opponent damage are outside this admission");
+            assert!(
+                error.contains("requires a positive fixed amount"),
+                "{amount}: {error}"
+            );
+        }
     }
-    let ability_error = compile(
+    // Aang, Master of Elements deals it from a triggered ability.
+    compile(
         "each_opponent_damage_ability",
         crate::primitives::EffectContext::Ability,
-        "2",
+        "4",
     )
-    .expect_err("this reusable admission stays spell-owned");
-    assert!(ability_error.contains("is spell-only"), "{ability_error}");
+    .expect("an ability can damage each opponent");
 }
 
 #[test]
@@ -21901,6 +21913,7 @@ fn lavabrink_program_admits_affected_choice_and_recursive_source_conditions() {
                     program: Some((body: {body})), modal: None, targeting: None,
                     may: false, intervening_if: None, triggers_only_once: false,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                 )])"#
         )
     };

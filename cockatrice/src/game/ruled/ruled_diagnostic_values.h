@@ -224,6 +224,8 @@ inline QJsonValue value(RuledTargetItemKind v)
             return QStringLiteral("Stack");
         case RuledTargetItemKind::Graveyard:
             return QStringLiteral("Graveyard");
+        case RuledTargetItemKind::Exile:
+            return QStringLiteral("Exile");
         case RuledTargetItemKind::Battlefield:
             return QStringLiteral("Battlefield");
     }

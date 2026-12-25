@@ -35,6 +35,7 @@ pub(crate) const SPEED_RULE_RON: &str = r#"(
     trigger: InherentSpeed,
     intervening_if: Some(Quantity(count: ControllerSpeed, max: Some(3))),
     max_triggers_per_turn: Some(1),
+    once_each_turn_action: false,
     effect: [IncreaseSpeed(amount: 1)],
   )],
 )"#;

@@ -438,7 +438,7 @@ impl GameEngine {
             &cost.mana,
             cost.x_value,
             cost.extra_mana,
-            cost.generic_reduction,
+            cost.reduction,
             &cost.flex_payments,
         ) else {
             return PoolPaymentFeasibility::Unknown;

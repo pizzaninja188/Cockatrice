@@ -118,7 +118,7 @@ fn residuals(
         &cost.mana,
         cost.x_value,
         cost.extra_mana,
-        cost.generic_reduction,
+        cost.reduction,
         &cost.flex_payments,
     )?
     .into_iter()
@@ -149,7 +149,7 @@ pub(in crate::engine) fn explicit_snow_assignment(
         &cost.mana,
         cost.x_value,
         cost.extra_mana,
-        cost.generic_reduction,
+        cost.reduction,
         &cost.flex_payments,
     )? {
         let mut amounts = demand.amounts;
@@ -507,7 +507,7 @@ impl GameEngine {
             &prepared.mana,
             prepared.x_value,
             prepared.extra_mana,
-            prepared.generic_reduction,
+            prepared.reduction,
             &prepared.flex_payments,
         )?;
         response.total_cost = initial

@@ -159,6 +159,7 @@ bool relatedCard(const RuledInteractionFocus &focus, const CardItem *card)
     return zone == ZoneNames::TABLE   ? focus.battlefield.contains(oid)
            : zone == ZoneNames::STACK ? focus.stack.contains(oid)
            : zone == ZoneNames::GRAVE ? focus.graveyard.contains(oid)
+           : zone == ZoneNames::EXILE ? focus.exile.contains(oid)
                                       : false;
 }
 

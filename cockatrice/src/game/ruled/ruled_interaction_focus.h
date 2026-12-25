@@ -11,6 +11,7 @@ struct RuledInteractionFocus
     QSet<quint32> battlefield;
     QSet<quint32> stack;
     QSet<quint32> graveyard;
+    QSet<quint32> exile;
     QSet<int> players;
 };
 
@@ -74,6 +75,11 @@ ruledCombatSelection(const RuledClientState &state, int localPlayerId, quint32 o
                 // Public-zone handles are retired by the relay on every zone change.
                 if (state.graveyardOidToServerCardId.contains(oid)) {
                     focus.graveyard.insert(oid);
+                }
+                break;
+            case ruled::v1::TARGET_REF_KIND_EXILE:
+                if (state.exileOidToServerCardId.contains(oid)) {
+                    focus.exile.insert(oid);
                 }
                 break;
             default:

@@ -53,6 +53,10 @@ pub enum GameCondition {
     /// Kodama of the East Tree's CR 603.4 condition: the exact permanent observed on entry was
     /// not put onto the battlefield by this same triggered ability occurrence.
     TriggerObjectWasNotPutWithThisAbility,
+    /// "If you cast it" about the permanent observed on entry: the spell that became it was cast
+    /// by the trigger's controller (The Sibsig Ceremony, Light-Paws, Emperor's Voice). A spell copy,
+    /// a token and a permanent put onto the battlefield were never cast.
+    TriggerObjectWasCastByController,
     /// Compare the actual mana paid for the spell whose cast event created this triggered
     /// ability. The value is frozen at CR 601.2i and follows the trigger through resolution;
     /// printed mana value and aggregate Expend history are deliberately unrelated.
@@ -145,6 +149,9 @@ fn validate_condition_object_reference(object: &ConditionObjectRef) -> Result<()
     match object {
         ConditionObjectRef::TargetAlias(_) => {
             Err("target alias markers are valid only in a CardProgram source".into())
+        }
+        ConditionObjectRef::AttachedObject => {
+            Err("an attached object is read only by a static cost reduction's amount".into())
         }
         ConditionObjectRef::TriggerObject => Err(TRIGGER_OBJECT_CONDITION_UNSUPPORTED.into()),
         ConditionObjectRef::CastCostObject => {
@@ -239,7 +246,9 @@ impl GameCondition {
         self.any_node_matches(|condition| {
             matches!(
                 condition,
-                Self::ObservedObjectNameIsUnique | Self::TriggerObjectWasNotPutWithThisAbility
+                Self::ObservedObjectNameIsUnique
+                    | Self::TriggerObjectWasNotPutWithThisAbility
+                    | Self::TriggerObjectWasCastByController
             ) || matches!(
                 condition,
                 Self::Quantity { count, .. }
@@ -477,6 +486,7 @@ impl GameCondition {
             | GameCondition::CastOrigin { .. }
             | GameCondition::SelfWasCast
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
+            | GameCondition::TriggerObjectWasCastByController
             | GameCondition::TriggeringSpellManaSpent { .. } => Ok(()),
             // Admitted only by `validate_direct_activated_legacy_effect`: resolutions are counted
             // for activated abilities whose own effect list asks.
@@ -645,6 +655,9 @@ pub enum PlayerPredicate {
     /// Star Charter checks either change to its controller; Flamecache Gecko checks loss by an
     /// opponent. Gain and loss totals are separate, so offsetting changes still qualify (CR 119).
     LifeChangedThisTurn { change: LifeChangeKind },
+    /// The player waterbent, earthbent, firebent and airbent this turn. Specialised to Avatar Aang
+    /// ("if you've done all four this turn"); actions from before he entered count.
+    BentAllElementsThisTurn,
     /// The player's current value is strictly greater than the condition controller's (Beza,
     /// Ticket Tortoise). Hand contents are not inspected when comparing hand size.
     HasMoreThanController { metric: PlayerComparisonMetric },
@@ -669,6 +682,7 @@ impl PlayerPredicate {
             Self::AttackedThisTurn
                 | Self::PermanentLeftBattlefieldThisTurn
                 | Self::LifeChangedThisTurn { .. }
+                | Self::BentAllElementsThisTurn
         )
     }
 
@@ -1022,6 +1036,10 @@ pub enum ConditionObjectRef {
     /// The object chosen or revealed for this spell's own "choose a creature you control or ..."
     /// cast cost (Monstrous Emergence, Close Encounter), read as it last existed if it has moved.
     CastCostObject,
+    /// The object this Equipment or Aura is attached to (Glamdring, Foe-hammer: "X is equipped
+    /// creature's power"). Read live, so it is admitted only as the amount of a static cost
+    /// reduction. Resolving abilities would need last known information.
+    AttachedObject,
 }
 
 /// Which battlefield creatures contribute to a [`CountExpression`] or creature-count condition.

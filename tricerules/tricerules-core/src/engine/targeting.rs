@@ -769,6 +769,7 @@ pub(super) fn target_ref_role_legality_error(
             | TargetRole::StackAbility
             | TargetRole::StackSpellOrAbility(_) => rv1::TargetRefKind::Stack,
             TargetRole::GraveyardCard(_) => rv1::TargetRefKind::Graveyard,
+            TargetRole::LinkedExileCard { .. } => rv1::TargetRefKind::Exile,
             TargetRole::Filtered(_) => unreachable!(),
         };
         if kind != expected {
@@ -841,12 +842,88 @@ pub(super) fn target_ref_role_legality_error(
             graveyard_target_legal(engine, filter, tid, caster, source, trigger_context),
             "target must be a matching card in the correct graveyard",
         ),
+        TargetRole::LinkedExileCard {
+            producer_ability_id,
+            linked_exile_id,
+            filter,
+        } => (
+            linked_exile_target_legal(
+                engine,
+                (producer_ability_id, linked_exile_id),
+                filter,
+                tid,
+                source,
+                trigger_context,
+            ),
+            "target must be a matching card exiled with this source",
+        ),
     };
     if legal {
         Ok(())
     } else {
         Err(EngineError::Illegal(message))
     }
+}
+
+/// A face-up card in exile that this exact source incarnation exiled with the named linked ability
+/// (CR 607.2a, 406.6). An ability already on the stack keeps its own copy occurrence, so its source
+/// may have left the battlefield or become a copy of something else since.
+fn linked_exile_target_legal(
+    engine: &GameEngine,
+    (producer_ability_id, linked_exile_id): (
+        &tricerules_card_model::AbilityId,
+        &tricerules_card_model::AbilityLinkId,
+    ),
+    filter: &tricerules_card_model::primitives::ZoneCardFilter,
+    tid: ObjectId,
+    source: &TargetSourceIdentity,
+    trigger_context: TriggerContext,
+) -> bool {
+    let generation_of = |oid: ObjectId| {
+        engine
+            .state
+            .zone_change_generation
+            .get(&oid)
+            .copied()
+            .unwrap_or(0)
+    };
+    let current_source_generation = generation_of(source.object_id);
+    let source_generation = source
+        .zone_change_generation
+        .unwrap_or(current_source_generation);
+    let occurrence = trigger_context.linked_exile_occurrence.or_else(|| {
+        (source_generation == current_source_generation)
+            .then(|| engine.linked_exile_occurrence(source.object_id))
+            .flatten()
+    });
+    engine
+        .state
+        .objects
+        .get(&tid)
+        .is_some_and(|object| object.zone == Zone::Exile && !object.face_down)
+        && engine
+            .state
+            .linked_exile_records
+            .iter()
+            .any(|(key, linked)| {
+                key.source_object_id == source.object_id
+                    && key.source_zone_change == source_generation
+                    && key.producer.ability_path.last() == Some(producer_ability_id)
+                    && &key.ability_link_id == linked_exile_id
+                    && occurrence
+                        .as_ref()
+                        .is_none_or(|occurrence| *occurrence == key.occurrence)
+                    && linked.iter().any(|linked| {
+                        linked.object_id == tid
+                            && linked.zone_change_generation == generation_of(tid)
+                    })
+            })
+        && super::card_predicates::zone_card_matches_filter(
+            &engine.state,
+            engine.registry,
+            tid,
+            Some(filter),
+        )
 }
 
 pub(super) fn target_role_legal_at_resolution(
@@ -2025,7 +2102,8 @@ fn target_ref_identity(engine: &GameEngine, target: &rv1::TargetRef) -> TargetRe
         Ok(
             rv1::TargetRefKind::Permanent
             | rv1::TargetRefKind::Stack
-            | rv1::TargetRefKind::Graveyard,
+            | rv1::TargetRefKind::Graveyard
+            | rv1::TargetRefKind::Exile,
         ) => TargetRefIdentity::Object(
             target.object_id,
             target.expected_zone_change_generation.unwrap_or_else(|| {
@@ -2110,6 +2188,11 @@ fn target_ref_domain_exists(engine: &GameEngine, target: &rv1::TargetRef) -> boo
             .players
             .iter()
             .any(|player| player.graveyard.contains(&target.object_id)),
+        rv1::TargetRefKind::Exile => engine
+            .state
+            .players
+            .iter()
+            .any(|player| player.exile.contains(&target.object_id)),
     }
 }
 
@@ -2322,6 +2405,7 @@ pub(super) fn legal_target_group_has_minimum(group: &rv1::LegalTargetGroup) -> b
         <= group.valid_permanent_ids.len() as u32
             + group.valid_stack_ids.len() as u32
             + group.valid_graveyard_ids.len() as u32
+            + group.valid_exile_ids.len() as u32
             + group.valid_player_ids.len() as u32
 }
 
@@ -2545,6 +2629,7 @@ fn compute_targets_with_context(
             };
             let mut permanent_ids = Vec::new();
             let mut graveyard_ids = Vec::new();
+            let mut exile_ids = Vec::new();
             for offset in 0..engine.state.players.len() {
                 let player_idx =
                     (engine.state.active_player_idx + offset) % engine.state.players.len();
@@ -2559,6 +2644,13 @@ fn compute_targets_with_context(
                 graveyard_ids.extend(
                     player
                         .graveyard
+                        .iter()
+                        .copied()
+                        .filter(|&object_id| legal(object_id)),
+                );
+                exile_ids.extend(
+                    player
+                        .exile
                         .iter()
                         .copied()
                         .filter(|&object_id| legal(object_id)),
@@ -2622,6 +2714,7 @@ fn compute_targets_with_context(
             if none {
                 permanent_ids.clear();
                 graveyard_ids.clear();
+                exile_ids.clear();
             }
             rv1::LegalTargetGroup {
                 chosen_by_opponent: group.chooser
@@ -2634,6 +2727,7 @@ fn compute_targets_with_context(
                 valid_stack_ids: stack_ids,
                 valid_player_ids,
                 valid_graveyard_ids: graveyard_ids,
+                valid_exile_ids: exile_ids,
                 valid_permanent_targets: Vec::new(),
                 distinct_from_group_indices: group.distinct_from.to_vec(),
                 relation: None,
@@ -2658,6 +2752,7 @@ fn compute_targets_with_context(
             group.valid_permanent_targets.clear();
             group.valid_stack_ids.clear();
             group.valid_graveyard_ids.clear();
+            group.valid_exile_ids.clear();
         }
     }
     if let Some(allocation) = &counter_allocation {

@@ -78,6 +78,7 @@ const GENERIC_OPTIONAL_EQUIPMENT_CHOICE_RON: &str = r#"
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )
 "#;

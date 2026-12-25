@@ -1116,9 +1116,14 @@ pub(super) fn exile_target_and_copy_unless_aura(
     };
     super::copying::apply_token_copy_exception(&mut snapshot, &exception)?;
     let parked_stack = cx.parked_stack();
-    let Some(produced_objects) =
-        cx.engine
-            .create_tokens_from_copy(&snapshot, 1, parked_stack, cx.spell_label, cx.events)?
+    let Some(produced_objects) = cx.engine.create_tokens_from_copy(
+        &snapshot,
+        1,
+        None,
+        parked_stack,
+        cx.spell_label,
+        cx.events,
+    )?
     else {
         return Ok(EffectOutcome::Suspended);
     };
@@ -1195,6 +1200,7 @@ pub(super) fn exile_with_owner_cast_permission(
     let SpellEffectKind::ExileWithOwnerCastPermission {
         subject,
         alternative_cost,
+        airbend,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -1265,6 +1271,11 @@ pub(super) fn exile_with_owner_cast_permission(
                 mana: Default::default(),
             },
         )?;
+    }
+    if airbend {
+        // Any part of the action may have been impossible; it has still been done.
+        cx.engine
+            .record_bend(cx.controller, crate::state::BendKind::Air, cx.events);
     }
 
     Ok(EffectOutcome::Continue)
@@ -2322,6 +2333,51 @@ fn count_uses_recipient_hand_count(expression: &CountExpression) -> bool {
     }
 }
 
+/// CR 614.1a, 614.5: how many cards `player` mills after each replacement has applied once. The
+/// milling player may order additions and doublings (CR 616.1). Instead of asking on every mill,
+/// the engine takes the order that mills fewest cards: every doubling before every addition.
+fn replaced_mill_count(engine: &GameEngine, player: PlayerId, count: u32) -> u32 {
+    use tricerules_card_model::primitives::MillModification;
+    if count == 0 {
+        return 0;
+    }
+    let mut sources = engine
+        .state
+        .objects
+        .iter()
+        .filter_map(|(&oid, object)| (object.zone == Zone::Battlefield).then_some(oid))
+        .collect::<Vec<_>>();
+    sources.sort_unstable();
+    let (mut doubled, mut added) = (count, 0u32);
+    for source in sources {
+        let Some(controller) = engine.controller_of(source) else {
+            continue;
+        };
+        for ability in engine.active_static_ability_definitions(source) {
+            let StaticAbilityDef::ReplaceMill {
+                players,
+                modification,
+            } = ability
+            else {
+                continue;
+            };
+            if !crate::engine::history::relative_player_set_contains(
+                &engine.state,
+                players,
+                controller,
+                player,
+            ) {
+                continue;
+            }
+            match modification {
+                MillModification::Double => doubled = doubled.saturating_mul(2),
+                MillModification::Plus(more) => added = added.saturating_add(more),
+            }
+        }
+    }
+    doubled.saturating_add(added)
+}
+
 fn mill_players(
     cx: &mut EffectCx<'_>,
     recipients: &[PlayerId],
@@ -2336,6 +2392,7 @@ fn mill_players(
         let Some(pi) = engine.state.player_idx(pid) else {
             continue;
         };
+        let count = replaced_mill_count(engine, pid, count);
         let mut milled = 0u32;
         for _ in 0..count {
             let Some(oid) = engine.state.players[pi].library.front().copied() else {
@@ -2633,6 +2690,55 @@ pub(super) fn choose_card(
         },
     ));
     Ok(EffectOutcome::Suspended)
+}
+
+/// Every milled card that matches goes to its owner's hand as one event.
+pub(super) fn put_milled_cards_into_hand(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::PutMilledCardsIntoHand { filter } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let moves = cx
+        .previous_effect_result
+        .card_entries()
+        .iter()
+        .filter_map(|entry| {
+            committed_choose_card_candidate(
+                cx.engine,
+                entry,
+                cx.controller,
+                RelativePlayerSet::All,
+                &filter,
+            )
+        })
+        .map(|card| (card.object_id, Zone::Hand, None))
+        .collect::<Vec<_>>();
+    if moves.is_empty() {
+        cx.events.push(ev_log(format!(
+            "No milled card goes to a hand ({}).",
+            cx.spell_label
+        )));
+        return Ok(EffectOutcome::Continue);
+    }
+    cx.engine
+        .commit_observed_zone_move_batch(&moves, cx.events)?;
+    for &(object_id, _, _) in &moves {
+        let owner = cx.engine.state.objects[&object_id].owner;
+        cx.events.push(ev_log(format!(
+            "P{owner} puts {} into their hand ({}).",
+            object_display_name(&cx.engine.state, cx.engine.registry, object_id),
+            cx.spell_label
+        )));
+        cx.events.push(permanent_moved_event(
+            &cx.engine.state,
+            object_id,
+            owner,
+            rv1::permanent_moved::Destination::Hand,
+        ));
+    }
+    Ok(EffectOutcome::Continue)
 }
 
 fn committed_choose_card_candidate(
@@ -4404,6 +4510,8 @@ pub(super) fn return_linked_exiled_cards(
         producer_ability_id,
         linked_exile_id,
         filter,
+        targeted,
+        tapped,
         entry_counters,
         entry_modifiers,
     } = effect
@@ -4411,13 +4519,18 @@ pub(super) fn return_linked_exiled_cards(
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let key = linked_exile_key(cx.engine, cx.top, linked_exile_id, producer_ability_id)?;
-    let linked = cx
+    let mut linked = cx
         .engine
         .state
         .linked_exile_records
         .get(&key)
         .cloned()
         .unwrap_or_default();
+    if targeted {
+        linked.retain(|linked| {
+            cx.target_in_zone_is_current_in_role(linked.object_id, 0, Zone::Exile)
+        });
+    }
     let (entry_counters, entry_counter_placements) = entry_counter_instruction(
         cx.controller,
         entry_counter_source(cx),
@@ -4453,6 +4566,7 @@ pub(super) fn return_linked_exiled_cards(
             event.entry_counters = entry_counters.clone();
             event.entry_counter_placements = entry_counter_placements.clone();
             event.entry_modifiers = entry_modifiers.clone();
+            event.tapped |= tapped;
             event
         })
         .collect();

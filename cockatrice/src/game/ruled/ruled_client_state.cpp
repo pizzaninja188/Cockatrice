@@ -142,7 +142,7 @@ void RuledClientState::finishEngineCommand()
 // ---------------------------------------------------------------------------------------
 
 RuledClientState::TargetZoneOwners
-RuledClientState::pendingTargetZoneOwners(const QSet<quint32> &localGraveyardOids) const
+RuledClientState::pendingTargetZoneOwners(const QSet<quint32> &localTargetOids) const
 {
     TargetZoneOwners owners;
     const auto addOwners = [](const auto &oids, const QHash<quint32, int> &ownersByOid, QSet<int> &result) {
@@ -160,8 +160,10 @@ RuledClientState::pendingTargetZoneOwners(const QSet<quint32> &localGraveyardOid
         addOwners(pendingChoice->candidateOids, exileOidToPlayerId, owners.exiles);
     } else if (const auto group = pendingTriggerTargetGroupData()) {
         addOwners(group->validGraveyardIds, graveyardOidToPlayerId, owners.graveyards);
+        addOwners(group->validExileIds, exileOidToPlayerId, owners.exiles);
     } else {
-        addOwners(localGraveyardOids, graveyardOidToPlayerId, owners.graveyards);
+        addOwners(localTargetOids, graveyardOidToPlayerId, owners.graveyards);
+        addOwners(localTargetOids, exileOidToPlayerId, owners.exiles);
     }
     return owners;
 }
@@ -1170,6 +1172,9 @@ bool RuledClientState::isPendingTriggerTargetCandidate(ruled::v1::TargetRefKind 
             break;
         case ruled::v1::TARGET_REF_KIND_GRAVEYARD:
             candidate = group->validGraveyardIds.contains(oid);
+            break;
+        case ruled::v1::TARGET_REF_KIND_EXILE:
+            candidate = group->validExileIds.contains(oid);
             break;
         case ruled::v1::TARGET_REF_KIND_PLAYER:
             candidate = group->validPlayerIds.contains(static_cast<quint32>(targetPlayerId));

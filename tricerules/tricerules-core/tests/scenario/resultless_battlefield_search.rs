@@ -189,6 +189,7 @@ const CONDITIONAL_BATTLEFIELD_SEARCH_TAIL_FIXTURE: &str = r#"(
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )"#;
 
@@ -235,6 +236,7 @@ const RECURSIVE_CONDITION_SEARCH_FIXTURE: &str = r#"(
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )"#;
 
@@ -275,6 +277,7 @@ const DRAW_STEP_TRIGGERED_BATTLEFIELD_SEARCH_FIXTURE: &str = r#"(
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )"#;
 

@@ -1620,6 +1620,9 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
         requirement: &CompiledChooseRequirement,
         frozen_game_condition_result: Option<bool>,
     ) -> bool {
+        if self.once_each_turn_action_taken(top) {
+            return false;
+        }
         match requirement {
             CompiledChooseRequirement::Always => true,
             CompiledChooseRequirement::GameCondition(condition) => frozen_game_condition_result
@@ -1635,6 +1638,9 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
             }
             CompiledChooseRequirement::AmountIsPositive(amount) => {
                 self.resolve_amount(amount, AmountContext::for_stack_item(top, top.controller)) > 0
+            }
+            CompiledChooseRequirement::SourceFaceCanChange(action) => {
+                super::misc::source_face_can_change(self, top, *action)
             }
             CompiledChooseRequirement::TriggerObjectCanBeLinkedExiled => {
                 super::resolve_zone_effect_subject(
@@ -1738,6 +1744,9 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                 "parked Choose parent cursor is inconsistent",
             ));
         }
+        // CR 603.2h: a branch is entered only once its cost is paid, so this is where the
+        // optional action is taken.
+        let taken = branch_id.is_some();
         let arm = if let Some(branch_id) = branch_id {
             if !branches.iter().any(|branch| &branch.branch_id == branch_id) {
                 return Err(EngineError::ProgramInvariant(
@@ -1762,6 +1771,9 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
             .ok_or(EngineError::ProgramInvariant(
                 "program Choose lost its parked execution state",
             ))?;
+        if taken {
+            self.record_once_each_turn_action(&stack.item);
+        }
         Ok(())
     }
 

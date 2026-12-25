@@ -94,6 +94,7 @@ void sendRuledCommandExpectingAck(const AbstractGame *game,
 /// the card in the pile (which sits at the pile's own position, so an arrow to it points at the
 /// graveyard rather than at an invisible card). Null when the oid is not in any graveyard.
 [[nodiscard]] CardItem *findGraveyardCardItemByEngineOid(AbstractGame *game, quint32 engineOid);
+[[nodiscard]] CardItem *findExileCardItemByEngineOid(AbstractGame *game, quint32 engineOid);
 /// Where `targetOid` currently lives, in the priority order a target is chosen: seat, stack,
 /// graveyard, battlefield. Called once per target, when its arrow is first drawn; the answer is
 /// latched in `RuledClientState::stackTargetKindByStackAndTargetOid` because a later zone change

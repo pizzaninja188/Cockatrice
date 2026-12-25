@@ -3496,6 +3496,7 @@ impl GameEngine {
                         && ability.while_condition.is_none()
                         && !ability.triggers_only_once
                         && ability.max_triggers_per_turn.is_none()
+                        && !ability.once_each_turn_action
                         && matches!(
                             ability.effect.as_slice(),
                             [SpellEffectKind::PutCountersAllPlaneswalkers {

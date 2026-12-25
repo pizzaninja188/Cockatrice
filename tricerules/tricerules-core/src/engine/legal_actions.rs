@@ -2400,6 +2400,7 @@ fn legal_spell_targets(
             (&mut group.valid_permanent_ids, &paid.valid_permanent_ids),
             (&mut group.valid_stack_ids, &paid.valid_stack_ids),
             (&mut group.valid_graveyard_ids, &paid.valid_graveyard_ids),
+            (&mut group.valid_exile_ids, &paid.valid_exile_ids),
             (&mut group.valid_player_ids, &paid.valid_player_ids),
         ] {
             let added = paid_ids
@@ -2436,6 +2437,7 @@ fn candidate_refs(group: &rv1::LegalTargetGroup) -> Vec<rv1::TargetCandidateRef>
         (rv1::TargetRefKind::Permanent, &group.valid_permanent_ids),
         (rv1::TargetRefKind::Stack, &group.valid_stack_ids),
         (rv1::TargetRefKind::Graveyard, &group.valid_graveyard_ids),
+        (rv1::TargetRefKind::Exile, &group.valid_exile_ids),
         (rv1::TargetRefKind::Player, &group.valid_player_ids),
     ]
     .into_iter()
@@ -2508,12 +2510,24 @@ fn face_cast_timing_available(
                 }))
 }
 
+/// The typed part of a spell's cost reduction, as mana symbols; empty when there is none.
+fn typed_reduction_text(reduction: FixedMana) -> String {
+    let mut text = String::new();
+    for (symbol, count) in ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"]
+        .into_iter()
+        .zip(reduction.typed)
+    {
+        text.push_str(&symbol.repeat(count as usize));
+    }
+    text
+}
+
 /// The parts of a face-down cast offer that don't depend on the zone the card is in.
 struct DisguiseCast {
     cost: String,
     cost_choices: rv1::LegalCostChoices,
     eligible_restricted_mana_group_ids: Vec<u32>,
-    generic_cost_reduction: u32,
+    cost_reduction: FixedMana,
 }
 
 /// CR 702.168a-b: cast this card face down for {3}. Every cast rule reads the face-down
@@ -2552,7 +2566,7 @@ fn disguise_cast(
             oid,
             face_down,
         ),
-        generic_cost_reduction: eng.spell_generic_reduction(pid, oid, face_down, &[]),
+        cost_reduction: eng.spell_cost_reduction(pid, oid, face_down, &[]),
     })
 }
 
@@ -2578,7 +2592,8 @@ fn disguise_hand_action(
     action.cast_method = rv1::CastMethod::Disguise as i32;
     action.cost = cast.cost;
     action.eligible_restricted_mana_group_ids = cast.eligible_restricted_mana_group_ids;
-    action.generic_cost_reduction = cast.generic_cost_reduction;
+    action.generic_cost_reduction = cast.cost_reduction.generic;
+    action.typed_cost_reduction = typed_reduction_text(cast.cost_reduction);
     action.cost_choices = Some(cast.cost_choices);
     Some(action)
 }
@@ -2605,6 +2620,7 @@ fn hand_action(
         cost_choices: None,
         eligible_restricted_mana_group_ids: vec![],
         generic_cost_reduction: 0,
+        typed_cost_reduction: String::new(),
         has_convoke: false,
         cast_method: rv1::CastMethod::Normal as i32,
         all_modes_cast_cost: None,
@@ -2631,8 +2647,10 @@ fn hand_prototype_variant(
     }
     prototype.eligible_restricted_mana_group_ids =
         eng.eligible_restricted_mana_for_spell(player_index, oid, &prototype_face);
-    prototype.generic_cost_reduction =
-        eng.spell_generic_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
+    let reduction =
+        eng.spell_cost_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
+    prototype.generic_cost_reduction = reduction.generic;
+    prototype.typed_cost_reduction = typed_reduction_text(reduction);
     Some(prototype)
 }
 
@@ -2664,8 +2682,10 @@ fn zone_prototype_variant(
     }
     prototype.eligible_restricted_mana_group_ids =
         eng.eligible_restricted_mana_for_spell(player_index, oid, &prototype_face);
-    prototype.generic_cost_reduction =
-        eng.spell_generic_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
+    let reduction =
+        eng.spell_cost_reduction(pid, oid, &prototype_face, &prototype_face.cost_modifiers);
+    prototype.generic_cost_reduction = reduction.generic;
+    prototype.typed_cost_reduction = typed_reduction_text(reduction);
     Some(prototype)
 }
 
@@ -2676,6 +2696,7 @@ fn spell_target_groups_are_selectable(targets: &rv1::SpellTargets) -> bool {
                 || !group.valid_permanent_ids.is_empty()
                 || !group.valid_stack_ids.is_empty()
                 || !group.valid_graveyard_ids.is_empty()
+                || !group.valid_exile_ids.is_empty()
                 || !group.valid_player_ids.is_empty()
         })
 }
@@ -2881,8 +2902,9 @@ fn legal_hand_actions_for_slots(
                     eng.eligible_restricted_mana_for_spell(player_index, oid, face);
                 action.cost = face.mana_cost.to_string();
                 action.has_convoke = face.keywords.contains(&Keyword::Convoke);
-                action.generic_cost_reduction =
-                    eng.spell_generic_reduction(pid, oid, face, &face.cost_modifiers);
+                let reduction = eng.spell_cost_reduction(pid, oid, face, &face.cost_modifiers);
+                action.generic_cost_reduction = reduction.generic;
+                action.typed_cost_reduction = typed_reduction_text(reduction);
                 if !cost_choices.non_mana_costs_payable {
                     continue;
                 }
@@ -3054,6 +3076,7 @@ fn legal_zone_cast_actions_for(
             if !face_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
+            let cost_reduction = eng.spell_cost_reduction(pid, oid, face, &face.cost_modifiers);
             for offer in eng.graveyard_cast_offers(oid, definition, face_index) {
                 let cast_method = match offer.method {
                     SpellCastMethod::Flashback => rv1::CastMethod::Flashback,
@@ -3108,12 +3131,8 @@ fn legal_zone_cast_actions_for(
                         oid,
                         face,
                     ),
-                    generic_cost_reduction: eng.spell_generic_reduction(
-                        pid,
-                        oid,
-                        face,
-                        &face.cost_modifiers,
-                    ),
+                    generic_cost_reduction: cost_reduction.generic,
+                    typed_cost_reduction: typed_reduction_text(cost_reduction),
                     cast_method: cast_method as i32,
                     has_convoke: face.keywords.contains(&Keyword::Convoke),
                     casting_permission_id: offer.permission_id,
@@ -3235,6 +3254,8 @@ fn legal_zone_cast_actions_for(
             if !cast_ok {
                 continue;
             }
+            let cost_reduction =
+                eng.spell_cost_reduction(pid, object.id, face, &face.cost_modifiers);
             let (cost, cast_method) = match &permission.cast_cost {
                 crate::state::ExilePermissionCastCost::PrintedManaCost => {
                     (face.mana_cost.to_string(), rv1::CastMethod::Normal)
@@ -3272,12 +3293,8 @@ fn legal_zone_cast_actions_for(
                     object.id,
                     face,
                 ),
-                generic_cost_reduction: eng.spell_generic_reduction(
-                    pid,
-                    object.id,
-                    face,
-                    &face.cost_modifiers,
-                ),
+                generic_cost_reduction: cost_reduction.generic,
+                typed_cost_reduction: typed_reduction_text(cost_reduction),
                 cast_method: cast_method as i32,
                 has_convoke: face.keywords.contains(&Keyword::Convoke),
                 casting_permission_id: Some(permission.group_id),
@@ -3442,7 +3459,8 @@ fn legal_zone_cast_actions_for(
                             cost_choices: Some(cast.cost_choices),
                             eligible_restricted_mana_group_ids: cast
                                 .eligible_restricted_mana_group_ids,
-                            generic_cost_reduction: cast.generic_cost_reduction,
+                            generic_cost_reduction: cast.cost_reduction.generic,
+                            typed_cost_reduction: typed_reduction_text(cast.cost_reduction),
                             cast_method: rv1::CastMethod::Disguise as i32,
                             ..Default::default()
                         },
@@ -3575,6 +3593,7 @@ fn legal_zone_face_cast_actions(
         face_program(eng, card_id, &face.face_id),
     )
     .has_targets();
+    let cost_reduction = eng.spell_cost_reduction(pid, object_id, face, &face.cost_modifiers);
     let mut action = rv1::LegalZoneCastAction {
         alternative_costs: Vec::new(),
         base_cost_unpayable: false,
@@ -3607,12 +3626,8 @@ fn legal_zone_face_cast_actions(
             object_id,
             face,
         ),
-        generic_cost_reduction: eng.spell_generic_reduction(
-            pid,
-            object_id,
-            face,
-            &face.cost_modifiers,
-        ),
+        generic_cost_reduction: cost_reduction.generic,
+        typed_cost_reduction: typed_reduction_text(cost_reduction),
         cast_method: if free_cast {
             rv1::CastMethod::WithoutManaCost
         } else {

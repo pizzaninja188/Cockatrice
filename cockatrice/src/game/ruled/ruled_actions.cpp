@@ -311,32 +311,45 @@ CardItem *findStackCardItemByEngineOid(AbstractGame *game, quint32 stackOid)
     return nullptr;
 }
 
-CardItem *findGraveyardCardItemByEngineOid(AbstractGame *game, quint32 engineOid)
+namespace
 {
-    RuledClientState *state = stateFor(game);
-    if (!game || !state) {
-        return nullptr;
-    }
-    const auto pidIt = state->graveyardOidToPlayerId.constFind(engineOid);
-    if (pidIt == state->graveyardOidToPlayerId.constEnd()) {
-        return nullptr;
-    }
-    const int playerId = pidIt.value();
-    const int serverCardId = state->graveyardOidToServerCardId.value(engineOid, -1);
+CardItem *publicPileCardItem(AbstractGame *game, const char *zone, int playerId, int serverCardId)
+{
     if (serverCardId < 0) {
         return nullptr;
     }
-    // Prefer the copy in an open zone view: a graveyard pile paints only its front card, so that
-    // is the only place the *targeted* card has a position of its own to point at.
+    // Prefer the copy in an open zone view: a pile paints only its front card, so that is the only
+    // place the *targeted* card has a position of its own to point at.
     if (TabGame *tab = RuledActions::tab(game)) {
-        if (CardItem *visible = tab->findVisibleGraveyardCardItem(playerId, serverCardId)) {
+        if (CardItem *visible = tab->findVisiblePileCardItem(QString::fromLatin1(zone), playerId, serverCardId)) {
             return visible;
         }
     }
     // Pile closed: fall back to the card in the pile zone. `PileZone::reorganizeCards` never lays
     // its cards out, so they all sit at the pile's own position — an arrow to any of them points
-    // at the graveyard, which is exactly what should happen when the card itself is not visible.
-    return RuledActions::card(game, playerId, QString::fromLatin1(ZoneNames::GRAVE), serverCardId);
+    // at the pile, which is exactly what should happen when the card itself is not visible.
+    return RuledActions::card(game, playerId, QString::fromLatin1(zone), serverCardId);
+}
+} // namespace
+
+CardItem *findGraveyardCardItemByEngineOid(AbstractGame *game, quint32 engineOid)
+{
+    const RuledClientState *state = stateFor(game);
+    if (!game || !state || !state->graveyardOidToPlayerId.contains(engineOid)) {
+        return nullptr;
+    }
+    return publicPileCardItem(game, ZoneNames::GRAVE, state->graveyardOidToPlayerId.value(engineOid),
+                              state->graveyardOidToServerCardId.value(engineOid, -1));
+}
+
+CardItem *findExileCardItemByEngineOid(AbstractGame *game, quint32 engineOid)
+{
+    const RuledClientState *state = stateFor(game);
+    if (!game || !state || !state->exileOidToPlayerId.contains(engineOid)) {
+        return nullptr;
+    }
+    return publicPileCardItem(game, ZoneNames::EXILE, state->exileOidToPlayerId.value(engineOid),
+                              state->exileOidToServerCardId.value(engineOid, -1));
 }
 
 namespace
@@ -398,6 +411,9 @@ RuledTargetItemKind classifySpellTargetItem(AbstractGame *game, RuledClientState
     if (findGraveyardCardItemByEngineOid(game, targetOid)) {
         return RuledTargetItemKind::Graveyard;
     }
+    if (findExileCardItemByEngineOid(game, targetOid)) {
+        return RuledTargetItemKind::Exile;
+    }
     if (state->isEngineOidPhasedOut(targetOid)) {
         return RuledTargetItemKind::Unknown;
     }
@@ -420,6 +436,8 @@ resolveSpellTargetItem(AbstractGame *game, RuledClientState *state, quint32 targ
             return stackTargetItem(game, state, targetOid);
         case RuledTargetItemKind::Graveyard:
             return findGraveyardCardItemByEngineOid(game, targetOid);
+        case RuledTargetItemKind::Exile:
+            return findExileCardItemByEngineOid(game, targetOid);
         case RuledTargetItemKind::Battlefield:
             if (state->isEngineOidPhasedOut(targetOid)) {
                 return nullptr;

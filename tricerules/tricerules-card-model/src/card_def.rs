@@ -985,7 +985,8 @@ impl CardFace {
         for ability in &self.static_abilities {
             match &ability.definition {
                 StaticAbilityDef::Madness { cost }
-                | StaticAbilityDef::ControllerSpellAlternativeCost { cost, .. } => {
+                | StaticAbilityDef::ControllerSpellAlternativeCost { cost, .. }
+                | StaticAbilityDef::SpellManaReduction { mana: cost, .. } => {
                     push_mana_cost_colors(&mut collected, cost);
                 }
                 definition => {

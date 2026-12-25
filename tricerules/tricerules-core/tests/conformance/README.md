@@ -101,6 +101,9 @@ and a later profile never retries an execution failure.
    - a colorless artifact
 4. **Combat.** Rich, advanced to declare blockers. Two creatures attack and one of them is
    blocked, all chosen from engine-published attack assignments and block pairs.
+5. **Damaged.** Rich, then a creature that survived real damage this turn.
+6. **Opponent's creature died.** Rich, then an opponent's creature destroyed by a real spell once
+   the ability source is on the battlefield.
 
 Fixture construction establishes test state directly. Every later action and choice uses an
 engine command.

@@ -360,9 +360,10 @@ bool RuledTargetUi::tryHandleRuledSpellTargetClick(RuledPlayerActions *actions, 
     const bool isOnBattlefield = (zoneName == ZoneNames::TABLE);
     const bool isOnStack = (zoneName == ZoneNames::STACK);
     const bool isOnGraveyard = (zoneName == ZoneNames::GRAVE);
-    if (!isOnBattlefield && !isOnStack && !isOnGraveyard) {
-        actions->player->getGame()->getGameEventHandler()->ruled()->emitLocalLog(
-            RuledPlayerActions::tr("Select a target on the battlefield, stack, or a graveyard, or press Cancel."));
+    const bool isInExile = (zoneName == ZoneNames::EXILE);
+    if (!isOnBattlefield && !isOnStack && !isOnGraveyard && !isInExile) {
+        actions->player->getGame()->getGameEventHandler()->ruled()->emitLocalLog(RuledPlayerActions::tr(
+            "Select a target on the battlefield or stack, or in a graveyard or exile, or press Cancel."));
         return true;
     }
 
@@ -375,6 +376,8 @@ bool RuledTargetUi::tryHandleRuledSpellTargetClick(RuledPlayerActions *actions, 
         // and that map is keyed by owner: Server_Card ids repeat across players' zones, so a
         // spell that can read any graveyard (Reanimate) needs the owner to disambiguate.
         targetOid = handler ? handler->graveyardEngineOidForOwnedCard(ownerPlayerId, card->getId()) : 0;
+    } else if (isInExile) {
+        targetOid = handler ? handler->exileEngineOidForOwnedCard(ownerPlayerId, card->getId()) : 0;
     } else {
         targetOid = handler ? handler->engineOidForCardId(ownerPlayerId, card->getId()) : 0;
     }
@@ -390,6 +393,7 @@ bool RuledTargetUi::tryHandleRuledSpellTargetClick(RuledPlayerActions *actions, 
                                                            actions->pendingActivatedAbility, *handler,
                                                            isOnBattlefield ? RuledTargetCandidateKind::Battlefield
                                                            : isOnGraveyard ? RuledTargetCandidateKind::Graveyard
+                                                           : isInExile     ? RuledTargetCandidateKind::Exile
                                                                            : RuledTargetCandidateKind::Stack,
                                                            targetOid, actions->player->getPlayerInfo()->getId()) ==
                                       RuledTargetClickEligibility::Legal;
@@ -407,6 +411,7 @@ bool RuledTargetUi::tryHandleRuledSpellTargetClick(RuledPlayerActions *actions, 
 
     if (actions->ruledPayment->tryRequireSpellTargetCost(isOnBattlefield ? ruled::v1::TARGET_REF_KIND_PERMANENT
                                                          : isOnGraveyard ? ruled::v1::TARGET_REF_KIND_GRAVEYARD
+                                                         : isInExile     ? ruled::v1::TARGET_REF_KIND_EXILE
                                                                          : ruled::v1::TARGET_REF_KIND_STACK,
                                                          targetOid, activeGroup->groupIndex))
         return true;
@@ -886,13 +891,16 @@ bool RuledTargetUi::tryHandleRuledAbilityTargetClick(RuledPlayerActions *actions
         }
         const QString zoneName = card->getZone()->getName();
         const bool triggerIsGraveyard = (zoneName == ZoneNames::GRAVE);
-        if (zoneName != ZoneNames::TABLE && zoneName != ZoneNames::STACK && !triggerIsGraveyard) {
+        const bool triggerIsExile = (zoneName == ZoneNames::EXILE);
+        if (zoneName != ZoneNames::TABLE && zoneName != ZoneNames::STACK && !triggerIsGraveyard && !triggerIsExile) {
             return false;
         }
         const int ownerPlayerId = card->getOwner() ? card->getOwner()->getPlayerInfo()->getId() : -1;
         quint32 targetOid = 0;
         if (triggerIsGraveyard) {
             targetOid = handler->graveyardEngineOidForOwnedCard(ownerPlayerId, card->getId());
+        } else if (triggerIsExile) {
+            targetOid = handler->exileEngineOidForOwnedCard(ownerPlayerId, card->getId());
         } else {
             targetOid = handler->engineOidForCardId(ownerPlayerId, card->getId());
         }
@@ -900,6 +908,7 @@ bool RuledTargetUi::tryHandleRuledAbilityTargetClick(RuledPlayerActions *actions
             return false;
         }
         const auto kind = triggerIsGraveyard             ? ruled::v1::TARGET_REF_KIND_GRAVEYARD
+                          : triggerIsExile               ? ruled::v1::TARGET_REF_KIND_EXILE
                           : zoneName == ZoneNames::STACK ? ruled::v1::TARGET_REF_KIND_STACK
                                                          : ruled::v1::TARGET_REF_KIND_PERMANENT;
         if (!handler->stagePendingTriggerTarget(kind, targetOid, ownerPlayerId)) {
@@ -932,16 +941,19 @@ bool RuledTargetUi::tryHandleRuledAbilityTargetClick(RuledPlayerActions *actions
     }
     const QString zoneName = card->getZone()->getName();
     const bool isGraveyard = zoneName == ZoneNames::GRAVE;
-    if (zoneName != ZoneNames::TABLE && zoneName != ZoneNames::STACK && !isGraveyard) {
+    const bool isExile = zoneName == ZoneNames::EXILE;
+    if (zoneName != ZoneNames::TABLE && zoneName != ZoneNames::STACK && !isGraveyard && !isExile) {
         return true;
     }
     const int ownerPlayerId = card->getOwner() ? card->getOwner()->getPlayerInfo()->getId() : -1;
     const quint32 targetOid = isGraveyard ? handler->graveyardEngineOidForOwnedCard(ownerPlayerId, card->getId())
+                              : isExile   ? handler->exileEngineOidForOwnedCard(ownerPlayerId, card->getId())
                                           : handler->engineOidForCardId(ownerPlayerId, card->getId());
     if (targetOid == 0) {
         return true;
     }
     const RuledTargetCandidateKind kind = isGraveyard                    ? RuledTargetCandidateKind::Graveyard
+                                          : isExile                      ? RuledTargetCandidateKind::Exile
                                           : zoneName == ZoneNames::STACK ? RuledTargetCandidateKind::Stack
                                                                          : RuledTargetCandidateKind::Battlefield;
     const quint64 generation = handler->battlefieldGenerationByOid.value(targetOid, 0);

@@ -2,20 +2,20 @@
 
 // Widget-independent local target staging. The engine continues to author legal choices.
 
-QSet<quint32> ruledPendingGraveyardTargetOids(const PendingRuledSpellCast &spell,
-                                              const PendingActivatedAbility &ability,
-                                              const RuledClientState &state)
+QSet<quint32> ruledPendingPublicZoneTargetOids(const PendingRuledSpellCast &spell,
+                                               const PendingActivatedAbility &ability,
+                                               const RuledClientState &state)
 {
     if (ability.valid && ability.waitingForTarget) {
         const auto data = currentRuledPendingAbilityTargetData(ability, state);
         const auto *group = data ? ruledPendingAbilityTargetGroup(ability, *data) : nullptr;
-        return group && !group->chosenByOpponent ? group->validGraveyardIds : QSet<quint32>{};
+        return group && !group->chosenByOpponent ? group->validGraveyardIds + group->validExileIds : QSet<quint32>{};
     }
     if (!spell.waitingForTarget || !ruledCastCostGroupsComplete(spell)) {
         return {};
     }
     const auto group = currentRuledSpellTargetGroup(spell, state);
-    return group ? group->validGraveyardIds : QSet<quint32>{};
+    return group ? group->validGraveyardIds + group->validExileIds : QSet<quint32>{};
 }
 
 namespace
@@ -36,7 +36,7 @@ std::optional<QVector<int>> counterTargetIndices(const PendingActivatedAbility &
     if (group.groupIndex != allocation.groupIndex || group.minTargets < 0 || group.maxTargets <= 0 ||
         group.minTargets > group.maxTargets || group.maxTargets > allocation.fixedTotal ||
         !group.validPlayerIds.isEmpty() || group.chosenByOpponent || group.hasXTargetChoices ||
-        !group.validStackIds.isEmpty() || !group.validGraveyardIds.isEmpty())
+        !group.validStackIds.isEmpty() || !group.validGraveyardIds.isEmpty() || !group.validExileIds.isEmpty())
         return std::nullopt;
     QVector<int> indices;
     QSet<quint32> seen;
@@ -145,7 +145,9 @@ bool RuledPendingCast::sameAbilityCounterPrompt(const PendingActivatedAbility &c
             (target.ref.kind() == ruled::v1::TARGET_REF_KIND_STACK &&
              !group->validStackIds.contains(target.ref.object_id())) ||
             (target.ref.kind() == ruled::v1::TARGET_REF_KIND_GRAVEYARD &&
-             !group->validGraveyardIds.contains(target.ref.object_id())))
+             !group->validGraveyardIds.contains(target.ref.object_id())) ||
+            (target.ref.kind() == ruled::v1::TARGET_REF_KIND_EXILE &&
+             !group->validExileIds.contains(target.ref.object_id())))
             return false;
         if (oldTarget.ref.SerializeAsString() != target.ref.SerializeAsString() ||
             oldTarget.zoneChangeGeneration != target.zoneChangeGeneration ||

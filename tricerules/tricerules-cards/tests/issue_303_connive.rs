@@ -251,9 +251,14 @@ fn issue_303_registry_rejects_connive_zero_and_unsupported_subjects() {
             "Connive(subject: Source, count: 0)",
             "positive or variable count",
         ),
+        // An enters-self trigger observes no object that could connive.
         (
             "Connive(subject: TriggerObject)",
-            "Source or Chosen subject",
+            "supplies an observed object",
+        ),
+        (
+            "Connive(subject: AttachedObject)",
+            "Source, Chosen or TriggerObject subject",
         ),
     ] {
         let error = match CardRegistry::from_chunks_and_tokens(&[&connive_fixture(effect)], &[]) {

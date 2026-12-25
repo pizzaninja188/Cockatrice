@@ -9,6 +9,7 @@ pub(super) fn create_token_copies(
         count,
         source,
         copy_exception,
+        sacrifice_timing,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -76,6 +77,7 @@ pub(super) fn create_token_copies(
                 let Some(produced_objects) = cx.engine.create_tokens_from_copy(
                     &snapshot,
                     count,
+                    sacrifice_timing,
                     parked_stack.clone(),
                     cx.spell_label,
                     cx.events,
@@ -95,6 +97,7 @@ pub(super) fn create_token_copies(
         let Some(produced_objects) = cx.engine.create_tokens_from_copy(
             &snapshot,
             count,
+            sacrifice_timing,
             parked_stack,
             cx.spell_label,
             cx.events,
@@ -215,13 +218,14 @@ impl GameEngine {
         else {
             return Ok(Some(Vec::new()));
         };
-        self.create_tokens_from_copy(&snapshot, count, stack, label, events)
+        self.create_tokens_from_copy(&snapshot, count, None, stack, label, events)
     }
 
     pub(super) fn create_tokens_from_copy(
         &mut self,
         snapshot: &TokenCopySnapshot,
         count: u32,
+        sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
         stack: ParkedStackResolution,
         label: &str,
         events: &mut Vec<rv1::RuledEvent>,
@@ -237,7 +241,7 @@ impl GameEngine {
             },
             stack,
             false,
-            None,
+            sacrifice_timing,
             events,
         )
     }

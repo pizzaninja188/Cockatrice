@@ -630,6 +630,8 @@ pub enum CompiledChooseRequirement {
     /// The event-captured TriggerObject remains a legal linked-Exile subject under the existing
     /// object-generation and zone rules.
     TriggerObjectCanBeLinkedExiled,
+    /// The branch starts by changing the source's face, and that change can happen now.
+    SourceFaceCanChange(super::FaceChangeAction),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -650,7 +652,7 @@ pub struct CompiledProgram {
 
 impl InstructionKind {
     /// The authored blocks nested directly inside this instruction.
-    fn child_blocks(&self) -> Vec<&AuthoredBlock> {
+    pub(super) fn child_blocks(&self) -> Vec<&AuthoredBlock> {
         match self {
             Self::If { yes, no, .. } | Self::IfResult { yes, no, .. } => vec![yes, no],
             Self::Choose {
@@ -2910,6 +2912,14 @@ impl Compiler<'_> {
                                     ));
                                 }
                                 CompiledChooseRequirement::CastCostReceipt(condition.clone())
+                            }
+                            ResolutionBranchRequirement::EffectsApplicable
+                                if self.context == EffectContext::Ability
+                                    && leading_face_change(&branch.body).is_some() =>
+                            {
+                                CompiledChooseRequirement::SourceFaceCanChange(
+                                    leading_face_change(&branch.body).expect("checked above"),
+                                )
                             }
                             ResolutionBranchRequirement::EffectsApplicable => {
                                 let linked_exile_receipt_body =
@@ -5646,6 +5656,25 @@ fn compile_operation(
                     },
                 }])
             }
+            SpellEffectKind::PutMilledCardsIntoHand { filter } => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::CardResultCohort {
+                            action: CardResultAction::Mill,
+                            ..
+                        }
+                    )
+                })?;
+                filter.validate()?;
+                if !filter.proves_nonpermanent_cards() {
+                    return Err(
+                        "PutMilledCardsIntoHand requires a filter that matches only instants and sorceries"
+                            .into(),
+                    );
+                }
+                Ok(Vec::new())
+            }
             SpellEffectKind::PutSelectedHandCardsOnLibraryTop => {
                 dependency.require(&|actual| {
                     matches!(actual, ResultType::HandSelection { ordered: true, .. })
@@ -5737,9 +5766,6 @@ fn compile_operation(
                     &compiler.slots,
                 )?;
 
-                if context != EffectContext::Spell {
-                    return Err("DamagePlayer EachOpponent in spell_program is spell-only".into());
-                }
                 effect.validate(context)?;
                 match amount {
                     Amount::Fixed(value) if *value > 0 => Ok(Vec::new()),
@@ -6503,6 +6529,11 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // CR 701.27: Avatar Aang transforms after a condition, or by choice at his upkeep.
+            SpellEffectKind::ChangeSourceFace { .. } if context == EffectContext::Ability => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             _ => Err("effect is not in the resolution-program operation whitelist".into()),
         }
     })();
@@ -6528,6 +6559,17 @@ fn compile_operation(
     })
 }
 
+/// "You may transform [this]. If you do, ...": the face change a branch begins with.
+fn leading_face_change(body: &AuthoredBlock) -> Option<super::FaceChangeAction> {
+    match &body.steps.first()?.kind {
+        InstructionKind::Perform(effect) => match effect.as_ref() {
+            SpellEffectKind::ChangeSourceFace { action } => Some(*action),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// The only delayed trigger that watches a token-copy batch is the exact Flameshadow / Molten
 /// Echoes exile. Keeping the input contract on the whole operation shape prevents a typed slot from
 /// silently widening PreviousEffectObjects to arbitrary effect families.
@@ -6550,6 +6592,7 @@ fn is_token_copy_batch_exile_schedule(effect: &SpellEffectKind) -> bool {
                 && ability.while_condition.is_none()
                 && !ability.triggers_only_once
                 && ability.max_triggers_per_turn.is_none()
+                && !ability.once_each_turn_action
         }
         _ => false,
     }

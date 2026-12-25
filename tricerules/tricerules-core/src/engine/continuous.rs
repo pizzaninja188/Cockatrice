@@ -100,6 +100,44 @@ impl EffectiveActivatedAbility {
     }
 }
 
+/// State form of [`GameEngine::can_player_gain_life`], for events prepared before they are committed.
+pub(super) fn player_can_gain_life(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    player: PlayerId,
+) -> bool {
+    if state
+        .player_idx(player)
+        .is_none_or(|index| state.players[index].has_lost)
+    {
+        return false;
+    }
+    !state
+        .players
+        .iter()
+        .flat_map(|player| player.battlefield.iter().copied())
+        .any(|source| {
+            active_static_abilities_from(state, registry, source)
+                .iter()
+                .any(|ability| {
+                    let StaticAbilityDef::ProhibitLifeGain { players } = &ability.definition else {
+                        return false;
+                    };
+                    super::characteristics::printed_static_source_is_available(
+                        state, registry, source,
+                    ) && super::characteristics::characteristics_from(state, registry, source)
+                        .is_some_and(|characteristics| {
+                            super::history::relative_player_set_contains(
+                                state,
+                                *players,
+                                characteristics.controller,
+                                player,
+                            )
+                        })
+                })
+        })
+}
+
 impl GameEngine {
     /// CR 613.7n: entry-created continuous effects follow the entrant's own simultaneous statics.
     pub(super) fn order_new_entry_statics_before_modifiers(
@@ -693,33 +731,7 @@ impl GameEngine {
     /// Future upward setters must use the gain funnel; exchanges and gain-life costs must
     /// consult this query before committing any part of their transaction (CR 119.5 / 119.7).
     pub(super) fn can_player_gain_life(&self, player: PlayerId) -> bool {
-        if self
-            .state
-            .player_idx(player)
-            .is_none_or(|index| self.state.players[index].has_lost)
-        {
-            return false;
-        }
-        !self.state.objects.keys().any(|&oid| {
-            if !self.printed_static_source_available(oid) {
-                return false;
-            }
-            self.active_static_ability_definitions(oid)
-                .iter()
-                .any(|ability| {
-                    let StaticAbilityDef::ProhibitLifeGain { players } = ability else {
-                        return false;
-                    };
-                    self.controller_of(oid).is_some_and(|controller| {
-                        super::history::relative_player_set_contains(
-                            &self.state,
-                            *players,
-                            controller,
-                            player,
-                        )
-                    })
-                })
-        })
+        player_can_gain_life(&self.state, self.registry, player)
     }
 
     pub(super) fn continuous_effect_condition_holds(&self, effect: &ContinuousEffect) -> bool {
@@ -970,6 +982,7 @@ impl GameEngine {
                 | StaticAbilityDef::DoubleControllerDraws { .. }
                 | StaticAbilityDef::LimitDrawsPerTurn { .. }
                 | StaticAbilityDef::ReplaceControllerLifeGain(_)
+                | StaticAbilityDef::ReplaceMill { .. }
                 | StaticAbilityDef::WinControllerInsteadOfEmptyLibraryDraw
                 | StaticAbilityDef::ReplaceControllerDrawWithLibraryChoice { .. }
                 | StaticAbilityDef::ZurWeirding
@@ -1120,6 +1133,7 @@ impl GameEngine {
                 }
                 StaticAbilityDef::TargetingCostIncrease { .. }
                 | StaticAbilityDef::SpellGenericReduction { .. }
+                | StaticAbilityDef::SpellManaReduction { .. }
                 | StaticAbilityDef::ActivatedAbilityGenericReduction { .. }
                 | StaticAbilityDef::SpecialActionGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.

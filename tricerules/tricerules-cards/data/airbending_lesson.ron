@@ -9,6 +9,7 @@
     ExileWithOwnerCastPermission(
       subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land])),
       alternative_cost: "{2}",
+      airbend: true,
     ),
     Draw(count: 1),
   ],

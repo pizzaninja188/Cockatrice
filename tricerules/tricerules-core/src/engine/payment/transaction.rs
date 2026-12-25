@@ -486,9 +486,10 @@ pub(in crate::engine) struct PreparedPaymentCosts {
     pub mana: ManaCost,
     pub x_value: u32,
     /// Fixed-type mana outside the indexed pips: generic cost increases and folded repeated
-    /// fees such as Multikicker's. Only its generic part is subject to `generic_reduction`.
+    /// fees such as Multikicker's.
     pub extra_mana: FixedMana,
-    pub generic_reduction: u32,
+    /// CR 601.2f / 118.7: taken off `mana` and `extra_mana` together.
+    pub reduction: FixedMana,
     pub flex_payments: Vec<rv1::FlexPipPayment>,
     pub restricted_mana: Vec<rv1::ManaSpendSelection>,
     pub eligible_restricted_mana: Vec<u32>,
@@ -550,7 +551,7 @@ impl PreparedPaymentCosts {
             &self.mana,
             self.x_value,
             self.extra_mana,
-            self.generic_reduction,
+            self.reduction,
             &self.flex_payments,
         )?;
         let payable = |permission| {
@@ -576,7 +577,7 @@ impl PreparedPaymentCosts {
             &self.mana,
             self.x_value,
             self.extra_mana,
-            self.generic_reduction,
+            self.reduction,
             &self.flex_payments,
         )?
         .iter()
@@ -597,7 +598,7 @@ impl PreparedPaymentCosts {
             || self.transaction.player_idx != additional.transaction.player_idx
             || !additional.mana.pips.is_empty()
             || !additional.extra_mana.is_empty()
-            || additional.generic_reduction != 0
+            || !additional.reduction.is_empty()
         {
             return Err(EngineError::Illegal(
                 "cannot merge an unrelated staged cost transaction",
@@ -705,7 +706,7 @@ impl PreparedPaymentCosts {
             &self.mana,
             self.x_value,
             self.extra_mana,
-            self.generic_reduction,
+            self.reduction,
             &self.flex_payments,
             &self.restricted_mana,
             &self.eligible_restricted_mana,
@@ -938,7 +939,7 @@ impl GameEngine {
             mana: cost,
             x_value: 0,
             extra_mana: FixedMana::default(),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana: self.eligible_restricted_mana_for_resolution_payment(idx),
@@ -971,7 +972,7 @@ impl GameEngine {
             },
             x_value: 0,
             extra_mana: FixedMana::default(),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: vec![],
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana: self.eligible_restricted_mana_for_attack_cost(idx),
@@ -1047,7 +1048,7 @@ impl GameEngine {
         mana_cost: &ManaCost,
         x_value: u32,
         cost_increase: impl Into<FixedMana>,
-        generic_reduction: u32,
+        reduction: impl Into<FixedMana>,
         flex_payments: &[rv1::FlexPipPayment],
         costs: &[AdditionalCost],
         selections: &[rv1::CostSelection],
@@ -1831,6 +1832,9 @@ impl GameEngine {
             return Err(EngineError::Illegal("unexpected cost selection"));
         }
 
+        let reduction = reduction
+            .into()
+            .saturating_add(FixedMana::generic(harmonize_reduction));
         // Validate every staged demand before a cast reserves its source. Qt currently uses
         // signed-int cost totals; reduction cannot hide an unrepresentable announced cost.
         if cast_cost_groups
@@ -1838,7 +1842,7 @@ impl GameEngine {
             .flat_map(|group| &group.options)
             .any(|option| option.multikicker_unit().is_some())
         {
-            for reduction in [0, generic_reduction.saturating_add(harmonize_reduction)] {
+            for reduction in [FixedMana::default(), reduction] {
                 let demands = super::demand::normalize(
                     &combined_mana,
                     x_value,
@@ -1875,7 +1879,7 @@ impl GameEngine {
             mana: combined_mana,
             x_value,
             extra_mana,
-            generic_reduction: generic_reduction.saturating_add(harmonize_reduction),
+            reduction,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana: eligible_restricted_mana.to_vec(),
@@ -2659,7 +2663,7 @@ impl GameEngine {
             mana: mana_cost,
             x_value,
             extra_mana: FixedMana::generic(extra_generic),
-            generic_reduction,
+            reduction: FixedMana::generic(generic_reduction),
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana,
@@ -2841,9 +2845,16 @@ impl GameEngine {
                 CostDebit::Objects(_) => {
                     unreachable!("object requirements were lowered before commit")
                 }
-                CostDebit::Waterbend => payment.trigger_events.push(GameEvent::Waterbent {
-                    player: plan.player,
-                }),
+                CostDebit::Waterbend => {
+                    self.state
+                        .turn_history
+                        .current
+                        .player_mut(plan.player)
+                        .bends[crate::state::BendKind::Water as usize] = true;
+                    payment.trigger_events.push(GameEvent::Bent {
+                        player: plan.player,
+                    });
+                }
                 CostDebit::RemoveCounters {
                     object,
                     kind,
@@ -4045,7 +4056,7 @@ impl GameEngine {
             mana: cost.clone(),
             x_value: 0,
             extra_mana: FixedMana::default(),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana: self
@@ -4157,7 +4168,7 @@ mod convoke_transaction_tests {
             mana: ManaCost::parse("{1}").unwrap(),
             x_value: 0,
             extra_mana: FixedMana::generic(1),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: vec![],
             restricted_mana: vec![],
             eligible_restricted_mana: vec![],
@@ -5377,7 +5388,7 @@ mod convoke_transaction_tests {
                 receipt
                     .trigger_events
                     .iter()
-                    .filter(|event| matches!(event, GameEvent::Waterbent { player: 0 }))
+                    .filter(|event| matches!(event, GameEvent::Bent { player: 0 }))
                     .count(),
                 1,
                 "including all-mana and zero-cost payments"
@@ -7524,7 +7535,7 @@ mod convoke_transaction_tests {
             mana: ManaCost::default(),
             x_value: 0,
             extra_mana: FixedMana::default(),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: vec![],
             restricted_mana: vec![],
             eligible_restricted_mana: vec![],
@@ -7610,7 +7621,7 @@ mod compleated_history_tests {
             mana: ManaCost::parse(mana_cost).expect("source-backed mana cost fixture"),
             x_value: 0,
             extra_mana: FixedMana::default(),
-            generic_reduction: 0,
+            reduction: FixedMana::default(),
             flex_payments: flex_payments.to_vec(),
             restricted_mana: vec![],
             eligible_restricted_mana: vec![],

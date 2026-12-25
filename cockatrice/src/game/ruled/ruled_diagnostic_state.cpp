@@ -249,6 +249,7 @@ QJsonValue value(const RuledTargetGroupData &v)
     result.insert("validPermanentIds", value(v.validPermanentIds));
     result.insert("validStackIds", value(v.validStackIds));
     result.insert("validGraveyardIds", value(v.validGraveyardIds));
+    result.insert("validExileIds", value(v.validExileIds));
     result.insert("validPlayerIds", value(v.validPlayerIds));
     result.insert("minTargets", value(v.minTargets));
     result.insert("maxTargets", value(v.maxTargets));

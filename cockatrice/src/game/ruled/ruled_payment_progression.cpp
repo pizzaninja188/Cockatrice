@@ -2466,6 +2466,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
             face.alternativeCostSource == alternativeCostSource) {
             actions->pendingRuledSpellCast.hasConvoke = face.hasConvoke;
             actions->pendingRuledSpellCast.minimumX = face.minimumX;
+            actions->pendingRuledSpellCast.typedCostReduction = face.typedCostReduction;
             actions->pendingRuledSpellCast.sourceZoneChangeGeneration = face.zoneChangeGeneration;
         }
 
@@ -2676,6 +2677,9 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
         extraTargetCost = actions->pendingRuledSpellCast.selectedModes.first().targets.extraTargetCost;
     }
     increases += ruledAddExtraTargetCost(actions->pendingRuledSpellCast, extraTargetCost);
+    reductions += RuledPendingCast::applyTypedCostReduction(actions->pendingRuledSpellCast.remainingCost,
+                                                            actions->pendingRuledSpellCast.flexPips,
+                                                            actions->pendingRuledSpellCast.typedCostReduction);
     if (std::any_of(actions->pendingRuledSpellCast.castCostGroups.cbegin(),
                     actions->pendingRuledSpellCast.castCostGroups.cend(), [](const auto &group) {
                         return std::any_of(group.options.cbegin(), group.options.cend(),

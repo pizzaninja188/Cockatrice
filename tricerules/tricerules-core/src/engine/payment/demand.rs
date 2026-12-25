@@ -103,6 +103,17 @@ impl Demand {
         Some(result)
     }
 
+    /// CR 118.7c: typed mana the reduction finds no matching symbol for reduces generic mana
+    /// instead. CR 107.4h: `{S}` is neither, so it is never reduced.
+    fn reduce(&mut self, reduction: FixedMana) {
+        let mut generic = reduction.generic;
+        for (amount, reduced) in self.amounts[..GENERIC].iter_mut().zip(reduction.typed) {
+            generic = generic.saturating_add(reduced.saturating_sub(*amount));
+            *amount = amount.saturating_sub(reduced);
+        }
+        self.amounts[GENERIC] = self.amounts[GENERIC].saturating_sub(generic);
+    }
+
     pub fn complete(&self) -> bool {
         self.amounts.iter().all(|n| *n == 0)
     }
@@ -204,25 +215,25 @@ pub(in crate::engine) fn normalize(
     cost: &ManaCost,
     x: u32,
     increase: FixedMana,
-    reduction: u32,
+    reduction: impl Into<FixedMana>,
     life_pips: &[rv1::FlexPipPayment],
 ) -> Result<Vec<Demand>, EngineError> {
-    normalize_branches(cost, x, increase, reduction, Some(life_pips))
+    normalize_branches(cost, x, increase, reduction.into(), Some(life_pips))
 }
 
 /// Read-only offers consider every Phyrexian branch; commits still require explicit choices.
 /// Deduplicate equal demands as each pip is expanded, as for ordinary hybrid costs.
 pub(in crate::engine) fn unannounced_demands(cost: &ManaCost) -> Result<Vec<Demand>, EngineError> {
-    normalize_branches(cost, 0, FixedMana::default(), 0, None)
+    normalize_branches(cost, 0, FixedMana::default(), FixedMana::default(), None)
 }
 
 /// `increase` is fixed-type mana outside the indexed pips: generic cost increases and folded
-/// repeated fees such as Multikicker's. Only its generic part is subject to `reduction`.
+/// repeated fees such as Multikicker's. `reduction` applies to the whole of each branch.
 fn normalize_branches(
     cost: &ManaCost,
     x: u32,
     increase: FixedMana,
-    reduction: u32,
+    reduction: FixedMana,
     life_pips: Option<&[rv1::FlexPipPayment]>,
 ) -> Result<Vec<Demand>, EngineError> {
     let phyrexian = life_pips
@@ -289,8 +300,7 @@ fn normalize_branches(
         demands = next.into_iter().collect();
     }
     for demand in &mut demands {
-        // CR 107.4h: generic reductions never reduce `{S}`.
-        demand.amounts[GENERIC] = demand.amounts[GENERIC].saturating_sub(reduction);
+        demand.reduce(reduction);
     }
     demands.sort();
     demands.dedup();
@@ -365,6 +375,40 @@ mod tests {
             .iter()
             .any(|d| d.amounts == [0, 0, 0, 0, 0, 1, 1, 0]));
         assert_eq!(variants.len(), 2);
+    }
+
+    #[test]
+    fn typed_reductions_spill_into_generic_after_the_branch_is_chosen() {
+        let one_of_each = ManaCost::parse("{W}{U}{B}{R}{G}")
+            .unwrap()
+            .fixed_mana()
+            .unwrap();
+        for (cost, expected) in [
+            ("{4}{G}{G}", vec!["{G}"]),
+            ("{7}", vec!["{2}"]),
+            ("{2}{W}{U}{B}{R}{G}", vec!["{2}"]),
+            ("{C}{S}{S}", vec!["{S}{S}{C}"]),
+            // {W/B}{W/B} paid with two different colors leaves nothing; with one color, one pip.
+            ("{W/B}{W/B}", vec!["{0}", "{B}", "{W}"]),
+            // The {2} branch is generic mana, so the unused red reduction applies to it.
+            ("{2/R}{R}{R}", vec!["{R}{R}", "{R}"]),
+        ] {
+            let mut labels = normalize(
+                &ManaCost::parse(cost).unwrap(),
+                0,
+                FixedMana::default(),
+                one_of_each,
+                &[],
+            )
+            .unwrap()
+            .iter()
+            .map(Demand::label)
+            .collect::<Vec<_>>();
+            let mut expected = expected;
+            labels.sort();
+            expected.sort();
+            assert_eq!(labels, expected, "{cost}");
+        }
     }
 
     #[test]

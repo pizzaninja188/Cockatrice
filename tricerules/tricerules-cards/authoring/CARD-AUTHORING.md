@@ -148,6 +148,18 @@ incarnation's first attack declaration of the turn, so a first attack whose inte
 (Delirium below four card types) still makes later attacks that turn ineligible. Never express it
 with `max_triggers_per_turn` or `triggers_only_once`, which count resolved triggers instead.
 
+"You may [do something]. Do this only once each turn" is `may: true, once_each_turn_action: true`
+(Baron Strucker, HYDRA Overlord). Every trigger still goes on the stack; choosing to do it spends
+the turn's use, and declining keeps it available for the next trigger.
+
+"Whenever you waterbend, earthbend, firebend, or airbend" is `WheneverPlayerBends(player:
+Controller)`. The condition `ForPlayers(.., predicate: BentAllElementsThisTurn)` reads the turn
+history, including actions from before the permanent entered (Avatar Aang). An airbend instruction
+is `ExileWithOwnerCastPermission(.., airbend: true)`.
+
+"If you cast it" on an enters trigger is `intervening_if: Some(TriggerObjectWasCastByController)`
+(The Sibsig Ceremony).
+
 Valiant ("whenever this creature becomes the target of a spell or ability you control for the first
 time each turn") is `WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Controller,
 first_time_each_turn: true)`. Turn history keeps each committed targeting of a permanent, so only an
@@ -573,7 +585,7 @@ after it leaves or changes generation, the recipient is its generation-specific 
 controller (CR 608.2h). Heated Argument uses this rider. Chandra's Outrage is the exact
 reference-only `DamagePlayer` leaf analogue (4 damage to a target creature, then 2 to that
 creature's controller); it is not ported by this subset. The untargeted
-`DamagePlayer(amount: Fixed(n), who: EachOpponent)` form is also admitted only on spell Programs,
+`DamagePlayer(amount: Fixed(n), who: EachOpponent)` form is admitted on spell and ability Programs,
 for positive `n`. It creates no target role and applies ordinary noncombat damage to the spell
 controller's current opponents with normal replacement, trigger, and resume behavior (CR 101.4,
 120.3a). Grab the Prize uses 2; this reuses the existing `DamagePlayer` operation also used by
@@ -1683,8 +1695,9 @@ replacements, the discard choice and counter replacements can each pause the act
 through `ParkedStackResolution::leaf_action` without a new completion variant, and nobody receives
 priority between the discard and the counter. A subject that has left the battlefield still makes its
 controller draw and discard (CR 701.50b) but gets no counter. A count of 0 does nothing
-(CR 701.50e), and an authored `count: 0` is rejected. Only `Source` and `Chosen` subjects are
-accepted, and `Connive` is not yet in the resolution-program whitelist. The engine fires
+(CR 701.50e), and an authored `count: 0` is rejected. `Source`, `Chosen` and `TriggerObject` ("have
+it connive", Baron Strucker) subjects are accepted;
+`Connive` is not yet in the resolution-program whitelist. The engine fires
 `GameEvent::Connived` but no trigger observes it yet, so "whenever a creature you control connives"
 cards still need that observer. The reviewed owners are the twelve issue #303 cards in
 `tests/issue_303_connive.rs`.
@@ -1994,7 +2007,15 @@ action whose cost shrinks (plotting, turning a permanent face up, unlocking a Ro
 only the generic mana its controller pays, and the offered cost is already reduced. "Spells you cast
 from your graveyard or from exile cost {2} less" is
 `SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)`; without
-`cast_from` the reduction applies wherever the spell is cast from.
+`cast_from` the reduction applies wherever the spell is cast from. `amount` may be a `Count`
+("{1} less for each creature you control with power 4 or greater", Temur Battlecrier; the power of
+the equipped creature, Glamdring, Foe-hammer), read once as the total cost is determined. The
+action `UnlockRoomDoor` covers "unlock costs you pay" (Inquisitive Glimmer).
+
+"Spells you cast cost {W}{U}{B}{R}{G} less" is `SpellManaReduction(casters: Controller, mana:
+"{W}{U}{B}{R}{G}")` (Aang, Master of Elements). Each colored symbol first removes mana of that color
+from the cost; one that finds none removes generic mana instead (CR 118.7c). Use it only for
+printed colored reductions.
 
 ### Costs that depend on targets, and cheaper activated abilities
 
@@ -2022,6 +2043,22 @@ time is added together and triggers once.
 Some(Creature)))` in another ability on the same face (Lazav, Wearer of Faces). The producer is the
 ability that exiles with that `linked_exile_id`. The card is chosen on resolution, and the
 permanent keeps its link while it is a copy.
+
+"Target artifact you control becomes a copy of a second target artifact you control until end of
+turn, except it isn't legendary" is `BecomeCopyOfTarget(permanent: .., copied: .., duration:
+UntilEndOfTurn, copy_exception: Some((remove_legendary: true)))` with two target groups, the second
+`distinct_from: [0]` (Shuri, Wakandan Inventor). Nothing happens unless both targets are still legal.
+
+### Mill replacements and cards from among those milled
+
+"If an opponent would mill one or more cards, they mill that many plus four instead" is
+`ReplaceMill(players: Opponents, modification: Plus(4))` (The Water Crystal); `Double` is "twice that
+many" (Bruvac the Grandiloquent). Doublings apply before additions; the engine doesn't ask for
+another CR 616.1 order.
+
+"Mill six cards, then put all instant and sorcery cards from among them into your hand" binds the
+`Mill` result and passes it to `PutMilledCardsIntoHand(filter: ..)` (Gleam of Death). The filter must
+match only instant and sorcery cards.
 
 ### Casting from opponents' graveyards during resolution
 
@@ -2248,6 +2285,11 @@ that functions while its source is on the battlefield. Author it as the static
 - `Dies(filter)`: a permanent matching the battlefield `ObjectFilter` would die ("a creature an
   opponent controls would die", Misery's Shadow, Stone of Erech). The kind is `Creature` or
   `AnyPermanent`; the only source relation is `excluded_objects: [Source]` ("another creature").
+  `controller_gains_life: 2` is the rider "and you gain 2 life". `linked_exile_id: Some(..)` links
+  the exiled cards to the source, and needs `token: Some(false)`. Another ability of the same face
+  returns one with `ReturnLinkedExiledCards(producer_ability_id: .., linked_exile_id: .., targeted:
+  true, ..)`, whose target is a card in exile (The Darkness Crystal); without `targeted` every
+  matching linked card returns (Ghost Vacuum).
 - `SelfDies`: "If this creature would die, exile it instead" (Possessed Skaab).
 
 Every graveyard move, including sacrifice costs, discards, mill, a resolving spell and
@@ -2255,8 +2297,9 @@ state-based actions, passes through `prepare_zone_move`. A replaced object never
 graveyard: it did not die (CR 700.4), so dies triggers don't fire, while a discard is still a
 discard (CR 701.9a). Simultaneous moves (Wrath, Tranquility, state-based actions) prepare every
 destination before anything moves, so a source destroyed in the same event still applies to the
-rest. All these replacements exile, so their order never matters (CR 616.1). A replacement whose
-text adds a rider such as "you gain 1 life" or "put a counter on this" needs its own primitive.
+rest. All these replacements exile. When several apply, one without a rider goes first, then the
+oldest source; the engine doesn't ask for another CR 616.1 order. Any other rider, such as "put a
+counter on this", needs its own field.
 The shared evidence is `tricerules-core/tests/scenario/issue_330_graveyard_replacement.rs`.
 
 ### Permanent designations
@@ -3552,3 +3595,5 @@ entry trigger, including that generation's last-known copy values if it has left
 Actual Transform and ModalDfc sources produce tokens owning both faces and retaining
 the active face. Copy provenance cannot turn a single-faced Clone into a double-faced
 object. New copy-with-modification effects still require explicit implementation.
+"Sacrifice it at the beginning of the next end step" is `sacrifice_timing: Some(NextEndStep)` (The
+Fire Crystal).

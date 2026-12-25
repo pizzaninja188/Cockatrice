@@ -495,6 +495,9 @@ enum Profile {
     /// Rich, then real damage marked on a surviving creature this turn for damaged-this-turn
     /// target filters (Mirrodin Avenged, You Are Already Dead).
     Damaged,
+    /// Rich, then an opponent's creature destroyed by a real spell while the ability source is on
+    /// the battlefield, for abilities that use what the source did then (The Darkness Crystal).
+    OpponentCreatureDied,
 }
 /// Stack spells: a green creature and a blue one-mana instant; a black four-mana sorcery and a
 /// red instant; a colorless artifact.
@@ -506,6 +509,7 @@ const PROFILES: &[Profile] = &[
     Profile::Stack(&["sol_ring"]),
     Profile::Combat,
     Profile::Damaged,
+    Profile::OpponentCreatureDied,
 ];
 
 fn fixture(case: &Case) -> GameEngine {
@@ -543,7 +547,28 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
     if profile == Profile::Damaged {
         damaged_board(&mut e);
     }
+    if profile == Profile::OpponentCreatureDied {
+        // Cast by `prepare`, once the ability source is in place.
+        helpers::inject_card_into_hand(&mut e, 0, "murder");
+    }
     e
+}
+
+/// Destroy player 1's Air Elemental with an actual Murder cast.
+fn destroy_opponent_creature(e: &mut GameEngine) {
+    let target = e.state.players[1]
+        .battlefield
+        .iter()
+        .copied()
+        .find(|oid| e.state.objects[oid].card_id == "air_elemental")
+        .expect("rich fixture has a player-1 Air Elemental");
+    let slot = helpers::hand_index_for_card(e, 0, "murder");
+    let mut command = helpers::cast_spell(slot, helpers::target_object(target));
+    offers::pay(e, 0, &mut command).expect("fund fixture Murder");
+    let batch = apply(e, 0, &command).expect("cast fixture Murder");
+    drain(e, batch, COMMAND_BUDGET).expect("fixture Murder resolves");
+    top_up_pools(e);
+    e.initial_response_batch();
 }
 
 /// Record real damage-this-turn on a surviving creature through an actual Hornet Sting cast.
@@ -851,7 +876,7 @@ fn evaluate(case: &Case) -> Result<Outcome, String> {
         let baseline =
             e.state.objects.len() - e.state.objects.values().filter(|o| o.is_token()).count();
         let actor = e.state.players[0].id;
-        let command = match prepare(&mut e, case, actor) {
+        let command = match prepare(&mut e, case, profile, actor) {
             Ok(command) => command,
             Err(reason) => {
                 unsupported = reason;
@@ -916,9 +941,17 @@ fn intentional_exclusions_name_existing_scenario_tests() {
 }
 
 /// Build the case's initial command from engine offers, or say why this board can't.
-fn prepare(e: &mut GameEngine, case: &Case, actor: i32) -> Result<RuledCommand, String> {
+fn prepare(
+    e: &mut GameEngine,
+    case: &Case,
+    profile: Profile,
+    actor: i32,
+) -> Result<RuledCommand, String> {
     if let Some(index) = case.ability {
         let oid = helpers::authoring_fixture::ability_source(e, 0, &case.card, case.face, index);
+        if profile == Profile::OpponentCreatureDied {
+            destroy_opponent_creature(e);
+        }
         offers::activation(e, actor, oid, index as u32)
     } else {
         let oid = helpers::relocate_to_hand(e, 0, &case.card);

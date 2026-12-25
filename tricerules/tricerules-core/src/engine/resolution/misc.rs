@@ -186,6 +186,75 @@ pub(super) fn copy_target_artifact_with_mana_value_x(
     Ok(EffectOutcome::Continue)
 }
 
+/// Shuri and Saheeli: the first target becomes a copy of the second. The copied permanent's
+/// copiable values are read now and never follow later changes to it (CR 707.2).
+pub(super) fn become_copy_of_target(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::BecomeCopyOfTarget {
+        duration,
+        copy_exception,
+        ..
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let current_target = |role: usize| {
+        cx.targets_by_role
+            .get(role)
+            .and_then(|targets| targets.first())
+            .copied()
+            .filter(|&target| cx.target_is_current_in_role(target, role))
+    };
+    let (Some(permanent), Some(copied)) = (current_target(0), current_target(1)) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let Some(mut snapshot) = cx.target_token_copy_snapshot_in_role(copied, 1) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    if let Some(exception) = &copy_exception {
+        crate::engine::copying::apply_token_copy_exception(&mut snapshot, exception)?;
+    }
+    let before = object_display_name(&cx.engine.state, cx.engine.registry, permanent);
+    let after = object_display_name(&cx.engine.state, cx.engine.registry, copied);
+    cx.engine.install_copy_effect(
+        permanent,
+        snapshot.values,
+        match duration {
+            EffectDuration::UntilEndOfTurn => {
+                crate::engine::copying::CopyEffectDuration::UntilEndOfTurn
+            }
+            _ => crate::engine::copying::CopyEffectDuration::Indefinite,
+        },
+    );
+    cx.events.push(ev_log(format!(
+        "{before} becomes a copy of {after} ({}).",
+        cx.spell_label
+    )));
+    Ok(EffectOutcome::Continue)
+}
+
+/// CR 701.27c-f: whether the resolving ability can still change its source's face.
+pub(super) fn source_face_can_change(
+    engine: &GameEngine,
+    top: &StackItem,
+    action: tricerules_card_model::primitives::FaceChangeAction,
+) -> bool {
+    let Some(source_id) = top.source_permanent_id else {
+        return false;
+    };
+    let face_generation = engine
+        .state
+        .face_change_generation
+        .get(&source_id)
+        .copied()
+        .unwrap_or(0);
+    engine.source_is_current_object(top)
+        && face_generation == top.source_face_change
+        && engine.face_change_destination(source_id, action).is_some()
+}
+
 pub(super) fn change_source_face(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -196,16 +265,7 @@ pub(super) fn change_source_face(
     let Some(source_id) = cx.top.source_permanent_id else {
         return Ok(EffectOutcome::Continue);
     };
-    let current_face_generation = cx
-        .engine
-        .state
-        .face_change_generation
-        .get(&source_id)
-        .copied()
-        .unwrap_or(0);
-    if cx.engine.source_is_current_object(cx.top)
-        && current_face_generation == cx.top.source_face_change
-    {
+    if source_face_can_change(cx.engine, cx.top, action) {
         cx.engine
             .change_permanent_face(source_id, action, cx.events)?;
     }
@@ -1583,6 +1643,7 @@ pub(super) fn add_mana(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
+    let firebending = matches!(effect, SpellEffectKind::Firebending { .. });
     let (amount, retention) = match effect {
         SpellEffectKind::AddMana { amount, retention } => (amount, retention),
         // CR 702.189a: firebending N adds N {R} that lasts until end of combat.
@@ -1595,7 +1656,12 @@ pub(super) fn add_mana(
         ),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
-    add_mana_to_controller(cx, amount, retention)
+    let outcome = add_mana_to_controller(cx, amount, retention)?;
+    if firebending {
+        cx.engine
+            .record_bend(cx.controller, crate::state::BendKind::Fire, cx.events);
+    }
+    Ok(outcome)
 }
 
 /// CR 608.2: the controller chooses one offered bag of mana as this spell or stack ability

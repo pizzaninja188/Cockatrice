@@ -41,42 +41,80 @@ pub(in crate::engine) fn apply_life_gain_without_triggers(
     if amount == 0 || !engine.can_player_gain_life(player) {
         return Ok(None);
     }
-    let Some(pi) = engine.state.player_idx(player) else {
-        return Ok(None);
-    };
-    let mut sources = engine
-        .state
-        .objects
-        .iter()
-        .filter_map(|(&oid, object)| (object.zone == Zone::Battlefield).then_some(oid))
-        .collect::<Vec<_>>();
-    sources.sort_unstable();
-    // Every active occurrence applies once (CR 614.5). The affected player may order additions and
-    // doublings (CR 616.1); the engine takes the order that gains the most life, every addition
-    // before every doubling, instead of suspending each life gain for that choice.
+    let amount = replaced_life_gain(&engine.state, engine.registry, player, amount)?;
+    commit_life_gain(engine, events, player, amount, reason)
+}
+
+/// CR 119.10 / 614.5: how much life `player` gains instead of `amount`. Every active occurrence
+/// applies once. The affected player may order additions and doublings (CR 616.1); the engine takes
+/// the order that gains the most life, every addition before every doubling, instead of suspending
+/// each life gain for that choice.
+pub(in crate::engine) fn replaced_life_gain(
+    state: &GameState,
+    registry: &'static CardRegistry,
+    player: PlayerId,
+    amount: u32,
+) -> Result<u32, EngineError> {
+    if amount == 0 {
+        return Ok(0);
+    }
     let mut added: u64 = 0;
     let mut doublings: u32 = 0;
-    for source in sources {
-        if engine.controller_of(source) != Some(player) {
+    for source in state
+        .players
+        .iter()
+        .flat_map(|player| player.battlefield.iter().copied())
+    {
+        let modifications =
+            super::super::continuous::active_static_abilities_from(state, registry, source)
+                .into_iter()
+                .filter_map(|ability| match ability.definition {
+                    StaticAbilityDef::ReplaceControllerLifeGain(modification) => Some(modification),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+        if modifications.is_empty()
+            || !super::super::characteristics::printed_static_source_is_available(
+                state, registry, source,
+            )
+            || super::super::characteristics::characteristics_from(state, registry, source)
+                .is_none_or(|characteristics| characteristics.controller != player)
+        {
             continue;
         }
-        for ability in engine.active_static_ability_definitions(source) {
-            match ability {
-                StaticAbilityDef::ReplaceControllerLifeGain(LifeGainModification::Plus(more)) => {
-                    added = added.saturating_add(u64::from(more));
-                }
-                StaticAbilityDef::ReplaceControllerLifeGain(LifeGainModification::Double) => {
-                    doublings = doublings.saturating_add(1);
-                }
-                _ => {}
+        for modification in modifications {
+            match modification {
+                LifeGainModification::Plus(more) => added = added.saturating_add(u64::from(more)),
+                LifeGainModification::Double => doublings = doublings.saturating_add(1),
             }
         }
     }
-    let amount = u64::from(amount)
+    u64::from(amount)
         .saturating_add(added)
         .checked_mul(1_u64.checked_shl(doublings).unwrap_or(u64::MAX))
         .and_then(|amount| u32::try_from(amount).ok())
-        .ok_or(EngineError::LifeNumericRange("life gain replacement"))?;
+        .ok_or(EngineError::LifeNumericRange("life gain replacement"))
+}
+
+/// Commit a life gain whose prohibitions and replacements were already applied, returning its
+/// trigger event.
+pub(in crate::engine) fn commit_life_gain(
+    engine: &mut GameEngine,
+    events: &mut Vec<rv1::RuledEvent>,
+    player: PlayerId,
+    amount: u32,
+    reason: &str,
+) -> Result<Option<GameEvent>, EngineError> {
+    if amount == 0 {
+        return Ok(None);
+    }
+    let Some(pi) = engine
+        .state
+        .player_idx(player)
+        .filter(|index| !engine.state.players[*index].has_lost)
+    else {
+        return Ok(None);
+    };
     let delta =
         i32::try_from(amount).map_err(|_| EngineError::LifeNumericRange("life gain delta"))?;
     let first_this_turn = engine.state.turn_history.current.player(player).life_gained == 0;

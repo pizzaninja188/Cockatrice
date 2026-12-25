@@ -2218,6 +2218,17 @@ pub enum SpellEffectKind {
     CopyTargetArtifactWithManaValueX {
         target: ObjectFilter,
     },
+    /// One target permanent becomes a copy of a second target permanent (CR 707.2, layer 1). Both
+    /// targets must still be legal, and the copied values are read as this resolves. Shuri,
+    /// Wakandan Inventor and Saheeli, Sublime Artificer last until end of turn; True Polymorph has
+    /// no duration. Author the second group with `distinct_from: [0]`.
+    BecomeCopyOfTarget {
+        permanent: ObjectFilter,
+        copied: ObjectFilter,
+        duration: EffectDuration,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        copy_exception: Option<TokenCopyException>,
+    },
     /// Striking Palette and Doublecast: a one-shot delayed copy trigger, expiring this turn.
     CopyNextSpellThisTurn,
     /// Narset Transcendent's Phase B observer: register for the next own-hand instant or
@@ -2524,11 +2535,14 @@ pub enum SpellEffectKind {
     },
     /// Exile a permanent-valued subject and let the resulting card's owner cast it from exile
     /// for the stated alternative mana cost while that exact generation remains there. Airbend
-    /// uses `{2}`; Release to the Wind demonstrates the same permission with a zero cost.
+    /// uses `{2}` and sets `airbend`; Release to the Wind grants the same permission with a zero cost.
     ExileWithOwnerCastPermission {
         #[serde(default)]
         subject: EffectSubject,
         alternative_cost: ManaCost,
+        /// CR 701.65: this instruction is the airbend keyword action.
+        #[serde(default, skip_serializing_if = "is_false")]
+        airbend: bool,
     },
     /// Exile the top card of the named player's library and let that player play the exact
     /// resulting object for the stated window. Clockwork Percussionist and Impossible Inferno
@@ -2626,12 +2640,17 @@ pub enum SpellEffectKind {
         cost: GraveyardKeywordCost,
     },
     /// CR 406.6 / 607.2a: return the exact cards still in exile from a paired source-incarnation
-    /// link. The identity foundation is shared with cards such as Sisters of Stone Death; this
-    /// all-matching-cards return shape and its entry modifications serve Ghost Vacuum.
+    /// link. The identity foundation is shared with cards such as Sisters of Stone Death. By
+    /// default every matching card returns (Ghost Vacuum); `targeted` returns only the matching
+    /// linked cards chosen as targets (The Darkness Crystal).
     ReturnLinkedExiledCards {
         producer_ability_id: AbilityId,
         linked_exile_id: AbilityLinkId,
         filter: ZoneCardFilter,
+        #[serde(default, skip_serializing_if = "is_false")]
+        targeted: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        tapped: bool,
         #[serde(default)]
         entry_counters: Vec<CounterPlacement>,
         #[serde(default)]
@@ -2683,6 +2702,14 @@ pub enum SpellEffectKind {
     /// eligible incarnations at choice time, then sends the selected cohort through one entry
     /// batch so replacement effects and other entry choices see the simultaneous event.
     ReturnDifferentNamedPermanentsFromGraveyard,
+    /// "Mill six cards, then put all instant and sorcery cards from among them into your hand"
+    /// (Gleam of Death). Reads the bound Mill result; there is no choice. A card a replacement put
+    /// into another public zone still counts as milled. Limited to cards that can't be permanents:
+    /// Seek Thrills and Cantankerous Keepers can find a commander, whose owner would have to be
+    /// asked about the command zone (CR 903.9b).
+    PutMilledCardsIntoHand {
+        filter: ZoneCardFilter,
+    },
     /// Resolution-time selection and ordinary movement from either the current controller's
     /// graveyard or an explicitly bound typed card-result cohort. Program compilation enforces
     /// the required input for the cohort form; it never falls back to a broader live zone.
@@ -2860,6 +2887,10 @@ pub enum SpellEffectKind {
         /// Zombie). Omitted to preserve ordinary CR 707 copy behavior.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         copy_exception: Option<TokenCopyException>,
+        /// "Sacrifice it at the beginning of the next end step" (The Fire Crystal, Molten
+        /// Duplication), covering every token the instruction made.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
     },
     /// CR 701.36: choose a creature token you control during resolution, then copy it.
     /// Untargeted (Wake the Reflections, Rootborn Defenses).
@@ -3504,6 +3535,21 @@ impl ZoneCardFilter {
             None => self
                 .card_type
                 .is_some_and(CardTypeFilter::proves_permanent_card),
+        }
+    }
+
+    /// Whether every card this filter matches is an instant or sorcery card.
+    pub(crate) fn proves_nonpermanent_cards(&self) -> bool {
+        match &self.any_of {
+            Some(branches) => branches.iter().all(Self::proves_nonpermanent_cards),
+            None => matches!(
+                self.card_type,
+                Some(
+                    CardTypeFilter::Instant
+                        | CardTypeFilter::Sorcery
+                        | CardTypeFilter::InstantOrSorcery
+                )
+            ),
         }
     }
 
@@ -4818,6 +4864,9 @@ impl SpellEffectKind {
             } | SpellEffectKind::SetPrepared {
                 subject: EffectSubject::TriggerObject,
                 ..
+            } | SpellEffectKind::Connive {
+                subject: EffectSubject::TriggerObject,
+                ..
             } | SpellEffectKind::SetSuspected {
                 subject: EffectSubject::TriggerObject,
                 ..
@@ -5477,6 +5526,12 @@ impl SpellEffectKind {
             SpellEffectKind::AddOneCounterOfChosenKindToTarget => {
                 vec![TargetRole::Filtered(chosen_counter_add_target_filter())]
             }
+            SpellEffectKind::BecomeCopyOfTarget {
+                permanent, copied, ..
+            } => vec![
+                TargetRole::Filtered(permanent),
+                TargetRole::Filtered(copied),
+            ],
             SpellEffectKind::CreatureDealsDamageEqualToPower { source, target } => {
                 vec![TargetRole::Filtered(source), TargetRole::Filtered(target)]
             }
@@ -5641,6 +5696,17 @@ impl SpellEffectKind {
             | SpellEffectKind::GrantGraveyardKeyword { filter, .. } => {
                 vec![TargetRole::GraveyardCard(filter)]
             }
+            SpellEffectKind::ReturnLinkedExiledCards {
+                producer_ability_id,
+                linked_exile_id,
+                filter,
+                targeted: true,
+                ..
+            } => vec![TargetRole::LinkedExileCard {
+                producer_ability_id,
+                linked_exile_id,
+                filter,
+            }],
             SpellEffectKind::ChooseCohortPartition { chooser, .. } => match chooser {
                 PlayerRecipient::TargetedPlayer { kind, .. } => mass_player_target(*kind)
                     .map(|target| vec![TargetRole::Filtered(target)])
@@ -5741,6 +5807,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX { .. }
             | SpellEffectKind::ReturnDifferentNamedPermanentsFromGraveyard
             | SpellEffectKind::ChooseCard { .. }
+            | SpellEffectKind::PutMilledCardsIntoHand { .. }
             | SpellEffectKind::ChooseLinkedExiledCard { .. }
             | SpellEffectKind::BecomeCopyOfLinkedExiledCard { .. }
             | SpellEffectKind::PlayLinkedExiledCard { .. }
@@ -5814,7 +5881,8 @@ impl SpellEffectKind {
                 | TargetRole::StackSpell(_)
                 | TargetRole::StackAbility
                 | TargetRole::StackSpellOrAbility(_)
-                | TargetRole::GraveyardCard(_) => None,
+                | TargetRole::GraveyardCard(_)
+                | TargetRole::LinkedExileCard { .. } => None,
             })
             .collect()
     }
@@ -6051,6 +6119,7 @@ impl SpellEffectKind {
             && ability.while_condition.is_none()
             && !ability.triggers_only_once
             && ability.max_triggers_per_turn.is_none()
+            && !ability.once_each_turn_action
             && matches!(
                 ability.effect.as_slice(),
                 [
@@ -6541,7 +6610,7 @@ impl SpellEffectKind {
         }
         if matches!(self, Self::DistributeCounters { .. }) {
             return Err(
-                "counter distribution requires a direct nonmodal battlefield loyalty ability"
+                "counter distribution requires a direct nonmodal battlefield activated ability"
                     .into(),
             );
         }
@@ -6626,6 +6695,7 @@ impl SpellEffectKind {
             Self::SelectHandCards { .. }
                 | Self::PutSelectedHandCardsOnLibraryTop
                 | Self::ChooseCard { .. }
+                | Self::PutMilledCardsIntoHand { .. }
                 | Self::RevealCohort
                 | Self::ChooseCohortPartition { .. }
                 | Self::MoveCohortPartition { .. }
@@ -6957,6 +7027,7 @@ impl SpellEffectKind {
                         && delayed.while_condition.is_none()
                         && !delayed.triggers_only_once
                         && delayed.max_triggers_per_turn.is_none()
+                        && !delayed.once_each_turn_action
                 }
                 _ => false,
             };
@@ -7009,8 +7080,7 @@ impl SpellEffectKind {
                 || ability.may
                 || ability.intervening_if.is_some()
                 || ability.while_condition.is_some()
-                || ability.triggers_only_once
-                || ability.max_triggers_per_turn.is_some()
+                || ability.has_trigger_limit()
             {
                 return Err("triggered emblem supports only the artifact-return, first-opponent-spell counter, Kaya upkeep and fixed targeted poison cast profiles".into());
             }
@@ -7131,6 +7201,8 @@ impl SpellEffectKind {
             producer_ability_id,
             linked_exile_id,
             filter,
+            targeted: _,
+            tapped: _,
             entry_counters,
             entry_modifiers,
         } = self
@@ -7386,13 +7458,13 @@ impl SpellEffectKind {
             // Both keyword actions resolve one generation-bound permanent; other subjects need
             // their own event-time identity contract before they are admitted.
             match subject {
-                EffectSubject::Source | EffectSubject::Chosen(_) => {}
+                EffectSubject::Source | EffectSubject::Chosen(_) | EffectSubject::TriggerObject => {
+                }
                 EffectSubject::AttachedObject
-                | EffectSubject::TriggerObject
                 | EffectSubject::PreviousEffectObject
                 | EffectSubject::PreviousEffectObjects
                 | EffectSubject::TargetAlias(_) => {
-                    return Err("Connive requires Source or Chosen subject".into());
+                    return Err("Connive requires Source, Chosen or TriggerObject subject".into());
                 }
             }
             if *count == Amount::Fixed(0) {
@@ -7717,6 +7789,30 @@ impl SpellEffectKind {
                 amount.validate()?;
                 if amount.requires_game_state() {
                     return Err("DamageTargets requires an unconditional fixed or X amount".into());
+                }
+            }
+            SpellEffectKind::BecomeCopyOfTarget {
+                permanent,
+                copied,
+                duration,
+                copy_exception,
+            } => {
+                let on_battlefield = |filter: &ObjectFilter| {
+                    filter.all_terminal_filters_match(|leaf| {
+                        matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
+                    })
+                };
+                if !on_battlefield(permanent) || !on_battlefield(copied) {
+                    return Err("BecomeCopyOfTarget requires two permanent targets".into());
+                }
+                if !matches!(
+                    duration,
+                    EffectDuration::Indefinite | EffectDuration::UntilEndOfTurn
+                ) {
+                    return Err("BecomeCopyOfTarget lasts until end of turn or indefinitely".into());
+                }
+                if let Some(exception) = copy_exception {
+                    exception.validate()?;
                 }
             }
             SpellEffectKind::CreatureDealsDamageEqualToPower { source, target }
@@ -8668,8 +8764,7 @@ impl SpellEffectKind {
                     || ability.may
                     || ability.intervening_if.is_some()
                     || ability.while_condition.is_some()
-                    || ability.triggers_only_once
-                    || ability.max_triggers_per_turn.is_some()
+                    || ability.has_trigger_limit()
                 {
                     return Err("watched combat draw child cannot have Program, modes, targets, optionality, conditions or trigger limits".into());
                 }
@@ -8713,8 +8808,7 @@ impl SpellEffectKind {
                     || ability.may
                     || ability.intervening_if.is_some()
                     || ability.while_condition.is_some()
-                    || ability.triggers_only_once
-                    || ability.max_triggers_per_turn.is_some()
+                    || ability.has_trigger_limit()
                 {
                     return Err(
                         "CreateDelayedTriggerThisTurn child ability cannot have a Program, modal, target, optionality, intervening-if, or trigger limit".into(),
@@ -9228,7 +9322,8 @@ impl SpellEffectKind {
                 }
             }
             SpellEffectKind::LookTopCardOptionalToHand { filter } => filter.validate(),
-            SpellEffectKind::ChooseCard { filter, .. } => filter.validate(),
+            SpellEffectKind::ChooseCard { filter, .. }
+            | SpellEffectKind::PutMilledCardsIntoHand { filter } => filter.validate(),
             // CR 701.18: scry is legal on spells and on abilities alike (scry lands, Sensei's
             // Divining Top-style activations). Reject a useless literal zero; a dynamic amount
             // may evaluate to zero and then does nothing.
@@ -10195,6 +10290,7 @@ mod pupu_ufo_effect_validation_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             source_zone: Default::default(),
         }
     }
@@ -10290,6 +10386,7 @@ mod pupu_ufo_effect_validation_tests {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             source_zone: Default::default(),
         };
         assert!(triggered(TriggerCondition::WhenSelfEntersBattlefield)
@@ -10851,7 +10948,7 @@ mod counter_distribution_tests {
     }
 
     #[test]
-    fn counter_distribution_is_closed_to_direct_battlefield_loyalty_owners() {
+    fn counter_distribution_is_closed_to_direct_battlefield_activated_owners() {
         use crate::primitives::ActivatedAbilityDef;
         const ABILITY: &str = r#"(ability_id:"distribution", presentation:Fallback, costs:[Loyalty(-3)], effect:[
             DistributeCounters(counter:PlusOnePlusOne,count:3,subject:Chosen((kind:Creature))),
@@ -10859,11 +10956,15 @@ mod counter_distribution_tests {
         ], targeting:Some((groups:[(min:0,max:3,prompt:"Choose creatures",effect_indices:[0,1])])))"#;
         let ability: ActivatedAbilityDef = ron::from_str(ABILITY).unwrap();
         ability.validate_shape().unwrap();
+        // The Earth Crystal pays mana and taps.
+        let paid = ABILITY.replace("costs:[Loyalty(-3)]", "costs:[Mana(\"{1}\"),Tap]");
+        ron::from_str::<ActivatedAbilityDef>(&paid)
+            .unwrap()
+            .validate_shape()
+            .unwrap();
         for changed in [
             ABILITY.replace("count:3", "count:0"),
             ABILITY.replace("kind:Creature", "kind:AnyPlayer"),
-            ABILITY.replace("costs:[Loyalty(-3)]", "costs:[Mana(\"{1}\")]"),
-            ABILITY.replace("costs:[Loyalty(-3)]", "costs:[Loyalty(-3),Tap]"),
             ABILITY.replace(
                 "presentation:Fallback",
                 "presentation:Fallback,source_zone:Hand",

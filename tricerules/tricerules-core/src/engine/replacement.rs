@@ -3911,6 +3911,7 @@ impl GameEngine {
                     while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                     triggers_only_once: false,
                     source_zone: Default::default(),
                 };

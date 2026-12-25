@@ -1200,7 +1200,7 @@ impl GameEngine {
                         } => Some((producer_ability_id, linked_exile_id)),
                         _ => None,
                     })?;
-                let linked_pair = super::characteristics::duplicant_imprint_link_key(
+                let linked_pair = super::characteristics::printed_exile_link_key(
                     &self.state,
                     self.registry,
                     source_object_id,

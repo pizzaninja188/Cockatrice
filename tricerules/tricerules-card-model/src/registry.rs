@@ -1972,6 +1972,29 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
+        if let StaticAbilityDef::SpellManaReduction {
+            mana, spell_filter, ..
+        } = ability
+        {
+            let invalid = |reason: String| RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason,
+            };
+            if !mana.fixed_mana().is_some_and(|mana| mana.has_typed()) {
+                return Err(invalid(
+                    "SpellManaReduction requires fixed mana with a typed symbol; use SpellGenericReduction for generic mana"
+                        .into(),
+                ));
+            }
+            if let Some(filter) = spell_filter {
+                if filter.is_unrestricted() {
+                    return Err(invalid(
+                        "SpellManaReduction spell_filter must constrain the spell".into(),
+                    ));
+                }
+                filter.validate().map_err(invalid)?;
+            }
+        }
         if let StaticAbilityDef::ControllerSpellAlternativeCost { cost, spell_filter } = ability {
             let invalid = |reason: String| RegistryError::InvalidCard {
                 id: card.id.clone(),
@@ -2000,6 +2023,21 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             return Err(RegistryError::InvalidCard {
                 id: card.id.clone(),
                 reason: "a life gain increase must add at least 1".into(),
+            });
+        }
+        if matches!(
+            ability,
+            StaticAbilityDef::ReplaceMill {
+                modification: crate::primitives::MillModification::Plus(0),
+                ..
+            } | StaticAbilityDef::ReplaceMill {
+                players: crate::primitives::RelativePlayerSet::TargetedPlayer { .. },
+                ..
+            }
+        ) {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason: "ReplaceMill must add at least 1 card and cannot select a target".into(),
             });
         }
         if let StaticAbilityDef::ConditionalSelfModifier {
@@ -2639,6 +2677,7 @@ fn validate_triggered_effect_list_metadata(
                         && ability.while_condition.is_none()
                         && !ability.triggers_only_once
                         && ability.max_triggers_per_turn.is_none()
+                        && !ability.once_each_turn_action
                 )
                 && targeting.is_some_and(|targeting| {
                     let index = u32::try_from(index - 1).ok();
@@ -3159,6 +3198,18 @@ fn ability_has_linked_graveyard_exile_producer(
     Ok(found)
 }
 
+/// The link under which a static "exile it instead" replacement records the cards it exiles.
+fn replacement_exile_link(definition: &StaticAbilityDef) -> Option<&crate::AbilityLinkId> {
+    match definition {
+        StaticAbilityDef::ExileInsteadOfGraveyard(
+            crate::primitives::ExileInsteadOfGraveyard::Dies {
+                linked_exile_id, ..
+            },
+        ) => linked_exile_id.as_ref(),
+        _ => None,
+    }
+}
+
 fn validate_linked_exile_return_producers(face: &CardFace) -> Result<(), String> {
     let abilities = face_linked_exile_abilities(face);
     let mut returns = Vec::new();
@@ -3168,7 +3219,12 @@ fn validate_linked_exile_return_producers(face: &CardFace) -> Result<(), String>
         collect_return_other_linked_exile_uses(effects, *program, &mut other_returns)?;
     }
     for (producer_ability_id, linked_exile_id) in returns {
-        let mut matching_producers = 0;
+        let mut matching_producers = face_static_abilities(face)
+            .filter(|ability| {
+                ability.ability_id == producer_ability_id
+                    && replacement_exile_link(&ability.definition) == Some(&linked_exile_id)
+            })
+            .count();
         for (ability_id, effects, program) in &abilities {
             if **ability_id == producer_ability_id
                 && ability_has_linked_graveyard_exile_producer(effects, *program, &linked_exile_id)?
@@ -3608,6 +3664,9 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
         }
     }
     for ability in face_static_abilities(face) {
+        if let Some(link) = replacement_exile_link(&ability.definition) {
+            uses.entry(link.as_str().to_owned()).or_default().0 += 1;
+        }
         match &ability.definition {
             StaticAbilityDef::DuplicantImprint {
                 producer_ability_id,
@@ -5250,24 +5309,45 @@ impl CardRegistry {
                             .flat_map(|bar| &bar.triggered_abilities)
                             .flat_map(|ability| &ability.effect),
                     );
-                for effect in all_effects {
-                    if let SpellEffectKind::ChangeSourceFace { action } = effect {
-                        let valid_layout = match action {
-                            FaceChangeAction::Transform => {
-                                matches!(card.layout, Layout::Transform | Layout::ModalDfc)
-                            }
-                            FaceChangeAction::Flip => card.layout == Layout::Flip,
-                        };
-                        if !valid_layout {
-                            return Err(RegistryError::InvalidCard {
-                                id: card.id.clone(),
-                                reason: format!(
-                                    "ChangeSourceFace({action:?}) is incompatible with {:?} layout",
-                                    card.layout
-                                ),
-                            });
+                let validate_face_change = |effect: &SpellEffectKind| {
+                    let SpellEffectKind::ChangeSourceFace { action } = effect else {
+                        return Ok(());
+                    };
+                    let valid_layout = match action {
+                        FaceChangeAction::Transform => {
+                            matches!(card.layout, Layout::Transform | Layout::ModalDfc)
                         }
+                        FaceChangeAction::Flip => card.layout == Layout::Flip,
+                    };
+                    if valid_layout {
+                        Ok(())
+                    } else {
+                        Err(format!(
+                            "ChangeSourceFace({action:?}) is incompatible with {:?} layout",
+                            card.layout
+                        ))
                     }
+                };
+                for program in face_triggered_abilities(face)
+                    .filter_map(|ability| ability.program.as_ref())
+                    .chain(
+                        face_activated_abilities(face)
+                            .filter_map(|ability| ability.program.as_ref()),
+                    )
+                {
+                    visit_authored_program_effects(&program.body, &mut |effect| {
+                        validate_face_change(effect)
+                    })
+                    .map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
+                }
+                for effect in all_effects {
+                    validate_face_change(effect).map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
                     validate_created_tokens(effect, &reg.tokens).map_err(|reason| {
                         RegistryError::InvalidCard {
                             id: card.id.clone(),
@@ -6564,6 +6644,7 @@ mod luxior_model_contract_tests {
                 intervening_if: None,
                 triggers_only_once: false,
                 max_triggers_per_turn: None,
+                once_each_turn_action: false,
                 source_zone: Default::default(),
             });
         expect_rejected(&trigger, "EquipPlaneswalker in a triggered ability");

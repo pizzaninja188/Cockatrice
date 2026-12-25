@@ -741,6 +741,24 @@ bool RuledPendingCast::flexPipMatchesColor(const RuledFlexPip &pip, QChar color)
     return pip.generic == 0 && !pip.colorB.isNull() && pip.colorB == c;
 }
 
+int RuledPendingCast::applyTypedCostReduction(QMap<QChar, int> &cost,
+                                              const QVector<RuledFlexPip> &flex,
+                                              const QString &typedReduction)
+{
+    int generic = 0;
+    const auto reduction = parseSimpleManaCost(typedReduction);
+    for (auto it = reduction.cbegin(); it != reduction.cend(); ++it) {
+        const int fixed = qMin(cost.value(it.key(), 0), it.value());
+        if (fixed > 0 && (cost[it.key()] -= fixed) == 0)
+            cost.remove(it.key());
+        const bool flexible = std::any_of(flex.cbegin(), flex.cend(),
+                                          [&it](const auto &pip) { return flexPipMatchesColor(pip, it.key()); });
+        if (!flexible)
+            generic += it.value() - fixed;
+    }
+    return generic;
+}
+
 bool RuledPendingCast::applyFlexChoicesToCost(QMap<QChar, int> &fixed,
                                               QVector<ruled::v1::FlexPipPayment> &payments,
                                               QVector<RuledFlexPip> &flex,

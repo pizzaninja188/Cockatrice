@@ -537,7 +537,7 @@ pub(in crate::engine) fn plan_mana_payment_with_restricted_reduction(
 
 /// Plan using the payer's live as-though permission; all pool entries remain actual mana.
 /// `extra_mana` is fixed-type mana outside the indexed pips (cost increases and folded repeated
-/// fees); its colored part is never reduced.
+/// fees).
 #[allow(clippy::too_many_arguments)]
 pub(in crate::engine) fn plan_mana_payment_with_permission(
     state: &GameState,
@@ -545,12 +545,13 @@ pub(in crate::engine) fn plan_mana_payment_with_permission(
     cost: &ManaCost,
     x_value: u32,
     extra_mana: FixedMana,
-    generic_reduction: u32,
+    reduction: impl Into<FixedMana>,
     flex_payments: &[rv1::FlexPipPayment],
     restricted_selections: &[rv1::ManaSpendSelection],
     eligible_group_ids: &[u32],
     permission: ManaSpendPermission,
 ) -> Result<ManaPaymentPlan, EngineError> {
+    let reduction = reduction.into();
     let phyrexian = super::demand::validated_phyrexian_choices(cost, flex_payments)?;
 
     let mut need_color: PoolVec = extra_mana.typed;
@@ -588,7 +589,7 @@ pub(in crate::engine) fn plan_mana_payment_with_permission(
             }
         }
     }
-    need_generic = need_generic.saturating_sub(generic_reduction);
+    need_generic = need_generic.saturating_sub(reduction.generic);
 
     // CR 119.4: a player can pay life only if they have at least that much.
     if life_cost > 0 && state.players[player_idx].life < life_cost as i32 {
@@ -615,12 +616,15 @@ pub(in crate::engine) fn plan_mana_payment_with_permission(
             solve_flex_with_required_spend(available, flex, 0, generic, unrestricted)
         }
     };
-    let as_though_demands = if !permission.is_none() {
+    // A typed reduction depends on which branch of each symbol is paid, so it needs the same
+    // expansion as an as-though permission.
+    let pay_by_demand = !permission.is_none() || reduction.has_typed();
+    let expanded_demands = if pay_by_demand {
         // Expand hybrid alternatives before applying generic reductions. The printed colored
         // alternatives remain colored until after reduction, even though actual mana can pay them
         // as any color. Prefer the least-mana valid alternative when several are available.
         let mut demands =
-            super::demand::normalize(cost, x_value, extra_mana, generic_reduction, flex_payments)?;
+            super::demand::normalize(cost, x_value, extra_mana, reduction, flex_payments)?;
         demands.sort_by_key(|demand| demand.amounts.iter().map(|&n| u64::from(n)).sum::<u64>());
         demands
     } else {
@@ -635,11 +639,11 @@ pub(in crate::engine) fn plan_mana_payment_with_permission(
         for slot in 0..6 {
             available[slot] -= snow[slot];
         }
-        let remaining = if !permission.is_none() {
-            as_though_demands.iter().find_map(|demand| {
+        let remaining = if pay_by_demand {
+            expanded_demands.iter().find_map(|demand| {
                 let mut available = available;
-                if !permission.covers(POOL_C) {
-                    available[POOL_C] = available[POOL_C].checked_sub(demand.amounts[POOL_C])?;
+                for slot in (0..6).filter(|slot| !permission.covers(*slot)) {
+                    available[slot] = available[slot].checked_sub(demand.amounts[slot])?;
                 }
                 let generic = demand
                     .amounts

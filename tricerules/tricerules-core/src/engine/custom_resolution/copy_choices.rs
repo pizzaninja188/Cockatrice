@@ -142,6 +142,7 @@ impl GameEngine {
             (&group.valid_permanent_ids, rv1::TargetRefKind::Permanent),
             (&group.valid_stack_ids, rv1::TargetRefKind::Stack),
             (&group.valid_graveyard_ids, rv1::TargetRefKind::Graveyard),
+            (&group.valid_exile_ids, rv1::TargetRefKind::Exile),
         ] {
             for &object_id in ids {
                 object_offers.push(CopyTargetObjectOffer {
@@ -1023,7 +1024,8 @@ fn copy_target_identity(target: &StackTarget) -> CopyTargetIdentity {
         Ok(
             rv1::TargetRefKind::Permanent
             | rv1::TargetRefKind::Stack
-            | rv1::TargetRefKind::Graveyard,
+            | rv1::TargetRefKind::Graveyard
+            | rv1::TargetRefKind::Exile,
         ) => CopyTargetIdentity::Object(target.object_id, target.zone_change_generation),
         Ok(rv1::TargetRefKind::Unspecified) | Err(_) => {
             if target.zone_change_generation.is_some() {
@@ -1051,7 +1053,11 @@ fn copy_target_is_current(engine: &GameEngine, target: &StackTarget) -> bool {
             .stack
             .iter()
             .any(|item| item.id == target.object_id),
-        Ok(rv1::TargetRefKind::Permanent | rv1::TargetRefKind::Graveyard)
+        Ok(
+            rv1::TargetRefKind::Permanent
+            | rv1::TargetRefKind::Graveyard
+            | rv1::TargetRefKind::Exile,
+        )
         | Ok(rv1::TargetRefKind::Stack)
         | Ok(rv1::TargetRefKind::Unspecified)
         | Err(_) => target.zone_change_generation.is_some_and(|generation| {

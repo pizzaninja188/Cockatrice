@@ -2038,6 +2038,7 @@ impl GameEngine {
                         ));
                     }
                 }
+                self.record_once_each_turn_action(&stack.item);
                 Some(0)
             }
             rv1::ResolutionChoiceDecision::Decline => {

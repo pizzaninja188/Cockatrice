@@ -317,7 +317,7 @@ public:
     /// As above for a graveyard pile: when `playerId`'s graveyard is open in a zone view, its
     /// `CardItem`s have visible positions a targeting arrow can point at. Returns nullptr when the
     /// view is closed, in which case the caller should fall back to the pile itself.
-    [[nodiscard]] CardItem *findVisibleGraveyardCardItem(int playerId, int serverCardId) const;
+    [[nodiscard]] CardItem *findVisiblePileCardItem(const QString &zone, int playerId, int serverCardId) const;
 
 public slots:
     void viewCardInfo(const CardRef &cardRef = {}) const;

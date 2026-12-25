@@ -1874,9 +1874,9 @@ CardItem *TabGame::findVisibleStackSpellCardItem(int serverCardId) const
     return nullptr;
 }
 
-CardItem *TabGame::findVisibleGraveyardCardItem(int playerId, int serverCardId) const
+CardItem *TabGame::findVisiblePileCardItem(const QString &zone, int playerId, int serverCardId) const
 {
-    // A graveyard pile renders only its front card, so a targeting arrow can only point *at the
+    // A graveyard or exile pile renders only its front card, so a targeting arrow can only point *at the
     // targeted card* when the pile is open in a zone view. That view holds its own CardItems with
     // the same server ids — the same relationship the stack window has to the stack zone.
     if (serverCardId < 0 || !game || !scene) {
@@ -1886,7 +1886,7 @@ CardItem *TabGame::findVisibleGraveyardCardItem(int playerId, int serverCardId) 
     if (!owner) {
         return nullptr;
     }
-    ZoneViewWidget *view = scene->zoneViewWidgetFor(owner, QStringLiteral("grave"));
+    ZoneViewWidget *view = scene->zoneViewWidgetFor(owner, zone);
     if (!view || !view->getZone()) {
         return nullptr;
     }
@@ -1911,7 +1911,7 @@ void TabGame::syncRuledTargetZoneViews()
     auto *players = game->getPlayerManager();
     auto *localPlayer = players->getPlayers().value(players->getLocalPlayerId());
     auto *actions = localPlayer ? RuledActions::actions(localPlayer) : nullptr;
-    auto owners = state->pendingTargetZoneOwners(actions ? actions->pendingGraveyardTargetOids() : QSet<quint32>{});
+    auto owners = state->pendingTargetZoneOwners(actions ? actions->pendingPublicZoneTargetOids() : QSet<quint32>{});
     owners.graveyards.unite(ruledGraveyardCostViewPlayers);
 
     const auto sync = [&](const QString &zone, const QSet<int> &needed, auto &opened) {

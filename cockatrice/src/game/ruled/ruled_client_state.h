@@ -165,6 +165,8 @@ enum class RuledTargetItemKind : int
     /// A card targeted while in a graveyard (Reanimate). The only kind that legitimately points at
     /// a graveyard pile, and the only one that must survive a zone view opening or closing.
     Graveyard,
+    /// A card targeted while in exile (The Darkness Crystal).
+    Exile,
     /// A permanent on the battlefield — by far the common case.
     Battlefield,
 };
@@ -205,6 +207,7 @@ struct RuledTargetGroupData
     QHash<quint32, quint64> validPermanentGenerations;
     QSet<quint32> validStackIds;
     QSet<quint32> validGraveyardIds;
+    QSet<quint32> validExileIds;
     QSet<quint32> validPlayerIds;
     int minTargets = 1;
     int maxTargets = 1;
@@ -701,6 +704,8 @@ struct RuledFaceOption
     QString alternativeCostLabel;
     /// Smallest X the casting permission accepts (a minimum mana value counts X).
     int minimumX = 0;
+    /// Typed mana symbols the cast costs less, such as "{W}{U}" (CR 118.7c).
+    QString typedCostReduction;
 };
 
 struct RuledExilePlayPermissionGroup
@@ -1406,7 +1411,7 @@ public:
         QSet<int> graveyards;
         QSet<int> exiles;
     };
-    [[nodiscard]] TargetZoneOwners pendingTargetZoneOwners(const QSet<quint32> &localGraveyardOids = {}) const;
+    [[nodiscard]] TargetZoneOwners pendingTargetZoneOwners(const QSet<quint32> &localTargetOids = {}) const;
 
     /// Engine OID for a graveyard card, given the player whose graveyard it is in and its
     /// `Server_Card.id`, or 0 if not found. The owner is required: card ids are unique only

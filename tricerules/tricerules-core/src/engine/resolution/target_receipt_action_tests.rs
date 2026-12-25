@@ -251,6 +251,7 @@ fn invoke_copy_action(
             CopyAction::ChosenCreatureToken => tokens::create_token_copies(
                 &mut cx,
                 SpellEffectKind::CreateTokenCopies {
+                    sacrifice_timing: None,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),
@@ -276,6 +277,7 @@ fn invoke_copy_action(
                 tokens::create_token_copies(
                     &mut cx,
                     SpellEffectKind::CreateTokenCopies {
+                        sacrifice_timing: None,
                         count: tricerules_card_model::primitives::Amount::Fixed(1),
                         source: tricerules_card_model::primitives::TokenCopySource::Chosen(
                             Box::new(ObjectFilter::default_creature()),
@@ -287,6 +289,7 @@ fn invoke_copy_action(
             CopyAction::ChosenCreatureTokenWithKayaException => tokens::create_token_copies(
                 &mut cx,
                 SpellEffectKind::CreateTokenCopies {
+                    sacrifice_timing: None,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),
@@ -299,6 +302,7 @@ fn invoke_copy_action(
             CopyAction::ChosenCreatureTokenWithReplaceException => tokens::create_token_copies(
                 &mut cx,
                 SpellEffectKind::CreateTokenCopies {
+                    sacrifice_timing: None,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),

@@ -319,6 +319,7 @@ fn target_variants(
                 (rv1::TargetRefKind::Permanent, &group.valid_permanent_ids),
                 (rv1::TargetRefKind::Stack, &group.valid_stack_ids),
                 (rv1::TargetRefKind::Graveyard, &group.valid_graveyard_ids),
+                (rv1::TargetRefKind::Exile, &group.valid_exile_ids),
             ] {
                 candidates.extend(ids.iter().map(|&object_id| rv1::TargetRef {
                     object_id,

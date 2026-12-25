@@ -72,6 +72,7 @@ fn flat_previous_effect_sacrifice_count_requires_a_bound_program_input() {
             intervening_if: None,
             triggers_only_once: false,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
         )],
     )"#;
     let error = CardRegistry::from_chunks_and_tokens(&[fixture], &[])

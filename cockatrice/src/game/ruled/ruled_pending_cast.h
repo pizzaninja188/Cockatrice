@@ -1066,6 +1066,7 @@ struct PendingRuledSpellCast
     int xValue = 0;
     int genericCostReduction = 0;
     int castCostGenericReduction = 0;
+    QString typedCostReduction;
     bool manaCostFinalized = false;
     QVector<RuledFlexPip> flexPips;
     QVector<ruled::v1::FlexPipPayment> flexPayments;
@@ -1142,6 +1143,7 @@ inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, cons
             group.validPermanentGenerations.clear();
             group.validStackIds.clear();
             group.validGraveyardIds.clear();
+            group.validExileIds.clear();
             group.validPlayerIds.clear();
         }
     }
@@ -1163,6 +1165,9 @@ inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, cons
                         break;
                     case ruled::v1::TARGET_REF_KIND_GRAVEYARD:
                         group.validGraveyardIds.remove(candidate.oid);
+                        break;
+                    case ruled::v1::TARGET_REF_KIND_EXILE:
+                        group.validExileIds.remove(candidate.oid);
                         break;
                     case ruled::v1::TARGET_REF_KIND_PLAYER:
                         group.validPlayerIds.remove(candidate.oid);
@@ -1252,7 +1257,7 @@ enum class RuledTargetCandidateKind
         case RuledTargetCandidateKind::Graveyard:
             return ruled::v1::TARGET_REF_KIND_GRAVEYARD;
         case RuledTargetCandidateKind::Exile:
-            return ruled::v1::TARGET_REF_KIND_UNSPECIFIED; // The copy picker submits object IDs.
+            return ruled::v1::TARGET_REF_KIND_EXILE;
         case RuledTargetCandidateKind::Player:
             return ruled::v1::TARGET_REF_KIND_PLAYER;
     }
@@ -1332,7 +1337,7 @@ ruledTargetDataContains(const RuledTargetGroupData &data, RuledTargetCandidateKi
         case RuledTargetCandidateKind::Graveyard:
             return data.validGraveyardIds.contains(oid);
         case RuledTargetCandidateKind::Exile:
-            return false;
+            return data.validExileIds.contains(oid);
         case RuledTargetCandidateKind::Player:
             return data.validPlayerIds.contains(oid);
     }
@@ -1346,6 +1351,9 @@ ruledTargetRefKind(const RuledTargetGroupData &data, quint32 oid, int localPlaye
 {
     if (data.validGraveyardIds.contains(oid)) {
         return ruled::v1::TARGET_REF_KIND_GRAVEYARD;
+    }
+    if (data.validExileIds.contains(oid)) {
+        return ruled::v1::TARGET_REF_KIND_EXILE;
     }
     if (data.validStackIds.contains(oid)) {
         return ruled::v1::TARGET_REF_KIND_STACK;
@@ -1606,9 +1614,11 @@ currentRuledPendingAbilityTargetData(const PendingActivatedAbility &ability, con
                                                                   : nullptr;
 }
 
-[[nodiscard]] QSet<quint32> ruledPendingGraveyardTargetOids(const PendingRuledSpellCast &spell,
-                                                            const PendingActivatedAbility &ability,
-                                                            const RuledClientState &state);
+/// Cards in graveyards or exile that the locally staged target group offers. Their zone views open
+/// while the choice is pending.
+[[nodiscard]] QSet<quint32> ruledPendingPublicZoneTargetOids(const PendingRuledSpellCast &spell,
+                                                             const PendingActivatedAbility &ability,
+                                                             const RuledClientState &state);
 
 [[nodiscard]] inline int ruledPendingAbilityTargetGroupCount(const RuledSpellTargetData &data)
 {
@@ -1872,7 +1882,7 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
 [[nodiscard]] inline bool ruledTargetDataContainsOid(const RuledTargetGroupData &data, quint32 oid, int localPlayerId)
 {
     return data.validPermanentIds.contains(oid) || data.validStackIds.contains(oid) ||
-           data.validGraveyardIds.contains(oid) ||
+           data.validGraveyardIds.contains(oid) || data.validExileIds.contains(oid) ||
            data.validPlayerIds.contains(oid);
 }
 
@@ -2176,6 +2186,13 @@ public:
     static bool isFlexPaymentForPip(const ruled::v1::FlexPipPayment &payment, const RuledFlexPip &pip);
     static bool sameSpellFlexiblePrompt(const PendingRuledSpellCast &captured, const PendingRuledSpellCast &current);
     static bool sameAbilityFlexiblePrompt(const PendingActivatedAbility &captured, const PendingActivatedAbility &current);
+    /// CR 118.7c: take typed symbols such as "{W}{U}" off the fixed colored mana of `cost`, and
+    /// return how many found none of their type left and so reduce generic mana instead. A symbol
+    /// an unresolved flexible pip could still use is left to the engine's payment preview.
+    static int applyTypedCostReduction(QMap<QChar, int> &cost,
+                                       const QVector<RuledFlexPip> &flex,
+                                       const QString &typedReduction);
+
     static bool applyFlexChoicesToCost(QMap<QChar, int> &fixed,
                                        QVector<ruled::v1::FlexPipPayment> &flexPayments,
                                        QVector<RuledFlexPip> &flex,

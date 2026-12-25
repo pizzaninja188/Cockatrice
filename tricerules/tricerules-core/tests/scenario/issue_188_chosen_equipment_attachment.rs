@@ -260,6 +260,7 @@ fn issue_188_attachment_vocabulary_loads() {
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )
 "#;
@@ -289,6 +290,7 @@ fn issue_188_attachment_vocabulary_loads() {
     intervening_if: None,
     triggers_only_once: false,
     max_triggers_per_turn: None,
+    once_each_turn_action: false,
   )],
 )
 "#;

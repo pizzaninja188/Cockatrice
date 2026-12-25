@@ -402,7 +402,7 @@ impl CountExpression {
         match self {
             Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => true,
             Self::ObjectCharacteristic {
-                object: ConditionObjectRef::Source,
+                object: ConditionObjectRef::Source | ConditionObjectRef::AttachedObject,
                 ..
             } => true,
             Self::PermanentsEnteredThisTurn { filter, .. }
@@ -668,6 +668,12 @@ impl CountExpression {
                 object: ConditionObjectRef::TargetAlias(_),
                 ..
             } => Err("target alias markers are valid only in a CardProgram source".into()),
+            Self::ObjectCharacteristic {
+                object: ConditionObjectRef::AttachedObject,
+                ..
+            } => Err(
+                "an attached object is read only by a static cost reduction's amount".into(),
+            ),
             // An amount reads a chosen target only where a schema binds the coordinates: a
             // targeted PutCounters count (Thickest in the Thicket) or a condition.
             Self::ObjectCharacteristic {
@@ -1026,6 +1032,17 @@ impl Amount {
     }
 
     pub(crate) fn validate_cost(&self, has_source: bool) -> Result<(), String> {
+        if has_source
+            && matches!(
+                self,
+                Self::Count(CountExpression::ObjectCharacteristic {
+                    object: ConditionObjectRef::AttachedObject,
+                    ..
+                })
+            )
+        {
+            return Ok(());
+        }
         self.validate_live()?;
         self.validate_source_context(has_source)?;
         if self.is_x()

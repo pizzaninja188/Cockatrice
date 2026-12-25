@@ -606,6 +606,7 @@ pub(super) fn player_predicate_holds(
         PlayerPredicate::LacksMaxSpeed => !player.has_max_speed(),
         PlayerPredicate::AttackedThisTurn => record.attacked,
         PlayerPredicate::PermanentLeftBattlefieldThisTurn => record.permanent_left_battlefield,
+        PlayerPredicate::BentAllElementsThisTurn => record.bends == [true; 4],
         PlayerPredicate::LifeChangedThisTurn { change } => match change {
             LifeChangeKind::Gain => record.life_gained > 0,
             LifeChangeKind::Loss => record.life_lost > 0,
@@ -989,6 +990,9 @@ impl GameEngine {
                         .get(&oid)
                         .filter(|object| object.zone == Zone::Graveyard)
                         .map(|object| object.owner),
+                    // CR 700.13 names opponents, their permanents, spells and abilities, and cards
+                    // in their graveyards. A card in exile is none of those.
+                    rv1::TargetRefKind::Exile => None,
                     rv1::TargetRefKind::Unspecified => {
                         // Legacy callers omit the kind; infer it only from authoritative live state.
                         if let Some(p) = self.state.players.iter().find(|p| p.id as ObjectId == oid)
@@ -1573,6 +1577,18 @@ impl GameEngine {
                     })
                 }) == condition.expected_selected
             }
+            GameCondition::TriggerObjectWasCastByController => trigger_context
+                .or_else(|| context.stack_item.map(|item| &item.trigger_context))
+                .is_some_and(|trigger| {
+                    trigger
+                        .observed_object
+                        .zip(trigger.entering_spell)
+                        .is_some_and(|(object, spell)| {
+                            spell.object_id == object.object_id
+                                && spell.zone_change_generation == object.zone_change_generation
+                                && spell.caster == Some(context.controller)
+                        })
+                }),
             GameCondition::TriggerObjectWasNotPutWithThisAbility => trigger_context
                 .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                 .and_then(|trigger| trigger.entry_cause_matches_trigger_ability)
@@ -1937,6 +1953,25 @@ impl GameEngine {
                     } => Some((*object_id, *zone_change_generation)),
                     _ => None,
                 })
+            }
+            ConditionObjectRef::AttachedObject => {
+                if !self.object_is_current_battlefield_generation(
+                    context.source_object_id,
+                    context.source_zone_change,
+                ) {
+                    return None;
+                }
+                match self.state.objects[&context.source_object_id].attached_to? {
+                    crate::state::AttachmentRecipient::Object(host) => Some((
+                        host,
+                        self.state
+                            .zone_change_generation
+                            .get(&host)
+                            .copied()
+                            .unwrap_or(0),
+                    )),
+                    _ => None,
+                }
             }
             ConditionObjectRef::TargetAlias(_) => None,
         }

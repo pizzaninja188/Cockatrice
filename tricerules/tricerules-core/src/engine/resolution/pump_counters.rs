@@ -1114,12 +1114,16 @@ pub(super) fn earthbend(
                 while_condition: None,
                 intervening_if: None,
                 max_triggers_per_turn: None,
+                once_each_turn_action: false,
                 triggers_only_once: false,
                 source_zone: Default::default(),
             }),
         },
     )?;
-    resolve_counter_placements(cx, counter_placement)
+    let outcome = resolve_counter_placements(cx, counter_placement)?;
+    cx.engine
+        .record_bend(cx.controller, crate::state::BendKind::Earth, cx.events);
+    Ok(outcome)
 }
 
 pub(super) fn animate_self(

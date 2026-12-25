@@ -5,6 +5,7 @@ use tricerules_cards::ModalDef;
 fn token_copy_requires_one_permanent_source() {
     use tricerules_cards::primitives::{EffectContext, ObjectFilter, TargetGroupDef, TargetKind};
     let effect = SpellEffectKind::CreateTokenCopies {
+        sacrifice_timing: None,
         count: 1.into(),
         source: TokenCopySource::Chosen(Box::new(ObjectFilter {
             kind: TargetKind::AnyPlayer,
@@ -14,6 +15,7 @@ fn token_copy_requires_one_permanent_source() {
     };
     assert!(effect.validate(EffectContext::Spell).is_err());
     let effect = SpellEffectKind::CreateTokenCopies {
+        sacrifice_timing: None,
         count: 2.into(),
         source: TokenCopySource::Chosen(Box::new(ObjectFilter::default_creature())),
         copy_exception: None,

@@ -264,6 +264,7 @@ pub(crate) fn targets(
             (2, &group.valid_permanent_ids),
             (3, &group.valid_stack_ids),
             (4, &group.valid_graveyard_ids),
+            (5, &group.valid_exile_ids),
         ] {
             candidates.extend(ids.iter().map(|&id| (kind, id)));
         }

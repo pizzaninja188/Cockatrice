@@ -74,6 +74,7 @@ impl ActivatedAbilityDef {
             costs: vec![AbilityCost::Mana(cost), AbilityCost::ExileSelf],
             cost_modifiers: Vec::new(),
             effect: vec![SpellEffectKind::CreateTokenCopies {
+                sacrifice_timing: None,
                 count: Amount::Fixed(1),
                 source: TokenCopySource::SourceCard,
                 copy_exception: Some(TokenCopyException {

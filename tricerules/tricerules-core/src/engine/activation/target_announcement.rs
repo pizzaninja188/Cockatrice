@@ -327,6 +327,7 @@ impl GameEngine {
             .collect();
         group.valid_stack_ids.clear();
         group.valid_graveyard_ids.clear();
+        group.valid_exile_ids.clear();
         group.valid_player_ids = candidates
             .iter()
             .filter(|c| c.kind == rv1::TargetRefKind::Player as i32)

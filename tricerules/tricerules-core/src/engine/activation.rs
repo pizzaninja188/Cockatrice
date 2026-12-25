@@ -414,7 +414,7 @@ impl GameEngine {
             &prepared_costs.mana,
             prepared_costs.x_value,
             prepared_costs.extra_mana,
-            prepared_costs.generic_reduction,
+            prepared_costs.reduction,
             &prepared_costs.flex_payments,
         )?;
         let locked_life =

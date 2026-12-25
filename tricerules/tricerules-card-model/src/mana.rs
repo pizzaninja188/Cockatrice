@@ -303,6 +303,18 @@ impl FixedMana {
         })
     }
 
+    /// Adds amounts such as cost reductions, where a clamped total has the same effect.
+    pub fn saturating_add(self, other: Self) -> Self {
+        Self {
+            typed: std::array::from_fn(|slot| self.typed[slot].saturating_add(other.typed[slot])),
+            generic: self.generic.saturating_add(other.generic),
+        }
+    }
+
+    pub fn has_typed(&self) -> bool {
+        self.typed != [0; 6]
+    }
+
     /// This amount paid `count` times.
     pub fn checked_mul(self, count: u32) -> Option<Self> {
         let mut typed = [0; 6];

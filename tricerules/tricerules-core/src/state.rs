@@ -5001,6 +5001,20 @@ pub struct PlayerTurnRecord {
     /// A permanent this player controlled immediately before departure left the battlefield.
     /// Identity and destination are intentionally not retained for this public boolean fact.
     pub permanent_left_battlefield: bool,
+    /// The bending actions this player has completed, indexed by [`BendKind`].
+    pub(crate) bends: [bool; 4],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BendKind {
+    /// Paid a waterbend cost, however it was paid.
+    Water,
+    /// Earthbent (CR 701.66), even if some of it was impossible.
+    Earth,
+    /// A firebending ability (CR 702.189) this player controlled resolved.
+    Fire,
+    /// Airbent (CR 701.65), even if some of it was impossible.
+    Air,
 }
 
 /// Event-time public characteristics for one committed attacker or battlefield entrant.
@@ -5271,6 +5285,10 @@ pub struct GameState {
     pub(crate) captured_activated_abilities: BTreeMap<ObjectId, CapturedActivatedAbility>,
     /// CR 406.6 / 607.2a source-incarnation links to exact objects exiled by the paired ability.
     pub(crate) linked_exile_records: BTreeMap<LinkedExileKey, Vec<LinkedExiledObject>>,
+    /// Life that zone-change replacements already applied by committed moves still owe
+    /// ("exile it instead and you gain 2 life"), with replacements of the gain itself applied.
+    /// Gained with that event set, before its triggers.
+    pub(crate) pending_replacement_life_gains: Vec<(PlayerId, u32)>,
     /// A single resolving linked-play occurrence remains open across nested cast/entry choices.
     pub(crate) pending_linked_exile_play: Option<Box<PendingLinkedExilePlay>>,
     /// CR 702.75a: players who may privately look at each exact face-down Hideaway exile.
@@ -5341,6 +5359,10 @@ pub struct GameState {
     /// Printed trigger caps for the current actual turn instance, independent of active seat.
     /// Including the instance also makes direct deterministic turn-boundary fixtures safe.
     pub trigger_uses_this_turn: HashMap<(u64, TriggerUseKey), u32>,
+    /// CR 603.2h: the "Do this only once each turn" actions each player has taken this turn. The
+    /// player is part of the key because the rule asks about the source's current controller.
+    #[serde(serialize_with = "crate::diagnostic_json::serialize_set")]
+    pub(crate) once_each_turn_actions: HashSet<(PlayerId, TriggerUseKey)>,
     /// CR 700.2b: modes already chosen for a restricted triggered ability in each turn instance.
     /// Source generation and ability origin isolate separate objects and independent abilities.
     pub trigger_modes_used_this_turn: HashMap<(u64, TriggerUseKey), BTreeSet<ModeId>>,

@@ -476,9 +476,15 @@ impl EffectCx<'_> {
                     controller_at_event,
                 }));
             }
+            EffectSubject::TriggerObject => {
+                let Some(observed) = self.top.trigger_context.observed_object else {
+                    return Ok(None);
+                };
+                (observed.object_id, observed.zone_change_generation)
+            }
             _ => {
                 return Err(EngineError::Illegal(
-                    "keyword action requires a Source or Chosen subject",
+                    "keyword action requires a Source, Chosen or TriggerObject subject",
                 ))
             }
         };
@@ -729,8 +735,14 @@ fn target_receipt_is_current_in_role(
                                 && (expected_zone != Zone::Battlefield
                                     || object.phase_status.is_none())
                         })
-                        && (expected_zone != Zone::Graveyard
-                            || target.kind == rv1::TargetRefKind::Graveyard as i32)
+                        && match expected_zone {
+                            Zone::Graveyard => target.kind == rv1::TargetRefKind::Graveyard as i32,
+                            Zone::Exile => {
+                                target.kind == rv1::TargetRefKind::Exile as i32
+                                    || target.kind == rv1::TargetRefKind::Unspecified as i32
+                            }
+                            _ => true,
+                        }
                 }
                 None if expected_zone.is_none() => engine
                     .state
@@ -2969,6 +2981,8 @@ pub(super) struct PreparedZoneMove {
     old_zone: Option<Zone>,
     prior_generation: u64,
     z: Zone,
+    /// What a graveyard replacement does besides exiling the object.
+    exile_consequence: ExileConsequence,
     leaving_battlefield: bool,
     last_known_characteristics: Option<super::characteristics::Characteristics>,
     copy: Option<crate::state::TokenCopySnapshot>,
@@ -2979,6 +2993,14 @@ pub(super) struct PreparedZoneMove {
     old_controller: PlayerId,
     holder: PlayerId,
     holder_index: usize,
+}
+
+/// The rest of an applied "exile it instead" replacement (The Darkness Crystal). A replacement
+/// that only exiles leaves this empty.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct ExileConsequence {
+    linked_pair: Option<LinkedExileKey>,
+    life_gain: Option<(PlayerId, u32)>,
 }
 
 impl PreparedZoneMove {
@@ -6281,6 +6303,7 @@ mod attached_subject_tests {
                 intervening_if: None,
                 triggers_only_once: false,
                 max_triggers_per_turn: None,
+                once_each_turn_action: false,
             )]
         )"#;
         let registry = Box::leak(Box::new(

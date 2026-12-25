@@ -10301,12 +10301,14 @@ TEST_F(RuledClientTest, StackPushPreservesEveryTypedTargetWithoutPlayerIdCollisi
     EXPECT_EQ(state->latchedTargetKind(50, 2), RuledTargetItemKind::Battlefield);
 }
 
-TEST(RuledTargetRefKindTest, UsesGraveyardCandidateDomainForSelectionPresentation)
+TEST(RuledTargetRefKindTest, UsesPublicPileCandidateDomainForSelectionPresentation)
 {
     RuledTargetGroupData group;
     group.validGraveyardIds.insert(7);
+    group.validExileIds.insert(8);
 
     EXPECT_EQ(ruledTargetRefKind(group, 7, kLocalPlayer), ruled::v1::TARGET_REF_KIND_GRAVEYARD);
+    EXPECT_EQ(ruledTargetRefKind(group, 8, kLocalPlayer), ruled::v1::TARGET_REF_KIND_EXILE);
 }
 
 TEST(RuledTargetGroupConfirmationTest, OptionalSingleTargetNeedsAnExplicitZeroTargetConfirmation)
@@ -10915,12 +10917,30 @@ TEST(RuledTargetingCostTest, AppliesReductionsAfterXAndAllIncreases)
     EXPECT_EQ(ruledFinalGenericCost(0, 2, 5), 0);
 }
 
+// Aang, Master of Elements: each color takes its own mana first and the rest reduces generic mana.
+TEST(RuledTargetingCostTest, TypedReductionTakesItsColorsThenGeneric)
+{
+    const QString reduction = QStringLiteral("{W}{U}{B}{R}{G}");
+    QMap<QChar, int> cost{{QChar('U'), 2}, {QChar('G'), 1}};
+    EXPECT_EQ(RuledPendingCast::applyTypedCostReduction(cost, {}, reduction), 3);
+    EXPECT_EQ(cost, (QMap<QChar, int>{{QChar('U'), 1}}));
+
+    // A color a hybrid pip may still take is not spent on generic mana.
+    QMap<QChar, int> hybridCost;
+    const auto flex = RuledPendingCast::parseFlexPips(QStringLiteral("{G/W}"));
+    EXPECT_EQ(RuledPendingCast::applyTypedCostReduction(hybridCost, flex, reduction), 3);
+
+    EXPECT_EQ(RuledPendingCast::applyTypedCostReduction(cost, {}, QString()), 0);
+    EXPECT_EQ(cost.value(QChar('U')), 1);
+}
+
 TEST_F(RuledClientTest, ParsesRawCostReductionAndTargetApplications)
 {
     ruled::v1::RuledEventBatch batch;
     auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
     auto *cast = addHandAction(actions, ruled::v1::HAND_ACTION_CAST_SPELL, 4, "Test Spell", 0, true, "{3}{U}");
     cast->set_generic_cost_reduction(1);
+    cast->set_typed_cost_reduction("{W}{U}");
     auto &targets = (*actions.mutable_valid_targets_by_hand_slot())[quint32(4) << 8];
     auto *group = targets.add_groups();
     group->set_group_index(0);
@@ -10944,6 +10964,7 @@ TEST_F(RuledClientTest, ParsesRawCostReductionAndTargetApplications)
     ASSERT_EQ(faces.size(), 1);
     EXPECT_EQ(faces.first().manaCost, QStringLiteral("{3}{U}"));
     EXPECT_EQ(faces.first().genericCostReduction, 1);
+    EXPECT_EQ(faces.first().typedCostReduction, QStringLiteral("{W}{U}"));
     const auto parsed = state->spellTargetData(4, 0, RuledCastSource::Hand);
     ASSERT_EQ(parsed.targetingCostApplications.size(), 1);
     EXPECT_EQ(parsed.targetingCostApplications.first().applicationId, 700u);
@@ -11318,15 +11339,22 @@ TEST_F(RuledClientTest, TriggerTargetViewsFollowTheActiveGroup)
     secondGroup->set_min(1);
     secondGroup->set_max(1);
     secondGroup->add_valid_graveyard_ids(501);
+    secondGroup->add_valid_exile_ids(502);
+    auto *exiled = batch.add_events()->mutable_exile_object_map()->add_entries();
+    exiled->set_player_id(kOpponent);
+    exiled->set_engine_object_id(502);
+    exiled->set_server_card_id(11);
     apply(batch);
 
     ASSERT_TRUE(state->hasPendingTriggerTarget());
     ASSERT_GE(viewsChanged.count(), 1);
+    EXPECT_TRUE(state->pendingTargetZoneOwners().exiles.isEmpty());
     EXPECT_EQ(state->pendingTargetZoneOwners().graveyards, QSet<int>{kLocalPlayer});
 
     ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_GRAVEYARD, 500, kLocalPlayer));
     EXPECT_GT(selectionChanged.count(), 0);
     EXPECT_EQ(state->pendingTargetZoneOwners().graveyards, QSet<int>{kOpponent});
+    EXPECT_EQ(state->pendingTargetZoneOwners().exiles, QSet<int>{kOpponent});
 
     // Once the ability itself is on the stack the target has been chosen, so the view may close.
     // A *triggered* ability push (card_id-less, annotated, is_triggered) retires the prompt.
@@ -11373,7 +11401,7 @@ TEST_F(RuledClientTest, PendingSpellAndAbilityTargetViewsUseTheCurrentOffer)
     const auto spellKey = RuledClientState::zoneSpellTargetKey(600, 0);
     state->validTargetsByZoneObject[spellKey].groups = {localGroup, eitherGraveyard};
     auto owners = [&] {
-        return state->pendingTargetZoneOwners(ruledPendingGraveyardTargetOids(spell, {}, *state)).graveyards;
+        return state->pendingTargetZoneOwners(ruledPendingPublicZoneTargetOids(spell, {}, *state)).graveyards;
     };
     EXPECT_EQ(owners(), QSet<int>{kLocalPlayer});
     spell.activeTargetGroupPosition = 1;
@@ -11389,10 +11417,26 @@ TEST_F(RuledClientTest, PendingSpellAndAbilityTargetViewsUseTheCurrentOffer)
     ability.abilityIndex = 1;
     ability.activeTargetGroupPosition = 0;
     state->validTargetsByAbility[RuledClientState::abilityTargetKey(100, 1)].groups = {localGroup};
-    EXPECT_EQ(state->pendingTargetZoneOwners(ruledPendingGraveyardTargetOids({}, ability, *state)).graveyards,
+    EXPECT_EQ(state->pendingTargetZoneOwners(ruledPendingPublicZoneTargetOids({}, ability, *state)).graveyards,
               QSet<int>{kLocalPlayer});
+
+    // The Darkness Crystal targets a card in exile; the same server card id in a graveyard is not it.
+    state->exileOidToPlayerId[700] = kOpponent;
+    state->exileOidToServerCardId[700] = 11;
+    RuledTargetGroupData exileGroup;
+    exileGroup.validExileIds = {700u};
+    state->validTargetsByAbility[RuledClientState::abilityTargetKey(100, 1)].groups = {exileGroup};
+    const auto exileOwners =
+        state->pendingTargetZoneOwners(ruledPendingPublicZoneTargetOids({}, ability, *state));
+    EXPECT_EQ(exileOwners.exiles, QSet<int>{kOpponent});
+    EXPECT_TRUE(exileOwners.graveyards.isEmpty());
+    EXPECT_EQ(ruledTargetClickEligibility({}, ability, *state, RuledTargetCandidateKind::Exile, 700, kLocalPlayer),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(ruledTargetClickEligibility({}, ability, *state, RuledTargetCandidateKind::Graveyard, 700, kLocalPlayer),
+              RuledTargetClickEligibility::Illegal);
+
     ability.waitingForTarget = false;
-    EXPECT_TRUE(ruledPendingGraveyardTargetOids({}, ability, *state).isEmpty());
+    EXPECT_TRUE(ruledPendingPublicZoneTargetOids({}, ability, *state).isEmpty());
 }
 
 TEST_F(RuledClientTest, GraveyardTargetIsLatchedWhenTheSpellIsPushed)

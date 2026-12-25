@@ -370,6 +370,12 @@ pub enum TargetRole<'a> {
     StackSpellOrAbility(&'a StackSpellFilter),
     /// A card in a graveyard constrained by its owner and card characteristics.
     GraveyardCard(&'a GraveyardFilter),
+    /// A face-up card in exile that the source exiled with the named linked ability (CR 607.2a).
+    LinkedExileCard {
+        producer_ability_id: &'a crate::AbilityId,
+        linked_exile_id: &'a crate::AbilityLinkId,
+        filter: &'a ZoneCardFilter,
+    },
 }
 
 impl TargetRole<'_> {
@@ -380,7 +386,8 @@ impl TargetRole<'_> {
             | Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
-            | Self::GraveyardCard(_) => true,
+            | Self::GraveyardCard(_)
+            | Self::LinkedExileCard { .. } => true,
         }
     }
 
@@ -393,7 +400,8 @@ impl TargetRole<'_> {
             Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
-            | Self::GraveyardCard(_) => false,
+            | Self::GraveyardCard(_)
+            | Self::LinkedExileCard { .. } => false,
         }
     }
 
@@ -406,7 +414,8 @@ impl TargetRole<'_> {
             Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
-            | Self::GraveyardCard(_) => false,
+            | Self::GraveyardCard(_)
+            | Self::LinkedExileCard { .. } => false,
         }
     }
 }

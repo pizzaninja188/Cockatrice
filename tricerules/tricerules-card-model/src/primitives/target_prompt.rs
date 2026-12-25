@@ -682,6 +682,8 @@ fn role_phrase(role: TargetRole<'_>, group: &TargetGroupDef, plural: bool) -> Op
             plural,
             group.relation == Some(super::TargetGroupRelation::SameGraveyard),
         ),
+        // "Exiled with" names the source, so the card authors its own prompt.
+        TargetRole::LinkedExileCard { .. } => None,
     }
 }
 

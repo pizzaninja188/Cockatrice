@@ -1042,6 +1042,7 @@ pub(in crate::engine) fn resolution_branch_is_selectable(
         .player_idx(original_chooser)
         .is_some_and(|index| !engine.state.players[index].has_lost);
     (original_chooser_live || branch.cost == ResolutionCost::None)
+        && !engine.once_each_turn_action_taken(top)
         && resolution_branch_is_live(engine, top, deciding_player, branch)
         && (!check_draw_capacity
             || branch.cost != ResolutionCost::None
@@ -2420,6 +2421,7 @@ pub(super) fn create_reflexive_trigger(
                     while_condition: None,
                     intervening_if: ability.intervening_if,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                     triggers_only_once: false,
                     source_zone: Default::default(),
                 },

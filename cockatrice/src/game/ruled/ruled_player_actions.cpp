@@ -38,10 +38,10 @@ QString RuledPlayerActions::pendingRuledSpellPromptText() const
     return ruledPendingCast->pendingRuledSpellPromptText();
 }
 
-QSet<quint32> RuledPlayerActions::pendingGraveyardTargetOids() const
+QSet<quint32> RuledPlayerActions::pendingPublicZoneTargetOids() const
 {
     const auto *state = RuledActions::stateFor(player->getGame());
-    return state ? ruledPendingGraveyardTargetOids(pendingRuledSpellCast, pendingActivatedAbility, *state)
+    return state ? ruledPendingPublicZoneTargetOids(pendingRuledSpellCast, pendingActivatedAbility, *state)
                  : QSet<quint32>{};
 }
 

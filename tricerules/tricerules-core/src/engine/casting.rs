@@ -1914,24 +1914,24 @@ impl GameEngine {
             &public_targets,
         ));
 
-        let generic_cost_reduction = self
-            .spell_generic_reduction(
+        let cost_reduction = self
+            .spell_cost_reduction(
                 player,
                 oid,
                 &characteristic_face,
                 &characteristic_face.cost_modifiers,
             )
-            .saturating_add(self.spell_target_generic_reduction(
+            .saturating_add(FixedMana::generic(self.spell_target_generic_reduction(
                 player,
                 &target_source,
                 &public_targets,
                 &cost_modifiers,
-            ))
-            .saturating_add(announced_cast_cost_generic_reduction(
+            )))
+            .saturating_add(FixedMana::generic(announced_cast_cost_generic_reduction(
                 cast_cost_group_selections,
                 &cast_cost_groups,
                 &characteristic_face.cost_modifiers,
-            ));
+            )));
         // CR 601.2f: a cost for each extra target joins the total cost with the other increases.
         let cost_increase =
             super::payment::extra_target_cost(&cost_modifiers, public_targets.len())
@@ -1944,7 +1944,7 @@ impl GameEngine {
             &face_mana,
             chosen_x,
             cost_increase,
-            generic_cost_reduction,
+            cost_reduction,
             flex_payments,
             &additional_costs,
             cost_selections,

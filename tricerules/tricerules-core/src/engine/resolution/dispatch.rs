@@ -316,6 +316,9 @@ pub(super) fn execute_effect(
         SpellEffectKind::CopyTriggeringActivatedAbility => {
             stack_ops::copy_triggering_activated_ability(cx)?
         }
+        effect @ SpellEffectKind::BecomeCopyOfTarget { .. } => {
+            misc::become_copy_of_target(cx, effect)?
+        }
         effect @ SpellEffectKind::CopyTargetArtifactWithManaValueX { .. } => {
             misc::copy_target_artifact_with_mana_value_x(cx, effect)?
         }
@@ -588,6 +591,9 @@ pub(super) fn execute_effect(
         }
         SpellEffectKind::ReturnAllGraveyardPermanentsWithManaValueX { comparison, filter } => {
             zones::return_all_graveyard_permanents_with_mana_value_x(cx, comparison, &filter)?
+        }
+        effect @ SpellEffectKind::PutMilledCardsIntoHand { .. } => {
+            zones::put_milled_cards_into_hand(cx, effect)?
         }
         effect @ SpellEffectKind::ChooseCard { .. } => zones::choose_card(cx, effect)?,
         effect @ SpellEffectKind::ChooseLinkedExiledCard { .. } => {

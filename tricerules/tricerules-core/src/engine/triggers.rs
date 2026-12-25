@@ -484,6 +484,7 @@ impl GameEngine {
             while_condition: None,
             intervening_if: None,
             max_triggers_per_turn: None,
+            once_each_turn_action: false,
             triggers_only_once: false,
             source_zone: Default::default(),
         };
@@ -544,6 +545,26 @@ impl GameEngine {
         self.fire_triggers_internal(events, out, true)
     }
 
+    /// Life gained by the replacements this event set's zone changes applied, one gain for each
+    /// replaced event, joining that set so its triggers are collected together.
+    fn gain_pending_replacement_life(&mut self, out: &mut Vec<rv1::RuledEvent>) -> Vec<GameEvent> {
+        std::mem::take(&mut self.state.pending_replacement_life_gains)
+            .into_iter()
+            .filter_map(|(player, amount)| {
+                super::resolution::life::commit_life_gain(
+                    self,
+                    out,
+                    player,
+                    amount,
+                    "replacement effect",
+                )
+                // The only failure is a total past the numeric range, which nothing can gain.
+                .ok()
+                .flatten()
+            })
+            .collect()
+    }
+
     fn fire_triggers_internal(
         &mut self,
         events: &[GameEvent],
@@ -553,6 +574,14 @@ impl GameEngine {
         if events.is_empty() {
             return Vec::new();
         }
+        let replacement_life = self.gain_pending_replacement_life(out);
+        let with_life;
+        let events = if replacement_life.is_empty() {
+            events
+        } else {
+            with_life = [events, &replacement_life].concat();
+            &with_life
+        };
 
         // All permanents in a simultaneous ETB set exist before history or trigger checks.
         // Register every static ability first so event-time facts and trigger conditions see the
@@ -1031,6 +1060,8 @@ impl GameEngine {
                     ) {
                         trigger.trigger_context.observed_object =
                             self.trigger_object_ref(*object_id);
+                        trigger.trigger_context.entering_spell =
+                            self.state.spell_entry_facts.get(object_id).copied();
                         trigger.trigger_context.entry_cause_matches_trigger_ability =
                             Some(entry_cause.as_ref().is_some_and(|cause| {
                                 trigger.ability_origin.as_ref().is_some_and(|origin| {
@@ -1131,7 +1162,8 @@ impl GameEngine {
         collected.retain(|trigger| {
             let lifetime = trigger.ability.triggers_only_once;
             let cap = trigger.ability.max_triggers_per_turn;
-            if !lifetime && cap.is_none() {
+            let once_each_turn = trigger.ability.once_each_turn_action;
+            if !lifetime && cap.is_none() && !once_each_turn {
                 return true;
             }
             let key = TriggerUseKey {
@@ -1144,6 +1176,16 @@ impl GameEngine {
                     .clone()
                     .unwrap_or_else(|| self.state.allocate_trigger_grant_origin()),
             };
+            // CR 603.2h: unlike the limits below, this one is only read here. It is spent when
+            // the controller takes the action.
+            if once_each_turn
+                && self
+                    .state
+                    .once_each_turn_actions
+                    .contains(&(trigger.controller, key.clone()))
+            {
+                return false;
+            }
             let turn_key = (self.state.turn_instance, key.clone());
             if lifetime && self.state.triggered_once.contains(&key)
                 || cap.is_some_and(|max| {
@@ -1172,6 +1214,42 @@ impl GameEngine {
             true
         });
         collected
+    }
+
+    /// CR 603.2h: record that the controller of this triggered ability has taken its "Do this only
+    /// once each turn" action. Other abilities have no such limit.
+    pub(super) fn record_once_each_turn_action(&mut self, item: &StackItem) {
+        if !item
+            .triggered_ability
+            .as_ref()
+            .is_some_and(|ability| ability.once_each_turn_action)
+        {
+            return;
+        }
+        if let Some(key) = &item.trigger_use_key {
+            self.state
+                .once_each_turn_actions
+                .insert((item.controller, key.clone()));
+        }
+    }
+
+    pub(super) fn once_each_turn_action_taken(&self, item: &StackItem) -> bool {
+        item.trigger_use_key.as_ref().is_some_and(|key| {
+            self.state
+                .once_each_turn_actions
+                .contains(&(item.controller, key.clone()))
+        })
+    }
+
+    /// Record one completed bending action, then let abilities see it.
+    pub(super) fn record_bend(
+        &mut self,
+        player: PlayerId,
+        kind: crate::state::BendKind,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) {
+        self.state.turn_history.current.player_mut(player).bends[kind as usize] = true;
+        self.fire_triggers(&[GameEvent::Bent { player }], events);
     }
 
     /// Stage triggers whose once-per-game and per-turn limits were already reserved when their
@@ -1587,7 +1665,7 @@ impl GameEngine {
                     })
                 })
                 .collect(),
-            GameEvent::Blighted(_) | GameEvent::Waterbent { .. } => vec![],
+            GameEvent::Blighted(_) => vec![],
             GameEvent::UntapStepCompleted {
                 active_player,
                 untapped_count,
@@ -2704,6 +2782,17 @@ impl GameEngine {
                     })
                 })
                 .collect(),
+            GameEvent::Bent { player: bending } => sources
+                .iter()
+                .flat_map(|source| {
+                    self.matching_snapshot_abilities(source, |condition| {
+                        let TriggerCondition::WheneverPlayerBends { player } = condition else {
+                            return false;
+                        };
+                        self.relative_player_matches(*player, *bending, source.controller)
+                    })
+                })
+                .collect(),
             GameEvent::Investigated { .. } => Vec::new(),
             GameEvent::Explored { .. } => Vec::new(),
             GameEvent::Connived { .. } => Vec::new(),
@@ -3778,7 +3867,7 @@ impl GameEngine {
             GameEvent::LibrarySearched { searcher, .. } => Some(*searcher),
             GameEvent::CrimeCommitted { player } => Some(*player),
             GameEvent::Blighted(receipt) => Some(receipt.player),
-            GameEvent::Waterbent { player } => Some(*player),
+            GameEvent::Bent { player } => Some(*player),
             GameEvent::Proliferated { player } => Some(*player),
             GameEvent::ClassLevelChanged { source, .. } => Some(source.controller_at_event),
             GameEvent::ManaSpentCastingSpell { player, .. } => Some(*player),
@@ -6304,6 +6393,7 @@ mod tests {
                     while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                     triggers_only_once: false,
                     source_zone: Default::default(),
                 },
@@ -6427,6 +6517,7 @@ mod tests {
                     while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                     triggers_only_once: false,
                     source_zone: Default::default(),
                 },
@@ -6531,6 +6622,7 @@ mod tests {
                     while_condition: None,
                     intervening_if: None,
                     max_triggers_per_turn: None,
+                    once_each_turn_action: false,
                     triggers_only_once: false,
                     source_zone: Default::default(),
                 },

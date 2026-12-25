@@ -33,7 +33,6 @@ impl GameEngine {
             || ability.modal.is_some()
             || ability.source_zone
                 != tricerules_card_model::primitives::AbilitySourceZone::Battlefield
-            || !matches!(ability.costs.as_slice(), [AbilityCost::Loyalty(_)])
             || frame.resume_effect_index() != leaf_index.checked_add(1)
             || *total == 0
         {

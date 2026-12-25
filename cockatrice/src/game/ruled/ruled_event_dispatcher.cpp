@@ -273,6 +273,9 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
         for (const quint32 oid : group.valid_graveyard_ids()) {
             parsed.validGraveyardIds.insert(oid);
         }
+        for (const quint32 oid : group.valid_exile_ids()) {
+            parsed.validExileIds.insert(oid);
+        }
         for (const quint32 playerId : group.valid_player_ids()) {
             parsed.validPlayerIds.insert(playerId);
         }
@@ -348,7 +351,8 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
             bool valid = group.group_index() == offered.group_index() && group.min() <= group.max() &&
                          group.max() > 0 && group.max() <= offered.fixed_total() && !group.chosen_by_opponent() &&
                          !group.has_x_target_choices() && group.valid_stack_ids_size() == 0 &&
-                         group.valid_graveyard_ids_size() == 0 && group.valid_player_ids_size() == 0;
+                         group.valid_graveyard_ids_size() == 0 && group.valid_exile_ids_size() == 0 &&
+                         group.valid_player_ids_size() == 0;
             QSet<quint32> ids;
             QSet<quint32> generations;
             for (const quint32 oid : group.valid_permanent_ids()) {
@@ -766,8 +770,9 @@ RuledAbilityEntry parseAbilityInfo(const ruled::v1::AbilityInfo &ability, const 
 }
 
 template <typename Action>
-void appendCastFaceOptions(QVector<RuledFaceOption> &options, const RuledFaceOption &base, const Action &action)
+void appendCastFaceOptions(QVector<RuledFaceOption> &options, RuledFaceOption base, const Action &action)
 {
+    base.typedCostReduction = QString::fromStdString(action.typed_cost_reduction());
     if (!action.base_cost_unpayable())
         options.append(base);
     for (const auto &cost : action.alternative_costs()) {
@@ -1312,6 +1317,9 @@ void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, Ba
                 break;
             case ruled::v1::TARGET_REF_KIND_GRAVEYARD:
                 kind = RuledTargetItemKind::Graveyard;
+                break;
+            case ruled::v1::TARGET_REF_KIND_EXILE:
+                kind = RuledTargetItemKind::Exile;
                 break;
             case ruled::v1::TARGET_REF_KIND_UNSPECIFIED:
                 break;

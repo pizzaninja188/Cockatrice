@@ -146,7 +146,10 @@ bool supportedSchema()
         // per-player mana cost. AbilityInfo.floored_generic_reduction is a mana amount.
         // ResolutionChoiceRequired.candidate_holder_player_ids (per-player) holds seat player ids,
         // which are never projected, beside the candidate ids it is parallel to.
-        const QByteArray expected("56d1099a7a11a9925c35fdf9d5f5abe3a16deeaa8351c9cd73d8a6dae77e48e4");
+        // Targets in exile add TARGET_REF_KIND_EXILE and the per-player LegalTargetGroup.valid_exile_ids,
+        // object ids projected below like valid_graveyard_ids. typed_cost_reduction on
+        // LegalHandAction and LegalZoneCastAction is a mana cost.
+        const QByteArray expected("6d650dd6616fac5ea8d166c897221321ad3823bd442c075efadc7996410c46df");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -162,6 +165,7 @@ const QSet<QString> &objectFields()
         "SubmitTriggerOrder.trigger_object_id", "DamagePair.blocker_id", "AssignCombatDamage.attacker_id",
         "BlockPair.attacker_id", "BlockPair.blocker_id", "LegalTargetGroup.valid_permanent_ids",
         "LegalTargetGroup.valid_stack_ids", "LegalTargetGroup.valid_graveyard_ids",
+        "LegalTargetGroup.valid_exile_ids",
         "ExilePlayPermissionGroup.object_ids", "LegalActions.attack_requirement_ids",
         "LegalActions.required_blocker_ids", "LegalActions.selectable_attacker_ids",
         "PendingAbilityActivation.reserved_object_id", "PendingSpellCast.reserved_object_id",

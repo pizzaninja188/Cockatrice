@@ -758,7 +758,7 @@ impl CharacteristicsEvaluator<'_> {
         producer_ability_id: &tricerules_card_model::AbilityId,
         linked_exile_id: &tricerules_card_model::AbilityLinkId,
     ) -> Option<LinkedExileKey> {
-        duplicant_imprint_link_key(
+        printed_exile_link_key(
             self.state,
             self.registry,
             source_id,
@@ -1859,6 +1859,7 @@ impl CharacteristicsEvaluator<'_> {
             | GameCondition::CastOrigin { .. }
             | GameCondition::TriggeringSpellManaSpent { .. }
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
+            | GameCondition::TriggerObjectWasCastByController
             | GameCondition::ObjectMatches { .. }
             | GameCondition::ObjectControlledBy { .. } => false,
             GameCondition::Void => self.state.turn_history.current.void_holds(),
@@ -2302,7 +2303,9 @@ fn is_characteristic_component(kind: &ContinuousEffectKind) -> bool {
         )
 }
 
-pub(super) fn duplicant_imprint_link_key(
+/// The CR 607.2a link between an ability printed on `source_id` as it exists now, by copy or by
+/// nature, and the cards that ability exiles.
+pub(super) fn printed_exile_link_key(
     state: &GameState,
     registry: &'static CardRegistry,
     source_id: ObjectId,
@@ -3323,7 +3326,7 @@ mod tests {
         let link = tricerules_card_model::AbilityLinkId::new("imprinted_creature")
             .expect("Duplicant linked ability id");
         let key =
-            duplicant_imprint_link_key(&engine.state, engine.registry, duplicant, &producer, &link)
+            printed_exile_link_key(&engine.state, engine.registry, duplicant, &producer, &link)
                 .expect("Duplicant linked-pair key");
         engine.state.linked_exile_records.insert(
             key,
