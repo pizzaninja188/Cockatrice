@@ -1,0 +1,91 @@
+[
+  (
+    name: "elspeth's +1 creates two soldiers because she doubles her own token",
+    setup: [Battlefield(card: "elspeth,_storm_slayer")],
+    play: [
+      Activate(source: "elspeth,_storm_slayer", ability: 0),
+      ResolveAll,
+      Expect([Tokens(0, "soldier_w_1_1", 2), Tokens(1, "soldier_w_1_1", 0), Counters("elspeth,_storm_slayer", Loyalty, 6)]),
+      Rejected(Activate(source: "elspeth,_storm_slayer", ability: 0)),
+    ],
+  ),
+  (
+    name: "elspeth and doubling season each double one creation once",
+    setup: [
+      Battlefield(card: "elspeth,_storm_slayer"),
+      Battlefield(card: "doubling_season"),
+      Hand(card: "raise_the_alarm"),
+    ],
+    play: [
+      Cast(card: "raise_the_alarm"),
+      ResolveAll,
+      Expect([Tokens(0, "soldier_w_1_1", 8)]),
+    ],
+  ),
+  (
+    name: "elspeth doesn't double tokens created under an opponent's control",
+    setup: [Battlefield(card: "elspeth,_storm_slayer", player: 1), Hand(card: "raise_the_alarm")],
+    play: [
+      Cast(card: "raise_the_alarm"),
+      ResolveAll,
+      Expect([Tokens(0, "soldier_w_1_1", 2), Tokens(1, "soldier_w_1_1", 0)]),
+    ],
+  ),
+  (
+    name: "elspeth's 0 grows your creatures and they fly until your next turn, even without her",
+    setup: [
+      Battlefield(card: "elspeth,_storm_slayer"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "grizzly_bears", player: 1, name: "their bears"),
+      Hand(card: "llanowar_elves"),
+      Hand(card: "heros_downfall"),
+    ],
+    play: [
+      Activate(source: "elspeth,_storm_slayer", ability: 1),
+      ResolveAll,
+      Expect([
+        Counters("elspeth,_storm_slayer", Loyalty, 5),
+        Counters("grizzly_bears", PlusOnePlusOne, 1),
+        PowerToughness("grizzly_bears", 3, 3),
+        Has("grizzly_bears", Flying),
+        Counters("their bears", PlusOnePlusOne, 0),
+        Lacks("their bears", Flying),
+      ]),
+      Cast(card: "llanowar_elves"),
+      ResolveAll,
+      Cast(card: "heros_downfall", targets: [Object("elspeth,_storm_slayer")]),
+      ResolveAll,
+      Expect([
+        InZone("elspeth,_storm_slayer", "Graveyard"),
+        PowerToughness("llanowar_elves", 1, 1),
+        Lacks("llanowar_elves", Flying),
+      ]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Has("grizzly_bears", Flying)]),
+      AdvanceTo(1, "Main2"),
+      Expect([Has("grizzly_bears", Flying)]),
+      AdvanceTo(0, "Upkeep"),
+      Expect([Lacks("grizzly_bears", Flying), PowerToughness("grizzly_bears", 3, 3)]),
+    ],
+  ),
+  (
+    name: "elspeth's -3 destroys only an opponent's creature with mana value 3 or greater",
+    setup: [
+      Battlefield(card: "elspeth,_storm_slayer"),
+      Battlefield(card: "centaur_courser"),
+      Battlefield(card: "centaur_courser", player: 1, name: "their courser"),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Rejected(Activate(source: "elspeth,_storm_slayer", ability: 2, targets: [Object("centaur_courser")])),
+      Rejected(Activate(source: "elspeth,_storm_slayer", ability: 2, targets: [Object("grizzly_bears")])),
+      Activate(source: "elspeth,_storm_slayer", ability: 2, targets: [Object("their courser")]),
+      ResolveAll,
+      Expect([
+        InZone("their courser", "Graveyard"),
+        InZone("centaur_courser", "Battlefield"),
+        Counters("elspeth,_storm_slayer", Loyalty, 2),
+      ]),
+    ],
+  ),
+]

@@ -1,0 +1,43 @@
+// Oracle f78af825-023a-42e9-8374-5c52303a1417; source and its one ruling (2025-04-04, added tokens
+// keep every property of the original creation) checked 2026-12-25. CR 111.1, 122.1, 606.4, 611.2c,
+// 614.1a and 616.1: the +1 ability's own Soldier is doubled, and the 0 ability grants flying to the
+// creatures its controller controls as it resolves, until that player's next turn.
+(
+  id: "elspeth,_storm_slayer",
+  name: "Elspeth, Storm Slayer",
+  face_id: "elspeth_storm_slayer",
+  mana_cost: "{3}{W}{W}",
+  supertypes: ["Legendary"],
+  types: ["Planeswalker", "Elspeth"],
+  loyalty: 5,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: DoubleTokensCreatedUnderYourControl,
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Loyalty(1)],
+    effect: [CreateTokens(token: "soldier_w_1_1", count: 1)],
+  ), (
+    ability_id: "activated_02",
+    presentation: OracleLines([3]),
+    costs: [Loyalty(0)],
+    effect: [
+      PutCountersAll(counter: PlusOnePlusOne, count: 1, filter: (controller: Some(YouControl))),
+      GrantKeywordsAll(filter: (controller: Some(YouControl)), keywords: [Flying], duration: UntilControllerNextTurn),
+    ],
+  ), (
+    ability_id: "activated_03",
+    presentation: OracleLines([4]),
+    costs: [Loyalty(-3)],
+    effect: [Destroy(subject: Chosen((kind: Creature, controller: Opponent, min_mana_value: Some(3))))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature an opponent controls with mana value 3 or greater",
+      effect_indices: [0],
+    )])),
+  )],
+)
