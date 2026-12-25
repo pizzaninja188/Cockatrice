@@ -13,8 +13,8 @@
 use tricerules_cards::primitives::{
     Amount, CastCostGroupDef, CastCostOptionDef, CreatureScopeController, CreatureScopeFilter,
     DiscardQuantity, EffectSubject, LifeAmount, ManaCostChoiceKind, ObjectCastCostKind,
-    ObjectFilter, PermanentTypeFilter, PlayerRecipient, SpellEffectKind, TargetController,
-    TargetGroupDef, TargetKind, TargetingDef, TriggerCondition,
+    ObjectFilter, PermanentTypeFilter, PlayerRecipient, ResolvingEffectDuration, SpellEffectKind,
+    TargetController, TargetGroupDef, TargetKind, TargetingDef, TriggerCondition,
 };
 use tricerules_cards::{
     AbilityPresentation, ChoiceId, ChoicePresentation, Color, CounterKind, Keyword, Layout,
@@ -239,6 +239,7 @@ fn issue_338_direct_ron_batch_maps_definitions() {
             SpellEffectKind::GrantKeywordsAll {
                 filter: creature_scope(CreatureScopeController::YouControl),
                 keywords: vec![Keyword::Indestructible],
+                duration: ResolvingEffectDuration::UntilEndOfTurn,
             },
             SpellEffectKind::PutCountersAll {
                 counter: CounterKind::PlusOnePlusOne,

@@ -632,8 +632,11 @@ impl GameEngine {
         instances
     }
 
-    /// Apply active effect-created token replacements for this recipient before object IDs are
-    /// minted. A permanent-spell copy that becomes a token does not use this path (CR 111.13).
+    /// Apply active token-creation replacements for this recipient before object IDs are minted,
+    /// each exactly once (CR 614.5). Every one of them doubles, so the order the affected player
+    /// could choose (CR 616.1) never changes the result. A replacement that adds or changes tokens
+    /// does not commute with these and needs that choice. A permanent-spell copy that becomes a
+    /// token is not created and does not use this path (CR 111.13).
     pub(super) fn token_creation_replaced_count(&self, controller: PlayerId, count: u32) -> u32 {
         let instances =
             self.active_static_replacement_instances_for_controller(controller, |ability| {

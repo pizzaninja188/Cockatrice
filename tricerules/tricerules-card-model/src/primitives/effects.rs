@@ -2344,14 +2344,21 @@ pub enum SpellEffectKind {
         equipment: EffectSubject,
         creature: EffectSubject,
     },
-    /// CR 613 layer 6: grant one or more keyword abilities to every creature matching `filter`
-    /// until end of turn. Untargeted — the one-shot keyword-grant sibling of
+    /// CR 611.2c / 613 layer 6: grant one or more keyword abilities to every creature matching
+    /// `filter` as this resolves, for the stated duration (until end of turn unless authored
+    /// otherwise). Elspeth, Storm Slayer and Sorin, Solemn Visitor last until your next turn.
+    /// Untargeted — the one-shot keyword-grant sibling of
     /// [`StaticAbilityDef::AnthemKeyword`]. Covers Overrun (Trample) and Make a Stand
     /// (Indestructible); attacking-creature keyword grants reuse the same snapshot filter.
     GrantKeywordsAll {
         #[serde(default)]
         filter: CreatureScopeFilter,
         keywords: Vec<Keyword>,
+        #[serde(
+            default = "default_until_end_of_turn",
+            skip_serializing_if = "is_until_end_of_turn"
+        )]
+        duration: ResolvingEffectDuration,
     },
     /// CR 613 layer 6: remove all abilities from the current snapshot of matching creatures
     /// until end of turn. Final Showdown and Vedalken Humiliator share this instruction.
@@ -2397,8 +2404,8 @@ pub enum SpellEffectKind {
         subject: EffectSubject,
         ability: Box<TriggeredAbilityDef>,
         #[serde(
-            default = "default_trigger_grant_duration",
-            skip_serializing_if = "is_default_trigger_grant_duration"
+            default = "default_until_end_of_turn",
+            skip_serializing_if = "is_until_end_of_turn"
         )]
         duration: ResolvingEffectDuration,
     },
@@ -8020,6 +8027,15 @@ impl SpellEffectKind {
                     scale.validate_effect(context)?;
                 }
             }
+            SpellEffectKind::GrantKeywordsAll {
+                duration: ResolvingEffectDuration::WhileSourceOnBattlefield,
+                ..
+            } if context != EffectContext::Ability => {
+                return Err(
+                    "source-linked GrantKeywordsAll requires an activated or triggered ability"
+                        .into(),
+                );
+            }
             SpellEffectKind::DoublePowerToughnessAll { filter }
             | SpellEffectKind::GrantKeywordsAll { filter, .. }
             | SpellEffectKind::RemoveAbilitiesAll { filter } => filter.validate()?,
@@ -10071,11 +10087,11 @@ pub enum ResolvingEffectDuration {
     UntilControllerNextTurn,
 }
 
-fn default_trigger_grant_duration() -> ResolvingEffectDuration {
+fn default_until_end_of_turn() -> ResolvingEffectDuration {
     ResolvingEffectDuration::UntilEndOfTurn
 }
 
-fn is_default_trigger_grant_duration(duration: &ResolvingEffectDuration) -> bool {
+fn is_until_end_of_turn(duration: &ResolvingEffectDuration) -> bool {
     *duration == ResolvingEffectDuration::UntilEndOfTurn
 }
 

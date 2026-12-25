@@ -24,7 +24,7 @@ fn issue_444_mass_modes_bind_one_player_and_keep_ordered_instructions() {
         .as_ref()
         .unwrap();
     assert!(
-        matches!(&sygg.modes[1].effects[..], [SpellEffectKind::GrantKeywordsAll { filter, keywords }]
+        matches!(&sygg.modes[1].effects[..], [SpellEffectKind::GrantKeywordsAll { filter, keywords, .. }]
         if matches!(filter.controller, Some(CreatureScopeController::TargetedPlayer { group_index: 0, kind: TargetKind::AnyPlayer }))
             && keywords == &[tricerules_cards::Keyword::Lifelink])
     );

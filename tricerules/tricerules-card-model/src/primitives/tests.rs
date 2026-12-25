@@ -8085,12 +8085,15 @@ fn issue_207_stack_ability_and_source_linked_ability_loss_primitives_parse() {
     let orphan = tidebinder[1..].to_vec();
     assert!(SpellEffectKind::validate_list(&orphan).is_err());
 
-    let remove = ron::from_str::<SpellEffectKind>(
+    for source_linked in [
         "RemoveAllAbilities(subject: Chosen((kind: Creature)), duration: WhileSourceOnBattlefield)",
-    )
-    .expect("source-linked removal parses");
-    assert!(remove.validate(EffectContext::Spell).is_err());
-    assert!(remove.validate(EffectContext::Ability).is_ok());
+        "GrantKeywordsAll(keywords: [Flying], duration: WhileSourceOnBattlefield)",
+    ] {
+        let effect = ron::from_str::<SpellEffectKind>(source_linked)
+            .unwrap_or_else(|error| panic!("{source_linked} parses: {error}"));
+        assert!(effect.validate(EffectContext::Spell).is_err());
+        assert!(effect.validate(EffectContext::Ability).is_ok());
+    }
 
     let wasp: Vec<SpellEffectKind> = ron::from_str(
         r#"[
@@ -18431,6 +18434,7 @@ fn program_grant_keywords_all_admits_untargeted_spell_and_ability_scopes() {
                 ..Default::default()
             },
             keywords: vec![crate::Keyword::Flying, crate::Keyword::Trample],
+            duration: crate::primitives::ResolvingEffectDuration::UntilEndOfTurn,
         }
     );
 
@@ -18467,6 +18471,7 @@ fn program_grant_keywords_all_admits_untargeted_spell_and_ability_scopes() {
                 }),
             },
             keywords: vec![crate::Keyword::Haste],
+            duration: crate::primitives::ResolvingEffectDuration::UntilEndOfTurn,
         }
     );
 }

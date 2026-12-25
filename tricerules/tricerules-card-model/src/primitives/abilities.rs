@@ -4404,8 +4404,12 @@ pub enum StaticAbilityDef {
     /// other than its power; see [`KeywordCostContribution`]. Read wherever such a payment is
     /// offered, validated or committed; it is not a layer effect.
     ContributesToKeywordCosts(KeywordCostContribution),
-    /// CR 614.16: double tokens created under this permanent's controller by an effect.
-    /// Doubling Season and Parallel Lives share this replacement behavior.
+    /// CR 614.1a / 616.1: twice as many tokens are created under this permanent's controller.
+    /// Covers both printed templates: "if an effect would create" (Doubling Season, Parallel
+    /// Lives) and "if one or more tokens would be created" (Elspeth, Storm Slayer, Bard, King of
+    /// Dale). They differ only for tokens created to pay a cost (CR 614.16), and no supported cost
+    /// creates tokens. A cost that does must bring the "effect only" scope with it, as
+    /// [`CounterPlacementReplacementDef::effects_only`] does for counters.
     DoubleTokensCreatedUnderYourControl,
     /// CR 106.12: modify mana from a permanent tapped to activate a mana ability. The multiplier
     /// covers Mana Reflection and Nyxbloom Ancient's corresponding two- and three-fold effects.

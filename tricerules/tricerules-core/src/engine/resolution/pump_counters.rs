@@ -579,8 +579,18 @@ pub(super) fn grant_keywords_all(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::GrantKeywordsAll { filter, keywords } = effect else {
+    let SpellEffectKind::GrantKeywordsAll {
+        filter,
+        keywords,
+        duration,
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let duration_label = resolving_duration_label(&duration);
+    let Some((source_id, duration)) = materialize_resolving_duration(cx, Some(cx.top.id), duration)
+    else {
+        return Ok(EffectOutcome::Continue);
     };
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
@@ -603,17 +613,17 @@ pub(super) fn grant_keywords_all(
         for kw in &keywords {
             engine.state.continuous_effects.push(ContinuousEffect {
                 trigger_grant_origin: None,
-                source_id: Some(top.id),
+                source_id,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer6AddKeyword(*kw),
                 condition: None,
-                duration: EffectDuration::UntilEndOfTurn,
+                duration: duration.clone(),
                 timestamp: engine.state.command_index,
             });
         }
     }
     events.push(ev_log(format!(
-        "{spell_label} grants {} to each affected creature until end of turn",
+        "{spell_label} grants {} to each affected creature{duration_label}",
         kw_names.join(", ")
     )));
 

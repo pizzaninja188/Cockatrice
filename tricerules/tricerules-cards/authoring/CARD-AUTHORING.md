@@ -533,8 +533,9 @@ they are compatibility syntax, not an ambient result lookup.
 validator accepts its complete `CreatureScopeFilter`. Every untargeted validated scope can use it
 with the operation's existing keyword values in a spell or ability Program; `TargetedPlayer` controller scopes remain
 unsupported because this operation has no Program target-role binding. The existing one-shot resolver
-snapshots the matching creatures at resolution, grants the keywords in layer 6 through end of turn,
-and does not include later entrants (CR 611.2c, 613.1f, 702.111). Lord Skitter's Butcher uses the
+snapshots the matching creatures at resolution, grants the keywords in layer 6 for `duration`
+(until end of turn by default; `UntilControllerNextTurn` for Elspeth, Storm Slayer), and does
+not include later entrants (CR 611.2c, 613.1f, 702.111). Lord Skitter's Butcher uses the
 ability Program form for its Menace mode; Overrun and Make a Stand are existing `GrantKeywordsAll`
 effect-list analogues. This adds no card admission or runtime operation.
 
