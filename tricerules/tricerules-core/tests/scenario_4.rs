@@ -434,6 +434,9 @@ mod issue_338_direct_ron_batch2;
 #[path = "scenario/issue_339_conditional_investigate.rs"]
 mod issue_339_conditional_investigate;
 
+#[path = "scenario/issue_340_graveyard_departures.rs"]
+mod issue_340_graveyard_departures;
+
 #[path = "scenario/issue_339_investigate.rs"]
 mod issue_339_investigate;
 

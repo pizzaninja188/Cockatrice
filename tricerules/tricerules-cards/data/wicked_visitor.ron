@@ -1,0 +1,23 @@
+// Oracle 10330a79-a416-40da-bf5a-8b7cbd9a0498; source and Scryfall rulings checked 2026-12-24. CR
+// 603.6c/603.10a (the ability looks back at the permanent as it left the battlefield), 119.3 (loses
+// life). An Enchantment token such as a Role is put into the graveyard before it ceases to exist,
+// so it counts.
+(
+  id: "wicked_visitor",
+  name: "Wicked Visitor",
+  face_id: "wicked_visitor",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Nightmare"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Enchantment)),
+      destination: OneOf([Graveyard]),
+    ),
+    effect: [LoseLife(amount: Fixed(1), who: EachOpponent)],
+  )],
+)

@@ -1,0 +1,23 @@
+// Oracle d2e6fbcb-ebbd-40e8-8a01-b675fcacaf8e; source and Scryfall rulings checked 2026-12-24. CR
+// 603.6c/603.10a (the ability looks back at the permanent as it left the battlefield), 111.1
+// (token). An Enchantment token such as a Role is put into the graveyard before it ceases to exist,
+// so it counts.
+(
+  id: "knight_of_doves",
+  name: "Knight of Doves",
+  face_id: "knight_of_doves",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Enchantment)),
+      destination: OneOf([Graveyard]),
+    ),
+    effect: [CreateTokens(token: "bird_w_1_1_flying", count: 1)],
+  )],
+)

@@ -1,0 +1,50 @@
+// Oracle 85fdfa3c-4912-496a-bbcb-1ae13a34e917; source and Scryfall rulings checked 2026-12-24. CR
+// 301.5 (Equipment), 702.6 (equip), 603.6c, 118.12 (optional payment as the ability resolves). Its
+// own Food ability sacrifices it, so that also triggers the last ability.
+(
+  id: "krovod_haunch",
+  name: "Krovod Haunch",
+  face_id: "krovod_haunch",
+  mana_cost: "{W}",
+  types: ["Artifact", "Food", "Equipment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(delta_power: 2),
+  )],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Mana("{2}"), Tap, SacrificeSelf],
+      effect: [GainLife(amount: 3)],
+    ),
+    (
+      ability_id: "equip",
+      presentation: OracleLines([4]),
+      costs: [Mana("{2}")],
+      effect: [Equip(target: (kind: Creature, controller: You))],
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfDies,
+    program: Some((body: (steps: [
+      (id: "pay_or_pass", kind: Choose(
+        choice: "pay_or_pass",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay",
+          presentation: OracleLines([3]),
+          cost: Mana("{1}{W}"),
+          body: (steps: [
+            (id: "create_dogs", kind: Perform(CreateTokens(token: "dog_w_1_1", count: 2))),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

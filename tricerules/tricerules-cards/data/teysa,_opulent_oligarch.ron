@@ -1,0 +1,35 @@
+// Oracle d4f5748f-bb0e-4c48-8802-45a7ad5a80a4; source and Scryfall rulings checked 2026-12-24. CR
+// 119.3 (losing life; an opponent who lost life and then left the game still counts), 701.16a
+// (investigate), 603.6c/603.10a (the ability looks back at the permanent as it left the
+// battlefield), 603.2 (once each turn). Clue is an artifact type, so any artifact with it counts,
+// not only a token.
+(
+  id: "teysa,_opulent_oligarch",
+  name: "Teysa, Opulent Oligarch",
+  face_id: "teysa_opulent_oligarch",
+  mana_cost: "{1}{W}{B}",
+  types: ["Creature", "Human", "Advisor"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 3,
+  keywords: [Deathtouch],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfEndStep(),
+      effect: [Investigate(count: Count(PlayersWhoLostLifeThisTurn(players: Opponents)))],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WheneverPermanentLeavesBattlefield(
+        controller: Controller,
+        filter: (required_subtypes: ["Clue"]),
+        destination: OneOf([Graveyard]),
+      ),
+      effect: [CreateTokens(token: "spirit_wb_1_1_flying", count: 1)],
+      max_triggers_per_turn: Some(1),
+    ),
+  ],
+)

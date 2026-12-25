@@ -1,0 +1,11 @@
+// 1/1 white and black Spirit creature token with flying (Teysa, Opulent Oligarch).
+(
+  id: "spirit_wb_1_1_flying",
+  name: "Spirit",
+  face_id: "spirit",
+  types: ["Creature", "Spirit"],
+  colors: [White, Black],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+)

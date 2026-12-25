@@ -1,0 +1,44 @@
+// Oracle 2eb16535-718f-4b88-92bc-96429d796327; source and Scryfall rulings checked 2026-12-24. CR
+// 611.3a (the condition is checked continuously), 603.6c/603.10a (the ability looks back at the
+// permanent as it left the battlefield), 122.1a, 701.22 (scry), 608.2h (the life gained uses its
+// power as it last existed on the battlefield; 0 or less gains nothing).
+(
+  id: "syr_ginger,_the_meal_ender",
+  name: "Syr Ginger, the Meal Ender",
+  face_id: "syr_ginger_the_meal_ender",
+  mana_cost: "{2}",
+  types: ["Artifact", "Creature", "Food", "Knight"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(
+        count: BattlefieldPermanents(filter: (
+          controllers: Opponents,
+          matching: (kind: AnyPermanent, permanent_types: [Planeswalker]),
+        )),
+        min: Some(1),
+      ),
+      keywords: [Trample, Hexproof, Haste],
+    ),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}"), Tap, SacrificeSelf],
+    effect: [GainLife(amount: Count(SourcePower))],
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), exclude_source: true),
+      destination: OneOf([Graveyard]),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source), Scry(count: 1)],
+  )],
+)

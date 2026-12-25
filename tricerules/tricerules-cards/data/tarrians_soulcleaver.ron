@@ -1,0 +1,35 @@
+// Oracle 2ffb38ec-5852-4e91-85a5-cfccd1f23556; source and Scryfall rulings checked 2026-12-24. CR
+// 301.5 (Equipment), 702.6 (equip), 603.6c/603.10a (the ability looks back at the permanent as it
+// left the battlefield), 608.2h (if this Equipment has left, the counter goes on the creature it
+// last equipped). Any player's artifact or creature counts.
+(
+  id: "tarrians_soulcleaver",
+  name: "Tarrian's Soulcleaver",
+  face_id: "tarrian_s_soulcleaver",
+  mana_cost: "{1}",
+  types: ["Artifact", "Equipment"],
+  supertypes: ["Legendary"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(keywords: [Vigilance]),
+  )],
+  activated_abilities: [(
+    ability_id: "equip",
+    presentation: OracleLines([3]),
+    costs: [Mana("{2}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      filter: (
+        exclude_source: true,
+        any_of: Some([(permanent_type: Some(Artifact)), (permanent_type: Some(Creature))]),
+      ),
+      destination: OneOf([Graveyard]),
+    ),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: AttachedObject)],
+  )],
+)

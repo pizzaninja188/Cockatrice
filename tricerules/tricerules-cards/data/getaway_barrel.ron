@@ -1,0 +1,16 @@
+// Oracle 7ddbf891-7f80-44e9-b94c-70c1da0b91ed; source and Scryfall rulings checked 2026-12-24. CR
+// 603.6c, 701.20 (reveal), 608.2 (nobody chooses the creature; the engine picks at random). With no
+// creature card among them, every revealed card goes to the bottom.
+(
+  id: "getaway_barrel",
+  name: "Getaway Barrel",
+  face_id: "getaway_barrel",
+  mana_cost: "{3}{R}",
+  types: ["Artifact"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [RevealTopPutRandomOntoBattlefield(count: 13, filter: Creature)],
+  )],
+)

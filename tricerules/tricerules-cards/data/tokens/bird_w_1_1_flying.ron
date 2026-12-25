@@ -1,0 +1,11 @@
+// 1/1 white Bird creature token with flying (Knight of Doves).
+(
+  id: "bird_w_1_1_flying",
+  name: "Bird",
+  face_id: "bird",
+  types: ["Creature", "Bird"],
+  colors: [White],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+)

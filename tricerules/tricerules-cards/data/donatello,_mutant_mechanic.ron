@@ -1,0 +1,72 @@
+// Oracle f6a7838d-380f-4752-a647-c55c2a0eb6e2; source and Scryfall rulings checked 2026-12-24. CR
+// 602.5d (sorcery timing), 205.1b (keeps its other types), 611.2a (no duration), 613.4b (base 0/0),
+// 603.6c/603.10a (the ability looks back at the permanent as it left the battlefield), 603.4 (it
+// must have had counters) and 122.8 (the same counters are put on the target; they aren't moved).
+// Base power and toughness are set before the type is added because both instructions apply only
+// while the artifact isn't a creature.
+(
+  id: "donatello,_mutant_mechanic",
+  name: "Donatello, Mutant Mechanic",
+  face_id: "donatello_mutant_mechanic",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 5,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    timing: SorcerySpeed,
+    costs: [Tap],
+    effect: [
+      PutCounters(counter: PlusOnePlusOne, count: 3, subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Artifact]))),
+      Conditional(
+        condition: ObjectMatches(
+          object: ChosenTarget(group_index: 0, target_index: 0),
+          filter: (kind: AnyPermanent, excluded_permanent_types: [Creature]),
+        ),
+        effect: ApplyPermanentModifier(
+          subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+          modifier: SetBasePowerToughness(power: 0, toughness: 0),
+          duration: Indefinite,
+        ),
+      ),
+      Conditional(
+        condition: ObjectMatches(
+          object: ChosenTarget(group_index: 0, target_index: 0),
+          filter: (kind: AnyPermanent, excluded_permanent_types: [Creature]),
+        ),
+        effect: ApplyPermanentModifier(
+          subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+          modifier: AddTypes((card_types: [Creature], creature_types: ["Robot"])),
+          duration: Indefinite,
+        ),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target artifact you control",
+      effect_indices: [0, 1, 2],
+    )])),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), requires_any_counter: true),
+      destination: OneOf([Graveyard]),
+    ),
+    effect: [PutCounterSnapshot(
+      from: TriggerObject,
+      subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Artifact, Creature])),
+    )],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one target artifact or creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

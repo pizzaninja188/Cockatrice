@@ -1,0 +1,50 @@
+// Oracle 62511d43-8eaf-405a-9c81-7bd593d3a01e; source and Scryfall rulings checked 2026-12-24. CR
+// 702.21a (ward), 205.1b/205.3g (Food is an artifact type), 613.6 (the types and the ability are
+// one effect with one set of creatures), 603.6c/603.10a (the ability looks back at the permanent as
+// it left the battlefield). Creatures affected by the second ability are still Food as they leave,
+// whoever controls them.
+(
+  id: "ygra,_eater_of_all",
+  name: "Ygra, Eater of All",
+  face_id: "ygra_eater_of_all",
+  mana_cost: "{3}{B}{G}",
+  types: ["Creature", "Elemental", "Cat"],
+  supertypes: ["Legendary"],
+  power: 6,
+  toughness: 6,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: PermanentTransformation(
+      filter: (kind: Creature, excluded_objects: [Source]),
+      add_types: (card_types: [Artifact], artifact_types: [Food]),
+      activated_abilities: [(
+        ability_id: "eat",
+        presentation: OracleFragment(line: 2, part: Quote(1)),
+        costs: [Mana("{2}"), Tap, SacrificeSelf],
+        effect: [GainLife(amount: 3)],
+      )],
+    ),
+  )],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some((body: (steps: [
+        (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: SacrificePermanent(
+          filter: (kind: AnyPermanent, controller: You, required_subtypes: ["Food"]),
+        )))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WheneverPermanentLeavesBattlefield(
+        filter: (required_subtypes: ["Food"]),
+        destination: OneOf([Graveyard]),
+      ),
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 2, subject: Source)],
+    ),
+  ],
+)

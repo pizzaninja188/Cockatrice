@@ -1,0 +1,27 @@
+// Oracle 1c21efcf-1007-45bb-ba21-ac33c2a8d751; source and Scryfall rulings checked 2026-12-24. CR
+// 303.4 (Aura), 205.1b (keeps its other types), 613.1d and 613.4b (type and base 5/4), 603.6c,
+// 701.57 (discover). An Aura that fizzles goes to the graveyard from the stack, so the last ability
+// doesn't trigger.
+(
+  id: "zoetic_glyph",
+  name: "Zoetic Glyph",
+  face_id: "zoetic_glyph",
+  mana_cost: "{2}{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: AnyPermanent, permanent_types: [Artifact]))],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: AttachedModifier(
+      add_types: (card_types: [Creature], creature_types: ["Golem"]),
+      set_power: Some(5),
+      set_toughness: Some(4),
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfDies,
+    effect: [Discover(value: 3)],
+  )],
+)

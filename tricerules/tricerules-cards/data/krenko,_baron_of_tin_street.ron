@@ -1,0 +1,54 @@
+// Oracle 91b2520e-85b6-4e1f-88cf-a585feeb8e65; source and Scryfall rulings checked 2026-12-24. CR
+// 601.2h/602.2b (sacrifice as a cost), 603.6c/603.10a (the ability looks back at the permanent as
+// it left the battlefield), 118.12 (optional payment), 611.2a (haste until end of turn). Any
+// player's artifact counts, and artifacts that leave together with Krenko each trigger it.
+(
+  id: "krenko,_baron_of_tin_street",
+  name: "Krenko, Baron of Tin Street",
+  face_id: "krenko_baron_of_tin_street",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Goblin"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  keywords: [Haste],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Tap, SacrificePermanent(filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]))],
+    effect: [PutCountersAll(
+      counter: PlusOnePlusOne,
+      count: 1,
+      filter: (controller: Some(YouControl), matching: (kind: Creature, required_subtypes: ["Goblin"])),
+    )],
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPermanentLeavesBattlefield(
+      filter: (permanent_type: Some(Artifact)),
+      destination: OneOf([Graveyard]),
+    ),
+    program: Some((body: (steps: [
+      (id: "pay_or_pass", kind: Choose(
+        choice: "pay_or_pass",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "pay",
+          presentation: OracleLines([3]),
+          cost: Mana("{R}"),
+          body: (steps: [
+            (id: "create_goblin", bind: ["goblin"], kind: Perform(CreateTokens(token: "goblin_r_1_1", count: 1))),
+            (id: "grant_haste", input: Some("goblin"), kind: Perform(ApplyPermanentModifier(
+              subject: PreviousEffectObjects,
+              modifier: GrantKeywords([Haste]),
+              duration: UntilEndOfTurn,
+            ))),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

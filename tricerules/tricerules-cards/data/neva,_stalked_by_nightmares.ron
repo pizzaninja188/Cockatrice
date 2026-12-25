@@ -1,0 +1,42 @@
+// Oracle ba5895e1-f12b-43c7-b47c-376588d9d2d2; source and Scryfall rulings checked 2026-12-24. CR
+// 115.1 (target card in your graveyard), 603.6c/603.10a (the ability looks back at the permanent as
+// it left the battlefield), 122.1a, 701.22 (scry). An Enchantment token such as a Role is put into
+// the graveyard before it ceases to exist, so it counts.
+(
+  id: "neva,_stalked_by_nightmares",
+  name: "Neva, Stalked by Nightmares",
+  face_id: "neva_stalked_by_nightmares",
+  mana_cost: "{2}{W}{B}",
+  types: ["Creature", "Human", "Noble"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  keywords: [Menace],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [MoveGraveyardCards(
+        filter: (card: Some((any_of: Some([(card_type: Some(Creature)), (card_type: Some(Enchantment))])))),
+        destination: Hand,
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature or enchantment card from your graveyard",
+        effect_indices: [0],
+      )])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WheneverPermanentLeavesBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Enchantment)),
+        destination: OneOf([Graveyard]),
+      ),
+      effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source), Scry(count: 1)],
+    ),
+  ],
+)
