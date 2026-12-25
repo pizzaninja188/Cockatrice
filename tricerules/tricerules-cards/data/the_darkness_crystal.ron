@@ -1,0 +1,46 @@
+// Oracle 660f370a-b25b-4ea5-b765-7abf96899c1c; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 614.1a and 614.6 (the creature is
+// exiled and never dies), 607.2a and 406.6 (only cards this Crystal exiled can be targeted) and
+// 122.6a (the counters are put on it as it enters). The ruling of 2025-06-06 applies the
+// replacement to creatures leaving together with the Crystal. CR 616.1: another replacement that
+// only exiles is applied first.
+(
+  id: "the_darkness_crystal",
+  name: "The Darkness Crystal",
+  face_id: "the_darkness_crystal",
+  mana_cost: "{2}{B}{B}",
+  types: ["Artifact"],
+  supertypes: ["Legendary"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((is_color: Some(Black))), amount: 1),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([2]),
+    definition: ExileInsteadOfGraveyard(Dies(
+      filter: (kind: Creature, controller: Opponent, token: Some(false)),
+      linked_exile_id: Some("exiled_creatures"),
+      controller_gains_life: 2,
+    )),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{4}{B}{B}"), Tap],
+    effect: [ReturnLinkedExiledCards(
+      producer_ability_id: "static_02",
+      linked_exile_id: "exiled_creatures",
+      filter: (card_type: Some(Creature)),
+      targeted: true,
+      tapped: true,
+      entry_counters: [(counter: PlusOnePlusOne, count: 2)],
+    )],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature card exiled with The Darkness Crystal",
+      effect_indices: [0],
+    )])),
+  )],
+)

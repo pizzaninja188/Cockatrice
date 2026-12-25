@@ -1,0 +1,23 @@
+// Oracle 28045b32-4c1a-40e5-a15d-524d0f8fe6ec; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only) and 603.2 (the draw resolves before the
+// spell that triggered it).
+(
+  id: "archmage_of_runes",
+  name: "Archmage of Runes",
+  face_id: "archmage_of_runes",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Giant", "Wizard"],
+  power: 3,
+  toughness: 6,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(InstantOrSorcery))), amount: 1),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(InstantOrSorcery))),
+    effect: [Draw(count: 1)],
+  )],
+)

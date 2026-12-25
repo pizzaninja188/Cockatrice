@@ -1,0 +1,21 @@
+// Oracle 4abb227a-534e-4300-9009-065a10f10e8a; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 709.5 and 116.2 (unlocking a door is a
+// special action whose cost this reduces).
+(
+  id: "inquisitive_glimmer",
+  name: "Inquisitive Glimmer",
+  face_id: "inquisitive_glimmer",
+  mana_cost: "{W}{U}",
+  types: ["Enchantment", "Creature", "Fox", "Glimmer"],
+  power: 2,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Enchantment))), amount: 1),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([2]),
+    definition: SpecialActionGenericReduction(action: UnlockRoomDoor, amount: 1),
+  )],
+)

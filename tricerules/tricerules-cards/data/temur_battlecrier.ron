@@ -1,0 +1,21 @@
+// Oracle fadf984c-c224-432a-87b9-b34f929b8409; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only). Creatures are counted once, as the
+// total cost is determined, so a creature spent on a later cost still counted.
+(
+  id: "temur_battlecrier",
+  name: "Temur Battlecrier",
+  face_id: "temur_battlecrier",
+  mana_cost: "{G}{U}{R}",
+  types: ["Creature", "Orc", "Ranger"],
+  power: 4,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    condition: Some(ActivePlayer(players: Controller)),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      amount: Count(BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, power: Some(AtLeast(4)))))),
+    ),
+  )],
+)

@@ -1,0 +1,30 @@
+// Oracle f8d2a94f-7be1-4b17-8556-398dde531360; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 701.17 and 614.1a (each mill by each
+// opponent is replaced once; milling zero cards isn't replaced) and 608.2h (your hand is counted as
+// the ability resolves).
+(
+  id: "the_water_crystal",
+  name: "The Water Crystal",
+  face_id: "the_water_crystal",
+  mana_cost: "{2}{U}{U}",
+  types: ["Artifact"],
+  supertypes: ["Legendary"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((is_color: Some(Blue))), amount: 1),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([2]),
+    definition: ReplaceMill(players: Opponents, modification: Plus(4)),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{4}{U}{U}"), Tap],
+    effect: [Mill(
+      count: Count(CardsInHand(players: Relative(Controller))),
+      who: EachOpponent,
+    )],
+  )],
+)

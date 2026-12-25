@@ -1,0 +1,24 @@
+// Oracle 6ad2cbb6-2291-420c-bfc8-ed3f079b59bf; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 603.6a and 115.1. A Villain card is
+// any card with that subtype, whatever its card types.
+(
+  id: "tombstone,_career_criminal",
+  name: "Tombstone, Career Criminal",
+  face_id: "tombstone_career_criminal",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Villain"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MoveGraveyardCards(filter: (card: Some((required_subtypes: ["Villain"]))), destination: Hand)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((required_subtypes: ["Villain"])), amount: 1),
+  )],
+)

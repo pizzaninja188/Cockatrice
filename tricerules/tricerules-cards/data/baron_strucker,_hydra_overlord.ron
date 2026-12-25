@@ -1,0 +1,31 @@
+// Oracle c91e64d4-e687-4ccd-a56e-796cff6e052c; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 603.2h (the limit is spent by choosing
+// to have a Villain connive, so declining keeps it available), 701.50a (the entering Villain's
+// controller draws, discards and gets the counter's benefit) and 701.50c (it connives even if it
+// has left the battlefield).
+(
+  id: "baron_strucker,_hydra_overlord",
+  name: "Baron Strucker, HYDRA Overlord",
+  face_id: "baron_strucker_hydra_overlord",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Villain"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((required_subtypes: ["Villain"])), amount: 1),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (required_subtypes: ["Villain"], exclude_source: true),
+    ),
+    may: true,
+    once_each_turn_action: true,
+    effect: [Connive(subject: TriggerObject)],
+  )],
+)

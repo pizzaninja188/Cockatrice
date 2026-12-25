@@ -1,0 +1,44 @@
+// Oracle 2802069f-201e-43a7-b5d3-43a95951a2ec; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f, 118.7a and 107.1b (an unattached Glamdring or a negative power reduces nothing), 301.5
+// and 702.6 (equip), 715 (Adventure), 701.17a and 701.17c (every milled card is found even if a
+// replacement put it into another public zone).
+(
+  id: "glamdring,_foe-hammer_gleam_of_death",
+  name: "Glamdring, Foe-hammer // Gleam of Death",
+  layout: Adventure,
+  faces: [
+    (
+      name: "Glamdring, Foe-hammer",
+      face_id: "glamdring_foe_hammer",
+      mana_cost: "{2}",
+      types: ["Artifact", "Equipment"],
+      supertypes: ["Legendary"],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([1]),
+        definition: SpellGenericReduction(
+          casters: Controller,
+          spell_filter: Some((card_type: Some(InstantOrSorcery))),
+          amount: Count(ObjectCharacteristic(object: AttachedObject, characteristic: Power)),
+        ),
+      )],
+      activated_abilities: [(
+        ability_id: "activated_01",
+        presentation: OracleLines([2]),
+        costs: [Mana("{2}")],
+        effect: [Equip(target: (kind: Creature, controller: You))],
+      )],
+    ),
+    (
+      name: "Gleam of Death",
+      face_id: "gleam_of_death",
+      mana_cost: "{3}{U}",
+      types: ["Sorcery", "Adventure"],
+      spell_program: Some((body: (steps: [
+        (id: "mill", bind: ["milled"], kind: Perform(Mill(count: 6))),
+        (id: "take", input: Some("milled"),
+          kind: Perform(PutMilledCardsIntoHand(filter: (card_type: Some(InstantOrSorcery))))),
+      ]))),
+    ),
+  ],
+)

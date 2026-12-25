@@ -1,0 +1,81 @@
+// Oracle b4872bac-5822-4c35-9b73-38c4e3ffa477; source and Scryfall rulings checked 2026-12-25. CR
+// 701.65 to 701.67 (the bending actions), 702.189 (firebending), 118.7c (a colored reduction
+// applies to generic mana once the cost has none of that color left), 701.27 and 712 (transform),
+// 608.2c. Rulings: all four actions count even if done before Aang entered; the first ability draws
+// even if Aang has left; the last ability does nothing unless Aang actually transforms.
+(
+  id: "avatar_aang_aang,_master_of_elements",
+  name: "Avatar Aang // Aang, Master of Elements",
+  layout: Transform,
+  faces: [
+    (
+      name: "Avatar Aang",
+      face_id: "avatar_aang",
+      mana_cost: "{R}{G}{W}{U}",
+      types: ["Creature", "Human", "Avatar", "Ally"],
+      supertypes: ["Legendary"],
+      power: 4,
+      toughness: 4,
+      keywords: [Flying],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([1]),
+        trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+        effect: [Firebending(amount: 2)],
+      ), (
+        ability_id: "triggered_02",
+        presentation: OracleLines([2]),
+        trigger: WheneverPlayerBends(player: Controller),
+        program: Some((body: (steps: [
+          (id: "draw", kind: Perform(Draw(count: 1))),
+          (id: "all_four", kind: If(
+            condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: BentAllElementsThisTurn),
+            yes: (steps: [(id: "transform", kind: Perform(ChangeSourceFace(action: Transform)))]),
+            no: (steps: []),
+          )),
+        ]))),
+      )],
+    ),
+    (
+      name: "Aang, Master of Elements",
+      face_id: "aang_master_of_elements",
+      mana_cost: "",
+      types: ["Creature", "Avatar", "Ally"],
+      supertypes: ["Legendary"],
+      power: 6,
+      toughness: 6,
+      keywords: [Flying],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([2]),
+        definition: SpellManaReduction(casters: Controller, mana: "{W}{U}{B}{R}{G}"),
+      )],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([3]),
+        trigger: AtBeginningOfUpkeep(player: AnyPlayer),
+        program: Some((body: (steps: [
+          (id: "may_transform", kind: Choose(
+            choice: "may_transform",
+            chooser: Controller,
+            optional: true,
+            branches: [(
+              branch_id: "transform",
+              presentation: OracleLines([3]),
+              cost: None,
+              requirement: EffectsApplicable,
+              body: (steps: [
+                (id: "transform", kind: Perform(ChangeSourceFace(action: Transform))),
+                (id: "gain_life", kind: Perform(GainLife(amount: 4))),
+                (id: "draw", kind: Perform(Draw(count: 4))),
+                (id: "counters", kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 4, subject: Source))),
+                (id: "damage", kind: Perform(DamagePlayer(amount: 4, who: EachOpponent))),
+              ]),
+            )],
+            otherwise: (),
+          )),
+        ]))),
+      )],
+    ),
+  ],
+)

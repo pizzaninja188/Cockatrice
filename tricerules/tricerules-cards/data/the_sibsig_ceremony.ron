@@ -1,0 +1,27 @@
+// Oracle bbdb731d-c533-48ef-b82a-cf1a8ba36208; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 603.4 (whether you cast it is a fact
+// of how it entered), 608.2c (the Zombie is created even if the creature is indestructible or
+// already gone) and 701.8a.
+(
+  id: "the_sibsig_ceremony",
+  name: "The Sibsig Ceremony",
+  face_id: "the_sibsig_ceremony",
+  mana_cost: "{B}{B}{B}",
+  types: ["Enchantment"],
+  supertypes: ["Legendary"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Creature))), amount: 2),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature)),
+    ),
+    intervening_if: Some(TriggerObjectWasCastByController),
+    effect: [Destroy(subject: TriggerObject), CreateTokens(token: "zombie_b_2_2_druid", count: 1)],
+  )],
+)

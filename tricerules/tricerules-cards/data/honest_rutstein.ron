@@ -1,0 +1,23 @@
+// Oracle 439bf6d1-bd65-474b-a70c-7fdd446de4bb; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 603.6a and 115.1.
+(
+  id: "honest_rutstein",
+  name: "Honest Rutstein",
+  face_id: "honest_rutstein",
+  mana_cost: "{1}{B}{G}",
+  types: ["Creature", "Human", "Warlock"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature)))), destination: Hand)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Creature))), amount: 1),
+  )],
+)

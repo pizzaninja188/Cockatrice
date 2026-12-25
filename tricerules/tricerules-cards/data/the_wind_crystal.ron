@@ -1,0 +1,27 @@
+// Oracle 240f0835-36af-4ad8-9336-d6d3d816d293; source and Scryfall rulings checked 2026-12-25. CR
+// 601.2f and 118.7a (the reduction takes generic mana only), 119.10 and 614.1a (life gain is
+// doubled once for each such effect), 702.9 (flying) and 702.15 (lifelink). The ability affects
+// only creatures you control as it resolves (CR 611.2c).
+(
+  id: "the_wind_crystal",
+  name: "The Wind Crystal",
+  face_id: "the_wind_crystal",
+  mana_cost: "{2}{W}{W}",
+  types: ["Artifact"],
+  supertypes: ["Legendary"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellGenericReduction(casters: Controller, spell_filter: Some((is_color: Some(White))), amount: 1),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([2]),
+    definition: ReplaceControllerLifeGain(Double),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    costs: [Mana("{4}{W}{W}"), Tap],
+    effect: [GrantKeywordsAll(filter: (controller: YouControl), keywords: [Flying, Lifelink])],
+  )],
+)
