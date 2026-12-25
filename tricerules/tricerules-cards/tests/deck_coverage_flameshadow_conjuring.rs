@@ -25,7 +25,7 @@ fn flameshadow_conjuring_is_registered_as_a_complete_card() {
     };
     assert!(matches!(
         &trigger.trigger,
-        TriggerCondition::WheneverPermanentEntersBattlefield { controller: CastTriggerPlayer::Controller, filter, creature_filter: None }
+        TriggerCondition::WheneverPermanentEntersBattlefield { controller: CastTriggerPlayer::Controller, filter, creature_filter: None, cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject, }
             if filter.permanent_type == Some(PermanentTypeFilter::Creature)
                 && filter.token == Some(false)
                 && !filter.exclude_source

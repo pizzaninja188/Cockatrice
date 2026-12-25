@@ -32,6 +32,7 @@ fn mirrorworks_is_registered_as_a_complete_card() {
             controller,
             filter,
             creature_filter,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         } => {
             assert_eq!(*controller, CastTriggerPlayer::Controller);
             assert_eq!(filter.permanent_type, Some(PermanentTypeFilter::Artifact));

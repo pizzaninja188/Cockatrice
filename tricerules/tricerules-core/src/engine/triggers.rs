@@ -30,7 +30,8 @@ pub(super) struct CollectedTrigger {
     /// cost payment and must not re-evaluate a modifier that appeared or disappeared meanwhile.
     pub additional_instances: u32,
     /// The permanent whose entering caused this ability to trigger, as it entered (CR 603.2d).
-    pub caused_by_entering: Option<TurnObjectFact>,
+    /// The entrants that made it trigger: one, or every one a grouped entry trigger observed.
+    pub caused_by_entering: Vec<TurnObjectFact>,
     /// CR 603.3d: the ability's controller — the controller of its source permanent.
     pub controller: PlayerId,
     pub ability_index: usize,
@@ -97,7 +98,7 @@ impl GameEngine {
             source_face_change: 0,
             source_fact: None,
             additional_instances: 0,
-            caused_by_entering: None,
+            caused_by_entering: Vec::new(),
             controller: emblem.controller,
             ability_index: 0,
             ability_origin: None,
@@ -365,6 +366,7 @@ impl GameEngine {
             keywords: c.keywords,
             power: c.power,
             counters: object.counters.clone(),
+            designations: self.state.designations_of(object_id),
         })
     }
 
@@ -507,7 +509,7 @@ impl GameEngine {
             source_face_change,
             source_fact: self.event_object_fact(source_id),
             additional_instances: 0,
-            caused_by_entering: None,
+            caused_by_entering: Vec::new(),
             controller,
             ability_index: usize::MAX,
             ability_origin: None,
@@ -691,7 +693,7 @@ impl GameEngine {
                 source_face_change: 0,
                 source_fact: None,
                 additional_instances: 0,
-                caused_by_entering: None,
+                caused_by_entering: Vec::new(),
                 controller: delayed.controller,
                 ability_index: 0,
                 ability_origin,
@@ -761,6 +763,7 @@ impl GameEngine {
                 });
             for trigger in &mut matching {
                 trigger.trigger_context.observed_object = Some(recipient_ref);
+                trigger.trigger_context.event_count = Some(dealt);
             }
             triggers.extend(matching);
         }
@@ -927,6 +930,7 @@ impl GameEngine {
         let mut collected = Vec::new();
         let mut grouped_taps = HashSet::new();
         let mut grouped_combat_damage = HashSet::new();
+        let mut grouped_entries: HashMap<TriggerUseKey, usize> = HashMap::new();
         let mut damaged_permanents = HashSet::new();
         for event in events {
             let trigger_player = Self::trigger_player_for(event);
@@ -1024,7 +1028,7 @@ impl GameEngine {
                 _ => None,
             };
             for trigger in &mut event_triggers {
-                trigger.caused_by_entering = entrant.clone();
+                trigger.caused_by_entering = entrant.iter().cloned().collect();
                 trigger.trigger_context.affected_player = match event {
                     GameEvent::BecameTapped { action, .. }
                         if matches!(
@@ -1075,7 +1079,11 @@ impl GameEngine {
                     }
                     if matches!(
                         trigger.ability.trigger,
-                        TriggerCondition::WheneverPermanentEntersBattlefield { .. }
+                        TriggerCondition::WheneverPermanentEntersBattlefield {
+                            cardinality:
+                                tricerules_card_model::primitives::ZoneEventCardinality::EachObject,
+                            ..
+                        }
                     ) {
                         trigger.trigger_context.observed_object =
                             self.trigger_object_ref(*object_id);
@@ -1145,7 +1153,29 @@ impl GameEngine {
                     affected_player,
                 ))
             });
-            collected.extend(event_triggers);
+            // CR 603.2c: "whenever one or more ... enter" triggers once for everything entering at
+            // the same time. Later entrants join the trigger the first one made.
+            for mut trigger in event_triggers {
+                if trigger.is_grouped_entry() {
+                    let key = TriggerUseKey {
+                        object_id: trigger.source_id,
+                        zone_change_generation: trigger.source_zone_change,
+                        ability_origin: trigger
+                            .ability_origin
+                            .clone()
+                            .expect("battlefield ability origin"),
+                    };
+                    if let Some(&first) = grouped_entries.get(&key) {
+                        let first: &mut CollectedTrigger = &mut collected[first];
+                        first
+                            .caused_by_entering
+                            .append(&mut trigger.caused_by_entering);
+                        continue;
+                    }
+                    grouped_entries.insert(key, collected.len());
+                }
+                collected.push(trigger);
+            }
         }
         for trigger in &mut collected {
             trigger.additional_instances = self.additional_trigger_instances(trigger);
@@ -1284,6 +1314,22 @@ impl GameEngine {
             .map(|trigger| {
                 let object_id = self.state.next_object_id;
                 self.state.next_object_id += 1;
+                let mut trigger_context = trigger.trigger_context;
+                if trigger.is_grouped_entry() {
+                    trigger_context.trigger_object_group =
+                        u32::try_from(self.state.trigger_object_groups.len()).ok();
+                    self.state.trigger_object_groups.push(
+                        trigger
+                            .caused_by_entering
+                            .iter()
+                            .map(|entrant| TriggerObjectRef {
+                                object_id: entrant.object_id,
+                                zone_change_generation: entrant.zone_change_generation,
+                                controller_at_event: entrant.controller,
+                            })
+                            .collect(),
+                    );
+                }
                 if let Some(snapshot) = trigger.captured_spell {
                     self.state
                         .captured_spell_copies
@@ -1333,7 +1379,7 @@ impl GameEngine {
                     ability: trigger.ability,
                     ability_text: trigger.ability_text,
                     presentation,
-                    trigger_context: trigger.trigger_context,
+                    trigger_context,
                     may,
                 }
             })
@@ -1394,7 +1440,7 @@ impl GameEngine {
                         .objects
                         .get(&trigger.source_id)
                         .is_some_and(|source| source.zone == Zone::Battlefield)
-                        && trigger.caused_by_entering.as_ref().is_some_and(|entrant| {
+                        && trigger.caused_by_entering.iter().any(|entrant| {
                             super::history::relative_player_set_contains(
                                 &self.state,
                                 cause.controllers,
@@ -1847,6 +1893,7 @@ impl GameEngine {
                             controller,
                             filter,
                             creature_filter,
+                            ..
                         } = tc
                         else {
                             return false;
@@ -2072,7 +2119,7 @@ impl GameEngine {
                                     source_face_change: source.face_change_generation,
                                     source_fact: Some(source.event_fact()),
                                     additional_instances: 0,
-                                    caused_by_entering: None,
+                                    caused_by_entering: Vec::new(),
                                     controller: source.controller,
                                     ability_index: prior_abilities + ability_index,
                                     ability_origin: Some(TriggerAbilityOrigin::Printed(
@@ -2369,7 +2416,29 @@ impl GameEngine {
                     }
                     out.extend(matching);
 
+                    let attacker_fact = self.event_object_fact(attacker_id);
                     for source in sources {
+                        let mut matching = self.matching_snapshot_abilities(source, |condition| {
+                            let TriggerCondition::WheneverCreatureAttacks { controller, filter } =
+                                condition
+                            else {
+                                return false;
+                            };
+                            self.relative_player_matches(
+                                *controller,
+                                *attacking_player,
+                                source.controller,
+                            ) && attacker_fact
+                                .as_ref()
+                                .is_some_and(|fact| self.event_filter_matches(filter, fact, source))
+                        });
+                        for trigger in &mut matching {
+                            trigger.trigger_context.observed_object = Some(attack.attacker);
+                            trigger.trigger_context.attacking_player = Some(*attacking_player);
+                            trigger.trigger_context.defending_player =
+                                Some(attack.defending_player);
+                        }
+                        out.extend(matching);
                         if source.attached_to
                             != Some(AttachmentSnapshot::Object(
                                 attack.attacker.object_id,
@@ -3282,7 +3351,7 @@ impl GameEngine {
                         .unwrap_or(0),
                     source_fact: self.event_object_fact(source_id),
                     additional_instances: 0,
-                    caused_by_entering: None,
+                    caused_by_entering: Vec::new(),
                     controller,
                     ability_index: idx,
                     ability_origin: Some(origin.clone()),
@@ -3417,6 +3486,11 @@ impl GameEngine {
             linked_exile_occurrence: self.linked_exile_occurrence(source_id),
             linked_choices,
             counters: object.counters.clone(),
+            designations: self.state.designations_of(source_id),
+            keywords: characteristics
+                .as_ref()
+                .map(|c| c.keywords.clone())
+                .unwrap_or_default(),
             owner: object.owner,
             is_token: object.is_token(),
             all_creature_types: characteristics
@@ -3647,7 +3721,7 @@ impl GameEngine {
                 source_face_change: source.face_change_generation,
                 source_fact: Some(source.event_fact()),
                 additional_instances: 0,
-                caused_by_entering: None,
+                caused_by_entering: Vec::new(),
                 controller: source.controller,
                 ability_index: *ability_index,
                 ability_origin: Some(origin.clone()),
@@ -4319,6 +4393,19 @@ fn millennium_calendar_state_trigger_key(
     .flatten()
 }
 
+impl CollectedTrigger {
+    /// A "whenever one or more ... enter" trigger, which observes a group of entrants.
+    fn is_grouped_entry(&self) -> bool {
+        matches!(
+            self.ability.trigger,
+            TriggerCondition::WheneverPermanentEntersBattlefield {
+                cardinality: tricerules_card_model::primitives::ZoneEventCardinality::OneOrMore,
+                ..
+            }
+        )
+    }
+}
+
 impl TriggerSourceSnapshot {
     /// Prefer the instruction's pre-event source set to an older cost-preflight snapshot.
     fn at_event<'a>(&'a self, sources: &'a [Self]) -> &'a Self {
@@ -4340,9 +4427,10 @@ impl TriggerSourceSnapshot {
             is_token: self.is_token,
             types: self.types.clone(),
             all_creature_types: self.all_creature_types,
-            keywords: vec![],
+            keywords: self.keywords.clone(),
             power: self.power_toughness.0.map(|p| p.max(0) as u32),
             counters: self.counters.clone(),
+            designations: self.designations.clone(),
         }
     }
 }
@@ -4687,6 +4775,7 @@ mod tests {
                 controller: CastTriggerPlayer::AnyPlayer,
                 filter: Default::default(),
                 creature_filter: None,
+                cardinality: tricerules_card_model::primitives::ZoneEventCardinality::EachObject,
             },
         );
         let triggers = engine.collect_event_triggers(&[GameEvent::EntersBattlefield {
@@ -5687,6 +5776,8 @@ mod tests {
             linked_exile_occurrence: None,
             linked_choices: Vec::new(),
             counters: BTreeMap::new(),
+            designations: Vec::new(),
+            keywords: Vec::new(),
             owner: 0,
             is_token: false,
             all_creature_types: false,
@@ -5790,6 +5881,8 @@ mod tests {
             linked_exile_occurrence: None,
             linked_choices: Vec::new(),
             counters: BTreeMap::new(),
+            designations: Vec::new(),
+            keywords: Vec::new(),
             owner: 1,
             is_token: false,
             all_creature_types: false,
@@ -6400,6 +6493,8 @@ mod tests {
             linked_exile_occurrence: None,
             linked_choices: Vec::new(),
             counters: BTreeMap::new(),
+            designations: Vec::new(),
+            keywords: Vec::new(),
             owner: 0,
             is_token: false,
             all_creature_types: false,
@@ -6521,6 +6616,8 @@ mod tests {
             linked_exile_occurrence: None,
             linked_choices: Vec::new(),
             counters: BTreeMap::new(),
+            designations: Vec::new(),
+            keywords: Vec::new(),
             owner: 0,
             is_token: false,
             all_creature_types: false,
@@ -6626,6 +6723,8 @@ mod tests {
             linked_exile_occurrence: None,
             linked_choices: Vec::new(),
             counters: BTreeMap::new(),
+            designations: Vec::new(),
+            keywords: Vec::new(),
             owner: 0,
             is_token: false,
             all_creature_types: false,
@@ -7274,6 +7373,7 @@ mod tests {
                 controller: CastTriggerPlayer::Controller,
                 filter: filter.clone(),
                 creature_filter: None,
+                cardinality: tricerules_card_model::primitives::ZoneEventCardinality::EachObject,
             };
             let bound = source.bind_linked_choice(&printed, &source.triggered_abilities[0].2);
             let TriggerCondition::WheneverPermanentEntersBattlefield { filter, .. } =

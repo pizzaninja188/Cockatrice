@@ -614,6 +614,12 @@ pub(super) fn set_suspected(
         cx.engine.end_suspicion(id)
     };
     if changed {
+        if suspected {
+            // "If you do" after "you may suspect ..." reads the permanent that became suspected.
+            let became = cx.engine.trigger_object_ref(id).into_iter().collect();
+            cx.effect_result
+                .set(crate::state::ProgramValue::PermanentSelection(became));
+        }
         let subject_name = object_display_name(&cx.engine.state, cx.engine.registry, id);
         cx.events.push(ev_log(if suspected {
             format!("{} suspects {subject_name}", cx.spell_label)

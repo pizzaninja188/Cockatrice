@@ -1081,6 +1081,8 @@ struct TriggerSourceSnapshot {
     /// The linked as-enters choices of the source's current ability occurrence.
     linked_choices: Vec<LinkedChoiceRecord>,
     counters: BTreeMap<CounterKind, u32>,
+    designations: Vec<tricerules_card_model::PermanentDesignation>,
+    keywords: Vec<Keyword>,
     /// Derived event-time types, captured before any member of a simultaneous departure moves.
     types: Vec<String>,
     owner: PlayerId,
@@ -2038,6 +2040,7 @@ impl GameEngine {
             prepared_permanents: Default::default(),
             prepare_spell_sources: Default::default(),
             once_each_turn_uses: Default::default(),
+            trigger_object_groups: Vec::new(),
             captured_spell_copies: Default::default(),
             rebound_spell_grants: BTreeSet::new(),
             exiled_instead_of_graveyard_spells: BTreeSet::new(),

@@ -76,6 +76,7 @@ fn q29_ally_counter_batch_maps_definitions() {
                     required_subtypes: vec!["Ally".to_string()],
                     ..CreatureEventFilter::default()
                 }),
+                cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
             },
             "{}",
             card.id

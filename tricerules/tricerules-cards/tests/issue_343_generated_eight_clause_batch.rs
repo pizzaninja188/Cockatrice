@@ -143,6 +143,7 @@ fn issue_343_adventuring_gear_keeps_equip_and_landfall_pump() {
                 ..PermanentEventFilter::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert!(!trigger.may);

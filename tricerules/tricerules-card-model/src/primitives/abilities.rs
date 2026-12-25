@@ -128,6 +128,12 @@ pub enum ZoneEventCardinality {
     OneOrMore,
 }
 
+impl ZoneEventCardinality {
+    fn is_each_object(&self) -> bool {
+        *self == Self::EachObject
+    }
+}
+
 /// One activated ability on a permanent (RON data tier). Cost + effect compose freely.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1327,6 +1333,16 @@ pub enum TriggerCondition {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attacker_filter: Option<super::PermanentEventFilter>,
     },
+    /// CR 508.1m / 508.3a: whenever a matching creature attacks, once for each such creature,
+    /// matched as it was declared. The attacker is the `TriggerObject`. J. Jonah Jameson asks for
+    /// menace; Gleam of Battle asks for nothing.
+    WheneverCreatureAttacks {
+        /// Whose creatures trigger this, relative to the source's controller.
+        #[serde(default)]
+        controller: CastTriggerPlayer,
+        #[serde(default)]
+        filter: super::PermanentEventFilter,
+    },
     /// One trigger for an opponent's complete attack group against this source's controller.
     /// Ever-Watching Threshold checks at declaration and also includes that player's
     /// planeswalkers; Coveted Jewel checks after blockers and includes only attacks against the
@@ -1572,6 +1588,11 @@ pub enum TriggerCondition {
         /// entrant's derived characteristics after entry replacements and continuous effects.
         #[serde(default)]
         creature_filter: Option<CreatureEventFilter>,
+        /// `OneOrMore` is "whenever one or more other creatures you control enter" (Frantic
+        /// Scapegoat, Welcoming Vampire): one trigger for everything that entered at the same
+        /// time. It supplies those permanents as a group, not one `TriggerObject`.
+        #[serde(default, skip_serializing_if = "ZoneEventCardinality::is_each_object")]
+        cardinality: ZoneEventCardinality,
     },
     /// Whenever a creature is put into a graveyard from the battlefield (CR 603.6). Observer
     /// variant of `WhenSelfDies` that watches *any* creature die. Covers Blood Artist, Falkenrath
@@ -1729,7 +1750,14 @@ impl TriggerCondition {
                 event_filter.validate_linked()?;
                 filter.validate()
             }
-            Self::WheneverPermanentEntersBattlefield { filter, .. } => filter.validate_linked(),
+            Self::WheneverPermanentEntersBattlefield { filter, .. } => {
+                filter.reject_entering_designations()?;
+                filter.validate_linked()
+            }
+            Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_keywords() => {
+                Err("WheneverCardsLeaveGraveyard cannot read keywords".into())
+            }
+            Self::WheneverCreatureAttacks { filter, .. } => filter.validate(),
             Self::WheneverPermanentTurnedFaceUp { filter, .. }
             | Self::WheneverCreatureDies { filter, .. }
             | Self::WheneverPlayerSacrificesPermanent { filter, .. } => filter.validate(),
@@ -1741,9 +1769,10 @@ impl TriggerCondition {
                 filter.validate()?;
                 destination.validate()
             }
-            // CR 122.2: a permanent's counters are gone once it is a card in a graveyard.
-            Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_counters() => {
-                Err("WheneverCardsLeaveGraveyard cannot read counters".into())
+            // CR 122.2, 400.7: a permanent's counters and designations are gone once it is a card
+            // in a graveyard.
+            Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_permanent_status() => {
+                Err("WheneverCardsLeaveGraveyard cannot read counters or designations".into())
             }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
             Self::WheneverControllerAttacks {
@@ -1808,9 +1837,13 @@ impl TriggerCondition {
             Self::WhenSelfDies
                 | Self::WheneverCreatureDies { .. }
                 | Self::WheneverSelfBlocksCreature { .. }
-                | Self::WheneverPermanentEntersBattlefield { .. }
+                | Self::WheneverPermanentEntersBattlefield {
+                    cardinality: ZoneEventCardinality::EachObject,
+                    ..
+                }
                 | Self::WheneverPermanentTurnedFaceUp { .. }
                 | Self::WheneverSelfBecomesBlockedByCreature { .. }
+                | Self::WheneverCreatureAttacks { .. }
                 | Self::WheneverAttachedObjectAttacks
                 | Self::WheneverSelfTappedForKeywordCost { .. }
                 | Self::WheneverAttachedObjectBecomesTapped
@@ -1874,15 +1907,35 @@ impl TriggerCondition {
     /// check. This is narrower than `supplies_trigger_object`, which also covers departure and
     /// other observers whose event object is captured only after that check.
     pub(crate) fn observes_permanent_entry(&self) -> bool {
-        matches!(self, Self::WheneverPermanentEntersBattlefield { .. })
+        matches!(
+            self,
+            Self::WheneverPermanentEntersBattlefield {
+                cardinality: ZoneEventCardinality::EachObject,
+                ..
+            }
+        )
     }
 
-    /// Whether a matching event supplies the committed cardinality read by `Amount::EventCount`.
+    /// Whether a matching event supplies the group of permanents read by
+    /// `PermanentChoiceConstraint::AmongTriggerObjects`.
+    pub(crate) fn supplies_trigger_object_group(&self) -> bool {
+        matches!(
+            self,
+            Self::WheneverPermanentEntersBattlefield {
+                cardinality: ZoneEventCardinality::OneOrMore,
+                ..
+            }
+        )
+    }
+
+    /// Whether a matching event supplies the committed number read by `Amount::EventCount`.
     pub(crate) fn supplies_event_count(&self) -> bool {
         matches!(
             self,
             Self::WheneverPlayerDiscardsOneOrMoreCards { .. }
                 | Self::WheneverControllerUntapsOneOrMorePermanents
+                | Self::WheneverSelfIsDealtDamage { .. }
+                | Self::WheneverAttachedObjectIsDealtDamage
         )
     }
 
@@ -1910,6 +1963,7 @@ impl TriggerCondition {
         matches!(
             self,
             Self::WheneverSelfAttacks { .. }
+                | Self::WheneverCreatureAttacks { .. }
                 | Self::WheneverAttachedObjectAttacks
                 | Self::WheneverAttachedPlayerIsAttacked
                 | Self::WheneverOpponentAttackGroup { .. }
@@ -2573,6 +2627,7 @@ impl TriggeredAbilityDef {
                 controller: super::ReturnController::AbilityController,
                 entry_counters,
                 set_types: None,
+                suspected: false,
             }] if from.as_slice() == [EventZone::Graveyard, EventZone::Exile]
                 && entry_counters.is_empty()
         )
@@ -3856,6 +3911,8 @@ impl AbilitySourceZone {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProhibitedPermanentChange {
     TurnFaceUp,
+    /// "Can't become suspected" (Airtight Alibi). A permanent that is already suspected stays so.
+    BecomeSuspected,
 }
 
 /// Permanent cohort affected by a permanent-change prohibition. The target-filter form supports
@@ -3926,7 +3983,7 @@ impl EnteringTriggerCause {
         if matches!(self.controllers, RelativePlayerSet::TargetedPlayer { .. }) {
             return Err("caused_by_entering cannot select a targeted player".into());
         }
-        self.filter.validate()
+        self.filter.validate_entering()
     }
 }
 

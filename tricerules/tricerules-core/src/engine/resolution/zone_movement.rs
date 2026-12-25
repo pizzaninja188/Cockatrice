@@ -561,6 +561,12 @@ pub(in crate::engine) fn commit_zone_move(
             .remove(&(oid, prior_generation));
     }
     if leaving_battlefield {
+        let designations = state.designations_of(oid);
+        if !designations.is_empty() {
+            state
+                .last_known_information
+                .record_designations((oid, prior_generation), designations);
+        }
         state.active_temporary_copies.retain(|effect| {
             effect.object_id != oid || effect.zone_change_generation != prior_generation
         });

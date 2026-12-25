@@ -1399,7 +1399,7 @@ mod tests {
                             creature_filter: Some(CreatureEventFilter {
                                 power: Some(PowerComparison::AtMost(2)),
                                 ..Default::default()
-                            }), filter: crate::primitives::PermanentEventFilter { permanent_type: Some(PermanentTypeFilter::Creature), exclude_source: true, ..Default::default() },}
+                            }), filter: crate::primitives::PermanentEventFilter { permanent_type: Some(PermanentTypeFilter::Creature), exclude_source: true, ..Default::default() },    cardinality: crate::primitives::ZoneEventCardinality::EachObject,}
             ));
         }
     }

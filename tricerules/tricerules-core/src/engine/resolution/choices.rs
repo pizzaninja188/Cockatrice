@@ -283,6 +283,47 @@ pub(in crate::engine) fn current_targeted_player_control_cohort(
     }
 }
 
+/// Whether a permanent the choice's filter accepts also satisfies every relation the choice adds.
+fn permanent_choice_constraints_hold(
+    engine: &GameEngine,
+    item: &StackItem,
+    constraints: &[PermanentChoiceConstraint],
+    object_id: ObjectId,
+) -> bool {
+    constraints.iter().all(|constraint| match constraint {
+        PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => engine
+            .condition_object_identity(recipient.clone(), ConditionContext::for_stack_item(item))
+            .is_some_and(|(recipient_id, expected_generation)| {
+                engine
+                    .state
+                    .zone_change_generation
+                    .get(&recipient_id)
+                    .copied()
+                    .unwrap_or(0)
+                    == expected_generation
+                    && crate::engine::targeting::equipment_attachment_legal(
+                        engine,
+                        object_id,
+                        recipient_id,
+                    )
+            }),
+        PermanentChoiceConstraint::AmongTriggerObjects => item
+            .trigger_context
+            .trigger_object_group
+            .and_then(|group| engine.state.trigger_object_groups.get(group as usize))
+            .is_some_and(|group| {
+                group.iter().any(|member| {
+                    member.object_id == object_id
+                        && engine.object_is_current_battlefield_generation(
+                            object_id,
+                            member.zone_change_generation,
+                        )
+                })
+            }),
+        PermanentChoiceConstraint::CanBecomeSuspected => engine.can_become_suspected(object_id),
+    })
+}
+
 /// Enumerate the current legal permanent choices for a living targeted player. A departed
 /// target instead uses the last-known control cohort captured by player-departure reconciliation.
 pub(in crate::engine) fn current_targeted_player_permanent_candidates(
@@ -293,7 +334,6 @@ pub(in crate::engine) fn current_targeted_player_permanent_candidates(
     constraints: &[PermanentChoiceConstraint],
 ) -> Vec<ObjectId> {
     let source = TargetSourceIdentity::for_stack_item(engine, item);
-    let condition_context = ConditionContext::for_stack_item(item);
     engine
         .state
         .players
@@ -307,24 +347,7 @@ pub(in crate::engine) fn current_targeted_player_permanent_candidates(
                 target_player,
                 &source,
                 item.trigger_context,
-            ) && constraints.iter().all(|constraint| match constraint {
-                PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => engine
-                    .condition_object_identity(recipient.clone(), condition_context)
-                    .is_some_and(|(recipient_id, expected_generation)| {
-                        engine
-                            .state
-                            .zone_change_generation
-                            .get(&recipient_id)
-                            .copied()
-                            .unwrap_or(0)
-                            == expected_generation
-                            && crate::engine::targeting::equipment_attachment_legal(
-                                engine,
-                                *object_id,
-                                recipient_id,
-                            )
-                    }),
-            })
+            ) && permanent_choice_constraints_hold(engine, item, constraints, *object_id)
         })
         .collect()
 }
@@ -343,7 +366,6 @@ pub(in crate::engine) fn targeted_player_control_cohort_candidates(
         return Vec::new();
     }
     let source = TargetSourceIdentity::for_stack_item(engine, item);
-    let condition_context = ConditionContext::for_stack_item(item);
     cohort
         .permanents
         .iter()
@@ -371,24 +393,8 @@ pub(in crate::engine) fn targeted_player_control_cohort_candidates(
             {
                 return None;
             }
-            let constraints_hold = constraints.iter().all(|constraint| match constraint {
-                PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => engine
-                    .condition_object_identity(recipient.clone(), condition_context)
-                    .is_some_and(|(recipient_id, expected_generation)| {
-                        engine
-                            .state
-                            .zone_change_generation
-                            .get(&recipient_id)
-                            .copied()
-                            .unwrap_or(0)
-                            == expected_generation
-                            && crate::engine::targeting::equipment_attachment_legal(
-                                engine,
-                                member.object_id,
-                                recipient_id,
-                            )
-                    }),
-            });
+            let constraints_hold =
+                permanent_choice_constraints_hold(engine, item, constraints, member.object_id);
             constraints_hold.then_some((member.object_id, member.zone_change_generation))
         })
         .collect()
@@ -509,7 +515,6 @@ pub(super) fn choose_permanents(
     } else {
         let source =
             crate::engine::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top);
-        let condition_context = ConditionContext::for_stack_item(cx.top);
         cx.engine
             .state
             .players
@@ -523,25 +528,7 @@ pub(super) fn choose_permanents(
                     deciding_player,
                     &source,
                     cx.top.trigger_context,
-                ) && constraints.iter().all(|constraint| match constraint {
-                    PermanentChoiceConstraint::EquipmentAttachableTo { recipient } => cx
-                        .engine
-                        .condition_object_identity(recipient.clone(), condition_context)
-                        .is_some_and(|(recipient_id, expected_generation)| {
-                            cx.engine
-                                .state
-                                .zone_change_generation
-                                .get(&recipient_id)
-                                .copied()
-                                .unwrap_or(0)
-                                == expected_generation
-                                && crate::engine::targeting::equipment_attachment_legal(
-                                    cx.engine,
-                                    *oid,
-                                    recipient_id,
-                                )
-                        }),
-                })
+                ) && permanent_choice_constraints_hold(cx.engine, cx.top, &constraints, *oid)
             })
             .collect::<Vec<_>>()
     };
@@ -604,7 +591,15 @@ pub(super) fn choose_permanents(
                 .unwrap_or_else(|| "[object]".to_string())
         })
         .collect::<Vec<_>>();
-    let prompt = permanent_choice_prompt(&filter, min, max);
+    let prompt = if max == 1 && constraints.contains(&PermanentChoiceConstraint::CanBecomeSuspected)
+    {
+        format!(
+            "Choose {}one creature to suspect.",
+            if min == 0 { "up to " } else { "" }
+        )
+    } else {
+        permanent_choice_prompt(&filter, min, max)
+    };
     if !departed_target_choice {
         cx.events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
@@ -1796,6 +1791,12 @@ fn matching_card_result_entries<'a>(
                 .card_type
                 .is_none_or(|card_type| entry.matched_card_types.contains(&card_type))
         })
+        .filter(move |entry| {
+            filter
+                .required_designations
+                .iter()
+                .all(|designation| entry.designations.contains(designation))
+        })
 }
 
 pub(super) fn park_resolution_branches(
@@ -2451,6 +2452,7 @@ mod result_count_tests {
                     action: CardResultAction::Mill,
                     players,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::ManaValue,
             }),
@@ -2481,6 +2483,7 @@ mod result_count_tests {
             object_id,
             zone_change_generation,
             matched_card_types: Vec::new(),
+            designations: Vec::new(),
             provenance,
         }
     }
@@ -2510,6 +2513,7 @@ mod result_count_tests {
             zone_change_generation: generation,
             action,
             matched_card_types: vec![kind],
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::ActionFacts,
         };
         let land = CardTypeFilter::Land;
@@ -2539,6 +2543,7 @@ mod result_count_tests {
             action: discard,
             players: RelativePlayerSet::All,
             card_type: None,
+            required_designations: Vec::new(),
         };
         let maximum = |filter: &CardResultFilter| {
             card_result_maximum_from_cohorts(&engine.state, 4, &payment, &previous, filter)
@@ -2595,6 +2600,7 @@ mod result_count_tests {
                     object_id: 1,
                     zone_change_generation: 1,
                     matched_card_types: vec![CardTypeFilter::Land],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 },
                 CardResultEntry {
@@ -2603,6 +2609,7 @@ mod result_count_tests {
                     object_id: 2,
                     zone_change_generation: 1,
                     matched_card_types: vec![CardTypeFilter::Land],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 },
                 CardResultEntry {
@@ -2611,6 +2618,7 @@ mod result_count_tests {
                     object_id: 3,
                     zone_change_generation: 1,
                     matched_card_types: vec![CardTypeFilter::Land],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 },
             ],
@@ -2623,6 +2631,7 @@ mod result_count_tests {
             action: CardResultAction::Discard,
             players: RelativePlayerSet::Opponents,
             card_type: Some(CardTypeFilter::Land),
+            required_designations: Vec::new(),
         };
 
         assert_eq!(
@@ -2805,6 +2814,7 @@ mod result_count_tests {
                     action: CardResultAction::Exile,
                     players: RelativePlayerSet::All,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::Power,
             }),
@@ -2824,6 +2834,7 @@ mod result_count_tests {
             object_id: 900,
             zone_change_generation: 2,
             matched_card_types: vec![CardTypeFilter::Creature],
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::CommittedMovement {
                 input_zone: Zone::Battlefield,
                 input_generation: 1,
@@ -2932,6 +2943,7 @@ mod result_count_tests {
                     action: CardResultAction::Exile,
                     players: RelativePlayerSet::All,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::Power,
             }),
@@ -3022,6 +3034,7 @@ mod result_count_tests {
             object_id: 902,
             zone_change_generation: 2,
             matched_card_types: vec![CardTypeFilter::Creature],
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::CommittedMovement {
                 input_zone: Zone::Battlefield,
                 input_generation: 1,
@@ -3105,6 +3118,7 @@ mod result_count_tests {
                     action: CardResultAction::Exile,
                     players: RelativePlayerSet::All,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::Power,
             }),
@@ -3124,6 +3138,7 @@ mod result_count_tests {
             object_id: 901,
             zone_change_generation: 2,
             matched_card_types: vec![CardTypeFilter::Creature],
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::CommittedMovement {
                 input_zone: Zone::Battlefield,
                 input_generation: 1,

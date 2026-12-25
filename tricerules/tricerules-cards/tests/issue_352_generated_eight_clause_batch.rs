@@ -113,6 +113,7 @@ fn issue_352_east_wind_avatar_keeps_keywords_and_alliance_pump() {
                 ..PermanentEventFilter::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert!(!ability.may);

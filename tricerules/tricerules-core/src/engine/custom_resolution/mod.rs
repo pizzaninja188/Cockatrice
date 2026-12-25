@@ -58,6 +58,7 @@ fn synthetic_mill_receipt_gain_life_tail() -> tricerules_card_model::primitives:
                 action: CardResultAction::Mill,
                 players: RelativePlayerSet::Controller,
                 card_type: None,
+                required_designations: Vec::new(),
             },
         }),
 

@@ -8732,6 +8732,7 @@ mod attached_subject_tests {
                     action: CardResultAction::Discard,
                     players,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
             });
             assert_eq!(
@@ -10870,7 +10871,7 @@ mod attached_subject_tests {
                 ),
                 (
                     SpellEffectKind::TargetPlayerLosesLife {
-                        amount,
+                        amount: amount.into(),
                         target: ObjectFilter {
                             kind: TargetKind::AnyPlayer,
                             ..Default::default()

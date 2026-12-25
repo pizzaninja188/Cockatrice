@@ -194,7 +194,10 @@ impl OperationResults {
                 }
             }
             E::CounterTargetAbility => self.set(ProgramValue::CounteredAbilitySource(None)),
-            E::ChoosePermanents { .. } => self.set(ProgramValue::PermanentSelection(Vec::new())),
+            E::ChoosePermanents { .. }
+            | E::SetSuspected {
+                suspected: true, ..
+            } => self.set(ProgramValue::PermanentSelection(Vec::new())),
             E::SelectHandCards { .. } => self.set(ProgramValue::HandSelection(Vec::new())),
             E::ManifestDread => self.set(ProgramValue::ManifestedPermanent(None)),
             E::PutCounters { .. }

@@ -296,7 +296,7 @@ pub(crate) struct CounterReplacementInstance {
     pub(crate) ability_id: String,
     /// The definition captured when the replacement was offered. Accepted receipts replay from
     /// this copy because the source may leave before the event commits.
-    pub(crate) definition: CounterPlacementReplacementDef,
+    pub(crate) definition: Box<CounterPlacementReplacementDef>,
 }
 
 impl CounterReplacementInstance {
@@ -361,7 +361,7 @@ impl CounterReplacementInstance {
     pub(crate) fn kind(&self) -> CounterReplacementKind {
         CounterReplacementKind::ALL
             .into_iter()
-            .find(|kind| kind.definition() == self.definition)
+            .find(|kind| kind.definition() == *self.definition)
             .expect("a shipped counter replacement definition")
     }
 }
@@ -3316,6 +3316,7 @@ impl GameEngine {
         let object_id = event.object_id;
         let chosen_x = event.chosen_x;
         let entry_cause = event.entry_cause.clone();
+        let suspected = event.suspected;
         let concealed_face_down_entry = self.state.objects.get(&object_id).is_some_and(|object| {
             matches!(object.zone, Zone::Hand | Zone::Library | Zone::Stack) && object.face_down
         });
@@ -3333,6 +3334,14 @@ impl GameEngine {
         }];
         trigger_events.extend(door_event);
         self.fire_triggers(&trigger_events, out);
+        // Only now are the permanent's own static abilities in effect, and abilities that saw it
+        // enter saw it unsuspected: the instruction returns it first, then suspects it.
+        if suspected && self.suspect_permanent(object_id) {
+            out.push(ev_log(format!(
+                "{} becomes suspected",
+                events::object_display_name(&self.state, self.registry, object_id)
+            )));
+        }
         Ok(())
     }
 
@@ -5578,6 +5587,7 @@ mod tests {
             controller: ReturnController::Owner,
             entry_counters: Vec::new(),
             set_types: None,
+            suspected: false,
         }];
         let mut item = engine.observer_return_item(observed.object_id, 0);
         item.card_id = "oath_of_teferi".into();
@@ -5621,6 +5631,7 @@ mod tests {
             player_life_snapshot: BTreeMap::new(),
             tapped: false,
             prepared: false,
+            suspected: false,
             set_types: None,
             chosen_basic_land_type: None,
             linked_choices: Vec::new(),
@@ -5863,6 +5874,7 @@ mod tests {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id,
             deciding_player: 0,
             destination_controller: 0,
@@ -5946,6 +5958,7 @@ mod tests {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id: 999,
             deciding_player: 0,
             destination_controller: 0,
@@ -6038,6 +6051,7 @@ mod tests {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id: dragon,
             deciding_player: 0,
             destination_controller: 0,
@@ -6113,6 +6127,7 @@ mod tests {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id: giant,
             deciding_player: 0,
             destination_controller: 0,
@@ -6405,7 +6420,9 @@ mod tests {
             source_object_id: u32::MAX - 3,
             source_zone_change_generation: 13,
             ability_id: "static_01".to_owned(),
-            definition: CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
+            definition: Box::new(
+                CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
+            ),
         };
         let mut valid_zero = proposal.clone();
         valid_zero.counters = valid_zero.original_counters.clone();
@@ -6418,7 +6435,7 @@ mod tests {
             source_object_id: u32::MAX - 4,
             source_zone_change_generation: 14,
             ability_id: "static_02".to_owned(),
-            definition: CounterReplacementKind::DoubleCountersYouWouldPut.definition(),
+            definition: Box::new(CounterReplacementKind::DoubleCountersYouWouldPut.definition()),
         };
         let mut duplicate = proposal.clone();
         duplicate.counters = duplicate.original_counters.clone();
@@ -6434,7 +6451,9 @@ mod tests {
             source_object_id: u32::MAX - 5,
             source_zone_change_generation: 15,
             ability_id: "static_01".to_owned(),
-            definition: CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
+            definition: Box::new(
+                CounterReplacementKind::HalveCountersOpponentsWouldPut.definition(),
+            ),
         };
         let mut after_zero = proposal.clone();
         after_zero.counters = after_zero.original_counters.clone();
@@ -6648,13 +6667,13 @@ mod tests {
             source_object_id: u32::MAX - 1,
             source_zone_change_generation: 11,
             ability_id: "static_01".into(),
-            definition: CounterReplacementKind::Laezel.definition(),
+            definition: Box::new(CounterReplacementKind::Laezel.definition()),
         };
         let season = CounterReplacementInstance {
             source_object_id: u32::MAX - 2,
             source_zone_change_generation: 12,
             ability_id: "static_01".into(),
-            definition: CounterReplacementKind::DoublingSeason.definition(),
+            definition: Box::new(CounterReplacementKind::DoublingSeason.definition()),
         };
         let mut resolved = base.clone();
         GameEngine::apply_counter_replacement(&mut resolved, &laezel);
@@ -6673,7 +6692,7 @@ mod tests {
             .validate_resolved_cost_counter_placements(&plan, &[duplicate])
             .is_err());
         let mut changed_kind = laezel.clone();
-        changed_kind.definition = CounterReplacementKind::DoublingSeason.definition();
+        *changed_kind.definition = CounterReplacementKind::DoublingSeason.definition();
         let mut duplicate_kind = base.clone();
         GameEngine::apply_counter_replacement(&mut duplicate_kind, &laezel);
         GameEngine::apply_counter_replacement(&mut duplicate_kind, &changed_kind);
@@ -7143,6 +7162,8 @@ mod tests {
                     keywords: Vec::new(),
                     power: Some(1),
                     counters: BTreeMap::new(),
+
+                    designations: Vec::new(),
                 }),
                 recipient_can_receive_counters: true,
                 source_zone: Zone::Hand,

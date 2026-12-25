@@ -318,6 +318,15 @@ pub(super) fn target_player_loses_life(
     let SpellEffectKind::TargetPlayerLosesLife { amount, .. } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let amount = cx.engine.resolve_amount(
+        &amount,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
+    let delta = -i32::try_from(amount).unwrap_or(i32::MAX);
+    if amount == 0 {
+        return Ok(EffectOutcome::Continue);
+    }
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let targets = cx.targets;
@@ -326,12 +335,12 @@ pub(super) fn target_player_loses_life(
     if let Some(&tid) = targets.first() {
         if let Some(pi) = engine.state.player_idx(tid as i32) {
             let pid = engine.state.players[pi].id;
-            crate::engine::history::commit_life_change(&mut engine.state, pi, -(amount as i32));
+            crate::engine::history::commit_life_change(&mut engine.state, pi, delta);
             events.push(rv1::RuledEvent {
                 ev: Some(rv1::ruled_event::Ev::LifeChanged(rv1::LifeChanged {
                     player_id: pid,
                     new_total: engine.state.players[pi].life,
-                    delta: -(amount as i32),
+                    delta,
                 })),
             });
             events.push(ev_log(format!(

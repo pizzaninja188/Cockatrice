@@ -928,6 +928,14 @@ pub struct PermanentEventFilter {
     /// with `required_counter`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_any_counter: bool,
+    /// The permanent had every one of these keywords at the event: "a creature you control with
+    /// menace attacks" (J. Jonah Jameson).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_keywords: Vec<super::Keyword>,
+    /// The permanent had every one of these designations at the event: "suspected creatures you
+    /// control attack" (Clandestine Meddler).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_designations: Vec<super::PermanentDesignation>,
     /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
     /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
@@ -949,6 +957,38 @@ impl PermanentEventFilter {
         self.required_counter.is_some()
             || self.requires_any_counter
             || self.any_of.iter().flatten().any(Self::reads_counters)
+    }
+
+    /// Whether matching reads a fact only a permanent has: its counters or designations.
+    pub(crate) fn reads_permanent_status(&self) -> bool {
+        self.reads_counters()
+            || !self.required_designations.is_empty()
+            || self
+                .any_of
+                .iter()
+                .flatten()
+                .any(Self::reads_permanent_status)
+    }
+
+    /// As [`Self::validate`], for a permanent seen as it enters, which has no designation yet.
+    pub(crate) fn validate_entering(&self) -> Result<(), String> {
+        self.reject_entering_designations()?;
+        self.validate()
+    }
+
+    pub(crate) fn reject_entering_designations(&self) -> Result<(), String> {
+        if !self.required_designations.is_empty() {
+            return Err("an entering permanent has no designation yet".into());
+        }
+        self.any_of
+            .iter()
+            .flatten()
+            .try_for_each(Self::reject_entering_designations)
+    }
+
+    /// Whether matching reads keyword abilities, which a graveyard card's event fact doesn't record.
+    pub(crate) fn reads_keywords(&self) -> bool {
+        !self.required_keywords.is_empty() || self.any_of.iter().flatten().any(Self::reads_keywords)
     }
 
     /// Whether matching an event fact needs the source object generation or its linked choice.
@@ -992,6 +1032,11 @@ impl PermanentEventFilter {
             .is_some_and(|kind| self.excluded_types.contains(&kind))
         {
             return Err("permanent event cannot both require and exclude a type".into());
+        }
+        if super::targeting::has_duplicates(&self.required_keywords)
+            || super::targeting::has_duplicates(&self.required_designations)
+        {
+            return Err("permanent event cannot repeat a keyword or designation".into());
         }
         if let Some(counter) = self.required_counter {
             counter.validate()?;

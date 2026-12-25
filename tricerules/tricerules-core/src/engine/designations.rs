@@ -111,16 +111,32 @@ impl GameState {
 
 impl GameEngine {
     /// CR 701.60a/d: suspect one permanent. Only a creature can be suspected, and a permanent
-    /// that is already suspected stays suspected without becoming suspected again.
+    /// that is already suspected stays suspected without becoming suspected again. A "can't
+    /// become suspected" effect (Airtight Alibi) stops every way to suspect it.
     pub(super) fn suspect_permanent(&mut self, object_id: ObjectId) -> bool {
-        if !self
-            .characteristics(object_id)
-            .is_some_and(|characteristics| characteristics.is_creature())
-        {
+        if !self.can_become_suspected(object_id) {
             return false;
         }
         self.state
             .grant_designation(object_id, PermanentDesignation::Suspected)
+    }
+
+    /// Whether suspecting this permanent now would change anything.
+    pub(super) fn can_become_suspected(&self, object_id: ObjectId) -> bool {
+        self.state
+            .objects
+            .get(&object_id)
+            .is_some_and(|object| object.zone == Zone::Battlefield)
+            && !self
+                .state
+                .has_designation(object_id, PermanentDesignation::Suspected)
+            && self
+                .characteristics(object_id)
+                .is_some_and(|characteristics| characteristics.is_creature())
+            && !self.permanent_change_prohibited(
+                object_id,
+                tricerules_card_model::primitives::ProhibitedPermanentChange::BecomeSuspected,
+            )
     }
 
     /// CR 702.171b: only a permanent can become saddled, and it stays saddled until the end of

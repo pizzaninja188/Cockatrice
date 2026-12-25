@@ -76,6 +76,7 @@ mod source_sacrifice_receipt_tests {
             object_id,
             zone_change_generation: input_generation + 1,
             matched_card_types: Vec::<CardTypeFilter>::new(),
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::CommittedMovement {
                 input_zone,
                 input_generation,
@@ -2642,6 +2643,15 @@ fn validate_program_unit_inputs(
     }
     if compiled
         .required_inputs
+        .contains(&ProgramRequiredInput::TriggerObjectGroup)
+        && top.trigger_context.trigger_object_group.is_none()
+    {
+        return Err(EngineError::ProgramInvariant(
+            "resolution program is missing its captured trigger-object group",
+        ));
+    }
+    if compiled
+        .required_inputs
         .contains(&ProgramRequiredInput::TriggerPermanentObject)
         && top.trigger_context.observed_object.is_none()
     {
@@ -2918,6 +2928,18 @@ fn program_result_condition_holds(
                 source.object_id,
                 &filter,
             ))
+        }
+        CompiledProgramResultCondition::PermanentCount { result, min, max } => {
+            let Some(ProgramValue::PermanentSelection(selected)) =
+                run.slots.get(result.0 as usize).and_then(Option::as_ref)
+            else {
+                return Err(EngineError::ProgramInvariant(
+                    "permanent count condition read an unavailable or wrong-typed slot",
+                ));
+            };
+            let count = u32::try_from(selected.len()).unwrap_or(u32::MAX);
+            Ok(min.is_none_or(|minimum| count >= minimum)
+                && max.is_none_or(|maximum| count <= maximum))
         }
         CompiledProgramResultCondition::DiscardOutcome { result, outcome } => {
             let Some(ProgramValue::DiscardResult(result)) =
@@ -4749,6 +4771,7 @@ mod invariant_rollback_tests {
             object_id,
             zone_change_generation: 0,
             matched_card_types: Vec::new(),
+            designations: Vec::new(),
             provenance: CardResultProvenance::ActionFacts,
         };
         let cohort_value = |count| {
@@ -4822,6 +4845,7 @@ mod invariant_rollback_tests {
                     object_id: 9001,
                     zone_change_generation: 4,
                     matched_card_types: vec![CardTypeFilter::Nonland],
+                    designations: Vec::new(),
                     provenance: CardResultProvenance::ActionFacts,
                 },
                 CardResultEntry {
@@ -4830,6 +4854,7 @@ mod invariant_rollback_tests {
                     object_id: 9002,
                     zone_change_generation: 5,
                     matched_card_types: vec![CardTypeFilter::Land],
+                    designations: Vec::new(),
                     provenance: CardResultProvenance::ActionFacts,
                 },
             ],
@@ -4911,6 +4936,7 @@ mod invariant_rollback_tests {
             object_id: 9001,
             zone_change_generation: 4,
             matched_card_types: vec![tricerules_card_model::primitives::CardTypeFilter::Nonland],
+            designations: Vec::new(),
             provenance,
         };
 

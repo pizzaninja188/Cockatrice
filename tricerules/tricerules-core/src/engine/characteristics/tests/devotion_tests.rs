@@ -1008,6 +1008,7 @@ fn devotion_projected_entry_excludes_own_pip_and_uses_destination_controller() {
         entry_reveal_receipts: vec![],
         mana_spent_to_cast: Default::default(),
         prepared: false,
+        suspected: false,
         battle_protector: None,
         face_index: 0,
         unlock_room_door: None,

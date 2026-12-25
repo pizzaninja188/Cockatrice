@@ -118,6 +118,7 @@ fn issue_335_attercop_keeps_reach_deathtouch_and_landfall_pump() {
                 ..PermanentEventFilter::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert_eq!(

@@ -4865,6 +4865,7 @@ pub(super) fn return_triggered_card(
         controller,
         entry_counters,
         set_types,
+        suspected,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -4972,6 +4973,7 @@ pub(super) fn return_triggered_card(
         cx.top.clone(),
         BattlefieldEntryEvent {
             tapped,
+            suspected,
             set_types,
             entry_counters,
             entry_counter_placements,

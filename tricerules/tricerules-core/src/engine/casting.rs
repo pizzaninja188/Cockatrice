@@ -7597,6 +7597,7 @@ mod mana_payment_tests {
             object_id,
             zone_change_generation: 1,
             matched_card_types: Vec::new(),
+            designations: Vec::new(),
             provenance: crate::state::CardResultProvenance::ActionFacts,
         };
         assert_eq!(format_paid_card_costs_log(&[]), "");

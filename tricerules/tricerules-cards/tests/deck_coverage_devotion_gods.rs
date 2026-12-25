@@ -124,6 +124,7 @@ fn devotion_gods_register_exact_faces_costs_types_keywords_and_oracle_lines() {
                 controller,
                 filter,
                 creature_filter,
+                cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
             } = &face.triggered_abilities[0].trigger
             else {
                 panic!("other controlled creature entrants required");

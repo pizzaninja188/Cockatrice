@@ -271,7 +271,7 @@ impl GameEngine {
                     source_face_change: origin.source_face_change_generation,
                     source_fact: None,
                     additional_instances: (instances - 1) as u32,
-                    caused_by_entering: None,
+                    caused_by_entering: Vec::new(),
                     controller: origin.controller,
                     ability_index: usize::MAX,
                     ability_origin: None,

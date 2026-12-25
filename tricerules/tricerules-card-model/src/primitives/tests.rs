@@ -4148,7 +4148,7 @@ fn issue_165_quantities_reject_unsupported_shapes_and_source_contexts() {
         "Affine(terms: [])",
         "Affine(terms: [(coefficient: 0, quantity: SourcePower)])",
         "Affine(terms: [(coefficient: 1, quantity: Affine(terms: [(coefficient: 1, quantity: SourcePower)]))])",
-        "Affine(terms: [(coefficient: 1, quantity: CardsMatchingResult(filter: (source: Payment, action: Discard, players: Controller)))])",
+        "Affine(terms: [(coefficient: 1, quantity: CardsMatchingResult(filter: (source: Payment, action: Discard, players: Controller))), (coefficient: 1, quantity: CardsMatchingResult(filter: (source: Payment, action: Sacrifice, players: Controller)))])",
         "Affine(terms: [(coefficient: 1, quantity: CardsMatchingResult(filter: (source: PreviousEffect, action: Discard, players: All)))])",
     ] {
         let expression: super::CountExpression = ron::from_str(source).unwrap();
@@ -4631,6 +4631,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
             ..Default::default()
         },
         creature_filter: None,
+        cardinality: crate::primitives::ZoneEventCardinality::EachObject,
     };
     ability
         .validate_shape()
@@ -5849,6 +5850,7 @@ fn amount_serde_preserves_literals_x_and_named_conditionals() {
                 action: CardResultAction::Mill,
                 players: RelativePlayerSet::Controller,
                 card_type: Some(CardTypeFilter::Creature),
+                required_designations: Vec::new(),
             },
         }),
     ] {
@@ -7318,7 +7320,7 @@ fn damage_targets_rejects_conditional_amounts() {
 #[test]
 fn player_effect_accepts_player_spec() {
     assert!(SpellEffectKind::TargetPlayerLosesLife {
-        amount: 3,
+        amount: 3.into(),
         target: ObjectFilter {
             kind: TargetKind::OpponentPlayer,
             ..Default::default()
@@ -17778,6 +17780,7 @@ fn bound_card_result_count_lowers_to_existing_mill_count() {
                         action: crate::primitives::CardResultAction::Mill,
                         players: crate::primitives::RelativePlayerSet::Controller,
                         card_type: Some(crate::primitives::CardTypeFilter::Creature),
+                        required_designations: Vec::new(),
                     },
                 }
             ),
@@ -17925,6 +17928,7 @@ fn bound_card_result_count_lowers_typed_cohort_families() {
                     action: CardResultAction::Sacrifice,
                     players: RelativePlayerSet::Controller,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
             }),
             who: PlayerRecipient::Controller,
@@ -17956,6 +17960,7 @@ fn bound_card_result_count_lowers_typed_cohort_families() {
                     action: CardResultAction::Discard,
                     players: RelativePlayerSet::Controller,
                     card_type: Some(CardTypeFilter::Creature),
+                    required_designations: Vec::new(),
                 },
             }),
             who: PlayerRecipient::Controller,
@@ -18011,6 +18016,7 @@ fn bound_card_result_count_lowers_typed_cohort_families() {
                     action: CardResultAction::Exile,
                     players: RelativePlayerSet::All,
                     card_type: Some(CardTypeFilter::Creature),
+                    required_designations: Vec::new(),
                 },
             }),
             who: PlayerRecipient::Controller,
@@ -18066,6 +18072,7 @@ fn bound_card_result_count_lowers_typed_cohort_families() {
                     action: CardResultAction::ChooseLinkedExiledCard,
                     players: RelativePlayerSet::All,
                     card_type: Some(CardTypeFilter::Creature),
+                    required_designations: Vec::new(),
                 },
             }),
             who: PlayerRecipient::Controller,
@@ -23712,6 +23719,7 @@ mod combustible_gearhulk_program_compiler_tests {
                             action: crate::primitives::CardResultAction::Mill,
                             players: crate::primitives::RelativePlayerSet::Controller,
                             card_type: None,
+                            required_designations: _,
                         },
                         characteristic: crate::primitives::ObjectCharacteristic::ManaValue,
                     }

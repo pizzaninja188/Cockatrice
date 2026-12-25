@@ -1106,6 +1106,7 @@ pub(super) fn earthbend(
                     controller: ReturnController::AbilityController,
                     entry_counters: vec![],
                     set_types: None,
+                    suspected: false,
                 }],
                 program: None,
                 modal: None,

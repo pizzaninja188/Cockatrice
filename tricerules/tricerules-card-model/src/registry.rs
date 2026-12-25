@@ -335,6 +335,9 @@ fn compile_authored_program_owner(
             | ProgramRequiredInput::TriggerPermanentObject => trigger.is_some_and(|trigger| {
                 trigger.observes_permanent_entry() || trigger.supplies_battlefield_event_object()
             }),
+            ProgramRequiredInput::TriggerObjectGroup => {
+                trigger.is_some_and(TriggerCondition::supplies_trigger_object_group)
+            }
             ProgramRequiredInput::TriggerActivatedStackObject => {
                 matches!(
                     trigger,
@@ -1306,7 +1309,7 @@ fn validate_entering_trigger_suppression(
             "EnteringDoesntCauseTriggers entering filter cannot read its source permanent".into(),
         );
     }
-    entering.validate()
+    entering.validate_entering()
 }
 
 fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(), RegistryError> {

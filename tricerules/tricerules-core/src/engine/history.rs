@@ -908,6 +908,14 @@ pub(super) fn permanent_event_fact_matches(
             .required_counter
             .is_none_or(|kind| fact.has_counter(kind))
         && (!filter.requires_any_counter || fact.has_any_counter())
+        && filter
+            .required_keywords
+            .iter()
+            .all(|keyword| fact.keywords.contains(keyword))
+        && filter
+            .required_designations
+            .iter()
+            .all(|designation| fact.designations.contains(designation))
         && filter.owner.is_none_or(|owner| match owner {
             CastTriggerPlayer::Controller => fact.owner == context.controller,
             CastTriggerPlayer::Opponent => state.are_opponents(fact.owner, context.controller),
@@ -1125,28 +1133,12 @@ impl GameEngine {
                     record.crimes_committed = record.crimes_committed.saturating_add(1);
                 }
                 GameEvent::EntersBattlefield { object_id, .. } => {
-                    if let Some(characteristics) = self.characteristics(*object_id) {
+                    if let Some(fact) = self.event_object_fact(*object_id) {
                         self.state
                             .turn_history
                             .current
                             .permanents_entered
-                            .push(TurnObjectFact {
-                                object_id: *object_id,
-                                zone_change_generation: self
-                                    .state
-                                    .zone_change_generation
-                                    .get(object_id)
-                                    .copied()
-                                    .unwrap_or(0),
-                                controller: characteristics.controller,
-                                owner: self.state.objects[object_id].owner,
-                                is_token: self.state.objects[object_id].is_token(),
-                                types: characteristics.types,
-                                all_creature_types: characteristics.all_creature_types,
-                                keywords: characteristics.keywords,
-                                power: characteristics.power,
-                                counters: self.state.objects[object_id].counters.clone(),
-                            });
+                            .push(fact);
                     }
                 }
                 GameEvent::CardDrawn { drawer, .. } => {
@@ -1165,21 +1157,10 @@ impl GameEngine {
                     let facts = attacks
                         .iter()
                         .filter_map(|attack| {
-                            let characteristics =
-                                self.characteristics(attack.attacker.object_id)?;
                             Some(TurnObjectFact {
-                                object_id: attack.attacker.object_id,
                                 zone_change_generation: attack.attacker.zone_change_generation,
                                 controller: *attacking_player,
-                                owner: self.state.objects[&attack.attacker.object_id].owner,
-                                is_token: self.state.objects[&attack.attacker.object_id].is_token(),
-                                types: characteristics.types,
-                                all_creature_types: characteristics.all_creature_types,
-                                keywords: characteristics.keywords,
-                                power: characteristics.power,
-                                counters: self.state.objects[&attack.attacker.object_id]
-                                    .counters
-                                    .clone(),
+                                ..self.event_object_fact(attack.attacker.object_id)?
                             })
                         })
                         .collect::<Vec<_>>();
@@ -1726,6 +1707,22 @@ impl GameEngine {
             GameCondition::ObjectMatches { object, filter } => self
                 .condition_object_identity(object.clone(), context)
                 .is_some_and(|(object_id, expected_generation)| {
+                    // CR 608.2h: "if this creature is suspected" still has an answer once the
+                    // source has left (Frantic Scapegoat).
+                    if *object == ConditionObjectRef::Source
+                        && !self.object_is_current_battlefield_generation(
+                            object_id,
+                            expected_generation,
+                        )
+                    {
+                        let key = (object_id, expected_generation);
+                        if let Some((required, had)) = filter
+                            .only_designations()
+                            .zip(self.state.last_known_information.designations(&key))
+                        {
+                            return required.iter().all(|designation| had.contains(designation));
+                        }
+                    }
                     self.state
                         .zone_change_generation
                         .get(&object_id)
@@ -4122,6 +4119,8 @@ mod tests {
                 keywords: vec![],
                 power: Some(2),
                 counters: Default::default(),
+
+                designations: Vec::new(),
             };
             2
         ];

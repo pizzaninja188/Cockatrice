@@ -807,6 +807,7 @@ mod library_look_choose_battlefield_tests {
                     object_id: rest,
                     zone_change_generation: 0,
                     matched_card_types: vec![CardTypeFilter::BasicLand],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 }])
                 .expect("typed fixture facts");
@@ -1018,6 +1019,7 @@ mod library_look_choose_battlefield_tests {
                     object_id: forest,
                     zone_change_generation: 0,
                     matched_card_types: vec![CardTypeFilter::BasicLand],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 }])
                 .expect("typed fixture facts");

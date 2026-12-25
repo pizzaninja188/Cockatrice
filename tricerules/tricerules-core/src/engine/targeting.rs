@@ -4278,7 +4278,7 @@ mod tests {
                 },
             },
             SpellEffectKind::TargetPlayerLosesLife {
-                amount: 1,
+                amount: 1.into(),
                 target: ObjectFilter {
                     kind: TargetKind::OpponentPlayer,
                     ..ObjectFilter::default()

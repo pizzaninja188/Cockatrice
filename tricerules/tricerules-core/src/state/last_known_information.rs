@@ -1,6 +1,6 @@
 use super::{AttachedObjectLki, ObjectId, PlayerId, TokenCopySnapshot};
 use std::collections::{BTreeMap, HashMap};
-use tricerules_card_model::{Color, CounterKind, Keyword};
+use tricerules_card_model::{Color, CounterKind, Keyword, PermanentDesignation};
 
 /// Facts may be recorded independently. In particular, a known empty collection or unknown
 /// power/toughness is different from a fact that has never been captured.
@@ -15,6 +15,7 @@ pub(crate) struct LastKnownObject {
     names: Option<Vec<String>>,
     controller: Option<PlayerId>,
     counters: Option<BTreeMap<CounterKind, u32>>,
+    designations: Option<Vec<PermanentDesignation>>,
     power_toughness: Option<(Option<i64>, Option<i64>)>,
     mana_value: Option<u32>,
     copy_snapshot: Option<TokenCopySnapshot>,
@@ -151,6 +152,19 @@ impl LastKnownInformation {
         value: BTreeMap<CounterKind, u32>,
     ) {
         self.objects.entry(key).or_default().counters = Some(value);
+    }
+
+    /// The designations a departed permanent had as it last existed on the battlefield.
+    pub fn designations(&self, key: &(ObjectId, u64)) -> Option<&[PermanentDesignation]> {
+        self.objects.get(key)?.designations.as_deref()
+    }
+
+    pub(crate) fn record_designations(
+        &mut self,
+        key: (ObjectId, u64),
+        value: Vec<PermanentDesignation>,
+    ) {
+        self.objects.entry(key).or_default().designations = Some(value);
     }
 
     pub fn power_toughness(&self, key: &(ObjectId, u64)) -> Option<&(Option<i64>, Option<i64>)> {

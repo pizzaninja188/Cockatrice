@@ -548,6 +548,13 @@ pub enum PermanentChoiceConstraint {
     /// attach to the referenced creature. Vow to Erebor uses this to avoid offering impossible
     /// resolution choices without turning the Equipment into a target.
     EquipmentAttachableTo { recipient: ConditionObjectRef },
+    /// "One of the other creatures": the chosen permanent must be one the resolving ability's
+    /// trigger event observed as a group, and still be the same object (CR 400.7). Requires a
+    /// trigger that supplies a group, such as a `OneOrMore` entry (Frantic Scapegoat).
+    AmongTriggerObjects,
+    /// CR 608.2d / 701.60d: the chosen permanent must be one that suspecting would change: a
+    /// creature that isn't suspected and that no effect says can't become suspected.
+    CanBecomeSuspected,
 }
 
 /// A battlefield attachment subtype that an effect may enumerate through the authoritative
@@ -1266,6 +1273,31 @@ pub struct CardResultFilter {
     pub players: RelativePlayerSet,
     #[serde(default)]
     pub card_type: Option<CardTypeFilter>,
+    /// The permanent had every one of these designations as the action was taken: "if the
+    /// sacrificed creature was suspected" (Agency Coroner). Read only from a sacrifice or tap
+    /// paid as a cost, which records them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_designations: Vec<super::PermanentDesignation>,
+}
+
+impl CardResultFilter {
+    /// Only a sacrifice or tap paid as a cost records the permanent's designations, so any other
+    /// result filter must not ask for them.
+    pub(crate) fn reads_recorded_designations_only(&self) -> bool {
+        self.required_designations.is_empty()
+            || (self.source == CardResultSource::Payment
+                && matches!(
+                    self.action,
+                    CardResultAction::Sacrifice | CardResultAction::Tap
+                )
+                && self
+                    .required_designations
+                    .iter()
+                    .enumerate()
+                    .all(|(index, designation)| {
+                        !self.required_designations[..index].contains(designation)
+                    }))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2394,6 +2426,10 @@ pub enum SpellEffectKind {
         /// Enduring Curiosity and Enduring Innocence use this to return as enchantments.
         #[serde(default)]
         set_types: Option<TypeLineReplacement>,
+        /// "Return it to the battlefield ... and suspect it" (Presumed Dead): the permanent
+        /// becomes suspected as soon as it has entered (CR 701.60a).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        suspected: bool,
     },
     /// Exile the resolving spell card or ability source, then return that exact card to the
     /// battlefield transformed. Esper Origins and the Neon Dynasty transforming Sagas share
@@ -2504,7 +2540,7 @@ pub enum SpellEffectKind {
         target: ObjectFilter,
     },
     TargetPlayerLosesLife {
-        amount: u32,
+        amount: Amount,
         target: ObjectFilter,
     },
     /// "Target opponent blights 2" (Champion of the Weird): the target chooses the creature.
@@ -4491,6 +4527,7 @@ impl SpellEffectKind {
             | Self::TargetPlayerDraws { count: amount, .. }
             | Self::GainLife { amount, .. }
             | Self::TargetPlayerGainsLife { amount, .. }
+            | Self::TargetPlayerLosesLife { amount, .. }
             | Self::Mill { count: amount, .. }
             | Self::LookChooseToHand { count: amount, .. }
             | Self::PutCounters { count: amount, .. }
@@ -5281,6 +5318,15 @@ impl SpellEffectKind {
     pub(crate) fn contains_legacy_flat_owner_library_shuffle(&self) -> bool {
         self.contains_legacy_flat_signature(|effect| {
             matches!(effect, Self::ShufflePermanentsIntoOwnersLibraries { .. })
+        })
+    }
+
+    /// A choice among the objects of a grouped trigger event needs the trigger-group input that
+    /// only a Program declares and registry admission checks.
+    pub(crate) fn contains_legacy_flat_trigger_group_choice(&self) -> bool {
+        self.contains_legacy_flat_signature(|effect| {
+            matches!(effect, Self::ChoosePermanents { constraints, .. }
+                if constraints.contains(&PermanentChoiceConstraint::AmongTriggerObjects))
         })
     }
 
@@ -6361,6 +6407,12 @@ impl SpellEffectKind {
         }
         if effects
             .iter()
+            .any(SpellEffectKind::contains_legacy_flat_trigger_group_choice)
+        {
+            return Err("a choice among trigger objects requires an authored Program".into());
+        }
+        if effects
+            .iter()
             .any(SpellEffectKind::contains_legacy_flat_owner_library_placement)
         {
             return Err(
@@ -6645,8 +6697,12 @@ impl SpellEffectKind {
             }
             Self::CreateDelayedTrigger { subject, .. } => subject.as_ref().is_some_and(is_alias),
             Self::ChoosePermanents { constraints, .. } => constraints.iter().any(|constraint| {
-                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint;
-                matches!(recipient, ConditionObjectRef::TargetAlias(_))
+                matches!(
+                    constraint,
+                    PermanentChoiceConstraint::EquipmentAttachableTo {
+                        recipient: ConditionObjectRef::TargetAlias(_)
+                    }
+                )
             }),
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
                 effect.contains_unlowered_target_alias_marker()
@@ -7086,6 +7142,7 @@ impl SpellEffectKind {
                         controller: ReturnController::AbilityController,
                         entry_counters,
                         set_types: None,
+                        suspected: false,
                     }] if from == &[EventZone::Graveyard] && entry_counters.is_empty())
                         && delayed.trigger == TriggerCondition::AtBeginningOfNextEndStep
                         && delayed.targeting.is_none()
@@ -7808,6 +7865,7 @@ impl SpellEffectKind {
             | SpellEffectKind::TargetPlayerDraws { count: amount, .. }
             | SpellEffectKind::GainLife { amount, .. }
             | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
+            | SpellEffectKind::TargetPlayerLosesLife { amount, .. }
             | SpellEffectKind::PutCounters { count: amount, .. }
             | SpellEffectKind::PutCountersAll { count: amount, .. }
             | SpellEffectKind::TriggeringSpellEntersWithCounters { count: amount, .. }
@@ -7981,6 +8039,7 @@ impl SpellEffectKind {
                 controller,
                 entry_counters,
                 set_types,
+                suspected,
                 ..
             } => {
                 if from.is_empty()
@@ -7996,7 +8055,8 @@ impl SpellEffectKind {
                     && (*tapped
                         || *controller != ReturnController::Owner
                         || !entry_counters.is_empty()
-                        || set_types.is_some())
+                        || set_types.is_some()
+                        || *suspected)
                 {
                     return Err("owner-hand return cannot specify battlefield-entry fields".into());
                 }
@@ -8051,15 +8111,18 @@ impl SpellEffectKind {
                 }) {
                     return Err("permanent choice requires permanent-only filters".into());
                 }
-                if !constraints.is_empty()
-                    && !filter.all_terminal_filters_match(|leaf| {
-                        matches!(leaf.kind, TargetKind::AnyPermanent)
-                            && leaf
-                                .required_subtypes
-                                .iter()
-                                .any(|subtype| subtype == "Equipment")
-                    })
-                {
+                if constraints.iter().any(|constraint| {
+                    matches!(
+                        constraint,
+                        PermanentChoiceConstraint::EquipmentAttachableTo { .. }
+                    )
+                }) && !filter.all_terminal_filters_match(|leaf| {
+                    matches!(leaf.kind, TargetKind::AnyPermanent)
+                        && leaf
+                            .required_subtypes
+                            .iter()
+                            .any(|subtype| subtype == "Equipment")
+                }) {
                     return Err(
                         "Equipment attachment choice constraints require an Equipment-only filter"
                             .into(),
@@ -10437,6 +10500,7 @@ mod pupu_ufo_effect_validation_tests {
                         action: CardResultAction::Mill,
                         players: RelativePlayerSet::Controller,
                         card_type: None,
+                        required_designations: Vec::new(),
                     },
                     characteristic: ObjectCharacteristic::ManaValue,
                 }),

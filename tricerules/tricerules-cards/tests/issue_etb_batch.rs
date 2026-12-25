@@ -111,7 +111,7 @@ fn issue_etb_batch_maps_definitions() {
                 target: any_player()
             },
             SpellEffectKind::TargetPlayerLosesLife {
-                amount: 1,
+                amount: Amount::Fixed(1),
                 target: any_player()
             },
         ]

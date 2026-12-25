@@ -533,6 +533,8 @@ impl GameEngine {
                                 power: characteristics.power,
                                 // Its entry counters are the event being replaced.
                                 counters: BTreeMap::new(),
+
+                                designations: Vec::new(),
                             }
                         }),
                         recipient_can_receive_counters: self
@@ -1343,7 +1345,7 @@ impl GameEngine {
                     source_object_id: source_id,
                     source_zone_change_generation: source_generation,
                     ability_id: ability_id.to_owned(),
-                    definition,
+                    definition: Box::new(definition),
                 };
                 candidates.push((instance, label));
             }

@@ -1099,6 +1099,8 @@ impl GameEngine {
                             keywords: vec![],
                             power: None,
                             counters: Default::default(),
+
+                            designations: Vec::new(),
                         }
                     }
                     _ => return None,
@@ -1537,6 +1539,7 @@ mod timestamp_order_tests {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id,
             deciding_player: controller,
             destination_controller: controller,

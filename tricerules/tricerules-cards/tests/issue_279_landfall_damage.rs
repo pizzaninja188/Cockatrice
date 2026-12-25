@@ -42,6 +42,7 @@ fn issue_279_registers_exact_landfall_damage_cohort() {
                     ..Default::default()
                 },
                 creature_filter: None,
+                cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
             }
         );
         assert_eq!(

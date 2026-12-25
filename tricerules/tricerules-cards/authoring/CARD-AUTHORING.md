@@ -2053,7 +2053,10 @@ The engine applies the one-mana floor, and generic mana from X can be reduced.
 
 "Whenever this creature is dealt 3 or more damage" is `WheneverSelfIsDealtDamage(minimum: 3)`
 (Innocent Bystander); without a number, `minimum: 1`. Damage that several sources deal at the same
-time is added together and triggers once.
+time is added together and triggers once. "That much" is `Amount::EventCount`, the whole total even
+when it exceeds toughness: Barbed Servitor uses
+`TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))`. The enchanted or
+equipped form, `WheneverAttachedObjectIsDealtDamage`, supplies it too.
 
 ### Becoming a copy of a card exiled with this permanent
 
@@ -2347,9 +2350,35 @@ A suspected permanent gets menace and "This creature can't block" in layer 6, wi
 when it became suspected. An earlier remove-all-abilities effect does not stop them. A later one
 removes both, but the permanent stays suspected (2024-02-02 ruling). The client shows
 "Suspected" and the granted abilities through the existing rules annotation labels. Person of
-Interest, Rune-Brand Juggler and Agrus Kos, Spirit of Justice are the reference cards. Cards that
-forbid becoming suspected (Airtight Alibi) or trigger on it (Clandestine Meddler) are not supported
-yet.
+Interest, Rune-Brand Juggler and Agrus Kos, Spirit of Justice are the reference cards.
+
+- "Can't become suspected" (Airtight Alibi) is
+  `ProhibitPermanentChange(change: BecomeSuspected, affected: AttachedPermanent)`. It stops every
+  way to suspect the permanent but doesn't end a suspicion it already has.
+- "Return it to the battlefield and suspect it" is `suspected: true` on `ReturnTriggeredCard`
+  (Presumed Dead's granted ability). In a spell Program, bind the graveyard return and suspect
+  `PreviousEffectObject` (It Doesn't Add Up).
+- `PermanentEventFilter.required_designations` and `required_keywords` read an event's permanent as
+  it was then: Clandestine Meddler's "one or more suspected creatures you control attack" is
+  `WheneverControllerAttacks(min_attackers: Some(1), attacker_filter:
+  Some((required_designations: [Suspected])))`.
+- "If the sacrificed creature was suspected" is `required_designations` on a `CardsMatchingResult`
+  whose source is a sacrifice or tap `Payment`. Such a count may be one term of an `Affine` amount:
+  Agency Coroner draws 1 plus the number of suspected creatures sacrificed.
+- In a Program, `SetSuspected(.., suspected: true)` can bind the permanent that became suspected.
+  `IfResult(condition: PermanentCount(result: .., min: Some(1)))` is then "if you do". An
+  intervening `ObjectMatches(Source, required_designations)` uses last known information once the
+  source has left (CR 608.2h).
+
+"Whenever a creature you control [with menace] attacks" is
+`WheneverCreatureAttacks(filter: (required_keywords: [Menace]))`, once for each such attacker, which
+is the `TriggerObject` (J. Jonah Jameson). `controller` defaults to you.
+
+"Whenever one or more other creatures you control enter" is `WheneverPermanentEntersBattlefield`
+with `cardinality: OneOrMore`: one trigger for everything that entered at the same time (CR 603.2c).
+It has no single `TriggerObject`. "One of the other creatures" is a Program `ChoosePermanents` with
+the constraint `AmongTriggerObjects`, which offers only those that are still the same objects;
+`CanBecomeSuspected` also leaves out any that suspecting wouldn't change (Frantic Scapegoat).
 
 Saddled (CR 702.171b) is the one designation that also ends in the cleanup step
 (`PermanentDesignation::ends_at_cleanup`). Author "Saddle N" exactly like Crew N, but with

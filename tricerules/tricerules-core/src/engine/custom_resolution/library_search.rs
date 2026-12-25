@@ -3181,6 +3181,7 @@ mod tests {
                     object_id: selected_object_id,
                     zone_change_generation: 7,
                     matched_card_types: vec![card_type],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 }],
                 program_discard_result: None,
@@ -3517,6 +3518,7 @@ mod tests {
                     object_id: forest,
                     zone_change_generation: 0,
                     matched_card_types: vec![CardTypeFilter::BasicLand],
+                    designations: Vec::new(),
                     provenance: crate::state::CardResultProvenance::ActionFacts,
                 }])
                 .expect("typed fixture facts");

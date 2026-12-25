@@ -232,6 +232,9 @@ pub(crate) struct CardResultEntry {
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
     pub matched_card_types: Vec<CardTypeFilter>,
+    /// Designations the permanent had as the action was taken; recorded for cost payments.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub designations: Vec<tricerules_card_model::PermanentDesignation>,
     pub provenance: CardResultProvenance,
 }
 
@@ -556,6 +559,9 @@ pub struct TriggerContext {
     /// Whether the exact permanent observed on entry was put onto the battlefield by this same
     /// triggered ability occurrence. Captured once at the event boundary for CR 603.4 rechecks.
     pub entry_cause_matches_trigger_ability: Option<bool>,
+    /// The permanents a grouped entry trigger observed together, as an index into
+    /// [`GameState::trigger_object_groups`]. A copy of the ability refers to the same group.
+    pub trigger_object_group: Option<u32>,
 }
 
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
@@ -3822,6 +3828,8 @@ pub struct BattlefieldEntryEvent {
     pub player_life_snapshot: BTreeMap<PlayerId, i32>,
     pub tapped: bool,
     pub prepared: bool,
+    /// The instruction also suspects this permanent, right after it has entered (CR 701.60a).
+    pub suspected: bool,
     /// CR 611.2e type-setting effect supplied by the instruction putting this object onto the
     /// battlefield. Entry replacement predicates and ETB triggers must see these types.
     pub set_types: Option<TypeLineReplacement>,
@@ -3870,6 +3878,7 @@ impl BattlefieldEntryEvent {
             entry_reveal_receipts: Vec::new(),
             mana_spent_to_cast: Default::default(),
             prepared: false,
+            suspected: false,
             object_id,
             deciding_player: destination_controller,
             destination_controller,
@@ -5060,6 +5069,9 @@ pub struct TurnObjectFact {
     /// Counters at the event; for a departure, immediately before it (CR 603.10a).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub counters: BTreeMap<CounterKind, u32>,
+    /// Designations at the event; for a departure, immediately before it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub designations: Vec<tricerules_card_model::PermanentDesignation>,
 }
 
 impl TurnObjectFact {
@@ -5289,6 +5301,9 @@ pub struct GameState {
     pub prepare_spell_sources: BTreeMap<ObjectId, TriggerObjectRef>,
     /// "Once each turn" casting permissions used this turn, whoever used them.
     pub(crate) once_each_turn_uses: BTreeSet<OnceEachTurnUse>,
+    /// Permanents that entered together and made one grouped trigger, in event order. Groups are
+    /// only appended, so every trigger, copy and parked choice can keep its index.
+    pub(crate) trigger_object_groups: Vec<Vec<TriggerObjectRef>>,
     /// Event-time spell choices for delayed copy triggers, keyed by the trigger's unique id.
     pub captured_spell_copies: BTreeMap<ObjectId, StackItem>,
     /// Internal CR 702.88 grant foundation, keyed by the exact committed cast occurrence.

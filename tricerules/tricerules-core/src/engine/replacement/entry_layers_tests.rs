@@ -1203,6 +1203,7 @@ fn event(engine: &GameEngine, oid: ObjectId) -> BattlefieldEntryEvent {
         entry_reveal_receipts: Vec::new(),
         mana_spent_to_cast: Default::default(),
         prepared: false,
+        suspected: false,
         object_id: oid,
         deciding_player: 0,
         destination_controller: 0,
@@ -7737,6 +7738,7 @@ fn prepare_compleated_exact_owner_exile_return(
             controller: tricerules_card_model::primitives::ReturnController::Owner,
             entry_counters: Vec::new(),
             set_types: None,
+            suspected: false,
         },
         tricerules_card_model::primitives::SpellEffectKind::GainLife {
             amount: tricerules_card_model::primitives::Amount::Fixed(1),

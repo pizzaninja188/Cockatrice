@@ -89,6 +89,7 @@ fn issue_479_sunstar_expansionist_has_both_complete_entry_and_landfall_abilities
             controller: CastTriggerPlayer::Controller,
             filter,
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         } if filter.permanent_type == Some(PermanentTypeFilter::Land)
     ));
     assert!(matches!(

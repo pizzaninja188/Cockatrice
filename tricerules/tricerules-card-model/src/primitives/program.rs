@@ -117,6 +117,9 @@ pub enum ProgramRequiredInput {
     /// A permanent the trigger observed entering or leaving the battlefield, acted on through
     /// its current incarnation or last-known controller (Warden of the Grove's "it endures X").
     TriggerPermanentObject,
+    /// The group of permanents a grouped entry trigger observed, among which a choice is made
+    /// (Frantic Scapegoat's "one of the other creatures").
+    TriggerObjectGroup,
 }
 
 impl ProgramOwnerId {
@@ -312,6 +315,15 @@ pub enum ProgramResultCondition {
     CounteredAbilitySourceMatches {
         result: String,
     },
+    /// How many permanents an earlier instruction published. After "you may suspect one of the
+    /// other creatures", `min: 1` is "if you do".
+    PermanentCount {
+        result: String,
+        #[serde(default)]
+        min: Option<u32>,
+        #[serde(default)]
+        max: Option<u32>,
+    },
 }
 
 /// The semantic outcome of one typed discard operation. Empty selection is a decline only for an
@@ -367,6 +379,11 @@ pub enum CompiledProgramResultCondition {
     },
     CounteredAbilitySourceMatches {
         result: ResultSlotId,
+    },
+    PermanentCount {
+        result: ResultSlotId,
+        min: Option<u32>,
+        max: Option<u32>,
     },
 }
 
@@ -1235,6 +1252,7 @@ fn lower_alias_effect(
     match effect {
         SpellEffectKind::Tap { subject }
         | SpellEffectKind::Untap { subject }
+        | SpellEffectKind::SetSuspected { subject, .. }
         | SpellEffectKind::PutCounters { subject, .. }
         | SpellEffectKind::PumpTarget { subject, .. }
         | SpellEffectKind::CreateAttachedTokens {
@@ -1258,8 +1276,9 @@ fn lower_alias_effect(
         }
         SpellEffectKind::ChoosePermanents { constraints, .. } => {
             for constraint in constraints {
-                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint;
-                lower_alias_condition_object(recipient, state)?;
+                if let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint {
+                    lower_alias_condition_object(recipient, state)?;
+                }
             }
         }
         SpellEffectKind::Conditional { condition, effect } => {
@@ -3273,7 +3292,61 @@ fn compile_program_condition(
                 CompiledProgramResultCondition::CounteredAbilitySourceMatches { result: slot },
             ))
         }
+        ProgramCondition::Result(ProgramResultCondition::PermanentCount { result, min, max }) => {
+            if min.is_none() && max.is_none() {
+                return Err("permanent result count requires a minimum or maximum".into());
+            }
+            if min
+                .zip(*max)
+                .is_some_and(|(minimum, maximum)| minimum > maximum)
+            {
+                return Err("permanent result count minimum cannot exceed its maximum".into());
+            }
+            let slot = result_slot(result, names, slots)?;
+            let ResultType::PermanentSelection { cardinality, .. } =
+                &slots[slot.0 as usize].result_type
+            else {
+                return Err(format!(
+                    "result '{result}' is not a compatible PermanentSelection"
+                ));
+            };
+            if cardinality
+                .max
+                .zip(*min)
+                .is_some_and(|(largest, minimum)| minimum > largest)
+            {
+                return Err(format!(
+                    "permanent result '{result}' predicate exceeds its typed cardinality"
+                ));
+            }
+            Ok(CompiledProgramCondition::Result(
+                CompiledProgramResultCondition::PermanentCount {
+                    result: slot,
+                    min: *min,
+                    max: *max,
+                },
+            ))
+        }
     }
+}
+
+/// Suspecting publishes the permanent that became suspected, or nothing when it already was, was
+/// gone, or can't become suspected (CR 701.60d). Ending the designation publishes nothing.
+fn newly_suspected_result(suspected: bool) -> Vec<ResultType> {
+    if !suspected {
+        return Vec::new();
+    }
+    vec![ResultType::PermanentSelection {
+        chooser: PlayerRecipient::Controller,
+        filter: Box::new(ObjectFilter {
+            kind: TargetKind::AnyPermanent,
+            ..ObjectFilter::default()
+        }),
+        cardinality: Cardinality {
+            min: 0,
+            max: Some(1),
+        },
+    }]
 }
 
 fn result_slot(
@@ -3430,6 +3503,7 @@ fn project_bound_card_result_filter(
         action,
         players,
         card_type,
+        required_designations: Vec::new(),
     })
 }
 
@@ -5365,7 +5439,22 @@ fn compile_operation(
                     );
                 }
                 validate_program_choice_filter(filter)?;
-                if !(constraints.is_empty() || equipment_choice_target(effect).is_some()) {
+                let references_no_target = constraints.iter().all(|constraint| {
+                    matches!(
+                        constraint,
+                        PermanentChoiceConstraint::AmongTriggerObjects
+                            | PermanentChoiceConstraint::CanBecomeSuspected
+                    )
+                });
+                if constraints.contains(&PermanentChoiceConstraint::AmongTriggerObjects) {
+                    if context != EffectContext::Ability {
+                        return Err(
+                            "a choice among trigger objects requires a triggered ability".into(),
+                        );
+                    }
+                    required_inputs.insert(ProgramRequiredInput::TriggerObjectGroup);
+                }
+                if !(references_no_target || equipment_choice_target(effect).is_some()) {
                     return Err("ChoosePermanents constraints are not supported in spell_program without typed object references".into());
                 }
                 // Selection can be limited by the live candidate set, even when the authored minimum
@@ -6132,18 +6221,35 @@ fn compile_operation(
                 validate_program_target_filter(filter, "PutCounters target")?;
                 Ok(Vec::new())
             }
-            // CR 701.60a: the suspect action on the ability's own source, or on one optional or
-            // required chosen permanent (Agrus Kos tests the same target before suspecting it).
+            // CR 701.60a: the suspect action on the ability's own source, on one optional or
+            // required chosen permanent (Agrus Kos tests the same target before suspecting it), or
+            // on the permanent an earlier instruction chose or returned (It Doesn't Add Up).
             SpellEffectKind::SetSuspected {
                 subject: EffectSubject::Source,
-                ..
+                suspected,
             } if context == EffectContext::Ability => {
                 effect.validate(context)?;
-                Ok(Vec::new())
+                Ok(newly_suspected_result(*suspected))
+            }
+            SpellEffectKind::SetSuspected {
+                subject: EffectSubject::PreviousEffectObject,
+                suspected,
+            } => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::PermanentSelection {
+                            cardinality: Cardinality { max: Some(1), .. },
+                            ..
+                        }
+                    )
+                })?;
+                effect.validate(context)?;
+                Ok(newly_suspected_result(*suspected))
             }
             SpellEffectKind::SetSuspected {
                 subject: EffectSubject::Chosen(filter),
-                ..
+                suspected,
             } if filter.is_permanent_only() => {
                 chosen_optional_single_target_group(
                     &instruction.id,
@@ -6154,7 +6260,7 @@ fn compile_operation(
                 )?;
                 effect.validate(context)?;
                 validate_program_target_filter(filter, "SetSuspected target")?;
-                Ok(Vec::new())
+                Ok(newly_suspected_result(*suspected))
             }
             SpellEffectKind::TurnFaceUp {
                 subject: EffectSubject::Chosen(filter),
@@ -6403,6 +6509,7 @@ fn compile_operation(
                 controller: super::ReturnController::Owner,
                 entry_counters,
                 set_types: None,
+                suspected: false,
             } if context == EffectContext::Ability
                 && !from.is_empty()
                 && from.as_slice() == [super::EventZone::Exile]
@@ -6424,6 +6531,7 @@ fn compile_operation(
                 tapped: false,
                 entry_counters,
                 set_types: None,
+                suspected: false,
                 ..
             } if context == EffectContext::Ability
                 && from.as_slice() == [super::EventZone::Graveyard]
@@ -6445,6 +6553,7 @@ fn compile_operation(
                     super::ReturnController::Owner | super::ReturnController::AbilityController,
                 entry_counters,
                 set_types: None,
+                suspected: false,
             } if matches!(context, EffectContext::Spell | EffectContext::Ability)
                 && from.as_slice() == [super::EventZone::Exile]
                 && entry_counters.is_empty() =>
@@ -8057,6 +8166,7 @@ mod target_exile_result_tests {
                                     action: CardResultAction::Exile,
                                     players: RelativePlayerSet::All,
                                     card_type,
+                                    required_designations: Vec::new(),
                                 },
                                 characteristic: ObjectCharacteristic::Power,
                             }),
@@ -8097,6 +8207,7 @@ mod target_exile_result_tests {
                 action: CardResultAction::Exile,
                 players: RelativePlayerSet::All,
                 card_type,
+                required_designations: Vec::new(),
             },
             characteristic: ObjectCharacteristic::Power,
         })

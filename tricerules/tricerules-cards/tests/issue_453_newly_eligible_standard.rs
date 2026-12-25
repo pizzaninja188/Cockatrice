@@ -642,7 +642,7 @@ fn issue_453_etb_triggers_keep_exact_shapes() {
         drain.effect,
         [
             SpellEffectKind::TargetPlayerLosesLife {
-                amount: 1,
+                amount: tricerules_cards::Amount::Fixed(1),
                 target: ObjectFilter {
                     kind: TargetKind::OpponentPlayer,
                     ..ObjectFilter::default()
@@ -758,6 +758,7 @@ fn issue_453_impact_tremors_and_lightshell_duo_keep_their_trigger_shapes() {
                 ..PermanentEventFilter::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert_eq!(

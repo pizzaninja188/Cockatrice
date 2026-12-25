@@ -721,6 +721,14 @@ impl CountExpression {
                 if terms.is_empty() {
                     return Err("affine quantity requires at least one term".into());
                 }
+                if terms
+                    .iter()
+                    .filter(|term| term.quantity.own_card_result_filter().is_some())
+                    .count()
+                    > 1
+                {
+                    return Err("affine quantity reads at most one card result".into());
+                }
                 for term in terms {
                     if term.coefficient == 0
                         || matches!(
@@ -730,7 +738,6 @@ impl CountExpression {
                                 | Self::ManaColorsSpentToCast
             | Self::ManaSpentToCast
                                 | Self::TriggeringSpellManaColorsSpent
-                                | Self::CardsMatchingResult { .. }
                                 | Self::CardsMatchingResultForAffectedPlayer { .. }
                                 | Self::MaximumCardsMatchingResult { .. }
                                 | Self::CardResultCharacteristicSum { .. }
@@ -740,6 +747,14 @@ impl CountExpression {
                         )
                     {
                         return Err("affine quantity requires nonzero coefficients and public, non-affine leaves".into());
+                    }
+                    // A payment is complete before the effect resolves, so "draw a card, or two if the
+                    // sacrificed creature was suspected" (Agency Coroner) can add its count. A
+                    // result of an earlier effect is read only by the operation bound to it.
+                    if matches!(&term.quantity, Self::CardsMatchingResult { filter }
+                        if filter.source != CardResultSource::Payment)
+                    {
+                        return Err("affine quantity reads a card result only from a payment".into());
                     }
                     term.quantity.validate_with_target_power(
                         allow_chosen_target_power,
@@ -753,6 +768,12 @@ impl CountExpression {
                 players: RelativePlayerSet::TargetedPlayer { .. },
                 ..
             } => Err("PlayerLifeAggregate does not support TargetedPlayer".into()),
+            _ if self
+                .own_card_result_filter()
+                .is_some_and(|filter| !filter.reads_recorded_designations_only()) =>
+            {
+                Err("card-result designations are recorded only by a sacrifice or tap paid as a cost, and cannot repeat".into())
+            }
             CountExpression::CreatureDeathsThisTurn
             | CountExpression::CardsDrawnThisTurn { .. }
             | CountExpression::CardsMatchingResult { .. }
@@ -841,14 +862,20 @@ impl CountExpression {
         }
     }
 
-    fn card_result_filter(&self) -> Option<&CardResultFilter> {
+    /// The card-result filter this quantity itself applies, not counting affine terms.
+    fn own_card_result_filter(&self) -> Option<&CardResultFilter> {
         match self {
             Self::CardsMatchingResult { filter }
             | Self::CardsMatchingResultForAffectedPlayer { filter }
             | Self::MaximumCardsMatchingResult { filter }
             | Self::CardResultCharacteristicSum { filter, .. } => Some(filter),
-            _ => self.sub_quantities().find_map(Self::card_result_filter),
+            _ => None,
         }
+    }
+
+    fn card_result_filter(&self) -> Option<&CardResultFilter> {
+        self.own_card_result_filter()
+            .or_else(|| self.sub_quantities().find_map(Self::card_result_filter))
     }
 }
 
@@ -880,9 +907,9 @@ pub enum Amount {
     /// Count public game state using an engine-owned context. This is shared by entry
     /// replacements and ordinary resolving effects rather than being an entry-only mini-language.
     Count(CountExpression),
-    /// CR 603.2c / 608.2h: the committed cardinality of the trigger event that created the
-    /// resolving ability ("that many"). Scrounging Skyray and Marauding Mako read the number of
-    /// cards one discard action committed. Valid only on a triggered ability whose trigger
+    /// CR 603.2c / 608.2h: the committed number of the trigger event that created the resolving
+    /// ability ("that many", "that much"). Scrounging Skyray and Marauding Mako read the number of
+    /// cards one discard action committed; Barbed Servitor the damage it was dealt. Valid only on a triggered ability whose trigger
     /// publishes the count; the value is captured with the trigger and never reconstructed.
     EventCount,
     /// Divide another amount by a positive literal and round down. Banshee and Brass Infiniscope
@@ -1733,6 +1760,7 @@ mod hand_size_count_tests {
                 action: CardResultAction::Mill,
                 players: RelativePlayerSet::Controller,
                 card_type: None,
+                required_designations: Vec::new(),
             },
             characteristic: ObjectCharacteristic::ManaValue,
         });
@@ -1803,6 +1831,7 @@ mod hand_size_count_tests {
                     action: CardResultAction::Mill,
                     players: RelativePlayerSet::Controller,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::ManaValue,
             }),
@@ -1822,6 +1851,7 @@ mod hand_size_count_tests {
                     action: CardResultAction::Mill,
                     players: RelativePlayerSet::Controller,
                     card_type: None,
+                    required_designations: Vec::new(),
                 },
                 characteristic: ObjectCharacteristic::ManaValue,
             }),

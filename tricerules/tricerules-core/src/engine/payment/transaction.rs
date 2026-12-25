@@ -308,6 +308,7 @@ pub(in crate::engine) fn card_result_entry(
             .copied()
             .unwrap_or(0),
         matched_card_types,
+        designations: state.designations_of(object_id),
         provenance: crate::state::CardResultProvenance::ActionFacts,
     }
 }

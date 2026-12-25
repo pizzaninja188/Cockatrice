@@ -37,6 +37,7 @@ fn issue_344_icecave_crasher_keeps_trample_and_landfall() {
                 ..PermanentEventFilter::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert!(!ability.may);

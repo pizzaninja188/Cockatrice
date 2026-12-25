@@ -40,6 +40,7 @@ fn molten_echoes_copy_matching_creature_is_a_mandatory_typed_program() {
             controller: CastTriggerPlayer::Controller,
             filter,
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         } if filter.permanent_type == Some(PermanentTypeFilter::Creature)
             && filter.token == Some(false)
             && filter.source_chosen_quality.as_ref()

@@ -1299,7 +1299,10 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 return Ok(());
             };
             for constraint in constraints {
-                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint;
+                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint
+                else {
+                    continue;
+                };
                 let ConditionObjectRef::ChosenTarget {
                     group_index,
                     target_index,
@@ -1371,7 +1374,10 @@ fn validate_program_effect_target_references(
     match effect {
         SpellEffectKind::ChoosePermanents { constraints, .. } => {
             for constraint in constraints {
-                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint;
+                let PermanentChoiceConstraint::EquipmentAttachableTo { recipient } = constraint
+                else {
+                    continue;
+                };
                 let ConditionObjectRef::ChosenTarget {
                     group_index,
                     target_index,
@@ -2548,6 +2554,20 @@ impl ObjectFilter {
         self.any_terminal_filter_matches(|leaf| {
             !leaf.excluded_objects.is_empty() || leaf.tapped_for_source_keyword.is_some()
         })
+    }
+
+    /// The designations this filter asks for when it asks nothing else, so that they can be
+    /// answered from last known information (CR 608.2h).
+    pub fn only_designations(&self) -> Option<&[PermanentDesignation]> {
+        let bare = Self {
+            kind: self.kind,
+            required_designations: self.required_designations.clone(),
+            ..Self::default()
+        };
+        (matches!(self.kind, TargetKind::AnyPermanent | TargetKind::Creature)
+            && !self.required_designations.is_empty()
+            && *self == bare)
+            .then_some(self.required_designations.as_slice())
     }
 
     /// Whether a terminal predicate limits mana value by a live count.

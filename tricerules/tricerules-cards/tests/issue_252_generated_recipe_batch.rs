@@ -117,6 +117,7 @@ fn issue_252_registers_all_nineteen_generated_cards_with_typed_abilities() {
             controller,
             filter,
             creature_filter,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         } = &ability.trigger
         else {
             panic!("{id} must watch creature entries");

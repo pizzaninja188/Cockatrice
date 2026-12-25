@@ -173,6 +173,7 @@ fn issue_267_trigger_and_spell_effects_keep_exact_filters_and_order() {
                 ..Default::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert_eq!(
@@ -244,6 +245,7 @@ fn issue_267_trigger_and_spell_effects_keep_exact_filters_and_order() {
                 ..Default::default()
             },
             creature_filter: None,
+            cardinality: tricerules_cards::primitives::ZoneEventCardinality::EachObject,
         }
     );
     assert_eq!(

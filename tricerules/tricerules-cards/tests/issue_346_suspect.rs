@@ -180,3 +180,83 @@ fn issue_346_generated_prompts_name_the_designation() {
         );
     }
 }
+
+/// Facts an ability can't have are rejected when the card loads, not read as empty in play.
+#[test]
+fn issue_346_new_vocabulary_is_rejected_where_nothing_supplies_it() {
+    let triggered = |trigger: &str, body: &str| {
+        format!(
+            r#"triggered_abilities: [(ability_id: "triggered_01", presentation: Fallback,
+                trigger: {trigger}, {body})]"#
+        )
+    };
+    let entry = |cardinality: &str| {
+        format!("WheneverPermanentEntersBattlefield(controller: Controller, cardinality: {cardinality})")
+    };
+    let choose = "ChoosePermanents(filter: (kind: Creature), min: 0, max: 1, constraints: [AmongTriggerObjects])";
+    let program =
+        format!(r#"program: Some((body: (steps: [(id: "choose", kind: Perform({choose}))])))"#);
+    let flat = format!("effect: [{choose}]");
+    let lose = r#"effect: [TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])]))"#;
+    let counted = |source: &str, action: &str| {
+        format!(
+            r#"activated_abilities: [(ability_id: "activated_01", presentation: Fallback,
+                costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+                effect: [Draw(count: Count(CardsMatchingResult(filter: (source: {source},
+                    action: {action}, players: Controller, required_designations: [Suspected]))))])]"#
+        )
+    };
+    let returned = |destination: &str| {
+        triggered(
+            "WhenSelfDies",
+            &format!(
+                "effect: [ReturnTriggeredCard(reference: AbilitySource, from: [Graveyard], destination: {destination}, suspected: true)]"
+            ),
+        )
+    };
+    for accepted in [
+        triggered(&entry("OneOrMore"), &program),
+        triggered("WheneverSelfIsDealtDamage(minimum: 1)", lose),
+        counted("Payment", "Sacrifice"),
+        returned("Battlefield"),
+    ] {
+        registers(&accepted).unwrap_or_else(|error| panic!("{accepted}: {error}"));
+    }
+    for (rejected, expected) in [
+        (
+            triggered(&entry("EachObject"), &program),
+            "TriggerObjectGroup",
+        ),
+        (
+            triggered(&entry("OneOrMore"), &flat),
+            "requires an authored Program",
+        ),
+        (
+            triggered("WhenSelfEntersBattlefield", lose),
+            "trigger-event count",
+        ),
+        (
+            counted("PreviousEffect", "Sacrifice"),
+            "recorded only by a sacrifice or tap",
+        ),
+        (returned("Hand"), "owner-hand return"),
+        (
+            triggered(
+                "WheneverPermanentEntersBattlefield(controller: Controller, filter: (required_designations: [Suspected]))",
+                "effect: [Draw(count: 1)]",
+            ),
+            "no designation yet",
+        ),
+        (
+            triggered(
+                "WheneverCardsLeaveGraveyard(filter: (required_designations: [Suspected]))",
+                "effect: [Draw(count: 1)]",
+            ),
+            "cannot read counters or designations",
+        ),
+    ] {
+        let error = registers(&rejected).expect_err(&rejected);
+        assert!(error.contains(expected), "{expected}: {error}");
+    }
+}

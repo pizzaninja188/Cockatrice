@@ -39,6 +39,7 @@ fn station_effect() -> SpellEffectKind {
                 action: tricerules_cards::primitives::CardResultAction::Tap,
                 players: RelativePlayerSet::Controller,
                 card_type: Some(CardTypeFilter::Creature),
+                required_designations: Vec::new(),
             },
             characteristic: ObjectCharacteristic::Power,
         }),
