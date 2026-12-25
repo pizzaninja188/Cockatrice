@@ -1055,6 +1055,7 @@ impl GameEngine {
                     }
                 })
                 .collect(),
+            private_face_down_creatures: self.private_face_down_creatures(p.id),
             // Declared Commander cards are public, but are not part of this player's library.
             command_zone_object_ids: p.command_zone.clone(),
             prepare_spell_copies: p

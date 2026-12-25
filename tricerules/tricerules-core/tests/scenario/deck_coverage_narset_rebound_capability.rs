@@ -1560,6 +1560,7 @@ fn narset_phase_b_model_admits_only_the_flat_captured_spell_grant_profile() {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
+            max_is_x: false,
             prompt: "Choose a target".into(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),

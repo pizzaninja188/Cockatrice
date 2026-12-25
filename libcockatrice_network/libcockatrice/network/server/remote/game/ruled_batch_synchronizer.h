@@ -91,6 +91,7 @@ private:
                              const QHash<int, QHash<quint32, int>> &preBatchOidMaps,
                              const QHash<quint32, int> &battlefieldGridRows,
                              const QHash<quint32, int> &battlefieldDisplayPlayers);
+    void concealFaceDownPileOrder(const ruled::v1::RuledEventBatch &batch, int firstEvent);
     void applyStackPushBindings(const ruled::v1::RuledEventBatch &batch);
     void applyBattlefieldControllerTransfers(const ruled::v1::ZoneViewSync &zoneView, BatchApplyResult &result);
     void applyPhaseStackAndZoneViews(const ruled::v1::RuledEventBatch &batch,

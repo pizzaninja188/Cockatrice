@@ -14,6 +14,14 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         None
     }
 
+    /// A tagged count published by the immediately preceding instruction of a flat effect list.
+    fn published_count(
+        &self,
+        _kind: tricerules_card_model::primitives::CountResultKind,
+    ) -> Option<u32> {
+        None
+    }
+
     fn card_entries(&self) -> &[CardResultEntry] {
         match self.value(|value| matches!(value, ProgramValue::CardResultCohort(_))) {
             Some(ProgramValue::CardResultCohort(cohort)) => &cohort.cards,
@@ -508,6 +516,12 @@ impl ResolutionFacts for OperationResults {
             OperationValue::Program(value) if predicate(value) => Some(value),
             _ => None,
         })
+    }
+    fn published_count(
+        &self,
+        kind: tricerules_card_model::primitives::CountResultKind,
+    ) -> Option<u32> {
+        self.count(kind)
     }
     fn counter_placements(&self) -> &[CounterPlacementReceipt] {
         self.counter_placement_facts().unwrap_or(&[])

@@ -2439,6 +2439,8 @@ message ExecutePermanentAction {
   FaceUpProcedure face_up_procedure = 8;
   // PLOT only: echoes LegalPermanentAction.plot_for_mana_cost, which selects the cost.
   bool plot_for_mana_cost = 9;
+  // TURN_FACE_UP only: the value chosen for {X} in the offered cost; zero for a cost without {X}.
+  uint32 x_value = 10;
 }
 
 message CostSelection {
@@ -2742,6 +2744,16 @@ message RuledPerPlayerView {
   // CR 702.179: this player's public speed; absent while they have none. Speed is not a counter,
   // so it stays out of `player_counters`, which effects such as proliferate can change.
   optional uint32 speed = 45 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // Face-down creatures other players control that this player may privately look at for now
+  // (CR 708.5; Lumbering Laundry). Complete in every view. Servatrice consumes it to construct
+  // that viewer's private FaceDownObjectMap entries.
+  repeated PrivateFaceDownPermanent private_face_down_creatures = 46 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];
+}
+
+message PrivateFaceDownPermanent {
+  string card_id = 1 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];
+  uint32 object_id = 2 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];
+  uint64 zone_change_generation = 3 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];
 }
 
 message PresentationExileIdentity {

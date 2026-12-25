@@ -294,10 +294,10 @@ fn a_previous_effect_object_return_requires_a_bound_exiled_object() {
     ));
     assert!(error.contains("wrong type"), "{error}");
 
-    // Only an exact return from Exile, untapped and without entry modifications, is admitted.
+    // Only an exact return from Exile, optionally tapped and without other entry modifications, is admitted.
     for extra in [
         "from: [Graveyard]",
-        "from: [Exile], tapped: true",
+        "from: [Exile], tapped: true, destination: Hand",
         "from: [Exile], destination: Hand",
         "from: [Exile], entry_counters: [(counter: PlusOnePlusOne, count: 1)]",
     ] {

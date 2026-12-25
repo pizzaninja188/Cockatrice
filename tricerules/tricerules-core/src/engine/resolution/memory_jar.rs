@@ -25,7 +25,7 @@ pub(super) fn exile_hands(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, Engine
     let receipts = if moves.is_empty() {
         Vec::new()
     } else {
-        cx.engine.commit_memory_jar_exile_batch(&moves, cx.events)?
+        cx.engine.commit_face_down_exile_batch(&moves, cx.events)?
     };
     let mut cards = Vec::with_capacity(receipts.len());
     for receipt in receipts {

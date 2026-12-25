@@ -393,6 +393,8 @@ pub enum CountResultKind {
     /// Damage dealt beyond lethal damage, loyalty or defense (CR 120.10): Archaic's Agony exiles
     /// that many cards and Hell to Pay creates that many Treasures.
     ExcessDamage,
+    /// Permanents whose controller one `TargetPlayerGainsControl` changed.
+    PermanentsGained,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1905,6 +1907,12 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
             ProgramTargetRole::Subject,
         )
         | (
+            SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::Chosen(_),
+            },
+            ProgramTargetRole::Subject,
+        )
+        | (
             SpellEffectKind::MoveGraveyardCards {
                 destination: GraveyardDestination::Exile | GraveyardDestination::Battlefield { .. },
                 ..
@@ -2175,6 +2183,10 @@ fn collect_group_inputs(
                 | SpellEffectKind::GainLife {
                     who: PlayerRecipient::ControllerOfTargetGroup { group_index },
                     ..
+                }
+                | SpellEffectKind::CreateTokens {
+                    who: PlayerRecipient::ControllerOfTargetGroup { group_index },
+                    ..
                 } = effect.as_ref()
                 {
                     inputs.push(ProgramGroupInput {
@@ -2279,9 +2291,9 @@ fn compile_group_inputs(
                     );
                 }
             }
-            SpellEffectKind::GainLife { .. } => {
+            SpellEffectKind::GainLife { .. } | SpellEffectKind::CreateTokens { .. } => {
                 let invalid = || {
-                    "GainLife ControllerOfTargetGroup requires a singleton group bound to one object-target role".to_string()
+                    "a GainLife or CreateTokens ControllerOfTargetGroup requires a singleton group bound to one object-target role".to_string()
                 };
                 if single_object_target_group_binding(program, group, input.group_index).is_none() {
                     return Err(invalid());
@@ -5367,7 +5379,7 @@ fn compile_operation(
                     },
                 }])
             }
-            SpellEffectKind::UntapChosenPermanents => {
+            SpellEffectKind::UntapChosenPermanents | SpellEffectKind::CloakChosenPermanents => {
                 dependency
                     .require(&|actual| matches!(actual, ResultType::PermanentSelection { .. }))?;
 
@@ -5915,10 +5927,14 @@ fn compile_operation(
                 effect.validate(context)?;
                 let supported_recipient = *who == PlayerRecipient::Controller
                     || (*who == PlayerRecipient::ProgramInputPlayer && context == EffectContext::Spell)
-                    || (*who == PlayerRecipient::SourceController && context == EffectContext::Ability);
+                    || (*who == PlayerRecipient::SourceController && context == EffectContext::Ability)
+                    // "Its controller creates ..." reads the target's last-known controller
+                    // (Unyielding Gatekeeper), so an earlier instruction may have moved it.
+                    || (matches!(who, PlayerRecipient::ControllerOfTargetGroup { .. })
+                        && context == EffectContext::Ability);
                 if !supported_recipient {
                     return Err(
-                        "CreateTokens supports controller-owned tokens, explicit ProgramInputPlayer tokens in a spell program, or SourceController tokens on an ability program"
+                        "CreateTokens supports controller-owned tokens, explicit ProgramInputPlayer tokens in a spell program, or SourceController or ControllerOfTargetGroup tokens on an ability program"
                             .into(),
                     );
                 }
@@ -6138,6 +6154,20 @@ fn compile_operation(
                 )?;
                 effect.validate(context)?;
                 validate_program_target_filter(filter, "SetSuspected target")?;
+                Ok(Vec::new())
+            }
+            SpellEffectKind::TurnFaceUp {
+                subject: EffectSubject::Chosen(filter),
+            } if filter.is_permanent_only() => {
+                chosen_optional_single_target_group(
+                    &instruction.id,
+                    &compiler.target_references,
+                    compiler.targeting,
+                    ProgramTargetRole::Subject,
+                    "TurnFaceUp",
+                )?;
+                effect.validate(context)?;
+                validate_program_target_filter(filter, "TurnFaceUp target")?;
                 Ok(Vec::new())
             }
             SpellEffectKind::RemoveAllCounters {
@@ -6410,7 +6440,7 @@ fn compile_operation(
                 reference: super::TriggeredCardReference::PreviousEffectObject,
                 from,
                 destination: super::TriggeredCardDestination::Battlefield,
-                tapped: false,
+                tapped: _,
                 controller:
                     super::ReturnController::Owner | super::ReturnController::AbilityController,
                 entry_counters,
@@ -7614,6 +7644,7 @@ mod scalar_program_input_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -7930,6 +7961,7 @@ mod scalar_program_input_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8047,6 +8079,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target creature".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8142,6 +8175,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min,
                 max,
+                max_is_x: false,
                 prompt: "Choose a target".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8233,6 +8267,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target permanent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8447,6 +8482,7 @@ mod target_exile_result_tests {
             chooser: super::super::TargetChooser::Controller,
             min: 1,
             max: 1,
+            max_is_x: false,
             prompt: "Choose another target permanent".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -8514,6 +8550,7 @@ mod target_exile_result_tests {
             chooser: super::super::TargetChooser::Controller,
             min: 0,
             max: 1,
+            max_is_x: false,
             prompt: "Choose a second target creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -8667,6 +8704,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target artifact".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),

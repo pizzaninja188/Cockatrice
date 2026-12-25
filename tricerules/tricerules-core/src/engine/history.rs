@@ -2577,6 +2577,14 @@ impl GameEngine {
             CountExpression::UnlockedRoomDoorCount { controllers } => i64::from(
                 unlocked_room_door_count(&self.state, *controllers, context.controller),
             ),
+            CountExpression::PermanentsGainedThisWay => context
+                .previous_effect_result
+                .and_then(|previous| {
+                    previous.published_count(
+                        tricerules_card_model::primitives::CountResultKind::PermanentsGained,
+                    )
+                })
+                .map_or(0, i64::from),
             CountExpression::ProgramInputCount => context
                 .previous_effect_result
                 .and_then(|previous| {

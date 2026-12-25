@@ -221,6 +221,21 @@ impl ManaCost {
         self.pips.iter().any(|p| matches!(p, ManaSymbol::X))
     }
 
+    /// This cost with every `{X}` replaced by its announced value. Pip positions are unchanged, so
+    /// flexible-pip choices keep naming the same symbols.
+    pub fn with_x(&self, x_value: u32) -> ManaCost {
+        ManaCost {
+            pips: self
+                .pips
+                .iter()
+                .map(|pip| match pip {
+                    ManaSymbol::X => ManaSymbol::Generic(x_value),
+                    pip => pip.clone(),
+                })
+                .collect(),
+        }
+    }
+
     /// Fold a cost made only of fixed-type symbols (`{W}`..`{G}`, `{C}` and generic numbers)
     /// into counts. `None` when a symbol is variable or offers a payment choice (`{X}`, hybrid,
     /// Phyrexian, `{S}`), or a count overflows.

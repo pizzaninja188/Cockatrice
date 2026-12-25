@@ -270,6 +270,10 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     "You gain hexproof until end of turn.".into()
                 }
                 SpellEffectKind::EndTheTurn => "End the turn.".into(),
+                SpellEffectKind::LookAtFaceDownCreaturesThisTurn => {
+                    "Until end of turn, you may look at face-down creatures you don't control any time."
+                        .into()
+                }
                 SpellEffectKind::AdditionalCombatPhase {
                     after,
                     followed_by_main_phase,
@@ -355,11 +359,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::AddMana { amount, retention } => format!(
                     "Add {}.{}",
                     mana_text(amount),
-                    if *retention == ManaRetention::EndOfCombat {
-                        " This mana lasts until end of combat."
-                    } else {
-                        ""
-                    }
+                    mana_retention_text(*retention)
                 ),
                 SpellEffectKind::Firebending { amount } => format!(
                     "Add {}. This mana lasts until end of combat.",
@@ -371,11 +371,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::AddChosenMana { options, retention } => format!(
                     "Add {}.{}",
                     mana_options_text(options),
-                    if *retention == ManaRetention::EndOfCombat {
-                        " This mana lasts until end of combat."
-                    } else {
-                        ""
-                    }
+                    mana_retention_text(*retention)
                 ),
                 SpellEffectKind::LoseLife {
                     amount: LifeAmount::Fixed(amount),
@@ -507,6 +503,14 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
         })
         .collect::<Option<Vec<_>>>()
         .map(|parts| parts.join(" "))
+}
+
+fn mana_retention_text(retention: ManaRetention) -> &'static str {
+    match retention {
+        ManaRetention::EndOfStep => "",
+        ManaRetention::EndOfCombat => " This mana lasts until end of combat.",
+        ManaRetention::EndOfTurn => " This mana lasts until end of turn.",
+    }
 }
 
 #[cfg(test)]

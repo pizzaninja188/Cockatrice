@@ -102,6 +102,9 @@ pub(super) fn execute_effect(
             misc::grant_extra_land_plays_this_turn(cx, count)
         }
         SpellEffectKind::GainPlayerHexproofThisTurn => misc::gain_player_hexproof_this_turn(cx),
+        SpellEffectKind::LookAtFaceDownCreaturesThisTurn => {
+            misc::look_at_face_down_creatures_this_turn(cx)
+        }
         SpellEffectKind::ProhibitSpellCastsThisTurn(prohibition) => {
             misc::prohibit_spell_casts_this_turn(cx, prohibition)
         }
@@ -463,6 +466,7 @@ pub(super) fn execute_effect(
             EffectOutcome::Continue
         }
         effect @ SpellEffectKind::GainControl { .. } => misc::gain_control(cx, effect)?,
+        SpellEffectKind::TargetPlayerGainsControl { .. } => misc::target_player_gains_control(cx)?,
         SpellEffectKind::GiveControlOfSourceToAttackingPlayer => {
             misc::give_control_of_source_to_attacking_player(cx)?
         }
@@ -475,6 +479,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { .. } => {
             misc::create_watched_combat_draw_until_next_turn(cx, effect)?
         }
+        effect @ SpellEffectKind::ExilePermanentsOrGraveyardCards { .. } => {
+            zones::exile_permanents_or_graveyard_cards(cx, effect)?
+        }
         effect @ SpellEffectKind::ExileUntilSourceLeaves { .. } => {
             zones::exile_until_source_leaves(cx, effect)?
         }
@@ -485,6 +492,7 @@ pub(super) fn execute_effect(
         }
         SpellEffectKind::UntapChosenPermanents => mass::untap_chosen_permanents(cx)?,
         SpellEffectKind::TapChosenPermanents => mass::tap_chosen_permanents(cx)?,
+        SpellEffectKind::CloakChosenPermanents => cloak::cloak_chosen_permanents(cx)?,
         effect @ SpellEffectKind::DestroyAll { .. } => mass::destroy_all(cx, effect)?,
         effect @ SpellEffectKind::ExileAll { .. } => mass::exile_all(cx, effect)?,
         effect @ SpellEffectKind::DamageAll { .. } => mass::damage_all(cx, effect)?,

@@ -54,7 +54,7 @@ impl GameEngine {
             "the ending phase ends through cleanup"
         );
         // CR 500.5: unspent mana empties as each phase ends.
-        self.clear_all_mana_pools();
+        self.clear_phase_mana_pools();
         if ending == TurnPhase::Combat {
             // CR 511.3: creatures are removed from combat as the end of combat step ends. Keep
             // attacker membership available through both damage steps and that step (CR 613.5,
@@ -141,7 +141,7 @@ impl GameEngine {
         // skips straight to the cleanup step past every phase and step in between, including
         // phases added this turn (CR 500.8) and the end step with its "at the beginning of the
         // end step" abilities. Ending the turn during cleanup begins a new cleanup step.
-        self.clear_all_mana_pools();
+        self.clear_phase_mana_pools();
         self.state.combat = None;
         self.expire_until_end_of_combat_effects();
         self.state.combat_damage_priority_pending = false;

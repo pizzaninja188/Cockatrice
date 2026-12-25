@@ -1196,6 +1196,39 @@ void RuledBatchSynchronizer::applyTokenCreations(const ruled::v1::RuledEventBatc
     }
 }
 
+// Cards that go from a face-down exile pile to the battlefield were shuffled (CR 701.58), but a
+// move event names both the old and the new physical card id. Clients know which permanent each
+// exiled id was, so following the ids would undo the shuffle. Reissue the ids inside the pile
+// before the first card leaves it: the sorted ids go to the cards in the engine's shuffled order,
+// which tells an observer nothing. Clients hold only nameless cards there, so they need no event.
+// Cards of different owners stay in their owners' piles, which are public.
+void RuledBatchSynchronizer::concealFaceDownPileOrder(const ruled::v1::RuledEventBatch &batch, int firstEvent)
+{
+    QMap<int, QVector<QPair<quint32, Server_Card *>>> piles;
+    for (int ei = firstEvent; ei < batch.events_size(); ++ei) {
+        if (!batch.events(ei).has_permanent_moved())
+            continue;
+        const auto &pm = batch.events(ei).permanent_moved();
+        auto *owner = qobject_cast<Server_Player *>(game->getPlayer(pm.owner_player_id()));
+        if (!owner || !pm.face_down() || pm.destination() != ruled::v1::PermanentMoved::DESTINATION_BATTLEFIELD)
+            continue;
+        Server_Card *card = playerBinding(pm.owner_player_id()).findExileCardByEngineOid(owner, pm.object_id());
+        if (card && card->getFaceDown())
+            piles[pm.owner_player_id()].append({pm.object_id(), card});
+    }
+    for (auto pile = piles.begin(); pile != piles.end(); ++pile) {
+        QVector<int> ids;
+        for (const auto &member : *pile)
+            ids.append(member.second->getId());
+        std::sort(ids.begin(), ids.end());
+        auto &binding = playerBinding(pile.key());
+        for (int i = 0; i < pile->size(); ++i) {
+            pile->at(i).second->setId(ids.at(i));
+            binding.exileEngineOidToServerCardId.insert(pile->at(i).first, ids.at(i));
+        }
+    }
+}
+
 // Apply every PermanentMoved before zone_view. Hand discards are already absent from the
 // engine hand list in the sync that follows, so the server must move the physical card
 // first or applyRuledEngineZoneView's deck+hand pool counts disagree with the engine.
@@ -1204,6 +1237,7 @@ void RuledBatchSynchronizer::applyPermanentMoves(const ruled::v1::RuledEventBatc
                                                  const QHash<quint32, int> &battlefieldGridRows,
                                                  const QHash<quint32, int> &battlefieldDisplayPlayers)
 {
+    bool pileConcealed = false;
     for (int ei = 0; ei < batch.events_size(); ++ei) {
         const auto &e = batch.events(ei);
         if (!e.has_permanent_moved()) {
@@ -1391,6 +1425,12 @@ void RuledBatchSynchronizer::applyPermanentMoves(const ruled::v1::RuledEventBatc
                     }
                 }
             }
+        }
+        if (!pileConcealed && card && pm.face_down() &&
+            pm.destination() == ruled::v1::PermanentMoved::DESTINATION_BATTLEFIELD && card->getFaceDown() &&
+            card->getZone() && card->getZone()->getName() == ZoneNames::EXILE) {
+            concealFaceDownPileOrder(batch, ei);
+            pileConcealed = true;
         }
         if (!card) {
             qWarning().noquote() << "ruled PermanentMoved unresolved: oid" << oid << "card_id"

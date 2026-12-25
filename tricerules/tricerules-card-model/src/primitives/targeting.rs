@@ -76,6 +76,12 @@ pub struct TargetGroupDef {
     pub controlled_by_chooser: bool,
     pub min: u32,
     pub max: u32,
+    /// "Up to X target ..." where X was announced while turning the source face up (CR 107.3f):
+    /// the group's maximum is the lower of `max` and that X, so no target may be chosen for an X
+    /// of 0. Only for a "when this is turned face up" ability of a card with {X} in its disguise
+    /// cost (Aurelia's Vindicator).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub max_is_x: bool,
     /// Optional presentation override for a target group with a generated default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub prompt: String,
@@ -370,6 +376,10 @@ pub enum TargetRole<'a> {
     StackSpellOrAbility(&'a StackSpellFilter),
     /// A card in a graveyard constrained by its owner and card characteristics.
     GraveyardCard(&'a GraveyardFilter),
+    /// "Target creature and/or creature card from a graveyard": each target is a permanent the
+    /// first filter matches or a graveyard card the second does (Aurelia's Vindicator). A target
+    /// keeps the zone it was chosen in (CR 608.2b).
+    PermanentOrGraveyardCard(&'a ObjectFilter, &'a GraveyardFilter),
     /// A face-up card in exile that the source exiled with the named linked ability (CR 607.2a).
     LinkedExileCard {
         producer_ability_id: &'a crate::AbilityId,
@@ -387,6 +397,7 @@ impl TargetRole<'_> {
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
             | Self::GraveyardCard(_)
+            | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => true,
         }
     }
@@ -401,6 +412,7 @@ impl TargetRole<'_> {
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
             | Self::GraveyardCard(_)
+            | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => false,
         }
     }
@@ -415,6 +427,7 @@ impl TargetRole<'_> {
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
             | Self::GraveyardCard(_)
+            | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => false,
         }
     }
@@ -1106,6 +1119,16 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             };
             for binding in &mut group.bindings {
                 binding.role = replacement;
+            }
+        }
+    }
+
+    /// Lower each "up to X target" group to the X its trigger's event carries.
+    pub fn settle_trigger_x(&mut self, targeting: Option<&TargetingDef>, x: u32) {
+        let authored = targeting.map_or(&[][..], |targeting| &targeting.groups);
+        for (group, authored) in self.groups.iter_mut().zip(authored) {
+            if authored.max_is_x {
+                group.max = authored.max.min(x);
             }
         }
     }
@@ -2496,6 +2519,11 @@ pub struct ObjectFilter {
     /// anthem also scopes "face-down creatures" with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<bool>,
+    /// CR 702.168: the permanent must currently have a disguise ability. A face-down permanent
+    /// has only the abilities the effect that turned it face down lists, so it never matches.
+    /// Expose the Culprit chooses "face-up creatures you control with disguise".
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub has_disguise: bool,
     /// CR 702.171c / 702.122b-c: the permanent was tapped this turn, as this same object, to pay
     /// the cost of the given keyword ability of this spell or ability's source, as that source
     /// existed (CR 400.7). Giant Beaver's "target creature that saddled it this turn" and The
@@ -2694,6 +2722,7 @@ impl ObjectFilter {
                 || !self.required_designations.is_empty()
                 || !self.excluded_designations.is_empty()
                 || self.face_down.is_some()
+                || self.has_disguise
                 || self
                     .excluded_objects
                     .iter()
@@ -2837,6 +2866,7 @@ impl ObjectFilter {
             || !self.required_designations.is_empty()
             || !self.excluded_designations.is_empty()
             || self.face_down.is_some()
+            || self.has_disguise
             || self.tapped_for_source_keyword.is_some()
             || self.tapped.is_some()
             || self.combat_role.is_some()
@@ -2971,6 +3001,7 @@ impl ObjectFilter {
             required_designations: _,
             excluded_designations: _,
             face_down: _,
+            has_disguise,
             tapped_for_source_keyword: _,
             source_chosen_quality,
         } = self;
@@ -2988,7 +3019,7 @@ impl ObjectFilter {
         [
             (power.is_some() || toughness.is_some(), PowerToughness),
             (
-                !required_keywords.is_empty() || !excluded_keywords.is_empty(),
+                !required_keywords.is_empty() || !excluded_keywords.is_empty() || *has_disguise,
                 Ability,
             ),
             (
@@ -3251,6 +3282,7 @@ mod tests {
                 chooser: TargetChooser::Controller,
                 min,
                 max,
+                max_is_x: false,
                 prompt: "Choose target creature".into(),
                 effect_indices,
                 distinct_from: Vec::new(),
@@ -3308,6 +3340,7 @@ mod tests {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
+            max_is_x: false,
             prompt: prompt.into(),
             effect_indices: vec![0],
             distinct_from,
@@ -3352,6 +3385,7 @@ mod tests {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
+            max_is_x: false,
             prompt: "Unexpected target".into(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),
@@ -3548,6 +3582,7 @@ mod tests {
                     chooser: Default::default(),
                     min,
                     max,
+                    max_is_x: false,
                     prompt: "Choose a creature".into(),
                     effect_indices: vec![0],
                     distinct_from: Vec::new(),
@@ -3593,6 +3628,7 @@ mod tests {
                 chooser: TargetChooser::Controller,
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose target opponent".into(),
                 effect_indices: vec![0, 2],
                 distinct_from: Vec::new(),
@@ -3631,6 +3667,7 @@ mod tests {
                 chooser: Default::default(),
                 min,
                 max,
+                max_is_x: false,
                 prompt: "Choose target player".into(),
                 effect_indices: vec![0],
                 distinct_from: Vec::new(),
@@ -3670,6 +3707,7 @@ mod tests {
                     chooser: Default::default(),
                     min,
                     max,
+                    max_is_x: false,
                     prompt: "Choose target player".into(),
                     effect_indices: vec![0],
                     distinct_from: Vec::new(),
@@ -3863,6 +3901,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
+                    max_is_x: false,
                     prompt: "Choose a creature you control".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![1],
@@ -3875,6 +3914,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
+                    max_is_x: false,
                     prompt: "Choose a creature an opponent controls".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![0],
@@ -4010,6 +4050,7 @@ mod tests {
                 chooser: Default::default(),
                 min: 0,
                 max: 2,
+                max_is_x: false,
                 prompt: String::new(),
                 effect_indices: vec![0],
                 distinct_from: Vec::new(),
@@ -4043,6 +4084,7 @@ mod tests {
             chooser: Default::default(),
             min,
             max,
+            max_is_x: false,
             prompt: String::new(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),
@@ -4124,6 +4166,7 @@ mod tests {
             chooser: Default::default(),
             min: 1,
             max: 1,
+            max_is_x: false,
             prompt: "Choose".into(),
             effect_indices: vec![effect],
             distinct_from: Vec::new(),

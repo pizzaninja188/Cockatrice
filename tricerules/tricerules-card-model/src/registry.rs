@@ -793,6 +793,37 @@ fn validate_scoped_granted_activation_metadata(
     Ok(())
 }
 
+/// `TargetGroupDef::max_is_x` reads the X announced while turning its own source face up.
+fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
+    let uses_x = |targeting: Option<&TargetingDef>| {
+        targeting.is_some_and(|targeting| targeting.groups.iter().any(|group| group.max_is_x))
+    };
+    let turned_face_up_with_x = face.disguise_cost.as_ref().is_some_and(|cost| cost.has_x());
+    let misplaced = uses_x(face.targeting.as_ref())
+        || face
+            .activated_abilities
+            .iter()
+            .any(|ability| uses_x(ability.targeting.as_ref()))
+        || face.triggered_abilities.iter().any(|ability| {
+            uses_x(ability.targeting.as_ref())
+                && !(turned_face_up_with_x
+                    && ability.trigger == TriggerCondition::WhenSelfTurnedFaceUp
+                    && ability.targeting.as_ref().is_some_and(|targeting| {
+                        targeting.groups.iter().all(|group| {
+                            !group.max_is_x
+                                || (group.min == 0 && group.cast_cost_expansion.is_none())
+                        })
+                    }))
+        });
+    if misplaced {
+        return Err(
+            "an \"up to X targets\" group needs min 0 on a turned-face-up trigger whose disguise cost has {X}"
+                .into(),
+        );
+    }
+    Ok(())
+}
+
 fn validate_scoped_grant_targeting(targeting: Option<&TargetingDef>) -> Result<(), String> {
     if targeting
         .iter()
@@ -2228,6 +2259,15 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 validate_entry_counter_amount(face, amount, intrinsic).map_err(invalid)?;
             }
         }
+        if let StaticAbilityDef::TurnedFaceUpWithCounters { counter, amount } = ability {
+            counter
+                .validate()
+                .and_then(|()| amount.validate_cost(false))
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if matches!(
             ability,
             StaticAbilityDef::ModifyDamage {
@@ -2944,6 +2984,10 @@ fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String
         } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
         SpellEffectKind::Exile {
             linked_exile_id: Some(link_id),
+            ..
+        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
+        SpellEffectKind::ExilePermanentsOrGraveyardCards {
+            linked_exile_id: link_id,
             ..
         } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
         SpellEffectKind::ExileGraveyards {
@@ -4331,6 +4375,7 @@ fn validate_class_level_bars(
                     | StaticAbilityDef::Compleated
                     | StaticAbilityDef::EntersTapped { .. }
                     | StaticAbilityDef::EntersWithCounters { .. }
+                    | StaticAbilityDef::TurnedFaceUpWithCounters { .. }
                     | StaticAbilityDef::SpellCannotBeCountered
                     | StaticAbilityDef::Madness { .. }
                     | StaticAbilityDef::GraveyardAnthemKeyword { .. }
@@ -4653,6 +4698,32 @@ impl CardRegistry {
                         id: card.id.clone(),
                         reason: "Disguise requires a single-face permanent card".into(),
                     });
+                }
+                if let Err(reason) = validate_x_target_groups(face) {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    });
+                }
+                if let Some(amount) = &face.disguise_cost_reduction {
+                    let reason = if face.disguise_cost.is_none() {
+                        Some("a disguise cost reduction requires a disguise cost".to_string())
+                    } else if face.disguise_cost.as_ref().is_some_and(|cost| cost.has_x()) {
+                        // The offer is published before X is announced, so it can't show how much
+                        // of the reduction X would absorb.
+                        Some(
+                            "a disguise cost reduction doesn't support {X} in the disguise cost"
+                                .to_string(),
+                        )
+                    } else {
+                        amount.validate_cost(false).err()
+                    };
+                    if let Some(reason) = reason {
+                        return Err(RegistryError::InvalidCard {
+                            id: card.id.clone(),
+                            reason,
+                        });
+                    }
                 }
                 for condition in &face.cast_conditions {
                     condition.validate_cast_condition().map_err(|reason| {
@@ -6296,6 +6367,7 @@ mod luxior_model_contract_tests {
             for_each_opponent: false,
             min,
             max,
+            max_is_x: false,
             prompt: "Choose a planeswalker you control".into(),
             effect_indices,
             distinct_from: Vec::new(),

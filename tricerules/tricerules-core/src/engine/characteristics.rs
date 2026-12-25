@@ -50,6 +50,9 @@ pub struct Characteristics {
     pub keywords: Vec<Keyword>,
     pub protections: Vec<ProtectionQuality>,
     pub evasions: Vec<Evasion>,
+    /// CR 702.168: a printed or copied disguise ability. A face-down permanent's own values list
+    /// only what turned it face down, and losing all abilities removes it.
+    pub(crate) has_disguise: bool,
     /// A granted nonkeyword ability, evaluated with layer-six grants and removals.
     pub(crate) granted_cant_be_blocked: bool,
     /// "This creature can't block" granted by the suspected designation (CR 701.60c), evaluated
@@ -599,6 +602,7 @@ pub(super) fn spell_cast_characteristics(
         keywords: face.keywords.clone(),
         protections: face.protections.clone(),
         evasions: face.evasions.clone(),
+        has_disguise: face.disguise_cost.is_some(),
         granted_cant_be_blocked: false,
         granted_cant_block: false,
         power: face
@@ -1285,6 +1289,7 @@ impl CharacteristicsEvaluator<'_> {
             merge_unique(&mut combined.protections, half.protections);
             merge_unique(&mut combined.evasions, half.evasions);
             combined.all_creature_types |= half.all_creature_types;
+            combined.has_disguise |= half.has_disguise;
         }
         Some(combined)
     }
@@ -1364,6 +1369,7 @@ impl CharacteristicsEvaluator<'_> {
             keywords: face.keywords.to_vec(),
             protections: face.protections.to_vec(),
             evasions: face.evasions.to_vec(),
+            has_disguise: face.disguise_cost.is_some(),
             granted_cant_be_blocked: false,
             granted_cant_block: false,
             power: None,
@@ -1944,6 +1950,7 @@ pub(super) fn apply_face_down_values(result: &mut Characteristics) {
     result.keywords.clear();
     result.protections.clear();
     result.evasions.clear();
+    result.has_disguise = false;
     result.granted_cant_be_blocked = false;
     result.granted_cant_block = false;
     result.set_base_power_toughness(Some(2), Some(2));
@@ -1966,6 +1973,14 @@ pub(super) fn printed_static_source_is_available(
             && !(CharacteristicsEvaluator::new(state, registry))
                 .source_has_active_ability_removal(source)
     })
+}
+
+impl super::GameEngine {
+    /// Whether a layer-6 effect currently removes `object_id`'s abilities, face up or face down.
+    pub(super) fn object_has_lost_abilities(&self, object_id: ObjectId) -> bool {
+        CharacteristicsEvaluator::new(&self.state, self.registry)
+            .source_has_active_ability_removal(object_id)
+    }
 }
 
 /// Layer-4 basic-land setting removes printed/copied rules text, independently of layer-6
@@ -2806,6 +2821,7 @@ pub(super) fn permanent_matches_filter_characteristics(
         || filter
             .face_down
             .is_some_and(|required| object.face_down != required)
+        || (filter.has_disguise && !characteristics.has_disguise)
     {
         return false;
     }
@@ -2890,6 +2906,7 @@ impl CharacteristicsEvaluator<'_> {
             result.keywords.clear();
             result.protections.clear();
             result.evasions.clear();
+            result.has_disguise = false;
             result.granted_cant_be_blocked = false;
         }
         let mut last_removal_timestamp = None;
@@ -2905,6 +2922,7 @@ impl CharacteristicsEvaluator<'_> {
                 result.keywords.clear();
                 result.protections.clear();
                 result.evasions.clear();
+                result.has_disguise = false;
                 result.granted_cant_be_blocked = false;
                 last_removal_timestamp = Some(effect.timestamp);
             }

@@ -1183,6 +1183,8 @@ enum GameEvent {
     /// the abilities of the face-up permanent.
     TurnedFaceUp {
         object: TriggerObjectRef,
+        /// The X paid in the cost that turned it face up; zero for a cost without X or an effect.
+        chosen_x: u32,
     },
     /// CR 702.170a / 702.170c: an exiled card became plotted. Matched against that card's
     /// abilities that function from exile.
@@ -1838,10 +1840,19 @@ impl GameEngine {
         }
     }
 
+    /// CR 106.4 as a phase outside the turn's end finishes: mana kept until end of turn survives.
+    fn clear_phase_mana_pools(&mut self) {
+        for p in &mut self.state.players {
+            p.mana_pool
+                .clear_through(tricerules_card_model::primitives::ManaRetention::EndOfCombat);
+        }
+    }
+
     /// Empty ordinary step-scoped mana while preserving mana explicitly retained through combat.
     fn clear_step_mana_pools(&mut self) {
         for p in &mut self.state.players {
-            p.mana_pool.clear_step();
+            p.mana_pool
+                .clear_through(tricerules_card_model::primitives::ManaRetention::EndOfStep);
         }
     }
 
@@ -2439,7 +2450,11 @@ impl GameEngine {
                 "turning this permanent face up is prohibited",
             ));
         }
-        let option = self.face_up_option(command.object_id, command.face_up_procedure)?;
+        let option = self.face_up_option(
+            command.object_id,
+            command.face_up_procedure,
+            command.x_value,
+        )?;
         let payment = self.commit_cost_transaction(plan)?;
         let mut events = payment.move_events;
         // CR 702.168d / 701.40b: show every player the cost the procedure paid.
@@ -2457,7 +2472,7 @@ impl GameEngine {
             "a validated face-up special action turns its permanent card face up"
         );
         if let turn_face_up::FaceUpOutcome::TurnedFaceUp(object) = outcome {
-            self.fire_triggers(&[GameEvent::TurnedFaceUp { object }], &mut events);
+            self.finish_turning_face_up(vec![object], command.x_value, None, &mut events)?;
         }
         Ok(events::finish_with_events(self, events))
     }
@@ -3462,7 +3477,7 @@ impl GameEngine {
         b.events.push(self.ev_zone_view_sync_tracked());
         // CR 106: emit each player's authoritative mana pool so the relay/clients mirror it onto
         // their mana-pool counters. An absolute snapshot per batch covers production (mana
-        // abilities), payment (pay_mana), and emptying (clear_all_mana_pools on step/phase change)
+        // abilities), payment (pay_mana), and emptying (the clear_*_mana_pools calls on step/phase change)
         // in one place — clients never track mana locally, so a tampered client can't mint mana.
         for i in 0..self.state.players.len() {
             b.events.push(self.ev_mana_pool_updated(i));

@@ -138,6 +138,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
             0,
             &RuledCommand {
                 cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                    x_value: 0,
                     face_up_procedure: FaceUpProcedure::ManaCost as i32,
                     plot_for_mana_cost: false,
                     kind: PermanentActionKind::TurnFaceUp as i32,
@@ -193,6 +194,7 @@ fn controller_gets_generation_bound_turn_face_up_action_and_keeps_priority() {
         0,
         RuledCommand {
             cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                x_value: 0,
                 face_up_procedure: FaceUpProcedure::ManaCost as i32,
                 plot_for_mana_cost: false,
                 kind: PermanentActionKind::TurnFaceUp as i32,
@@ -366,6 +368,7 @@ fn stale_or_noncreature_turn_face_up_action_is_not_legal() {
             0,
             &RuledCommand {
                 cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+                    x_value: 0,
                     face_up_procedure: FaceUpProcedure::ManaCost as i32,
                     plot_for_mana_cost: false,
                     kind: PermanentActionKind::TurnFaceUp as i32,

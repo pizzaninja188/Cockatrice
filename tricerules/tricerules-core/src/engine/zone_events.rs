@@ -612,6 +612,13 @@ impl GameEngine {
                 entry_cause: entry.entry_cause.clone(),
             });
             committed.insert(oid);
+            // The public exile card and the face-down permanent must not share an identity.
+            if self.state.objects[&oid].face_down {
+                events.push(events::ev_presentation_identity_break(
+                    oid,
+                    self.state.zone_change_generation[&oid],
+                ));
+            }
             if program_graveyard_return
                 || (typed_resultful_library_search && selected_search_object_ids.contains(&oid))
             {
@@ -885,8 +892,9 @@ impl GameEngine {
         self.commit_observed_zone_move_batch_inner(moves, out, false)
     }
 
-    /// Memory Jar moves a simultaneous hand cohort face down before observers see the event.
-    pub(super) fn commit_memory_jar_exile_batch(
+    /// Exile a simultaneous cohort face down before observers see the event: Memory Jar's hands,
+    /// or permanents that are about to be shuffled into a face-down pile.
+    pub(super) fn commit_face_down_exile_batch(
         &mut self,
         moves: &[(ObjectId, Zone, Option<PlayerId>)],
         out: &mut Vec<rv1::RuledEvent>,
@@ -898,10 +906,10 @@ impl GameEngine {
                     .state
                     .objects
                     .get(id)
-                    .is_some_and(|object| object.zone == Zone::Hand)
+                    .is_some_and(|object| matches!(object.zone, Zone::Hand | Zone::Battlefield))
         }) {
             return Err(EngineError::ProgramInvariant(
-                "Memory Jar requires a hand-to-exile cohort",
+                "a face-down exile cohort comes from a hand or the battlefield",
             ));
         }
         self.commit_observed_zone_move_batch_inner(moves, out, true)
@@ -983,7 +991,7 @@ impl GameEngine {
                     .objects
                     .get_mut(object_id)
                     .ok_or(EngineError::ProgramInvariant(
-                        "Memory Jar lost an exiled hand card",
+                        "a face-down exile cohort lost a card",
                     ))?
                     .face_down = true;
                 let generation = self.state.zone_change_generation[object_id];

@@ -2302,6 +2302,16 @@ void RuledPaymentUi::beginPermanentAction(const RuledPermanentAction &action, co
     pending.cardName = cardName;
     pending.remainingCost = RuledPendingCast::parseSimpleManaCost(action.manaCost);
     pending.flexPips = RuledPendingCast::parseFlexPips(action.manaCost);
+    // CR 107.3 / 702.168d: X in a disguise cost is announced before it is paid.
+    if (const int xPips = ruledActivatedManaXPipCount(action.manaCost, false); xPips > 0) {
+        const auto chosenX = promptBoundedManaCount(
+            RuledActions::tab(actions->player->getGame()), RuledPlayerActions::tr("Choose X"),
+            RuledPlayerActions::tr("Value of X for %1:").arg(cardName), ruledActivatedXChoiceMaximum(pending, xPips));
+        if (!ruledApplyActivatedXChoice(pending, xPips, chosenX)) {
+            cancelPendingActivatedAbility();
+            return;
+        }
+    }
     continuePendingActivatedAbilityAfterChoice();
 }
 

@@ -11370,6 +11370,34 @@ TEST_F(RuledClientTest, TriggerTargetViewsFollowTheActiveGroup)
     EXPECT_TRUE(state->pendingTargetZoneOwners().graveyards.isEmpty());
 }
 
+// Aurelia's Vindicator: one target group mixes creatures on the battlefield and in graveyards.
+TEST_F(RuledClientTest, TriggerTargetGroupMixesPermanentsAndGraveyardCards)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *trigger = batch.add_events()->mutable_trigger_needs_target();
+    trigger->set_source_permanent_id(9400u);
+    trigger->set_controller_player_id(kLocalPlayer);
+    auto *group = trigger->mutable_targets()->add_groups();
+    group->set_group_index(0);
+    group->set_min(0);
+    group->set_max(2);
+    group->add_valid_permanent_ids(610u);
+    group->add_valid_graveyard_ids(611u);
+    group->add_valid_graveyard_ids(612u);
+    apply(batch);
+    ASSERT_TRUE(state->hasPendingTriggerTarget());
+
+    EXPECT_FALSE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_GRAVEYARD, 610u, kLocalPlayer));
+    EXPECT_FALSE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PERMANENT, 611u, kLocalPlayer));
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PERMANENT, 610u, kLocalPlayer));
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_GRAVEYARD, 611u, kLocalPlayer));
+    EXPECT_FALSE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_GRAVEYARD, 612u, kLocalPlayer))
+        << "X bounds the whole group, not each zone";
+    EXPECT_EQ(state->pendingTriggerSelectedCount(), 2);
+    EXPECT_TRUE(state->isPendingTriggerTargetSelected(610u));
+    EXPECT_TRUE(state->isPendingTriggerTargetSelected(611u));
+}
+
 // Reanimate reads *a* graveyard, so a pending cast must be able to ask for the opponent's view.
 TEST_F(RuledClientTest, PendingSpellAndAbilityTargetViewsUseTheCurrentOffer)
 {

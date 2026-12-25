@@ -1727,6 +1727,7 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildActivationCommand(Ru
         }
         permanentAction->set_face_up_procedure(pendingActivatedAbility.permanentActionFaceUpProcedure);
         permanentAction->set_plot_for_mana_cost(pendingActivatedAbility.permanentActionPlotForManaCost);
+        permanentAction->set_x_value(pendingActivatedAbility.xValue);
     } else {
         aa = cmd.mutable_activate_ability();
         pendingActivatedAbility.writeActivationHeader(*aa);

@@ -149,7 +149,9 @@ bool supportedSchema()
         // Targets in exile add TARGET_REF_KIND_EXILE and the per-player LegalTargetGroup.valid_exile_ids,
         // object ids projected below like valid_graveyard_ids. typed_cost_reduction on
         // LegalHandAction and LegalZoneCastAction is a mana cost.
-        const QByteArray expected("6d650dd6616fac5ea8d166c897221321ad3823bd442c075efadc7996410c46df");
+        // ExecutePermanentAction.x_value is a number. RuledPerPlayerView.private_face_down_creatures is
+        // server-only: the router turns each one into a FaceDownObjectMap entry, projected by type.
+        const QByteArray expected("aadb4cd5904963a892016813b74dc23fb443376bb2af081a358bd69f4ec700aa");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -487,7 +489,13 @@ bool RuledPresentationIdentity::beginBatch(const ruled::v1::RuledEventBatch &bat
             continue;
         for (const auto &entry : event.face_down_object_map().entries()) {
             const auto seen = visibleIncarnations.constFind(entry.engine_object_id());
-            if (seen == visibleIncarnations.cend() || seen->generation != entry.zone_change_generation())
+            if (seen != visibleIncarnations.cend() && seen->generation == entry.zone_change_generation())
+                continue;
+            // A spell cast face down is in no zone snapshot. Its identity must have begun with this
+            // exact incarnation, so nothing links the entry to an object known before.
+            const auto history = epochs.constFind(entry.engine_object_id());
+            if (history == epochs.cend() || history->size() < 2 ||
+                history->last().firstGeneration != entry.zone_change_generation())
                 return false;
         }
     }

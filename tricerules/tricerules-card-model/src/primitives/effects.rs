@@ -2073,6 +2073,15 @@ pub enum SpellEffectKind {
     /// attack-recipient damage; the adjacent `UntapChosenPermanents` operation (Frantic Search
     /// and Snap) has no count result because its authored effects do not need one.
     TapChosenPermanents,
+    /// CR 701.58: exile the whole receipt of a direct `ChoosePermanents` in a face-down pile,
+    /// shuffle that pile, then cloak those cards: each enters face down under the controller's
+    /// control as a 2/2 with ward {2}, all at once and in the shuffled order (Expose the
+    /// Culprit). A token ceases to exist in exile and isn't cloaked (CR 111.7).
+    CloakChosenPermanents,
+    /// CR 708.5 / 611.2a: "Until end of turn, you may look at face-down creatures you don't
+    /// control any time." It covers every such creature on the battlefield until this turn's
+    /// cleanup, including later ones, and no face-down spell or other card (Lumbering Laundry).
+    LookAtFaceDownCreaturesThisTurn,
     /// CR 722.3: the same designation transition serves prepared entry and later instructions.
     SetPrepared {
         subject: EffectSubject,
@@ -2129,6 +2138,14 @@ pub enum SpellEffectKind {
         #[serde(default = "ObjectFilter::default_creature")]
         target: ObjectFilter,
         duration: GainControlDuration,
+    },
+    /// CR 611.2a / 613.1b: "target opponent gains control of target permanents you control", with
+    /// no duration. The two target groups are the player, then the permanents. If the player is an
+    /// illegal target, nothing changes. A following effect may read how many the player gained as
+    /// `Count(PermanentsGainedThisWay)` (Coveted Falcon).
+    TargetPlayerGainsControl {
+        player: ObjectFilter,
+        permanents: ObjectFilter,
     },
     /// CR 611.2a / 613.1b: the attacking player from Coveted Jewel's post-blocker attack-group
     /// trigger gains control of the source artifact. This is untargeted and creates an indefinite
@@ -2398,8 +2415,8 @@ pub enum SpellEffectKind {
         affected_player: Option<PlayerRecipient>,
         ability: Box<TriggeredAbilityDef>,
     },
-    /// Create Jace, Cunning Castaway's finite one-turn combat-damage observer. This fixed
-    /// profile is admitted only as a direct effect of a nonmodal activated legacy ability.
+    /// CR 603.7: create a delayed trigger that watches for the rest of this turn (Jace, Cunning
+    /// Castaway; Mistway Spy). Admitted only as a direct effect of a nonmodal ability.
     CreateDelayedTriggerThisTurn {
         ability: Box<TriggeredAbilityDef>,
     },
@@ -2519,6 +2536,15 @@ pub enum SpellEffectKind {
         /// controller exiles for the source's linked imprint ability.
         #[serde(default)]
         linked_exile_id: Option<AbilityLinkId>,
+    },
+    /// Exile every chosen permanent and graveyard card at once, linking each to this source for
+    /// its other ability (CR 607.2a). One target group chooses from both zones (Aurelia's
+    /// Vindicator). If the source already left, the cards stay exiled: nothing refers to that
+    /// former object any more.
+    ExilePermanentsOrGraveyardCards {
+        permanents: ObjectFilter,
+        graveyard: GraveyardFilter,
+        linked_exile_id: AbilityLinkId,
     },
     /// Kaya, Intangible Slayer's fixed −3 tail after its sole target's exile attempt. The chosen
     /// target is a creature or enchantment; if it is not an Aura after that attempt, create a
@@ -3853,11 +3879,14 @@ fn is_false(value: &bool) -> bool {
 }
 
 /// The boundary at which resolving mana stops being retained. `EndOfStep` follows the ordinary
-/// CR 106.4 rule; `EndOfCombat` supports firebending's explicit exception.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// CR 106.4 rule; `EndOfCombat` supports firebending's explicit exception; `EndOfTurn` is "until end
+/// of turn, you don't lose this mana as steps and phases end" (Branch of Vitu-Ghazi, Grand Warlord
+/// Radha). Later boundaries compare greater.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum ManaRetention {
     EndOfStep,
     EndOfCombat,
+    EndOfTurn,
 }
 
 /// One OR-branch in a spending restriction. A branch may constrain card type, subtype, or both;
@@ -5409,6 +5438,10 @@ impl SpellEffectKind {
             Self::CreateDelayedTriggerThisTurn { ability } => !matches!(
                 ability.trigger,
                 TriggerCondition::WheneverCreatureDies { .. }
+                    | TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
+                        cardinality: CombatDamageTriggerCardinality::EachCreature,
+                        ..
+                    }
             ),
             Self::CreateWatchedCombatDamageDrawUntilNextTurn { .. } => true,
             _ => false,
@@ -5692,6 +5725,15 @@ impl SpellEffectKind {
             SpellEffectKind::CounterTargetSpellOrAbility { spell_filter } => {
                 vec![TargetRole::StackSpellOrAbility(spell_filter)]
             }
+            SpellEffectKind::TargetPlayerGainsControl { player, permanents } => vec![
+                TargetRole::Filtered(player),
+                TargetRole::Filtered(permanents),
+            ],
+            SpellEffectKind::ExilePermanentsOrGraveyardCards {
+                permanents,
+                graveyard,
+                ..
+            } => vec![TargetRole::PermanentOrGraveyardCard(permanents, graveyard)],
             SpellEffectKind::MoveGraveyardCards { filter, .. }
             | SpellEffectKind::GrantGraveyardKeyword { filter, .. } => {
                 vec![TargetRole::GraveyardCard(filter)]
@@ -5781,6 +5823,8 @@ impl SpellEffectKind {
             | SpellEffectKind::LookChooseOneToHandRestToGraveyard { .. }
             | SpellEffectKind::TapAll { .. }
             | SpellEffectKind::TapChosenPermanents
+            | SpellEffectKind::CloakChosenPermanents
+            | SpellEffectKind::LookAtFaceDownCreaturesThisTurn
             | SpellEffectKind::UntapAll { .. }
             | SpellEffectKind::ClearSuspectedAll { .. }
             | SpellEffectKind::UntapChosenPermanents
@@ -5876,7 +5920,9 @@ impl SpellEffectKind {
         self.target_roles()
             .into_iter()
             .filter_map(|role| match role {
-                TargetRole::Filtered(filter) => Some(filter),
+                TargetRole::Filtered(filter) | TargetRole::PermanentOrGraveyardCard(filter, _) => {
+                    Some(filter)
+                }
                 TargetRole::CreaturePermanent
                 | TargetRole::StackSpell(_)
                 | TargetRole::StackAbility
@@ -6276,10 +6322,13 @@ impl SpellEffectKind {
         }
         if effects.iter().any(|effect| {
             effect.contains_legacy_flat_signature(|leaf| {
-                matches!(leaf, SpellEffectKind::UntapChosenPermanents)
+                matches!(
+                    leaf,
+                    SpellEffectKind::UntapChosenPermanents | SpellEffectKind::CloakChosenPermanents
+                )
             })
         }) {
-            return Err("UntapChosenPermanents requires an authored Program input".into());
+            return Err("chosen permanents require an authored Program input".into());
         }
         if effects
             .iter()
@@ -6325,6 +6374,24 @@ impl SpellEffectKind {
             return Err(
                 "ShufflePermanentsIntoOwnersLibraries effect-list entries require an authored Program"
                     .into(),
+            );
+        }
+        // "For each one they gained control of this way" reads the instruction right before it.
+        if effects.iter().enumerate().any(|(index, effect)| {
+            effect.amounts().any(|amount| {
+                matches!(
+                    amount,
+                    Amount::Count(CountExpression::PermanentsGainedThisWay)
+                )
+            }) && !index.checked_sub(1).is_some_and(|previous| {
+                matches!(
+                    effects[previous],
+                    SpellEffectKind::TargetPlayerGainsControl { .. }
+                )
+            })
+        }) {
+            return Err(
+                "PermanentsGainedThisWay requires TargetPlayerGainsControl right before it".into(),
             );
         }
         // `TargetManaValue` reads the mana value of the spell's target, so the list must contain
@@ -8261,7 +8328,21 @@ impl SpellEffectKind {
             // players. A source subject is already constrained to a permanent ability above.
             SpellEffectKind::TapOrUntap { target }
             | SpellEffectKind::SkipNextUntap { target }
+            | SpellEffectKind::TargetPlayerGainsControl {
+                permanents: target, ..
+            }
+            | SpellEffectKind::ExilePermanentsOrGraveyardCards {
+                permanents: target, ..
+            }
             | SpellEffectKind::GainControl { target, .. } => {
+                if let SpellEffectKind::TargetPlayerGainsControl { player, .. } = self {
+                    if !player.is_player() {
+                        return Err("TargetPlayerGainsControl needs a player-only recipient".into());
+                    }
+                }
+                if let SpellEffectKind::ExilePermanentsOrGraveyardCards { graveyard, .. } = self {
+                    graveyard.validate()?;
+                }
                 if !target.is_permanent_only() {
                     Err(format!(
                         "permanent effect cannot target players, got {:?}",
@@ -8797,9 +8878,19 @@ impl SpellEffectKind {
                         cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
                     }
                 );
-                if !expected_trigger && !creature_dies {
+                // Mistway Spy: "whenever a creature you control deals combat damage to a player,
+                // investigate" triggers once for each such creature.
+                let each_creature = matches!(
+                    ability.trigger,
+                    TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
+                        source_controller: CastTriggerPlayer::Controller,
+                        damaged_player: CastTriggerPlayer::AnyPlayer,
+                        cardinality: CombatDamageTriggerCardinality::EachCreature,
+                    }
+                );
+                if !expected_trigger && !creature_dies && !each_creature {
                     return Err(
-                        "CreateDelayedTriggerThisTurn requires the grouped controller-creature combat-damage-to-any-player trigger or an unfiltered creature-dies trigger".into(),
+                        "CreateDelayedTriggerThisTurn requires a controller-creature combat-damage-to-any-player trigger or an unfiltered creature-dies trigger".into(),
                     );
                 }
                 if ability.program.is_some()
@@ -8824,6 +8915,16 @@ impl SpellEffectKind {
                     ) {
                         return Err(
                             "a creature-dies CreateDelayedTriggerThisTurn requires a fixed GainLife"
+                                .into(),
+                        );
+                    }
+                } else if each_creature {
+                    if !matches!(
+                        ability.effect.as_slice(),
+                        [SpellEffectKind::Investigate { .. }]
+                    ) {
+                        return Err(
+                            "a per-creature CreateDelayedTriggerThisTurn requires Investigate"
                                 .into(),
                         );
                     }
@@ -9920,6 +10021,9 @@ fn is_default_trigger_grant_duration(duration: &ResolvingEffectDuration) -> bool
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GainControlDuration {
     UntilEndOfTurn,
+    /// "Gain control of target ..." with no duration lasts as long as the permanent stays on the
+    /// battlefield (CR 611.2a; Coveted Falcon).
+    Indefinite,
     /// Resolving control lasts only while its ability controller retains control of the exact
     /// battlefield source incarnation. Used by Pyreswipe Hawk and Sower of Temptation.
     WhileYouControlSource,
@@ -10202,6 +10306,8 @@ pub enum ContinuousEffectKind {
     /// CR 702.11: the affected player can't be the target of spells or abilities their opponents
     /// control. Read only by player targeting, so attachments and untargeted effects ignore it.
     PlayerHexproof,
+    /// CR 708.5: the affected player may look at face-down creatures they don't control.
+    LookAtFaceDownCreatures,
     /// CR 101.2 / 601.3: the players this selects, relative to the affected player who made the
     /// rule, can't cast matching spells.
     ProhibitSpellCasts(super::SpellCastProhibition),

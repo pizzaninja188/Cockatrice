@@ -1961,9 +1961,20 @@ Face up or face down is a status (CR 110.5), not a characteristic, so it reads n
 - `trigger: WhenSelfTurnedFaceUp` is "When this creature is turned face up" (CR 708.8; Dog
   Walker, Alley Assailant, Exit Specialist). It fires from both the special action and
   `TurnFaceUp`. Turning face up is not entering (2024-02-02 rulings), so `WhenSelfEntersBattlefield`
-  and `EntersTapped` never apply to it. Observer forms ("whenever this or another creature you
-  control is turned face up") and "turned face up this turn" history (Kaust, Eyes of the Glade)
-  are not modeled yet.
+  and `EntersTapped` never apply to it. "Turned face up this turn" history (Kaust, Eyes of the
+  Glade) is not modeled yet.
+- `trigger: WheneverPermanentTurnedFaceUp(controller, filter)` is the observer form ("whenever this
+  creature or another creature you control is turned face up": Pyrotechnic Performer). The permanent
+  is the `TriggerObject`. The source sees itself unless the filter excludes it.
+- `TurnedFaceUpWithCounters(counter, amount)` is the static "as this creature is turned face up, put
+  N counters on it" (CR 708.11; Bubble Smuggler). It uses the same counter-replacement route as
+  entering with counters. Pair it with `EntersWithCounters` for "as this enters or is turned face
+  up" (Crowd-Control Warden).
+- `LookAtFaceDownCreaturesThisTurn` lets the controller look at face-down creatures they don't
+  control until end of turn (Lumbering Laundry). It doesn't cover face-down spells.
+- `ChoosePermanents` bound to `CloakChosenPermanents` is "exile any number of ... in a face-down
+  pile, shuffle that pile, then cloak them" (CR 701.58; Expose the Culprit). It is untargeted and
+  needs a Program. The engine shuffles and conceals which permanent became which card.
 
 ### Disguise (cast face down)
 
@@ -1979,8 +1990,16 @@ made an object face down, and that picks the special action that turns it face u
 - a manifested card turns face up for its mana cost if it is a creature card (CR 701.40b), and
   also for its disguise cost if it has one (CR 701.40d); it has no ward.
 
-The registry rejects `disguise_cost` on nonpermanent or multi-face cards. Disguise from zones
-other than the hand, and X in a disguise cost (Aurelia's Vindicator), are not modeled yet.
+The registry rejects `disguise_cost` on nonpermanent or multi-face cards. A permission to cast the
+card from the top of the library or from exile also offers the face-down cast; permissions for the
+graveyard and command zone do not yet.
+
+- `{X}` in a disguise cost is announced with the special action. A `WhenSelfTurnedFaceUp` target
+  group with `min: 0, max_is_x: true` is "up to X target ..." (Aurelia's Vindicator).
+- `disguise_cost_reduction: Some(amount)` is "this cost is reduced by {1} for each ..." and lowers
+  only the generic mana (Fugitive Codebreaker).
+- `ObjectFilter.has_disguise: true` is "with disguise". A face-down permanent, or one that lost its
+  abilities, doesn't match.
 
 ### Plot (exile now, cast free later)
 

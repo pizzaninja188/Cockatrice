@@ -117,10 +117,15 @@ impl ManaProvenance {
     }
 
     /// The order in which unrestricted mana is spent on anything other than `{S}`. Flexible
-    /// mana is spent last: snow mana is kept for `{S}` and retained mana for later steps.
+    /// mana is spent last: snow mana is kept for `{S}` and retained mana for later steps,
+    /// the longest retained last.
     pub(crate) fn spend_rank(self) -> u8 {
-        let retained = matches!(self.retention, ManaRetention::EndOfCombat);
-        (u8::from(retained) << 1) | u8::from(self.snow)
+        let retention = match self.retention {
+            ManaRetention::EndOfStep => 0,
+            ManaRetention::EndOfCombat => 1,
+            ManaRetention::EndOfTurn => 2,
+        };
+        (retention << 1) | u8::from(self.snow)
     }
 }
 
@@ -233,11 +238,11 @@ impl ManaPool {
             .collect()
     }
 
-    /// Unrestricted mana that survives combat-step boundaries (firebending).
+    /// Unrestricted mana that survives step boundaries (firebending, Branch of Vitu-Ghazi).
     pub fn retained(&self) -> ManaCounts {
         self.tagged
             .iter()
-            .filter(|bucket| bucket.provenance.retention == ManaRetention::EndOfCombat)
+            .filter(|bucket| bucket.provenance.retention > ManaRetention::EndOfStep)
             .fold(ManaCounts::default(), |total, bucket| {
                 total.saturating_add(bucket.amount)
             })
@@ -346,12 +351,13 @@ impl ManaPool {
         *self = ManaPool::default();
     }
 
-    /// CR 106.4 at a combat-step boundary: only unrestricted end-of-combat mana survives.
-    pub fn clear_step(&mut self) {
+    /// CR 106.4 as a step, combat or turn ends: only unrestricted mana kept beyond `boundary`
+    /// survives.
+    pub fn clear_through(&mut self, boundary: ManaRetention) {
         self.ordinary = ManaCounts::default();
         self.restricted.clear();
         self.tagged
-            .retain(|bucket| bucket.provenance.retention == ManaRetention::EndOfCombat);
+            .retain(|bucket| bucket.provenance.retention > boundary);
     }
 }
 
@@ -376,6 +382,19 @@ mod tests {
 
     fn restricted(group: u32, snow: bool) -> ManaProvenance {
         ManaProvenance::new(snow, ManaRetention::EndOfStep, Some(group))
+    }
+
+    #[test]
+    fn mana_kept_until_end_of_turn_is_spent_after_mana_kept_until_end_of_combat() {
+        let until_end_of_turn = ManaProvenance::new(false, ManaRetention::EndOfTurn, None);
+        for order in [[until_end_of_turn, RETAINED], [RETAINED, until_end_of_turn]] {
+            let mut pool = ManaPool::default();
+            for provenance in order {
+                pool.add(provenance, counts([0, 0, 0, 1, 0, 0]));
+            }
+            let spent_in: Vec<_> = pool.tagged.iter().map(|b| b.provenance).collect();
+            assert_eq!(spent_in, [RETAINED, until_end_of_turn]);
+        }
     }
 
     #[test]
@@ -416,15 +435,19 @@ mod tests {
     }
 
     #[test]
-    fn clear_step_keeps_only_unrestricted_end_of_combat_mana() {
+    fn clearing_a_boundary_keeps_only_unrestricted_mana_retained_beyond_it() {
         let mut pool = ManaPool::default();
         pool.ordinary_mut().red = 2;
         pool.add(SNOW, counts([0, 0, 1, 0, 0, 0]));
         pool.add(RETAINED, counts([0, 0, 0, 1, 0, 0]));
         pool.add(restricted(1, false), counts([1, 0, 0, 0, 0, 0]));
-        pool.clear_step();
-        assert_eq!(pool.unrestricted(), counts([0, 0, 0, 1, 0, 0]));
+        let turn = ManaProvenance::new(false, ManaRetention::EndOfTurn, None);
+        pool.add(turn, counts([0, 0, 0, 0, 1, 0]));
+        pool.clear_through(ManaRetention::EndOfStep);
+        assert_eq!(pool.unrestricted(), counts([0, 0, 0, 1, 1, 0]));
         assert!(pool.restricted_by_group().is_empty());
+        pool.clear_through(ManaRetention::EndOfCombat);
+        assert_eq!(pool.unrestricted(), counts([0, 0, 0, 0, 1, 0]));
         pool.clear();
         assert_eq!(pool, ManaPool::default());
     }

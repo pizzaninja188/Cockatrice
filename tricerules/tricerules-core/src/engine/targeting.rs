@@ -769,6 +769,10 @@ pub(super) fn target_ref_role_legality_error(
             | TargetRole::StackAbility
             | TargetRole::StackSpellOrAbility(_) => rv1::TargetRefKind::Stack,
             TargetRole::GraveyardCard(_) => rv1::TargetRefKind::Graveyard,
+            TargetRole::PermanentOrGraveyardCard(..) if kind == rv1::TargetRefKind::Permanent => {
+                kind
+            }
+            TargetRole::PermanentOrGraveyardCard(..) => rv1::TargetRefKind::Graveyard,
             TargetRole::LinkedExileCard { .. } => rv1::TargetRefKind::Exile,
             TargetRole::Filtered(_) => unreachable!(),
         };
@@ -841,6 +845,35 @@ pub(super) fn target_ref_role_legality_error(
         TargetRole::GraveyardCard(filter) => (
             graveyard_target_legal(engine, filter, tid, caster, source, trigger_context),
             "target must be a matching card in the correct graveyard",
+        ),
+        TargetRole::PermanentOrGraveyardCard(permanents, graveyard) => (
+            if engine
+                .state
+                .objects
+                .get(&tid)
+                .is_some_and(|object| object.zone == Zone::Graveyard)
+            {
+                kind == rv1::TargetRefKind::Graveyard
+                    && graveyard_target_legal(
+                        engine,
+                        graveyard,
+                        tid,
+                        caster,
+                        source,
+                        trigger_context,
+                    )
+            } else {
+                kind != rv1::TargetRefKind::Graveyard
+                    && target_filter_legal_for_ref(
+                        engine,
+                        permanents,
+                        target,
+                        caster,
+                        source,
+                        trigger_context,
+                    )
+            },
+            "target must be a matching permanent or graveyard card",
         ),
         TargetRole::LinkedExileCard {
             producer_ability_id,
@@ -1905,13 +1938,17 @@ fn validate_grouped_targets_at(
     target_context: TargetResolutionContext<'_>,
     only_group: Option<usize>,
 ) -> Result<(), EngineError> {
-    let (schema, controllers) = runtime_target_schema(
+    let (mut schema, controllers) = runtime_target_schema(
         engine,
         caster,
         target_context.effects,
         target_context.targeting,
         target_context.program,
         target_context.chosen_costs,
+    );
+    schema.settle_trigger_x(
+        target_context.targeting,
+        target_context.trigger_context.source_chosen_x.unwrap_or(0),
     );
     let allocation = counter_allocation_for_schema(target_context.effects, &schema);
     if only_group.is_none() {
@@ -2597,13 +2634,17 @@ fn compute_targets_with_context(
         }
     }
 
-    let (schema, controllers) = runtime_target_schema(
+    let (mut schema, controllers) = runtime_target_schema(
         engine,
         caster,
         target_context.effects,
         target_context.targeting,
         target_context.program,
         target_context.chosen_costs,
+    );
+    schema.settle_trigger_x(
+        target_context.targeting,
+        target_context.trigger_context.source_chosen_x.unwrap_or(0),
     );
     let mut groups = schema
         .groups
@@ -4252,6 +4293,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
+                    max_is_x: false,
                     prompt: "Choose any player".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![],
@@ -4264,6 +4306,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
+                    max_is_x: false,
                     prompt: "Choose a different opponent".into(),
                     effect_indices: vec![1],
                     distinct_from: vec![0],

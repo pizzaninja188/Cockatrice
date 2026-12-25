@@ -173,6 +173,11 @@ pub enum CountExpression {
     /// a door count, not a Room count: a fully unlocked Room contributes two (Rampaging
     /// Soulrager).
     UnlockedRoomDoorCount { controllers: RelativePlayerSet },
+    /// "For each one they gained control of this way": the permanents the immediately preceding
+    /// `TargetPlayerGainsControl` in the same effect list gave its target player. A permanent that
+    /// player already controlled, or didn't gain because another control effect won, isn't counted
+    /// (Coveted Falcon).
+    PermanentsGainedThisWay,
     /// A direct, explicitly bound scalar input to one finite resolution Program instruction.
     ProgramInputCount,
     /// Authoring-only count marker. The Program compiler projects source, action, and player scope
@@ -550,6 +555,7 @@ impl CountExpression {
             | Self::CardsMatchingResultForAffectedPlayer { .. }
             | Self::MaximumCardsMatchingResult { .. }
             | Self::CardResultCharacteristicSum { .. }
+            | Self::PermanentsGainedThisWay
             | Self::ProgramInputCount
             | Self::BoundCardResultCount { .. } => true,
             _ => self.sub_quantities().any(Self::reads_resolution_only_input),
@@ -728,6 +734,7 @@ impl CountExpression {
                                 | Self::CardsMatchingResultForAffectedPlayer { .. }
                                 | Self::MaximumCardsMatchingResult { .. }
                                 | Self::CardResultCharacteristicSum { .. }
+                                | Self::PermanentsGainedThisWay
                                 | Self::ProgramInputCount
                                 | Self::BoundCardResultCount { .. }
                         )
@@ -752,6 +759,7 @@ impl CountExpression {
             | CountExpression::CardsMatchingResultForAffectedPlayer { .. }
             | CountExpression::MaximumCardsMatchingResult { .. }
             | CountExpression::PlayerLifeAggregate { .. }
+            | CountExpression::PermanentsGainedThisWay
             | CountExpression::ProgramInputCount => Ok(()),
             CountExpression::CardResultCharacteristicSum {
                 filter,

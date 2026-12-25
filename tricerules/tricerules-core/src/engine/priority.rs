@@ -1687,7 +1687,7 @@ impl GameEngine {
         let ap = self.state.active_player_id();
         match step {
             Untap => {
-                self.clear_all_mana_pools();
+                self.clear_phase_mana_pools();
                 self.state.turn_step = Upkeep;
                 self.state.combat = None;
                 if let Some(i) = self.state.player_idx(ap) {
@@ -1708,7 +1708,7 @@ impl GameEngine {
                 }
             }
             Upkeep => {
-                self.clear_all_mana_pools();
+                self.clear_phase_mana_pools();
                 self.state.turn_step = Draw;
                 let occurrence = self
                     .state
@@ -1896,7 +1896,7 @@ impl GameEngine {
                 }
             }
             EndStep => {
-                self.clear_all_mana_pools();
+                self.clear_phase_mana_pools();
                 self.state.turn_step = Cleanup;
                 self.state.passes_since_stack_change = 0;
                 self.state.cleanup_sba_performed = false;
@@ -1912,7 +1912,7 @@ impl GameEngine {
                 return self.start_cleanup_or_roll_turn(std::mem::take(ev));
             }
             _ => {
-                self.clear_all_mana_pools();
+                self.clear_phase_mana_pools();
                 if let Some(i) = self.state.player_idx(ap) {
                     self.state.priority_idx = i;
                 }

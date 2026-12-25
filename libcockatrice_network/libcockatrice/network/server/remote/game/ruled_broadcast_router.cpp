@@ -39,6 +39,7 @@ void RuledBroadcastRouter::resetForNewGame()
     publicEmblemOrCounterSnapshotRequired = false;
     currentPriority.reset();
     currentStackPresentations.clear();
+    faceDownSpellGenerations.clear();
     privateLibraryTopByPlayer.clear();
     privateLibraryTopClearPendingByPlayer.clear();
     currentLegalActionsByPlayer.clear();
@@ -153,7 +154,11 @@ void RuledBroadcastRouter::updatePendingResolutionChoiceCache(const ruled::v1::I
                 pendingOpeningState.add_events()->CopyFrom(event);
         }
     }
+    QHash<quint32, quint64> identityBreakGenerations;
     for (const auto &event : response.batch().events()) {
+        if (event.has_presentation_identity_break())
+            identityBreakGenerations.insert(event.presentation_identity_break().object_id(),
+                                            event.presentation_identity_break().zone_change_generation());
         if (event.has_trigger_needs_target())
             pendingTriggerTarget = event.trigger_needs_target();
         if (event.has_priority_changed())
@@ -163,14 +168,20 @@ void RuledBroadcastRouter::updatePendingResolutionChoiceCache(const ruled::v1::I
                 std::remove_if(currentStackPresentations.begin(), currentStackPresentations.end(),
                                [oid](const auto &entry) { return entry.object_id() == oid; }),
                 currentStackPresentations.end());
+            faceDownSpellGenerations.remove(oid);
         };
         if (event.has_phase_changed()) {
             // An engine phase transition requires the preceding stack to be empty.
             currentStackPresentations.clear();
+            faceDownSpellGenerations.clear();
         } else if (event.has_stack_pushed()) {
             const auto &pushed = event.stack_pushed();
             retireStack(pushed.object_id());
             currentStackPresentations.append(pushed);
+            // The engine starts a new identity for a spell as it is cast face down.
+            if (pushed.face_down() && identityBreakGenerations.contains(pushed.object_id()))
+                faceDownSpellGenerations.insert(pushed.object_id(),
+                                                identityBreakGenerations.value(pushed.object_id()));
         } else if (event.has_stack_resolved()) {
             retireStack(event.stack_resolved().object_id());
         } else if (event.has_stack_object_countered()) {
@@ -413,9 +424,51 @@ void RuledBroadcastRouter::appendFaceDownObjectMap(ruled::v1::IpcResponse &toSen
             entry->set_card_name((cardName.isEmpty() ? card->getName() : cardName).toStdString());
         }
     }
+    const auto addEntry = [&](int viewerId, quint32 oid, quint64 generation, const Server_Card *card,
+                              const QString &cardId) {
+        auto *entry = faceDownMap->add_entries();
+        entry->set_viewer_player_id(viewerId);
+        entry->set_engine_object_id(oid);
+        entry->set_zone_change_generation(generation);
+        entry->set_server_card_id(card->getId());
+        if (card->getZone()->getPlayer())
+            entry->set_zone_player_id(card->getZone()->getPlayer()->getPlayerId());
+        const QString cardName = synchronizer->faceDisplayName(cardId, 0);
+        entry->set_card_name((cardName.isEmpty() ? card->getName() : cardName).toStdString());
+    };
+    // CR 708.5: a player may look at a face-down spell they control.
+    for (auto it = faceDownSpellGenerations.constBegin(); it != faceDownSpellGenerations.constEnd(); ++it) {
+        const auto cardId = synchronizer->ruledStackObjectIdToServerCardId.constFind(it.key());
+        const auto caster = synchronizer->ruledStackObjectIdToCasterPlayerId.constFind(it.key());
+        if (cardId == synchronizer->ruledStackObjectIdToServerCardId.constEnd() ||
+            caster == synchronizer->ruledStackObjectIdToCasterPlayerId.constEnd())
+            continue;
+        for (Server_AbstractPlayer *holder : game->getPlayers().values()) {
+            Server_CardZone *stack = holder ? holder->getZones().value(ZoneNames::STACK) : nullptr;
+            if (Server_Card *card = stack ? stack->getCard(*cardId, nullptr, false) : nullptr) {
+                addEntry(*caster, it.key(), it.value(), card, synchronizer->cardIdForName(card->getName()));
+                break;
+            }
+        }
+    }
     if (currentPublicZoneView) {
         for (const auto &viewer : currentPublicZoneView->per_player()) {
             const int viewerId = viewer.player_id();
+            // Face-down creatures of other players that an effect lets this player look at.
+            for (const auto &hidden : viewer.private_face_down_creatures()) {
+                for (Server_AbstractPlayer *ab : game->getPlayers().values()) {
+                    auto *holder = static_cast<Server_Player *>(ab);
+                    const Server_Card *card =
+                        holder ? synchronizer->playerBinding(holder->getPlayerId())
+                                     .findCardByEngineOid(holder, hidden.object_id())
+                               : nullptr;
+                    if (card && card->getZone() && card->getZone()->getName() == ZoneNames::TABLE) {
+                        addEntry(viewerId, hidden.object_id(), hidden.zone_change_generation(), card,
+                                 QString::fromStdString(hidden.card_id()));
+                        break;
+                    }
+                }
+            }
             for (const auto &hidden : viewer.hideaway_exile_cards()) {
                 auto *owner = static_cast<Server_Player *>(game->getPlayer(hidden.owner_player_id()));
                 if (!owner) {
@@ -428,14 +481,8 @@ void RuledBroadcastRouter::appendFaceDownObjectMap(ruled::v1::IpcResponse &toSen
                 if (!card) {
                     continue;
                 }
-                auto *entry = faceDownMap->add_entries();
-                entry->set_viewer_player_id(viewerId);
-                entry->set_engine_object_id(hidden.object_id());
-                entry->set_zone_change_generation(hidden.zone_change_generation());
-                entry->set_server_card_id(card->getId());
-                entry->set_zone_player_id(hidden.owner_player_id());
-                const QString cardName = synchronizer->faceDisplayName(QString::fromStdString(hidden.card_id()), 0);
-                entry->set_card_name((cardName.isEmpty() ? card->getName() : cardName).toStdString());
+                addEntry(viewerId, hidden.object_id(), hidden.zone_change_generation(), card,
+                         QString::fromStdString(hidden.card_id()));
             }
         }
     }

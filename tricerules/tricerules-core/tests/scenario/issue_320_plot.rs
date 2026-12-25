@@ -30,6 +30,7 @@ pub(super) fn plot_actions(e: &mut GameEngine, player: i32) -> Vec<LegalPermanen
 fn plot_command(object_id: u32, generation: u64) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::ExecutePermanentAction(ExecutePermanentAction {
+            x_value: 0,
             kind: PermanentActionKind::Plot as i32,
             object_id,
             expected_zone_change_generation: generation,

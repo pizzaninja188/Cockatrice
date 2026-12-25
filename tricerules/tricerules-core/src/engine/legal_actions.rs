@@ -978,7 +978,7 @@ fn legal_permanent_actions(eng: &GameEngine, player: PlayerId) -> Vec<rv1::Legal
         if object.face_down
             && !eng.permanent_change_prohibited(object_id, ProhibitedPermanentChange::TurnFaceUp)
         {
-            for option in eng.face_up_options(object_id) {
+            for option in eng.face_up_options(object_id, None) {
                 let mana_cost = option.cost.to_string();
                 let label = match option.procedure {
                     rv1::FaceUpProcedure::Disguise => {
@@ -2530,6 +2530,34 @@ struct DisguiseCast {
     cost_reduction: FixedMana,
 }
 
+impl DisguiseCast {
+    fn zone_action(
+        self,
+        source_zone: rv1::CastSourceZone,
+        object_id: ObjectId,
+        zone_change_generation: u64,
+        face_index: usize,
+        face: &CardFace,
+        casting_permission_id: Option<u64>,
+    ) -> rv1::LegalZoneCastAction {
+        rv1::LegalZoneCastAction {
+            source_zone: source_zone as i32,
+            object_id,
+            zone_change_generation,
+            card_name: face.name.clone(),
+            face_index: face_index as u32,
+            cost: self.cost,
+            cost_choices: Some(self.cost_choices),
+            eligible_restricted_mana_group_ids: self.eligible_restricted_mana_group_ids,
+            generic_cost_reduction: self.cost_reduction.generic,
+            typed_cost_reduction: typed_reduction_text(self.cost_reduction),
+            cast_method: rv1::CastMethod::Disguise as i32,
+            casting_permission_id,
+            ..Default::default()
+        }
+    }
+}
+
 /// CR 702.168a-b: cast this card face down for {3}. Every cast rule reads the face-down
 /// 2/2 creature face, so a disguise land (Branch of Vitu-Ghazi) is offered here too and the
 /// printed face's timing, targets and additional costs never apply.
@@ -3223,6 +3251,27 @@ fn legal_zone_cast_actions_for(
             let Some(face) = definition.face(face_index) else {
                 continue;
             };
+            // Checked before the printed face: a land or an over-the-limit card may still be cast
+            // face down.
+            if eng.special_cast_method(pid).is_none() && permission.allows_disguise_cast() {
+                let timing = if permission.origin.requires_sorcery_timing() {
+                    (sorcery_ok, sorcery_ok)
+                } else {
+                    (instant_ok, sorcery_ok)
+                };
+                if let Some(cast) =
+                    disguise_cast(eng, pid, player_index, object.id, face_index, face, timing)
+                {
+                    actions.push(cast.zone_action(
+                        rv1::CastSourceZone::Exile,
+                        object.id,
+                        generation,
+                        face_index,
+                        face,
+                        Some(permission.group_id),
+                    ));
+                }
+            }
             if face.is_land {
                 continue;
             }
@@ -3447,23 +3496,14 @@ fn legal_zone_cast_actions_for(
                         eng,
                         pid,
                         super::face_down::face_down_spell_face(),
-                        rv1::LegalZoneCastAction {
-                            source_zone: rv1::CastSourceZone::Library as i32,
+                        cast.zone_action(
+                            rv1::CastSourceZone::Library,
                             object_id,
-                            zone_change_generation: eng
-                                .payment_object_ref(object_id)
-                                .zone_change_generation,
-                            card_name: face.name.clone(),
-                            face_index: face_index as u32,
-                            cost: cast.cost,
-                            cost_choices: Some(cast.cost_choices),
-                            eligible_restricted_mana_group_ids: cast
-                                .eligible_restricted_mana_group_ids,
-                            generic_cost_reduction: cast.cost_reduction.generic,
-                            typed_cost_reduction: typed_reduction_text(cast.cost_reduction),
-                            cast_method: rv1::CastMethod::Disguise as i32,
-                            ..Default::default()
-                        },
+                            eng.payment_object_ref(object_id).zone_change_generation,
+                            face_index,
+                            face,
+                            None,
+                        ),
                         &mut actions,
                     );
                 }

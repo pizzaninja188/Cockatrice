@@ -174,6 +174,7 @@ fn battlefield(
         required_designations,
         excluded_designations,
         face_down,
+        has_disguise,
         tapped_for_source_keyword,
         // Never a target restriction; only a printed anthem's scope reads a linked choice.
         source_chosen_quality: None,
@@ -396,6 +397,9 @@ fn battlefield(
     }
     if *requires_any_counter {
         phrase.add("with a counter");
+    }
+    if *has_disguise {
+        phrase.add("with disguise");
     }
     for designation in excluded_designations {
         let designation = designation.label().to_ascii_lowercase();
@@ -682,6 +686,8 @@ fn role_phrase(role: TargetRole<'_>, group: &TargetGroupDef, plural: bool) -> Op
             plural,
             group.relation == Some(super::TargetGroupRelation::SameGraveyard),
         ),
+        // Each such card authors its own prompt.
+        TargetRole::PermanentOrGraveyardCard(..) => None,
         // "Exiled with" names the source, so the card authors its own prompt.
         TargetRole::LinkedExileCard { .. } => None,
     }

@@ -545,9 +545,10 @@ pub struct TriggerContext {
     /// Exact committed spell occurrence whose cast created this trigger. It remains captured
     /// even if that occurrence leaves the stack before the triggered ability resolves.
     pub(crate) triggering_spell: Option<StackObjectRef>,
-    /// Chosen X retained only for a permanent spell's own ETB trigger. Other permanents observing
-    /// that entry do not inherit the entrant's X.
-    pub entering_chosen_x: Option<u32>,
+    /// The X announced for the event that triggered the source's own ability: a permanent spell's
+    /// X for its enters trigger, or the X in the disguise cost that turned the source face up (CR
+    /// 107.3k). Other permanents observing the same event do not inherit it.
+    pub source_chosen_x: Option<u32>,
     /// Committed cardinality of the trigger event, captured when the trigger is collected and
     /// read by `Amount::EventCount` ("that many"). Only triggers whose condition names a
     /// committed batch publish it; `None` everywhere else.
@@ -741,6 +742,16 @@ pub struct ActiveExilePlayPermission {
 }
 
 impl ActiveExilePlayPermission {
+    /// Whether this permission covers casting the card face down for its disguise cost of {3}: it
+    /// lets the player cast the card itself for its cost, not one named face or an alternative.
+    pub(crate) fn allows_disguise_cast(&self) -> bool {
+        self.cast_cost == ExilePermissionCastCost::PrintedManaCost
+            && matches!(
+                self.scope,
+                ExilePlayPermissionScope::PlayCard | ExilePlayPermissionScope::CastCard
+            )
+    }
+
     pub fn available_on_turn(&self, turn_instance: u64) -> bool {
         self.available_after_turn_instance
             .is_none_or(|turn| turn_instance > turn)
@@ -884,6 +895,9 @@ pub enum FaceDownEffect {
     /// CR 702.168a-b: cast with disguise as a 2/2 with ward {2}. CR 702.168d turns it face up
     /// for its disguise cost.
     Disguise,
+    /// CR 701.58a: a cloaked 2/2 with ward {2}. CR 701.58b turns it face up for its mana cost if
+    /// it is a creature card.
+    Cloak,
 }
 
 impl FaceDownEffect {
@@ -891,13 +905,15 @@ impl FaceDownEffect {
     pub fn listed_abilities_definition(self) -> Option<&'static str> {
         match self {
             Self::Manifest => None,
-            Self::Disguise => Some(tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID),
+            Self::Disguise | Self::Cloak => {
+                Some(tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID)
+            }
         }
     }
 
-    /// CR 701.40b: whether the controller may turn it face up by paying the card's mana cost.
+    /// CR 701.40b / 701.58b: whether the controller may turn it face up by paying the card's mana cost.
     pub fn allows_mana_cost_face_up(self) -> bool {
-        matches!(self, Self::Manifest)
+        matches!(self, Self::Manifest | Self::Cloak)
     }
 }
 
@@ -2942,6 +2958,13 @@ pub(crate) enum CounterPlacementCompletion {
         active_player: PlayerId,
         sagas: Vec<TriggerObjectRef>,
     },
+    /// CR 614.1e: permanents already face up whose "as this is turned face up" counters are being
+    /// placed. "Turned face up" fires with the counters, after any CR 616.1 order choice. The
+    /// special action (CR 116.2b) has no stack frame; a turn-face-up instruction parks its own.
+    TurnedFaceUp {
+        turned: Vec<TriggerObjectRef>,
+        chosen_x: u32,
+    },
     CounterMove {
         source: CounterMoveEnd,
         destination: CounterMoveEnd,
@@ -3982,6 +4005,9 @@ pub(crate) struct PendingZoneEntryBatch {
 /// Instructions that finish after the entire simultaneous entry cohort commits.
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) enum ZoneEntryCompletion {
+    /// CR 701.58: a shuffled face-down pile enters in its shuffled order. Its controller doesn't
+    /// know which card is which until they entered, so there is no order to choose.
+    ShuffledFaceDownPile,
     /// Both incarnations survive parked entry reconciliation; neither instruction is a cost.
     PairedArtifactExchange {
         departure: TriggerObjectRef,
@@ -4795,6 +4821,8 @@ pub enum EventObserverMatcher {
     CreatureCombatDamageToPlayerThisTurn {
         controller: PlayerId,
         created_turn_instance: u64,
+        /// Once for each damaging creature, or once for each damaged player.
+        cardinality: tricerules_card_model::primitives::CombatDamageTriggerCardinality,
     },
     /// "Whenever a creature dies this turn" (Ruinous Waterbending). Fires for every death.
     CreatureDiesThisTurn {

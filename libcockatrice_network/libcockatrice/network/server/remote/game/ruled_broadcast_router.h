@@ -63,6 +63,8 @@ private:
     // Engine-published live stack presentations, in bottom-to-top order. They carry no private
     // legal actions or physical card bindings and are redacted/projected for each reconnect.
     QVector<ruled::v1::StackPushed> currentStackPresentations;
+    /// Face-down spells on the stack with the zone-change generation that began their identity.
+    QHash<quint32, quint64> faceDownSpellGenerations;
     // Latest engine-authorized top identity per player. It is never copied into the shared
     // public reconnect cache; redactBatchForParticipant restores only the matching recipient.
     QHash<int, ruled::v1::PrivateLibraryTopView> privateLibraryTopByPlayer;

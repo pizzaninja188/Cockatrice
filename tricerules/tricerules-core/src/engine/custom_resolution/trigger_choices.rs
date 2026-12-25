@@ -83,7 +83,7 @@ impl GameEngine {
             .cloned()
             .unwrap_or_default();
         // The X the trigger's stack item resolves with (an entering X-cost spell's, otherwise 0).
-        let trigger_x = pending.trigger_context.entering_chosen_x.unwrap_or(0);
+        let trigger_x = pending.trigger_context.source_chosen_x.unwrap_or(0);
         let mut chosen_modes = Vec::new();
         let mut public_targets = Vec::new();
         let mut chosen_mode_indices = Vec::new();
@@ -294,7 +294,7 @@ impl GameEngine {
             triggered_ability: Some(ability),
             is_triggered: true,
             is_copy: false,
-            chosen_x: trigger_context.entering_chosen_x.unwrap_or(0),
+            chosen_x: trigger_context.source_chosen_x.unwrap_or(0),
             face_index: source_face_index,
             chosen_modes,
             cast_condition_results: Vec::new(),

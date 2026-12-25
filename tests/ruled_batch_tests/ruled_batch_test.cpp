@@ -738,6 +738,29 @@ protected:
         return resp.batch();
     }
 
+    // Broadcasts `response` through the router's caches and identity check, and returns what
+    // each recipient may know about face-down cards. Empty when the identity check refuses it.
+    std::optional<QHash<int, QStringList>> privateFaceDownNamesAfter(const ruled::v1::IpcResponse &response)
+    {
+        updatePendingResolutionChoiceCache(response);
+        ruled::v1::IpcResponse outgoing = response;
+        game->ruled()->broadcaster->appendServerObjectMaps(outgoing);
+        if (!prepareIdentityBatch(outgoing.batch()))
+            return std::nullopt;
+        QHash<int, QStringList> names;
+        for (Server_Player *viewer : {p1, p2}) {
+            QStringList seen;
+            const auto received = redactFor(outgoing.batch(), viewer);
+            for (const auto &event : received.events())
+                for (const auto &entry : event.face_down_object_map().entries())
+                    seen.append(QString::fromStdString(entry.card_name()) + "@" +
+                                QString::number(entry.server_card_id()));
+            seen.sort();
+            names.insert(viewer->getPlayerId(), seen);
+        }
+        return names;
+    }
+
     static Server_Card *addCardToHand(Server_Player *p, const QString &name)
     {
         Server_CardZone *hand = p->getZones().value(ZoneNames::HAND);
@@ -5316,6 +5339,9 @@ TEST_F(RuledBatchTest, DisguiseCastMovesTheReservedHandCardFaceDownAndResolvesIt
     commit.mutable_commit_spell_cast()->set_transaction_id(51u);
     ruled::v1::IpcResponse committed;
     committed.set_ok(true);
+    auto *castBreak = committed.mutable_batch()->add_events()->mutable_presentation_identity_break();
+    castBreak->set_object_id(302u);
+    castBreak->set_zone_change_generation(3u);
     auto *pushed = committed.mutable_batch()->add_events()->mutable_stack_pushed();
     pushed->set_object_id(302u);
     pushed->set_face_down(true);
@@ -5332,12 +5358,22 @@ TEST_F(RuledBatchTest, DisguiseCastMovesTheReservedHandCardFaceDownAndResolvesIt
     EXPECT_EQ(boundStackServerCardId(302u), second->getId());
     EXPECT_EQ(p1->getZones().value(ZoneNames::HAND)->getCards(), (QList<Server_Card *>{first}));
 
+    // CR 708.5: only the player who controls the spell may look at it.
+    const QString spellLook = QStringLiteral("Dog Walker@%1").arg(second->getId());
+    const auto onStack = privateFaceDownNamesAfter(committed);
+    ASSERT_TRUE(onStack.has_value());
+    EXPECT_EQ(onStack->value(p1->getPlayerId()), QStringList{spellLook});
+    EXPECT_TRUE(onStack->value(p2->getPlayerId()).isEmpty());
+
     ruled::v1::IpcResponse resolvedResponse;
     resolvedResponse.set_ok(true);
     auto *resolved = resolvedResponse.mutable_batch()->add_events()->mutable_stack_resolved();
     resolved->set_object_id(302u);
     resolved->set_destination(ruled::v1::STACK_RESOLVE_DESTINATION_BATTLEFIELD);
     resolved->set_owner_player_id(p1->getPlayerId());
+    auto *entryBreak = resolvedResponse.mutable_batch()->add_events()->mutable_presentation_identity_break();
+    entryBreak->set_object_id(302u);
+    entryBreak->set_zone_change_generation(4u);
     callBatchApply(resolvedResponse);
 
     EXPECT_TRUE(stack->getCards().isEmpty());
@@ -5345,6 +5381,151 @@ TEST_F(RuledBatchTest, DisguiseCastMovesTheReservedHandCardFaceDownAndResolvesIt
     ASSERT_EQ(table.size(), 1);
     EXPECT_EQ(table.first(), second);
     EXPECT_TRUE(second->getFaceDown()) << "a face-down spell becomes a face-down permanent";
+
+    const auto afterResolution = privateFaceDownNamesAfter(resolvedResponse);
+    ASSERT_TRUE(afterResolution.has_value());
+    EXPECT_TRUE(afterResolution->value(p1->getPlayerId()).isEmpty()) << "the stack look ends with the spell";
+}
+
+TEST_F(RuledBatchTest, FaceDownSpellWithoutItsOwnIdentityIsNotNamedToItsCaster)
+{
+    // The private name must never link a face-down spell to an object that was public before.
+    seedCardCatalog({"Dog Walker"});
+    Server_Card *card = addCardToHand(p1, "Dog Walker");
+    ruled::v1::IpcResponse seed;
+    seed.set_ok(true);
+    appendP1ZoneViewWithPrivateCards(seed, {{302u, QStringLiteral("dog_walker")}}, {});
+    callBatchApply(seed);
+    ASSERT_EQ(bindingFor(p1).findHandCardByEngineIndex(p1, 0), card);
+
+    ruled::v1::IpcResponse committed;
+    committed.set_ok(true);
+    auto *pushed = committed.mutable_batch()->add_events()->mutable_stack_pushed();
+    pushed->set_object_id(302u);
+    pushed->set_face_down(true);
+    const auto names = privateFaceDownNamesAfter(committed);
+    ASSERT_TRUE(names.has_value());
+    EXPECT_TRUE(names->value(p1->getPlayerId()).isEmpty());
+    EXPECT_TRUE(names->value(p2->getPlayerId()).isEmpty());
+}
+
+TEST_F(RuledBatchTest, LookingAtOpposingFaceDownCreaturesNamesThemOnlyToThatPlayer)
+{
+    // Lumbering Laundry: the engine lists the creatures one player may look at this turn.
+    seedCardCatalog({"Hill Giant"});
+    Server_Card *hidden = addCardToTable(p2, "Hill Giant");
+    hidden->setFaceDown(true);
+    const auto response = [&](bool looking) {
+        ruled::v1::IpcResponse r;
+        r.set_ok(true);
+        auto *view = r.mutable_batch()->add_events()->mutable_zone_view();
+        auto viewer = buildPerPlayerView(p1, {}, {});
+        if (looking) {
+            auto *look = viewer.add_private_face_down_creatures();
+            look->set_card_id("hill_giant");
+            look->set_object_id(9810u);
+            look->set_zone_change_generation(7u);
+        }
+        *view->add_per_player() = viewer;
+        auto controller = buildPerPlayerView(p2, {9810u}, {false});
+        auto *object = controller.mutable_battlefield_objects(0);
+        object->set_face_down(true);
+        object->set_zone_change_generation(7u);
+        *view->add_per_player() = controller;
+        return r;
+    };
+    const QStringList name{QStringLiteral("Hill Giant@%1").arg(hidden->getId())};
+    auto *spectator = new Server_Player(game, 3, userA, true, nullptr);
+    insertParticipant(3, spectator);
+    for (const bool looking : {false, true, false}) {
+        const auto r = response(looking);
+        ASSERT_TRUE(callBatchApply(r).zoneViewApplied);
+        const auto names = privateFaceDownNamesAfter(r);
+        ASSERT_TRUE(names.has_value());
+        EXPECT_EQ(names->value(p1->getPlayerId()), looking ? name : QStringList{});
+        EXPECT_EQ(names->value(p2->getPlayerId()), name) << "its controller may always look at it";
+        const auto publicViews = redactFor(r.batch(), spectator);
+        for (const auto &event : publicViews.events())
+            for (const auto &player : event.zone_view().per_player())
+                EXPECT_EQ(player.private_face_down_creatures_size(), 0);
+        const auto publicMaps = redactFor(appendedServerMaps(), spectator);
+        for (const auto &event : publicMaps.events())
+            EXPECT_EQ(event.face_down_object_map().entries_size(), 0);
+    }
+}
+
+TEST_F(RuledBatchTest, CloakedPileMovesDoNotShowWhichPermanentEachCardWas)
+{
+    // CR 701.58: the pile is shuffled before it is cloaked. The engine's shuffled order must not
+    // be undone by following physical card ids from the battlefield through exile and back.
+    seedCardCatalog({"Grizzly Bears", "Hill Giant", "Dog Walker"});
+    const QStringList names{"Grizzly Bears", "Hill Giant", "Dog Walker"};
+    const std::array<std::string, 3> cardIds{"grizzly_bears", "hill_giant", "dog_walker"};
+    const std::array<quint32, 3> oids{4101u, 4102u, 4103u};
+    p2Capture = std::make_unique<CapturingTestUserInterface>(&server);
+    p2->setUserInterface(p2Capture.get());
+
+    // Every shuffled order must look the same to the opponent.
+    std::optional<QList<QPair<int, int>>> shown;
+    for (const std::array<int, 3> &order :
+         {std::array<int, 3>{0, 1, 2}, std::array<int, 3>{2, 0, 1}, std::array<int, 3>{1, 2, 0}}) {
+        std::array<Server_Card *, 3> cards{};
+        for (int i = 0; i < 3; ++i) {
+            cards[i] = addCardToTable(p1, names[i]);
+            bindPublicObject(p1, oids[i], cards[i]);
+        }
+        p2Capture->gameEvents.clear();
+        ruled::v1::IpcResponse cloak;
+        cloak.set_ok(true);
+        const auto addMove = [&](int i, ruled::v1::PermanentMoved::Destination destination) {
+            auto *move = cloak.mutable_batch()->add_events()->mutable_permanent_moved();
+            move->set_object_id(oids[i]);
+            move->set_owner_player_id(p1->getPlayerId());
+            move->set_controller_player_id(p1->getPlayerId());
+            move->set_card_id(cardIds[i]);
+            move->set_destination(destination);
+            move->set_face_down(true);
+        };
+        for (int i = 0; i < 3; ++i)
+            addMove(i, ruled::v1::PermanentMoved::DESTINATION_EXILE);
+        for (const int i : order)
+            addMove(i, ruled::v1::PermanentMoved::DESTINATION_BATTLEFIELD);
+        callBatchApply(cloak);
+
+        QList<int> exiled;
+        QList<QPair<int, int>> returned;
+        for (const auto &container : p2Capture->gameEvents) {
+            for (const auto &event : container.event_list()) {
+                if (!event.HasExtension(Event_MoveCard::ext))
+                    continue;
+                const auto &move = event.GetExtension(Event_MoveCard::ext);
+                if (move.target_zone() == ZoneNames::EXILE)
+                    exiled.append(move.new_card_id());
+                else
+                    returned.append({static_cast<int>(exiled.indexOf(move.card_id())),
+                                     static_cast<int>(returned.size())});
+                EXPECT_TRUE(move.card_name().empty() || move.target_zone() == ZoneNames::EXILE);
+            }
+        }
+        ASSERT_EQ(exiled.size(), 3);
+        ASSERT_EQ(returned.size(), 3);
+        for (const auto &step : returned)
+            EXPECT_GE(step.first, 0) << "every returning card is one the client knows in exile";
+        if (shown)
+            EXPECT_EQ(returned, *shown) << "the visible ids must not depend on the shuffled order";
+        shown = returned;
+
+        for (int i = 0; i < 3; ++i) {
+            ASSERT_EQ(findCardByEngineOid(p1, oids[i]), cards[i]) << "the engine binding follows the real card";
+            EXPECT_TRUE(cards[i]->getFaceDown());
+        }
+        auto *table = p1->getZones().value(ZoneNames::TABLE);
+        for (Server_Card *card : cards) {
+            table->removeCard(card);
+            delete card;
+        }
+    }
+    p2->setUserInterface(nullptr);
 }
 
 TEST_F(RuledBatchTest, LibrarySpellCastKeepsTheExactTopPhysicalCardHiddenUntilCommit)

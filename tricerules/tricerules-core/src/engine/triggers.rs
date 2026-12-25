@@ -806,6 +806,7 @@ impl GameEngine {
             let (EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller,
                 created_turn_instance,
+                ..
             }
             | EventObserverMatcher::CreatureDiesThisTurn {
                 controller,
@@ -850,6 +851,14 @@ impl GameEngine {
                 continue;
             }
 
+            let each_creature = matches!(
+                observer.matcher,
+                EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
+                    cardinality: CombatDamageTriggerCardinality::EachCreature,
+                    ..
+                }
+            );
+            let mut damaging_creatures = 0usize;
             let mut damaged_players = std::collections::BTreeSet::new();
             for event in events {
                 let GameEvent::DamageDealt { event } = event else {
@@ -865,13 +874,15 @@ impl GameEngine {
                 }
                 if let DamageRecipient::Player(damaged_player) = event.recipient {
                     damaged_players.insert(damaged_player);
+                    damaging_creatures += 1;
                 }
             }
-            delayed.extend(
-                damaged_players
-                    .into_iter()
-                    .map(|_| (None, payload.as_ref().clone())),
-            );
+            let occurrences = if each_creature {
+                damaging_creatures
+            } else {
+                damaged_players.len()
+            };
+            delayed.extend((0..occurrences).map(|_| (None, payload.as_ref().clone())));
         }
         delayed
     }
@@ -1037,6 +1048,14 @@ impl GameEngine {
                 // Rampaging Ferocidon needs the entering creature's controller, and Aether
                 // Flash needs the creature itself. Reuse the generation-bound reference so
                 // either instruction follows current characteristics or the correct LKI.
+                if let GameEvent::TurnedFaceUp { object, chosen_x } = event {
+                    match trigger.ability.trigger {
+                        TriggerCondition::WhenSelfTurnedFaceUp => {
+                            trigger.trigger_context.source_chosen_x = Some(*chosen_x);
+                        }
+                        _ => trigger.trigger_context.observed_object = Some(*object),
+                    }
+                }
                 if let GameEvent::EntersBattlefield {
                     object_id,
                     chosen_x,
@@ -1050,7 +1069,7 @@ impl GameEngine {
                                 | TriggerCondition::WhenSelfEntersOrIsPutIntoGraveyardFromBattlefield
                         )
                     {
-                        trigger.trigger_context.entering_chosen_x = Some(*chosen_x);
+                        trigger.trigger_context.source_chosen_x = Some(*chosen_x);
                         trigger.trigger_context.entering_spell =
                             self.state.spell_entry_facts.get(object_id).copied();
                     }
@@ -1766,18 +1785,32 @@ impl GameEngine {
                     })
                 })
                 .unwrap_or_default(),
-            GameEvent::TurnedFaceUp { object } => sources
-                .iter()
-                .filter(|candidate| {
-                    candidate.object_id == object.object_id
-                        && candidate.zone_change_generation == object.zone_change_generation
-                })
-                .flat_map(|candidate| {
-                    self.matching_snapshot_abilities(candidate, |condition| {
-                        *condition == TriggerCondition::WhenSelfTurnedFaceUp
+            GameEvent::TurnedFaceUp { object, .. } => {
+                let Some(fact) = self.event_object_fact(object.object_id) else {
+                    return vec![];
+                };
+                sources
+                    .iter()
+                    .flat_map(|source| {
+                        let is_self = source.object_id == object.object_id
+                            && source.zone_change_generation == object.zone_change_generation;
+                        self.matching_snapshot_abilities(source, |condition| match condition {
+                            TriggerCondition::WhenSelfTurnedFaceUp => is_self,
+                            TriggerCondition::WheneverPermanentTurnedFaceUp {
+                                controller,
+                                filter,
+                            } => {
+                                self.relative_player_matches(
+                                    *controller,
+                                    object.controller_at_event,
+                                    source.controller,
+                                ) && self.event_filter_matches(filter, &fact, source)
+                            }
+                            _ => false,
+                        })
                     })
-                })
-                .collect(),
+                    .collect()
+            }
             GameEvent::EntersBattlefield { object_id, .. } => {
                 let Some(obj) = self.state.objects.get(object_id) else {
                     return vec![];
@@ -4119,12 +4152,17 @@ impl GameEngine {
         });
         let ability_program =
             authored_definition.and_then(|definition| ability_program(self, definition));
-        let needs_target = target_schema_with_program(
+        let mut schema = target_schema_with_program(
             &ability.effect,
             ability.targeting.as_ref(),
             ability_program,
-        )
-        .has_targets();
+        );
+        schema.settle_trigger_x(
+            ability.targeting.as_ref(),
+            trigger_context.source_chosen_x.unwrap_or(0),
+        );
+        // "Up to X targets" with X = 0 has no target to choose.
+        let needs_target = schema.groups.iter().any(|group| group.max > 0);
         let needs_choice = needs_target || ability.modal.is_some();
         if needs_choice {
             let was_empty = self.state.pending_triggers.is_empty();
@@ -4204,7 +4242,7 @@ impl GameEngine {
                 triggered_ability: Some(ability),
                 is_triggered: true,
                 is_copy: false,
-                chosen_x: trigger_context.entering_chosen_x.unwrap_or(0),
+                chosen_x: trigger_context.source_chosen_x.unwrap_or(0),
                 face_index: source_face_index,
                 chosen_modes: vec![],
                 cast_condition_results: Vec::new(),
@@ -4657,7 +4695,7 @@ mod tests {
             entry_cause: None,
         }]);
         assert_eq!(triggers.len(), 1);
-        assert_eq!(triggers[0].trigger_context.entering_chosen_x, None);
+        assert_eq!(triggers[0].trigger_context.source_chosen_x, None);
     }
 
     #[test]
@@ -7475,6 +7513,7 @@ mod tests {
             EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller: 17,
                 created_turn_instance: engine.state.turn_instance,
+                cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
             }
         );
         let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload else {

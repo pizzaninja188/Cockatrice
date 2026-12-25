@@ -9,9 +9,8 @@ use super::*;
 /// What happened when something tried to turn a permanent face up.
 #[derive(Clone)]
 pub(super) enum FaceUpOutcome {
-    /// The permanent is now face up with its normal characteristics. The caller fires
-    /// `GameEvent::TurnedFaceUp` for this object once its own instruction or action has
-    /// finished (CR 603.2).
+    /// The permanent is now face up with its normal characteristics. The caller passes every
+    /// object its instruction or action turned up to `finish_turning_face_up`.
     TurnedFaceUp(TriggerObjectRef),
     /// CR 701.40g / 701.58g: a manifested or cloaked instant or sorcery card is revealed and
     /// stays face down.
@@ -97,5 +96,86 @@ impl GameEngine {
                 .unwrap_or(0),
             controller_at_event: controller,
         })
+    }
+
+    /// Finish turning `turned` face up: place the counters of every "as this is turned face up"
+    /// ability (CR 614.1e, 708.11) as one batch, then fire `GameEvent::TurnedFaceUp` (CR 603.2).
+    /// `stack` is the resolving instruction's parked frame, or `None` for the special action.
+    /// Returns `true` when a CR 616.1 order choice suspended the change; the events then fire as
+    /// the choice completes.
+    pub(super) fn finish_turning_face_up(
+        &mut self,
+        turned: Vec<TriggerObjectRef>,
+        chosen_x: u32,
+        stack: Option<ParkedStackResolution>,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<bool, EngineError> {
+        // Every amount is counted once all of them are face up and before any counter is placed.
+        let placements = turned
+            .iter()
+            .filter_map(|object| {
+                let controller = object.controller_at_event;
+                let context = AmountContext::from_condition(
+                    self.static_source_condition_context(object.object_id, controller),
+                );
+                let counters = self
+                    .applying_layer_free_static_definitions(object.object_id)
+                    .into_iter()
+                    .filter_map(|ability| match ability {
+                        StaticAbilityDef::TurnedFaceUpWithCounters { counter, amount } => {
+                            Some((counter, self.resolve_amount(&amount, context)))
+                        }
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+                self.proposed_object_counter_placement(
+                    controller,
+                    object.object_id,
+                    counters,
+                    super::continuous::CounterPlacementOrigin::Effect,
+                )
+            })
+            .collect::<Vec<_>>();
+        if placements.is_empty() {
+            let fired = self.turned_face_up_events(&turned, chosen_x);
+            self.fire_triggers(&fired, events);
+            return Ok(false);
+        }
+        let completion =
+            crate::state::CounterPlacementCompletion::TurnedFaceUp { turned, chosen_x };
+        match stack {
+            Some(stack) => Ok(self
+                .begin_counter_placement_batch(placements, stack, completion, events)?
+                .is_none()),
+            None => self.begin_unstacked_counter_placement_batch(placements, completion, events),
+        }
+    }
+
+    /// The events for permanents that were turned face up and are still the same objects.
+    pub(super) fn turned_face_up_events(
+        &self,
+        turned: &[TriggerObjectRef],
+        chosen_x: u32,
+    ) -> Vec<GameEvent> {
+        turned
+            .iter()
+            .filter(|object| {
+                self.state
+                    .objects
+                    .get(&object.object_id)
+                    .is_some_and(|current| current.zone == Zone::Battlefield)
+                    && self
+                        .state
+                        .zone_change_generation
+                        .get(&object.object_id)
+                        .copied()
+                        .unwrap_or(0)
+                        == object.zone_change_generation
+            })
+            .map(|object| GameEvent::TurnedFaceUp {
+                object: *object,
+                chosen_x,
+            })
+            .collect()
     }
 }

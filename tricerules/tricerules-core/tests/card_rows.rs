@@ -10,10 +10,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use tricerules_cards::{CastCostOptionDef, CounterKind, Keyword};
-use tricerules_core::state::{BlockingChoice, Zone};
+use tricerules_core::state::{BlockingChoice, TurnStep, Zone};
 use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
 use tricerules_proto::ruled::v1::cost_selection::Selection;
-use tricerules_proto::ruled::v1::{CostObjectRef, CostObjectRefs, PaymentMana, PaymentSelection};
+use tricerules_proto::ruled::v1::{
+    CostObjectRef, CostObjectRefs, FaceUpProcedure, PaymentMana, PaymentSelection, TargetRefKind,
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -86,6 +88,21 @@ struct Cast {
     /// Promises the gift (cost group 0) to this player.
     #[serde(default)]
     gift: Option<u32>,
+    /// Casts a disguise card face down. `mana` then defaults to `{3}`.
+    #[serde(default)]
+    face_down: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TurnFaceUp {
+    card: String,
+    #[serde(default)]
+    player: usize,
+    /// Pays exactly this for the disguise cost.
+    mana: String,
+    #[serde(default)]
+    x: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -106,6 +123,8 @@ struct Activate {
 enum Step {
     Cast(Cast),
     Activate(Activate),
+    /// The special action that turns a face-down permanent face up for its disguise cost.
+    TurnFaceUp(TurnFaceUp),
     PlayLand(String),
     /// Every player passes once: the top of the stack resolves, or the step ends.
     Pass,
@@ -226,7 +245,15 @@ impl Run {
 
     fn target(&self, target: &Target) -> TargetRef {
         match target {
-            Target::Object(name) => target_object(self.object(name)).remove(0),
+            Target::Object(name) => {
+                let object = self.object(name);
+                let mut target = target_object(object).remove(0);
+                // As a client does; a group that takes cards from both zones tells them apart.
+                if self.engine.state.objects[&object].zone == Zone::Graveyard {
+                    target.kind = TargetRefKind::Graveyard as i32;
+                }
+                target
+            }
             Target::Player(player) => target_player(*player as i32).remove(0),
             Target::Group(group_index, inner) => TargetRef {
                 group_index: *group_index,
@@ -347,7 +374,11 @@ impl Run {
                 let printed = || {
                     let card = &self.engine.state.objects[&object].card_id;
                     let card = tricerules_cards::registry::global().get(card).unwrap();
-                    card.primary_face().mana_cost.to_string()
+                    if cast.face_down {
+                        "{3}".to_string()
+                    } else {
+                        card.primary_face().mana_cost.to_string()
+                    }
                 };
                 let mana = mana_from(&cast.mana.clone().unwrap_or_else(printed));
                 let mut command = if cast.modes.is_empty() {
@@ -361,6 +392,9 @@ impl Run {
                     cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect())
                 };
                 if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
+                    if cast.face_down {
+                        spell.cast_method = CastMethod::Disguise as i32;
+                    }
                     spell.cost_selections = discards;
                     spell.cast_cost_group_selections = self.cast_costs(object, &cast.costs);
                     let gift = cast.gift.map(|player| CastCostGroupSelection {
@@ -397,6 +431,36 @@ impl Run {
                 let source = self.object(&activate.source);
                 let command = activate_ability_for(&self.engine, source, activate.ability, targets);
                 (player, command)
+            }
+            Step::TurnFaceUp(turn) => {
+                let player = self.engine.state.players[turn.player].id;
+                let mana = mana_from(&turn.mana);
+                let paid = PaymentMana {
+                    w: mana.w,
+                    u: mana.u,
+                    b: mana.b,
+                    r: mana.r,
+                    g: mana.g,
+                    c: mana.c,
+                };
+                give_mana(&mut self.engine, player, mana);
+                let source = self.reference(self.object(&turn.card));
+                let action = ExecutePermanentAction {
+                    kind: PermanentActionKind::TurnFaceUp as i32,
+                    object_id: source.object_id,
+                    expected_zone_change_generation: source.zone_change_generation,
+                    face_up_procedure: FaceUpProcedure::Disguise as i32,
+                    x_value: turn.x,
+                    payment: Some(PaymentSelection {
+                        expected_state_revision: self.engine.state.command_index,
+                        source: Some(source),
+                        mana: Some(paid),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                };
+                let cmd = Some(Cmd::ExecutePermanentAction(action));
+                (player, RuledCommand { cmd })
             }
             Step::PlayLand(name) => {
                 let object = self.object(name);
@@ -443,6 +507,13 @@ impl Run {
                 (1, declare_blockers(pairs.iter().map(pair).collect()))
             }
             other => panic!("{other:?} is not one command"),
+        }
+    }
+
+    /// A rejected block leaves the declaration open for the next step.
+    fn reach_blocks(&mut self) {
+        if self.engine.state.turn_step != TurnStep::DeclareBlockers {
+            pass_priority_round(&mut self.engine);
         }
     }
 
@@ -498,6 +569,9 @@ impl Run {
                 .expect("pay the offered cost");
             }
             Step::Rejected(inner) => {
+                if matches!(**inner, Step::Block(_)) {
+                    self.reach_blocks();
+                }
                 let (player, command) = self.command(inner);
                 reject_unchanged(&mut self.engine, player, &command);
                 // The mana the illegal step named must not pay for a later one.
@@ -514,7 +588,7 @@ impl Run {
                 if matches!(step, Step::Attack(_)) {
                     advance_main1_to_declare_attackers(&mut self.engine);
                 } else {
-                    pass_priority_round(&mut self.engine);
+                    self.reach_blocks();
                 }
                 let (player, command) = self.command(step);
                 semantic::accepted(&mut self.engine, player, &command);

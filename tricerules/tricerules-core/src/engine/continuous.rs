@@ -767,7 +767,11 @@ impl GameEngine {
         )
     }
 
-    fn player_rule_effect_applies(&self, effect: &ContinuousEffect, pid: PlayerId) -> bool {
+    pub(super) fn player_rule_effect_applies(
+        &self,
+        effect: &ContinuousEffect,
+        pid: PlayerId,
+    ) -> bool {
         let AffectedScope::Player(mut affected_player) = effect.affected else {
             return false;
         };
@@ -1029,6 +1033,9 @@ impl GameEngine {
                 StaticAbilityDef::EntersWithCounters { .. } => {
                     // CR 614.1c / 122.6 entry replacements are evaluated against the proposed
                     // event in `engine::replacement`; there is no post-entry effect to emit.
+                }
+                StaticAbilityDef::TurnedFaceUpWithCounters { .. } => {
+                    // CR 614.1e: applied while turning face up (`engine::turn_face_up`).
                 }
                 StaticAbilityDef::UntapsDuringOtherPlayersUntapSteps
                 | StaticAbilityDef::UntapControlledPermanentsDuringOtherPlayersUntapSteps {

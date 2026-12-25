@@ -1054,6 +1054,97 @@ pub(super) fn exile(
     Ok(EffectOutcome::Continue)
 }
 
+/// Exile the chosen permanents and graveyard cards in one event and link them to the source.
+pub(super) fn exile_permanents_or_graveyard_cards(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::ExilePermanentsOrGraveyardCards {
+        linked_exile_id, ..
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let producer = cx
+        .top
+        .triggered_ability
+        .as_ref()
+        .map(|ability| ability.ability_id.clone())
+        .ok_or(EngineError::Illegal(
+            "linked exile requires a triggered producer",
+        ))?;
+    let key = linked_exile_key(cx.engine, cx.top, linked_exile_id, producer)?;
+    let exiling = cx
+        .targets_by_role
+        .first()
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(|&id| {
+            cx.target_in_zone_is_current_in_role(id, 0, Zone::Battlefield)
+                || cx.target_in_zone_is_current_in_role(id, 0, Zone::Graveyard)
+        })
+        .filter_map(|id| {
+            let object = cx.engine.state.objects.get(&id)?;
+            let name = object_display_name(&cx.engine.state, cx.engine.registry, id);
+            Some((id, object.owner, object.controller, name))
+        })
+        .collect::<Vec<_>>();
+    if exiling.is_empty() {
+        return Ok(EffectOutcome::Continue);
+    }
+    let engine = &mut *cx.engine;
+    let snapshot = engine.snapshot_zone_event();
+    let leave_events = exiling
+        .iter()
+        .filter_map(|(id, ..)| engine.battlefield_leave_event(*id))
+        .collect::<Vec<_>>();
+    for (id, ..) in &exiling {
+        move_object_to_zone(&mut engine.state, engine.registry, *id, Zone::Exile, None)?;
+    }
+    engine.fire_zone_triggers(snapshot, leave_events, cx.events);
+    for (id, owner, controller, name) in exiling {
+        cx.events
+            .push(ev_log(format!("{} exiles {name}", cx.spell_label)));
+        cx.events.push(permanent_moved_event(
+            &engine.state,
+            id,
+            owner,
+            rv1::permanent_moved::Destination::Exile,
+        ));
+        // A replacement may have sent the object somewhere else; only an exiled card is linked.
+        if engine
+            .state
+            .objects
+            .get(&id)
+            .is_none_or(|object| object.zone != Zone::Exile)
+        {
+            continue;
+        }
+        let zone_change_generation = engine
+            .state
+            .zone_change_generation
+            .get(&id)
+            .copied()
+            .unwrap_or(0);
+        engine
+            .state
+            .linked_exile_records
+            .entry(key.clone())
+            .or_default()
+            .push(LinkedExiledObject {
+                object_id: id,
+                zone_change_generation,
+            });
+        cx.effect_result.record_exiled_objects([TriggerObjectRef {
+            object_id: id,
+            zone_change_generation,
+            controller_at_event: controller,
+        }]);
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn exile_target_and_copy_unless_aura(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,

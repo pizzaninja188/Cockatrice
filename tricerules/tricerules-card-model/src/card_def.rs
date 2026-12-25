@@ -685,6 +685,11 @@ pub struct CardFace {
     /// (CR 702.168a-b). Dog Walker and Branch of Vitu-Ghazi (a land) both carry one.
     #[serde(default)]
     pub disguise_cost: Option<ManaCost>,
+    /// "Disguise {5}{R}. This cost is reduced by {1} for each ..." (Fugitive Codebreaker): generic
+    /// mana taken off the disguise cost only, counted as the permanent is turned face up. The
+    /// {3} paid to cast the card face down is a different cost and is not reduced.
+    #[serde(default)]
+    pub disguise_cost_reduction: Option<crate::primitives::Amount>,
     /// CR 702.170a: the cost of the Plot special action, which exiles this card from its
     /// owner's hand as a plotted card (Djinn of Fool's Fall, Stagecoach Security).
     #[serde(default)]
@@ -1173,6 +1178,8 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub disguise_cost: Option<ManaCost>,
     #[serde(default)]
+    pub disguise_cost_reduction: Option<crate::primitives::Amount>,
+    #[serde(default)]
     pub plot_cost: Option<ManaCost>,
     #[serde(default)]
     pub additional_costs: Vec<AdditionalCost>,
@@ -1273,6 +1280,7 @@ impl RawCardDefinition {
                 warp_cost: self.warp_cost,
                 sneak_cost: self.sneak_cost,
                 disguise_cost: self.disguise_cost,
+                disguise_cost_reduction: self.disguise_cost_reduction,
                 plot_cost: self.plot_cost,
                 additional_costs: self.additional_costs,
                 cast_cost_groups: self.cast_cost_groups,

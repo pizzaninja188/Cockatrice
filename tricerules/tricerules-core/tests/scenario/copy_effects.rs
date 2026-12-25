@@ -238,6 +238,7 @@ fn token_copy_inline_ability_preserves_explicit_target_groups() {
                 chooser: Default::default(),
                 min: 1,
                 max: 1,
+                max_is_x: false,
                 prompt: "Choose a damage recipient".into(),
                 effect_indices: vec![index],
                 distinct_from: vec![],

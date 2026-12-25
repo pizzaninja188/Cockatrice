@@ -743,13 +743,18 @@ impl GameEngine {
         // Capture the public identity receipt before reserving the card on the Stack. A face-down
         // exiled card turns face up just before its accepted cast announcement (CR 406.3a / 601.2a);
         // cancellation restores the original object snapshot but does not erase public knowledge.
-        let face_down_exile_reveal_events = super::reveals::face_down_exile_reveal_events(
-            &self.state,
-            self.registry,
-            oid,
-            "casting a card from exile",
-        )
-        .unwrap_or_default();
+        // A card being cast face down is never turned face up.
+        let face_down_exile_reveal_events = if prepared.cast_method == SpellCastMethod::Disguise {
+            Vec::new()
+        } else {
+            super::reveals::face_down_exile_reveal_events(
+                &self.state,
+                self.registry,
+                oid,
+                "casting a card from exile",
+            )
+            .unwrap_or_default()
+        };
         let reveals_face_down_exile = !face_down_exile_reveal_events.is_empty();
         let face_index = prepared.idx;
 
@@ -1367,24 +1372,32 @@ impl GameEngine {
                         .ok_or(EngineError::Illegal(
                             "card has no cast-from-exile permission",
                         ))?;
+                    // CR 702.168b: a face-down spell's mana value is 0, whatever its card's is.
                     if permission.max_face_mana_value.is_some_and(|maximum| {
-                        self.registry
-                            .get(&object.card_id)
-                            .and_then(|definition| definition.face(face_index))
-                            .and_then(|face| {
-                                if command.prototyped {
-                                    face.prototyped_face()
-                                } else {
-                                    Some((*face).clone())
-                                }
-                            })
-                            .is_none_or(|face| face.mana_cost.mana_value() > maximum)
+                        cast_method != SpellCastMethod::Disguise
+                            && self
+                                .registry
+                                .get(&object.card_id)
+                                .and_then(|definition| definition.face(face_index))
+                                .and_then(|face| {
+                                    if command.prototyped {
+                                        face.prototyped_face()
+                                    } else {
+                                        Some((*face).clone())
+                                    }
+                                })
+                                .is_none_or(|face| face.mana_cost.mana_value() > maximum)
                     }) {
                         return Err(EngineError::Illegal(
                             "spell face exceeds the cast permission's mana-value limit",
                         ));
                     }
+                    // CR 702.168a: a card may be cast face down from any zone it could be played
+                    // from, so a permission to cast it for its cost covers disguise's {3} too.
                     let method_matches = special_method == Some(cast_method)
+                        || cast_method == SpellCastMethod::Disguise
+                            && special_method.is_none()
+                            && permission.allows_disguise_cast()
                         || matches!(
                             (&permission.cast_cost, cast_method),
                             (
@@ -2335,6 +2348,21 @@ impl GameEngine {
         }
         for ev in payment.move_events {
             batch.events.push(ev);
+        }
+        if concealed {
+            // CR 708.4: nobody can tell which card this spell is, even one they saw before (a
+            // returned permanent, a revealed card). It becomes a new object in every client view.
+            let generation = self
+                .state
+                .zone_change_generation
+                .get(&oid)
+                .copied()
+                .unwrap_or(0);
+            batch
+                .events
+                .push(super::events::ev_presentation_identity_break(
+                    oid, generation,
+                ));
         }
         batch.events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {

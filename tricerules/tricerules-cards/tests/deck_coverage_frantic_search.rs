@@ -25,7 +25,7 @@ fn flat_chosen_untap_requires_a_typed_program_input() {
     ] {
         let error = probe(&effects).expect_err("incompatible receipt rejected");
         assert!(
-            error.contains("UntapChosenPermanents requires an authored Program input"),
+            error.contains("chosen permanents require an authored Program input"),
             "{error}"
         );
     }
@@ -34,7 +34,7 @@ fn flat_chosen_untap_requires_a_typed_program_input() {
     probe(&wrapped).unwrap();
     let error = probe(&format!("{wrapped},UntapChosenPermanents"))
         .expect_err("flat lists cannot bind an explicit Program input");
-    assert!(error.contains("UntapChosenPermanents requires an authored Program input"));
+    assert!(error.contains("chosen permanents require an authored Program input"));
     let nested = probe(&format!(
         "{CHOICE},Conditional(condition:ActivePlayer(players:Controller),effect:UntapChosenPermanents)"
     ))

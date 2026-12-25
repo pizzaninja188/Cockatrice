@@ -194,6 +194,16 @@ impl GameEngine {
                 .as_ref()
                 .map_or("entry", |stack| stack.item.card_id.as_str()),
         )?;
+        if matches!(
+            &batch,
+            SimultaneousEntryBatch::Zone(zone)
+                if matches!(
+                    zone.completion,
+                    Some(crate::state::ZoneEntryCompletion::ShuffledFaceDownPile)
+                )
+        ) {
+            return Ok(Some(batch));
+        }
         let entrants = Self::simultaneous_entry_ids(&batch);
         let original_generations = entrants
             .iter()

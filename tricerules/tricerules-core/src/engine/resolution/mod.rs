@@ -19,6 +19,7 @@ use tricerules_card_model::primitives::{
 use tricerules_card_model::{ChoiceId, ChoicePresentation};
 
 mod chaos_warp;
+mod cloak;
 mod instruction;
 use instruction::{ResolvedInstruction, ResolvedTargets};
 mod choices;

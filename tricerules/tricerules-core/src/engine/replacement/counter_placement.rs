@@ -1100,8 +1100,8 @@ impl GameEngine {
         }
     }
 
-    /// Resolve a turn-based parent counter action that has no stack item to resume. The only
-    /// current caller is the simultaneous Saga lore action.
+    /// Resolve a parent counter action that has no stack item to resume: the simultaneous Saga
+    /// lore action, or the special action that turns a permanent face up.
     pub(in crate::engine) fn begin_unstacked_counter_placement_batch(
         &mut self,
         mut events: Vec<ProposedCounterPlacement>,
@@ -1111,9 +1111,10 @@ impl GameEngine {
         if !matches!(
             completion,
             crate::state::CounterPlacementCompletion::SagaLore { .. }
+                | crate::state::CounterPlacementCompletion::TurnedFaceUp { .. }
         ) {
             return Err(EngineError::Illegal(
-                "unstacked counter batches require a turn-based completion",
+                "unstacked counter batches require a turn-based or special-action completion",
             ));
         }
         events.sort_by_key(|event| {
@@ -2131,6 +2132,10 @@ impl GameEngine {
                 crate::state::CounterPlacementCompletion::SagaLore { sagas, .. } => {
                     sagas.first().map(|saga| saga.object_id).unwrap_or_default()
                 }
+                crate::state::CounterPlacementCompletion::TurnedFaceUp { turned, .. } => turned
+                    .first()
+                    .map(|object| object.object_id)
+                    .unwrap_or_default(),
                 crate::state::CounterPlacementCompletion::ManaAbility(resolution) => {
                     resolution.source_object_id
                 }
@@ -2839,7 +2844,7 @@ impl GameEngine {
         actual == expected
     }
 
-    fn finish_unstacked_saga_lore_action(
+    fn finish_unstacked_counter_action(
         &mut self,
         mut out: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
@@ -3183,6 +3188,10 @@ impl GameEngine {
                 )
                 | (
                     CounterPlacementRecipient::Object { .. },
+                    crate::state::CounterPlacementCompletion::TurnedFaceUp { .. },
+                )
+                | (
+                    CounterPlacementRecipient::Object { .. },
                     crate::state::CounterPlacementCompletion::CounterMove { .. },
                 )
                 | (
@@ -3218,6 +3227,7 @@ impl GameEngine {
                     | crate::state::CounterPlacementCompletion::ActivationCost { .. }
                     | crate::state::CounterPlacementCompletion::ProgramChooseBlight { .. }
                     | crate::state::CounterPlacementCompletion::SagaLore { .. }
+                    | crate::state::CounterPlacementCompletion::TurnedFaceUp { .. }
                     | crate::state::CounterPlacementCompletion::BlightEffect { .. }
                     | crate::state::CounterPlacementCompletion::Explore { .. }
                     | crate::state::CounterPlacementCompletion::DamageBatch { .. }
@@ -3332,6 +3342,13 @@ impl GameEngine {
                         self.replacement_object_display_name(*object_id, None),
                     ))),
                     (
+                        CounterPlacementRecipient::Object { object_id, .. },
+                        crate::state::CounterPlacementCompletion::TurnedFaceUp { .. },
+                    ) => out.push(ev_log(format!(
+                        "{} is turned face up with counters on it.",
+                        self.replacement_object_display_name(*object_id, None),
+                    ))),
+                    (
                         CounterPlacementRecipient::Player { player_id },
                         crate::state::CounterPlacementCompletion::Proliferate { .. },
                     ) => out.push(ev_log(format!(
@@ -3345,6 +3362,11 @@ impl GameEngine {
             game_events.push(GameEvent::Proliferated {
                 player: transaction.actor,
             });
+        }
+        if let crate::state::CounterPlacementCompletion::TurnedFaceUp { turned, chosen_x } =
+            completion
+        {
+            game_events.extend(self.turned_face_up_events(turned, *chosen_x));
         }
         if let crate::state::CounterPlacementCompletion::Amass {
             controller,
@@ -3659,49 +3681,59 @@ impl GameEngine {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::Proliferate { .. },
-            } => (stack.clone(), completion.clone()),
+            } => (Some(stack.clone()), completion.clone()),
             ResolutionContinuation::CounterReplacement {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::StackEffect { .. },
-            } if begun_flat => (stack.clone(), completion.clone()),
+            } if begun_flat => (Some(stack.clone()), completion.clone()),
             ResolutionContinuation::CounterReplacement {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::DistributedCounters { .. },
-            } if begun_distribution => (stack.clone(), completion.clone()),
+            } if begun_distribution => (Some(stack.clone()), completion.clone()),
             ResolutionContinuation::CounterReplacement {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::DoubleYourCounters { .. },
-            } => (stack.clone(), completion.clone()),
+            } => (Some(stack.clone()), completion.clone()),
             ResolutionContinuation::CounterReplacement {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::PoisonTargetUpToNine {
                         ..
                     },
-            } if begun_poison => (stack.clone(), completion.clone()),
+            } if begun_poison => (Some(stack.clone()), completion.clone()),
             ResolutionContinuation::CounterReplacement {
                 stack: Some(stack),
                 completion:
                     completion @ crate::state::CounterPlacementCompletion::TargetedPoison { .. },
-            } if begun_poison => (stack.clone(), completion.clone()),
+            } if begun_poison => (Some(stack.clone()), completion.clone()),
+            ResolutionContinuation::CounterReplacement {
+                stack,
+                completion:
+                    completion @ crate::state::CounterPlacementCompletion::TurnedFaceUp { .. },
+            } => (stack.clone(), completion.clone()),
             _ => return Ok(()),
         };
         let PendingReplacementEvent::Counters(batch) = &original_replacement else {
             return Ok(());
         };
-        if self.begun_chosen_counter_addition(&original_pending, Some(&original_replacement))
-            && !self.chosen_counter_addition_batch_is_current(&stack, &batch.events)
-        {
+        if let Some(stack) = stack.as_ref().filter(|stack| {
+            self.begun_chosen_counter_addition(&original_pending, Some(&original_replacement))
+                && !self.chosen_counter_addition_batch_is_current(stack, &batch.events)
+        }) {
             self.state.pending_resolution = None;
             self.state.pending_replacement_event = None;
             let completed = self.resume_parked_stack(stack.clone(), Vec::new())?;
             out.extend(completed.events);
             return Ok(());
         }
-        self.validate_counter_placement_completion_scope(&batch.events, &completion, Some(&stack))?;
+        self.validate_counter_placement_completion_scope(
+            &batch.events,
+            &completion,
+            stack.as_ref(),
+        )?;
         let mut batch = (**batch).clone();
         let old_decider = original_pending.deciding_player;
         let old_event_index = batch.event_index;
@@ -3793,7 +3825,11 @@ impl GameEngine {
             .retain(|event| recipient_is_current(self, event));
         batch.event_index = completed_count.min(batch.events.len());
         batch.applications.clear();
-        self.validate_counter_placement_completion_scope(&batch.events, &completion, Some(&stack))?;
+        self.validate_counter_placement_completion_scope(
+            &batch.events,
+            &completion,
+            stack.as_ref(),
+        )?;
 
         if let Some(candidates) = self.advance_counter_placement_batch(&mut batch)? {
             let event = batch
@@ -3833,7 +3869,7 @@ impl GameEngine {
                 .ok_or(EngineError::Illegal(
                     "no live player can order counter replacements",
                 ))?;
-            self.park_counter_placement_choice(batch, candidates, Some(stack), completion, out);
+            self.park_counter_placement_choice(batch, candidates, stack, completion, out);
             if let Some(pending) = self.state.pending_resolution.as_mut() {
                 pending.deciding_player = live_decider;
             }
@@ -3860,7 +3896,7 @@ impl GameEngine {
         let receipts = match self.commit_counter_placement_batch(
             &batch.events,
             &completion,
-            Some(&stack),
+            stack.as_ref(),
             out,
         ) {
             Ok(receipts) => receipts,
@@ -3870,6 +3906,11 @@ impl GameEngine {
                 self.state.pending_replacement_event = Some(original_replacement);
                 return Err(error);
             }
+        };
+        let Some(stack) = stack else {
+            // An unstacked action has no frame to resume; the departure's own state-based action
+            // and trigger pass finishes it.
+            return Ok(());
         };
         if let crate::state::CounterPlacementCompletion::Proliferate { transaction } = &completion {
             let completion_events = self.finish_proliferate_counter_leaf(
@@ -3881,6 +3922,11 @@ impl GameEngine {
             out.extend(completion_events.events);
             return Ok(());
         }
+        let begun_flat = begun_flat
+            || matches!(
+                completion,
+                crate::state::CounterPlacementCompletion::TurnedFaceUp { .. }
+            );
         let mut previous_result = if begun_flat {
             stack.previous_result().clone()
         } else {
@@ -4038,11 +4084,11 @@ impl GameEngine {
             crate::state::CounterPlacementCompletion::SagaLore { .. }
         ) {
             if !self.saga_lore_counter_batch_is_current(&batch.events, &completion) {
-                return self.finish_unstacked_saga_lore_action(events);
+                return self.finish_unstacked_counter_action(events);
             }
             match self.commit_counter_placement_batch(&batch.events, &completion, None, &mut events)
             {
-                Ok(_) => return self.finish_unstacked_saga_lore_action(events),
+                Ok(_) => return self.finish_unstacked_counter_action(events),
                 Err(error) => {
                     self.state.pending_replacement_event =
                         Some(PendingReplacementEvent::Counters(Box::new(batch)));
@@ -4050,6 +4096,15 @@ impl GameEngine {
                     return Err(error);
                 }
             }
+        }
+        if stack.is_none()
+            && matches!(
+                completion,
+                crate::state::CounterPlacementCompletion::TurnedFaceUp { .. }
+            )
+        {
+            self.commit_counter_placement_batch(&batch.events, &completion, None, &mut events)?;
+            return self.finish_unstacked_counter_action(events);
         }
         if let crate::state::CounterPlacementCompletion::DamageReplacement {
             damage_batch,

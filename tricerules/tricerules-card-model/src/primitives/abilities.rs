@@ -1209,6 +1209,16 @@ pub enum TriggerCondition {
     /// sorcery card that is revealed and left face down does not trigger it. Dog Walker and
     /// Exit Specialist trigger on their own disguise cost; Skirk Alarmist's effect counts too.
     WhenSelfTurnedFaceUp,
+    /// CR 708.8, observer form: each matching permanent turned face up, matched as it is once face
+    /// up. The event binds that permanent as the trigger object: Pyrotechnic Performer, Secret
+    /// Plans, Trail of Mystery. The source sees its own turning face up unless the filter excludes
+    /// it.
+    WheneverPermanentTurnedFaceUp {
+        #[serde(default)]
+        controller: CastTriggerPlayer,
+        #[serde(default)]
+        filter: super::PermanentEventFilter,
+    },
     /// CR 702.170a / 702.170c: this card became plotted, by its own plot special action or by
     /// an effect. The card is in exile by then, so the ability functions from exile and must
     /// declare `source_zone: Exile`. Aloe Alchemist and Longhorn Sharpshooter.
@@ -1720,7 +1730,8 @@ impl TriggerCondition {
                 filter.validate()
             }
             Self::WheneverPermanentEntersBattlefield { filter, .. } => filter.validate_linked(),
-            Self::WheneverCreatureDies { filter, .. }
+            Self::WheneverPermanentTurnedFaceUp { filter, .. }
+            | Self::WheneverCreatureDies { filter, .. }
             | Self::WheneverPlayerSacrificesPermanent { filter, .. } => filter.validate(),
             Self::WheneverPermanentLeavesBattlefield {
                 filter,
@@ -1798,6 +1809,7 @@ impl TriggerCondition {
                 | Self::WheneverCreatureDies { .. }
                 | Self::WheneverSelfBlocksCreature { .. }
                 | Self::WheneverPermanentEntersBattlefield { .. }
+                | Self::WheneverPermanentTurnedFaceUp { .. }
                 | Self::WheneverSelfBecomesBlockedByCreature { .. }
                 | Self::WheneverAttachedObjectAttacks
                 | Self::WheneverSelfTappedForKeywordCost { .. }
@@ -3036,9 +3048,13 @@ impl TriggeredAbilityDef {
             .any(SpellEffectKind::reads_trigger_object)
             && !self.trigger.supplies_battlefield_event_object()
             && !self.trigger.observes_permanent_entry()
+            && !matches!(
+                self.trigger,
+                TriggerCondition::WheneverPermanentTurnedFaceUp { .. }
+            )
         {
             return Err(
-                "a trigger object's characteristic requires a trigger that observes an entering or departing battlefield object"
+                "a trigger object's characteristic requires a trigger that observes an entering, turned-face-up or departing battlefield object"
                     .into(),
             );
         }
@@ -4421,6 +4437,16 @@ pub enum StaticAbilityDef {
         /// when the linked cast-cost option was selected.
         #[serde(default)]
         cast_cost_condition: Option<CastCostReceiptCondition>,
+    },
+    /// CR 614.1e / 708.11: "As this permanent is turned face up, put counters on it." The counters
+    /// are placed as part of turning face up, before anything can see or respond to the face-up
+    /// permanent, whether the special action or an effect turned it up. `amount` is read once the
+    /// permanent is face up. Bubble Smuggler puts four; Crowd-Control Warden counts your other
+    /// creatures and pairs this with [`Self::EntersWithCounters`] for "as this enters or is
+    /// turned face up".
+    TurnedFaceUpWithCounters {
+        counter: CounterKind,
+        amount: Amount,
     },
     /// CR 615: a prevention effect generated continuously while this permanent is on the
     /// battlefield. Anti-Venom protects itself and counts attempted damage; Vigor protects other

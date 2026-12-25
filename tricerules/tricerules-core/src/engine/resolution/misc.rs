@@ -69,6 +69,17 @@ pub(super) fn gain_player_hexproof_this_turn(cx: &mut EffectCx<'_>) -> EffectOut
     EffectOutcome::Continue
 }
 
+/// CR 708.5: the resolving controller may look at the other players' face-down creatures this
+/// turn. The view of each player reads the rule live, so it covers creatures that appear later.
+pub(super) fn look_at_face_down_creatures_this_turn(cx: &mut EffectCx<'_>) -> EffectOutcome {
+    push_controller_rule_this_turn(cx, ContinuousEffectKind::LookAtFaceDownCreatures);
+    cx.events.push(ev_log(format!(
+        "{}: P{} may look at face-down creatures they don't control until end of turn",
+        cx.spell_label, cx.controller
+    )));
+    EffectOutcome::Continue
+}
+
 /// CR 101.2 / 601.3: stop the selected players from casting matching spells this turn. The set
 /// of players is relative to the resolving controller, who stays its reference point even after
 /// leaving the game.
@@ -662,7 +673,7 @@ pub(super) fn turn_face_up(
                     "{} turns {subject_name} face up",
                     cx.spell_label
                 )));
-                turned_face_up.push(GameEvent::TurnedFaceUp { object });
+                turned_face_up.push(object);
             }
             super::super::turn_face_up::FaceUpOutcome::RevealedAndLeftFaceDown => {
                 cx.events.push(ev_log(format!(
@@ -675,8 +686,20 @@ pub(super) fn turn_face_up(
     }
     // CR 603.2: each permanent this instruction turned face up is one event, so a "when this
     // is turned face up" ability triggers even when an effect, not the special action, did it.
-    cx.engine.fire_triggers(&turned_face_up, cx.events);
-    Ok(EffectOutcome::Continue)
+    // CR 107.3f: an effect that turns it up announces no X, so any X is 0.
+    if turned_face_up.is_empty() {
+        return Ok(EffectOutcome::Continue);
+    }
+    let mut stack = cx.parked_stack();
+    stack.set_flat_tail(cx.effect_index.checked_add(1), cx.effect_result.clone());
+    if cx
+        .engine
+        .finish_turning_face_up(turned_face_up, 0, Some(stack), cx.events)?
+    {
+        Ok(EffectOutcome::Suspended)
+    } else {
+        Ok(EffectOutcome::Continue)
+    }
 }
 
 pub(super) fn gain_control(
@@ -691,6 +714,7 @@ pub(super) fn gain_control(
     };
     let duration = match duration {
         GainControlDuration::UntilEndOfTurn => EffectDuration::UntilEndOfTurn,
+        GainControlDuration::Indefinite => EffectDuration::Indefinite,
         GainControlDuration::WhileYouControlSource => {
             let Some(source_object_id) = cx.top.source_permanent_id else {
                 return Ok(EffectOutcome::Continue);
@@ -750,6 +774,7 @@ pub(super) fn gain_control(
     let duration_label = match duration {
         EffectDuration::UntilEndOfNextTurn { .. } => "until end of its controller's next turn",
         EffectDuration::WhileSourceControlledBy { .. } => "for as long as you control its source",
+        EffectDuration::Indefinite => "indefinitely",
         _ => "until end of turn",
     };
     cx.engine.state.continuous_effects.push(ContinuousEffect {
@@ -769,6 +794,65 @@ pub(super) fn gain_control(
         cx.spell_label,
         object_display_name(&cx.engine.state, cx.engine.registry, target),
     )));
+    Ok(EffectOutcome::Continue)
+}
+
+/// The target player gains control of each still-legal target permanent, all at once.
+pub(super) fn target_player_gains_control(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    cx.effect_result.record_count(
+        tricerules_card_model::primitives::CountResultKind::PermanentsGained,
+        0,
+    );
+    let Some(recipient) = cx
+        .targets_by_role
+        .first()
+        .and_then(|targets| targets.first())
+        .copied()
+        .filter(|&player| cx.target_is_current_in_role(player, 0))
+        .map(|player| player as PlayerId)
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let controlled_by_recipient = |engine: &GameEngine, id: ObjectId| {
+        engine
+            .characteristics(id)
+            .is_some_and(|characteristics| characteristics.controller == recipient)
+    };
+    let given = cx
+        .current_battlefield_targets(1)
+        .into_iter()
+        .filter(|&id| !controlled_by_recipient(cx.engine, id))
+        .collect::<Vec<_>>();
+    for &id in &given {
+        cx.engine.state.continuous_effects.push(ContinuousEffect {
+            trigger_grant_origin: None,
+            source_id: Some(cx.top.id),
+            affected: AffectedScope::Single(id),
+            kind: ContinuousEffectKind::Layer2Control {
+                controller: ControllerReference::Fixed(recipient),
+            },
+            condition: None,
+            duration: EffectDuration::Indefinite,
+            timestamp: cx.engine.state.command_index,
+        });
+    }
+    cx.engine.reindex_battlefield_control(cx.events)?;
+    let gained = given
+        .into_iter()
+        .filter(|&id| controlled_by_recipient(cx.engine, id))
+        .collect::<Vec<_>>();
+    for &id in &gained {
+        cx.events.push(ev_log(format!(
+            "P{recipient} gains control of {}.",
+            object_display_name(&cx.engine.state, cx.engine.registry, id)
+        )));
+    }
+    cx.effect_result.record_count(
+        tricerules_card_model::primitives::CountResultKind::PermanentsGained,
+        gained.len() as u32,
+    );
     Ok(EffectOutcome::Continue)
 }
 
@@ -827,10 +911,11 @@ pub(super) fn create_delayed_trigger_this_turn(
     };
     let (controller, created_turn_instance) = (cx.controller, cx.engine.state.turn_instance);
     let matcher = match &ability.trigger {
-        TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer { .. } => {
+        TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer { cardinality, .. } => {
             EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller,
                 created_turn_instance,
+                cardinality: *cardinality,
             }
         }
         TriggerCondition::WheneverCreatureDies { .. } => {

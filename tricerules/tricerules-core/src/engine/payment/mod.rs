@@ -528,7 +528,7 @@ impl GameEngine {
         action: SpecialActionManaPurpose,
         cost: &ManaCost,
     ) -> ManaCost {
-        let mut remaining = self
+        let reduction = self
             .state
             .players
             .iter()
@@ -542,6 +542,11 @@ impl GameEngine {
                 } if reduced == action => total.saturating_add(amount),
                 _ => total,
             });
+        Self::cost_less_generic(cost, reduction)
+    }
+
+    /// `cost` with up to `remaining` of its generic mana removed (CR 118.7a).
+    pub(super) fn cost_less_generic(cost: &ManaCost, mut remaining: u32) -> ManaCost {
         let mut cost = cost.clone();
         if remaining == 0 {
             return cost;
@@ -588,6 +593,9 @@ impl GameEngine {
         {
             return Err(EngineError::Illegal("you do not control that permanent"));
         }
+        if command.x_value != 0 && kind != Some(rv1::PermanentActionKind::TurnFaceUp) {
+            return Err(EngineError::Illegal("this action has no X to choose"));
+        }
         let (cost, purpose) = match kind {
             Some(rv1::PermanentActionKind::TurnFaceUp) => {
                 if !object.face_down {
@@ -602,7 +610,11 @@ impl GameEngine {
                     ));
                 }
                 let cost = self
-                    .face_up_option(command.object_id, command.face_up_procedure)?
+                    .face_up_option(
+                        command.object_id,
+                        command.face_up_procedure,
+                        command.x_value,
+                    )?
                     .cost;
                 (cost, SpecialActionManaPurpose::TurnFaceUp)
             }

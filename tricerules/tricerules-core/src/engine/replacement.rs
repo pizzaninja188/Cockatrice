@@ -3317,7 +3317,7 @@ impl GameEngine {
         let chosen_x = event.chosen_x;
         let entry_cause = event.entry_cause.clone();
         let concealed_face_down_entry = self.state.objects.get(&object_id).is_some_and(|object| {
-            matches!(object.zone, Zone::Hand | Zone::Library) && object.face_down
+            matches!(object.zone, Zone::Hand | Zone::Library | Zone::Stack) && object.face_down
         });
         let door_event = self.commit_battlefield_entry_state(event, attached_to)?;
         if concealed_face_down_entry {
