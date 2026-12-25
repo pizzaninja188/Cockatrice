@@ -1935,6 +1935,20 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 reason: "a special action cost reduction must be positive".into(),
             });
         }
+        if let StaticAbilityDef::ActivatedAbilityGenericReduction { filter, amount } = ability {
+            if *amount == 0 {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "an activated ability cost reduction must be positive".into(),
+                });
+            }
+            filter
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::SpellGenericReduction {
             amount,
             spell_filter,
@@ -2959,6 +2973,9 @@ fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String
         } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
         SpellEffectKind::ChooseLinkedExiledCard {
             linked_exile_id, ..
+        }
+        | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
+            linked_exile_id, ..
         } => {
             uses.entry(linked_exile_id.as_str().to_owned())
                 .or_default()
@@ -3466,6 +3483,14 @@ fn validate_linked_exile_copy_sources(face: &CardFace) -> Result<(), String> {
             {
                 copy_sources.push((producer_ability_id.clone(), linked_exile_id.clone()));
             }
+            if let SpellEffectKind::BecomeCopyOfLinkedExiledCard {
+                producer_ability_id,
+                linked_exile_id,
+                ..
+            } = effect
+            {
+                copy_sources.push((producer_ability_id.clone(), linked_exile_id.clone()));
+            }
             Ok(())
         })?;
     }
@@ -3481,7 +3506,7 @@ fn validate_linked_exile_copy_sources(face: &CardFace) -> Result<(), String> {
         }
         if matching != 1 {
             return Err(
-                "linked-exile token-copy source must name exactly one Exile producer with matching ability and link ids"
+                "linked-exile copy source must name exactly one Exile producer with matching ability and link ids"
                     .into(),
             );
         }
@@ -3770,6 +3795,10 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
                                 }
                                 SpellEffectKind::ChooseLinkedExiledCard {
                                     linked_exile_id, ..
+                                }
+                                | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
+                                    linked_exile_id,
+                                    ..
                                 } => {
                                     uses.entry(linked_exile_id.as_str().to_owned())
                                         .or_default()

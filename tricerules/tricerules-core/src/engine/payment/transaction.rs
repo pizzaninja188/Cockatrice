@@ -1046,7 +1046,7 @@ impl GameEngine {
         source_oid: ObjectId,
         mana_cost: &ManaCost,
         x_value: u32,
-        extra_generic: u32,
+        cost_increase: impl Into<FixedMana>,
         generic_reduction: u32,
         flex_payments: &[rv1::FlexPipPayment],
         costs: &[AdditionalCost],
@@ -1072,7 +1072,7 @@ impl GameEngine {
         let mut debits = Vec::with_capacity(costs.len() + cast_cost_groups.len() + 1);
         let mut combined_mana = mana_cost.clone();
         // Repeated fees fold into counts here so an announced count never allocates per repetition.
-        let mut extra_mana = FixedMana::generic(extra_generic);
+        let mut extra_mana = cost_increase.into();
         let mut waterbend_limit = None;
         let mut cast_cost_receipts = Vec::new();
         let mut group_selections: HashMap<usize, Vec<&rv1::CastCostGroupSelection>> =
@@ -2634,8 +2634,13 @@ impl GameEngine {
             ));
         }
 
-        let (mana_cost, extra_generic) =
-            super::apply_activated_mana_reduction(&mana_cost, extra_generic, mana_reduction)?;
+        let (mana_cost, extra_generic, generic_reduction) = super::apply_activated_mana_reduction(
+            &mana_cost,
+            extra_generic,
+            x_value,
+            flex_payments,
+            mana_reduction,
+        )?;
         if waterbend_limit.is_some() {
             waterbend_limit = Some(super::waterbend::generic_component(&mana_cost)?);
         }
@@ -2654,7 +2659,7 @@ impl GameEngine {
             mana: mana_cost,
             x_value,
             extra_mana: FixedMana::generic(extra_generic),
-            generic_reduction: 0,
+            generic_reduction,
             flex_payments: flex_payments.to_vec(),
             restricted_mana: restricted_mana.to_vec(),
             eligible_restricted_mana,

@@ -663,7 +663,8 @@ pub(super) fn activated_ability_info(
         .get(&source_id)
         .map(|object| object.controller)
         .unwrap_or_default();
-    let mana_cost = eng.effective_ability_mana_cost(controller, source_id, ability);
+    let (mana_cost, floored_generic_reduction) =
+        eng.effective_ability_mana_cost(controller, source_id, ability);
     let x_counter_mana_choice = ability.storage_counter_split_mana().map(|(first, second)| {
         rv1::ability_info::XCounterManaChoice {
             counter_label: tricerules_card_model::CounterKind::Storage
@@ -870,6 +871,7 @@ pub(super) fn activated_ability_info(
         })
     };
     rv1::AbilityInfo {
+        floored_generic_reduction,
         text: fallback.clone(),
         mana_cost,
         mana_produced,
@@ -2726,7 +2728,7 @@ fn legal_hand_actions_for_slots(
     only_slot: Option<usize>,
 ) -> Vec<rv1::LegalHandAction> {
     let in_scope = |hand_index: usize| only_slot.is_none_or(|slot| slot == hand_index);
-    let legendary = eng.legendary_resolution_cast_for(pid);
+    let free_cast = eng.free_cast_offer_for(pid);
     if let Some(opening) = &eng.state.opening {
         let Some((bottoming_player, _)) = opening.bottom else {
             return Vec::new();
@@ -2754,7 +2756,7 @@ fn legal_hand_actions_for_slots(
             })
             .collect();
     }
-    if eng.state.blocking_choice().is_some() && !legendary {
+    if eng.state.blocking_choice().is_some() && !free_cast {
         return Vec::new();
     }
     if eng.state.combat.as_ref().is_some_and(|combat| {
@@ -2764,14 +2766,14 @@ fn legal_hand_actions_for_slots(
     }) {
         return Vec::new();
     }
-    if eng.state.priority_player_id() != pid && !legendary {
+    if eng.state.priority_player_id() != pid && !free_cast {
         return Vec::new();
     }
 
     let Some(player_index) = eng.state.player_idx(pid) else {
         return Vec::new();
     };
-    if eng.state.turn_step == TurnStep::Cleanup && !eng.state.cleanup_priority_active && !legendary
+    if eng.state.turn_step == TurnStep::Cleanup && !eng.state.cleanup_priority_active && !free_cast
     {
         if eng.state.cleanup_discard_player == Some(pid)
             && eng.state.players[player_index].hand.len() > eng.maximum_hand_size(pid)
@@ -2796,8 +2798,8 @@ fn legal_hand_actions_for_slots(
         return Vec::new();
     }
 
-    let instant_ok = legendary || instant_timing_step_allowed(&eng.state);
-    let sorcery_ok = legendary || sorcery_speed_available(&eng.state, pid);
+    let instant_ok = free_cast || instant_timing_step_allowed(&eng.state);
+    let sorcery_ok = free_cast || sorcery_speed_available(&eng.state, pid);
     let combat_decl_lock = priority_locked_for_combat_declaration(&eng.state);
     let mut actions = Vec::new();
     for (hand_index, &oid) in eng.state.players[player_index].hand.iter().enumerate() {
@@ -2814,10 +2816,10 @@ fn legal_hand_actions_for_slots(
             if !definition.face_available_from_hand(face_index) {
                 continue;
             }
-            if legendary && !eng.legendary_cast_face_allowed(pid, oid, face_index) {
+            if free_cast && !eng.free_cast_face_allowed(pid, oid, face_index) {
                 continue;
             }
-            if !legendary && !combat_decl_lock {
+            if !free_cast && !combat_decl_lock {
                 actions.extend(disguise_hand_action(
                     eng,
                     pid,
@@ -2927,7 +2929,7 @@ fn legal_hand_actions_for_slots(
                 let mut cast_actions = Vec::new();
                 if cast_ok {
                     if face_cast_permitted
-                        && (legendary || eng.hand_without_mana_cost_permitted(pid))
+                        && (free_cast || eng.hand_without_mana_cost_permitted(pid))
                     {
                         let mut without_mana_cost = action.clone();
                         without_mana_cost.cast_method = rv1::CastMethod::WithoutManaCost as i32;
@@ -2936,7 +2938,7 @@ fn legal_hand_actions_for_slots(
                         // alternative method. Reuse the normal face's targets/additional costs.
                         actions.push(without_mana_cost);
                     }
-                    if legendary {
+                    if free_cast {
                         continue;
                     }
                     cast_actions.push(action);
@@ -3005,8 +3007,8 @@ fn legal_zone_cast_actions_for(
     only_object: Option<ObjectId>,
 ) -> Vec<rv1::LegalZoneCastAction> {
     let in_scope = |oid: ObjectId| only_object.is_none_or(|only| only == oid);
-    if eng.legendary_resolution_cast_for(pid) {
-        return legal_legendary_zone_cast_actions(eng, pid);
+    if eng.free_cast_offer_for(pid) {
+        return legal_free_zone_cast_actions(eng, pid);
     }
     let special_permission = eng.special_cast_permission(pid);
     let special = special_permission.is_some();
@@ -3529,7 +3531,7 @@ fn legal_zone_face_cast_actions(
     object_id: ObjectId,
     face_index: usize,
     face: &CardFace,
-    legendary_zone: Option<Zone>,
+    offered_zone: Option<Zone>,
 ) -> Vec<rv1::LegalZoneCastAction> {
     let generation = eng
         .state
@@ -3537,9 +3539,9 @@ fn legal_zone_face_cast_actions(
         .get(&object_id)
         .copied()
         .unwrap_or(0);
-    let legendary = matches!(legendary_zone, Some(Zone::Graveyard | Zone::Exile));
+    let free_cast = matches!(offered_zone, Some(Zone::Graveyard | Zone::Exile));
     let face_cast_permitted = eng.spell_cast_permitted(pid, face);
-    let prototype_cast_permitted = !legendary
+    let prototype_cast_permitted = !free_cast
         && face
             .prototyped_face()
             .is_some_and(|prototype_face| eng.spell_cast_permitted(pid, &prototype_face));
@@ -3558,8 +3560,8 @@ fn legal_zone_face_cast_actions(
         || !face_cast_timing_available(
             face,
             &cost_choices,
-            legendary || instant_timing_step_allowed(&eng.state),
-            legendary || sorcery_speed_available(&eng.state, pid),
+            free_cast || instant_timing_step_allowed(&eng.state),
+            free_cast || sorcery_speed_available(&eng.state, pid),
         )
         || !cost_choices.non_mana_costs_payable
     {
@@ -3576,12 +3578,12 @@ fn legal_zone_face_cast_actions(
     let mut action = rv1::LegalZoneCastAction {
         alternative_costs: Vec::new(),
         base_cost_unpayable: false,
-        source_zone: match legendary_zone {
+        source_zone: match offered_zone {
             Some(Zone::Graveyard) => rv1::CastSourceZone::Graveyard,
             Some(Zone::Exile) => rv1::CastSourceZone::Exile,
             Some(Zone::Command) => rv1::CastSourceZone::Command,
             None => rv1::CastSourceZone::Library,
-            _ => unreachable!("legendary hand casts use hand actions"),
+            _ => unreachable!("free hand casts use hand actions"),
         } as i32,
         object_id,
         zone_change_generation: generation,
@@ -3591,9 +3593,9 @@ fn legal_zone_face_cast_actions(
         min_modes: 0,
         max_modes: 0,
         modes: vec![],
-        cost: if legendary {
+        cost: if free_cast {
             ManaCost::default().to_string()
-        } else if legendary_zone == Some(Zone::Command) {
+        } else if offered_zone == Some(Zone::Command) {
             eng.commander_cost(pid, object_id, face.mana_cost.clone())
                 .to_string()
         } else {
@@ -3611,7 +3613,7 @@ fn legal_zone_face_cast_actions(
             face,
             &face.cost_modifiers,
         ),
-        cast_method: if legendary {
+        cast_method: if free_cast {
             rv1::CastMethod::WithoutManaCost
         } else {
             rv1::CastMethod::Normal
@@ -3664,7 +3666,7 @@ fn legal_zone_face_cast_actions(
     if face_cast_permitted {
         actions.push(action.clone());
     }
-    if !legendary {
+    if !free_cast {
         if let Some(prototype) =
             zone_prototype_variant(eng, pid, player_index, object_id, face, &action, None)
         {
@@ -4091,7 +4093,7 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
 }
 
 // Three-zone candidates stay typed internally; hand casts never masquerade as zone actions.
-pub(super) fn legendary_resolution_candidates(
+pub(super) fn free_cast_candidates(
     eng: &GameEngine,
     pid: PlayerId,
 ) -> Vec<(ObjectId, Zone, String)> {
@@ -4108,31 +4110,24 @@ pub(super) fn legendary_resolution_candidates(
             )
         })
         .collect();
-    result.extend(
-        legal_legendary_zone_cast_actions(eng, pid)
-            .into_iter()
-            .map(|a| {
-                (
-                    a.object_id,
-                    if a.source_zone == rv1::CastSourceZone::Graveyard as i32 {
-                        Zone::Graveyard
-                    } else {
-                        Zone::Exile
-                    },
-                    a.card_name,
-                )
-            }),
-    );
+    result.extend(legal_free_zone_cast_actions(eng, pid).into_iter().map(|a| {
+        (
+            a.object_id,
+            if a.source_zone == rv1::CastSourceZone::Graveyard as i32 {
+                Zone::Graveyard
+            } else {
+                Zone::Exile
+            },
+            a.card_name,
+        )
+    }));
     result
 }
-fn legal_legendary_zone_cast_actions(
-    eng: &GameEngine,
-    pid: PlayerId,
-) -> Vec<rv1::LegalZoneCastAction> {
+fn legal_free_zone_cast_actions(eng: &GameEngine, pid: PlayerId) -> Vec<rv1::LegalZoneCastAction> {
     let Some(index) = eng.state.player_idx(pid) else {
         return vec![];
     };
-    if !eng.legendary_resolution_cast_for(pid) || eng.state.pending_spell_cast.is_some() {
+    if !eng.free_cast_offer_for(pid) || eng.state.pending_spell_cast.is_some() {
         return vec![];
     }
     let mut result = vec![];
@@ -4140,7 +4135,7 @@ fn legal_legendary_zone_cast_actions(
     let mut objects: Vec<_> = eng.state.objects.values().collect();
     objects.sort_unstable_by_key(|object| object.id);
     for object in objects {
-        let Some(zone) = eng.legendary_cast_source_zone(pid, object.id) else {
+        let Some(zone) = eng.free_cast_source_zone(pid, object.id) else {
             continue;
         };
         if zone == Zone::Hand {
@@ -4150,7 +4145,7 @@ fn legal_legendary_zone_cast_actions(
             continue;
         };
         for (face_index, face) in definition.faces_iter().enumerate() {
-            if eng.legendary_cast_face_allowed(pid, object.id, face_index) {
+            if eng.free_cast_face_allowed(pid, object.id, face_index) {
                 result.extend(legal_zone_face_cast_actions(
                     eng,
                     pid,

@@ -639,7 +639,7 @@ impl CountExpression {
     /// Whether this reads a characteristic of the object its trigger event observed. Only a
     /// triggered ability whose event supplies a battlefield object can resolve it
     /// ([`TriggerCondition::supplies_battlefield_event_object`]).
-    pub(crate) fn reads_trigger_object(&self) -> bool {
+    pub fn reads_trigger_object(&self) -> bool {
         self.object_refs()
             .iter()
             .any(|object| matches!(object, ConditionObjectRef::TriggerObject))
@@ -892,6 +892,14 @@ impl Amount {
         match self {
             Self::Count(expression) => expression.reads_trigger_object(),
             Self::DivideRoundedDown { amount, .. } => amount.reads_trigger_object(),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn references_targeted_player(&self) -> bool {
+        match self {
+            Self::Count(expression) => expression.references_targeted_player(),
+            Self::DivideRoundedDown { amount, .. } => amount.references_targeted_player(),
             _ => false,
         }
     }

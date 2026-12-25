@@ -92,6 +92,9 @@ struct RuledAbilityEntry
     bool hasCompleteCostPrefix = false;
     /// Engine-authored inclusive range for an activated LoyaltyX cost.
     std::optional<RuledLoyaltyXChoice> loyaltyXChoice;
+    /// Generic reduction still to apply once X, targets and flexible payments are announced; it
+    /// always leaves one mana in the cost (CR 118.7).
+    quint32 flooredGenericReduction = 0;
 
     [[nodiscard]] bool hasConflictingLoyaltyXCost() const
     {
@@ -327,7 +330,8 @@ struct RuledSpellTargetData : RuledTargetGroupData
     QVector<RuledTargetGroupData> groups;
     int fixedDamage = 0;
     bool isDamageTargets = false;
-    int extraManaPerTarget = 0;
+    /// Mana symbols each target beyond the first adds to the spell's cost (CR 601.2f).
+    QString extraTargetCost;
     /// Only ChooseAtCast collects an allocation. Automatic modes use the engine target bounds
     /// without imposing a one-damage-per-target allocation minimum.
     ruled::v1::DamageDivision damageDivision = ruled::v1::DAMAGE_DIVISION_CHOOSE_AT_CAST;
@@ -1691,11 +1695,6 @@ public:
     spellIsDamageTargets(int handSlot, int faceIndex, RuledCastSource source = RuledCastSource::Hand) const
     {
         return spellTargetData(handSlot, faceIndex, source).isDamageTargets;
-    }
-    [[nodiscard]] int
-    spellExtraManaPerTarget(int handSlot, int faceIndex, RuledCastSource source = RuledCastSource::Hand) const
-    {
-        return spellTargetData(handSlot, faceIndex, source).extraManaPerTarget;
     }
     [[nodiscard]] bool abilityNeedsTarget(quint32 permanentOid, int abilityIndex) const
     {

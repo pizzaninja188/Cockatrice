@@ -146,6 +146,8 @@ fn hybrid_choice_keeps_pip_index_under_x_reduction_and_rejects_removed_alternati
     let reduced = apply_activated_mana_reduction(
         &ManaCost::parse("{1}{G}{G/W/P}{W}").unwrap(),
         0,
+        0,
+        &[],
         ActivatedManaReduction {
             generic: 1,
             ..Default::default()
@@ -781,7 +783,8 @@ fn hybrid_announcement_reduced_ability_offer_preserves_zero_pips_for_wire_indice
     let source = put_probe(&mut e, "hybrid_reduced_probe", Zone::Battlefield, 0, false);
     let effective = e.effective_activated_abilities(source).remove(0);
     assert_eq!(
-        e.effective_ability_mana_cost(0, source, &effective.definition),
+        e.effective_ability_mana_cost(0, source, &effective.definition)
+            .0,
         "{0}{G}{G/W/P}{W}"
     );
 }

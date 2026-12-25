@@ -7309,7 +7309,6 @@ fn damage_targets_rejects_conditional_amounts() {
         },
         target: ObjectFilter::default(),
         division: DamageDivision::ChooseAtCast,
-        extra_mana_per_target: 0,
     };
     assert!(effect.validate(EffectContext::Spell).is_err());
 }
@@ -26709,4 +26708,82 @@ fn permanent_event_counter_predicates_are_exact_and_fail_closed() {
 
     let default = ron::to_string(&crate::primitives::PermanentEventFilter::default()).unwrap();
     assert!(!default.contains("counter"));
+}
+
+/// The checks added with the #339 investigate cards.
+#[test]
+fn investigate_batch_shapes_reject_what_the_engine_cannot_run() {
+    let load = |body: &str| {
+        let card = format!(r#"(id: "x", name: "X", face_id: "x", mana_cost: "{{U}}", {body})"#);
+        crate::CardRegistry::from_chunks_and_tokens(
+            &[&card],
+            &[include_str!(
+                "../../../tricerules-cards/data/tokens/clue.ron"
+            )],
+        )
+        .map(|_| ())
+    };
+    let check = |body: &str, bad: &[(&str, &str)]| {
+        load(body).unwrap_or_else(|error| panic!("{body}: {error}"));
+        for (from, to) in bad {
+            assert!(body.contains(from), "{from}");
+            let changed = body.replace(from, to);
+            assert!(load(&changed).is_err(), "{changed}");
+        }
+    };
+    check(
+        r#"types: ["Instant"], cost_modifiers: [IncreasePerTargetBeyondFirst(cost: "{W}{U}")],
+        spell_effect: [Investigate(count: Count(BattlefieldCreatures(filter: (
+            controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer)))))],
+        targeting: Some((groups: [(min: 0, max: 9, effect_indices: [0], player: Some(AnyPlayer))]))"#,
+        &[
+            (r#"cost: "{W}{U}""#, r#"cost: """#),
+            (r#"cost: "{W}{U}""#, r#"cost: "{X}""#),
+            (r#"cost: "{W}{U}""#, r#"cost: "{W/U}""#),
+        ],
+    );
+    let creature = r#"types: ["Creature"], power: 1, toughness: 1,"#;
+    check(
+        &format!(
+            r#"{creature} triggered_abilities: [(ability_id: "a", presentation: Fallback,
+            trigger: WheneverSelfIsDealtDamage(minimum: 3), effect: [Investigate(count: 1)])]"#
+        ),
+        &[("minimum: 3", "minimum: 0")],
+    );
+    check(
+        &format!(
+            r#"{creature} static_abilities: [(ability_id: "a", presentation: Fallback,
+            definition: ActivatedAbilityGenericReduction(filter: (controllers: Controller), amount: 1))]"#
+        ),
+        &[("amount: 1", "amount: 0")],
+    );
+    check(
+        &format!(
+            r#"{creature} triggered_abilities: [(ability_id: "a", presentation: Fallback,
+            trigger: WheneverPermanentEntersBattlefield(controller: Controller, filter: (permanent_type: Some(Creature))),
+            intervening_if: Some(Quantity(count: ObjectCharacteristic(object: TriggerObject, characteristic: Power), min: Some(1))),
+            effect: [Investigate(count: 1)])]"#
+        ),
+        &[(
+            "WheneverPermanentEntersBattlefield(controller: Controller, filter: (permanent_type: Some(Creature)))",
+            "WheneverSelfAttacks(minimum_other_attackers: 0)",
+        )],
+    );
+    check(
+        &format!(
+            r#"{creature} triggered_abilities: [
+            (ability_id: "exile", presentation: Fallback, trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+                effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: Exile, linked_exile_id: Some("cards"))],
+                targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])]))),
+            (ability_id: "copy", presentation: Fallback, trigger: WhenSelfDies,
+                effect: [BecomeCopyOfLinkedExiledCard(producer_ability_id: "exile", linked_exile_id: "cards", filter: (card_type: Some(Creature)))])]"#
+        ),
+        &[
+            (
+                r#"producer_ability_id: "exile""#,
+                r#"producer_ability_id: "copy""#,
+            ),
+            (r#"linked_exile_id: "cards""#, r#"linked_exile_id: "other""#),
+        ],
+    );
 }

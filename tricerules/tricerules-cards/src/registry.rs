@@ -1340,13 +1340,12 @@ mod tests {
             cost_modifiers: [ConditionalGenericReduction(
                 amount: 1,
                 condition: Quantity(count: BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying]))), min: Some(1)),
-            )],
+            ), IncreasePerTargetBeyondFirst(cost: "{1}")],
             types: ["Sorcery"],
             spell_effect: [DamageTargets(
                 amount: 1,
                 target: (kind: AnyTarget),
                 division: EvenAtResolution,
-                extra_mana_per_target: 1,
             )],
         )"#;
         super::from_chunks(&[target_surcharge])

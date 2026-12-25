@@ -728,15 +728,15 @@ impl GameEngine {
             return Ok(false);
         };
         match pending.continuation.clone() {
-            ResolutionContinuation::LegendarySpellCast { stack, .. } => {
+            ResolutionContinuation::FreeSpellCast { stack, .. } => {
                 let live = self
                     .state
                     .player_idx(pending.deciding_player)
                     .is_some_and(|index| !self.state.players[index].has_lost);
                 if live {
                     self.state.pending_resolution = Some(pending);
-                    self.refresh_legendary_cast_cohort();
-                    if let Some(event) = self.legendary_resolution_choice_event() {
+                    self.refresh_free_cast_cohort();
+                    if let Some(event) = self.free_cast_choice_event() {
                         events.push(event);
                     }
                     return Ok(false);
@@ -1424,9 +1424,9 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
-            ResolutionContinuation::LegendarySpellCast { .. }
+            ResolutionContinuation::FreeSpellCast { .. }
         ) {
-            return self.finish_legendary_cast_choice(pending, answer, decision);
+            return self.finish_free_cast_choice(pending, answer, decision);
         }
         if matches!(
             pending.continuation,
@@ -1749,7 +1749,7 @@ impl GameEngine {
                 self.finish_battle_protector_choice(pending, chosen[0] as PlayerId)
             }
             ResolutionContinuation::SpecialCast { .. }
-            | ResolutionContinuation::LegendarySpellCast { .. } => {
+            | ResolutionContinuation::FreeSpellCast { .. } => {
                 unreachable!("Siege-cast branch handled before object-choice validation")
             }
             ResolutionContinuation::AttackingTokenDefenders { .. }

@@ -173,17 +173,11 @@ pub(super) fn copy_target_artifact_with_mana_value_x(
     let Some(snapshot) = cx.target_token_copy_snapshot_in_role(target, 0) else {
         return Ok(EffectOutcome::Continue);
     };
-    let values = snapshot.values;
-    let object = cx
-        .engine
-        .state
-        .objects
-        .get_mut(&source_id)
-        .expect("the current source object was checked above");
-    object.copiable_values = Some(values);
-    object.copy_revision = object.copy_revision.saturating_add(1);
-    object.active_copy_occurrence = Some(object.copy_revision);
-    cx.engine.refresh_static_abilities(source_id);
+    cx.engine.install_copy_effect(
+        source_id,
+        snapshot.values,
+        crate::engine::copying::CopyEffectDuration::Indefinite,
+    );
     cx.events.push(ev_log(format!(
         "{} becomes a copy of {}.",
         cx.spell_label,

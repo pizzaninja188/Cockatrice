@@ -811,6 +811,7 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
                 rcr->clear_candidate_server_card_ids();
                 rcr->clear_candidate_selectable();
                 rcr->clear_candidate_source_zones();
+                rcr->clear_candidate_holder_player_ids();
                 rcr->clear_selection_slots();
                 rcr->set_prompt_text("Resolution choice metadata is unavailable.");
             }
@@ -829,6 +830,7 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
                 rcr->clear_candidate_server_card_ids();
                 rcr->clear_candidate_selectable();
                 rcr->clear_candidate_source_zones();
+                rcr->clear_candidate_holder_player_ids();
                 rcr->clear_selection_slots();
                 rcr->set_prompt_text("Opponent is making a resolution choice.");
             } else {
@@ -855,8 +857,18 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
                             Server_Card *sc =
                                 synchronizer->playerBinding(deciderId).findCardByEngineOid(deciderPlayer, oid);
                             if (mixedSpecialCast &&
-                                rcr->candidate_source_zones(ci) == ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD)
-                                sc = synchronizer->playerBinding(deciderId).findGraveyardCardByEngineOid(deciderPlayer, oid);
+                                rcr->candidate_source_zones(ci) == ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD) {
+                                // The offered graveyard may be an opponent's (Jetsam).
+                                sc = nullptr;
+                                for (Server_AbstractPlayer *candidate : game->getPlayers()) {
+                                    auto *holder = dynamic_cast<Server_Player *>(candidate);
+                                    if (holder)
+                                        sc = synchronizer->playerBinding(holder->getPlayerId())
+                                                 .findGraveyardCardByEngineOid(holder, oid);
+                                    if (sc)
+                                        break;
+                                }
+                            }
                             if (mixedSpecialCast &&
                                 rcr->candidate_source_zones(ci) == ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_HAND &&
                                 sc && (!sc->getZone() || sc->getZone()->getName() != ZoneNames::HAND))
@@ -1063,6 +1075,7 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
         choice->mutable_candidate_selectable()->CopyFrom(choiceIt.value().candidate_selectable());
         choice->mutable_selection_alternatives()->CopyFrom(choiceIt.value().selection_alternatives());
         choice->mutable_candidate_source_zones()->CopyFrom(choiceIt.value().candidate_source_zones());
+        choice->mutable_candidate_holder_player_ids()->CopyFrom(choiceIt.value().candidate_holder_player_ids());
         if (choiceIt.value().choice_kind() == ruled::v1::CHOICE_KIND_REPLACEMENT_EFFECT)
             choice->mutable_replacement_options()->CopyFrom(choiceIt.value().replacement_options());
         if (choiceIt.value().deciding_player_id() == participant->getPlayerId()) {

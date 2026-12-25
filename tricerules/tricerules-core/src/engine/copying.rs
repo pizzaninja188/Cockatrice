@@ -221,7 +221,60 @@ pub(super) fn printed_card_copy_snapshot(
     })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CopyEffectDuration {
+    Indefinite,
+    UntilEndOfTurn,
+}
+
 impl GameEngine {
+    /// Apply a layer-1 copy effect to a permanent already on the battlefield (CR 707.2, 613.2a).
+    /// Physical identity, counters, attachments and tapped status stay with the object.
+    pub(super) fn install_copy_effect(
+        &mut self,
+        object_id: ObjectId,
+        values: CopiableValues,
+        duration: CopyEffectDuration,
+    ) {
+        let generation = self.payment_object_ref(object_id).zone_change_generation;
+        let turn_instance = self.state.turn_instance;
+        let object = self
+            .state
+            .objects
+            .get_mut(&object_id)
+            .expect("the copying permanent was checked by its caller");
+        let previous_revision = object.copy_revision;
+        let mut baseline = crate::state::TemporaryCopyBaseline {
+            copiable_values: object.copiable_values.take(),
+            active_copy_occurrence: object.active_copy_occurrence,
+        };
+        object.copiable_values = Some(values);
+        object.copy_revision = object.copy_revision.saturating_add(1);
+        object.active_copy_occurrence = Some(object.copy_revision);
+        let installed_copy_revision = object.copy_revision;
+        if duration == CopyEffectDuration::UntilEndOfTurn {
+            // A temporary copy directly on top of another one ends with it (CR 514.2), so both
+            // give way to the values beneath the first. Any later permanent copy effect stays.
+            if let Some(index) = self.state.active_temporary_copies.iter().position(|copy| {
+                copy.object_id == object_id
+                    && copy.zone_change_generation == generation
+                    && copy.installed_copy_revision == previous_revision
+            }) {
+                baseline = self.state.active_temporary_copies.remove(index).baseline;
+            }
+            self.state
+                .active_temporary_copies
+                .push(crate::state::ActiveTemporaryCopy {
+                    object_id,
+                    zone_change_generation: generation,
+                    expires_at_cleanup_turn_instance: turn_instance,
+                    installed_copy_revision,
+                    baseline,
+                });
+        }
+        self.refresh_static_abilities(object_id);
+    }
+
     pub(super) fn source_token_copy_snapshot(&self, item: &StackItem) -> Option<TokenCopySnapshot> {
         let source = item.source_permanent_id?;
         token_copy_snapshot_for_incarnation(

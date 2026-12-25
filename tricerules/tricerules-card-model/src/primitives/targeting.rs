@@ -697,10 +697,13 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             let group = schema.groups.get(group_index as usize).ok_or_else(|| {
                 "targeted mass scope references an absent target group".to_string()
             })?;
-            if group.min != 1 || group.max != 1 || !group.bindings.iter().any(|binding| {
-                binding.effect_index == effect_index
-                    && matches!(binding.role, TargetRole::Filtered(filter) if filter.is_player())
-            }) {
+            let singleton = group.min == 1 && group.max == 1;
+            if !(singleton || effect.targeted_scope_is_plural())
+                || !group.bindings.iter().any(|binding| {
+                    binding.effect_index == effect_index
+                        && matches!(binding.role, TargetRole::Filtered(filter) if filter.is_player())
+                })
+            {
                 return Err("targeted mass scope requires exactly one player target".into());
             }
         }
@@ -1721,12 +1724,21 @@ impl TargetingDef {
         {
             return Err("per-opponent targeting requires a battlefield activated ability".into());
         }
-        if targeting.is_some_and(Self::requires_opponent_choice) && effects.iter().any(|effect| {
-            matches!(effect, SpellEffectKind::DamageTargets { division: super::DamageDivision::ChooseAtCast, .. }
-                | SpellEffectKind::CopyTargetArtifactWithManaValueX { .. })
-                || matches!(effect, SpellEffectKind::DamageTargets { extra_mana_per_target, .. } if *extra_mana_per_target != 0)
-        }) {
-            return Err("staged opponent targets do not support damage allocations, per-target mana surcharges or X-bound targets".into());
+        if targeting.is_some_and(Self::requires_opponent_choice)
+            && effects.iter().any(|effect| {
+                matches!(
+                    effect,
+                    SpellEffectKind::DamageTargets {
+                        division: super::DamageDivision::ChooseAtCast,
+                        ..
+                    } | SpellEffectKind::CopyTargetArtifactWithManaValueX { .. }
+                )
+            })
+        {
+            return Err(
+                "staged opponent targets do not support damage allocations or X-bound targets"
+                    .into(),
+            );
         }
         Self::validate_kaya_exile_target_binding(targeting, effects)?;
         let schema = TargetSchema::compile(effects, targeting)?;

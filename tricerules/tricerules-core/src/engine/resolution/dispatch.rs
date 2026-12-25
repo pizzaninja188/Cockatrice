@@ -67,11 +67,13 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CreateTriggeredEmblem { .. } => {
             pump_counters::create_triggered_emblem(cx, effect)?
         }
-        SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile => {
-            let stack = cx.parked_stack();
-            cx.engine
-                .begin_legendary_resolution_cast(cx.controller, stack, cx.events);
-            EffectOutcome::Suspended
+        SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile => offer_free_casts(
+            cx,
+            crate::state::FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile,
+        ),
+        SpellEffectKind::CastSpellFromEachOpponentGraveyard => {
+            let scope = cx.engine.free_cast_opponent_graveyards(cx.controller);
+            offer_free_casts(cx, scope)
         }
         effect @ SpellEffectKind::ExileIfWouldDieThisTurn { .. } => {
             zones::exile_if_would_die_this_turn(cx, effect)?
@@ -588,6 +590,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::ChooseLinkedExiledCard { .. } => {
             zones::choose_linked_exiled_card(cx, effect)?
         }
+        effect @ SpellEffectKind::BecomeCopyOfLinkedExiledCard { .. } => {
+            zones::become_copy_of_linked_exiled_card(cx, effect)?
+        }
         effect @ SpellEffectKind::PlayLinkedExiledCard { .. } => {
             zones::play_linked_exiled_card(cx, effect)?
         }
@@ -650,6 +655,17 @@ pub(super) fn execute_effect(
             choices::create_reflexive_trigger(cx, effect)?
         }
     })
+}
+
+fn offer_free_casts(cx: &mut EffectCx<'_>, scope: crate::state::FreeCastScope) -> EffectOutcome {
+    let stack = cx.parked_stack();
+    match cx
+        .engine
+        .begin_free_cast_offer(cx.controller, stack, scope, cx.events)
+    {
+        None => EffectOutcome::Suspended,
+        Some(_) => EffectOutcome::Continue,
+    }
 }
 
 #[cfg(test)]

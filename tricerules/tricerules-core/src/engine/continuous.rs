@@ -1120,6 +1120,7 @@ impl GameEngine {
                 }
                 StaticAbilityDef::TargetingCostIncrease { .. }
                 | StaticAbilityDef::SpellGenericReduction { .. }
+                | StaticAbilityDef::ActivatedAbilityGenericReduction { .. }
                 | StaticAbilityDef::SpecialActionGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.
                 }

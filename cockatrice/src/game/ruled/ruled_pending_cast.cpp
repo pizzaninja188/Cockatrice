@@ -278,6 +278,7 @@ bool sameCounterGroupPromptContext(const RuledClientState &state,
         captured.nextCostChoice != current.nextCostChoice || captured.waitingForCost != current.waitingForCost ||
         captured.waitingForMana != current.waitingForMana ||
         captured.targetingCostApplied != current.targetingCostApplied ||
+        captured.flooredGenericReduction != current.flooredGenericReduction ||
         captured.restartAfterTargetInvalidation != current.restartAfterTargetInvalidation ||
         captured.remainingCost != current.remainingCost ||
         !sameCounterContributionRows(captured.counterGroupContributions, current.counterGroupContributions) ||

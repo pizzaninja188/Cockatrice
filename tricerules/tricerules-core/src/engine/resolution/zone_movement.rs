@@ -180,6 +180,13 @@ fn graveyard_entry_exiled_instead(
         return false;
     };
     let dies = origin == Some(Zone::Battlefield);
+    if origin == Some(Zone::Stack)
+        && state
+            .exiled_instead_of_graveyard_spells
+            .contains(&(oid, prior_generation))
+    {
+        return true;
+    }
     // CR 122.1h finality counters, and "if it would die this turn" effects bound to this exact
     // permanent (Puncturing Blow).
     if dies
@@ -490,6 +497,11 @@ pub(in crate::engine) fn commit_zone_move(
         state.zone_change_generation.get(&oid).copied().unwrap_or(0),
         prior_generation
     );
+    if old_zone == Some(Zone::Stack) {
+        state
+            .exiled_instead_of_graveyard_spells
+            .remove(&(oid, prior_generation));
+    }
     if leaving_battlefield {
         state.active_temporary_copies.retain(|effect| {
             effect.object_id != oid || effect.zone_change_generation != prior_generation

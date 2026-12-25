@@ -303,20 +303,8 @@ pub(super) fn create_tokens(
     };
     // "Target player creates ..." owns its player target role (role 0). CR 608.2b: when that
     // target is no longer legal (or has left the game), the instruction creates nothing.
-    if let PlayerRecipient::TargetedPlayer { group_index, .. } = who {
-        let current = cx.targets.first().copied().is_some_and(|target| {
-            cx.target_is_current_in_role(target, 0)
-                && target_player_from_group(cx.target_receipts, group_index)
-                    == Some(target as PlayerId)
-                && cx
-                    .engine
-                    .state
-                    .player_idx(target as PlayerId)
-                    .is_some_and(|idx| !cx.engine.state.players[idx].has_lost)
-        });
-        if !current {
-            return Ok(EffectOutcome::Continue);
-        }
+    if !targeted_recipient_is_current(cx, who) {
+        return Ok(EffectOutcome::Continue);
     }
     let item = cx.top.clone();
     let parked_stack = cx.parked_stack();
@@ -455,6 +443,27 @@ pub(super) fn create_attached_tokens(
     Ok(EffectOutcome::Continue)
 }
 
+/// Whether an effect that owns its recipient's player target (role 0) may still use it. A
+/// recipient of any other kind is not a target.
+fn targeted_recipient_is_current(cx: &EffectCx<'_>, who: PlayerRecipient) -> bool {
+    let PlayerRecipient::TargetedPlayer { group_index, .. } = who else {
+        return true;
+    };
+    cx.targets.first().copied().is_some_and(|target| {
+        target_player_from_group(cx.target_receipts, group_index) == Some(target as PlayerId)
+            && targeted_player_is_current(cx, target)
+    })
+}
+
+fn targeted_player_is_current(cx: &EffectCx<'_>, target: ObjectId) -> bool {
+    cx.target_is_current_in_role(target, 0)
+        && cx
+            .engine
+            .state
+            .player_idx(target as PlayerId)
+            .is_some_and(|idx| !cx.engine.state.players[idx].has_lost)
+}
+
 pub(super) fn investigate(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -462,7 +471,15 @@ pub(super) fn investigate(
     let SpellEffectKind::Investigate { count, who } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let item = cx.top.clone();
+    if !targeted_recipient_is_current(cx, who) {
+        return Ok(EffectOutcome::Continue);
+    }
+    let mut item = cx.top.clone();
+    // CR 608.2b: a count over "those players" reads no information about an illegal target.
+    if !cx.targets_by_role.is_empty() {
+        item.targets
+            .retain(|target| targeted_player_is_current(cx, target.object_id));
+    }
     let parked_stack = cx.parked_stack();
     let recipients = player_recipients(cx, who);
     let count = cx.engine.resolve_amount(

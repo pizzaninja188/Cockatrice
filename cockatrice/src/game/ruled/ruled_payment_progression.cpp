@@ -1517,6 +1517,7 @@ void RuledPaymentUi::continuePendingActivatedAbilityAfterChoice()
             if (!resolvePendingAbilityFlexiblePips()) {
                 return;
             }
+            ruledApplyFlooredGenericReduction(pending);
             if (RuledPendingCast::totalRemainingForCost(pending.remainingCost, pending.flexPips) > 0) {
                 pending.waitingForMana = true;
                 emit actions->ruledAbilityActivationPendingChanged(true);
@@ -2551,7 +2552,6 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
         actions->pendingRuledSpellCast.maxTargets = targetData.maxTargets;
         actions->pendingRuledSpellCast.minTargets = targetData.minTargets;
         actions->pendingRuledSpellCast.fixedDamage = targetData.fixedDamage;
-        actions->pendingRuledSpellCast.extraManaPerTarget = targetData.extraManaPerTarget;
     } else {
         actions->pendingRuledSpellCast.isDamageTargets = geh->spellIsDamageTargets(ruledHandIndex, faceIndex, source);
         actions->pendingRuledSpellCast.damageDivision =
@@ -2559,8 +2559,6 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
         actions->pendingRuledSpellCast.maxTargets = geh->spellMaxTargets(ruledHandIndex, faceIndex, source);
         actions->pendingRuledSpellCast.minTargets = geh->spellTargetData(ruledHandIndex, faceIndex, source).minTargets;
         actions->pendingRuledSpellCast.fixedDamage = geh->spellFixedDamage(ruledHandIndex, faceIndex, source);
-        actions->pendingRuledSpellCast.extraManaPerTarget =
-            geh->spellExtraManaPerTarget(ruledHandIndex, faceIndex, source);
     }
     if (actions->pendingRuledSpellCast.waitingForTarget) {
         const auto targetData = currentRuledSpellTargetData(actions->pendingRuledSpellCast, *geh);
@@ -2660,6 +2658,7 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
     }
     const int localPlayerId = actions->player->getPlayerInfo()->getId();
     qint64 increases = 0;
+    QString extraTargetCost;
     qint64 reductions = ruledChosenCastCostGenericReduction(actions->pendingRuledSpellCast);
     if (actions->pendingRuledSpellCast.selectedModes.isEmpty()) {
         const auto data =
@@ -2670,20 +2669,13 @@ void RuledPaymentUi::finalizePendingSpellManaCost()
         reductions +=
             ruledTargetedCostReductionForSelection(data, actions->pendingRuledSpellCast.selectedTargetOidsByGroup,
                                                    actions->pendingRuledSpellCast.selectedTargetOids, localPlayerId);
-        if (data.isDamageTargets && data.extraManaPerTarget > 0) {
-            increases += static_cast<qint64>(data.extraManaPerTarget) *
-                         qMax(0, actions->pendingRuledSpellCast.selectedTargetOids.size() - 1);
-        }
+        extraTargetCost = data.extraTargetCost;
     } else {
         increases += ruledModalSpellTargetingCost(actions->pendingRuledSpellCast, localPlayerId);
         reductions += ruledModalSpellTargetedCostReduction(actions->pendingRuledSpellCast, localPlayerId);
-        for (const auto &mode : actions->pendingRuledSpellCast.selectedModes) {
-            if (mode.targets.isDamageTargets && mode.targets.extraManaPerTarget > 0) {
-                increases +=
-                    static_cast<qint64>(mode.targets.extraManaPerTarget) * qMax(0, mode.selectedTargetOids.size() - 1);
-            }
-        }
+        extraTargetCost = actions->pendingRuledSpellCast.selectedModes.first().targets.extraTargetCost;
     }
+    increases += ruledAddExtraTargetCost(actions->pendingRuledSpellCast, extraTargetCost);
     if (std::any_of(actions->pendingRuledSpellCast.castCostGroups.cbegin(),
                     actions->pendingRuledSpellCast.castCostGroups.cend(), [](const auto &group) {
                         return std::any_of(group.options.cbegin(), group.options.cend(),
@@ -3145,6 +3137,8 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
     actions->pendingActivatedAbility.waitingForMana = false;
     actions->pendingActivatedAbility.remainingCost = manaCost;
     actions->pendingActivatedAbility.flexPips = flexPips;
+    actions->pendingActivatedAbility.flooredGenericReduction =
+        selectedAbility ? selectedAbility->flooredGenericReduction : 0;
 
     const int xPips =
         ruledActivatedManaXPipCount(manaCostStr, selectedAbility && selectedAbility->xCounterManaChoice.has_value());

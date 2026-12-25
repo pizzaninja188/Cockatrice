@@ -237,7 +237,7 @@ pub(in crate::engine) struct PendingSpellCastInternal {
     original_object: GameObject,
     original_last_known: Option<crate::state::LastKnownObject>,
     /// Exact Kaya parent occurrence and the prompt accepted before child reservation.
-    legendary_parent: Option<(ObjectId, u64, u64)>,
+    free_cast_parent: Option<(ObjectId, u64, u64)>,
     restored_permissions: Vec<(usize, ActiveExilePlayPermission)>,
     restored_discard_successors: Vec<((ObjectId, u64), u64)>,
     proposal_triggers: Vec<super::triggers::CollectedTrigger>,
@@ -523,9 +523,9 @@ impl GameEngine {
             .as_ref()
             .ok_or(EngineError::Illegal("missing locked spell cost"))?
             .prepared;
-        let legendary = self.validate_legendary_cast_parent(pending)?;
+        let free_cast = self.validate_free_cast_parent(pending)?;
         if prepared.cast_method == SpellCastMethod::WithoutManaCost
-            && !legendary
+            && !free_cast
             && !self.hand_without_mana_cost_permitted(pending.caster)
         {
             return Err(EngineError::Illegal(
@@ -552,51 +552,52 @@ impl GameEngine {
         }
     }
 
-    fn validate_legendary_cast_parent(
+    fn validate_free_cast_parent(
         &self,
         cast: &crate::state::PendingSpellCastState,
     ) -> Result<bool, EngineError> {
         let Some(internal) = self.pending_spell_cast_internal.as_ref() else {
             return Ok(false);
         };
-        let Some((id, generation, prompt)) = internal.legendary_parent else {
+        let Some((id, generation, prompt)) = internal.free_cast_parent else {
             return Ok(false);
         };
-        let valid_parent = self.state.pending_resolution.as_ref().is_some_and(|parent| {
-            parent.deciding_player == cast.caster
-                && parent.resolution_prompt_id.get() == 0
-                && prompt != 0
-                && matches!(&parent.continuation, ResolutionContinuation::LegendarySpellCast { stack, .. }
-                    if stack.item.id == id && stack.item.source_zone_change == generation)
+        let scope =
+            self.state
+                .pending_resolution
+                .as_ref()
+                .and_then(|parent| match &parent.continuation {
+                    ResolutionContinuation::FreeSpellCast { stack, scope, .. }
+                        if parent.deciding_player == cast.caster
+                            && parent.resolution_prompt_id.get() == 0
+                            && prompt != 0
+                            && stack.item.id == id
+                            && stack.item.source_zone_change == generation =>
+                    {
+                        Some(scope)
+                    }
+                    _ => None,
+                });
+        let valid_spell = scope.is_some_and(|scope| {
+            self.registry
+                .get(&internal.prepared.card_id)
+                .and_then(|definition| definition.face(cast.announcement.face_index as usize))
+                .is_some_and(|face| self.free_cast_spell_allowed(cast.caster, scope, face))
+                && self.free_cast_origin_allowed(
+                    cast.caster,
+                    scope,
+                    cast.original_zone,
+                    cast.original_holder,
+                    cast.reserved_object_id,
+                )
         });
-        let valid_face = self
-            .registry
-            .get(&internal.prepared.card_id)
-            .and_then(|d| d.face(cast.announcement.face_index as usize))
-            .is_some_and(|face| {
-                !face.is_land
-                    && face.supertypes.iter().any(|s| s == "Legendary")
-                    && self.legendary_spell_cast_allowed(cast.caster, face)
-                    && self.spell_cast_permitted(cast.caster, face)
-            });
-        let valid_origin = match cast.original_zone {
-            Zone::Hand | Zone::Graveyard => cast.original_holder == cast.caster,
-            Zone::Exile => self
-                .state
-                .objects
-                .get(&cast.reserved_object_id)
-                .is_some_and(|o| o.owner == cast.caster),
-            _ => false,
-        };
-        if !valid_parent
-            || !valid_face
-            || !valid_origin
+        if !valid_spell
             || !cast.resolution_time_offer
             || cast.announcement.cast_method != rv1::CastMethod::WithoutManaCost as i32
             || cast.announcement.prototyped
         {
             return Err(EngineError::Illegal(
-                "legendary cast parent or spell became stale",
+                "free cast parent or spell became stale",
             ));
         }
         Ok(true)
@@ -624,18 +625,17 @@ impl GameEngine {
         }
         let cast = cast_from_announcement(announcement);
         let prepared = self.prepare_spell_cast(player, &cast)?;
-        let legendary_parent = if self.legendary_resolution_cast_for(player) {
+        let free_cast_parent = if self.free_cast_offer_for(player) {
             let parent = self
                 .state
                 .pending_resolution
                 .as_ref()
-                .expect("legendary parent");
-            let ResolutionContinuation::LegendarySpellCast { stack, .. } = &parent.continuation
-            else {
+                .expect("free cast parent");
+            let ResolutionContinuation::FreeSpellCast { stack, .. } = &parent.continuation else {
                 unreachable!()
             };
             if parent.resolution_prompt_id.get() == 0 {
-                return Err(EngineError::Illegal("unpublished legendary offer"));
+                return Err(EngineError::Illegal("unpublished free cast offer"));
             }
             Some((
                 stack.item.id,
@@ -805,7 +805,7 @@ impl GameEngine {
             prepared,
             original_last_known,
             original_object: object,
-            legendary_parent,
+            free_cast_parent,
             restored_permissions,
             restored_discard_successors,
             proposal_triggers,
@@ -862,7 +862,18 @@ impl GameEngine {
         cast.payment = command.payment.clone();
         cast.restricted_mana = command.restricted_mana.clone();
         let special = state.resolution_time_offer;
-        let special_continuation = if special {
+        let free_cast_continuation = self.state.pending_resolution.as_ref().and_then(|pending| {
+            match &pending.continuation {
+                ResolutionContinuation::FreeSpellCast { stack, scope, .. } if special => Some((
+                    stack.clone(),
+                    scope.clone(),
+                    state.reserved_object_id,
+                    state.original_holder,
+                )),
+                _ => None,
+            }
+        });
+        let special_continuation = if special && free_cast_continuation.is_none() {
             let pending = self
                 .state
                 .pending_resolution
@@ -879,11 +890,6 @@ impl GameEngine {
                     *return_source_to_owner_hand_if_cast,
                     completion.clone(),
                 )),
-                ResolutionContinuation::LegendarySpellCast { stack, .. } => Some((
-                    stack.clone(),
-                    false,
-                    crate::state::SpecialCastCompletion::ResumeStack,
-                )),
                 _ => return Err(EngineError::Illegal("special cast resolution changed")),
             }
         } else {
@@ -893,7 +899,10 @@ impl GameEngine {
         self.state.undoable_mana_abilities.clear();
         self.state.pending_spell_cast = None;
         self.pending_spell_cast_internal = None;
-        if let Some((parked, return_source, completion)) = special_continuation {
+        if let Some((parked, scope, spell, holder)) = free_cast_continuation {
+            batch =
+                self.continue_free_cast_offer(player, parked, scope, spell, holder, batch.events)?;
+        } else if let Some((parked, return_source, completion)) = special_continuation {
             let item = parked.item.clone();
             self.state.pending_resolution = None;
             let linked_cohort = self
@@ -1001,7 +1010,7 @@ impl GameEngine {
             "P{player} cancels the spell-casting proposal."
         )));
         if state.resolution_time_offer {
-            self.refresh_legendary_cast_cohort();
+            self.refresh_free_cast_cohort();
             if let Some(event) = self.resolution_payment_choice_event() {
                 batch.events.push(event);
             }
@@ -1190,7 +1199,7 @@ impl GameEngine {
         let special_permission = self.special_cast_permission(player);
         let special_method = self.special_cast_method(player);
         let special = special_method.is_some();
-        let legendary = self.legendary_resolution_cast_for(player);
+        let free_cast = self.free_cast_offer_for(player);
         let targets = command.targets.as_slice();
         let x_value = command.x_value;
         let flex_payments = command.flex_payments.as_slice();
@@ -1228,7 +1237,7 @@ impl GameEngine {
             .and_then(|source| source.location.as_ref())
             .ok_or(EngineError::Illegal("missing cast source"))?;
         if special
-            && !legendary
+            && !free_cast
             && (special_method != Some(cast_method)
                 || !matches!(source, rv1::cast_source::Location::ExileObjectId(_)))
         {
@@ -1277,7 +1286,7 @@ impl GameEngine {
                     return Err(EngineError::Illegal("invalid hand cast method"));
                 }
                 if cast_method == SpellCastMethod::WithoutManaCost
-                    && !legendary
+                    && !free_cast
                     && !self.hand_without_mana_cost_permitted(player)
                 {
                     return Err(EngineError::Illegal(
@@ -1299,13 +1308,17 @@ impl GameEngine {
                         "graveyard casts cannot name an exile permission",
                     ));
                 }
-                if !self.state.players[idx].graveyard.contains(source_oid) {
+                let offered_from_graveyard = free_cast
+                    && self.free_cast_source_zone(player, *source_oid) == Some(Zone::Graveyard);
+                if !offered_from_graveyard
+                    && !self.state.players[idx].graveyard.contains(source_oid)
+                {
                     return Err(EngineError::Illegal("card is not in your graveyard"));
                 }
                 // An ordinary cast needs the card's own permission, checked below with its face.
                 if !(cast_method.is_graveyard_keyword()
                     || cast_method == SpellCastMethod::Normal
-                    || legendary && cast_method == SpellCastMethod::WithoutManaCost)
+                    || free_cast && cast_method == SpellCastMethod::WithoutManaCost)
                 {
                     return Err(EngineError::Illegal(
                         "graveyard casts require an alternative cast method",
@@ -1314,7 +1327,7 @@ impl GameEngine {
                 (*source_oid, None)
             }
             rv1::cast_source::Location::ExileObjectId(source_oid) => {
-                if legendary {
+                if free_cast {
                     (*source_oid, None)
                 } else {
                     let permission_id = command
@@ -1424,19 +1437,19 @@ impl GameEngine {
                 (*source_oid, None)
             }
         };
-        if legendary
+        if free_cast
             && (cast_method != SpellCastMethod::WithoutManaCost
                 || command.prototyped
                 || command.casting_permission_id.is_some()
-                || !self.legendary_cast_face_allowed(player, oid, face_index)
-                || !self.legendary_cast_candidate_is_current(player, oid))
+                || !self.free_cast_face_allowed(player, oid, face_index)
+                || !self.free_cast_candidate_is_current(player, oid))
         {
             return Err(EngineError::Illegal(
-                "spell does not match the current legendary resolution offer",
+                "spell does not match the current free cast offer",
             ));
         }
         if (!from_hand
-            || legendary
+            || free_cast
                 && command
                     .source
                     .as_ref()
@@ -1855,18 +1868,6 @@ impl GameEngine {
                     &selection.targets,
                     chosen_x,
                 )?;
-                for effect in &mode.effects {
-                    if let SpellEffectKind::DamageTargets {
-                        extra_mana_per_target,
-                        ..
-                    } = effect
-                    {
-                        if selection.targets.len() > 1 {
-                            extra_generic +=
-                                *extra_mana_per_target * (selection.targets.len() as u32 - 1);
-                        }
-                    }
-                }
                 public_targets.extend(selection.targets.iter().cloned());
                 chosen_mode_indices.push(selection.mode_index);
                 chosen_mode_labels.push(mode_fallback(&face_name, &mode.mode_id));
@@ -1904,17 +1905,6 @@ impl GameEngine {
                 targets,
                 chosen_x,
             )?;
-            for effect in &face_effects {
-                if let SpellEffectKind::DamageTargets {
-                    extra_mana_per_target,
-                    ..
-                } = effect
-                {
-                    if targets.len() > 1 {
-                        extra_generic += *extra_mana_per_target * (targets.len() as u32 - 1);
-                    }
-                }
-            }
             public_targets.extend_from_slice(targets);
         }
 
@@ -1942,13 +1932,18 @@ impl GameEngine {
                 &cast_cost_groups,
                 &characteristic_face.cost_modifiers,
             ));
+        // CR 601.2f: a cost for each extra target joins the total cost with the other increases.
+        let cost_increase =
+            super::payment::extra_target_cost(&cost_modifiers, public_targets.len())
+                .and_then(|surcharge| surcharge.checked_add(FixedMana::generic(extra_generic)))
+                .ok_or(EngineError::Illegal("spell cost overflow"))?;
         let mut payment_plan = self.prepare_spell_costs(
             player,
             idx,
             oid,
             &face_mana,
             chosen_x,
-            extra_generic,
+            cost_increase,
             generic_cost_reduction,
             flex_payments,
             &additional_costs,

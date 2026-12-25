@@ -331,7 +331,7 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
     }
     data.fixedDamage = static_cast<int>(src.fixed_damage());
     data.isDamageTargets = src.is_damage_targets();
-    data.extraManaPerTarget = static_cast<int>(src.extra_mana_per_target());
+    data.extraTargetCost = QString::fromStdString(src.extra_target_cost());
     data.damageDivision = src.damage_division();
     if (src.has_counter_allocation()) {
         // Presence survives malformed payloads so collectors fail closed rather than silently
@@ -757,6 +757,7 @@ RuledAbilityEntry parseAbilityInfo(const ruled::v1::AbilityInfo &ability, const 
                              xCounterManaChoice,
                              ability.is_mana_ability(),
                              engineFallbackHasCompleteCostPrefix(ability)};
+    parsed.flooredGenericReduction = ability.floored_generic_reduction();
     if (ability.has_loyalty_x_choice()) {
         parsed.loyaltyXChoice = RuledLoyaltyXChoice{ability.loyalty_x_choice().min_x(),
                                                     ability.loyalty_x_choice().max_x()};
@@ -2145,6 +2146,11 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
     if (rcr.choice_kind() == ruled::v1::CHOICE_KIND_SPECIAL_CAST) {
         const int count = rcr.candidate_object_ids_size();
         const bool mixedZones = rcr.candidate_source_zones_size() != 0;
+        const bool severalHolders = rcr.candidate_holder_player_ids_size() != 0;
+        if (severalHolders && rcr.candidate_holder_player_ids_size() != count) {
+            qWarning() << "Rejecting malformed special cast holders";
+            return;
+        }
         if ((!mixedZones && count != 1 && !(count == 0 && rcr.min() == 0 && rcr.max() == 1)) ||
             (mixedZones && (rcr.min() != 0 || rcr.max() != 1 ||
                             rcr.candidate_source_zones_size() != count || rcr.candidate_names_size() != count ||
@@ -2178,7 +2184,9 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
                     break;
                 case ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD:
                     source = RuledCastSource::Graveyard;
-                    zoneName = tr("graveyard");
+                    zoneName = severalHolders
+                                   ? tr("Player %1's graveyard").arg(rcr.candidate_holder_player_ids(i))
+                                   : tr("graveyard");
                     break;
                 case ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_EXILE:
                     source = RuledCastSource::Exile;

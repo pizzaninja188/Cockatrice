@@ -4,12 +4,12 @@
   name: "Fireball",
   face_id: "fireball",
   mana_cost: "{X}{R}",
+  cost_modifiers: [IncreasePerTargetBeyondFirst(cost: "{1}")],
   types: ["Sorcery"],
   spell_effect: [DamageTargets(
     amount: "X",
     target: (),
     division: EvenAtResolution,
-    extra_mana_per_target: 1,
   )],
   targeting: Some((groups: [(
     min: 0,

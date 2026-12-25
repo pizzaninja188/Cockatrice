@@ -566,6 +566,8 @@ struct PendingActivatedAbility
     QVector<RuledFlexPip> flexPips;
     QVector<ruled::v1::FlexPipPayment> flexPayments;
     bool targetingCostApplied = false;
+    /// Unused part of a reduction that leaves one mana in the cost; zero once applied.
+    quint32 flooredGenericReduction = 0;
     bool restartAfterTargetInvalidation = false;
     QVector<RuledPendingCounterContribution> counterGroupContributions;
     bool counterGroupConfirmed = false;
@@ -1055,7 +1057,6 @@ struct PendingRuledSpellCast
     int maxTargets = 0;
     int fixedDamage = 0;
     bool isDamageTargets = false;
-    int extraManaPerTarget = 0;
     bool inDamageAllocationMode = false;
     int damageAllocationTotal = 0;
     QVector<int> targetDamageAllocations;
@@ -2330,6 +2331,59 @@ private:
     quint64 nextSpellDraftId = 0;
     quint64 nextAbilityDraftId = 0;
 };
+
+/// The number of targets chosen for the whole spell, across its groups and modes.
+[[nodiscard]] inline int ruledSelectedTargetCount(const PendingRuledSpellCast &spell)
+{
+    const auto count = [](const QVector<QVector<quint32>> &byGroup, const QVector<quint32> &active) {
+        if (byGroup.isEmpty())
+            return static_cast<int>(active.size());
+        int total = 0;
+        for (const auto &group : byGroup)
+            total += static_cast<int>(group.size());
+        return total;
+    };
+    if (spell.selectedModes.isEmpty())
+        return count(spell.selectedTargetOidsByGroup, spell.selectedTargetOids);
+    int total = 0;
+    for (const auto &mode : spell.selectedModes)
+        total += count(mode.selectedTargetOidsByGroup, mode.selectedTargetOids);
+    return total;
+}
+
+/// Add the colored part of a cost for each target beyond the first to the cost being collected,
+/// and return its generic part for the caller's generic increases (CR 601.2f).
+[[nodiscard]] inline qint64 ruledAddExtraTargetCost(PendingRuledSpellCast &spell, const QString &costPerTarget)
+{
+    const int extraTargets = qMax(0, ruledSelectedTargetCount(spell) - 1);
+    if (extraTargets == 0 || costPerTarget.isEmpty())
+        return 0;
+    qint64 generic = 0;
+    const auto cost = RuledPendingCast::parseSimpleManaCost(costPerTarget);
+    for (auto it = cost.cbegin(); it != cost.cend(); ++it) {
+        if (it.key() == QChar('X'))
+            generic += static_cast<qint64>(it.value()) * extraTargets;
+        else
+            spell.remainingCost[it.key()] += it.value() * extraTargets;
+    }
+    return generic;
+}
+
+/// Take the rest of a floored reduction off a cost whose X, targeting increases and flexible
+/// payments are final. Mirrors the engine, which recomputes the payment independently.
+inline void ruledApplyFlooredGenericReduction(PendingActivatedAbility &pending)
+{
+    const int generic = pending.remainingCost.value(QChar('X'), 0);
+    const int total = RuledPendingCast::totalRemainingForCost(pending.remainingCost, pending.flexPips);
+    const int reducible = qMax(0, qMin(generic, total - 1));
+    const int applied = static_cast<int>(qMin(pending.flooredGenericReduction, static_cast<quint32>(reducible)));
+    pending.flooredGenericReduction = 0;
+    if (applied == generic) {
+        pending.remainingCost.remove(QChar('X'));
+    } else if (applied > 0) {
+        pending.remainingCost[QChar('X')] = generic - applied;
+    }
+}
 
 /// Fork-owned bridge between PlayerActions' pending state and concrete CardItem/Player target
 /// surfaces. PlayerActions exposes only thin wrappers and one friend declaration.

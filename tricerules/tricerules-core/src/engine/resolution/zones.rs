@@ -2937,6 +2937,31 @@ pub(super) fn choose_linked_exiled_card(
     )
 }
 
+pub(super) fn become_copy_of_linked_exiled_card(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::BecomeCopyOfLinkedExiledCard {
+        producer_ability_id,
+        linked_exile_id,
+        filter,
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    // CR 400.7: a source that left the battlefield has nothing to turn into a copy.
+    if !cx.engine.source_is_current_object(cx.top) {
+        return Ok(EffectOutcome::Continue);
+    }
+    choose_linked_exiled_card_action(
+        cx,
+        producer_ability_id,
+        linked_exile_id,
+        Some(filter),
+        PendingLinkedExileAction::BecomeCopyUntilEndOfTurn,
+    )
+}
+
 pub(super) fn play_linked_exiled_card(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -3057,6 +3082,12 @@ fn choose_linked_exiled_card_action(
             } else {
                 format!("P{controller}: choose a linked card in exile.")
             },
+        ),
+        PendingLinkedExileAction::BecomeCopyUntilEndOfTurn => (
+            0,
+            format!(
+                "P{controller}: you may choose a linked card in exile to copy until end of turn."
+            ),
         ),
         PendingLinkedExileAction::Play {
             kind: tricerules_card_model::primitives::LinkedExiledCardPlayKind::Cast,

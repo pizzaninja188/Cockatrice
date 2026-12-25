@@ -931,9 +931,7 @@ impl GameEngine {
         }
         match pending.continuation {
             ResolutionContinuation::SpecialCast { method, .. } => Some(method),
-            ResolutionContinuation::LegendarySpellCast { .. } => {
-                Some(SpellCastMethod::WithoutManaCost)
-            }
+            ResolutionContinuation::FreeSpellCast { .. } => Some(SpellCastMethod::WithoutManaCost),
             _ => None,
         }
     }

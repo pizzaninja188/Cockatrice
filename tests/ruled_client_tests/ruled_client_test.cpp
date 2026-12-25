@@ -5517,7 +5517,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     slotTargets.set_is_damage_targets(true);
     slotTargets.set_fixed_damage(4);
     slotTargets.set_damage_division(ruled::v1::DAMAGE_DIVISION_PER_TARGET);
-    slotTargets.set_extra_mana_per_target(1);
+    slotTargets.set_extra_target_cost("{1}");
     auto *group = slotTargets.add_groups();
     group->set_group_index(0);
     group->set_prompt_text("Choose up to two target creatures");
@@ -5574,7 +5574,7 @@ TEST_F(RuledClientTest, ParsesTargetingTablesForHandSlotsAndAbilities)
     EXPECT_TRUE(state->spellIsDamageTargets(1, 0));
     EXPECT_EQ(state->spellMaxTargets(1, 0), 2);
     EXPECT_EQ(state->spellFixedDamage(1, 0), 4);
-    EXPECT_EQ(state->spellExtraManaPerTarget(1, 0), 1);
+    EXPECT_EQ(state->spellTargetData(1, 0).extraTargetCost, "{1}");
 
     EXPECT_TRUE(state->abilityNeedsTarget(100, 2));
     EXPECT_FALSE(state->abilityNeedsTarget(100, 0));
@@ -13112,6 +13112,7 @@ TEST_F(RuledClientTest, AbilityDiagnosticsDescribeEntriesAndDropExpiredPrivateOf
                                {"manaOptionLabels", QJsonArray{}},
                                {"xCounterManaChoice", QJsonValue(QJsonValue::Null)},
                                {"costLabel", "{1}, {T}"},
+                               {"flooredGenericReduction", 0},
                                {"activatable", true},
                                {"hasOnlyTapCost", false}};
     EXPECT_EQ(entries[2].toObject(), expected);
@@ -14805,6 +14806,20 @@ TEST_F(RuledClientTest, ZeroOutputManaAbilityRetainsItsSelectableOptionsDuringPa
         EXPECT_EQ(ordinaryOptions.at(i).manaOptionIndex, i);
 }
 
+TEST(RuledPendingCastTest, ExtraTargetCostAddsItsSymbolsForEachTargetBeyondTheFirst)
+{
+    PendingRuledSpellCast spell;
+    spell.remainingCost = RuledPendingCast::parseSimpleManaCost("{W}{U}");
+    EXPECT_EQ(ruledAddExtraTargetCost(spell, "{W}{U}"), 0);
+    spell.selectedTargetOidsByGroup = {{0}};
+    EXPECT_EQ(ruledAddExtraTargetCost(spell, "{W}{U}"), 0);
+    EXPECT_EQ(spell.remainingCost, RuledPendingCast::parseSimpleManaCost("{W}{U}"));
+    spell.selectedTargetOidsByGroup = {{0, 1, 2}};
+    EXPECT_EQ(ruledAddExtraTargetCost(spell, "{W}{U}"), 0);
+    EXPECT_EQ(spell.remainingCost, RuledPendingCast::parseSimpleManaCost("{W}{W}{W}{U}{U}{U}"));
+    EXPECT_EQ(ruledAddExtraTargetCost(spell, "{1}"), 2);
+}
+
 TEST(RuledPendingCastTest, ActivatedVariableManaCostScalesEveryXPipAndPreservesCancellation)
 {
     PendingActivatedAbility pending;
@@ -14833,6 +14848,26 @@ TEST(RuledPendingCastTest, ActivatedVariableManaCostScalesEveryXPipAndPreservesC
     EXPECT_TRUE(ruledApplyActivatedXChoice(zero, 2, 0u));
     EXPECT_EQ(zero.remainingCost.value(QChar('X')), 2);
     EXPECT_EQ(zero.xValue, 0u);
+
+    // Forensic Gadgeteer: one generic mana less, but never less than one mana in the cost.
+    struct FlooredCase
+    {
+        const char *cost;
+        quint32 x;
+        quint32 reduction;
+        int generic;
+    };
+    for (const auto &[cost, x, reduction, generic] :
+         {FlooredCase{"{X}", 3, 1, 2}, FlooredCase{"{X}", 1, 1, 1}, FlooredCase{"{X}", 0, 1, 0},
+          FlooredCase{"{X}{U}", 1, 1, 0}, FlooredCase{"{X}{1}", 2, 5, 1}}) {
+        PendingActivatedAbility floored;
+        floored.remainingCost = RuledPendingCast::parseSimpleManaCost(cost);
+        floored.flooredGenericReduction = reduction;
+        EXPECT_TRUE(ruledApplyActivatedXChoice(floored, 1, x));
+        ruledApplyFlooredGenericReduction(floored);
+        EXPECT_EQ(floored.remainingCost.value(QChar('X')), generic) << cost << " X=" << x;
+        EXPECT_EQ(floored.flooredGenericReduction, 0u);
+    }
 
     // Storage-counter X is chosen by its bounded split prompt, not by the mana-cost prompt.
     EXPECT_EQ(ruledActivatedManaXPipCount("{X}", true), 0);
@@ -15343,6 +15378,38 @@ TEST_F(RuledClientTest, KayaMixedZoneSpecialCastKeepsEveryCandidateAndMapsHandId
     EXPECT_TRUE(RuledPendingCast::matchesSpecialCastOffer(spell, *state));
     spell.sourceZoneChangeGeneration = 2;
     EXPECT_FALSE(RuledPendingCast::matchesSpecialCastOffer(spell, *state));
+}
+
+TEST_F(RuledClientTest, SpecialCastOverSeveralGraveyardsNamesEachHolder)
+{
+    const auto offer = [](int holders) {
+        ruled::v1::RuledEventBatch batch;
+        auto *choice = batch.add_events()->mutable_resolution_choice_required();
+        choice->set_deciding_player_id(kLocalPlayer);
+        choice->set_choice_kind(ruled::v1::CHOICE_KIND_SPECIAL_CAST);
+        choice->set_prompt_text("You may cast a spell from each opponent's graveyard.");
+        choice->set_min(0);
+        choice->set_max(1);
+        for (int index = 0; index < 2; ++index) {
+            choice->add_candidate_object_ids(700 + index);
+            choice->add_candidate_names("Opt");
+            choice->add_candidate_card_ids("opt");
+            choice->add_candidate_server_card_ids(1000 + index);
+            choice->add_candidate_source_zones(ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD);
+            choice->add_candidate_selectable(true);
+        }
+        for (int index = 0; index < holders; ++index)
+            choice->add_candidate_holder_player_ids(2 + index);
+        return batch;
+    };
+    apply(offer(1));
+    EXPECT_FALSE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast));
+    apply(offer(2));
+    ASSERT_TRUE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast));
+    const auto options = state->pendingChoiceOptions();
+    ASSERT_EQ(options.size(), 3);
+    EXPECT_EQ(options[1].label, QStringLiteral("Cast Opt (Player 2's graveyard)"));
+    EXPECT_EQ(options[2].label, QStringLiteral("Cast Opt (Player 3's graveyard)"));
 }
 
 TEST_F(RuledClientTest, MadnessPaymentDoesNotTreatItsOwnOfferAsABlockingChoice)

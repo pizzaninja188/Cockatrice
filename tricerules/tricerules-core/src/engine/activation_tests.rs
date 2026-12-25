@@ -7428,8 +7428,8 @@ fn arena_staged_locks_nonzero_tax_and_conditional_reduction() {
             let original = ManaCost {
                 pips: vec![ManaSymbol::Generic(3)],
             };
-            let (live_cost, extra) =
-                payment::apply_activated_mana_reduction(&original, 0, reduction).unwrap();
+            let (live_cost, extra, _) =
+                payment::apply_activated_mana_reduction(&original, 0, 0, &[], reduction).unwrap();
             assert_eq!(live_cost, original);
             assert_eq!(extra, 0);
         } else {

@@ -316,7 +316,7 @@ QJsonValue value(const RuledSpellTargetData &v)
     result.insert("groups", value(v.groups));
     result.insert("fixedDamage", value(v.fixedDamage));
     result.insert("isDamageTargets", value(v.isDamageTargets));
-    result.insert("extraManaPerTarget", value(v.extraManaPerTarget));
+    result.insert("extraTargetCost", value(v.extraTargetCost));
     result.insert("damageDivision", value(v.damageDivision));
     result.insert("counterAllocation", v.counterAllocation
         ? QJsonValue(QJsonObject{{"fixedTotal", v.counterAllocation->fixedTotal},
@@ -355,6 +355,7 @@ QJsonValue value(const RuledAbilityEntry &v)
                                                            {"secondColor", value(v.xCounterManaChoice->secondColor)}}
                                              : QJsonValue(QJsonValue::Null)},
                        {"costLabel", value(v.costLabel)},
+                       {"flooredGenericReduction", value(v.flooredGenericReduction)},
                        {"activatable", value(v.activatable)},
                        {"hasOnlyTapCost", value(v.hasOnlyTapCost)}};
 }
@@ -622,6 +623,7 @@ QJsonValue value(const PendingActivatedAbility &v)
     result.insert("flexPips", value(v.flexPips));
     result.insert("flexPayments", value(v.flexPayments));
     result.insert("targetingCostApplied", value(v.targetingCostApplied));
+    result.insert("flooredGenericReduction", value(v.flooredGenericReduction));
     return result;
 }
 QJsonValue value(const PendingRuledSpellCast::SelectedMode &v)
@@ -687,7 +689,6 @@ QJsonValue value(const PendingRuledSpellCast &v)
     result.insert("maxTargets", value(v.maxTargets));
     result.insert("fixedDamage", value(v.fixedDamage));
     result.insert("isDamageTargets", value(v.isDamageTargets));
-    result.insert("extraManaPerTarget", value(v.extraManaPerTarget));
     result.insert("inDamageAllocationMode", value(v.inDamageAllocationMode));
     result.insert("damageAllocationTotal", value(v.damageAllocationTotal));
     result.insert("targetDamageAllocations", value(v.targetDamageAllocations));

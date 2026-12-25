@@ -230,7 +230,7 @@ fn linked_copy_admission_is_structural_and_registry_checks_the_named_pair() {
         .expect_err("the registry rejects a linked-copy source without its named producer")
         .to_string();
     assert!(
-        error.contains("linked-exile token-copy source must name exactly one Exile producer"),
+        error.contains("linked-exile copy source must name exactly one Exile producer"),
         "unexpected missing source-pair error: {error}"
     );
 

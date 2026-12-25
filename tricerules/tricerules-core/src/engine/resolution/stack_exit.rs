@@ -144,6 +144,13 @@ impl GameEngine {
                 presentation: presentation.clone(),
             });
         }
+        if self.spell_is_exiled_instead_of_graveyard(item) {
+            drafts.push(StackExitReplacementDraft {
+                source,
+                kind: StackExitReplacementKind::ExileInsteadOfGraveyard,
+                presentation: presentation.clone(),
+            });
+        }
         if self.rebound_replacement_is_current(item) {
             drafts.push(StackExitReplacementDraft {
                 source,
@@ -152,6 +159,33 @@ impl GameEngine {
             });
         }
         drafts
+    }
+
+    /// Whether an effect exiles this exact spell if it would go to a graveyard from the stack.
+    pub(in crate::engine) fn spell_is_exiled_instead_of_graveyard(&self, item: &StackItem) -> bool {
+        !item.is_copy
+            && item.ability_text.is_none()
+            && self.stack_backing_object_is_current(item)
+            && self.state.exiled_instead_of_graveyard_spells.contains(&(
+                item.id,
+                self.state
+                    .zone_change_generation
+                    .get(&item.id)
+                    .copied()
+                    .unwrap_or(0),
+            ))
+    }
+
+    /// Where a spell that would be put into its owner's graveyard goes, as its exit is announced.
+    pub(in crate::engine) fn graveyard_exit_destination(
+        &self,
+        item: &StackItem,
+    ) -> rv1::StackResolveDestination {
+        if self.spell_is_exiled_instead_of_graveyard(item) {
+            rv1::StackResolveDestination::Exile
+        } else {
+            rv1::StackResolveDestination::Graveyard
+        }
     }
 
     fn rebound_replacement_is_current(&self, item: &StackItem) -> bool {
@@ -573,6 +607,7 @@ impl GameEngine {
         let physical_owner = transaction.physical_owner;
         // CR 725.1b: an object that ended the turn is exiled with the rest of the stack.
         let ended_turn = transaction.exit == StackExitReason::EndedTurn;
+        let graveyard_destination = self.graveyard_exit_destination(top);
         let destination = if selected_option == Some(StackExitReplacementKind::Omen) {
             rv1::StackResolveDestination::Library
         } else if ended_turn
@@ -583,7 +618,7 @@ impl GameEngine {
         {
             rv1::StackResolveDestination::Exile
         } else {
-            rv1::StackResolveDestination::Graveyard
+            graveyard_destination
         };
         events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::StackResolved(rv1::StackResolved {
@@ -804,6 +839,9 @@ impl GameEngine {
 fn stack_exit_replacement_summary(kind: StackExitReplacementKind) -> &'static str {
     match kind {
         StackExitReplacementKind::Rebound => "Exile it with Rebound.",
+        StackExitReplacementKind::ExileInsteadOfGraveyard => {
+            "Exile it instead of putting it into a graveyard."
+        }
         StackExitReplacementKind::Adventure => "Exile it with its Adventure permission.",
         StackExitReplacementKind::Omen => "Shuffle it into its owner's library.",
     }

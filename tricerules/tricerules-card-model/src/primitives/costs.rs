@@ -1161,6 +1161,10 @@ pub enum SpellCostModifier {
         amount: u32,
         option: CastCostOptionRef,
     },
+    /// "This spell costs {W}{U} more to cast for each target beyond the first" (CR 601.2f;
+    /// Officious Interrogation, Fireball with {1}). The increase is part of the total cost, so it
+    /// applies to an alternative or free cast too and never changes the spell's mana value.
+    IncreasePerTargetBeyondFirst { cost: ManaCost },
 }
 
 /// One modifier applied while determining an activated ability's mana cost (CR 602.2b).
@@ -1197,6 +1201,14 @@ impl ActivatedCostModifier {
 impl SpellCostModifier {
     pub(crate) fn validate(&self) -> Result<(), String> {
         match self {
+            Self::IncreasePerTargetBeyondFirst { cost } => {
+                if cost.fixed_mana().is_none_or(|mana| mana.is_empty()) {
+                    return Err(
+                        "a per-target cost increase requires nonzero fixed mana symbols".into(),
+                    );
+                }
+                Ok(())
+            }
             Self::GenericReduction { amount } => amount.validate_cost(false),
             Self::ConditionalGenericReduction { amount, condition } => {
                 if *amount == 0 {

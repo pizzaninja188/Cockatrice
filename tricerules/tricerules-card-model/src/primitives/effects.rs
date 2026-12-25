@@ -1653,6 +1653,10 @@ pub enum SpellEffectKind {
     /// Kaya the Inexorable's optional, one-spell resolution-time cast. Its fixed three-zone,
     /// legendary-spell and free-base-cost rules are specialized; this is not a lasting permission.
     CastLegendarySpellFromHandGraveyardOrOwnedExile,
+    /// The controller may cast one spell from each opponent's graveyard without paying its mana
+    /// cost, in the order they choose, while this resolves (CR 608.2g). Each spell cast this way
+    /// is exiled instead of being put into a graveyard from the stack (Jetsam).
+    CastSpellFromEachOpponentGraveyard,
     DamageTarget {
         amount: Amount,
         target: ObjectFilter,
@@ -1716,15 +1720,13 @@ pub enum SpellEffectKind {
     /// deals the amount independently to each legal target (Prismari Charm and Dual Shot).
     /// Only ChooseAtCast uses submitted TargetRef allocations (CR 601.2d), and only on its own
     /// target group; an empty "any number" group divides nothing (CR 107.1c; Pyrotechnics).
-    /// Target cardinality belongs to the sibling TargetingDef; extra_mana_per_target adds generic
-    /// mana for each target beyond the first (CR 601.2f). All recipients share one damage batch.
+    /// Target cardinality belongs to the sibling TargetingDef, and a cost for each extra target to
+    /// `SpellCostModifier::IncreasePerTargetBeyondFirst`. All recipients share one damage batch.
     DamageTargets {
         amount: Amount,
         target: ObjectFilter,
         #[serde(default)]
         division: DamageDivision,
-        #[serde(default)]
-        extra_mana_per_target: u32,
     },
     Draw {
         #[serde(default)]
@@ -2699,6 +2701,15 @@ pub enum SpellEffectKind {
         play_kind: LinkedExiledCardPlayKind,
         #[serde(default)]
         return_source_to_owner_hand_if_cast: bool,
+    },
+    /// The controller may have this ability's source become a copy of one matching card from its
+    /// linked Exile set until end of turn (CR 607.2a, 707.2). Lazav, Wearer of Faces copies a
+    /// creature card; Dimir Doppelganger is the same instruction without the duration. The source
+    /// keeps its counters, attachments and status, and the linked cards stay linked to it.
+    BecomeCopyOfLinkedExiledCard {
+        producer_ability_id: AbilityId,
+        linked_exile_id: AbilityLinkId,
+        filter: ZoneCardFilter,
     },
     MillTargetPlayer {
         count: u32,
@@ -4565,6 +4576,13 @@ impl SpellEffectKind {
             )
     }
 
+    /// Whether every player chosen for [`Self::targeted_mass_scope`]'s group contributes. An
+    /// instruction that sums over its targets may have any number of them; any other targeted
+    /// scope names exactly one player.
+    pub(crate) fn targeted_scope_is_plural(&self) -> bool {
+        matches!(self, Self::Investigate { count, .. } if count.references_targeted_player())
+    }
+
     pub(crate) fn targeted_mass_scope(&self) -> Option<(u32, TargetKind)> {
         match self {
             Self::ChoosePermanents {
@@ -4575,6 +4593,24 @@ impl SpellEffectKind {
             // own player target, so the effect owns that target role.
             | Self::CreateTokens {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            // "Target player investigates" (Panther Pounce).
+            | Self::Investigate {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            // "... the total number of creatures those players control" (Officious
+            // Interrogation): only the count reads the targets.
+            | Self::Investigate {
+                count:
+                    Amount::Count(CountExpression::BattlefieldCreatures {
+                        filter:
+                            crate::BattlefieldCreatureCountFilter {
+                                controllers: RelativePlayerSet::TargetedPlayer { group_index, kind },
+                                ..
+                            },
+                    }),
                 ..
             }
             | Self::ShuffleNonlandPermanentsIntoOwnersLibraries {
@@ -5615,6 +5651,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateStaticEmblem { .. }
             | SpellEffectKind::CreateTriggeredEmblem { .. }
             | SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile
+            | SpellEffectKind::CastSpellFromEachOpponentGraveyard
             | SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { .. }
             | SpellEffectKind::Draw { .. }
             | SpellEffectKind::MemoryJarExileHands
@@ -5687,6 +5724,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ReturnDifferentNamedPermanentsFromGraveyard
             | SpellEffectKind::ChooseCard { .. }
             | SpellEffectKind::ChooseLinkedExiledCard { .. }
+            | SpellEffectKind::BecomeCopyOfLinkedExiledCard { .. }
             | SpellEffectKind::PlayLinkedExiledCard { .. }
             | SpellEffectKind::GrantKeywordsAllPermanents { .. }
             | SpellEffectKind::ProtectAllPermanentsYouControlWithCounters
@@ -7121,6 +7159,11 @@ impl SpellEffectKind {
                 linked_exile_id,
                 filter,
                 ..
+            }
+            | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
+                producer_ability_id,
+                linked_exile_id,
+                filter,
             } => {
                 if context != EffectContext::Ability {
                     return Err(
@@ -7622,7 +7665,6 @@ impl SpellEffectKind {
             | SpellEffectKind::PutCountersAllPlaneswalkers { count: amount, .. }
             | SpellEffectKind::Amass { count: amount, .. }
             | SpellEffectKind::CreateTokens { count: amount, .. }
-            | SpellEffectKind::Investigate { count: amount, .. }
             | SpellEffectKind::CreateTokenCopies { count: amount, .. }
             | SpellEffectKind::CreateAttackingTokens { count: amount, .. }
             | SpellEffectKind::SearchLibrary { count: amount, .. }
@@ -7634,6 +7676,23 @@ impl SpellEffectKind {
                 } else {
                     amount.validate_effect(context)?;
                 }
+            }
+            SpellEffectKind::Investigate { count, who } => {
+                if count.references_targeted_player() {
+                    if matches!(who, PlayerRecipient::TargetedPlayer { .. }) {
+                        return Err(
+                            "Investigate cannot target its recipient and count over targeted players"
+                                .into(),
+                        );
+                    }
+                    if self.targeted_mass_scope().is_none() {
+                        return Err(
+                            "a targeted-player investigate count must be a direct BattlefieldCreatures count"
+                                .into(),
+                        );
+                    }
+                }
+                count.validate_effect(context)?;
             }
             SpellEffectKind::LoseLife {
                 amount: LifeAmount::Amount(amount),

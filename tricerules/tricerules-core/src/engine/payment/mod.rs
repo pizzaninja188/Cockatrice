@@ -50,6 +50,34 @@ pub(in crate::engine) fn spell_cost_filter_matches(
             .all(|subtype| characteristics.has_type(subtype))
 }
 
+/// The total of a spell's increases for each target beyond the first; `None` on overflow.
+pub(in crate::engine) fn extra_target_cost(
+    modifiers: &[SpellCostModifier],
+    targets: usize,
+) -> Option<FixedMana> {
+    let extra_targets = u32::try_from(targets.saturating_sub(1)).ok()?;
+    modifiers
+        .iter()
+        .filter_map(|modifier| match modifier {
+            SpellCostModifier::IncreasePerTargetBeyondFirst { cost } => cost.fixed_mana(),
+            _ => None,
+        })
+        .try_fold(FixedMana::default(), |total, cost| {
+            total.checked_add(cost.checked_mul(extra_targets)?)
+        })
+}
+
+/// The mana symbols each target beyond the first adds, for the client's payment prompt.
+pub(in crate::engine) fn extra_target_cost_label(modifiers: &[SpellCostModifier]) -> String {
+    modifiers
+        .iter()
+        .filter_map(|modifier| match modifier {
+            SpellCostModifier::IncreasePerTargetBeyondFirst { cost } => Some(cost.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
 /// CR 118.7 / 702.193: automatic reductions used while determining an activated ability's
 /// total mana cost. The six fixed slots are W, U, B, R, G, and C; generic reductions are
 /// accumulated separately so they compose with existing conditional reductions.
@@ -58,6 +86,54 @@ pub(in crate::engine) struct ActivatedManaReduction {
     generic: u32,
     fixed: [u32; 6],
     source_cost_applied: bool,
+    /// Generic reductions that can't reduce the mana in the cost to less than one mana
+    /// (Forensic Gadgeteer, Training Grounds).
+    floored: u32,
+}
+
+/// Apply `reduction` generic mana to a whole cost, leaving at least one mana in it. Applied before
+/// every unfloored reduction, the order that costs the player least (CR 601.2f). Returns the part
+/// of the reduction that falls on the mana paid for {X}, which has no pip amount to lower.
+fn apply_floored_reduction(
+    cost: &mut ManaCost,
+    extra_generic: &mut u32,
+    x_value: u32,
+    flex_payments: &[rv1::FlexPipPayment],
+    reduction: u32,
+) -> u32 {
+    let (mut generic, mut x_mana, mut other) = (*extra_generic, 0_u32, 0_u32);
+    for (index, pip) in cost.pips.iter().enumerate() {
+        match pip {
+            ManaSymbol::Generic(amount) => generic = generic.saturating_add(*amount),
+            ManaSymbol::X => x_mana = x_mana.saturating_add(x_value),
+            // CR 601.2b: a Phyrexian symbol paid with life leaves no mana in the cost. Until that
+            // choice is announced it cannot be counted on to keep the total above one.
+            ManaSymbol::Phyrexian(_) | ManaSymbol::HybridPhyrexian(_, _) => {
+                other = other.saturating_add(u32::from(
+                    flex_payments
+                        .iter()
+                        .any(|payment| payment.pip_index as usize == index && !payment.pay_life),
+                ));
+            }
+            _ => other = other.saturating_add(1),
+        }
+    }
+    let total = generic.saturating_add(x_mana).saturating_add(other);
+    let mut remaining = reduction
+        .min(generic.saturating_add(x_mana))
+        .min(total.saturating_sub(1));
+    let mut take = |amount: &mut u32| {
+        let applied = (*amount).min(remaining);
+        *amount -= applied;
+        remaining -= applied;
+    };
+    for pip in &mut cost.pips {
+        if let ManaSymbol::Generic(amount) = pip {
+            take(amount);
+        }
+    }
+    take(extra_generic);
+    remaining
 }
 
 fn fixed_mana_slot(symbol: &ManaSymbol) -> Option<usize> {
@@ -72,13 +148,24 @@ fn fixed_mana_slot(symbol: &ManaSymbol) -> Option<usize> {
     }
 }
 
+/// The reduced indexed cost, the reduced `extra_generic`, and the generic reduction still to take
+/// from the mana paid for {X}.
 pub(in crate::engine) fn apply_activated_mana_reduction(
     cost: &ManaCost,
-    extra_generic: u32,
+    mut extra_generic: u32,
+    x_value: u32,
+    flex_payments: &[rv1::FlexPipPayment],
     reduction: ActivatedManaReduction,
-) -> Result<(ManaCost, u32), EngineError> {
+) -> Result<(ManaCost, u32, u32), EngineError> {
+    let mut cost = cost.clone();
+    let x_reduction = apply_floored_reduction(
+        &mut cost,
+        &mut extra_generic,
+        x_value,
+        flex_payments,
+        reduction.floored,
+    );
     if !reduction.source_cost_applied {
-        let mut cost = cost.clone();
         let mut remaining = reduction.generic;
         for symbol in &mut cost.pips {
             if let ManaSymbol::Generic(amount) = symbol {
@@ -87,7 +174,7 @@ pub(in crate::engine) fn apply_activated_mana_reduction(
                 remaining -= applied;
             }
         }
-        return Ok((cost, extra_generic.saturating_sub(remaining)));
+        return Ok((cost, extra_generic.saturating_sub(remaining), x_reduction));
     }
 
     let mut fixed = [0u32; 6];
@@ -133,7 +220,7 @@ pub(in crate::engine) fn apply_activated_mana_reduction(
         };
         pips.extend(std::iter::repeat_n(symbol, amount as usize));
     }
-    Ok((ManaCost { pips }, 0))
+    Ok((ManaCost { pips }, 0, x_reduction))
 }
 
 /// `cast_from` is the zone a spell is being cast from, `None` for an ability's source.
@@ -345,15 +432,54 @@ impl GameEngine {
                 | ActivatedCostModifier::ConditionalSourceManaCostReduction { .. } => {}
             }
         }
+        reduction.floored = self.activated_ability_generic_reduction(source_id);
         Ok(reduction)
     }
 
+    /// CR 118.7 / 602.2b: static reductions for the activated abilities of matching permanents.
+    /// They read the permanent and its controller, never who activates the ability.
+    fn activated_ability_generic_reduction(&self, source_id: ObjectId) -> u32 {
+        if self
+            .state
+            .objects
+            .get(&source_id)
+            .is_none_or(|object| object.zone != Zone::Battlefield)
+        {
+            return 0;
+        }
+        self.state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+            .fold(0_u32, |total, static_source| {
+                let Some(controller) = self.controller_of(static_source) else {
+                    return total;
+                };
+                self.applying_layer_free_static_definitions(static_source)
+                    .into_iter()
+                    .fold(total, |total, ability| match ability {
+                        StaticAbilityDef::ActivatedAbilityGenericReduction { filter, amount }
+                            if self.battlefield_permanent_matches_now(
+                                &filter,
+                                source_id,
+                                self.static_source_condition_context(static_source, controller),
+                            ) =>
+                        {
+                            total.saturating_add(amount)
+                        }
+                        _ => total,
+                    })
+            })
+    }
+
+    /// The mana cost offered before {X}, targets and Phyrexian payments are announced, and the
+    /// part of a floored reduction those announcements can still use.
     pub(in crate::engine) fn effective_ability_mana_cost(
         &self,
         controller: PlayerId,
         source_id: ObjectId,
         ability: &ActivatedAbilityDef,
-    ) -> String {
+    ) -> (String, u32) {
         let reduction = self
             .activated_mana_reduction(controller, source_id, ability)
             .unwrap_or_default();
@@ -363,8 +489,21 @@ impl GameEngine {
                 reduced.pips.extend(cost.pips.iter().cloned());
             }
         }
-        apply_activated_mana_reduction(&reduced, 0, reduction)
-            .map(|(mut cost, _)| {
+        let mana = |cost: &ManaCost| {
+            cost.pips.iter().fold(0_u32, |total, pip| match pip {
+                ManaSymbol::Generic(amount) => total.saturating_add(*amount),
+                _ => total,
+            })
+        };
+        let floored_only = ActivatedManaReduction {
+            floored: reduction.floored,
+            ..Default::default()
+        };
+        let applied = apply_activated_mana_reduction(&reduced, 0, 0, &[], floored_only)
+            .map_or(0, |(cost, _, _)| mana(&reduced).saturating_sub(mana(&cost)));
+        let unused = reduction.floored.saturating_sub(applied);
+        let label = apply_activated_mana_reduction(&reduced, 0, 0, &[], reduction)
+            .map(|(mut cost, _, _)| {
                 // The submitted branch indexes the retained active pip vector. Preserve
                 // zero placeholders for hybrid Phyrexian instead of renumbering its pip.
                 if !cost
@@ -377,7 +516,8 @@ impl GameEngine {
                 }
                 cost.to_string()
             })
-            .unwrap_or_else(|_| reduced.to_string())
+            .unwrap_or_else(|_| reduced.to_string());
+        (label, unused)
     }
 
     /// CR 118.7: a special action's cost after the active reductions its player controls. Every
@@ -945,7 +1085,8 @@ impl GameEngine {
                 ),
                 // Added separately from the announced targets and cast-cost options.
                 SpellCostModifier::TargetMatchGenericReduction { .. }
-                | SpellCostModifier::CastCostGenericReduction { .. } => total,
+                | SpellCostModifier::CastCostGenericReduction { .. }
+                | SpellCostModifier::IncreasePerTargetBeyondFirst { .. } => total,
             });
 
         let mut sources = self
@@ -1120,12 +1261,63 @@ mod tests {
             generic: 3,
             fixed: [1, 0, 0, 1, 0, 0],
             source_cost_applied: true,
+            floored: 0,
         };
-        let (cost, increase) =
-            apply_activated_mana_reduction(&ManaCost::parse("{3}{W}{U}{C}").unwrap(), 2, reduction)
-                .unwrap();
+        let (cost, increase, x_reduction) = apply_activated_mana_reduction(
+            &ManaCost::parse("{3}{W}{U}{C}").unwrap(),
+            2,
+            0,
+            &[],
+            reduction,
+        )
+        .unwrap();
         assert_eq!(cost.to_string(), "{1}{U}{C}");
-        assert_eq!(increase, 0);
+        assert_eq!((increase, x_reduction), (0, 0));
+    }
+
+    #[test]
+    fn floored_reductions_leave_one_mana_and_reach_increases_and_x() {
+        let life = [rv1::FlexPipPayment {
+            pip_index: 1,
+            pay_life: true,
+            ..Default::default()
+        }];
+        // (cost, increase, X, Phyrexian choices, floored, unfloored) -> (cost, increase, off X)
+        for (cost, increase, x, flex, floored, generic, expected) in [
+            ("{2}", 0, 0, &[][..], 1, 0, ("{1}", 0, 0)),
+            ("{1}", 0, 0, &[][..], 1, 0, ("{1}", 0, 0)),
+            ("{0}", 0, 0, &[][..], 1, 0, ("{0}", 0, 0)),
+            ("{3}", 0, 0, &[][..], 5, 0, ("{1}", 0, 0)),
+            ("{1}{U}", 0, 0, &[][..], 2, 0, ("{0}{U}", 0, 0)),
+            ("{U}", 0, 0, &[][..], 1, 0, ("{U}", 0, 0)),
+            ("{1}", 1, 0, &[][..], 1, 0, ("{0}", 1, 0)),
+            ("{X}", 0, 3, &[][..], 1, 0, ("{X}", 0, 1)),
+            ("{X}", 0, 1, &[][..], 1, 0, ("{X}", 0, 0)),
+            ("{X}{1}", 0, 3, &[][..], 2, 0, ("{X}{0}", 0, 1)),
+            // The floored reduction applies first, so another reduction can still reach zero.
+            ("{2}", 0, 0, &[][..], 1, 1, ("{0}", 0, 0)),
+            // {1}{U/P} paid with life leaves only {1}.
+            ("{1}{U/P}", 0, 0, &life[..], 1, 0, ("{1}{U/P}", 0, 0)),
+        ] {
+            let reduction = ActivatedManaReduction {
+                generic,
+                floored,
+                ..Default::default()
+            };
+            let (reduced, extra, off_x) = apply_activated_mana_reduction(
+                &ManaCost::parse(cost).unwrap(),
+                increase,
+                x,
+                flex,
+                reduction,
+            )
+            .unwrap();
+            assert_eq!(
+                (reduced.to_string().as_str(), extra, off_x),
+                expected,
+                "{cost} +{increase} X={x}"
+            );
+        }
     }
 }
 

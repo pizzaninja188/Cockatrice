@@ -264,6 +264,12 @@ pub struct FixedMana {
     pub generic: u32,
 }
 
+impl From<u32> for FixedMana {
+    fn from(generic: u32) -> Self {
+        Self::generic(generic)
+    }
+}
+
 impl FixedMana {
     /// Only generic mana, such as a cost increase.
     pub const fn generic(amount: u32) -> Self {

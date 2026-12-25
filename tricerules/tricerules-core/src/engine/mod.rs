@@ -229,14 +229,14 @@ pub(crate) mod draw;
 mod entry_order;
 mod events;
 mod face_down;
+mod free_cast;
+#[cfg(test)]
+mod free_cast_tests;
 mod graveyard_keywords;
 mod history;
 #[cfg(test)]
 mod issue_169_taps;
 mod legal_actions;
-mod legendary_cast;
-#[cfg(test)]
-mod legendary_resolution_cast_tests;
 mod library_choices;
 mod library_top;
 mod life_numeric;
@@ -2027,6 +2027,7 @@ impl GameEngine {
             once_each_turn_uses: Default::default(),
             captured_spell_copies: Default::default(),
             rebound_spell_grants: BTreeSet::new(),
+            exiled_instead_of_graveyard_spells: BTreeSet::new(),
             spell_entry_counter_grants: Vec::new(),
             hand_cast_holders: BTreeMap::new(),
             scheduled_rebounds: Vec::new(),

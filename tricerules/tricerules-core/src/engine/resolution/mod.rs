@@ -1890,7 +1890,7 @@ impl GameEngine {
             } else if top.cast_method.exiles_on_leave_stack() || adventure_resolves_to_exile {
                 rv1::StackResolveDestination::Exile as i32
             } else {
-                rv1::StackResolveDestination::Graveyard as i32
+                self.graveyard_exit_destination(&top) as i32
             };
             if resolves_to_battlefield {
                 let attached_to = aura_recipient;
@@ -1924,10 +1924,11 @@ impl GameEngine {
                     super::replacement::BattlefieldEntryProgress::Skipped(entry) => {
                         self.restore_skipped_battlefield_entry(&entry)?;
                         let owner = self.state.objects.get(&top.id).map(|object| object.owner);
+                        let destination = self.graveyard_exit_destination(&top);
                         events.push(rv1::RuledEvent {
                             ev: Some(rv1::ruled_event::Ev::StackResolved(rv1::StackResolved {
                                 object_id: top.id,
-                                destination: rv1::StackResolveDestination::Graveyard as i32,
+                                destination: destination as i32,
                                 owner_player_id: owner,
                             })),
                         });

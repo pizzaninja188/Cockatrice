@@ -842,6 +842,8 @@ controller's private top-N partition uses the same continuation for every count 
 creates one Clue (CR 701.16a); a parked Clue
 entry resumes through the same parked-stack completion as `CreateTokens`, and the instruction
 publishes the same `CreatedTokenBatch` result. Other investigating players stay outside Programs.
+Outside Programs, `who: TargetedPlayer(group_index: 0, kind: AnyPlayer)` has a target player
+investigate (Panther Pounce).
 `CounterTriggeringStackObjectUnlessPays` is a resultless `Perform` leaf only in a triggered ability
 Program. Its cost must be either a fixed, nonempty `Mana` cost with no X or
 `DiscardCard(filter: None)`. The exact trigger owner must provide both `TriggerAffectedPlayer` and
@@ -996,8 +998,9 @@ only when the group is a singleton permanent target, checked against the TargetS
 object entering (`WheneverPermanentEntersBattlefield`; Railway Brawler) or leaving (`WhenSelfDies`,
 `WheneverCreatureDies`, `WheneverAttachedObjectDies`, or `WheneverPermanentLeavesBattlefield` per
 object); in a Program that requirement compiles to the typed
-`TriggerBattlefieldObject` input. Spells, activated abilities, reflexive triggers, conditions,
-costs and statics reject it. Every form reads the object's derived value while that generation is
+`TriggerBattlefieldObject` input. A quantity in the `intervening_if` of a trigger that observes a
+permanent entering may read it too (Sharp-Eyed Rookie). Spells, activated abilities, reflexive
+triggers, other conditions, costs and statics reject it. Every form reads the object's derived value while that generation is
 on the battlefield, or that generation's last-known battlefield value after it left; with neither
 it reads as false in a predicate and as zero in an amount (CR 608.2h), and a negative value counts
 as zero (CR 107.1b).
@@ -1739,7 +1742,7 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 `ability_id` and `presentation`: `(ability_id: "static_01", presentation: OracleLines([2]),
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
-`SpellGenericReduction`, `SpecialActionGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
+`SpellGenericReduction`, `SpecialActionGenericReduction`, `ActivatedAbilityGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
 `DoubleControllerDraws` and `ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
@@ -1984,6 +1987,46 @@ only the generic mana its controller pays, and the offered cost is already reduc
 from your graveyard or from exile cost {2} less" is
 `SpellGenericReduction(casters: Controller, cast_from: [Graveyard, Exile], amount: 2)`; without
 `cast_from` the reduction applies wherever the spell is cast from.
+
+### Costs that depend on targets, and cheaper activated abilities
+
+"This spell costs {W}{U} more to cast for each target beyond the first" is
+`cost_modifiers: [IncreasePerTargetBeyondFirst(cost: "{W}{U}")]` (Officious Interrogation; Fireball
+with `"{1}"`). The cost is fixed mana. It counts every target the spell chose, applies to free and
+alternative costs, and never changes the mana value.
+
+"Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce
+the mana in that cost to less than one mana" is `ActivatedAbilityGenericReduction(filter:
+(controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])), amount: 1)`
+(Forensic Gadgeteer). `controllers` is who controls the permanent, whoever activates the ability.
+The engine applies the one-mana floor, and generic mana from X can be reduced.
+
+### Damage dealt to a permanent at one time
+
+"Whenever this creature is dealt 3 or more damage" is `WheneverSelfIsDealtDamage(minimum: 3)`
+(Innocent Bystander); without a number, `minimum: 1`. Damage that several sources deal at the same
+time is added together and triggers once.
+
+### Becoming a copy of a card exiled with this permanent
+
+"You may have this creature become a copy of a creature card exiled with it until end of turn" is
+`BecomeCopyOfLinkedExiledCard(producer_ability_id: .., linked_exile_id: .., filter: (card_type:
+Some(Creature)))` in another ability on the same face (Lazav, Wearer of Faces). The producer is the
+ability that exiles with that `linked_exile_id`. The card is chosen on resolution, and the
+permanent keeps its link while it is a copy.
+
+### Casting from opponents' graveyards during resolution
+
+"You may cast a spell from each opponent's graveyard without paying its mana cost. If a spell cast
+this way would be put into a graveyard, exile it instead" is `CastSpellFromEachOpponentGraveyard`
+(Jetsam). The controller casts at most one spell per graveyard, in any order, and declining ends
+the offer. The effect asks nothing when those graveyards hold only lands.
+
+### Creatures controlled by target players
+
+`Count(BattlefieldCreatures(filter: (controllers: TargetedPlayer(group_index: 0, kind:
+AnyPlayer))))` counts over every player in that target group who is still a legal target (Officious
+Interrogation). Only `Investigate` admits a group of more than one player.
 
 ### Discard, then use the discarded card's mana value
 

@@ -1341,6 +1341,10 @@ pub enum TriggerCondition {
     /// damage. Cracked Skull and Guilty Conscience share the event-time attachment identity; the
     /// damaged permanent is available as `TriggerObject`.
     WheneverAttachedObjectIsDealtDamage,
+    /// CR 120.3 / 603.2c: whenever this permanent is dealt `minimum` or more damage at once.
+    /// Damage dealt to it simultaneously by several sources is one event whose amounts add up;
+    /// separate events never combine. Enrage (Ripjaw Raptor) uses 1, Innocent Bystander 3.
+    WheneverSelfIsDealtDamage { minimum: u32 },
     /// CR 508.3b: whenever the player this Aura is attached to is attacked. This fires once for
     /// the declaration event regardless of the number of creatures attacking that player.
     /// Curse of Opulence and Curse of Disturbance use this shape.
@@ -1757,6 +1761,9 @@ impl TriggerCondition {
                 "opponent attack-group trigger supports declaration-time player-or-planeswalker groups and post-blocker player groups only"
                     .into(),
             ),
+            Self::WheneverSelfIsDealtDamage { minimum: 0 } => {
+                Err("a dealt-damage threshold must be at least one".into())
+            }
             Self::WheneverPlayerExpendsMana { amount: 0, .. } => {
                 Err("Expend threshold must be at least one".into())
             }
@@ -3019,6 +3026,11 @@ impl TriggeredAbilityDef {
                 return Err("self-entry spell conditions require WhenSelfEntersBattlefield".into());
             }
             condition.validate_trigger_condition()?;
+            if condition.requires_observed_object_context()
+                && !self.trigger.observes_permanent_entry()
+            {
+                return Err("event-observed condition requires a permanent-entry observer".into());
+            }
         }
         if let Some(condition) = self.while_condition.as_ref() {
             condition.validate_while_condition()?;
@@ -4329,6 +4341,14 @@ pub enum StaticAbilityDef {
         actions: TargetingCostAction,
         amount: u32,
     },
+    /// CR 118.7 / 602.2b: activated abilities of matching permanents cost `amount` generic mana
+    /// less to activate, whoever activates them. "This effect can't reduce the mana in that cost
+    /// to less than one mana" is part of every printed use (Forensic Gadgeteer's artifacts you
+    /// control, Training Grounds' and Heartstone's creatures).
+    ActivatedAbilityGenericReduction {
+        filter: crate::BattlefieldPermanentFilter,
+        amount: u32,
+    },
     /// CR 601.2f: spells cast by the selected players receive a fixed generic reduction while
     /// this permanent remains on the battlefield. Mocking Sprite filters by spell type;
     /// Ballyrush Banneret and Dragonlord's Servant filter by subtype; Highspire Bell-Ringer
@@ -4876,6 +4896,7 @@ impl StaticAbilityDef {
                 | Self::AdditionalTriggeredAbilityInstances { .. }
                 | Self::SpellGenericReduction { .. }
                 | Self::SpecialActionGenericReduction { .. }
+                | Self::ActivatedAbilityGenericReduction { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }

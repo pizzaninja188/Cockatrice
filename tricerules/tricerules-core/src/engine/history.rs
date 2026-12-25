@@ -49,8 +49,20 @@ fn battlefield_creature_matches(
     c: &Characteristics,
     context: ConditionContext<'_>,
 ) -> bool {
-    !battlefield_source_is_excluded(state, filter.exclude_source, oid, context)
-        && relative_player_set_contains(state, filter.controllers, context.controller, c.controller)
+    let controller_matches = match filter.controllers {
+        // The players this stack object targets, any number of them.
+        RelativePlayerSet::TargetedPlayer { group_index, .. } => {
+            context.stack_item.is_some_and(|item| {
+                item.targets.iter().any(|target| {
+                    target.group_index == group_index
+                        && target.object_id == c.controller as ObjectId
+                })
+            })
+        }
+        players => relative_player_set_contains(state, players, context.controller, c.controller),
+    };
+    controller_matches
+        && !battlefield_source_is_excluded(state, filter.exclude_source, oid, context)
         && c.is_creature()
         && super::characteristics::permanent_matches_target_scope(
             state,
@@ -1849,7 +1861,22 @@ impl GameEngine {
             CountExpression::ObjectCharacteristic {
                 object,
                 characteristic,
-            } => self.condition_object_characteristic(object, *characteristic, context),
+            } => self.condition_object_characteristic(
+                object,
+                *characteristic,
+                context,
+                trigger_context,
+            ),
+            // CR 603.4: a comparison with the entering object holds only while every value it
+            // reads is defined, so a noncreature's missing power never compares as zero.
+            CountExpression::Affine { constant, terms } if count.reads_trigger_object() => {
+                terms.iter().try_fold(i64::from(*constant), |total, term| {
+                    self.condition_quantity(&term.quantity, context, trigger_context)
+                        .map(|value| {
+                            total.saturating_add(value.saturating_mul(i64::from(term.coefficient)))
+                        })
+                })
+            }
             // CR 603.4: an intervening-if is first checked before the trigger's stack item exists,
             // so the event's observed object comes from the trigger itself.
             CountExpression::Cohort { cohort, aggregate } => cohort_value(
@@ -1933,6 +1960,7 @@ impl GameEngine {
         object: &ConditionObjectRef,
         characteristic: ObjectCharacteristic,
         context: ConditionContext<'_>,
+        trigger_context: Option<&TriggerContext>,
     ) -> Option<i64> {
         // A revealed hand card or a card in exile: its characteristics off the battlefield, where
         // a `*` power is still defined (CR 604.3).
@@ -1967,7 +1995,13 @@ impl GameEngine {
                 };
             }
         }
-        let (object_id, generation) = self.condition_object_identity(object.clone(), context)?;
+        let (object_id, generation) = match (object, trigger_context) {
+            // The trigger's stack item does not exist yet at the first CR 603.4 check.
+            (ConditionObjectRef::TriggerObject, Some(trigger)) => trigger
+                .observed_object
+                .map(|observed| (observed.object_id, observed.zone_change_generation))?,
+            _ => self.condition_object_identity(object.clone(), context)?,
+        };
         self.object_characteristic_at_generation(object_id, generation, characteristic)
     }
 
@@ -2031,6 +2065,18 @@ impl GameEngine {
                 .counters(&(source, generation))
         })
         .map_or(0, |bag| bag.values().copied().fold(0, u32::saturating_add))
+    }
+
+    /// Whether one permanent matches a battlefield filter now, relative to `context`'s source.
+    pub(super) fn battlefield_permanent_matches_now(
+        &self,
+        filter: &BattlefieldPermanentFilter,
+        object_id: ObjectId,
+        context: ConditionContext<'_>,
+    ) -> bool {
+        self.characteristics(object_id).is_some_and(|c| {
+            battlefield_permanent_matches(&self.state, filter, object_id, &c, context)
+        })
     }
 
     fn battlefield_matching_characteristics(
@@ -2353,7 +2399,7 @@ impl GameEngine {
                 object,
                 characteristic,
             } => self
-                .condition_object_characteristic(object, *characteristic, condition_context)
+                .condition_object_characteristic(object, *characteristic, condition_context, None)
                 .unwrap_or(0),
             CountExpression::SourceCounterCount { counter } => {
                 i64::from(self.source_counter_count(

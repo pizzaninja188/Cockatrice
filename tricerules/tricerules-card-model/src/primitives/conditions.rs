@@ -154,10 +154,10 @@ fn validate_condition_object_reference(object: &ConditionObjectRef) -> Result<()
     }
 }
 
-/// A condition is checked before (CR 603.4) and outside the resolving trigger that observed an
-/// object, so a trigger object is read only by that ability's effect amounts.
+/// Outside the triggered ability that observed an object, nothing binds a trigger object. Its
+/// characteristics are read by that ability's effect amounts and its intervening-if quantities.
 const TRIGGER_OBJECT_CONDITION_UNSUPPORTED: &str =
-    "a trigger object is read only by its triggered ability's effect amounts, not a condition";
+    "a trigger object is read only by its triggered ability's effect amounts or intervening-if quantity";
 
 impl GameCondition {
     pub(crate) fn requires_self_entry_spell_context(&self) -> bool {
@@ -242,7 +242,8 @@ impl GameCondition {
                 Self::ObservedObjectNameIsUnique | Self::TriggerObjectWasNotPutWithThisAbility
             ) || matches!(
                 condition,
-                Self::Quantity { count, .. } if count.references_observed_object()
+                Self::Quantity { count, .. }
+                    if count.references_observed_object() || count.reads_trigger_object()
             )
         })
     }
@@ -297,7 +298,7 @@ impl GameCondition {
             );
         }
         self.validate_cast_snapshot_reference(0)?;
-        self.validate()
+        self.validate_nodes(true)
     }
 
     /// A CR 603.2 trigger-event "while" qualifier is checked as the event occurs, before any
@@ -436,13 +437,19 @@ impl GameCondition {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        self.validate_nodes(false)
+    }
+
+    /// `trigger_object_quantities` admits a [`GameCondition::Quantity`] that reads the event's
+    /// object. Only an intervening-if can bind it before the ability's stack item exists.
+    fn validate_nodes(&self, trigger_object_quantities: bool) -> Result<(), String> {
         match self {
             GameCondition::AllOf(branches) => {
                 if branches.len() < 2 {
                     return Err("condition AllOf requires at least two branches".into());
                 }
                 for (index, branch) in branches.iter().enumerate() {
-                    branch.validate()?;
+                    branch.validate_nodes(trigger_object_quantities)?;
                     if branches[..index].contains(branch) {
                         return Err("condition AllOf cannot contain duplicate branches".into());
                     }
@@ -454,7 +461,7 @@ impl GameCondition {
                     return Err("condition AnyOf requires at least two branches".into());
                 }
                 for (index, branch) in branches.iter().enumerate() {
-                    branch.validate()?;
+                    branch.validate_nodes(trigger_object_quantities)?;
                     if branches[..index].contains(branch) {
                         return Err("condition AnyOf cannot contain duplicate branches".into());
                     }
@@ -527,7 +534,7 @@ impl GameCondition {
             }
             GameCondition::Quantity { count, min, max } => {
                 count.validate_condition_quantity()?;
-                if count.reads_trigger_object() {
+                if count.reads_trigger_object() && !trigger_object_quantities {
                     return Err(TRIGGER_OBJECT_CONDITION_UNSUPPORTED.into());
                 }
                 // An empty cohort has no greatest value; only a positive lower bound reads

@@ -2043,6 +2043,7 @@ impl GameEngine {
                         variable_mana_contribution: false,
                         candidate_token_identities: Vec::new(),
                         candidate_player_ids: Vec::new(),
+                        candidate_holder_player_ids: Vec::new(),
                         deciding_player_id: deciding_player,
                         source_object_id,
                         prompt_text: prompt.clone(),

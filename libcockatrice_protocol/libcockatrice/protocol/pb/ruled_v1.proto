@@ -885,17 +885,12 @@ message PresentationRef {
 // to prevent invalid target selection before the command is sent. The engine is the
 // sole source of truth; clients must not replicate this logic from Oracle card text.
 message SpellTargets {
-  reserved 1 to 6;
+  reserved 1 to 6, 9;
   // DamageTargets spells only: fixed damage amount; a total or per-target amount according to damage_division.
   // 0 when the amount is determined by {X} chosen at cast time; client uses its chosen x_value instead.
   uint32 fixed_damage = 7 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // True when this spell uses DamageTargets; damage_division determines whether allocation is needed.
   bool is_damage_targets = 8 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  // DamageTargets spells only: extra generic mana per target beyond the first (CR 601.2f).
-  // Fireball = 1 ("{1} more for each target beyond the first"); Fire = 0. The client adds
-  // (targets - 1) * this to the generic mana it collects so the local prompt matches the
-  // engine's real cost (the engine independently recomputes this — this is display parity only).
-  uint32 extra_mana_per_target = 9 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // DamageTargets spells only: how the damage is split among the chosen targets.
   DamageDivision damage_division = 10 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Ordered, independently prompted groups. Empty only when the action has no targets.
@@ -914,6 +909,11 @@ message SpellTargets {
       [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Engine-authored fixed counter distribution for an activated ability target group.
   CounterAllocation counter_allocation = 15 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Fixed mana symbols this spell costs more for each target beyond the first (CR 601.2f):
+  // Fireball "{1}", Officious Interrogation "{W}{U}"; empty for other spells. Every selected mode
+  // repeats it and the spell's targets are counted together. The client adds it once per extra
+  // target to the mana it collects; the engine recomputes the cost.
+  string extra_target_cost = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message CounterAllocation {
@@ -2197,6 +2197,10 @@ message ResolutionChoiceRequired {
   // nonzero only when this event matches the batch's active ResolutionPromptState; transient
   // informational offers carry zero and can never be answered.
   uint64 resolution_prompt_id = 31 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Parallel to candidate_object_ids: whose zone holds each candidate. Sent only when the offer
+  // spans several players' zones ("a spell from each opponent's graveyard"), so that the prompt
+  // can tell apart cards with the same name. Empty otherwise.
+  repeated int32 candidate_holder_player_ids = 32 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // A token entered the battlefield (CR 111). Unlike a resolved permanent spell, a token has no
@@ -2544,6 +2548,10 @@ message AbilityInfo {
   // Inclusive legal X range for an activated LoyaltyX cost. ActivateAbility.x_value carries the
   // selected value; this offer is independent of the storage-counter mana choice above.
   LoyaltyXChoice loyalty_x_choice = 12 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // CR 118.7: generic reduction mana_cost could not use yet because the mana in the cost can't drop
+  // below one (Forensic Gadgeteer). After X, targeting increases and Phyrexian payments are known,
+  // the client takes up to this much more generic mana off, keeping at least one mana in the cost.
+  uint32 floored_generic_reduction = 13 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 // CR 722. Public designation and exact source linkage, independent of card characteristics.

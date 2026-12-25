@@ -326,7 +326,7 @@ fn kaya_resolution_cast_candidates_preserve_mixed_zones_and_hide_nonlegendary_an
     let foreign = e.state.players[1].hand[0];
     move_to(&mut e, foreign, Zone::Exile);
     offer(&mut e, source);
-    let event = e.legendary_resolution_choice_event().unwrap();
+    let event = e.free_cast_choice_event().unwrap();
     let Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(choice)) = event.ev else {
         panic!("choice")
     };
@@ -375,7 +375,7 @@ fn kaya_resolution_cast_candidates_preserve_mixed_zones_and_hide_nonlegendary_an
         );
         resolve(&mut e);
         assert!(e.state.pending_resolution.is_some());
-        assert!(legal_actions::legendary_resolution_candidates(&e, 0).is_empty());
+        assert!(legal_actions::free_cast_candidates(&e, 0).is_empty());
         decline(&mut e);
         assert!(e.state.pending_resolution.is_none());
         assert_eq!(e.state.players[0].life, 22);
@@ -578,7 +578,7 @@ fn kaya_resolution_cast_needs_current_inspection_right_for_owned_face_down_exile
     e.state.objects.get_mut(&oid).unwrap().face_down = true;
     let generation = e.state.zone_change_generation[&oid];
     offer(&mut e, source);
-    assert!(!e.legendary_cast_face_allowed(0, oid, 0));
+    assert!(!e.free_cast_face_allowed(0, oid, 0));
     let bad = begin_command(&e, oid, Zone::Exile);
     reject(&mut e, 0, bad);
     let key = LinkedExileKey {
@@ -604,13 +604,13 @@ fn kaya_resolution_cast_needs_current_inspection_right_for_owned_face_down_exile
     e.state
         .hideaway_look_permissions
         .insert((key.clone(), oid, generation), BTreeSet::from([1]));
-    assert!(!e.legendary_cast_face_allowed(0, oid, 0));
+    assert!(!e.free_cast_face_allowed(0, oid, 0));
     e.state
         .hideaway_look_permissions
         .insert((key, oid, generation), BTreeSet::from([0]));
-    assert!(e.legendary_cast_face_allowed(0, oid, 0));
-    e.refresh_legendary_cast_cohort();
-    let mut events = vec![e.legendary_resolution_choice_event().unwrap()];
+    assert!(e.free_cast_face_allowed(0, oid, 0));
+    e.refresh_free_cast_cohort();
+    let mut events = vec![e.free_cast_choice_event().unwrap()];
     e.publish_resolution_prompt_ids(&mut events).unwrap();
     begin(&mut e, oid, Zone::Exile);
     assert!(!e.state.objects[&oid].face_down);
@@ -713,8 +713,8 @@ fn kaya_resolution_cast_hand_slot_is_bound_to_private_generation_and_reissued_af
         .unwrap()
         .resolution_prompt_id
         .get();
-    e.refresh_legendary_cast_cohort();
-    let mut events = vec![e.legendary_resolution_choice_event().unwrap()];
+    e.refresh_free_cast_cohort();
+    let mut events = vec![e.free_cast_choice_event().unwrap()];
     e.publish_resolution_prompt_ids(&mut events).unwrap();
     assert_ne!(
         e.state
@@ -862,7 +862,7 @@ fn kaya_optional_cast_does_not_publish_hidden_hand_eligibility_by_skipping_an_em
             e.state.players[0].life, 20,
             "parent remains paused until decline"
         );
-        let event = e.legendary_resolution_choice_event().unwrap();
+        let event = e.free_cast_choice_event().unwrap();
         let Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(choice)) = event.ev else {
             panic!("choice")
         };
@@ -911,8 +911,7 @@ fn kaya_public_zone_offers_have_stable_object_order_for_replay_and_private_cohor
         "Public zone offer order must not depend on randomized object-map iteration"
     );
     let pending = e.state.pending_resolution.as_ref().unwrap();
-    let ResolutionContinuation::LegendarySpellCast { candidates, .. } = &pending.continuation
-    else {
+    let ResolutionContinuation::FreeSpellCast { candidates, .. } = &pending.continuation else {
         panic!("legendary parent")
     };
     let stored: Vec<_> = candidates

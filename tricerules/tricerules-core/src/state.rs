@@ -2343,6 +2343,8 @@ pub(crate) enum PendingLinkedExileAction {
         kind: LinkedExiledCardPlayKind,
         return_source_to_owner_hand_if_cast: bool,
     },
+    /// The ability's source becomes a copy of the chosen card until end of turn.
+    BecomeCopyUntilEndOfTurn,
 }
 
 /// A mandatory Program linked-Exile move may need a replacement player to answer after its
@@ -2393,10 +2395,22 @@ pub(crate) struct CardChoiceCandidateRef {
     pub source_zone: Zone,
 }
 
-/// Private receipt behind Kaya's mixed-zone offer. Hand slots bind the exact publication;
+/// Which spells a resolving effect lets its controller cast without paying their mana costs.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) enum FreeCastScope {
+    /// One legendary spell from the caster's hand or graveyard, or a card they own in exile
+    /// (Kaya the Inexorable).
+    LegendaryFromHandGraveyardOrOwnedExile,
+    /// One spell from each of these players' graveyards, in the order the caster likes. A cast
+    /// spends its graveyard's owner, and each spell is exiled instead of being put into a
+    /// graveyard (Jetsam).
+    OneFromEachGraveyard { remaining: Vec<PlayerId> },
+}
+
+/// Private receipt behind a resolution-time free-cast offer. Hand slots bind the exact publication;
 /// public sources carry their explicit generation on the wire.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct LegendaryCastCandidate {
+pub(crate) struct FreeCastCandidate {
     pub reference: CardChoiceCandidateRef,
     pub hand_index: Option<u32>,
 }
@@ -2799,10 +2813,11 @@ pub enum ResolutionContinuation {
         spell_label: String,
         current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
     },
-    /// Kaya's one optional legendary spell during this exact resolving parent.
-    LegendarySpellCast {
+    /// Optional spells cast without paying their mana costs during this exact resolving parent.
+    FreeSpellCast {
         stack: ParkedStackResolution,
-        candidates: Vec<LegendaryCastCandidate>,
+        scope: FreeCastScope,
+        candidates: Vec<FreeCastCandidate>,
         undo_history_start: usize,
     },
     SpecialCast {
@@ -3084,7 +3099,7 @@ impl ResolutionContinuation {
             Self::HandGraveyardShuffle { pending } => Some(&pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&order.stack),
-            Self::SpecialCast { stack, .. } | Self::LegendarySpellCast { stack, .. } => Some(stack),
+            Self::SpecialCast { stack, .. } | Self::FreeSpellCast { stack, .. } => Some(stack),
             Self::CopyTargets { progress, .. } => {
                 Some(progress.parent.as_deref().unwrap_or(&progress.stack))
             }
@@ -3162,7 +3177,7 @@ impl ResolutionContinuation {
             Self::HandGraveyardShuffle { pending } => Some(&mut pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&mut attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&mut order.stack),
-            Self::SpecialCast { stack, .. } | Self::LegendarySpellCast { stack, .. } => Some(stack),
+            Self::SpecialCast { stack, .. } | Self::FreeSpellCast { stack, .. } => Some(stack),
             Self::CopyTargets { progress, .. } => Some(
                 progress
                     .parent
@@ -3214,7 +3229,7 @@ impl ResolutionContinuation {
             Self::SpecialCast {
                 undo_history_start, ..
             }
-            | Self::LegendarySpellCast {
+            | Self::FreeSpellCast {
                 undo_history_start, ..
             } => Some(*undo_history_start),
             _ => self
@@ -4727,6 +4742,8 @@ pub(crate) enum StackExitTail {
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StackExitReplacementKind {
     Rebound,
+    /// "If that spell would be put into a graveyard, exile it instead."
+    ExileInsteadOfGraveyard,
     Adventure,
     Omen,
 }
@@ -5235,6 +5252,10 @@ pub struct GameState {
     /// Keeping it in engine state makes diagnostic snapshots reflect active grants; stack-item
     /// copy snapshots do not include this separate state set.
     pub(crate) rebound_spell_grants: BTreeSet<(ObjectId, Option<u64>)>,
+    /// Spells that are exiled if they would be put into a graveyard from the stack, keyed by the
+    /// card and its exact stack incarnation. Resolving, being countered and having no legal
+    /// target all count; a copy never inherits the mark. It ends as the card leaves the stack.
+    pub(crate) exiled_instead_of_graveyard_spells: BTreeSet<(ObjectId, u64)>,
     /// Extra entry counters for spells still on the stack, in the order they were given. A copy
     /// of a spell isn't the spell that was cast and never takes them.
     pub(crate) spell_entry_counter_grants: Vec<SpellEntryCounterGrant>,

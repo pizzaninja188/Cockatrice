@@ -142,7 +142,11 @@ bool supportedSchema()
         // LegalCastCostOption.valid_exile_objects is a CostObjectCandidate, and
         // CastCostGroupSelection.graveyard_objects and exile_object are generation-paired
         // CostObjectRefs, so all of them are projected by type.
-        const QByteArray expected("0526888473ae914c401ad81d2943316a0836bdde6113433cdda360c0ecc786ed");
+        // Per-target surcharges replace SpellTargets.extra_mana_per_target with extra_target_cost, a
+        // per-player mana cost. AbilityInfo.floored_generic_reduction is a mana amount.
+        // ResolutionChoiceRequired.candidate_holder_player_ids (per-player) holds seat player ids,
+        // which are never projected, beside the candidate ids it is parallel to.
+        const QByteArray expected("56d1099a7a11a9925c35fdf9d5f5abe3a16deeaa8351c9cd73d8a6dae77e48e4");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

@@ -687,6 +687,57 @@ impl GameEngine {
         }
     }
 
+    /// CR 603.2c: all damage one simultaneous batch deals to a permanent is a single event for
+    /// "is dealt damage" abilities, whether it has the ability or an attachment on it does.
+    fn damaged_permanent_triggers(
+        &self,
+        recipient: ObjectId,
+        events: &[GameEvent],
+        sources: &[TriggerSourceSnapshot],
+    ) -> Vec<CollectedTrigger> {
+        let dealt = events.iter().fold(0_u32, |total, event| match event {
+            GameEvent::DamageDealt { event }
+                if event.recipient == DamageRecipient::Permanent(recipient) =>
+            {
+                total.saturating_add(event.amount)
+            }
+            _ => total,
+        });
+        // CR 120.8: a source that would deal 0 damage doesn't deal damage at all.
+        if dealt == 0 {
+            return Vec::new();
+        }
+        let Some(recipient_ref) = self.trigger_object_ref(recipient) else {
+            return Vec::new();
+        };
+        let mut triggers = Vec::new();
+        for source in sources {
+            let attached = source.attached_to
+                == Some(AttachmentSnapshot::Object(
+                    recipient,
+                    recipient_ref.zone_change_generation,
+                ));
+            let damaged = source.object_id == recipient
+                && source.zone_change_generation == recipient_ref.zone_change_generation;
+            if !attached && !damaged {
+                continue;
+            }
+            let mut matching =
+                self.matching_snapshot_abilities(source, |condition| match condition {
+                    TriggerCondition::WheneverAttachedObjectIsDealtDamage => attached,
+                    TriggerCondition::WheneverSelfIsDealtDamage { minimum } => {
+                        damaged && dealt >= *minimum
+                    }
+                    _ => false,
+                });
+            for trigger in &mut matching {
+                trigger.trigger_context.observed_object = Some(recipient_ref);
+            }
+            triggers.extend(matching);
+        }
+        triggers
+    }
+
     /// Delayed triggers that fire on every matching event rather than once.
     fn collect_repeating_observers(
         &self,
@@ -836,6 +887,7 @@ impl GameEngine {
         let mut collected = Vec::new();
         let mut grouped_taps = HashSet::new();
         let mut grouped_combat_damage = HashSet::new();
+        let mut damaged_permanents = HashSet::new();
         for event in events {
             let trigger_player = Self::trigger_player_for(event);
             let event_sources = match event {
@@ -865,6 +917,17 @@ impl GameEngine {
                 _ => &sources,
             };
             let mut event_triggers = self.collect_triggers(event, event_sources);
+            if let GameEvent::DamageDealt { event } = event {
+                if let DamageRecipient::Permanent(recipient) = event.recipient {
+                    if damaged_permanents.insert(recipient) {
+                        event_triggers.extend(self.damaged_permanent_triggers(
+                            recipient,
+                            events,
+                            event_sources,
+                        ));
+                    }
+                }
+            }
             if let GameEvent::SpellCast { fact } = event {
                 event_triggers.extend(self.state.static_emblems.iter().filter_map(|emblem| {
                     let captured = emblem.triggered_ability.as_ref()?;
@@ -2519,47 +2582,6 @@ impl GameEngine {
                             }
                             out.extend(matching);
                         }
-                    }
-                }
-
-                if let DamageRecipient::Permanent(recipient_id) = event.recipient {
-                    let recipient_generation = self
-                        .state
-                        .zone_change_generation
-                        .get(&recipient_id)
-                        .copied()
-                        .unwrap_or(0);
-                    let recipient_controller = self
-                        .characteristics(recipient_id)
-                        .map(|characteristics| characteristics.controller)
-                        .or_else(|| {
-                            self.state
-                                .objects
-                                .get(&recipient_id)
-                                .map(|object| object.controller)
-                        })
-                        .unwrap_or(0);
-                    let recipient_ref = TriggerObjectRef {
-                        object_id: recipient_id,
-                        zone_change_generation: recipient_generation,
-                        controller_at_event: recipient_controller,
-                    };
-                    for source in sources {
-                        if source.attached_to
-                            != Some(AttachmentSnapshot::Object(
-                                recipient_id,
-                                recipient_generation,
-                            ))
-                        {
-                            continue;
-                        }
-                        let mut matching = self.matching_snapshot_abilities(source, |condition| {
-                            *condition == TriggerCondition::WheneverAttachedObjectIsDealtDamage
-                        });
-                        for trigger in &mut matching {
-                            trigger.trigger_context.observed_object = Some(recipient_ref);
-                        }
-                        out.extend(matching);
                     }
                 }
 

@@ -2567,10 +2567,11 @@ impl GameEngine {
                     .objects
                     .get(&event.object_id)
                     .map(|object| object.owner);
+                let destination = self.graveyard_exit_destination(&stack.item);
                 events.push(rv1::RuledEvent {
                     ev: Some(rv1::ruled_event::Ev::StackResolved(rv1::StackResolved {
                         object_id: event.object_id,
-                        destination: rv1::StackResolveDestination::Graveyard as i32,
+                        destination: destination as i32,
                         owner_player_id: owner,
                     })),
                 });

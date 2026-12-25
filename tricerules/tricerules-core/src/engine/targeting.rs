@@ -2380,6 +2380,7 @@ pub(super) fn compute_spell_targets_with_program(
         cost_modifiers,
         &targets.groups,
     );
+    targets.extra_target_cost = super::payment::extra_target_cost_label(cost_modifiers);
     targets
 }
 
@@ -2492,21 +2493,16 @@ fn compute_targets_with_context(
     // DamageTargets metadata controls the allocation UI. Cardinality lives exclusively on groups.
     let mut fixed_damage: u32 = 0;
     let mut is_damage_targets = false;
-    let mut extra_mana_per_target: u32 = 0;
     let mut damage_division = rv1::DamageDivision::ChooseAtCast;
     for effect in target_context.effects {
         if let SpellEffectKind::DamageTargets {
-            amount,
-            extra_mana_per_target: empt,
-            division,
-            ..
+            amount, division, ..
         } = effect
         {
             is_damage_targets = true;
             // Resolving with X=0 gives the fixed amount for literal amounts; X amounts become 0
             // (the client will use the player's chosen x_value instead).
             fixed_damage = amount.resolve_unconditional(0).unwrap_or(0);
-            extra_mana_per_target = *empt;
             // Only ChooseAtCast needs allocation UI (CR 601.2d). Other modes determine
             // their amounts in the engine at resolution.
             damage_division = match division {
@@ -2689,7 +2685,7 @@ fn compute_targets_with_context(
         counter_allocation,
         fixed_damage,
         is_damage_targets,
-        extra_mana_per_target,
+        extra_target_cost: String::new(),
         damage_division: damage_division as i32,
         groups,
         targeting_cost_applications,

@@ -189,6 +189,7 @@ inline void ruledApplyActivationView(PendingActivatedAbility &local,
         if (initializePayment) {
             local.remainingCost.clear();
             local.targetingCostApplied = true;
+            local.flooredGenericReduction = 0;
         }
         return;
     }
@@ -235,6 +236,7 @@ inline void ruledApplyActivationView(PendingActivatedAbility &local,
         local.remainingCost = RuledPendingCast::parseSimpleManaCost(QString::fromStdString(engine.locked_total_cost()));
         local.flexPips = RuledPendingCast::parseFlexPips(QString::fromStdString(engine.locked_total_cost()));
         local.targetingCostApplied = true;
+        local.flooredGenericReduction = 0;
     }
 }
 

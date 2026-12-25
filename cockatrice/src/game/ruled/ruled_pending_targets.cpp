@@ -412,7 +412,6 @@ bool RuledPendingCast::storeCurrentModalTargetsAndAdvance(const RuledClientState
         spell.isDamageTargets = nextMode.targets.isDamageTargets;
         spell.damageDivision = nextMode.targets.damageDivision;
         spell.fixedDamage = nextMode.targets.fixedDamage;
-        spell.extraManaPerTarget = nextMode.targets.extraManaPerTarget;
         loadCurrentTargetGroup(state);
         spell.waitingForTarget = true;
         return true;
