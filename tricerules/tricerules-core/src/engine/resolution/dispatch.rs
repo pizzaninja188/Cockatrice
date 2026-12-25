@@ -156,6 +156,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::RevealTopCard { .. } => zones::reveal_top_card(cx, effect)?,
         SpellEffectKind::RevealTopCardToHand => zones::reveal_top_card_to_hand(cx)?,
         SpellEffectKind::RevealUntilArtifact => zones::reveal_until_artifact(cx)?,
+        SpellEffectKind::RevealTopPutRandomOntoBattlefield { count, filter } => {
+            zones::reveal_top_put_random_onto_battlefield(cx, count, filter)?
+        }
         effect @ SpellEffectKind::Discover { .. } => zones::discover(cx, effect)?,
         effect @ SpellEffectKind::Cascade { .. } => zones::cascade(cx, effect)?,
         effect @ SpellEffectKind::CastExiledSearchCardOrPutInHand { .. } => {

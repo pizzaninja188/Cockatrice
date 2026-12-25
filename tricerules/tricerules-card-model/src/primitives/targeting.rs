@@ -1431,10 +1431,8 @@ fn validate_game_condition_target_references(
                     target_index,
                 },
             ..
-        } => {
-            validate_singleton_creature_target_reference(groups, *group_index, *target_index, true)
         }
-        super::GameCondition::ObjectControlledBy {
+        | super::GameCondition::ObjectControlledBy {
             object:
                 ConditionObjectRef::ChosenTarget {
                     group_index,
@@ -1456,8 +1454,9 @@ fn validate_game_condition_target_references(
 }
 
 /// A bound object's mana value or controller is its current battlefield value, or that generation's
-/// last-known value once an earlier instruction moved it (CR 608.2h), so the read needs one
-/// optional-or-required singleton permanent target.
+/// last-known value once an earlier instruction moved it (CR 608.2h). `ObjectMatches` reads only the
+/// current permanent and is false once it moved. Each needs one optional-or-required singleton
+/// permanent target.
 fn validate_singleton_permanent_target_reference(
     groups: &[TargetGroupSchema<'_, '_>],
     group_index: u32,

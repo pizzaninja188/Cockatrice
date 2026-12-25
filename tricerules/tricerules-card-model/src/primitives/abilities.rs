@@ -238,6 +238,7 @@ impl ActivatedKeyword {
                         }] if addition.card_types == [PermanentTypeFilter::Creature]
                             && addition.creature_types.is_empty()
                             && addition.land_types.is_empty()
+                            && addition.artifact_types.is_empty()
                     )
             }
         };
@@ -2040,6 +2041,9 @@ impl PermanentTypeFilter {
 pub struct TypeLineAddition {
     #[serde(default)]
     pub card_types: Vec<PermanentTypeFilter>,
+    /// "Other creatures are Food artifacts in addition to their other types" (Ygra).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artifact_types: Vec<TypeLineArtifactSubtype>,
     #[serde(default)]
     pub creature_types: Vec<String>,
     #[serde(default)]
@@ -2048,7 +2052,10 @@ pub struct TypeLineAddition {
 
 impl TypeLineAddition {
     pub fn is_empty(&self) -> bool {
-        self.card_types.is_empty() && self.creature_types.is_empty() && self.land_types.is_empty()
+        self.card_types.is_empty()
+            && self.artifact_types.is_empty()
+            && self.creature_types.is_empty()
+            && self.land_types.is_empty()
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
@@ -2080,20 +2087,31 @@ impl TypeLineAddition {
         {
             return Err("type-line addition repeats a land type".into());
         }
+        if self
+            .artifact_types
+            .iter()
+            .enumerate()
+            .any(|(index, value)| self.artifact_types[..index].contains(value))
+        {
+            return Err("type-line addition repeats an artifact type".into());
+        }
         Ok(())
     }
 }
 
-/// Artifact subtype replacements needed by Vraska and Minimus Containment.
+/// Artifact subtypes a type change can set or add: Treasure for Vraska and Minimus Containment,
+/// Food for Ygra, Eater of All.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TypeLineArtifactSubtype {
     Treasure,
+    Food,
 }
 
 impl TypeLineArtifactSubtype {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Treasure => "Treasure",
+            Self::Food => "Food",
         }
     }
 }
@@ -2119,6 +2137,7 @@ impl TypeLineReplacement {
         }
         TypeLineAddition {
             card_types: self.card_types.clone(),
+            artifact_types: self.artifact_types.clone(),
             creature_types: self.creature_types.clone(),
             land_types: self.land_types.clone(),
         }
@@ -2139,14 +2158,6 @@ impl TypeLineReplacement {
             return Err(
                 "type-line replacement artifact types require the Artifact card type".into(),
             );
-        }
-        if self
-            .artifact_types
-            .iter()
-            .enumerate()
-            .any(|(index, value)| self.artifact_types[..index].contains(value))
-        {
-            return Err("type-line replacement repeats an artifact type".into());
         }
         Ok(())
     }
@@ -4604,13 +4615,16 @@ pub enum StaticAbilityDef {
         condition: Option<GameCondition>,
         triggered_abilities: Vec<TriggeredAbilityDef>,
     },
-    /// Bello, Bard of the Brambles' live multi-layer transformation. One static origin and
-    /// recipient set spans layer 4, layer 6, and layer 7b (CR 613.6); independent AddTypes,
-    /// keyword, trigger, and P/T statics would not preserve that shared start boundary when
-    /// later layer-4 effects change recipient eligibility or the source loses abilities.
-    ConditionalPermanentTransformation {
+    /// One static ability that changes matching permanents in several layers: Bello, Bard of the
+    /// Brambles on its controller's turn, and Ygra, Eater of All ("Other creatures are Food
+    /// artifacts ... and have ..."). One origin and recipient set spans layer 4, layer 6, and
+    /// layer 7b (CR 613.6); independent AddTypes, keyword, ability, and P/T statics would not
+    /// preserve that shared start boundary when later layer-4 effects change recipient
+    /// eligibility or the source loses abilities.
+    PermanentTransformation {
         filter: ObjectFilter,
-        condition: GameCondition,
+        #[serde(default)]
+        condition: Option<GameCondition>,
         add_types: TypeLineAddition,
         #[serde(default)]
         base_power: Option<i64>,
@@ -4618,6 +4632,8 @@ pub enum StaticAbilityDef {
         base_toughness: Option<i64>,
         #[serde(default)]
         keywords: Vec<Keyword>,
+        #[serde(default)]
+        activated_abilities: Vec<ActivatedAbilityDef>,
         #[serde(default)]
         triggered_abilities: Vec<TriggeredAbilityDef>,
     },
@@ -4708,6 +4724,38 @@ pub enum StaticAbilityDef {
     /// CR 401.5 / 601: what this permanent's controller may do with the top card of their library.
     /// Case of the Locked Hothouse and Vizier of the Menagerie differ only in these fields.
     LibraryTopPermission(LibraryTopPermission),
+}
+
+impl StaticAbilityDef {
+    /// The whole activated and triggered abilities this static ability grants to permanents.
+    pub fn granted_abilities(&self) -> (&[ActivatedAbilityDef], &[TriggeredAbilityDef]) {
+        match self {
+            Self::AttachedModifier {
+                activated_abilities,
+                triggered_abilities,
+                ..
+            }
+            | Self::ConditionalSelfModifier {
+                activated_abilities,
+                triggered_abilities,
+                ..
+            }
+            | Self::PermanentTransformation {
+                activated_abilities,
+                triggered_abilities,
+                ..
+            } => (activated_abilities, triggered_abilities),
+            Self::GrantActivatedAbilityToPermanents {
+                activated_abilities,
+                ..
+            } => (activated_abilities, &[]),
+            Self::GrantTriggeredAbilityToPermanents {
+                triggered_abilities,
+                ..
+            } => (&[], triggered_abilities),
+            _ => (&[], &[]),
+        }
+    }
 }
 
 /// The permissions one static ability gives for the top card of its controller's library.

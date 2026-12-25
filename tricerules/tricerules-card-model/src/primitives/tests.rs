@@ -179,8 +179,8 @@ fn conditional_permanent_transformation_rejects_later_layer_and_unpaired_shapes(
             r#"(id: "conditional_transform_fixture", name: "Conditional Transform Fixture",
                 face_id: "conditional_transform_fixture", types: ["Creature"],
                 static_abilities: [(ability_id: "static_01", presentation: Fallback,
-                    definition: ConditionalPermanentTransformation(
-                        filter: {filter}, condition: {condition},
+                    definition: PermanentTransformation(
+                        filter: {filter}, condition: Some({condition}),
                         add_types: (card_types: [Creature]),
                         base_power: {base_power}, base_toughness: {base_toughness},
                         triggered_abilities: {triggered_abilities},
@@ -1717,15 +1717,9 @@ fn program_compiler_rejects_unapproved_token_copy_batch_shapes() {
             "wrong type for this instruction",
         ),
         (
-            "haste keyword is closed",
+            "a batch modifier only grants keywords",
             "modifier: GrantKeywords([Haste])",
-            "modifier: GrantKeywords([Flying])",
-            "does not accept an input result",
-        ),
-        (
-            "haste duration is closed",
-            "duration: Indefinite",
-            "duration: UntilEndOfTurn",
+            "modifier: SetBasePowerToughness(power: 1, toughness: 1)",
             "does not accept an input result",
         ),
         (
@@ -3509,7 +3503,7 @@ fn token_copy_cohort_exile_rejects_unscoped_and_wrong_consumers() {
                 CreateTokenCopies(count: 1, source: TriggerObject),
                 ApplyPermanentModifier(
                     subject: PreviousEffectObjects,
-                    modifier: GrantKeywords([Flying]),
+                    modifier: SetBasePowerToughness(power: 1, toughness: 1),
                     duration: Indefinite,
                 ),
                 CreateDelayedTrigger(
@@ -3528,7 +3522,7 @@ fn token_copy_cohort_exile_rejects_unscoped_and_wrong_consumers() {
         .expect_err("flat PreviousEffectObjects modifiers require a typed Program")
         .to_string();
     assert!(
-        error.contains("PreviousEffectObjects only supports the indefinite Haste modifier"),
+        error.contains("PreviousEffectObjects modifiers only grant keywords"),
         "unexpected flat modifier rejection: {error}"
     );
 }
@@ -16997,6 +16991,7 @@ fn ward_program_admission_is_ability_owned_and_requires_its_exact_trigger_produc
         "Mana(\"{2}\")",
         "DiscardCard(filter: None)",
         "PayLife(amount: 2)",
+        r#"SacrificePermanent(filter: (kind: AnyPermanent, controller: You, required_subtypes: ["Food"]))"#,
     ] {
         let definition = triggered_definition(targeting_trigger, cost);
         let registry = crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[])
@@ -17027,6 +17022,9 @@ fn ward_program_admission_is_ability_owned_and_requires_its_exact_trigger_produc
         "DiscardCard(filter: Some(Creature))",
         "PayLife(amount: 0)",
         "Blight(count: 1)",
+        "SacrificePermanent(filter: (kind: Creature))",
+        "SacrificePermanent(filter: (kind: Creature, controller: You), source_only: true)",
+        "SacrificePermanent(filter: (kind: Creature, controller: You, excluded_objects: [Source]))",
     ] {
         let _: crate::primitives::ResolutionCost = ron::from_str(cost).unwrap_or_else(|error| {
             panic!("unsupported Ward cost fixture {cost} is malformed: {error}")

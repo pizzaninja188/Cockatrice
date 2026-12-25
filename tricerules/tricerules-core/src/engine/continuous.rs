@@ -1397,19 +1397,21 @@ impl GameEngine {
                         });
                     }
                 }
-                StaticAbilityDef::ConditionalPermanentTransformation {
+                StaticAbilityDef::PermanentTransformation {
                     filter,
                     condition,
                     base_power,
                     base_toughness,
                     keywords,
+                    activated_abilities,
                     triggered_abilities,
                     ..
                 } => {
                     let affected = AffectedScope::PermanentsMatching {
                         reference_player: controller,
                         filter: Box::new(filter),
-                        exclude: None,
+                        // The reference for an explicit Source exclusion predicate.
+                        exclude: Some(object_id),
                     };
                     if let (Some(power), Some(toughness)) = (base_power, base_toughness) {
                         self.state.continuous_effects.push(ContinuousEffect {
@@ -1417,7 +1419,7 @@ impl GameEngine {
                             source_id: Some(object_id),
                             affected: affected.clone(),
                             kind: ContinuousEffectKind::Layer7bSetPt { power, toughness },
-                            condition: Some(condition.clone()),
+                            condition: condition.clone(),
                             duration: EffectDuration::WhileSourceOnBattlefield,
                             timestamp,
                         });
@@ -1428,7 +1430,26 @@ impl GameEngine {
                             source_id: Some(object_id),
                             affected: affected.clone(),
                             kind: ContinuousEffectKind::Layer6AddKeyword(keyword),
-                            condition: Some(condition.clone()),
+                            condition: condition.clone(),
+                            duration: EffectDuration::WhileSourceOnBattlefield,
+                            timestamp,
+                        });
+                    }
+                    for ability in activated_abilities {
+                        let mut granted_definition = definition.clone();
+                        granted_definition
+                            .ability_path
+                            .push(ability.ability_id.clone());
+                        self.state.add_activated_ability_grant(ContinuousEffect {
+                            trigger_grant_origin: Some(TriggerAbilityOrigin::StaticGrant {
+                                source_id: object_id,
+                                source_zone_change,
+                                definition: granted_definition,
+                            }),
+                            source_id: Some(object_id),
+                            affected: affected.clone(),
+                            kind: ContinuousEffectKind::GrantActivatedAbility(Box::new(ability)),
+                            condition: condition.clone(),
                             duration: EffectDuration::WhileSourceOnBattlefield,
                             timestamp,
                         });
@@ -1447,7 +1468,7 @@ impl GameEngine {
                             source_id: Some(object_id),
                             affected: affected.clone(),
                             kind: ContinuousEffectKind::GrantTriggeredAbility(Box::new(ability)),
-                            condition: Some(condition.clone()),
+                            condition: condition.clone(),
                             duration: EffectDuration::WhileSourceOnBattlefield,
                             timestamp,
                         });

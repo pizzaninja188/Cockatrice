@@ -1177,7 +1177,9 @@ impl ResolutionCost {
 
     /// CR 702.21a: a ward cost is paid through the shared resolution-cost payment service.
     /// Admit only the ward costs printed on shipped cards: fixed mana (Thorin Oakenshield),
-    /// discarding a card (Sunset Saboteur) and paying life (Zul Ashur, Lich Lord).
+    /// discarding a card (Sunset Saboteur), paying life (Zul Ashur, Lich Lord) and sacrificing one
+    /// of the payer's permanents (Ygra, Eater of All). Ward's payment has no source object, so a
+    /// sacrifice cannot be tied to one.
     pub fn validate_ward_cost(&self) -> Result<(), String> {
         match self {
             Self::Mana(cost)
@@ -1199,15 +1201,20 @@ impl ResolutionCost {
             }
             Self::PayLife { amount: 0 } => Err("Ward life payment must be at least 1".into()),
             Self::PayLife { .. } => Ok(()),
+            Self::SacrificePermanent {
+                filter,
+                source_only: false,
+            } if !filter.has_source_relation() => validate_resolution_sacrifice_cost(filter, false),
             Self::Waterbend(_)
             | Self::None
             | Self::Blight { .. }
             | Self::ExileGraveyardCards { .. }
             | Self::PutHandCardOnLibraryBottom
             | Self::SacrificePermanent { .. }
-            | Self::TapPermanents { .. } => {
-                Err("Ward supports only mana, discard-card, and pay-life costs".into())
-            }
+            | Self::TapPermanents { .. } => Err(
+                "Ward supports only mana, discard-card, pay-life, and unrelated sacrifice costs"
+                    .into(),
+            ),
         }
     }
 }
@@ -1803,6 +1810,14 @@ pub enum SpellEffectKind {
     /// This specialized sequence returns an immediate revealed-count receipt for its following
     /// damage instruction; no second admitted card needs this exact algorithm.
     RevealUntilArtifact,
+    /// Getaway Barrel: publicly reveal the controller's top `count` cards, put a random one that
+    /// matches `filter` onto the battlefield, and randomize the rest to the library bottom.
+    /// Nobody chooses, so unlike [`Self::LookChooseBattlefield`] it never prompts. Specialized:
+    /// no second printed card combines a fixed reveal with a random battlefield entry.
+    RevealTopPutRandomOntoBattlefield {
+        count: u32,
+        filter: CardTypeFilter,
+    },
     /// Blue Sun's Zenith and Black Sun's Zenith: execute the resolving spell's self-shuffle
     /// instruction in printed order, independently of its target or caster (CR 701.24c).
     ShuffleResolvingSpellIntoOwnersLibrary,
@@ -4471,7 +4486,7 @@ impl SpellEffectKind {
         }
         if !effect.supports_conditional_instruction() {
             return Err(
-                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, and AddMana effects"
+                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, AddMana, and ApplyPermanentModifier effects"
                     .into(),
             );
         }
@@ -4521,6 +4536,8 @@ impl SpellEffectKind {
                 | SpellEffectKind::PutCounters { .. }
                 // Soulbright Seeker: "add {R}{R}{R}{R}."
                 | SpellEffectKind::AddMana { .. }
+                // Donatello, Mutant Mechanic: "it becomes a 0/0 Robot creature."
+                | SpellEffectKind::ApplyPermanentModifier { .. }
         )
     }
 
@@ -5688,6 +5705,7 @@ impl SpellEffectKind {
             | SpellEffectKind::RevealTopCard { .. }
             | SpellEffectKind::RevealTopCardToHand
             | SpellEffectKind::RevealUntilArtifact
+            | SpellEffectKind::RevealTopPutRandomOntoBattlefield { .. }
             | SpellEffectKind::ManifestDread
             | SpellEffectKind::LookChooseBattlefield { .. }
             | SpellEffectKind::LookTopCardOptionalToHand { .. }
@@ -7603,16 +7621,9 @@ impl SpellEffectKind {
                 }
                 EffectSubject::PreviousEffectObject => {}
                 EffectSubject::PreviousEffectObjects
-                    if *duration == ResolvingEffectDuration::Indefinite
-                        && matches!(
-                            modifier,
-                            ResolvingPermanentModifier::GrantKeywords(keywords)
-                                if keywords.as_slice() == [Keyword::Haste]
-                        ) => {}
+                    if matches!(modifier, ResolvingPermanentModifier::GrantKeywords(_)) => {}
                 EffectSubject::PreviousEffectObjects => {
-                    return Err(
-                        "PreviousEffectObjects only supports the indefinite Haste modifier".into(),
-                    );
+                    return Err("PreviousEffectObjects modifiers only grant keywords".into());
                 }
                 EffectSubject::AttachedObject
                 | EffectSubject::TriggerObject
@@ -9164,6 +9175,20 @@ impl SpellEffectKind {
                 if !filter.proves_permanent_card() {
                     return Err(
                         "LookChooseBattlefield filter must match only permanent cards".into(),
+                    );
+                }
+                Ok(())
+            }
+            SpellEffectKind::RevealTopPutRandomOntoBattlefield { count, filter } => {
+                if *count == 0 {
+                    return Err(
+                        "RevealTopPutRandomOntoBattlefield requires a positive count".into(),
+                    );
+                }
+                if !filter.proves_permanent_card() {
+                    return Err(
+                        "RevealTopPutRandomOntoBattlefield filter must match only permanent cards"
+                            .into(),
                     );
                 }
                 Ok(())

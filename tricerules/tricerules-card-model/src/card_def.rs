@@ -988,48 +988,15 @@ impl CardFace {
                 | StaticAbilityDef::ControllerSpellAlternativeCost { cost, .. } => {
                     push_mana_cost_colors(&mut collected, cost);
                 }
-                StaticAbilityDef::AttachedModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                }
-                | StaticAbilityDef::ConditionalSelfModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                } => {
-                    for nested in activated_abilities {
+                definition => {
+                    let (activated, triggered) = definition.granted_abilities();
+                    for nested in activated {
                         push_activated_ability_mana_colors(&mut collected, nested);
                     }
-                    for nested in triggered_abilities {
+                    for nested in triggered {
                         push_triggered_ability_mana_colors(&mut collected, nested);
                     }
                 }
-                StaticAbilityDef::ConditionalPermanentTransformation {
-                    triggered_abilities,
-                    ..
-                } => {
-                    for nested in triggered_abilities {
-                        push_triggered_ability_mana_colors(&mut collected, nested);
-                    }
-                }
-                StaticAbilityDef::GrantActivatedAbilityToPermanents {
-                    activated_abilities,
-                    ..
-                } => {
-                    for nested in activated_abilities {
-                        push_activated_ability_mana_colors(&mut collected, nested);
-                    }
-                }
-                StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-                    triggered_abilities,
-                    ..
-                } => {
-                    for nested in triggered_abilities {
-                        push_triggered_ability_mana_colors(&mut collected, nested);
-                    }
-                }
-                _ => {}
             }
         }
         push_resolution_mana_colors(

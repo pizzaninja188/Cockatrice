@@ -705,6 +705,7 @@ fn pentad_prism_clone_excludes_unanimated_artifact_and_animation_retains_charge_
     );
     for kind in [
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            artifact_types: Vec::new(),
             land_types: vec![],
             card_types: vec![PermanentTypeFilter::Creature],
             creature_types: vec![],

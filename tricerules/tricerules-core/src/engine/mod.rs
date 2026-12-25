@@ -1037,7 +1037,8 @@ mod face_change_tests {
 // (`crate::custom`) so their long-standing `crate::engine::<fn>` paths keep resolving.
 pub use characteristics::Characteristics;
 pub(crate) use opening::{
-    shuffle_object_ids_for_current_command, shuffle_player_library_for_current_command,
+    choose_random_object_for_current_command, shuffle_object_ids_for_current_command,
+    shuffle_player_library_for_current_command,
 };
 pub(crate) use resolution::move_object_to_zone;
 pub(crate) use resolution::permanent_moved_event;

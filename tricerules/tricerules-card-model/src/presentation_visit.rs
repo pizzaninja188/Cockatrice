@@ -11,8 +11,7 @@ use crate::presentation_path::{PresentationPath, PresentationPathComponent, Pres
 use crate::primitives::{
     ActivatedAbilityDef, AuthoredBlock, AuthoredChooseBranch, CardProgram, CastCostGroupDef,
     CastCostOptionDef, InstructionKind, ManaSpendingRestriction, ReflexiveTriggeredAbilityDef,
-    ResolvingPermanentModifier, SearchSelectionSlot, SpellEffectKind, StaticAbilityDef,
-    TriggeredAbilityDef,
+    ResolvingPermanentModifier, SearchSelectionSlot, SpellEffectKind, TriggeredAbilityDef,
 };
 use serde::Serialize;
 
@@ -228,32 +227,7 @@ impl<'a, F: FnMut(PresentationNode<'_, 'a>)> FaceVisitor<'_, F> {
     fn static_ability(&mut self, ability: &'a IdentifiedStaticAbility) {
         let path = ability_child(&PresentationPath::default(), &ability.ability_id);
         self.emit(&path, PresentationSubject::Static(ability));
-        let (activated, triggered): (&[ActivatedAbilityDef], &[TriggeredAbilityDef]) =
-            match &ability.definition {
-                StaticAbilityDef::AttachedModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                }
-                | StaticAbilityDef::ConditionalSelfModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                } => (activated_abilities, triggered_abilities),
-                StaticAbilityDef::GrantActivatedAbilityToPermanents {
-                    activated_abilities,
-                    ..
-                } => (activated_abilities, &[]),
-                StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-                    triggered_abilities,
-                    ..
-                }
-                | StaticAbilityDef::ConditionalPermanentTransformation {
-                    triggered_abilities,
-                    ..
-                } => (&[], triggered_abilities),
-                _ => (&[], &[]),
-            };
+        let (activated, triggered) = ability.definition.granted_abilities();
         for child in activated {
             self.activated(&path, child);
         }

@@ -4004,9 +4004,10 @@ pub(crate) enum ZoneEntryCompletion {
         looked_refs: Vec<(ObjectId, u64)>,
         policy: LibraryLookRemainderPolicy,
     },
-    /// Audacious Reshapers returns the first revealed artifact through normal entry processing,
-    /// then randomizes only the rest of the original prefix to the library bottom.
-    RevealUntilArtifact {
+    /// One publicly revealed library card (Audacious Reshapers' first artifact, Getaway Barrel's
+    /// random creature) goes through normal entry processing, then only the rest of the original
+    /// prefix is randomized to the library bottom.
+    RevealedLibraryCard {
         library_owner: PlayerId,
         found_ref: (ObjectId, u64),
         revealed_refs: Vec<(ObjectId, u64)>,

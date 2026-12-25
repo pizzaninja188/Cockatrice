@@ -364,6 +364,11 @@ fn add_types_to_line(types: &mut Vec<String>, addition: &tricerules_card_model::
             add(types, creature_type);
         }
     }
+    if has(types, "Artifact") {
+        for artifact_type in &addition.artifact_types {
+            add(types, artifact_type.as_str());
+        }
+    }
     if has(types, "Land") {
         for land_type in &addition.land_types {
             add(types, land_type.as_str());
@@ -3639,10 +3644,10 @@ mod tests {
             face_id: "layered_transformer_fixture",
             types: ["Creature"], power: 1, toughness: 1,
             static_abilities: [(ability_id: "static_01", presentation: Fallback,
-                definition: ConditionalPermanentTransformation(
+                definition: PermanentTransformation(
                     filter: (kind: AnyPermanent, controller: You,
                         excluded_permanent_types: [Creature]),
-                    condition: ActivePlayer(players: Controller),
+                    condition: Some(ActivePlayer(players: Controller)),
                     add_types: (card_types: [Creature]),
                     base_power: Some(4), base_toughness: Some(4),
                     keywords: [Haste],
@@ -3715,6 +3720,52 @@ mod tests {
     }
 
     #[test]
+    fn early_layer_scopes_honor_an_explicit_source_exclusion() {
+        // "Other creatures ..." in layers 4 and 5, for one-layer and multi-layer statics.
+        let source = r#"(
+            id: "other_creatures_fixture", name: "Other Creatures Fixture",
+            face_id: "other_creatures_fixture", types: ["Creature"], power: 1, toughness: 1,
+            static_abilities: [
+                (ability_id: "static_01", presentation: Fallback, definition: AddTypesToPermanents(
+                    filter: (kind: Creature, excluded_objects: [Source]),
+                    addition: (card_types: [Enchantment]))),
+                (ability_id: "static_02", presentation: Fallback, definition: SetColorsOfPermanents(
+                    filter: (kind: Creature, excluded_objects: [Source]), colors: [Black])),
+                (ability_id: "static_03", presentation: Fallback,
+                    definition: PermanentTransformation(
+                        filter: (kind: Creature, excluded_objects: [Source]),
+                        add_types: (card_types: [Artifact], artifact_types: [Food]),
+                        keywords: [Haste])),
+            ],
+        )"#;
+        let other = r#"(id: "other_fixture", name: "Other Fixture", face_id: "other_fixture",
+            types: ["Creature"], power: 1, toughness: 1)"#;
+        let registry = Box::leak(Box::new(
+            tricerules_cards::CardRegistry::from_chunks_and_tokens(&[source, other], &[])
+                .expect("source-exclusion fixtures are valid"),
+        ));
+        let mut engine = GameEngine::new_with_default_decks(
+            tricerules_cards::registry::global(),
+            340_001,
+            &[0, 1],
+            20,
+        )
+        .unwrap();
+        engine.registry = registry;
+        let source = insert_fixture(&mut engine, 0, "other_creatures_fixture", Zone::Battlefield);
+        let other = insert_fixture(&mut engine, 1, "other_fixture", Zone::Battlefield);
+        engine.emit_static_abilities_on_enter(source);
+        for (object, changed) in [(source, false), (other, true)] {
+            let actual = engine.characteristics(object).unwrap();
+            for card_type in ["Enchantment", "Artifact", "Food"] {
+                assert_eq!(actual.has_type(card_type), changed, "{object} {card_type}");
+            }
+            assert_eq!(actual.colors == vec![Color::Black], changed, "{object}");
+            assert_eq!(actual.has_keyword(Keyword::Haste), changed, "{object}");
+        }
+    }
+
+    #[test]
     fn separate_static_origins_grant_distinct_triggered_abilities() {
         // Bello is legendary, so two literal copies cannot coexist under CR 704.5j. Use two
         // differently named nonlegendary fixture sources to verify that independent ability
@@ -3722,9 +3773,9 @@ mod tests {
         const STATIC_SOURCE: &str = r#"
             types: ["Enchantment"],
             static_abilities: [(ability_id: "static_01", presentation: Fallback,
-                definition: ConditionalPermanentTransformation(
+                definition: PermanentTransformation(
                     filter: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
-                    condition: ActivePlayer(players: Controller),
+                    condition: Some(ActivePlayer(players: Controller)),
                     add_types: (card_types: [Creature]),
                     base_power: Some(4), base_toughness: Some(4),
                     keywords: [Haste],
@@ -5107,6 +5158,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Artifact],
                     creature_types: vec!["Knight".to_string()],
@@ -5120,6 +5172,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Enchantment],
                     creature_types: vec!["Knight".to_string()],
@@ -5133,6 +5186,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Artifact],
                     creature_types: vec!["Knight".to_string()],

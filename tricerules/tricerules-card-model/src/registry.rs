@@ -577,32 +577,7 @@ fn compile_authored_face_programs(
 
     for parent in face_static_abilities(face) {
         let parent_id = parent.ability_id.clone();
-        let (activated, triggered): (&[crate::ActivatedAbilityDef], &[crate::TriggeredAbilityDef]) =
-            match &parent.definition {
-                StaticAbilityDef::AttachedModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                }
-                | StaticAbilityDef::ConditionalSelfModifier {
-                    activated_abilities,
-                    triggered_abilities,
-                    ..
-                } => (activated_abilities, triggered_abilities),
-                StaticAbilityDef::GrantActivatedAbilityToPermanents {
-                    activated_abilities,
-                    ..
-                } => (activated_abilities, &[]),
-                StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-                    triggered_abilities,
-                    ..
-                }
-                | StaticAbilityDef::ConditionalPermanentTransformation {
-                    triggered_abilities,
-                    ..
-                } => (&[], triggered_abilities),
-                _ => (&[], &[]),
-            };
+        let (activated, triggered) = parent.definition.granted_abilities();
         for ability in activated {
             let path = vec![parent_id.clone(), ability.ability_id.clone()];
             if ability.program.is_some() {
@@ -1004,12 +979,16 @@ fn validate_scoped_grant_tokens(
     tokens: &HashMap<String, CardDefinition>,
 ) -> Result<(), String> {
     for static_ability in face_static_abilities(face) {
-        let StaticAbilityDef::GrantActivatedAbilityToPermanents {
-            activated_abilities,
-            ..
-        } = &static_ability.definition
-        else {
-            continue;
+        let activated_abilities = match &static_ability.definition {
+            StaticAbilityDef::GrantActivatedAbilityToPermanents {
+                activated_abilities,
+                ..
+            }
+            | StaticAbilityDef::PermanentTransformation {
+                activated_abilities,
+                ..
+            } => activated_abilities,
+            _ => continue,
         };
         for effect in activated_abilities
             .iter()
@@ -1557,7 +1536,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             // which read the printed card. (Discard triggers and linked-exile filters still read
             // printed subtypes too; no card combines either with a creature type.)
             if *also_spells_and_owned_cards
-                && !(addition.card_types.is_empty() && addition.land_types.is_empty())
+                && !(addition.card_types.is_empty()
+                    && addition.land_types.is_empty()
+                    && addition.artifact_types.is_empty())
             {
                 return Err(invalid(
                     "also_spells_and_owned_cards adds only creature types".into(),
@@ -1708,31 +1689,26 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
-        if let StaticAbilityDef::ConditionalPermanentTransformation {
+        if let StaticAbilityDef::PermanentTransformation {
             filter,
             condition,
             add_types,
             base_power,
             base_toughness,
+            activated_abilities,
             triggered_abilities,
             ..
         } = ability
         {
-            condition
-                .validate_live()
-                .map_err(|reason| RegistryError::InvalidCard {
-                    id: card.id.clone(),
-                    reason,
-                })?;
-            if !matches!(
-                condition,
-                GameCondition::ActivePlayer {
-                    players: crate::primitives::RelativePlayerSet::Controller
-                }
-            ) {
+            if condition.as_ref().is_some_and(|condition| {
+                *condition
+                    != GameCondition::ActivePlayer {
+                        players: crate::primitives::RelativePlayerSet::Controller,
+                    }
+            }) {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "ConditionalPermanentTransformation currently requires an active-controller-turn condition".into(),
+                    reason: "PermanentTransformation currently supports only an active-controller-turn condition".into(),
                 });
             }
             filter
@@ -1753,7 +1729,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "ConditionalPermanentTransformation requires a permanent-only filter without tapped, defending-player or attached-object constraints".into(),
+                    reason: "PermanentTransformation requires a permanent-only filter without tapped, defending-player or attached-object constraints".into(),
                 });
             }
             // CR 613.6: the transformation fixes its recipients when its layer-4 part applies.
@@ -1772,8 +1748,18 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             if base_power.is_some() != base_toughness.is_some() {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "ConditionalPermanentTransformation requires both base power and toughness or neither".into(),
+                    reason:
+                        "PermanentTransformation requires both base power and toughness or neither"
+                            .into(),
                 });
+            }
+            for granted in activated_abilities {
+                validate_scoped_granted_activation(granted).map_err(|reason| {
+                    RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    }
+                })?;
             }
             for granted in triggered_abilities {
                 if granted.trigger.is_delayed_only()
@@ -1781,7 +1767,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 {
                     return Err(RegistryError::InvalidCard {
                         id: card.id.clone(),
-                        reason: "ConditionalPermanentTransformation requires ordinary non-Saga triggered abilities".into(),
+                        reason:
+                            "PermanentTransformation requires ordinary non-Saga triggered abilities"
+                                .into(),
                     });
                 }
                 granted
@@ -2851,67 +2839,23 @@ fn reject_delayed_trigger_this_turn_triggered_ability(
 
 fn reject_delayed_trigger_this_turn_in_nested_abilities(face: &CardFace) -> Result<(), String> {
     for ability in face_static_abilities(face) {
-        match &ability.definition {
-            StaticAbilityDef::AttachedModifier {
-                activated_abilities,
-                triggered_abilities,
-                ..
+        let (activated, triggered) = ability.definition.granted_abilities();
+        for nested in activated {
+            reject_repeating_combat_observer_effects(&nested.effect)?;
+            if let Some(program) = &nested.program {
+                reject_repeating_combat_observer_program(program)?;
             }
-            | StaticAbilityDef::ConditionalSelfModifier {
-                activated_abilities,
-                triggered_abilities,
-                ..
-            } => {
-                for nested in activated_abilities {
-                    reject_repeating_combat_observer_effects(&nested.effect)?;
-                    if let Some(program) = &nested.program {
+            if let Some(modal) = &nested.modal {
+                for mode in &modal.modes {
+                    reject_repeating_combat_observer_effects(&mode.effects)?;
+                    if let Some(program) = &mode.program {
                         reject_repeating_combat_observer_program(program)?;
                     }
-                    if let Some(modal) = &nested.modal {
-                        for mode in &modal.modes {
-                            reject_repeating_combat_observer_effects(&mode.effects)?;
-                            if let Some(program) = &mode.program {
-                                reject_repeating_combat_observer_program(program)?;
-                            }
-                        }
-                    }
-                }
-                for nested in triggered_abilities {
-                    reject_delayed_trigger_this_turn_triggered_ability(nested)?;
                 }
             }
-            StaticAbilityDef::GrantActivatedAbilityToPermanents {
-                activated_abilities,
-                ..
-            } => {
-                for nested in activated_abilities {
-                    reject_repeating_combat_observer_effects(&nested.effect)?;
-                    if let Some(program) = &nested.program {
-                        reject_repeating_combat_observer_program(program)?;
-                    }
-                    if let Some(modal) = &nested.modal {
-                        for mode in &modal.modes {
-                            reject_repeating_combat_observer_effects(&mode.effects)?;
-                            if let Some(program) = &mode.program {
-                                reject_repeating_combat_observer_program(program)?;
-                            }
-                        }
-                    }
-                }
-            }
-            StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-                triggered_abilities,
-                ..
-            }
-            | StaticAbilityDef::ConditionalPermanentTransformation {
-                triggered_abilities,
-                ..
-            } => {
-                for nested in triggered_abilities {
-                    reject_delayed_trigger_this_turn_triggered_ability(nested)?;
-                }
-            }
-            _ => {}
+        }
+        for nested in triggered {
+            reject_delayed_trigger_this_turn_triggered_ability(nested)?;
         }
     }
     Ok(())
@@ -3049,69 +2993,20 @@ fn face_linked_exile_abilities(
         ));
     }
     for ability in face_static_abilities(face) {
-        match &ability.definition {
-            StaticAbilityDef::AttachedModifier {
-                activated_abilities,
-                triggered_abilities,
-                ..
-            }
-            | StaticAbilityDef::ConditionalSelfModifier {
-                activated_abilities,
-                triggered_abilities,
-                ..
-            } => {
-                for granted in activated_abilities {
-                    abilities.push((
-                        &granted.ability_id,
-                        granted.effect.as_slice(),
-                        granted.program.as_ref(),
-                    ));
-                }
-                for granted in triggered_abilities {
-                    abilities.push((
-                        &granted.ability_id,
-                        granted.effect.as_slice(),
-                        granted.program.as_ref(),
-                    ));
-                }
-            }
-            StaticAbilityDef::GrantActivatedAbilityToPermanents {
-                activated_abilities,
-                ..
-            } => {
-                for granted in activated_abilities {
-                    abilities.push((
-                        &granted.ability_id,
-                        granted.effect.as_slice(),
-                        granted.program.as_ref(),
-                    ));
-                }
-            }
-            StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-                triggered_abilities,
-                ..
-            } => {
-                for granted in triggered_abilities {
-                    abilities.push((
-                        &granted.ability_id,
-                        granted.effect.as_slice(),
-                        granted.program.as_ref(),
-                    ));
-                }
-            }
-            StaticAbilityDef::ConditionalPermanentTransformation {
-                triggered_abilities,
-                ..
-            } => {
-                for granted in triggered_abilities {
-                    abilities.push((
-                        &granted.ability_id,
-                        granted.effect.as_slice(),
-                        granted.program.as_ref(),
-                    ));
-                }
-            }
-            _ => {}
+        let (activated, triggered) = ability.definition.granted_abilities();
+        for granted in activated {
+            abilities.push((
+                &granted.ability_id,
+                granted.effect.as_slice(),
+                granted.program.as_ref(),
+            ));
+        }
+        for granted in triggered {
+            abilities.push((
+                &granted.ability_id,
+                granted.effect.as_slice(),
+                granted.program.as_ref(),
+            ));
         }
     }
     abilities
@@ -3739,18 +3634,15 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
                 activated_abilities,
                 triggered_abilities,
                 ..
+            }
+            | StaticAbilityDef::PermanentTransformation {
+                activated_abilities,
+                triggered_abilities,
+                ..
             } => {
                 for ability in activated_abilities {
                     collect(&ability.effect, &mut uses);
                 }
-                for ability in triggered_abilities {
-                    collect(&ability.effect, &mut uses);
-                }
-            }
-            StaticAbilityDef::ConditionalPermanentTransformation {
-                triggered_abilities,
-                ..
-            } => {
                 for ability in triggered_abilities {
                     collect(&ability.effect, &mut uses);
                 }
@@ -4150,10 +4042,15 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
                     validate_effect_list_metadata(&nested_ability.effect)?;
                 }
             }
-            StaticAbilityDef::ConditionalPermanentTransformation {
+            StaticAbilityDef::PermanentTransformation {
+                activated_abilities,
                 triggered_abilities,
                 ..
             } => {
+                for nested_ability in activated_abilities {
+                    insert_ability_id(&mut nested, &nested_ability.ability_id)?;
+                    validate_scoped_granted_activation(nested_ability)?;
+                }
                 for nested_ability in triggered_abilities {
                     insert_ability_id(&mut nested, &nested_ability.ability_id)?;
                     nested_ability.validate_shape()?;

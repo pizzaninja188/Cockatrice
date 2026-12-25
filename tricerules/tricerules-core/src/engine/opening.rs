@@ -39,12 +39,26 @@ pub(crate) fn shuffle_object_ids_for_current_command(
     player: PlayerId,
     objects: &mut [ObjectId],
 ) {
-    let mix = state
+    let mut rng = StdRng::seed_from_u64(current_command_mix(state, player));
+    objects.shuffle(&mut rng);
+}
+
+fn current_command_mix(state: &GameState, player: PlayerId) -> u64 {
+    state
         .seed
         .wrapping_add(state.command_index.wrapping_mul(0x9E37_79B9_7F4A_7C15))
-        ^ (player as u64);
-    let mut rng = StdRng::seed_from_u64(mix);
-    objects.shuffle(&mut rng);
+        ^ (player as u64)
+}
+
+/// Choose one object at random, replay-stable like the shuffles above. The salt keeps this public
+/// result independent of a hidden random order that the same command also makes.
+pub(crate) fn choose_random_object_for_current_command(
+    state: &GameState,
+    player: PlayerId,
+    objects: &[ObjectId],
+) -> Option<ObjectId> {
+    let mix = current_command_mix(state, player) ^ 0xD6E8_FEB8_6659_FD93;
+    objects.choose(&mut StdRng::seed_from_u64(mix)).copied()
 }
 
 fn mulligan_redraw(

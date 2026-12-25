@@ -223,37 +223,8 @@ fn insert_static_authored_program_owners(
     face_id: &tricerules_card_model::CardFaceId,
     parent: &tricerules_card_model::IdentifiedStaticAbility,
 ) {
-    use tricerules_card_model::primitives::StaticAbilityDef;
-
     let parent_id = parent.ability_id.clone();
-    let (activated, triggered) = match &parent.definition {
-        StaticAbilityDef::AttachedModifier {
-            activated_abilities,
-            triggered_abilities,
-            ..
-        }
-        | StaticAbilityDef::ConditionalSelfModifier {
-            activated_abilities,
-            triggered_abilities,
-            ..
-        } => (
-            activated_abilities.as_slice(),
-            triggered_abilities.as_slice(),
-        ),
-        StaticAbilityDef::GrantActivatedAbilityToPermanents {
-            activated_abilities,
-            ..
-        } => (activated_abilities.as_slice(), &[][..]),
-        StaticAbilityDef::GrantTriggeredAbilityToPermanents {
-            triggered_abilities,
-            ..
-        }
-        | StaticAbilityDef::ConditionalPermanentTransformation {
-            triggered_abilities,
-            ..
-        } => (&[][..], triggered_abilities.as_slice()),
-        _ => (&[][..], &[][..]),
-    };
+    let (activated, triggered) = parent.definition.granted_abilities();
     for ability in activated {
         insert_authored_activated_owner(
             owners,

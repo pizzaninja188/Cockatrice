@@ -696,15 +696,26 @@ pub(super) fn apply_permanent_modifier(
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     if matches!(subject, EffectSubject::PreviousEffectObjects) {
-        let cohort = cx
+        let batch = cx
             .previous_effect_result
-            .token_copy_batch()
+            .value(|value| {
+                matches!(
+                    value,
+                    crate::state::ProgramValue::TokenCopyBatch(_)
+                        | crate::state::ProgramValue::CreatedTokenBatch(_)
+                )
+            })
             .ok_or(EngineError::Illegal(
-                "ApplyPermanentModifier PreviousEffectObjects requires a token-copy batch receipt",
+                "ApplyPermanentModifier PreviousEffectObjects requires a token batch receipt",
             ))?
-            .to_vec();
-        cx.effect_result
-            .set(crate::state::ProgramValue::TokenCopyBatch(cohort.clone()));
+            .clone();
+        let (crate::state::ProgramValue::TokenCopyBatch(tokens)
+        | crate::state::ProgramValue::CreatedTokenBatch(tokens)) = &batch
+        else {
+            unreachable!("matched above")
+        };
+        let tokens = tokens.clone();
+        cx.effect_result.set(batch);
 
         let Some((source_id, runtime_duration)) =
             materialize_resolving_duration(cx, Some(cx.top.id), duration.clone())
@@ -713,21 +724,11 @@ pub(super) fn apply_permanent_modifier(
         };
         let kinds = materialize_resolving_modifier(modifier);
         let mut modified = 0usize;
-        for reference in cohort {
-            let generation = cx
+        for token in tokens {
+            let object_id = token.object_id;
+            if !cx
                 .engine
-                .state
-                .zone_change_generation
-                .get(&reference.object_id)
-                .copied()
-                .unwrap_or(0);
-            if generation != reference.zone_change_generation
-                || !cx
-                    .engine
-                    .state
-                    .objects
-                    .get(&reference.object_id)
-                    .is_some_and(|object| object.zone == Zone::Battlefield)
+                .object_is_current_battlefield_generation(object_id, token.zone_change_generation)
             {
                 continue;
             }
@@ -735,7 +736,7 @@ pub(super) fn apply_permanent_modifier(
                 cx.engine.state.continuous_effects.push(ContinuousEffect {
                     trigger_grant_origin: None,
                     source_id,
-                    affected: AffectedScope::Single(reference.object_id),
+                    affected: AffectedScope::Single(object_id),
                     kind: kind.clone(),
                     condition: None,
                     duration: runtime_duration.clone(),
@@ -1044,6 +1045,7 @@ pub(super) fn earthbend(
     );
     for kind in [
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![
                 tricerules_card_model::primitives::PermanentTypeFilter::Land,
@@ -1152,6 +1154,7 @@ pub(super) fn animate_self(
     };
 
     let mut kinds = vec![ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+        artifact_types: Vec::new(),
         land_types: Vec::new(),
         card_types: vec![PermanentTypeFilter::Creature],
         creature_types: Vec::new(),
@@ -1220,6 +1223,12 @@ pub(super) fn add_types(
         .iter()
         .map(|card_type| card_type.as_str().to_string())
         .collect();
+    type_names.extend(
+        addition
+            .artifact_types
+            .iter()
+            .map(|artifact_type| artifact_type.as_str().to_owned()),
+    );
     type_names.extend(addition.creature_types.iter().cloned());
     cx.engine.state.continuous_effects.push(ContinuousEffect {
         trigger_grant_origin: None,
@@ -2132,6 +2141,7 @@ mod issue_236_tests {
     fn wrenn_shaped_modifiers_compile_to_existing_layer_kinds() {
         let modifiers = vec![
             ResolvingPermanentModifier::AddTypes(TypeLineAddition {
+                artifact_types: Vec::new(),
                 land_types: Vec::new(),
                 card_types: vec![PermanentTypeFilter::Creature],
                 creature_types: vec!["Treefolk".into()],

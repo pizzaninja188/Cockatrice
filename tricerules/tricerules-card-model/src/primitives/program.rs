@@ -6444,8 +6444,19 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
-            SpellEffectKind::ApplyPermanentModifier { .. } if is_token_copy_batch_consumer(effect) => {
-                dependency.require(&|actual| matches!(actual, ResultType::TokenCopyBatch))?;
+            // "Create a 1/1 red Goblin creature token. It gains haste until end of turn." (Krenko,
+            // Baron of Tin Street), and the same for token copies (Flameshadow Conjuring).
+            SpellEffectKind::ApplyPermanentModifier {
+                subject: EffectSubject::PreviousEffectObjects,
+                modifier: super::ResolvingPermanentModifier::GrantKeywords(_),
+                ..
+            } => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::TokenCopyBatch | ResultType::CreatedTokenBatch { .. }
+                    )
+                })?;
 
                 effect.validate(context)?;
                 Ok(Vec::new())
@@ -6470,7 +6481,7 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
-            SpellEffectKind::CreateDelayedTrigger { .. } if is_token_copy_batch_consumer(effect) => {
+            SpellEffectKind::CreateDelayedTrigger { .. } if is_token_copy_batch_exile_schedule(effect) => {
                 dependency.require(&|actual| matches!(actual, ResultType::TokenCopyBatch))?;
 
                 effect.validate(context)?;
@@ -6517,16 +6528,11 @@ fn compile_operation(
     })
 }
 
-/// The only program consumers of a TriggerObject copy batch are the two exact Flameshadow /
-/// Molten Echoes follow-ups. Keeping the input contract on the whole operation shape prevents a
-/// typed slot from silently widening PreviousEffectObjects to arbitrary effect families.
-fn is_token_copy_batch_consumer(effect: &SpellEffectKind) -> bool {
+/// The only delayed trigger that watches a token-copy batch is the exact Flameshadow / Molten
+/// Echoes exile. Keeping the input contract on the whole operation shape prevents a typed slot from
+/// silently widening PreviousEffectObjects to arbitrary effect families.
+fn is_token_copy_batch_exile_schedule(effect: &SpellEffectKind) -> bool {
     match effect {
-        SpellEffectKind::ApplyPermanentModifier {
-            subject: EffectSubject::PreviousEffectObjects,
-            modifier: super::ResolvingPermanentModifier::GrantKeywords(keywords),
-            duration: super::ResolvingEffectDuration::Indefinite,
-        } => keywords.as_slice() == [super::Keyword::Haste],
         SpellEffectKind::CreateDelayedTrigger {
             subject: Some(EffectSubject::PreviousEffectObjects),
             affected_player: None,

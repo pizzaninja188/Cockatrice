@@ -694,6 +694,11 @@ impl CharacteristicsEvaluator<'_> {
                         {
                             addition.creature_types.clear();
                         }
+                        if !(result.has_type("Artifact")
+                            || addition.card_types.contains(&PermanentTypeFilter::Artifact))
+                        {
+                            addition.artifact_types.clear();
+                        }
                         if !(result.has_type("Land")
                             || addition.card_types.contains(&PermanentTypeFilter::Land))
                         {

@@ -304,6 +304,9 @@ that exact same-block `CreateTokens` result with
 `AttachEquipment(input: created_tokens, equipment: Source, creature: PreviousEffectObjects)`.
 "Create a token, then put counters on that token" binds the same way with
 `PutCounters(subject: PreviousEffectObjects, ...)` (Outlaw Stitcher).
+"Create a token. It gains haste until end of turn" passes the same batch to
+`ApplyPermanentModifier(subject: PreviousEffectObjects, modifier: GrantKeywords([Haste]), duration:
+UntilEndOfTurn)` (Krenko, Baron of Tin Street).
 An intervening resultless instruction is allowed. The receipt is the complete
 replacement-expanded cohort, including a completed empty result, with each token's exact object
 and generation. The compiler applies the existing `CreateTokens` validity checks and token
@@ -878,6 +881,11 @@ inference, not a direct ruling about this case. Once Ward begins resolving, its 
 leaves (CR 608.2m); a payer who leaves before answering has not paid (CR 800.4f). Saved mana/discard
 choices retain the same Program cursor; observer restoration rebuilds current offers with a fresh
 prompt ID and current card generations.
+
+"Ward—Sacrifice a Food" is `cost: SacrificePermanent(filter: (kind: AnyPermanent, controller: You,
+required_subtypes: ["Food"]))` (Ygra, Eater of All). "You" is the player who pays. The filter may not
+name the source: the payer never controls the permanent with ward.
+
 `LookChooseToHand` is a resultless leaf only for spell Programs with `filter: None`,
 `reveal: false`, `bottom_order: Chosen`, and a fixed positive exact selection (`min == max`)
 within the looked count. It offers the controller the existing private `LIBRARY_LOOK` choice,
@@ -1746,7 +1754,7 @@ wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstanc
 `DoubleControllerDraws` and `ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
-`ConditionalPermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
+`PermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
 pipeline evaluates them in CR 613.8 order. The registry rejects a wrapper condition on them. Entry
 (`EntersTapped`), "unless" (`SelfDoesntUntapDuringUntapStepUnless`) and restriction
 (`SelfCombatRestriction`) predicates are not "as long as" conditions and also stay on the variant.
@@ -1863,7 +1871,7 @@ consumer is checked against every layer it writes (CR 613.8):
   with flying. A keyword, ability or trigger grant may read through colors but not keywords. A type
   grant (`AddTypesToPermanents`) may read types but not colors, and a color setter
   (`SetColorsOfPermanents`) may read types and colors set earlier. An effect spanning several layers
-  fixes its recipients in its first layer (CR 613.6), so `ConditionalPermanentTransformation` is
+  fixes its recipients in its first layer (CR 613.6), so `PermanentTransformation` is
   checked as a layer-4 scope. `AnthemPt`, `AnthemKeyword`, `GrantKeywordToPermanents`,
   `GrantActivatedAbilityToPermanents`, `GrantTriggeredAbilityToPermanents` and static emblem P/T and
   keyword grants are checked the same way.
@@ -2375,6 +2383,26 @@ its options and labels. The record, prompt, stale-answer check, departure and pr
 `ProduceManaForEachColorAmong(permanents)` is independent of the choice: it makes one mana of each
 color among the matching battlefield permanents (Tarnation Vista). Its costs are `[Tap]` or
 `[Mana(..), Tap]`.
+
+### Permanents that become something else, or are put into a graveyard
+
+"Other creatures are Food artifacts in addition to their other types and have '...'" is one effect in
+layers 4 to 6, so author one `PermanentTransformation(filter, add_types, ...)`, not a type grant and
+an ability grant: its recipients are fixed in layer 4 (CR 613.6). It takes `activated_abilities`,
+`triggered_abilities`, `keywords` and base power and toughness. `condition` is optional and accepts only
+"as long as it's your turn" (Bello, Bard of the Brambles). Say "other" with
+`excluded_objects: [Source]`. Added artifact types go in `add_types.artifact_types` (Ygra, Eater of
+All); they apply only while the object is an artifact, so add `card_types: [Artifact]` where the card
+does.
+
+"Whenever another artifact you control is put into a graveyard from the battlefield" is
+`WheneverPermanentLeavesBattlefield(controller, filter, destination: OneOf([Graveyard]))`, with
+`exclude_source` for "another" and `any_of` for "artifact or creature". "When this Aura is put into a
+graveyard from the battlefield" is `WhenSelfDies`, which any permanent can use. Both look back at the
+permanent as it left the battlefield (CR 603.10a).
+
+`RevealTopPutRandomOntoBattlefield(count, filter)` reveals that many cards, puts a random matching one
+onto the battlefield and the rest on the bottom in a random order (Getaway Barrel).
 
 ### Start your engines! and max speed
 

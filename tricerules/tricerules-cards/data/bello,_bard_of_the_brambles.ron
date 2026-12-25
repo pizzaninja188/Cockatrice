@@ -14,14 +14,14 @@
     static_abilities: [(
         ability_id: "static_01",
         presentation: OracleLines([1]),
-        definition: ConditionalPermanentTransformation(
+        definition: PermanentTransformation(
             filter: (any_of: Some([
                 (kind: AnyPermanent, controller: You, permanent_types: [Artifact],
                     excluded_subtypes: ["Equipment"], min_mana_value: Some(4)),
                 (kind: AnyPermanent, controller: You, permanent_types: [Enchantment],
                     excluded_subtypes: ["Aura"], min_mana_value: Some(4)),
             ])),
-            condition: ActivePlayer(players: Controller),
+            condition: Some(ActivePlayer(players: Controller)),
             add_types: (card_types: [Creature], creature_types: ["Elemental"]),
             base_power: Some(4),
             base_toughness: Some(4),

@@ -116,6 +116,8 @@ enum Step {
     ChoosePlayers(Vec<i32>),
     ChooseBranch(u32),
     Decline,
+    /// Adds this mana for the deciding player, then pays the offered mana cost.
+    Pay(String),
     TriggerTargets(Vec<Target>),
     /// From player 0's main phase, declares these attackers.
     Attack(Vec<String>),
@@ -484,6 +486,16 @@ impl Run {
                     semantic::accepted(&mut self.engine, priority, &pass());
                 }
                 panic!("never reached {step} of player {player}");
+            }
+            Step::Pay(mana) => {
+                let player = self.actor();
+                give_mana(&mut self.engine, player, mana_from(mana));
+                submit_mana_resolution_decision(
+                    &mut self.engine,
+                    player,
+                    tricerules_proto::ruled::v1::ResolutionChoiceDecision::PayMana,
+                )
+                .expect("pay the offered cost");
             }
             Step::Rejected(inner) => {
                 let (player, command) = self.command(inner);

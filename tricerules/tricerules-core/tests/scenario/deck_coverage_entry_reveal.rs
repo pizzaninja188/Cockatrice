@@ -362,6 +362,7 @@ fn entry_reveal_pair_actual_clone_rechecks_copied_entry_and_does_not_copy_animat
             .unwrap();
         for kind in [
             ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                artifact_types: Vec::new(),
                 land_types: vec![],
                 card_types: vec![PermanentTypeFilter::Creature],
                 creature_types: vec!["Shapeshifter".into()],

@@ -5359,7 +5359,7 @@ pub(super) fn reveal_until_artifact(cx: &mut EffectCx<'_>) -> Result<EffectOutco
             .program_state
             .as_ref()
             .map(|_| Box::new(cx.effect_result.clone()));
-        let completion = crate::state::ZoneEntryCompletion::RevealUntilArtifact {
+        let completion = crate::state::ZoneEntryCompletion::RevealedLibraryCard {
             library_owner: cx.controller,
             found_ref,
             revealed_refs,
@@ -5389,6 +5389,84 @@ pub(super) fn reveal_until_artifact(cx: &mut EffectCx<'_>) -> Result<EffectOutco
             .bottom_revealed_library_refs(cx.controller, &revealed_refs, None, cx.events)?;
     }
     Ok(EffectOutcome::Continue)
+}
+
+/// Getaway Barrel: the reveal is public, the engine picks at random, and the card enters through
+/// the same path as [`reveal_until_artifact`] before the rest goes to the bottom.
+pub(super) fn reveal_top_put_random_onto_battlefield(
+    cx: &mut EffectCx<'_>,
+    count: u32,
+    card_type: CardTypeFilter,
+) -> Result<EffectOutcome, EngineError> {
+    let controller = cx.controller;
+    let Some(player_idx) = cx.engine.state.player_idx(controller) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let state = &cx.engine.state;
+    let revealed: Vec<ObjectId> = state.players[player_idx]
+        .library
+        .iter()
+        .take(count as usize)
+        .copied()
+        .collect();
+    let revealed_refs: Vec<_> = revealed
+        .iter()
+        .map(|object_id| {
+            let generation = state.zone_change_generation.get(object_id);
+            (*object_id, generation.copied().unwrap_or(0))
+        })
+        .collect();
+    cx.events.extend(super::super::reveals::reveal_cards(
+        &cx.engine.state,
+        cx.engine.registry,
+        &revealed,
+        cx.top.source_permanent_id.unwrap_or(cx.top.id),
+        cx.spell_label,
+    ));
+    let filter = ZoneCardFilter {
+        card_type: Some(card_type),
+        ..Default::default()
+    };
+    let matching: Vec<ObjectId> = revealed
+        .into_iter()
+        .filter(|&object_id| {
+            zone_card_matches_filter(
+                &cx.engine.state,
+                cx.engine.registry,
+                object_id,
+                Some(&filter),
+            )
+        })
+        .collect();
+    let found_ref =
+        choose_random_object_for_current_command(&cx.engine.state, controller, &matching)
+            .and_then(|found| revealed_refs.iter().find(|(oid, _)| *oid == found))
+            .copied();
+    let Some(found_ref) = found_ref else {
+        cx.engine
+            .bottom_revealed_library_refs(controller, &revealed_refs, None, cx.events)?;
+        return Ok(EffectOutcome::Continue);
+    };
+    let entry = plain_return_entry(cx.engine, found_ref.0, controller);
+    let completion = crate::state::ZoneEntryCompletion::RevealedLibraryCard {
+        library_owner: controller,
+        found_ref,
+        revealed_refs,
+        program_result: None,
+    };
+    let entered = cx.engine.begin_zone_entry_batch(
+        cx.parked_stack(),
+        vec![entry],
+        Zone::Library,
+        cx.spell_label,
+        Some(completion),
+        cx.events,
+    )?;
+    Ok(if entered.is_some() {
+        EffectOutcome::Continue
+    } else {
+        EffectOutcome::Suspended
+    })
 }
 
 #[derive(Clone, Copy)]

@@ -788,6 +788,7 @@ fn kyoshi_pre_trigger_invalid_source_still_creates_tokens_without_attachment_or_
                     ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
                         card_types: vec![PermanentTypeFilter::Creature],
                         creature_types: vec!["Human".into()],
+                        artifact_types: Vec::new(),
                         land_types: Vec::new(),
                     }),
                 );

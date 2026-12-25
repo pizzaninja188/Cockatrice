@@ -44,7 +44,7 @@ pub(in crate::engine) fn materialize_early_static_components(
                     AffectedScope::PermanentsMatching {
                         reference_player: controller,
                         filter,
-                        exclude: None,
+                        exclude: Some(source),
                     }
                 },
                 ContinuousEffectKind::Layer4AddTypes(addition.clone()),
@@ -55,7 +55,7 @@ pub(in crate::engine) fn materialize_early_static_components(
             AffectedScope::PermanentsMatching {
                 reference_player: controller,
                 filter: Box::new(filter.clone()),
-                exclude: None,
+                exclude: Some(source),
             },
             ContinuousEffectKind::Layer5SetColors(colors.clone()),
             None,
@@ -65,7 +65,7 @@ pub(in crate::engine) fn materialize_early_static_components(
             ContinuousEffectKind::Layer5SetColors(Vec::new()),
             None,
         ),
-        StaticAbilityDef::ConditionalPermanentTransformation {
+        StaticAbilityDef::PermanentTransformation {
             filter,
             condition,
             add_types,
@@ -74,10 +74,10 @@ pub(in crate::engine) fn materialize_early_static_components(
             AffectedScope::PermanentsMatching {
                 reference_player: controller,
                 filter: Box::new(filter.clone()),
-                exclude: None,
+                exclude: Some(source),
             },
             ContinuousEffectKind::Layer4AddTypes(add_types.clone()),
-            Some(condition.clone()),
+            condition.clone(),
         ),
         StaticAbilityDef::AttachedModifier {
             set_name,

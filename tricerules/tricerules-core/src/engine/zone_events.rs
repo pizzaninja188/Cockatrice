@@ -353,7 +353,7 @@ impl GameEngine {
                 return false;
             }
         }
-        if let Some(crate::state::ZoneEntryCompletion::RevealUntilArtifact {
+        if let Some(crate::state::ZoneEntryCompletion::RevealedLibraryCard {
             library_owner,
             found_ref,
             revealed_refs,
@@ -364,7 +364,7 @@ impl GameEngine {
                 return false;
             };
             if self.state.players[idx].has_lost
-                || revealed_refs.last() != Some(found_ref)
+                || !revealed_refs.contains(found_ref)
                 || !revealed_refs
                     .iter()
                     .map(|(object_id, _)| *object_id)
@@ -715,7 +715,7 @@ impl GameEngine {
                     )));
                 }
             }
-        } else if let Some(crate::state::ZoneEntryCompletion::RevealUntilArtifact {
+        } else if let Some(crate::state::ZoneEntryCompletion::RevealedLibraryCard {
             library_owner,
             found_ref,
             revealed_refs,
@@ -741,7 +741,7 @@ impl GameEngine {
         origin: Zone,
         completion: Option<&crate::state::ZoneEntryCompletion>,
     ) -> Result<Option<OperationResults>, EngineError> {
-        let Some(crate::state::ZoneEntryCompletion::RevealUntilArtifact {
+        let Some(crate::state::ZoneEntryCompletion::RevealedLibraryCard {
             library_owner,
             program_result,
             ..
