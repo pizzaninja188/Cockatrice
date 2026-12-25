@@ -14,7 +14,8 @@ use tricerules_core::state::{BlockingChoice, TurnStep, Zone};
 use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
 use tricerules_proto::ruled::v1::cost_selection::Selection;
 use tricerules_proto::ruled::v1::{
-    CostObjectRef, CostObjectRefs, FaceUpProcedure, PaymentMana, PaymentSelection, TargetRefKind,
+    AbilitySourceZone, CostObjectRef, CostObjectRefs, FaceUpProcedure, PaymentMana,
+    PaymentSelection, TargetRefKind,
 };
 
 #[derive(Debug, Deserialize)]
@@ -117,6 +118,9 @@ struct Activate {
     mana: String,
     #[serde(default)]
     targets: Vec<Target>,
+    /// Permanents that pay a cost, each with that cost's position in the printed cost.
+    #[serde(default)]
+    costs: Vec<(u32, String)>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -429,7 +433,17 @@ impl Run {
                 give_mana(&mut self.engine, player, mana_from(&activate.mana));
                 let targets = self.targets(&activate.targets);
                 let source = self.object(&activate.source);
-                let command = activate_ability_for(&self.engine, source, activate.ability, targets);
+                let mut command =
+                    activate_ability_for(&self.engine, source, activate.ability, targets);
+                if let Some(Cmd::ActivateAbility(ability)) = &mut command.cmd {
+                    if self.engine.state.objects[&source].zone == Zone::Graveyard {
+                        ability.source_zone = AbilitySourceZone::Graveyard as i32;
+                    }
+                    let costs = activate.costs.iter();
+                    ability.cost_selections = costs
+                        .map(|(index, name)| permanent_cost_selection(*index, self.object(name)))
+                        .collect();
+                }
                 (player, command)
             }
             Step::TurnFaceUp(turn) => {

@@ -1,0 +1,23 @@
+// Oracle a2d3e3f0-7399-4eb9-a0cf-831710c3d431; source and Scryfall rulings checked 2026-12-25. CR
+// 603.10a (dies trigger looks back), 400.7 (returns as a new object, only from the graveyard it
+// went to), 111.8 (a token can't return) and 701.60a-d (suspect).
+(
+  id: "presumed_dead",
+  name: "Presumed Dead",
+  face_id: "presumed_dead",
+  mana_cost: "{1}{B}",
+  types: ["Instant"],
+  spell_effect: [
+    PumpTarget(power: 2, toughness: 0, subject: Chosen((kind: Creature))),
+    GrantTriggeredAbility(
+      subject: Chosen((kind: Creature)),
+      ability: (
+        ability_id: "triggered_01",
+        presentation: OracleFragment(line: 1, part: Quote(1)),
+        trigger: WhenSelfDies,
+        effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, suspected: true)],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0, 1])])),
+)

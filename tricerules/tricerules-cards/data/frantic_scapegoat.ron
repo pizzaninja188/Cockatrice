@@ -1,0 +1,49 @@
+// Oracle d181310f-404b-4f26-8024-b7b537d1fd90; source and Scryfall rulings checked 2026-12-25. CR
+// 603.2c (creatures entering together make one trigger), 603.4 (this creature must be suspected as
+// it triggers and as it resolves; 608.2h if it has left), 608.2d and 701.60a-d (suspect). One of
+// the creatures that entered is chosen as the ability resolves; it isn't a target.
+(
+  id: "frantic_scapegoat",
+  name: "Frantic Scapegoat",
+  face_id: "frantic_scapegoat",
+  mana_cost: "{R}",
+  types: ["Creature", "Goat"],
+  power: 1,
+  toughness: 1,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: Source, suspected: true)],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([3]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+      cardinality: OneOrMore,
+    ),
+    intervening_if: Some(ObjectMatches(
+      object: Source,
+      filter: (kind: AnyPermanent, required_designations: [Suspected]),
+    )),
+    program: Some((body: (steps: [
+      (id: "choose_creature", bind: ["chosen"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature),
+        min: 0,
+        max: 1,
+        constraints: [AmongTriggerObjects, CanBecomeSuspected],
+      ))),
+      (id: "suspect_it", input: Some("chosen"), bind: ["suspected"],
+        kind: Perform(SetSuspected(subject: PreviousEffectObject, suspected: true))),
+      (id: "if_you_do", kind: IfResult(
+        condition: PermanentCount(result: "suspected", min: Some(1)),
+        yes: (steps: [
+          (id: "clear_self", kind: Perform(SetSuspected(subject: Source, suspected: false))),
+        ]),
+        no: (),
+      )),
+    ]))),
+  )],
+)

@@ -1,0 +1,35 @@
+// Oracle e3d82066-d8b9-47bf-8821-1370c506970b; source and Scryfall rulings checked 2026-12-25. CR
+// 702.12 (indestructible), 510.2, 120.3 and 603.2c (one trigger for all the damage dealt to it at
+// once, even past its toughness), 701.60a-d (suspect).
+(
+  id: "barbed_servitor",
+  name: "Barbed Servitor",
+  face_id: "barbed_servitor",
+  mana_cost: "{3}{B}",
+  types: ["Artifact", "Creature", "Construct"],
+  power: 1,
+  toughness: 1,
+  keywords: [Indestructible],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: Source, suspected: true)],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([3]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
+  ), (
+    ability_id: "triggered_03",
+    presentation: OracleLines([4]),
+    trigger: WheneverSelfIsDealtDamage(minimum: 1),
+    effect: [TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target opponent",
+      effect_indices: [0],
+    )])),
+  )],
+)

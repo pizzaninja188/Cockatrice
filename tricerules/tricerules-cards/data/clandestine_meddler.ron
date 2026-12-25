@@ -1,0 +1,32 @@
+// Oracle f11ec1c9-347d-4d79-aaa9-5919db5f9044; source and Scryfall rulings checked 2026-12-25. CR
+// 508.1m and 603.2c (one trigger however many suspected creatures attack), 701.25 (surveil) and
+// 701.60a-d (suspect).
+(
+  id: "clandestine_meddler",
+  name: "Clandestine Meddler",
+  face_id: "clandestine_meddler",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Vampire", "Rogue"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])), suspected: true)],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one other target creature you control",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(
+      min_attackers: Some(1),
+      attacker_filter: Some((required_designations: [Suspected])),
+    ),
+    effect: [LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+)

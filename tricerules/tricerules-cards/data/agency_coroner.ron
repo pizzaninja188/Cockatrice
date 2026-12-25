@@ -1,0 +1,29 @@
+// Oracle 3686fd97-49ff-4a92-9cb2-7d8e9438d945; source and Scryfall rulings checked 2026-12-25. CR
+// 602.2b (sacrifice as a cost) and 608.2h: whether the sacrificed creature was suspected is
+// recorded as the cost is paid. Two cards replace the one, as a single draw instruction.
+(
+  id: "agency_coroner",
+  name: "Agency Coroner",
+  face_id: "agency_coroner",
+  mana_cost: "{4}{B}",
+  types: ["Creature", "Ogre", "Cleric"],
+  power: 3,
+  toughness: 6,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [
+      Mana("{2}{B}"),
+      SacrificePermanent(filter: (kind: Creature, controller: You, excluded_objects: [Source])),
+    ],
+    effect: [Draw(count: Count(Affine(constant: 1, terms: [(
+      coefficient: 1,
+      quantity: CardsMatchingResult(filter: (
+        source: Payment,
+        action: Sacrifice,
+        players: Controller,
+        required_designations: [Suspected],
+      )),
+    )])))],
+  )],
+)

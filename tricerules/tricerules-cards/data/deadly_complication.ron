@@ -1,0 +1,63 @@
+// Oracle c53c75a0-c248-4e76-8d28-f7e53b2dcc49; source and Scryfall rulings checked 2026-12-25. CR
+// 700.2 (modes happen in printed order), 608.2b (each target is checked as the spell starts to
+// resolve) and 701.60a-d (suspect).
+(
+  id: "deadly_complication",
+  name: "Deadly Complication",
+  face_id: "deadly_complication",
+  mana_cost: "{1}{B}{R}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "mode_01",
+        presentation: OracleLines([2]),
+        program: Some((
+          body: (steps: [
+            (id: "destroy", bind: ["destroyed"], kind: Perform(Destroy(subject: TargetAlias("destroyed_creature")))),
+          ]),
+          target_aliases: [(name: "destroyed_creature", group_index: 0, filter: (kind: Creature))],
+        )),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [])])),
+      ),
+      (
+        mode_id: "mode_02",
+        presentation: OracleLines([3]),
+        program: Some((
+          body: (steps: [
+            (id: "put_counter", kind: Perform(PutCounters(
+              counter: PlusOnePlusOne,
+              count: 1,
+              subject: TargetAlias("target_creature"),
+            ))),
+            (id: "may_clear", kind: Choose(
+              choice: "may_clear",
+              chooser: Controller,
+              optional: true,
+              branches: [(
+                branch_id: "clear",
+                presentation: OracleLines([3]),
+                cost: None,
+                body: (steps: [
+                  (id: "clear_suspected", kind: Perform(SetSuspected(
+                    subject: TargetAlias("target_creature"),
+                    suspected: false,
+                  ))),
+                ]),
+              )],
+              otherwise: (),
+            )),
+          ]),
+          target_aliases: [(
+            name: "target_creature",
+            group_index: 0,
+            filter: (kind: Creature, controller: You, required_designations: [Suspected]),
+          )],
+        )),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target suspected creature you control", effect_indices: [])])),
+      ),
+    ],
+  ),
+)

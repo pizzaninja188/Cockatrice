@@ -1,0 +1,25 @@
+// Oracle dcfc8c59-d032-414d-9da6-125ebcb1366c; source and Scryfall rulings checked 2026-12-25. CR
+// 400.7j (the instruction finds the permanent the card became) and 701.60a-d (suspect).
+(
+  id: "it_doesnt_add_up",
+  name: "It Doesn't Add Up",
+  face_id: "it_doesn_t_add_up",
+  mana_cost: "{3}{B}{B}",
+  types: ["Instant"],
+  spell_program: Some((body: (steps: [
+    (id: "return", bind: ["returned"], kind: Perform(MoveGraveyardCards(
+      filter: (card: Some((card_type: Some(Creature)))),
+      destination: Battlefield(),
+    ))),
+    (id: "suspect_it", input: Some("returned"),
+      kind: Perform(SetSuspected(subject: PreviousEffectObject, suspected: true))),
+  ]), target_bindings: [
+    (instruction_id: "return", role: Target, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature card in your graveyard",
+    effect_indices: [],
+  )])),
+)

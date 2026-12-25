@@ -1,0 +1,29 @@
+// Oracle 2f214dcf-9601-4ccb-bdac-2f9b9f6dff99; source and Scryfall rulings checked 2026-12-25. CR
+// 303.4 (Aura), 701.60a-d (suspect); the creature stays suspected after the Aura leaves. The last
+// ability works only from the graveyard (CR 113.6).
+(
+  id: "convenient_target",
+  name: "Convenient Target",
+  face_id: "convenient_target",
+  mana_cost: "{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: AttachedObject, suspected: true)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AttachedModifier(delta_power: 1, delta_toughness: 1),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([4]),
+    source_zone: Graveyard,
+    costs: [Mana("{2}{R}")],
+    effect: [ReturnToOwnersHand(subject: Source)],
+  )],
+)

@@ -1,0 +1,30 @@
+// Oracle de861715-fd0b-493e-9a7c-c470a23044c0; source and Scryfall rulings checked 2026-12-25. CR
+// 508.1m, 508.3a and 603.2c (one trigger for each attacking creature that has menace as attackers
+// are declared) and 701.60a-d (suspect), 111.10a (Treasure).
+(
+  id: "j._jonah_jameson",
+  name: "J. Jonah Jameson",
+  face_id: "j_jonah_jameson",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Citizen"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [SetSuspected(subject: Chosen((kind: Creature)), suspected: true)],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one target creature",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureAttacks(filter: (required_keywords: [Menace])),
+    effect: [CreateTokens(token: "treasure", count: 1)],
+  )],
+)

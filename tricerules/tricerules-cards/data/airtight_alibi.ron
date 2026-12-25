@@ -1,0 +1,31 @@
+// Oracle cb666ea8-55e3-4e27-ae6d-806677dfc17a; source and Scryfall rulings checked 2026-12-25. CR
+// 303.4 (Aura), 702.8 (flash), 702.11 (hexproof), 701.60a-d (suspect) and 101.2 ("can't become
+// suspected" stops every way to suspect it; it doesn't end a suspicion it already has).
+(
+  id: "airtight_alibi",
+  name: "Airtight Alibi",
+  face_id: "airtight_alibi",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment", "Aura"],
+  keywords: [Flash],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      Untap(subject: AttachedObject),
+      GrantKeywords(subject: AttachedObject, keywords: [Hexproof]),
+      SetSuspected(subject: AttachedObject, suspected: false),
+    ],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([4]),
+    definition: AttachedModifier(delta_power: 2, delta_toughness: 2),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([4]),
+    definition: ProhibitPermanentChange(change: BecomeSuspected, affected: AttachedPermanent),
+  )],
+)

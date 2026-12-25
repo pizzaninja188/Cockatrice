@@ -48,7 +48,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
 - **Setup:** `Battlefield`, `Hand`, `Graveyard`, `LibraryTop`. Nothing triggers, and permanents can
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
 - **Play:** `Cast(card, player, mana, x, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
-  targets)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseBranch`, `Decline`, `Pay`,
+  targets, costs)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseBranch`, `Decline`, `Pay`,
   `TriggerTargets`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
   `Cast` adds the printed mana cost unless `mana` says otherwise. Modes carry their own targets:
   `modes: [(0, [Player(1)]), (2, [])]`. `costs: [(0, 0, ["treasure"])]` chooses option 0 of cost
@@ -56,6 +56,8 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   `waterbend: ["ornithopter"]` taps those for a waterbend cost, and `mana` then pays exactly the rest. `gift: 1` promises the gift to player 1.
   `face_down: true` casts a disguise card face down for `{3}`, and `TurnFaceUp` later pays exactly
   `mana` for its disguise cost, with `x` for an {X} in it.
+  On `Activate`, `costs: [(1, "grizzly_bears")]` pays the cost printed second with that permanent;
+  a source in a graveyard uses its graveyard ability.
   `discard: ["shock"]` pays a printed "discard a card". `Pay("{1}")` adds that mana and pays the
   mana cost a resolving ability offers, after `ChooseBranch` where it asks first.
 - **Targets:** `Object("name")`, `Player(1)`, and `Group(1, Object("name"))` for a second group.

@@ -659,3 +659,308 @@ fn issue_346_a_suspected_creature_cant_be_declared_as_a_blocker() {
     e.apply_scenario_command(1, &block(attacker, &[bystander]))
         .expect("an unsuspected creature still blocks");
 }
+
+fn offered(e: &GameEngine) -> Vec<u32> {
+    let pending = e.state.pending_resolution.as_ref().expect("a choice");
+    assert_eq!(
+        pending.presentation.prompt,
+        "Choose up to one creature to suspect."
+    );
+    assert_eq!((pending.presentation.min, pending.presentation.max), (0, 1));
+    pending.presentation.candidates.clone()
+}
+
+/// Cast Frantic Scapegoat and let it suspect itself.
+fn suspected_goat(e: &mut GameEngine) -> u32 {
+    let goat = cast(
+        e,
+        0,
+        "frantic_scapegoat",
+        ManaGift {
+            r: 1,
+            ..Default::default()
+        },
+        Vec::new(),
+    );
+    resolve_entire_stack_two_player(e);
+    assert!(suspected(e, goat), "when this creature enters, suspect it");
+    goat
+}
+
+fn raise_the_alarm(e: &mut GameEngine, player: i32) -> Vec<u32> {
+    cast(
+        e,
+        player,
+        "raise_the_alarm",
+        ManaGift {
+            w: 1,
+            c: 1,
+            ..Default::default()
+        },
+        Vec::new(),
+    );
+    battlefield_token_oids(e, player as usize, "soldier_w_1_1")
+}
+
+const WHITE: ManaGift = ManaGift {
+    w: 1,
+    u: 0,
+    b: 0,
+    r: 0,
+    g: 0,
+    c: 0,
+};
+
+/// CR 603.2c: creatures that enter together make one trigger, and only they may be blamed.
+#[test]
+fn issue_346_frantic_scapegoat_blames_one_of_the_creatures_that_entered_together() {
+    let mut e = engine(346_020);
+    let bystander = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
+    let goat = suspected_goat(&mut e);
+    let soldiers = raise_the_alarm(&mut e, 0);
+    assert_eq!(soldiers.len(), 2);
+    assert_eq!(e.state.stack.len(), 1, "one trigger for both soldiers");
+    pass_both_players(&mut e);
+    assert_eq!(offered(&e), soldiers);
+    let revision = e.state.command_index;
+    for wrong in [vec![bystander], vec![goat], soldiers.clone()] {
+        assert!(e
+            .apply_scenario_command(0, &submit_resolution_choice(wrong))
+            .is_err());
+        assert_eq!(e.state.command_index, revision);
+    }
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![soldiers[1]]))
+        .expect("suspect the second soldier");
+    assert!(suspected(&e, soldiers[1]) && !suspected(&e, soldiers[0]));
+    assert!(!suspected(&e, goat), "if you do, no longer suspected");
+    assert!(!has_menace(&e, goat) && !cant_block(&e, goat));
+
+    raise_the_alarm(&mut e, 0);
+    assert!(
+        e.state.stack.is_empty(),
+        "an unsuspected Scapegoat doesn't trigger"
+    );
+}
+
+#[test]
+fn issue_346_frantic_scapegoat_stays_suspected_unless_another_creature_becomes_suspected() {
+    let mut e = engine(346_021);
+    let goat = suspected_goat(&mut e);
+    e.apply_scenario_command(0, &pass())
+        .expect("player 0 passes priority");
+    raise_the_alarm(&mut e, 1);
+    assert!(e.state.stack.is_empty(), "creatures you control only");
+
+    let soldiers = raise_the_alarm(&mut e, 0);
+    pass_both_players(&mut e);
+    e.apply_scenario_command(0, &submit_resolution_choice(Vec::new()))
+        .expect("you may decline");
+    assert!(suspected(&e, goat));
+    assert!(soldiers.iter().all(|&soldier| !suspected(&e, soldier)));
+
+    // Airtight Alibi on the only entrant: it can't become suspected, so it isn't offered.
+    let bear = cast(
+        &mut e,
+        0,
+        "grizzly_bears",
+        ManaGift {
+            g: 1,
+            c: 1,
+            ..Default::default()
+        },
+        Vec::new(),
+    );
+    assert_eq!(e.state.stack.len(), 1);
+    cast(
+        &mut e,
+        0,
+        "airtight_alibi",
+        ManaGift {
+            g: 1,
+            c: 2,
+            ..Default::default()
+        },
+        target_object(bear),
+    );
+    resolve_entire_stack_two_player(&mut e);
+    assert!(e.state.pending_resolution.is_none());
+    assert!(suspected(&e, goat) && !suspected(&e, bear));
+}
+
+/// CR 400.7: a creature that left and came back is a new object, not one that entered then.
+#[test]
+fn issue_346_frantic_scapegoat_doesnt_offer_a_creature_that_left_and_returned() {
+    let mut e = engine(346_022);
+    let goat = suspected_goat(&mut e);
+    let bear = cast(
+        &mut e,
+        0,
+        "grizzly_bears",
+        ManaGift {
+            g: 1,
+            c: 1,
+            ..Default::default()
+        },
+        Vec::new(),
+    );
+    assert_eq!(e.state.stack.len(), 1);
+    cast(&mut e, 0, "cloudshift", WHITE, target_object(bear));
+    assert_eq!(e.state.stack.len(), 2, "the return triggers again");
+    pass_both_players(&mut e);
+    assert_eq!(offered(&e), vec![bear], "the newer trigger saw this object");
+    e.apply_scenario_command(0, &submit_resolution_choice(Vec::new()))
+        .expect("decline");
+    pass_both_players(&mut e);
+    assert!(
+        e.state.pending_resolution.is_none() && e.state.stack.is_empty(),
+        "the older trigger has nothing left to offer"
+    );
+    assert!(suspected(&e, goat));
+}
+
+/// CR 603.4 / 608.2h: the condition uses last known information once Scapegoat has left.
+#[test]
+fn issue_346_frantic_scapegoat_still_blames_after_it_dies_suspected() {
+    for suspected_as_it_left in [true, false] {
+        let mut e = engine(346_023);
+        let goat = suspected_goat(&mut e);
+        let soldiers = raise_the_alarm(&mut e, 0);
+        if !suspected_as_it_left {
+            cast(
+                &mut e,
+                0,
+                "airtight_alibi",
+                ManaGift {
+                    g: 1,
+                    c: 2,
+                    ..Default::default()
+                },
+                target_object(goat),
+            );
+            pass_both_players(&mut e);
+            assert!(!suspected(&e, goat));
+        }
+        cast(
+            &mut e,
+            0,
+            "murder",
+            ManaGift {
+                b: 2,
+                c: 1,
+                ..Default::default()
+            },
+            target_object(goat),
+        );
+        assert_eq!(e.state.objects[&goat].zone, Zone::Graveyard);
+        pass_both_players(&mut e);
+        if suspected_as_it_left {
+            assert_eq!(offered(&e), soldiers);
+            e.apply_scenario_command(0, &submit_resolution_choice(vec![soldiers[0]]))
+                .expect("suspect a soldier");
+            assert!(suspected(&e, soldiers[0]));
+        } else {
+            assert!(e.state.pending_resolution.is_none());
+            assert!(soldiers.iter().all(|&soldier| !suspected(&e, soldier)));
+        }
+    }
+}
+
+/// Presumed Dead on a Clone: the return stops for the copy choice, then suspects the creature.
+#[test]
+fn issue_346_presumed_dead_suspects_a_clone_after_its_entry_choice() {
+    let mut e = engine(346_024);
+    let bear = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
+    let clone = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
+    e.state.objects.get_mut(&clone).unwrap().card_id = "clone".into();
+    e.state.objects.get_mut(&clone).unwrap().counters =
+        [(CounterKind::PlusOnePlusOne, 1)].into_iter().collect();
+    let black = ManaGift {
+        b: 2,
+        c: 1,
+        ..Default::default()
+    };
+    cast(&mut e, 0, "presumed_dead", black, target_object(clone));
+    cast(&mut e, 0, "murder", black, target_object(clone));
+    assert_eq!(e.state.objects[&clone].zone, Zone::Graveyard);
+    pass_both_players(&mut e);
+    assert!(
+        e.state.pending_resolution.is_some(),
+        "Clone may enter as a copy"
+    );
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![bear]))
+        .expect("copy the bear");
+    assert_eq!(e.state.objects[&clone].zone, Zone::Battlefield);
+    assert_eq!(e.effective_power(clone), Some(2));
+    assert!(suspected(&e, clone) && has_menace(&e, clone));
+    assert!(!suspected(&e, bear));
+}
+
+/// Barbed Servitor's controller picks one opponent, who loses all of the damage dealt.
+#[test]
+fn issue_346_barbed_servitor_targets_one_opponent_of_several() {
+    let mut e = three_player_main1(346_025);
+    let servitor = inject_creature_on_battlefield(&mut e, 0, "barbed_servitor");
+    let bolt = ManaGift {
+        r: 1,
+        ..Default::default()
+    };
+    inject_card_into_hand(&mut e, 0, "lightning_bolt");
+    give_mana(&mut e, 0, bolt);
+    let slot = hand_index_for_card(&e, 0, "lightning_bolt");
+    e.apply_scenario_command(0, &cast_spell(slot, target_object(servitor)))
+        .expect("bolt the Servitor");
+    for _ in 0..3 {
+        let player = e.state.priority_player_id();
+        e.apply_scenario_command(player, &pass()).expect("pass");
+    }
+    assert!(
+        e.apply_scenario_command(0, &choose_trigger_target(Some(0)))
+            .is_err(),
+        "an opponent, not yourself"
+    );
+    e.apply_scenario_command(0, &choose_trigger_target(Some(2)))
+        .expect("target player 2");
+    resolve_entire_stack_three_player(&mut e);
+    let life: Vec<_> = e.state.players.iter().map(|player| player.life).collect();
+    assert_eq!(life, [20, 20, 17]);
+    assert_eq!(e.state.objects[&servitor].zone, Zone::Battlefield);
+}
+
+/// CR 603.2c: damage from two blockers is one event, and "that much life" is all of it.
+#[test]
+fn issue_346_barbed_servitor_adds_up_damage_dealt_by_two_blockers_at_once() {
+    let mut e = engine(346_026);
+    let servitor = inject_permanent_on_battlefield(&mut e, 0, "barbed_servitor");
+    let blockers = [
+        inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears"),
+        inject_permanent_on_battlefield(&mut e, 1, "hill_giant"),
+    ];
+    advance_main1_to_declare_attackers(&mut e);
+    e.apply_scenario_command(0, &declare_attackers(vec![servitor]))
+        .expect("attack");
+    pass_to_declare_blockers(&mut e);
+    e.apply_scenario_command(1, &block(servitor, &blockers))
+        .expect("double-block");
+    pass_both_players(&mut e);
+    e.apply_scenario_command(
+        0,
+        &assign_combat_damage_cmd(servitor, vec![(blockers[0], 1), (blockers[1], 0)]),
+    )
+    .expect("assign damage");
+    e.apply_scenario_command(0, &choose_trigger_target(Some(1)))
+        .expect("one trigger targets the opponent");
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.players[1].life, 20 - 2 - 3);
+    assert_eq!(e.state.objects[&servitor].zone, Zone::Battlefield);
+}
+
+/// Entrants whose entering causes no triggers don't make a grouped trigger either.
+#[test]
+fn issue_346_torpor_orb_stops_the_grouped_entry_trigger() {
+    let mut e = engine(346_027);
+    let goat = suspected_goat(&mut e);
+    inject_permanent_on_battlefield(&mut e, 1, "torpor_orb");
+    let soldiers = raise_the_alarm(&mut e, 0);
+    assert_eq!(soldiers.len(), 2);
+    assert!(e.state.stack.is_empty() && suspected(&e, goat));
+}
