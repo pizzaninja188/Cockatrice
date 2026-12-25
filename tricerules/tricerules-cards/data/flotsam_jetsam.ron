@@ -1,0 +1,29 @@
+// Oracle b0c28b2b-a2dd-4b76-bb1c-cec55a0a6784; source and Scryfall rulings checked 2026-12-24. CR
+// 709 (split card), 701.17 (mill), 701.16a (investigate), 608.2g (Jetsam's spells are cast while it
+// resolves, one at a time in the order you choose, ignoring timing), 118.9 (no other alternative
+// cost, X is 0, additional costs are still paid) and 614.1a (each spell is exiled if it would be
+// put into a graveyard from the stack, whether it resolves or not).
+(
+  id: "flotsam_jetsam",
+  name: "Flotsam // Jetsam",
+  layout: Split,
+  faces: [
+    (
+      name: "Flotsam",
+      face_id: "flotsam",
+      mana_cost: "{1}{G/U}",
+      types: ["Instant"],
+      spell_effect: [Mill(count: 3), Investigate(count: 1)],
+    ),
+    (
+      name: "Jetsam",
+      face_id: "jetsam",
+      mana_cost: "{4}{U/B}{U/B}",
+      types: ["Sorcery"],
+      spell_effect: [
+        Mill(count: 3, who: EachOpponent),
+        CastSpellFromEachOpponentGraveyard,
+      ],
+    ),
+  ],
+)

@@ -1,0 +1,23 @@
+// Oracle e57e448b-1186-4662-a6b0-01a9ce33b961; source and Scryfall rulings checked 2026-12-24. CR
+// 601.2f (cost increase, counted after targets are chosen; it applies to a free cast and does not
+// change the mana value), 115.1 (any number of targets, including none), 608.2b/608.2h (creatures
+// are counted as it resolves, and only those of players who are still legal targets), 701.16a
+// (investigate).
+(
+  id: "officious_interrogation",
+  name: "Officious Interrogation",
+  face_id: "officious_interrogation",
+  mana_cost: "{W}{U}",
+  types: ["Instant"],
+  cost_modifiers: [IncreasePerTargetBeyondFirst(cost: "{W}{U}")],
+  spell_effect: [Investigate(count: Count(BattlefieldCreatures(filter: (
+    controllers: TargetedPlayer(group_index: 0, kind: AnyPlayer),
+  ))))],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 4294967295,
+    prompt: "Choose any number of target players",
+    effect_indices: [0],
+    player: Some(AnyPlayer),
+  )])),
+)

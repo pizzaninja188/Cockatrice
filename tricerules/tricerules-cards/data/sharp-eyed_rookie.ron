@@ -1,0 +1,44 @@
+// Oracle 0642fb0d-73cb-4989-852c-3233fe36c3b4; source and Scryfall rulings checked 2026-12-24. CR
+// 702.20 (vigilance), 603.4 (the comparison is made as the creature enters and again as the ability
+// resolves), 603.10/608.2h (a creature that has left is compared as it last existed on the
+// battlefield), 122.1a (+1/+1 counter), 701.16a (investigate). Either characteristic may be the
+// greater one, and both abilities of two creatures entering together check again after the first
+// counter.
+(
+  id: "sharp-eyed_rookie",
+  name: "Sharp-Eyed Rookie",
+  face_id: "sharp_eyed_rookie",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Human", "Detective"],
+  power: 2,
+  toughness: 2,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature)),
+    ),
+    intervening_if: Some(AnyOf([
+        Quantity(
+          count: Affine(constant: 0, terms: [
+            (coefficient: 1, quantity: ObjectCharacteristic(object: TriggerObject, characteristic: Power)),
+            (coefficient: -1, quantity: ObjectCharacteristic(object: Source, characteristic: Power)),
+          ]),
+          min: Some(1),
+        ),
+        Quantity(
+          count: Affine(constant: 0, terms: [
+            (coefficient: 1, quantity: ObjectCharacteristic(object: TriggerObject, characteristic: Toughness)),
+            (coefficient: -1, quantity: ObjectCharacteristic(object: Source, characteristic: Toughness)),
+          ]),
+          min: Some(1),
+        ),
+    ])),
+    effect: [
+      PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source),
+      Investigate(count: 1),
+    ],
+  )],
+)

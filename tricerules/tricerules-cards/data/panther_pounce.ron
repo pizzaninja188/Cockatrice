@@ -1,0 +1,20 @@
+// Oracle ead0820e-fc6b-4ab2-9110-048d6d53985d; source and Scryfall rulings checked 2026-12-24. CR
+// 115.1 (one target player and one target creature), 608.2b (an illegal target is skipped and the
+// rest still happens), 701.16a (investigate), 701.26 (untap), 611.2a/514.2 (until end of turn).
+(
+  id: "panther_pounce",
+  name: "Panther Pounce",
+  face_id: "panther_pounce",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  spell_effect: [
+    Investigate(count: 1, who: TargetedPlayer(group_index: 0, kind: AnyPlayer)),
+    PumpTarget(power: 1, toughness: 0, subject: Chosen((kind: Creature))),
+    GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying]),
+    Untap(subject: Chosen((kind: Creature))),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target player", effect_indices: [0], player: Some(AnyPlayer)),
+    (min: 1, max: 1, prompt: "Choose target creature", effect_indices: [1, 2, 3]),
+  ])),
+)

@@ -1,0 +1,49 @@
+// Oracle 4ec0b64d-c793-47a6-9c26-9ad4d9e9c182; source and Scryfall rulings checked 2026-12-24. CR
+// 508.1 (attacks), 608.2b (no Clue if the target is gone), 607.2a (the cards exiled with Lazav
+// belong to this exact object, even while it is a copy), 701.16a (investigate), 701.21 (sacrifice),
+// 707.2 and 613.2a (copy). The card is chosen as the ability resolves. Lazav keeps its counters and
+// stays tapped and attacking.
+(
+  id: "lazav,_wearer_of_faces",
+  name: "Lazav, Wearer of Faces",
+  face_id: "lazav_wearer_of_faces",
+  mana_cost: "{U}{B}",
+  types: ["Creature", "Shapeshifter", "Detective"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "exile_graveyard_card",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [
+        MoveGraveyardCards(
+          filter: (owner: AnyPlayer),
+          destination: Exile,
+          linked_exile_id: Some("exiled_cards"),
+        ),
+        Investigate(count: 1),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target card from a graveyard",
+        effect_indices: [0],
+      )])),
+    ),
+    (
+      ability_id: "become_copy",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerSacrificesPermanent(
+        player: Controller,
+        filter: (required_subtypes: ["Clue"]),
+      ),
+      effect: [BecomeCopyOfLinkedExiledCard(
+        producer_ability_id: "exile_graveyard_card",
+        linked_exile_id: "exiled_cards",
+        filter: (card_type: Some(Creature)),
+      )],
+    ),
+  ],
+)

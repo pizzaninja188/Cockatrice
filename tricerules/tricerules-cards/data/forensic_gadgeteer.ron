@@ -1,0 +1,27 @@
+// Oracle 9d5917d5-4fb3-4f37-9278-e08c1f73aae5; source and Scryfall rulings checked 2026-12-24. CR
+// 118.7/601.2f (the reduction takes generic mana only, after increases, and never leaves the cost
+// below one mana), 602.2b, 701.16a (investigate). It applies to mana abilities and to abilities
+// other players activate of artifacts you control.
+(
+  id: "forensic_gadgeteer",
+  name: "Forensic Gadgeteer",
+  face_id: "forensic_gadgeteer",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Vedalken", "Artificer", "Detective"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Artifact))),
+    effect: [Investigate(count: 1)],
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: ActivatedAbilityGenericReduction(
+      filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])),
+      amount: 1,
+    ),
+  )],
+)

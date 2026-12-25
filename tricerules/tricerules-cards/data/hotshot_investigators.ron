@@ -1,0 +1,33 @@
+// Oracle 288fcf5c-f5aa-4f62-9dd8-ba295df48f7a; source and Scryfall rulings checked 2026-12-24. CR
+// 115.1 (up to one target), 608.2b, 608.2h (who controlled the creature is read as it last existed
+// on the battlefield), 701.16a (investigate).
+(
+  id: "hotshot_investigators",
+  name: "Hotshot Investigators",
+  face_id: "hotshot_investigators",
+  mana_cost: "{5}{U}",
+  types: ["Creature", "Vedalken", "Detective"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [
+      ReturnToOwnersHand(subject: Chosen((kind: Creature, excluded_objects: [Source]))),
+      Conditional(
+        condition: ObjectControlledBy(
+          object: ChosenTarget(group_index: 0, target_index: 0),
+          players: Controller,
+        ),
+        effect: Investigate(count: 1),
+      ),
+    ],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one other target creature",
+      effect_indices: [0],
+    )])),
+  )],
+)

@@ -431,6 +431,9 @@ mod issue_337_generated_eight_clause_batch;
 #[path = "scenario/issue_338_direct_ron_batch2.rs"]
 mod issue_338_direct_ron_batch2;
 
+#[path = "scenario/issue_339_conditional_investigate.rs"]
+mod issue_339_conditional_investigate;
+
 #[path = "scenario/issue_339_investigate.rs"]
 mod issue_339_investigate;
 

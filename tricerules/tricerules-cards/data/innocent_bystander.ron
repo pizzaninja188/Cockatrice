@@ -1,0 +1,19 @@
+// Oracle c293f1c0-93de-4a73-aaf6-4e9f01e557ec; source and Scryfall rulings checked 2026-12-24. CR
+// 120.3/603.2c: damage dealt at the same time by several sources is one event and is added
+// together, but damage dealt at different times is not. It triggers even if the damage destroys it,
+// since damage is dealt before the creature is destroyed (CR 704.3). CR 701.16a (investigate).
+(
+  id: "innocent_bystander",
+  name: "Innocent Bystander",
+  face_id: "innocent_bystander",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Goblin", "Citizen"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfIsDealtDamage(minimum: 3),
+    effect: [Investigate(count: 1)],
+  )],
+)

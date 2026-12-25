@@ -17,6 +17,7 @@ add_executable(ruled_e2e_smoke_test ${VERSION_STRING_CPP}
   ruled_e2e_automation_test.cpp
   ruled_e2e_casting_payments_test.cpp
   ruled_e2e_tamiyo_test.cpp
+  ruled_e2e_jetsam_test.cpp
   ruled_e2e_kaya_test.cpp
   ruled_e2e_ajani_test.cpp
   ruled_e2e_vronos_test.cpp
