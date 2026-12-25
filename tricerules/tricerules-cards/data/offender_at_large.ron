@@ -1,0 +1,36 @@
+// Oracle c8c42851-1b1b-49dd-a97c-7eda57dadb13; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 613.4c.
+(
+  id: "offender_at_large",
+  name: "Offender at Large",
+  face_id: "offender_at_large",
+  mana_cost: "{4}{R}",
+  disguise_cost: Some("{4}{R}"),
+  types: ["Creature", "Giant", "Rogue"],
+  power: 5,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [PumpTarget(power: 2, toughness: 0)],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one target creature",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [PumpTarget(power: 2, toughness: 0)],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 1,
+      prompt: "Choose up to one target creature",
+      effect_indices: [0],
+    )])),
+  )],
+)

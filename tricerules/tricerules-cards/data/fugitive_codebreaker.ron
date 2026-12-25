@@ -1,0 +1,29 @@
+// Oracle af2b36ee-2945-41d3-a186-8fd28f3cde16; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 118.7 (cost reduction), 702.10 (haste) and 702.108 (prowess).
+(
+  id: "fugitive_codebreaker",
+  name: "Fugitive Codebreaker",
+  face_id: "fugitive_codebreaker",
+  mana_cost: "{1}{R}",
+  disguise_cost: Some("{5}{R}"),
+  disguise_cost_reduction: Some(Count(GraveyardCards(
+    owners: Controller,
+    filter: Some((card_type: Some(InstantOrSorcery))),
+  ))),
+  types: ["Creature", "Goblin", "Rogue"],
+  power: 2,
+  toughness: 1,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [Discard(quantity: All), Draw(count: 3)],
+  )],
+)

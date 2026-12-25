@@ -1,0 +1,24 @@
+// Oracle d7f777ae-6122-4af9-b962-7574bc8e2691; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 111.2.
+(
+  id: "gadget_technician",
+  name: "Gadget Technician",
+  face_id: "gadget_technician",
+  mana_cost: "{2}{U}{R}",
+  disguise_cost: Some("{U/R}{U/R}"),
+  types: ["Creature", "Goblin", "Artificer"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [CreateTokens(token: "thopter_c_1_1_flying", count: 1)],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [CreateTokens(token: "thopter_c_1_1_flying", count: 1)],
+  )],
+)

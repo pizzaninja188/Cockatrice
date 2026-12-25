@@ -1,0 +1,26 @@
+// Oracle 37f2ec12-d703-40cd-a155-053ae2e4ddcc; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 701.26. Whether to tap, untap or do neither is chosen as the ability resolves.
+(
+  id: "granite_witness",
+  name: "Granite Witness",
+  face_id: "granite_witness",
+  mana_cost: "{2}{W}{U}",
+  disguise_cost: Some("{W/U}{W/U}"),
+  types: ["Artifact", "Creature", "Gargoyle", "Detective"],
+  power: 3,
+  toughness: 2,
+  keywords: [Flying, Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [TapOrUntap(target: (kind: Creature))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0],
+    )])),
+  )],
+)

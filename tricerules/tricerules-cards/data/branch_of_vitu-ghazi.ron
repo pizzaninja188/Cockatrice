@@ -1,0 +1,27 @@
+// Oracle 7a30316b-dcd5-4a4b-b959-eecde7ca92e7; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 605.1b (not a mana ability: the trigger uses the stack) and 106.4 (this mana lasts
+// through the turn).
+(
+  id: "branch_of_vitu-ghazi",
+  name: "Branch of Vitu-Ghazi",
+  face_id: "branch_of_vitu_ghazi",
+  mana_cost: "",
+  disguise_cost: Some("{3}"),
+  types: ["Land"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [ProduceMana(options: [(c: 1)])],
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [AddChosenMana(
+      options: [(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)],
+      retention: EndOfTurn,
+    )],
+  )],
+)

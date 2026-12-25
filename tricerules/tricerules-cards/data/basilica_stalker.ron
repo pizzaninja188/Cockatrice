@@ -1,0 +1,20 @@
+// Oracle e335485a-80fc-40d4-8be6-7eabf2bab571; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 510.2, 603.2 and 701.25
+// (surveil).
+(
+  id: "basilica_stalker",
+  name: "Basilica Stalker",
+  face_id: "basilica_stalker",
+  mana_cost: "{5}{B}",
+  disguise_cost: Some("{4}{B}"),
+  types: ["Creature", "Vampire", "Detective"],
+  power: 3,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [GainLife(amount: 1), LibraryPartition(count: 1, top_min: 0, top_max: None, kind: Surveil)],
+  )],
+)

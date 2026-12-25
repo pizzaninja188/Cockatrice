@@ -1,0 +1,46 @@
+// Oracle 4f452ce7-1166-4810-afed-ea5e156a6f52; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 107.3f (X is announced for
+// the disguise cost), 608.2b, 607.2a and 610.3. Rulings: a target that changed zones isn't exiled,
+// and if the Vindicator left first the cards stay exiled.
+(
+  id: "aurelias_vindicator",
+  name: "Aurelia's Vindicator",
+  face_id: "aurelia_s_vindicator",
+  mana_cost: "{2}{W}{W}",
+  disguise_cost: Some("{X}{3}{W}"),
+  types: ["Creature", "Angel"],
+  power: 4,
+  toughness: 2,
+  keywords: [Flying, Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+    program: Some((
+      body: (
+        steps: [(id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: Mana("{2}"))))],
+      ),
+    )),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [ExilePermanentsOrGraveyardCards(
+      permanents: (kind: Creature, excluded_objects: [Source]),
+      graveyard: (owner: AnyPlayer, card: Some((card_type: Some(Creature)))),
+      linked_exile_id: "exiled_with_this",
+    )],
+    targeting: Some((groups: [(
+      min: 0,
+      max: 4294967295,
+      max_is_x: true,
+      prompt: "Choose up to X other target creatures and/or creature cards in graveyards",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_03",
+    presentation: OracleLines([4]),
+    trigger: WhenSelfLeavesBattlefield,
+    effect: [ReturnCardsExiledWithSourceToHand],
+  )],
+)

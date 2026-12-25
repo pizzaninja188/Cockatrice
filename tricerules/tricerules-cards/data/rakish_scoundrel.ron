@@ -1,0 +1,37 @@
+// Oracle d69cb63f-98cc-4699-a03d-4f1beeeb7065; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 702.12 (indestructible).
+(
+  id: "rakish_scoundrel",
+  name: "Rakish Scoundrel",
+  face_id: "rakish_scoundrel",
+  mana_cost: "{2}{B}{G}",
+  disguise_cost: Some("{4}{B/G}{B/G}"),
+  types: ["Creature", "Elf", "Rogue"],
+  power: 3,
+  toughness: 3,
+  keywords: [Deathtouch],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Indestructible])],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Indestructible])],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0],
+    )])),
+  )],
+)

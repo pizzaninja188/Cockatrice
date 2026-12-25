@@ -1,0 +1,37 @@
+// Oracle c11fef0f-972d-4756-9902-fd3e3af00707; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 509.1c (blocking requirement: a tapped creature or one that can't block doesn't have
+// to).
+(
+  id: "culvert_ambusher",
+  name: "Culvert Ambusher",
+  face_id: "culvert_ambusher",
+  mana_cost: "{3}{G}{G}",
+  disguise_cost: Some("{4}{G}"),
+  types: ["Creature", "Wurm", "Horror"],
+  power: 4,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ApplyCombatRestriction(scope: Chosen((kind: Creature)), restriction: (must_block: true))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [ApplyCombatRestriction(scope: Chosen((kind: Creature)), restriction: (must_block: true))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature",
+      effect_indices: [0],
+    )])),
+  )],
+)

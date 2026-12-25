@@ -1,0 +1,20 @@
+// Oracle 6afe9cc7-80e4-4607-8633-6013d96bd19c; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.5 (looking at face-down
+// permanents) and 611.2a. Rulings: it covers creatures on the battlefield, not face-down spells,
+// and needs no priority.
+(
+  id: "lumbering_laundry",
+  name: "Lumbering Laundry",
+  face_id: "lumbering_laundry",
+  mana_cost: "{5}",
+  disguise_cost: Some("{5}"),
+  types: ["Artifact", "Creature", "Golem"],
+  power: 4,
+  toughness: 5,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{2}")],
+    effect: [LookAtFaceDownCreaturesThisTurn],
+  )],
+)

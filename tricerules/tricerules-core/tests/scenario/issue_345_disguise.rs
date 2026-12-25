@@ -9,6 +9,8 @@
 
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
+use tricerules_cards::primitives::{ContinuousEffectKind, EffectDuration};
+use tricerules_core::state::{AffectedScope, ContinuousEffect};
 use tricerules_core::{GameEngine, Zone};
 use tricerules_proto::ruled::v1::{FaceUpProcedure, HandActionKind};
 
@@ -613,4 +615,572 @@ fn issue_320_face_up_costs_offer_and_charge_the_same_reduced_generic_mana() {
         room_faces: None,
     });
     assert_eq!(face_up_actions(&mut e, hellion)[0].1, "{2}{R/G}{R/G}");
+}
+
+/// The creatures `viewer`'s private view lets them look at.
+fn private_looks(e: &mut GameEngine, viewer: i32) -> Vec<(u32, String)> {
+    let batch = e.initial_response_batch();
+    let view = batch
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.ev {
+            Some(Ev::ZoneView(view)) => Some(view),
+            _ => None,
+        })
+        .expect("zone view");
+    view.per_player
+        .iter()
+        .find(|player| player.player_id == viewer)
+        .expect("viewer")
+        .private_face_down_creatures
+        .iter()
+        .map(|card| (card.object_id, card.card_id.clone()))
+        .collect()
+}
+
+fn hide(e: &mut GameEngine, object: u32) {
+    let object = e.state.objects.get_mut(&object).unwrap();
+    object.face_down = true;
+    object.face_down_effect = Some(tricerules_core::state::FaceDownEffect::Disguise);
+}
+
+/// Strip every ability from `object`, as Merfolk Trickster does.
+fn lose_all_abilities(e: &mut GameEngine, object: u32) {
+    e.state.continuous_effects.push(ContinuousEffect {
+        trigger_grant_origin: None,
+        source_id: None,
+        affected: AffectedScope::Single(object),
+        kind: ContinuousEffectKind::Layer6RemoveAllAbilities,
+        condition: None,
+        duration: EffectDuration::UntilEndOfTurn,
+        timestamp: 10_000,
+    });
+}
+
+/// Make `object` a token with its printed values.
+fn make_token(e: &mut GameEngine, object: u32) {
+    let card_id = e.state.objects[&object].card_id.clone();
+    let face = tricerules_cards::registry::global()
+        .get(&card_id)
+        .expect("card")
+        .primary_face()
+        .clone();
+    e.state.objects.get_mut(&object).unwrap().token_origin =
+        Some(tricerules_core::state::CopiableValues {
+            prototyped: false,
+            source_card_id: card_id,
+            source_face_index: 0,
+            display_name: face.name.clone(),
+            face,
+            room_faces: None,
+        });
+}
+
+/// Hardened Scales and Doubling Season give the controller an order to choose.
+fn add_counter_replacements(e: &mut GameEngine) {
+    inject_permanent_on_battlefield(e, 0, "hardened_scales");
+    inject_permanent_on_battlefield(e, 0, "doubling_season");
+}
+
+#[test]
+fn issue_345_lumbering_laundry_shows_its_controller_other_face_down_creatures_until_end_of_turn() {
+    let mut e = engine(345_020);
+    let laundry = inject_creature_on_battlefield(&mut e, 0, "lumbering_laundry");
+    let theirs = inject_creature_on_battlefield(&mut e, 1, "dog_walker");
+    let face_up = inject_creature_on_battlefield(&mut e, 1, "granite_witness");
+    let mine = inject_creature_on_battlefield(&mut e, 0, "faerie_snoop");
+    hide(&mut e, theirs);
+    hide(&mut e, mine);
+    assert!(private_looks(&mut e, 0).is_empty());
+
+    grant_pool(&mut e, 0);
+    e.apply_scenario_command(0, &activate_ability(laundry, 0, Vec::new()))
+        .expect("activate Lumbering Laundry");
+    assert!(
+        private_looks(&mut e, 0).is_empty(),
+        "not before it resolves"
+    );
+    let resolved = pass_both_players_with_batch(&mut e);
+    assert!(resolved.events.iter().all(|event| match &event.ev {
+        Some(Ev::ZoneView(_)) => true,
+        other => !format!("{other:?}").to_lowercase().contains("walker"),
+    }));
+    assert_eq!(private_looks(&mut e, 0), [(theirs, "dog_walker".into())]);
+    assert!(
+        private_looks(&mut e, 1).is_empty(),
+        "the opponent may not look at the controller's creature"
+    );
+
+    // Ruling: it covers creatures that become face down later, on the battlefield only.
+    hide(&mut e, face_up);
+    assert_eq!(private_looks(&mut e, 0).len(), 2);
+    e.state.objects.get_mut(&face_up).unwrap().phase_status = None;
+    end_active_turn(&mut e, 0);
+    assert!(private_looks(&mut e, 0).is_empty(), "the turn ended");
+}
+
+#[test]
+fn issue_345_cloaked_pile_is_shuffled_and_enters_as_new_concealed_objects() {
+    let mut e = engine(345_021);
+    let names = [
+        "dog_walker",
+        "granite_witness",
+        "faerie_snoop",
+        "riftburst_hellion",
+        "museum_nightwatch",
+        "basilica_stalker",
+    ];
+    let pile = names.map(|card| inject_creature_on_battlefield(&mut e, 0, card));
+    let silenced = inject_creature_on_battlefield(&mut e, 0, "forum_familiar");
+    let hidden = inject_creature_on_battlefield(&mut e, 0, "sanguine_savior");
+    let bears = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
+    let theirs = inject_creature_on_battlefield(&mut e, 1, "shady_informant");
+    hide(&mut e, hidden);
+    lose_all_abilities(&mut e, silenced);
+    let old_generations = pile.map(|id| generation_of(&e, id));
+
+    inject_card_into_hand(&mut e, 0, "expose_the_culprit");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "expose_the_culprit");
+    e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, Vec::new())]))
+        .expect("cast Expose the Culprit for its second mode");
+    let choice = find_resolution_choice(&pass_both_players_with_batch(&mut e))
+        .expect("choose creatures to cloak");
+    let mut candidates = choice.candidate_object_ids.clone();
+    candidates.sort_unstable();
+    let mut expected = pile.to_vec();
+    expected.sort_unstable();
+    assert_eq!(
+        candidates, expected,
+        "not {silenced}, {hidden}, {bears} or {theirs}: no abilities, face down, no disguise, not yours"
+    );
+    assert_eq!((choice.min, choice.max), (0, 6));
+
+    let batch = e
+        .apply_scenario_command(0, &submit_resolution_choice(pile.to_vec()))
+        .expect("cloak them all");
+    assert!(
+        find_resolution_choice(&batch).is_none(),
+        "the shuffled pile offers no order to choose"
+    );
+    // Every card is exiled before any returns, and each move starts a new public identity.
+    let steps: Vec<_> = batch
+        .events
+        .iter()
+        .filter_map(|event| match &event.ev {
+            Some(Ev::PresentationIdentityBreak(boundary)) => {
+                Some((boundary.object_id, boundary.zone_change_generation, None))
+            }
+            Some(Ev::PermanentMoved(moved)) if pile.contains(&moved.object_id) => {
+                assert!(moved.face_down, "{moved:?}");
+                Some((moved.object_id, 0, Some(moved.destination)))
+            }
+            _ => None,
+        })
+        .collect();
+    let exile = tricerules_proto::ruled::v1::permanent_moved::Destination::Exile as i32;
+    let battlefield = tricerules_proto::ruled::v1::permanent_moved::Destination::Battlefield as i32;
+    let order = |destination| -> Vec<u32> {
+        steps
+            .iter()
+            .filter(|step| step.2 == Some(destination))
+            .map(|step| step.0)
+            .collect()
+    };
+    assert_eq!(order(exile), pile);
+    let entered = order(battlefield);
+    assert_ne!(entered, pile, "this seed shuffles the pile");
+    assert!(
+        steps.iter().rposition(|step| step.2 == Some(exile))
+            < steps.iter().position(|step| step.2 == Some(battlefield))
+    );
+    for (index, id) in pile.iter().enumerate() {
+        let breaks: Vec<_> = steps
+            .iter()
+            .filter(|step| step.0 == *id && step.2.is_none())
+            .map(|step| step.1)
+            .collect();
+        assert_eq!(
+            breaks,
+            [old_generations[index] + 1, old_generations[index] + 2]
+        );
+        let entry = steps
+            .iter()
+            .position(|step| step.0 == *id && step.2 == Some(battlefield));
+        let second = steps
+            .iter()
+            .position(|step| step.0 == *id && step.1 == old_generations[index] + 2);
+        assert!(second < entry, "the new identity starts before the entry");
+        assert_face_down_body(&e, *id);
+        assert_eq!(
+            e.state.objects[id].face_down_effect,
+            Some(tricerules_core::state::FaceDownEffect::Cloak)
+        );
+    }
+    // The choice itself is public; what became of each card is not.
+    let exiled = batch
+        .events
+        .iter()
+        .position(|event| matches!(event.ev, Some(Ev::PresentationIdentityBreak(_))))
+        .expect("an identity break");
+    for event in &batch.events[exiled..] {
+        // Both carry identities only the relay reads.
+        if matches!(event.ev, Some(Ev::ZoneView(_) | Ev::PermanentMoved(_))) {
+            continue;
+        }
+        let text = format!("{:?}", event.ev).to_lowercase();
+        for name in [
+            "walker",
+            "witness",
+            "snoop",
+            "hellion",
+            "nightwatch",
+            "stalker",
+        ] {
+            assert!(!text.contains(name), "{name} is revealed by {text}");
+        }
+    }
+    assert!(
+        e.state.stack.is_empty(),
+        "nothing entered or left with a trigger"
+    );
+
+    // CR 701.58b-c: its mana cost or its disguise cost turns it face up.
+    let mut actions = face_up_actions(&mut e, pile[0]);
+    actions.sort();
+    assert_eq!(
+        actions,
+        [
+            (FaceUpProcedure::ManaCost as i32, "{R}{W}".to_string()),
+            (FaceUpProcedure::Disguise as i32, "{R/W}{R/W}".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn issue_345_cloaked_permanent_has_ward_and_a_stolen_creature_returns_under_your_control() {
+    let mut e = engine(345_022);
+    let stolen = inject_creature_under_foreign_control(&mut e, 1, 0, "dog_walker");
+    let token = inject_creature_on_battlefield(&mut e, 0, "granite_witness");
+    make_token(&mut e, token);
+    inject_card_into_hand(&mut e, 0, "expose_the_culprit");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "expose_the_culprit");
+    e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, Vec::new())]))
+        .expect("cast Expose the Culprit");
+    pass_both_players(&mut e);
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![stolen, token]))
+        .expect("cloak both");
+    let cloaked = &e.state.objects[&stolen];
+    assert_eq!((cloaked.zone, cloaked.controller), (Zone::Battlefield, 0));
+    assert!(e.state.players[0].battlefield.contains(&stolen));
+    assert!(
+        !e.state.players[0].battlefield.contains(&token),
+        "a token can't return from exile (CR 111.8)"
+    );
+
+    inject_card_into_hand(&mut e, 1, "unsummon");
+    grant_pool(&mut e, 1);
+    e.apply_scenario_command(0, &pass()).expect("pass");
+    let slot = hand_index_for_card(&e, 1, "unsummon");
+    e.apply_scenario_command(1, &cast_spell(slot, target_object(stolen)))
+        .expect("target the cloaked creature");
+    assert_eq!(e.state.stack.len(), 2, "ward {{2}} triggers");
+}
+
+#[test]
+fn issue_345_cloaked_creature_s_leave_trigger_names_only_the_object_that_left() {
+    let mut e = engine(345_026);
+    let vindicator = inject_creature_on_battlefield(&mut e, 0, "aurelias_vindicator");
+    let old_generation = generation_of(&e, vindicator);
+    inject_card_into_hand(&mut e, 0, "expose_the_culprit");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "expose_the_culprit");
+    e.apply_scenario_command(0, &cast_modal_spell(slot, vec![(1, Vec::new())]))
+        .expect("cast Expose the Culprit");
+    pass_both_players(&mut e);
+    let batch = e
+        .apply_scenario_command(0, &submit_resolution_choice(vec![vindicator]))
+        .expect("cloak it");
+    assert_face_down_body(&e, vindicator);
+    let sources: Vec<_> = batch
+        .events
+        .iter()
+        .filter_map(|event| match &event.ev {
+            Some(Ev::StackPushed(pushed)) => Some(pushed.ability_source),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sources.len(), 1, "it left the battlefield");
+    assert!(
+        sources
+            .iter()
+            .flatten()
+            .all(|source| source.zone_change_generation == old_generation),
+        "the trigger must not point at the cloaked object: {sources:?}"
+    );
+}
+
+#[test]
+fn issue_345_gatekeeper_keeps_a_permanent_you_controlled_but_do_not_own() {
+    let mut e = engine(345_027);
+    let stolen = inject_creature_under_foreign_control(&mut e, 1, 0, "hill_giant");
+    let gatekeeper = face_down_creature(&mut e, "unyielding_gatekeeper");
+    turn_face_up(
+        &mut e,
+        gatekeeper,
+        FaceUpProcedure::Disguise,
+        ManaGift {
+            w: 1,
+            c: 1,
+            ..Default::default()
+        },
+    )
+    .expect("turn Unyielding Gatekeeper face up");
+    e.apply_scenario_command(
+        0,
+        &RuledCommand {
+            cmd: Some(Cmd::ChooseTriggerTarget(ChooseTriggerTarget {
+                targets: target_object(stolen),
+                ..Default::default()
+            })),
+        },
+    )
+    .expect("target the creature you control");
+    resolve_entire_stack_two_player(&mut e);
+    let returned = &e.state.objects[&stolen];
+    assert_eq!((returned.zone, returned.controller), (Zone::Battlefield, 0));
+    assert!(returned.tapped);
+}
+
+#[test]
+fn issue_345_turned_up_counters_wait_for_a_replacement_order_by_either_route() {
+    // Special action.
+    let mut e = engine(345_023);
+    let smuggler = face_down_creature(&mut e, "bubble_smuggler");
+    let performer = inject_creature_on_battlefield(&mut e, 0, "pyrotechnic_performer");
+    add_counter_replacements(&mut e);
+    let batch = turn_face_up(
+        &mut e,
+        smuggler,
+        FaceUpProcedure::Disguise,
+        ManaGift {
+            u: 1,
+            c: 5,
+            ..Default::default()
+        },
+    )
+    .expect("turn Bubble Smuggler face up");
+    let choice = find_resolution_choice(&batch).expect("choose the replacement order");
+    assert_eq!(plus_one_counters(&e, smuggler), 0);
+    assert!(
+        e.state.stack.is_empty(),
+        "it triggers only once the counters are on"
+    );
+    let first = choice.candidate_object_ids[0];
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![first]))
+        .expect("order the replacements");
+    let special = plus_one_counters(&e, smuggler);
+    assert!([9, 10].contains(&special), "{special}: 4*2+1 or (4+1)*2");
+    assert_eq!(e.state.stack.len(), 1, "Pyrotechnic Performer saw it");
+    assert_eq!(e.state.priority_player_id(), 0);
+    let life = e.state.players[1].life;
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(
+        life - e.state.players[1].life,
+        2 + special as i32,
+        "its power as the ability resolves"
+    );
+    assert!(e.state.objects.contains_key(&performer));
+
+    // A resolving spell: the choice waits inside the spell, whose later mode still happens.
+    let mut e = engine(345_024);
+    let warden = inject_creature_on_battlefield(&mut e, 0, "crowd-control_warden");
+    let walker = inject_creature_on_battlefield(&mut e, 0, "dog_walker");
+    hide(&mut e, warden);
+    add_counter_replacements(&mut e);
+    inject_card_into_hand(&mut e, 0, "expose_the_culprit");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "expose_the_culprit");
+    e.apply_scenario_command(
+        0,
+        &cast_modal_spell(slot, vec![(0, target_object(warden)), (1, Vec::new())]),
+    )
+    .expect("cast both modes");
+    let choice = find_resolution_choice(&pass_both_players_with_batch(&mut e))
+        .expect("choose the replacement order");
+    assert!(!e.state.objects[&warden].face_down);
+    let first = choice.candidate_object_ids[0];
+    let batch = e
+        .apply_scenario_command(0, &submit_resolution_choice(vec![first]))
+        .expect("order the replacements");
+    // One other creature: one counter, then 1*2+1 or (1+1)*2.
+    assert!([3, 4].contains(&plus_one_counters(&e, warden)));
+    let choice = find_resolution_choice(&batch).expect("the second mode follows");
+    assert_eq!(choice.candidate_object_ids.len(), 2);
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![walker]))
+        .expect("cloak Dog Walker");
+    assert!(e.state.objects[&walker].face_down);
+    assert!(e.state.stack.is_empty());
+}
+
+#[test]
+fn issue_345_vindicator_x_is_zero_when_an_effect_turns_it_up_and_its_link_needs_it_in_play() {
+    let vindicator_trigger = |e: &GameEngine| e.state.stack.last().map(|item| item.chosen_x);
+
+    // Break Open's controller pays nothing, so X is 0 and nothing can be exiled.
+    let mut e = engine(345_025);
+    let vindicator = inject_creature_on_battlefield(&mut e, 1, "aurelias_vindicator");
+    inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
+    manifest_face_down(&mut e, vindicator);
+    inject_card_into_hand(&mut e, 0, "break_open");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "break_open");
+    e.apply_scenario_command(0, &cast_spell(slot, target_object(vindicator)))
+        .expect("cast Break Open");
+    let batch = pass_both_players_with_batch(&mut e);
+    assert!(!e.state.objects[&vindicator].face_down);
+    assert!(
+        !batch
+            .events
+            .iter()
+            .any(|event| matches!(event.ev, Some(Ev::TriggerNeedsTarget(_)))),
+        "up to zero targets asks nothing"
+    );
+    assert!(matches!(vindicator_trigger(&e), None | Some(0)));
+    resolve_entire_stack_two_player(&mut e);
+
+    // Ruling: if it leaves before its ability resolves, the cards stay exiled for good.
+    let mut e = engine(345_026);
+    let vindicator = face_down_creature(&mut e, "aurelias_vindicator");
+    let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            w: 1,
+            c: 4,
+            ..Default::default()
+        },
+    );
+    let mut action = ExecutePermanentAction {
+        kind: PermanentActionKind::TurnFaceUp as i32,
+        object_id: vindicator,
+        expected_zone_change_generation: generation_of(&e, vindicator),
+        face_up_procedure: FaceUpProcedure::Disguise as i32,
+        x_value: 1,
+        ..Default::default()
+    };
+    preview_permanent_action_payment(&e, 0, &mut action);
+    e.apply_scenario_command(
+        0,
+        &RuledCommand {
+            cmd: Some(Cmd::ExecutePermanentAction(action)),
+        },
+    )
+    .expect("turn it face up for X = 1");
+    e.apply_scenario_command(0, &choose_trigger_permanent(bears))
+        .expect("target Grizzly Bears");
+    assert_eq!(vindicator_trigger(&e), Some(1));
+    inject_card_into_hand(&mut e, 0, "murder");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "murder");
+    e.apply_scenario_command(0, &cast_spell(slot, target_object(vindicator)))
+        .expect("destroy it in response");
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.objects[&vindicator].zone, Zone::Graveyard);
+    assert_eq!(e.state.objects[&bears].zone, Zone::Exile);
+    assert!(e.state.stack.is_empty());
+}
+
+#[test]
+fn issue_345_creature_without_abilities_cannot_use_its_disguise_cost() {
+    let mut e = engine(345_027);
+    let walker = face_down_creature(&mut e, "dog_walker");
+    assert_eq!(face_up_actions(&mut e, walker).len(), 1);
+    lose_all_abilities(&mut e, walker);
+    assert!(face_up_actions(&mut e, walker).is_empty());
+    turn_face_up(
+        &mut e,
+        walker,
+        FaceUpProcedure::Disguise,
+        ManaGift {
+            r: 2,
+            ..Default::default()
+        },
+    )
+    .expect_err("no disguise ability once face up");
+    // Its printed mana cost needs no ability (CR 701.58b).
+    e.state.objects.get_mut(&walker).unwrap().face_down_effect =
+        Some(tricerules_core::state::FaceDownEffect::Cloak);
+    assert_eq!(
+        face_up_actions(&mut e, walker),
+        [(FaceUpProcedure::ManaCost as i32, "{R}{W}".to_string())]
+    );
+}
+
+#[test]
+fn issue_345_exile_play_permission_covers_a_face_down_cast() {
+    let mut e = engine(345_028);
+    // A land card with disguise can be cast face down, and a creature card too.
+    let land = put_on_library_top(&mut e, 0, "branch_of_vitu-ghazi");
+    let walker = put_on_library_top(&mut e, 0, "dog_walker");
+    inject_card_into_hand(&mut e, 0, "burning_curiosity");
+    grant_pool(&mut e, 0);
+    let slot = hand_index_for_card(&e, 0, "burning_curiosity");
+    e.apply_scenario_command(0, &cast_spell(slot, Vec::new()))
+        .expect("cast Burning Curiosity");
+    resolve_entire_stack_two_player(&mut e);
+    for card in [land, walker] {
+        assert_eq!(e.state.objects[&card].zone, Zone::Exile);
+        give_mana(
+            &mut e,
+            0,
+            ManaGift {
+                c: 3,
+                ..Default::default()
+            },
+        );
+        let offer = e.initial_response_batch().legal_by_player[&0]
+            .zone_cast_actions
+            .iter()
+            .find(|action| {
+                action.object_id == card && action.cast_method == CastMethod::Disguise as i32
+            })
+            .expect("a face-down offer from exile")
+            .clone();
+        let batch = e
+            .apply_scenario_command(
+                0,
+                &RuledCommand {
+                    cmd: Some(Cmd::CastSpell(CastSpell {
+                        cast_method: CastMethod::Disguise as i32,
+                        source: Some(exile_cast_source(card, offer.zone_change_generation)),
+                        casting_permission_id: offer.casting_permission_id,
+                        ..Default::default()
+                    })),
+                },
+            )
+            .expect("cast it face down from exile");
+        let pushed = batch
+            .events
+            .iter()
+            .position(
+                |event| matches!(&event.ev, Some(Ev::StackPushed(pushed)) if pushed.face_down),
+            )
+            .expect("a face-down spell");
+        assert!(
+            matches!(&batch.events[pushed - 1].ev,
+                Some(Ev::PresentationIdentityBreak(boundary)) if boundary.object_id == card),
+            "the spell shares no public identity with the exiled card"
+        );
+        let resolved = pass_both_players_with_batch(&mut e);
+        assert!(resolved.events.iter().any(|event| matches!(&event.ev,
+            Some(Ev::PresentationIdentityBreak(boundary))
+                if boundary.object_id == card
+                    && boundary.zone_change_generation == generation_of(&e, card))));
+        assert_eq!(e.state.objects[&card].zone, Zone::Battlefield);
+        assert_face_down_body(&e, card);
+    }
 }

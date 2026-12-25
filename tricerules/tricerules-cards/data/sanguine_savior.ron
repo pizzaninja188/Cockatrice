@@ -1,0 +1,26 @@
+// Oracle cc3a6c83-a671-4ce8-b98e-434989fb6778; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 702.15 (lifelink).
+(
+  id: "sanguine_savior",
+  name: "Sanguine Savior",
+  face_id: "sanguine_savior",
+  mana_cost: "{1}{W}{B}",
+  disguise_cost: Some("{W/B}{W/B}"),
+  types: ["Creature", "Vampire", "Cleric"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying, Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [GrantKeywords(subject: Chosen((kind: Creature, controller: You, excluded_objects: [Source])), keywords: [Lifelink])],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose another target creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

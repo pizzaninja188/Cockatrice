@@ -1,0 +1,22 @@
+// Oracle 78f9ec0f-6015-4024-aca6-9a14cba373fa; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 608.2h (last known power if that creature left).
+(
+  id: "pyrotechnic_performer",
+  name: "Pyrotechnic Performer",
+  face_id: "pyrotechnic_performer",
+  mana_cost: "{1}{R}",
+  disguise_cost: Some("{R}"),
+  types: ["Creature", "Lizard", "Assassin"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentTurnedFaceUp(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature)),
+    ),
+    effect: [TriggerObjectDealsDamageEqualToPower(who: EachOpponent)],
+  )],
+)

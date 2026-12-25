@@ -1,0 +1,22 @@
+// Oracle d0a4efc3-fa68-48f2-a6d0-2fff93e05c77; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 122.1a and 611.2c (only creatures you control as this resolves gain trample).
+(
+  id: "greenbelt_radical",
+  name: "Greenbelt Radical",
+  face_id: "greenbelt_radical",
+  mana_cost: "{3}{G}",
+  disguise_cost: Some("{5}{G}{G}"),
+  types: ["Creature", "Centaur", "Citizen"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [
+      PutCountersAll(counter: PlusOnePlusOne, count: 1, filter: (controller: Some(YouControl))),
+      GrantKeywordsAll(filter: (controller: YouControl), keywords: [Trample]),
+    ],
+  )],
+)

@@ -59,7 +59,6 @@ fn issue_370_excludes_the_unretained_identities() {
         "Hollow Marauder",
         "The Dawning Archaic",
         "Serpent of the Pass",
-        "Fugitive Codebreaker",
     ] {
         assert_eq!(
             registry.id_for_name(name),

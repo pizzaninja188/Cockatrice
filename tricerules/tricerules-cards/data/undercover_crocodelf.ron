@@ -1,0 +1,19 @@
+// Oracle 3ba223b7-743f-4f99-836e-869778fb2e99; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 510.2, 603.2 and 701.16
+// (investigate).
+(
+  id: "undercover_crocodelf",
+  name: "Undercover Crocodelf",
+  face_id: "undercover_crocodelf",
+  mana_cost: "{4}{G}{U}",
+  disguise_cost: Some("{3}{G/U}{G/U}"),
+  types: ["Creature", "Elf", "Crocodile", "Detective"],
+  power: 5,
+  toughness: 5,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [Investigate(count: 1)],
+  )],
+)

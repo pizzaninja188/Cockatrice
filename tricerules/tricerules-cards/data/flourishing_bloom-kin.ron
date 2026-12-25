@@ -1,0 +1,37 @@
+// Oracle 66e74e8f-036e-4b26-a4a8-2365891765bc; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 613.4c and 701.23 (search). Ruling: a single Forest card found goes onto the
+// battlefield tapped.
+(
+  id: "flourishing_bloom-kin",
+  name: "Flourishing Bloom-Kin",
+  face_id: "flourishing_bloom_kin",
+  mana_cost: "{1}{G}",
+  disguise_cost: Some("{4}{G}"),
+  types: ["Creature", "Plant", "Elemental"],
+  power: 0,
+  toughness: 0,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: CountScaledSelfPt(
+      count: BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: AnyPermanent, required_subtypes: ["Forest"]),
+      )),
+      power_per_match: 1,
+      toughness_per_match: 1,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [SearchLibrary(
+      count: 2,
+      filter: Some((required_subtypes: ["Forest"])),
+      destination: BattlefieldTappedThenHand,
+      reveal: true,
+    )],
+  )],
+)

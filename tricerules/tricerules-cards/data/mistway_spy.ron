@@ -1,0 +1,29 @@
+// Oracle 87ccb151-a948-4e5a-878b-0d46c921a2b7; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 603.7 (delayed trigger), 510.2 (once for each damaging creature) and 701.16.
+(
+  id: "mistway_spy",
+  name: "Mistway Spy",
+  face_id: "mistway_spy",
+  mana_cost: "{U}",
+  disguise_cost: Some("{1}{U}"),
+  types: ["Creature", "Merfolk", "Detective"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [CreateDelayedTriggerThisTurn(ability: (
+      ability_id: "delayed_01",
+      presentation: OracleLines([3]),
+      trigger: WheneverCreatureDealsCombatDamageToPlayer(
+        source_controller: Controller,
+        damaged_player: AnyPlayer,
+        cardinality: EachCreature,
+      ),
+      effect: [Investigate(count: 1)],
+    ))],
+  )],
+)

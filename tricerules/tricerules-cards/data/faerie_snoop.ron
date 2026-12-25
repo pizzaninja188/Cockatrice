@@ -1,0 +1,20 @@
+// Oracle b759e8a6-8dd0-48ce-8816-e45b35a79895; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 401 (library). Putting the card into hand isn't drawing.
+(
+  id: "faerie_snoop",
+  name: "Faerie Snoop",
+  face_id: "faerie_snoop",
+  mana_cost: "{1}{U}{B}",
+  disguise_cost: Some("{1}{U/B}{U/B}"),
+  types: ["Creature", "Faerie", "Detective"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [LookChooseOneToHandRestToGraveyard(count: 2)],
+  )],
+)

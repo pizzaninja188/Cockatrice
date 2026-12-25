@@ -1,0 +1,18 @@
+// Oracle ca22fa33-5460-4d31-a9c8-4115d35b994c; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 614.1e and 708.11 (counters
+// are placed as it is turned face up; nobody can respond).
+(
+  id: "bubble_smuggler",
+  name: "Bubble Smuggler",
+  face_id: "bubble_smuggler",
+  mana_cost: "{1}{U}",
+  disguise_cost: Some("{5}{U}"),
+  types: ["Creature", "Octopus", "Fish"],
+  power: 2,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([2]),
+    definition: TurnedFaceUpWithCounters(counter: PlusOnePlusOne, amount: 4),
+  )],
+)

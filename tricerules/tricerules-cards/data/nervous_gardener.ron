@@ -1,0 +1,29 @@
+// Oracle 15dca6a7-8367-4b86-a86c-e44f10fb3c53; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 305.6 (basic land types) and 701.23 (search).
+(
+  id: "nervous_gardener",
+  name: "Nervous Gardener",
+  face_id: "nervous_gardener",
+  mana_cost: "{1}{G}",
+  disguise_cost: Some("{G}"),
+  types: ["Creature", "Dryad"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [SearchLibrary(
+      filter: Some((any_of: Some([
+        (card_type: Some(Land), required_subtypes: ["Plains"]),
+        (card_type: Some(Land), required_subtypes: ["Island"]),
+        (card_type: Some(Land), required_subtypes: ["Swamp"]),
+        (card_type: Some(Land), required_subtypes: ["Mountain"]),
+        (card_type: Some(Land), required_subtypes: ["Forest"]),
+      ]))),
+      destination: Hand,
+      reveal: true,
+    )],
+  )],
+)

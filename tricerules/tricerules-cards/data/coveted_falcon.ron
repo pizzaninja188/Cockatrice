@@ -1,0 +1,41 @@
+// Oracle 4c495e94-3194-47c7-8129-dd0a0f915daa; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 108.3, 611.2a (control changes with no duration) and 608.2b.
+(
+  id: "coveted_falcon",
+  name: "Coveted Falcon",
+  face_id: "coveted_falcon",
+  mana_cost: "{1}{U}{U}",
+  disguise_cost: Some("{1}{U}"),
+  types: ["Artifact", "Creature", "Bird"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [GainControl(target: (kind: AnyPermanent, owner: You, controller: Opponent), duration: Indefinite)],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target permanent you own but don't control",
+      effect_indices: [0],
+    )])),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([4]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [
+      TargetPlayerGainsControl(
+        player: (kind: OpponentPlayer),
+        permanents: (kind: AnyPermanent, controller: You),
+      ),
+      Draw(count: Count(PermanentsGainedThisWay)),
+    ],
+    targeting: Some((groups: [
+      (min: 1, max: 1, prompt: "Choose target opponent", effect_indices: [0]),
+      (min: 0, max: 4294967295, prompt: "Choose any number of target permanents you control", effect_indices: [0]),
+    ])),
+  )],
+)

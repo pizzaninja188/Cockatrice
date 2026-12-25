@@ -1,0 +1,35 @@
+// Oracle 104565b1-2db8-4c01-ae3d-14087768be45; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 301.5/701.3 (attaching this way isn't equipping). While face down it is a creature,
+// not an Equipment.
+(
+  id: "concealed_weapon",
+  name: "Concealed Weapon",
+  face_id: "concealed_weapon",
+  mana_cost: "{1}{R}",
+  disguise_cost: Some("{2}{R}"),
+  types: ["Artifact", "Equipment"],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AttachedModifier(delta_power: 3),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [AttachSource(target: (kind: Creature, controller: You))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose target creature you control",
+      effect_indices: [0],
+    )])),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([4]),
+    costs: [Mana("{1}{R}")],
+    effect: [Equip(target: (kind: Creature, controller: You))],
+  )],
+)

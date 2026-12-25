@@ -1,0 +1,25 @@
+// Oracle 5cf3727b-eb7b-414e-982c-3acf4c05ddf1; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 700.4 and 603.10a (dies
+// trigger looks back; a face-down Informant has no such ability).
+(
+  id: "shady_informant",
+  name: "Shady Informant",
+  face_id: "shady_informant",
+  mana_cost: "{3}{B}{R}",
+  disguise_cost: Some("{2}{B/R}{B/R}"),
+  types: ["Creature", "Ogre", "Rogue"],
+  power: 4,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfDies,
+    effect: [DamageTarget(amount: 2, target: (kind: AnyTarget))],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose any target",
+      effect_indices: [0],
+    )])),
+  )],
+)

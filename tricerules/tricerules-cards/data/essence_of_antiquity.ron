@@ -1,0 +1,19 @@
+// Oracle 26a7f92d-6914-466d-b7c7-9ac121dd5118; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger), 611.2c (only creatures you control as this resolves gain hexproof) and 701.26 (untap).
+(
+  id: "essence_of_antiquity",
+  name: "Essence of Antiquity",
+  face_id: "essence_of_antiquity",
+  mana_cost: "{3}{W}{W}",
+  disguise_cost: Some("{2}{W}"),
+  types: ["Artifact", "Creature", "Golem"],
+  power: 1,
+  toughness: 10,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [GrantKeywordsAll(filter: (controller: YouControl), keywords: [Hexproof]), UntapAll(players: Controller)],
+  )],
+)

@@ -1,0 +1,28 @@
+// Oracle 7ea0012b-b90b-43d6-bb5b-e4e92452bea7; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 708.8 (turned-face-up
+// trigger) and 608.2b (no counter if the target is illegal on resolution).
+(
+  id: "forum_familiar",
+  name: "Forum Familiar",
+  face_id: "forum_familiar",
+  mana_cost: "{W}",
+  disguise_cost: Some("{1}{W}"),
+  types: ["Creature", "Cat"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfTurnedFaceUp,
+    effect: [
+      ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, controller: You, excluded_objects: [Source]))),
+      PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source),
+    ],
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      prompt: "Choose another target permanent you control",
+      effect_indices: [0],
+    )])),
+  )],
+)

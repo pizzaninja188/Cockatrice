@@ -1,0 +1,41 @@
+// Oracle 4f7e4aff-ef68-44fe-a0dc-b9ab0ecd7146; source and Scryfall rulings checked 2026-12-25. CR
+// 700.2 (modes), 708.8 (turning face up), 701.58 (cloak) and 111.7 (an exiled token isn't cloaked).
+// The creatures for the second mode are chosen as it resolves; it doesn't target.
+(
+  id: "expose_the_culprit",
+  name: "Expose the Culprit",
+  face_id: "expose_the_culprit",
+  mana_cost: "{1}{R}",
+  types: ["Instant"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "turn_face_up",
+        presentation: OracleLines([2]),
+        program: Some((body: (steps: [
+          (id: "turn_face_up",
+            kind: Perform(TurnFaceUp(subject: Chosen((kind: Creature, face_down: true))))),
+        ]), target_bindings: [
+          (instruction_id: "turn_face_up", role: Subject, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(
+          min: 1, max: 1, prompt: "Choose target face-down creature", effect_indices: [],
+        )])),
+      ),
+      (
+        mode_id: "cloak",
+        presentation: OracleLines([3]),
+        program: Some((body: (steps: [
+          (id: "choose_pile", bind: ["pile"], kind: Perform(ChoosePermanents(
+            filter: (kind: Creature, controller: You, face_down: false, has_disguise: true),
+            min: 0,
+            max: 4294967295,
+          ))),
+          (id: "cloak_pile", input: Some("pile"), kind: Perform(CloakChosenPermanents)),
+        ]))),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,36 @@
+// Oracle 439e59ab-0350-4729-9352-60e697eaa78d; source and Scryfall rulings checked 2026-12-25. CR
+// 702.168a-d (disguise), 708.2-708.9 (face-down spells and permanents); 614.1c, 614.1e and 708.11.
+// Ruling: creatures entering at the same time aren't counted.
+(
+  id: "crowd-control_warden",
+  name: "Crowd-Control Warden",
+  face_id: "crowd_control_warden",
+  mana_cost: "{3}{G}{W}",
+  disguise_cost: Some("{3}{G/W}{G/W}"),
+  types: ["Creature", "Centaur", "Soldier"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: EntersWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: Creature),
+        exclude_source: true,
+      ))),
+    ),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([1]),
+    definition: TurnedFaceUpWithCounters(
+      counter: PlusOnePlusOne,
+      amount: Count(BattlefieldPermanents(filter: (
+        controllers: Controller,
+        matching: (kind: Creature),
+        exclude_source: true,
+      ))),
+    ),
+  )],
+)
