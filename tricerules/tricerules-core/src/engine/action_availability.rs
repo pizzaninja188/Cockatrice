@@ -3,6 +3,7 @@
 use super::payment::candidates::{
     combinations, cost_selections, phyrexian_choices, product, AbilityInventory,
 };
+use super::payment::search::{PaymentSearch, SourcePaymentFeasibility, VISIT_LIMIT};
 use super::*;
 pub(super) mod proofs;
 
@@ -56,6 +57,8 @@ pub(super) fn affordable_objects(
     if engine.state.is_terminal() || engine.state.players[idx].has_lost {
         return ready;
     }
+    // Every action below is paid from the same position, so all of them share one search.
+    let search = PaymentSearch::new(engine, player, battlefield_abilities);
     for action in &actions.hand_actions {
         let Some(&oid) = engine.state.players[idx]
             .hand
@@ -96,7 +99,7 @@ pub(super) fn affordable_objects(
                 action.max_modes,
                 &action.alternative_costs,
                 action.base_cost_unpayable,
-                battlefield_abilities,
+                &search,
             );
             ready.record(oid, result, rv1::AutomationStopReason::Spell);
         } else {
@@ -138,35 +141,38 @@ pub(super) fn affordable_objects(
             );
             continue;
         };
-        let mut result = if proofs::announcements_complete(
-            engine,
-            &mana,
-            &rv1::LegalCostChoices::default(),
-            None,
-            &[],
-        ) {
+        let mut result = if proofs::cost_is_settled(engine, false)
+            && proofs::announcements_complete(
+                engine,
+                &mana,
+                &rv1::LegalCostChoices::default(),
+                None,
+                &[],
+            ) {
             Availability::Unavailable
         } else {
             Availability::Unknown
         };
+        let mut remaining = VISIT_LIMIT;
         for flex in phyrexian_choices(&mana) {
             let Ok(cost) =
                 engine.prepare_special_action_payment_costs(player, &mana, &flex, &[], purpose)
             else {
                 continue;
             };
-            if engine.payment_with_available_sources(
+            match search.feasibility(
                 &cost,
                 engine.payment_object_ref(action.object_id),
                 false,
                 &|e| e.eligible_restricted_mana_for_special_action(idx, purpose),
-                &mut 512,
-                Some(battlefield_abilities),
+                &mut remaining,
             ) {
-                result = Availability::Available;
-                break;
-            } else if !proofs::payment_impossible(engine, &cost, false, battlefield_abilities) {
-                result = Availability::Unknown;
+                SourcePaymentFeasibility::Payable => {
+                    result = Availability::Available;
+                    break;
+                }
+                SourcePaymentFeasibility::Impossible => {}
+                SourcePaymentFeasibility::Unknown => result = Availability::Unknown,
             }
         }
         ready.record(
@@ -211,7 +217,7 @@ pub(super) fn affordable_objects(
             action.max_modes,
             &action.alternative_costs,
             action.base_cost_unpayable,
-            battlefield_abilities,
+            &search,
         );
         ready.record(action.object_id, result, rv1::AutomationStopReason::Spell);
     }
@@ -243,14 +249,7 @@ pub(super) fn affordable_objects(
             let oid = *oid;
             for effective in effective_abilities {
                 if priority_window || effective.definition.is_mana_ability() {
-                    let result = ability_payable(
-                        engine,
-                        player,
-                        oid,
-                        effective,
-                        actions,
-                        battlefield_abilities,
-                    );
+                    let result = ability_payable(engine, player, oid, effective, actions, &search);
                     if result.available() {
                         ready.objects.insert(oid);
                     }
@@ -293,7 +292,7 @@ pub(super) fn affordable_objects(
                     action.object_id,
                     &effective,
                     actions,
-                    battlefield_abilities,
+                    &search,
                 );
                 ready.record(action.object_id, result, rv1::AutomationStopReason::Ability);
             }
@@ -567,7 +566,7 @@ fn spell_payable(
     max: u32,
     alternatives: &[rv1::AlternativeCostOption],
     base_unpayable: bool,
-    battlefield_abilities: &AbilityInventory,
+    search: &PaymentSearch<'_>,
 ) -> Availability {
     let Some(idx) = engine.state.player_idx(player) else {
         return Availability::Unknown;
@@ -612,16 +611,17 @@ fn spell_payable(
             engine
                 .mana_spend_permission(player)
                 .max(engine.spell_mana_spend_permission(player, oid, &characteristic_face)),
-            battlefield_abilities,
+            search.inventory(),
         )
     {
         return Availability::Unavailable;
     }
     let mut uncertain = base.cast_method != rv1::CastMethod::Normal as i32
+        || !proofs::cost_is_settled(engine, !face.cost_modifiers.is_empty())
         || !proofs::announcements_complete(engine, &mana, &costs, targets, modes);
     let selections = cost_selections(&costs);
     let cast_groups = cast_group_variants(&costs);
-    let mut remaining = 512;
+    let mut remaining = VISIT_LIMIT;
     for x in [min_x, min_x + 1] {
         for targets in target_variants(engine, targets, x) {
             for selected_modes in mode_variants(engine, modes, min, max, x) {
@@ -671,7 +671,7 @@ fn spell_payable(
                                     else {
                                         continue;
                                     };
-                                    if engine.payment_with_available_sources(
+                                    match search.feasibility(
                                         &prepared.payment,
                                         engine.payment_object_ref(oid),
                                         prepared.convoke,
@@ -683,16 +683,12 @@ fn spell_payable(
                                             )
                                         },
                                         &mut remaining,
-                                        Some(battlefield_abilities),
                                     ) {
-                                        return Availability::Available;
-                                    } else if !proofs::payment_impossible(
-                                        engine,
-                                        &prepared.payment,
-                                        prepared.convoke,
-                                        battlefield_abilities,
-                                    ) {
-                                        uncertain = true;
+                                        SourcePaymentFeasibility::Payable => {
+                                            return Availability::Available
+                                        }
+                                        SourcePaymentFeasibility::Impossible => {}
+                                        SourcePaymentFeasibility::Unknown => uncertain = true,
                                     }
                                 }
                             }
@@ -715,7 +711,7 @@ fn ability_payable(
     oid: ObjectId,
     effective: &EffectiveActivatedAbility,
     actions: &LegalActions,
-    battlefield_abilities: &AbilityInventory,
+    search: &PaymentSearch<'_>,
 ) -> Availability {
     let ability = &effective.definition;
     if !engine.ability_activatable(oid, effective.slot as usize, ability) {
@@ -753,6 +749,7 @@ fn ability_payable(
     let targets = actions.valid_targets_by_ability.get(&key);
     let modal = actions.activated_ability_modes.get(&key);
     let mut uncertain = modal.is_some()
+        || !proofs::cost_is_settled(engine, !ability.cost_modifiers.is_empty())
         || ability.requires_opponent_target_choice()
         || !proofs::announcements_complete(engine, &ManaCost::default(), &choices, targets, &[])
         || ability.costs.iter().any(|cost| match cost {
@@ -781,7 +778,7 @@ fn ability_payable(
             }
         }
     }
-    let mut remaining = 512;
+    let mut remaining = VISIT_LIMIT;
     for x in xs {
         for selections in cost_selections(&choices) {
             for targets in target_variants(engine, targets, x) {
@@ -884,22 +881,16 @@ fn ability_payable(
                         let Ok(cost) = prepare(&flex) else {
                             continue;
                         };
-                        if engine.payment_with_available_sources(
+                        match search.feasibility(
                             &cost,
                             engine.payment_object_ref(oid),
                             false,
                             &|e| e.eligible_restricted_mana_for_ability(idx, oid),
                             &mut remaining,
-                            Some(battlefield_abilities),
                         ) {
-                            return Availability::Available;
-                        } else if !proofs::payment_impossible(
-                            engine,
-                            &cost,
-                            false,
-                            battlefield_abilities,
-                        ) {
-                            uncertain = true;
+                            SourcePaymentFeasibility::Payable => return Availability::Available,
+                            SourcePaymentFeasibility::Impossible => {}
+                            SourcePaymentFeasibility::Unknown => uncertain = true,
                         }
                     }
                 }

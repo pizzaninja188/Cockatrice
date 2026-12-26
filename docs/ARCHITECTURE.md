@@ -141,6 +141,10 @@ UI courtesy, never sent to the engine). Everything else goes to
 `RulesRelay::playerCommand`, which writes a length-prefixed `IpcEnvelope{PlayerCommand}` on the
 loopback socket and blocks for the `IpcResponse` — synchronously, under `Server_Game::gameMutex`.
 That is deliberate: keep synchronous relay request/response under the game mutex.
+An open but silent connection means the engine is still computing: a live game waits up to 60 seconds
+and logs a warning after 5. A closed socket ends the game at once. Because the wait blocks a server
+thread, the engine must stay fast: one affordability report shares a single bounded payment search
+(`engine/payment/search.rs`), and `ManaCeiling` proves most unpayable costs without searching.
 
 **5 — Decide (engine).** `GameEngine::player_command_ipc` → `apply_command` → `dispatch_command`,
 which rejects previews, routes concede first, gates on a parked resolution, and dispatches to

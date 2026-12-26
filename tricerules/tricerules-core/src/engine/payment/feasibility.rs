@@ -16,23 +16,6 @@ pub(in crate::engine) enum PoolPaymentFeasibility {
     Unknown,
 }
 
-/// One candidate mana activation in the payment search.
-struct ManaActivation<'a> {
-    oid: ObjectId,
-    slot: u32,
-    option: u32,
-    x: u32,
-    split: u32,
-    selections: &'a [rv1::CostSelection],
-    flex: Vec<rv1::FlexPipPayment>,
-    witness: PaymentWitness,
-}
-
-/// Longest chain of mana activations one witness may use. Each level is one small
-/// `search_available_mana` frame (the probe engine is boxed), so a full-depth chain fits a 2 MB
-/// thread stack even in debug builds; `board_scaling_tests` holds that bound.
-const MAX_ACTIVATION_DEPTH: usize = 64;
-
 impl GameEngine {
     /// Optimistic lower bound for a normal printed spell cost, before enumerating targets.
     /// `permission` covers every as-though permission for the spell.
@@ -49,6 +32,11 @@ impl GameEngine {
         let Some(idx) = self.state.player_idx(player) else {
             return false;
         };
+        // A static reduction can remove colored pips, which the bound below keeps.
+        let board = super::super::action_availability::proofs::tap_mana_board(self);
+        if board.cost_statics {
+            return true;
+        }
         // Restricted mana is included: this is an optimistic lower bound.
         let mut available = self.state.players[idx]
             .mana_pool
@@ -65,7 +53,6 @@ impl GameEngine {
             // An intrinsic `{T}: Add` activation emits only a tap event, so tap observers are
             // the only triggers that could add resources mid-payment. Other triggers, and
             // mana-inert effects such as a keyword grant, cannot raise this ceiling.
-            let board = super::super::action_availability::proofs::tap_mana_board(self);
             if !board.stable || board.tap_observers {
                 return true;
             }
@@ -122,138 +109,8 @@ impl GameEngine {
             .any(|demand| (0..6).all(|slot| u64::from(demand.amounts[slot]) <= available[slot]))
     }
 
-    pub(in crate::engine) fn payment_with_available_sources(
-        &self,
-        cost: &PreparedPaymentCosts,
-        source: rv1::CostObjectRef,
-        convoke: bool,
-        eligible: &dyn Fn(&GameEngine) -> Vec<u32>,
-        remaining: &mut usize,
-        initial_sources: Option<&super::candidates::AbilityInventory>,
-    ) -> bool {
-        self.search_available_mana(
-            cost,
-            source,
-            convoke,
-            eligible,
-            remaining,
-            0,
-            None,
-            initial_sources,
-        )
-    }
-
-    /// Depth-first search over mana activations. This frame recurses once per activation, so it
-    /// holds only handles: the cost, command and probe temporaries live in the non-inlined
-    /// helpers below, whose frames are gone before the next level starts.
-    #[allow(clippy::too_many_arguments)]
-    fn search_available_mana(
-        &self,
-        cost: &PreparedPaymentCosts,
-        source: rv1::CostObjectRef,
-        convoke: bool,
-        eligible: &dyn Fn(&GameEngine) -> Vec<u32>,
-        remaining: &mut usize,
-        depth: usize,
-        // The (source, ability slot) activated to reach this node. Mana activations are
-        // searched in this canonical order, so each set of activations is tried once rather
-        // than once per ordering. The search proves only positive witnesses; a failure is
-        // `Unknown` to callers, never a proof that the action is unavailable.
-        after: Option<(ObjectId, u32)>,
-        initial_sources: Option<&super::candidates::AbilityInventory>,
-    ) -> bool {
-        if *remaining == 0 || depth == MAX_ACTIVATION_DEPTH {
-            return false;
-        }
-        *remaining -= 1;
-        if self.current_pool_pays(cost, source, convoke, eligible) {
-            return true;
-        }
-        // Children of the deepest node would be rejected unexamined; don't clone for them.
-        if depth + 1 == MAX_ACTIVATION_DEPTH {
-            return false;
-        }
-        let player = cost.transaction.player();
-        let Some(idx) = self.state.player_idx(player) else {
-            return false;
-        };
-        let recomputed;
-        let sources = if let Some(sources) = initial_sources {
-            sources
-        } else {
-            recomputed = self.state.players[idx]
-                .battlefield
-                .iter()
-                .map(|&oid| (oid, self.effective_activated_abilities(oid)))
-                .collect::<Vec<_>>();
-            &recomputed
-        };
-        for (oid, abilities) in sources {
-            let oid = *oid;
-            for effective in abilities {
-                if !effective.definition.is_mana_ability()
-                    || after.is_some_and(|last| (oid, effective.slot) < last)
-                    // A tapped or otherwise unactivatable source would only cost a probe clone
-                    // for `activate_ability` to reject it.
-                    || !self.ability_activatable(
-                        oid,
-                        effective.slot as usize,
-                        &effective.definition,
-                    )
-                {
-                    continue;
-                }
-                let outputs = self.mana_activation_outputs(oid, &effective.definition, *remaining);
-                for selections in self.mana_activation_selections(player, oid, effective) {
-                    for &(option, x, split) in &outputs {
-                        if *remaining == 0 {
-                            return false;
-                        }
-                        for (flex, witness) in self.mana_activation_witnesses(
-                            player,
-                            idx,
-                            oid,
-                            effective,
-                            &selections,
-                            x,
-                        ) {
-                            let activation = ManaActivation {
-                                oid,
-                                slot: effective.slot,
-                                option,
-                                x,
-                                split,
-                                selections: &selections,
-                                flex,
-                                witness,
-                            };
-                            let Some(next) = self.mana_activation_probe(player, activation) else {
-                                continue;
-                            };
-                            // The probe is only read from here on; memoize its derived queries.
-                            let _memo = next.read_memo_scope();
-                            if next.search_available_mana(
-                                cost,
-                                source,
-                                convoke,
-                                eligible,
-                                remaining,
-                                depth + 1,
-                                Some((oid, effective.slot)),
-                                None,
-                            ) {
-                                return true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        false
-    }
-
     #[inline(never)]
-    fn current_pool_pays(
+    pub(super) fn current_pool_pays(
         &self,
         cost: &PreparedPaymentCosts,
         source: rv1::CostObjectRef,
@@ -268,18 +125,17 @@ impl GameEngine {
 
     /// (mana option, X, first-color split) choices for one mana ability.
     #[inline(never)]
-    fn mana_activation_outputs(
+    pub(super) fn mana_activation_outputs(
         &self,
         oid: ObjectId,
         ability: &ActivatedAbilityDef,
-        remaining: usize,
     ) -> Vec<(u32, u32, u32)> {
         let mut outputs = Vec::new();
         if ability.storage_counter_split_mana().is_some() {
             let count = self.state.objects[&oid].counter_count(CounterKind::Storage);
-            // Every split is a real engine command. The shared budget bounds large
+            // Every split is a real engine command. The probe budget bounds large
             // storage counters; exhaustion cannot manufacture an affordable result.
-            'splits: for x in (1..=count.min(remaining as u32)).rev() {
+            'splits: for x in (1..=count.min(super::search::PROBE_LIMIT as u32)).rev() {
                 for split in 0..=x {
                     outputs.push((0, x, split));
                     if outputs.len() == super::candidates::PROPOSAL_LIMIT {
@@ -304,7 +160,7 @@ impl GameEngine {
     }
 
     #[inline(never)]
-    fn mana_activation_selections(
+    pub(super) fn mana_activation_selections(
         &self,
         player: PlayerId,
         oid: ObjectId,
@@ -322,7 +178,7 @@ impl GameEngine {
 
     /// Each Phyrexian announcement of one activation whose own cost the current pool can pay.
     #[inline(never)]
-    fn mana_activation_witnesses(
+    pub(super) fn mana_activation_witnesses(
         &self,
         player: PlayerId,
         idx: usize,
@@ -362,10 +218,10 @@ impl GameEngine {
 
     /// The engine after one real mana activation, or None if the engine rejects it.
     #[inline(never)]
-    fn mana_activation_probe(
+    pub(super) fn mana_activation_probe(
         &self,
         player: PlayerId,
-        activation: ManaActivation<'_>,
+        activation: &super::search::ManaActivation,
     ) -> Option<Box<GameEngine>> {
         super::super::read_memo::count_probe(super::super::read_memo::Probe::PaymentSearchClone);
         // On the heap: one probe per recursion level must not grow the stack.
@@ -379,10 +235,10 @@ impl GameEngine {
             mana_option_index: activation.option,
             x_value: activation.x,
             mana_split_first_color_count: activation.split,
-            payment: Some(activation.witness.selection),
-            restricted_mana: activation.witness.restricted_mana,
-            cost_selections: activation.selections.to_vec(),
-            flex_payments: activation.flex,
+            payment: Some(activation.witness.selection.clone()),
+            restricted_mana: activation.witness.restricted_mana.clone(),
+            cost_selections: activation.selections.clone(),
+            flex_payments: activation.flex.clone(),
             ..Default::default()
         };
         next.activate_ability(player, &command).ok()?;
@@ -704,6 +560,24 @@ mod tests {
         .unwrap()
     }
 
+    fn payable(e: &GameEngine, cost: &PreparedPaymentCosts, source: rv1::CostObjectRef) -> bool {
+        let inventory = e.state.players[0]
+            .battlefield
+            .iter()
+            .map(|&oid| (oid, e.effective_activated_abilities(oid)))
+            .collect::<Vec<_>>();
+        matches!(
+            super::super::search::PaymentSearch::new(e, 0, &inventory).feasibility(
+                cost,
+                source,
+                false,
+                &|_| vec![],
+                &mut 512,
+            ),
+            super::super::search::SourcePaymentFeasibility::Payable
+        )
+    }
+
     fn put(e: &mut GameEngine, name: &str) -> ObjectId {
         e.apply_dev_command(
             0,
@@ -945,24 +819,10 @@ mod tests {
         let forest = put(&mut e, "Forest");
         let before = serde_json::to_vec(&e.state).unwrap();
         let prepared = cost(&e, "{G}");
-        assert!(e.payment_with_available_sources(
-            &prepared,
-            Default::default(),
-            false,
-            &|_| vec![],
-            &mut 512,
-            None,
-        ));
+        assert!(payable(&e, &prepared, Default::default()));
         assert_eq!(serde_json::to_vec(&e.state).unwrap(), before);
         e.state.objects.get_mut(&forest).unwrap().tapped = true;
-        assert!(!e.payment_with_available_sources(
-            &prepared,
-            Default::default(),
-            false,
-            &|_| vec![],
-            &mut 512,
-            None,
-        ));
+        assert!(!payable(&e, &prepared, Default::default()));
     }
 
     #[test]
@@ -990,23 +850,9 @@ mod tests {
             )
             .unwrap();
         let source = e.payment_object_ref(stone);
-        assert!(!e.payment_with_available_sources(
-            &prepared,
-            source,
-            false,
-            &|_| vec![],
-            &mut 512,
-            None
-        ));
+        assert!(!payable(&e, &prepared, source));
         put(&mut e, "Island");
-        assert!(e.payment_with_available_sources(
-            &prepared,
-            source,
-            false,
-            &|_| vec![],
-            &mut 512,
-            None
-        ));
+        assert!(payable(&e, &prepared, source));
         assert!(!e.state.objects[&stone].tapped);
         assert_eq!(e.state.objects[&stone].zone, Zone::Battlefield);
     }

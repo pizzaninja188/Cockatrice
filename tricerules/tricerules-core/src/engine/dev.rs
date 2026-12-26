@@ -581,7 +581,7 @@ impl GameEngine {
     /// Restricted to hand and battlefield because those are the two zones Servatrice can mint a
     /// backing `Server_Card` into; graveyard, exile and library keep separate physical binding
     /// maps and are reachable in two steps (conjure to hand, then move).
-    fn conjure_card(
+    pub(super) fn conjure_card(
         &mut self,
         target: PlayerId,
         card_id: &str,

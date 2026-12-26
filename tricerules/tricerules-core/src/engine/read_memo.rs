@@ -25,6 +25,11 @@ pub(super) struct StaticAbilitySource {
 pub(super) struct TapManaBoard {
     /// No effect, emblem or static ability can change what a mana activation produces.
     pub stable: bool,
+    /// Weaker than `stable`: static abilities may exist, but nothing on the board can make a
+    /// source produce more mana because of what is tapped, sacrificed or paid mid-payment.
+    pub output_bounded: bool,
+    /// Some battlefield static ability changes what spells, abilities or special actions cost.
+    pub cost_statics: bool,
     /// Some battlefield trigger has an intervening-if or while clause, which can read tapped status.
     pub intervening_if: bool,
     /// Some battlefield trigger observes a permanent becoming tapped.
@@ -92,6 +97,26 @@ impl Drop for ReadMemoScope<'_> {
         if memo.depth.get() == 0 {
             memo.clear();
         }
+    }
+}
+
+/// An owned engine that is only read from now on, such as a payment-search probe. It exposes no
+/// `&mut`, so its derived queries stay memoized for its whole life.
+pub(super) struct FrozenEngine(Box<GameEngine>);
+
+impl FrozenEngine {
+    pub(super) fn new(engine: Box<GameEngine>) -> Self {
+        // An open scope that never closes; clones start with a fresh memo, as always.
+        engine.read_memo.depth.set(engine.read_memo.depth.get() + 1);
+        Self(engine)
+    }
+}
+
+impl std::ops::Deref for FrozenEngine {
+    type Target = GameEngine;
+
+    fn deref(&self) -> &GameEngine {
+        &self.0
     }
 }
 

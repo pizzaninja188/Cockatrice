@@ -52,21 +52,18 @@ fn ordinary_tap_mana(ability: &ActivatedAbilityDef) -> bool {
         )
 }
 
-fn stable_mana_context(engine: &GameEngine) -> bool {
-    // Tapping a source can alter a conditional cost, characteristics or mana multiplier.
-    // Do not apply a fixed resource ceiling in a context we have not proved stable.
-    tap_mana_board(engine).stable
-}
-
 pub(in crate::engine) fn tap_mana_board(engine: &GameEngine) -> TapManaBoard {
     engine.memoized_tap_mana_board(|| {
+        let effects_inert = engine
+            .state
+            .continuous_effects
+            .iter()
+            .all(|effect| mana_inert(&effect.kind))
+            && engine.state.static_emblems.is_empty();
         let mut board = TapManaBoard {
-            stable: engine
-                .state
-                .continuous_effects
-                .iter()
-                .all(|effect| mana_inert(&effect.kind))
-                && engine.state.static_emblems.is_empty(),
+            stable: effects_inert,
+            output_bounded: effects_inert,
+            cost_statics: false,
             intervening_if: false,
             tap_observers: false,
         };
@@ -75,14 +72,26 @@ pub(in crate::engine) fn tap_mana_board(engine: &GameEngine) -> TapManaBoard {
                 // Unknown characteristics: assume the worst on every count.
                 return TapManaBoard {
                     stable: false,
+                    output_bounded: false,
+                    cost_statics: true,
                     intervening_if: true,
                     tap_observers: true,
                 };
             };
+            let statics = engine.active_static_abilities(oid);
             // Unlocked Class levels and Room doors add abilities the face alone doesn't list, so
             // read the effective lists. Statics count even where removed (conservative).
-            board.stable &=
-                face.static_abilities.is_empty() && engine.active_static_abilities(oid).is_empty();
+            board.stable &= face.static_abilities.is_empty() && statics.is_empty();
+            board.output_bounded &= face
+                .static_abilities
+                .iter()
+                .chain(&statics)
+                .all(|ability| static_output_bounded(&ability.definition));
+            board.cost_statics |= face
+                .static_abilities
+                .iter()
+                .chain(&statics)
+                .any(|ability| changes_costs(&ability.definition));
             // The same list the tap snapshot matches: the face's triggers plus unlocked Class
             // levels, unlocked Room doors and granted triggers.
             let (card_id, face_index) = engine
@@ -120,6 +129,84 @@ fn mana_inert(kind: &ContinuousEffectKind) -> bool {
             | ContinuousEffectKind::CombatRestriction(_)
             | ContinuousEffectKind::Layer3SetName(_)
     )
+}
+
+/// Static abilities that cannot raise what any mana source produces, or let it be used again,
+/// however tapping, sacrificing or paying changes the board during a payment. Cost changes are
+/// included because they do not make mana; [`cost_is_settled`] covers them. Anything that grants or removes
+/// abilities, haste, card types or colors is not, and neither is any kind added later.
+fn static_output_bounded(ability: &StaticAbilityDef) -> bool {
+    use StaticAbilityDef as S;
+    match ability {
+        S::MaximumHandSize { .. }
+        | S::WinControllerInsteadOfEmptyLibraryDraw
+        | S::DoubleControllerDraws { .. }
+        | S::LimitDrawsPerTurn { .. }
+        | S::ReplaceControllerLifeGain(_)
+        | S::ProhibitLifeGain { .. }
+        | S::ReplaceMill { .. }
+        | S::PreventDamage { .. }
+        | S::ModifyDamage { .. }
+        | S::AsEntersChoose { .. }
+        | S::EntersAsCopy { .. }
+        | S::EntersTapped { .. }
+        | S::EntersWithCounters { .. }
+        | S::DoubleTokensCreatedUnderYourControl
+        | S::AdditionalTriggeredAbilityInstances { .. }
+        | S::EnteringDoesntCauseTriggers { .. }
+        | S::SpellCannotBeCountered
+        | S::ControllerSpellsCannotBeCountered { .. }
+        | S::SpellsAndAbilitiesCannotBeCountered
+        | S::ProhibitSpellCasts(_)
+        | S::MayCastSelfFromGraveyard
+        | S::MayCastSelfAsThoughFlash
+        | S::ControllerMayCastSpellsAsThoughFlash { .. }
+        | S::LibraryTopPermission(_)
+        | S::Madness { .. }
+        | S::ExtraLandPlays { .. }
+        | S::PlayLandsFromOwnGraveyard
+        | S::SpellGenericReduction { .. }
+        | S::SpellManaReduction { .. }
+        | S::SpecialActionGenericReduction { .. }
+        | S::TargetingCostIncrease { .. }
+        | S::ControllerSpellAlternativeCost { .. }
+        | S::AnthemPt { .. }
+        | S::CountScaledSelfPt { .. }
+        | S::SelfCombatRestriction { .. }
+        | S::CreatureScopeCombatRestriction { .. }
+        | S::LimitAttackers { .. }
+        | S::AttackTax { .. }
+        | S::UntapsDuringOtherPlayersUntapSteps
+        | S::UntapControlledPermanentsDuringOtherPlayersUntapSteps { .. }
+        | S::SelfDoesntUntapDuringUntapStep
+        | S::SelfDoesntUntapDuringUntapStepUnless { .. } => true,
+        S::AnthemKeyword { keyword, .. } | S::GrantKeywordToPermanents { keyword, .. } => {
+            *keyword != Keyword::Haste
+        }
+        _ => false,
+    }
+}
+
+fn changes_costs(ability: &StaticAbilityDef) -> bool {
+    use StaticAbilityDef as S;
+    matches!(
+        ability,
+        S::SpellGenericReduction { .. }
+            | S::SpellManaReduction { .. }
+            | S::SpecialActionGenericReduction { .. }
+            | S::ActivatedAbilityGenericReduction { .. }
+            | S::TargetingCostIncrease { .. }
+            | S::ControllerSpellAlternativeCost { .. }
+            | S::ControllerFirstEquipAlternativeCost { .. }
+    )
+}
+
+/// Whether an action not yet announced would still cost the same after its player first made
+/// mana. A cost is locked only on announcement (CR 601.2f), so tapping or sacrificing a source
+/// beforehand can enable a reduction: Banish from Edoras counts a tapped target, Ghoultree the
+/// creature cards in a graveyard. Then an unpayable cost does not prove the action unavailable.
+pub(super) fn cost_is_settled(engine: &GameEngine, has_own_modifiers: bool) -> bool {
+    !has_own_modifiers && !tap_mana_board(engine).cost_statics
 }
 
 /// The conditions the `BecameTapped` arm of trigger collection can match.
@@ -166,76 +253,133 @@ fn ordinary_tap_mana_only(engine: &GameEngine, player: PlayerId, oid: ObjectId) 
     Some(probe.collect_event_triggers(&taps).is_empty())
 }
 
-/// Overestimate every color independently and ignore spending restrictions. Even this
-/// generous pool cannot meet any normalized demand => the selected payment is impossible.
+/// A mana ability usable at most once per payment, because nothing in a bounded context untaps a
+/// permanent or returns a sacrificed one, with an output the payment cannot raise.
+fn single_use_mana(ability: &ActivatedAbilityDef) -> bool {
+    (ability.costs.contains(&AbilityCost::Tap) || ability.costs.contains(&AbilityCost::SacrificeSelf))
+        // {Q} and "untap a permanent" costs are the ways to reuse a tapped source.
+        && !ability
+            .costs
+            .iter()
+            .any(|cost| matches!(cost, AbilityCost::Untap | AbilityCost::UntapPermanents { .. }))
+        && ability.mana_options().is_some()
+        && matches!(
+            ability.effect.first(),
+            Some(
+                SpellEffectKind::ProduceMana {
+                    conditional: None,
+                    ..
+                } | SpellEffectKind::ProduceManaOfChosenColor { .. }
+            )
+        )
+}
+
+/// An upper bound on the mana one player can have for a single payment: for each set of mana
+/// types, the most units of those types the pool and every source together can supply.
+///
+/// Costs other than mana, and the mana a filter ability costs, only lower the real amount, and
+/// restrictions are ignored, so exceeding the bound proves a payment impossible. Triggers never
+/// raise it: they wait for a priority the payment does not give, and card validation rejects the
+/// triggered mana abilities (CR 605.1b) that would not wait.
+pub(in crate::engine) struct ManaCeiling([u64; 64]);
+
+impl ManaCeiling {
+    /// None when the board has a source or effect this bound does not cover.
+    pub(in crate::engine) fn new(
+        engine: &GameEngine,
+        player: PlayerId,
+        inventory: &AbilityInventory,
+    ) -> Option<Self> {
+        if !tap_mana_board(engine).output_bounded {
+            return None;
+        }
+        let idx = engine.state.player_idx(player)?;
+        let pool = engine.state.players[idx]
+            .mana_pool
+            .total()
+            .as_array()
+            .map(u64::from);
+        let units = |set: usize, amounts: &[u64; 6]| -> u64 {
+            (0..6)
+                .filter(|slot| set & (1 << slot) != 0)
+                .map(|slot| amounts[slot])
+                .sum()
+        };
+        let mut supply = std::array::from_fn(|set| units(set, &pool));
+        for (oid, abilities) in inventory {
+            // One {T} ability, then one that only sacrifices the source.
+            let mut choices: [Vec<[u64; 6]>; 2] = Default::default();
+            for effective in abilities {
+                let ability = &effective.definition;
+                if !ability.is_mana_ability() {
+                    continue;
+                }
+                if !single_use_mana(ability) {
+                    return None;
+                }
+                let taps = ability.costs.contains(&AbilityCost::Tap);
+                if taps && engine.check_tappable(*oid, "").is_err() {
+                    continue;
+                }
+                choices[usize::from(!taps)].extend(
+                    engine
+                        .active_mana_options(*oid, ability)?
+                        .iter()
+                        .map(|a| [a.w, a.u, a.b, a.r, a.g, a.c].map(u64::from)),
+                );
+            }
+            for options in choices.iter().filter(|options| !options.is_empty()) {
+                for (set, total) in supply.iter_mut().enumerate() {
+                    *total += options.iter().map(|o| units(set, o)).max().unwrap_or(0);
+                }
+            }
+        }
+        Some(Self(supply))
+    }
+
+    /// Whether no normalized demand of this cost fits under the bound.
+    pub(in crate::engine) fn excludes(
+        &self,
+        engine: &GameEngine,
+        cost: &PreparedPaymentCosts,
+        convoke: bool,
+    ) -> bool {
+        if convoke || cost.waterbend_limit.is_some() {
+            return false;
+        }
+        let Ok(demands) = crate::engine::payment::demand::normalize(
+            &cost.mana,
+            cost.x_value,
+            cost.extra_mana,
+            cost.reduction,
+            &cost.flex_payments,
+        ) else {
+            return false;
+        };
+        let permission =
+            cost.combined_permission(engine.mana_spend_permission(cost.transaction.player()));
+        demands.iter().all(|demand| {
+            let total: u64 = demand.amounts.iter().map(|&n| u64::from(n)).sum();
+            total > self.0[63]
+                || self.0.iter().enumerate().any(|(set, &supply)| {
+                    // A type the permission covers can be paid with any mana.
+                    (0..6)
+                        .filter(|slot| set & (1 << slot) != 0 && !permission.covers(*slot))
+                        .map(|slot| u64::from(demand.amounts[slot]))
+                        .sum::<u64>()
+                        > supply
+                })
+        })
+    }
+}
+
+/// Even the most mana the player could make cannot pay this cost.
 pub(in crate::engine) fn payment_impossible(
     engine: &GameEngine,
     cost: &PreparedPaymentCosts,
     convoke: bool,
     inventory: &AbilityInventory,
 ) -> bool {
-    if convoke || cost.waterbend_limit.is_some() || !stable_mana_context(engine) {
-        return false;
-    }
-    let player = cost.transaction.player();
-    let Some(idx) = engine.state.player_idx(player) else {
-        return false;
-    };
-    // Restricted mana is included: this is an upper bound for a negative proof.
-    let mut colors = engine.state.players[idx]
-        .mana_pool
-        .total()
-        .as_array()
-        .map(u64::from);
-    let mut total = colors.iter().sum::<u64>();
-    for (oid, abilities) in inventory {
-        let mut source_colors = [0; 6];
-        let mut source_total = 0;
-        for effective in abilities {
-            let ability = &effective.definition;
-            if !ability.is_mana_ability() {
-                continue;
-            }
-            // Complex mana activations can unlock other sources or produce a different amount
-            // after an earlier activation. An unavailable-at-present source is not enough proof.
-            if !ordinary_tap_mana(ability) {
-                return false;
-            }
-            if engine.check_tappable(*oid, "").is_err() {
-                continue;
-            }
-            if mana_only(engine, player, *oid, ability) != Some(true) {
-                return false;
-            }
-            let Some(options) = engine.active_mana_options(*oid, ability) else {
-                return false;
-            };
-            for amount in options {
-                let values =
-                    [amount.w, amount.u, amount.b, amount.r, amount.g, amount.c].map(u64::from);
-                source_total = source_total.max(values.iter().sum::<u64>());
-                for i in 0..6 {
-                    source_colors[i] = source_colors[i].max(values[i]);
-                }
-            }
-        }
-        total += source_total;
-        for i in 0..6 {
-            colors[i] += source_colors[i];
-        }
-    }
-    let Ok(demands) = crate::engine::payment::demand::normalize(
-        &cost.mana,
-        cost.x_value,
-        cost.extra_mana,
-        cost.reduction,
-        &cost.flex_payments,
-    ) else {
-        return false;
-    };
-    let permission = cost.combined_permission(engine.mana_spend_permission(player));
-    demands.iter().all(|demand| {
-        demand.amounts.iter().map(|&n| u64::from(n)).sum::<u64>() > total
-            || (0..6).any(|i| !permission.covers(i) && u64::from(demand.amounts[i]) > colors[i])
-    })
+    ManaCeiling::new(engine, cost.transaction.player(), inventory)
+        .is_some_and(|ceiling| ceiling.excludes(engine, cost, convoke))
 }

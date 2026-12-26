@@ -52,13 +52,8 @@ fn long_game_board(n: usize) -> (GameEngine, ObjectId) {
     (engine, plains)
 }
 
-/// The long-game board with an optional effect on the first Ornithopter and a chosen hand.
-/// Returns the engine, the first Plains and the hand objects in order.
-fn board_with(
-    n: usize,
-    effect: Option<ContinuousEffectKind>,
-    hand: &[&str],
-) -> (GameEngine, ObjectId, Vec<ObjectId>) {
+/// Player 0 at priority in their first main phase, with nothing on the battlefield.
+fn empty_board() -> GameEngine {
     let mut engine = GameEngine::new(
         tricerules_cards::registry::global(),
         22_112_026,
@@ -72,6 +67,17 @@ fn board_with(
     engine.state.opening = None;
     engine.state.turn_step = TurnStep::Main1;
     engine.state.priority_idx = 0;
+    engine
+}
+
+/// The long-game board with an optional effect on the first Ornithopter and a chosen hand.
+/// Returns the engine, the first Plains and the hand objects in order.
+fn board_with(
+    n: usize,
+    effect: Option<ContinuousEffectKind>,
+    hand: &[&str],
+) -> (GameEngine, ObjectId, Vec<ObjectId>) {
+    let mut engine = empty_board();
     let mut plains = Vec::new();
     let mut thopters = Vec::new();
     for _ in 0..n {
@@ -303,4 +309,180 @@ fn issue_366_a_graveyard_full_of_granted_flashback_scales_linearly() {
         large <= 5 * small,
         "grant queries grew from {small} to {large} for a 4x graveyard; expected roughly linear"
     );
+}
+
+/// Place a ready token for player 0. Dev commands conjure only cards.
+fn put_token(engine: &mut GameEngine, token: &str) {
+    let oid = engine
+        .conjure_card(0, token, Zone::Hand, &mut Vec::new())
+        .expect("token definition");
+    engine.state.players[0].hand.retain(|&held| held != oid);
+    engine.state.players[0].battlefield.push(oid);
+    let object = engine.state.objects.get_mut(&oid).unwrap();
+    object.zone = Zone::Battlefield;
+    object.summoning_sick = false;
+}
+
+/// Issue #570: the ordinary Commander board that outlasted the relay timeout. Returns the engine
+/// with its hand emptied, so each test holds only the spells it adds.
+fn commander_artifact_board(extra: &[&str]) -> GameEngine {
+    let mut engine = empty_board();
+    engine.state.players[0].hand.clear();
+    let permanents = [
+        "Mountain",
+        "Mountain",
+        "Mountain",
+        "Mountain",
+        "Mountain",
+        "Inventors' Fair",
+        "Monument to Endurance",
+        "The Millennium Calendar",
+        "Clock of Omens",
+        "Codex Shredder",
+    ];
+    // Weapons Manufacturing comes last, so that no entry triggers it and the stack stays empty.
+    for name in permanents
+        .iter()
+        .chain(extra)
+        .chain(&["Weapons Manufacturing"])
+    {
+        put(&mut engine, 0, name, rv1::DevZone::Battlefield);
+    }
+    for (token, count) in [("munitions", 5), ("treasure", 2)] {
+        for _ in 0..count {
+            put_token(&mut engine, token);
+        }
+    }
+    // The opponent's statics, none of which affects mana.
+    for name in ["Laboratory Maniac", "Spellbook", "Howling Mine"] {
+        put(&mut engine, 1, name, rv1::DevZone::Battlefield);
+    }
+    engine.reconcile_activated_ability_slots();
+    engine
+}
+
+/// Too expensive, or needing more colored mana than two Treasures make.
+const UNPAYABLE: [&str; 10] = [
+    "Portal to Phyrexia",
+    "Cryptic Command",
+    "Esper Charm",
+    "Portal to Phyrexia",
+    "Cryptic Command",
+    "Esper Charm",
+    "Portal to Phyrexia",
+    "Cryptic Command",
+    "Esper Charm",
+    "Portal to Phyrexia",
+];
+
+fn add_hand(engine: &mut GameEngine, names: &[&str]) -> Vec<ObjectId> {
+    names
+        .iter()
+        .map(|name| put(engine, 0, name, rv1::DevZone::Hand))
+        .collect()
+}
+
+#[test]
+fn issue_570_unpayable_hand_on_a_commander_board_is_proved_without_a_search() {
+    let mut engine = commander_artifact_board(&[]);
+    let unpayable = add_hand(&mut engine, &UNPAYABLE);
+    // {W}{W} from two Treasures beside Mountains: payable, and only with both Treasures.
+    let wrath = add_hand(&mut engine, &["Wrath of God"])[0];
+    let (actions, clones) = probes_during(super::read_memo::Probe::PaymentSearchClone, || {
+        legal(&engine)
+    });
+    for oid in unpayable {
+        assert!(!affordable(&engine, &actions, oid));
+    }
+    assert!(affordable(&engine, &actions, wrath));
+    assert!(clones <= 128, "{clones} search clones for the whole hand");
+}
+
+#[test]
+fn issue_570_one_probe_budget_serves_the_whole_hand() {
+    // Krark-Clan Ironworks can be used repeatedly, so no fixed ceiling applies and the bounded
+    // search must run. It used to spend up to 512 clones on every unpayable spell.
+    let mut engine = commander_artifact_board(&["Krark-Clan Ironworks", "Island"]);
+    add_hand(&mut engine, &UNPAYABLE);
+    // Last in hand, so the unpayable spells have already spent what they can.
+    let last = add_hand(&mut engine, &["Memory Jar", "Mind Stone"]);
+    let (actions, clones) = probes_during(super::read_memo::Probe::PaymentSearchClone, || {
+        legal(&engine)
+    });
+    assert!(clones <= 512, "{clones} search clones for the whole hand");
+    assert!(affordable(&engine, &actions, last[0]));
+    assert!(affordable(&engine, &actions, last[1]));
+    assert_eq!(
+        actions.automation.as_ref().map(|a| a.stop_reason),
+        Some(rv1::AutomationStopReason::Spell as i32)
+    );
+}
+
+fn stop_reason(actions: &rv1::LegalActions) -> i32 {
+    actions.automation.as_ref().expect("automation").stop_reason
+}
+
+/// A board of these permanents for player 0 and these cards in an otherwise empty hand.
+fn small_board(permanents: &[&str], hand: &[&str]) -> (GameEngine, Vec<ObjectId>) {
+    let mut engine = empty_board();
+    engine.state.players[0].hand.clear();
+    for name in permanents {
+        put(&mut engine, 0, name, rv1::DevZone::Battlefield);
+    }
+    let hand = add_hand(&mut engine, hand);
+    engine.reconcile_activated_ability_slots();
+    (engine, hand)
+}
+
+#[test]
+fn mana_ceiling_counts_a_source_that_taps_and_is_then_sacrificed_twice() {
+    // Horn of Ramos: "{T}: Add {G}." and "Sacrifice this artifact: Add {G}." both apply.
+    let (engine, hand) = small_board(&["Horn of Ramos"], &["Grizzly Bears"]);
+    assert!(affordable(&engine, &legal(&engine), hand[0]));
+    let (engine, hand) = small_board(&["Horn of Ramos", "Horn of Ramos"], &["Cudgel Troll"]);
+    assert!(affordable(&engine, &legal(&engine), hand[0]));
+}
+
+#[test]
+fn a_cost_that_making_mana_first_could_lower_is_not_proved_unavailable() {
+    // Tapping Llanowar Elves for mana gives Banish from Edoras a tapped target, so it costs {2}
+    // less. The cost is not locked until the cast.
+    let (engine, hand) = small_board(&["Llanowar Elves"], &["Banish from Edoras"]);
+    let actions = legal(&engine);
+    assert!(!affordable(&engine, &actions, hand[0]));
+    assert_eq!(
+        stop_reason(&actions),
+        rv1::AutomationStopReason::Uncertain as i32
+    );
+}
+
+#[test]
+fn interchangeable_sources_leave_a_copy_for_the_other_cost() {
+    // One Treasure is sacrificed as the additional cost, the other makes {B}.
+    let (mut engine, _) = small_board(&["Swamp"], &[]);
+    for _ in 0..2 {
+        put_token(&mut engine, "treasure");
+    }
+    let dispute = add_hand(&mut engine, &["Deadly Dispute"])[0];
+    engine.reconcile_activated_ability_slots();
+    assert!(affordable(&engine, &legal(&engine), dispute));
+    // Two Mind Stones: one draws a card with the other's mana.
+    let (engine, _) = small_board(&["Mind Stone", "Mind Stone"], &[]);
+    assert_eq!(
+        stop_reason(&legal(&engine)),
+        rv1::AutomationStopReason::Ability as i32
+    );
+}
+
+#[test]
+fn a_static_colored_reduction_is_not_proved_unaffordable_without_mana_sources() {
+    // Aang, Master of Elements: spells you cast cost {W}{U}{B}{R}{G} less.
+    let (mut engine, hand) = small_board(
+        &["Avatar Aang // Aang, Master of Elements"],
+        &["Swords to Plowshares"],
+    );
+    let aang = engine.state.players[0].battlefield[0];
+    engine.state.objects.get_mut(&aang).unwrap().face_up_index = 1;
+    engine.reconcile_activated_ability_slots();
+    assert!(affordable(&engine, &legal(&engine), hand[0]));
 }
