@@ -1,0 +1,32 @@
+// Oracle 952ab8fe-f7d3-4673-89de-8c6d3f8a081f; no rulings (checked 2026-12-26). CR 602.5: the restriction
+// is read only as the ability is activated. The Replace changes creature types only, so it stays a Cave.
+(
+  id: "cavernous_maw",
+  name: "Cavernous Maw",
+  face_id: "cavernous_maw",
+  mana_cost: "",
+  types: ["Land", "Cave"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(c: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      conditions: [Quantity(count: Affine(terms: [
+        (coefficient: 1, quantity: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Cave"]), exclude_source: true))),
+        (coefficient: 1, quantity: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Cave"])))),
+      ]), min: Some(3))],
+      costs: [Mana("{2}")],
+      effect: [AnimateSelf(
+        base_power: 3,
+        base_toughness: 3,
+        creature_types: Replace(["Elemental"]),
+        duration: UntilEndOfTurn,
+      )],
+    ),
+  ],
+)

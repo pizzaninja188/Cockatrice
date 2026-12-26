@@ -679,6 +679,9 @@ Graveyard(owners: Controller, filter: Some((card_type: Some(Creature))))]), aggr
 Maximum(Power))`. Validation admits only pairs a named card uses: battlefield `Count`,
 `DistinctNames`, `Sum(Power)`, `Maximum`; graveyard `Count`, `DistinctCardTypes`, `Maximum`; union
 `Maximum`. A union reads what each member reads, so a static consumer checks it against every zone.
+A count that adds two zones is an `Affine` sum with one term per zone, in an amount (Calamitous Cave-In)
+or bounded by `Quantity` ("the number of other Caves you control plus the number of Cave cards in your
+graveyard is three or greater", Cavernous Maw).
 
 Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
 `aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`, or

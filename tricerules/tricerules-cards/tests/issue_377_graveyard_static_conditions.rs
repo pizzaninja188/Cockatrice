@@ -57,8 +57,6 @@ fn issue_377_excluded_identities_stay_unregistered() {
         // Cohort identities that stay behind a narrower non-cohort clause blocker.
         "the_ancient_one",
         "waterlogged_hulk_watertight_gondola",
-        // The cohort description excludes this identity outright.
-        "cavernous_maw",
     ] {
         assert!(
             registry.get(blocked).is_none(),

@@ -259,19 +259,6 @@ fn issue_377_wildfire_wickerfolk_counts_distinct_graveyard_card_types() {
     assert!(engine.effective_has_keyword(wickerfolk, Keyword::Trample));
 }
 
-#[test]
-fn issue_377_land_animation_surface_stays_untouched() {
-    let registry = tricerules_cards::registry::global();
-    assert!(
-        registry.get("cavernous_maw").is_none(),
-        "Cavernous Maw stays ungenerated behind its cross-zone activation blocker"
-    );
-    assert!(
-        registry.get("restless_reef").is_some(),
-        "AnimateSelf remains exercised by the existing animated-land consumers"
-    );
-}
-
 fn resolve_top_stack(engine: &mut GameEngine) -> RuledEventBatch {
     let first = engine.state.priority_player_id();
     let second = if first == engine.state.players[0].id {

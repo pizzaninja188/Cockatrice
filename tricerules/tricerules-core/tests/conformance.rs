@@ -598,11 +598,11 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     use tricerules_cards::CounterKind;
     // Player 0 has max speed (CR 702.179e), for "Max speed — [ability]" conditions.
     e.state.players[0].speed = Some(tricerules_cards::speed::MAX_SPEED);
-    // Player 0: other basic land types, a flier, typed creatures (Soldier, Legendary, Golem,
+    // Player 0: other basic land types, a Cave, a flier, typed creatures (Soldier, Legendary, Golem,
     // Goblin), a Vehicle, a Mount, Food/Treasure/Clue tokens, a tapped creature, two untapped red
     // and two tapped blue creatures, counters on another creature and enough
     // untapped power for large Crew and total-power costs.
-    for land in ["swamp", "plains", "mountain"] {
+    for land in ["swamp", "plains", "mountain", "hidden_courtyard"] {
         permanent(e, 0, land);
     }
     creature(e, 0, "air_elemental");
