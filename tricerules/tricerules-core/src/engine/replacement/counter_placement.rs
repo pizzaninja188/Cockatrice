@@ -528,6 +528,7 @@ impl GameEngine {
                                 owner: object.owner,
                                 is_token: object.is_token(),
                                 types: characteristics.types.clone(),
+                                supertypes: characteristics.supertypes.clone(),
                                 all_creature_types: characteristics.all_creature_types,
                                 keywords: characteristics.keywords.clone(),
                                 power: characteristics.power,

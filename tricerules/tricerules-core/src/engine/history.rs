@@ -903,6 +903,10 @@ pub(super) fn permanent_event_fact_matches(
             .all(|kind| !fact.has_type(kind.as_str()))
         && (filter.any_subtypes.is_empty()
             || filter.any_subtypes.iter().any(|kind| fact.has_type(kind)))
+        && filter
+            .required_supertypes
+            .iter()
+            .all(|supertype| fact.supertypes.contains(supertype))
         && filter.token.is_none_or(|token| token == fact.is_token)
         && filter
             .required_counter
@@ -4133,6 +4137,7 @@ mod tests {
                 types: vec!["Creature".into()],
                 owner: 0,
                 is_token: false,
+                supertypes: vec![],
                 all_creature_types: false,
                 keywords: vec![],
                 power: Some(2),
@@ -4940,12 +4945,12 @@ mod tests {
             &GameCondition::Quantity {
                 count: CountExpression::PermanentsEnteredThisTurn {
                     controllers: RelativePlayerSet::Controller,
-                    filter: PermanentEventFilter {
+                    filter: Box::new(PermanentEventFilter {
                         permanent_type: Some(PermanentTypeFilter::Artifact),
                         required_subtypes: vec![],
                         exclude_source: false,
                         ..Default::default()
-                    }
+                    })
                 },
                 min: Some(1),
                 max: None
@@ -4956,10 +4961,10 @@ mod tests {
             &GameCondition::Quantity {
                 count: CountExpression::DeclaredAttackers {
                     players: RelativePlayerSet::Controller,
-                    filter: PermanentEventFilter {
+                    filter: Box::new(PermanentEventFilter {
                         required_subtypes: vec!["Thopter".into()],
                         ..Default::default()
-                    },
+                    }),
                 },
                 min: Some(1),
                 max: None,

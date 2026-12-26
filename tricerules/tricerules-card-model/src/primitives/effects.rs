@@ -10601,6 +10601,12 @@ pub enum ContinuousEffectKind {
     Layer6AddProtection(ProtectionQuality),
     /// CR 113.10 / 613.1f: grant an ordinary activated ability to the affected permanent.
     GrantActivatedAbility(Box<ActivatedAbilityDef>),
+    /// CR 113.10 / 613.1f: the affected permanent has the activated abilities of matching cards in
+    /// these players' graveyards, relative to the source's controller. Read live.
+    GrantActivatedAbilitiesOfGraveyardCards {
+        players: RelativePlayerSet,
+        filter: Box<ZoneCardFilter>,
+    },
     /// CR 613.1f: grant an ordinary triggered ability to the affected permanent.
     GrantTriggeredAbility(Box<TriggeredAbilityDef>),
     CombatRestriction(CombatRestriction),
@@ -11110,10 +11116,10 @@ mod issue_158_predicate_tests {
             GameCondition::Quantity {
                 count: CountExpression::DeclaredAttackers {
                     players: RelativePlayerSet::Controller,
-                    filter: PermanentEventFilter {
+                    filter: Box::new(PermanentEventFilter {
                         required_subtypes: vec!["Spacecraft".into()],
                         ..Default::default()
-                    },
+                    }),
                 },
                 min: Some(1),
                 max: None,
@@ -11121,12 +11127,12 @@ mod issue_158_predicate_tests {
             GameCondition::Quantity {
                 count: CountExpression::PermanentsEnteredThisTurn {
                     controllers: RelativePlayerSet::Controller,
-                    filter: PermanentEventFilter {
+                    filter: Box::new(PermanentEventFilter {
                         permanent_type: Some(PermanentTypeFilter::Artifact),
                         required_subtypes: vec![],
                         exclude_source: false,
                         ..Default::default()
-                    },
+                    }),
                 },
                 min: Some(1),
                 max: None,

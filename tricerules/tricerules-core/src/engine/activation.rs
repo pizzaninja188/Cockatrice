@@ -261,14 +261,8 @@ impl GameEngine {
         &self,
         occurrence: &crate::state::ActivatedAbilityOccurrence,
     ) -> Option<&tricerules_card_model::primitives::CompiledProgram> {
-        let definition = match occurrence {
-            crate::state::ActivatedAbilityOccurrence::Printed(definition) => definition,
-            crate::state::ActivatedAbilityOccurrence::Granted(
-                crate::state::TriggerAbilityOrigin::StaticGrant { definition, .. },
-            ) => definition,
-            _ => return None,
-        };
-        let owner = tricerules_card_model::ProgramOwnerId::ability(definition.clone());
+        let owner =
+            tricerules_card_model::ProgramOwnerId::ability(occurrence.definition()?.clone());
         self.registry.compiled_program_for_owner(&owner)
     }
 

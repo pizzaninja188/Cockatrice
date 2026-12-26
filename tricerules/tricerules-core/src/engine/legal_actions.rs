@@ -600,15 +600,7 @@ fn effective_ability_program<'a>(
     engine: &'a GameEngine,
     occurrence: &ActivatedAbilityOccurrence,
 ) -> Option<&'a tricerules_card_model::primitives::CompiledProgram> {
-    let definition = match occurrence {
-        ActivatedAbilityOccurrence::Printed(definition)
-        | ActivatedAbilityOccurrence::Granted(TriggerAbilityOrigin::StaticGrant {
-            definition,
-            ..
-        }) => definition,
-        _ => return None,
-    };
-    ability_program(engine, definition)
+    ability_program(engine, occurrence.definition()?)
 }
 
 fn publish_modal_permanent_target_generations(

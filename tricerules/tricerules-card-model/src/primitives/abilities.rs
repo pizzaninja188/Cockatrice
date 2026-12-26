@@ -4825,6 +4825,15 @@ pub enum StaticAbilityDef {
         filter: ObjectFilter,
         activated_abilities: Vec<ActivatedAbilityDef>,
     },
+    /// CR 113.10 / 613.1f: this permanent has every activated ability of the matching cards in the
+    /// graveyards of `players`. Thranduil, the Elvenking reads Elf cards in its controller's
+    /// graveyard; Necrotic Ooze reads creature cards in all graveyards. Each ability works as if
+    /// printed on this permanent, so its source is this permanent. One that functions only in a
+    /// hand or graveyard (cycling) does nothing here (CR 113.6).
+    HasActivatedAbilitiesOfGraveyardCards {
+        players: RelativePlayerSet,
+        filter: ZoneCardFilter,
+    },
     /// CR 113.10 / 613.1f: permanents matching `filter` have the listed triggered abilities
     /// while this static ability and its optional condition apply. Thorin Oakenshield grants
     /// ward to artifacts and creatures; Infernal Scarring supplies the attached-object version

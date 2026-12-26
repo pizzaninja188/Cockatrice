@@ -933,19 +933,26 @@ pub(super) fn linked_exile_key(
         .ok_or(EngineError::Illegal(
             "linked exile requires an event-time pair occurrence",
         ))?;
-    let face_id = engine
-        .registry
-        .get(&top.card_id)
-        .and_then(|card| card.faces.get(top.face_index))
-        .map(|face| face.face_id.clone())
-        .ok_or(EngineError::Illegal(
-            "linked exile requires a stable producer face identity",
-        ))?;
+    let (card_id, face_id) = match &top.activated_ability_occurrence {
+        // Both abilities of the pair are printed on the graveyard card.
+        Some(crate::state::ActivatedAbilityOccurrence::OfGraveyardCard(ability)) => (
+            ability.definition.card_id.clone(),
+            ability.definition.face_id.clone(),
+        ),
+        _ => engine
+            .registry
+            .get(&top.card_id)
+            .and_then(|card| card.faces.get(top.face_index))
+            .map(|face| (top.card_id.clone(), face.face_id.clone()))
+            .ok_or(EngineError::Illegal(
+                "linked exile requires a stable producer face identity",
+            ))?,
+    };
     Ok(LinkedExileKey {
         source_object_id,
         source_zone_change: top.source_zone_change,
         producer: AbilityDefinitionId {
-            card_id: top.card_id.clone(),
+            card_id,
             face_id,
             ability_path: vec![producer_ability_id],
         },

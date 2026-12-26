@@ -362,6 +362,7 @@ impl GameEngine {
             controller: c.controller,
             is_token: object.is_token(),
             types: c.types,
+            supertypes: c.supertypes,
             all_creature_types: c.all_creature_types,
             keywords: c.keywords,
             power: c.power,
@@ -3530,6 +3531,10 @@ impl GameEngine {
                 .as_ref()
                 .map(|c| c.types.clone())
                 .unwrap_or_default(),
+            supertypes: characteristics
+                .as_ref()
+                .map(|c| c.supertypes.clone())
+                .unwrap_or_default(),
             power_toughness: characteristics
                 .as_ref()
                 .map(|c| (c.signed_power, c.signed_toughness))
@@ -4456,6 +4461,7 @@ impl TriggerSourceSnapshot {
             controller: self.controller,
             is_token: self.is_token,
             types: self.types.clone(),
+            supertypes: self.supertypes.clone(),
             all_creature_types: self.all_creature_types,
             keywords: self.keywords.clone(),
             power: self.power_toughness.0.map(|p| p.max(0) as u32),
@@ -5810,6 +5816,7 @@ mod tests {
             keywords: Vec::new(),
             owner: 0,
             is_token: false,
+            supertypes: Vec::new(),
             all_creature_types: false,
             types: vec!["Creature".into()],
             power_toughness: (None, None),
@@ -5915,6 +5922,7 @@ mod tests {
             keywords: Vec::new(),
             owner: 1,
             is_token: false,
+            supertypes: Vec::new(),
             all_creature_types: false,
             types: vec!["Enchantment".into(), "Creature".into()],
             power_toughness: (Some(4), Some(3)),
@@ -6527,6 +6535,7 @@ mod tests {
             keywords: Vec::new(),
             owner: 0,
             is_token: false,
+            supertypes: Vec::new(),
             all_creature_types: false,
             types: vec!["Enchantment".into()],
             power_toughness: (None, None),
@@ -6650,6 +6659,7 @@ mod tests {
             keywords: Vec::new(),
             owner: 0,
             is_token: false,
+            supertypes: Vec::new(),
             all_creature_types: false,
             types: vec!["Artifact".into()],
             power_toughness: (None, None),
@@ -6757,6 +6767,7 @@ mod tests {
             keywords: Vec::new(),
             owner: 0,
             is_token: false,
+            supertypes: Vec::new(),
             all_creature_types: false,
             types: vec!["Artifact".into()],
             power_toughness: (None, None),

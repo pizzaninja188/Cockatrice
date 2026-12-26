@@ -66,7 +66,7 @@ pub enum CountExpression {
     DeclaredAttackers {
         players: RelativePlayerSet,
         #[serde(default)]
-        filter: PermanentEventFilter,
+        filter: Box<PermanentEventFilter>,
     },
     /// A flat, signed affine sum (Calamitous Cave-In, Thunder Salvo). Nested sums are invalid.
     Affine {
@@ -163,7 +163,7 @@ pub enum CountExpression {
     PermanentsEnteredThisTurn {
         controllers: RelativePlayerSet,
         #[serde(default)]
-        filter: PermanentEventFilter,
+        filter: Box<PermanentEventFilter>,
     },
     /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
     /// using last-known counters if it has departed.

@@ -3503,7 +3503,15 @@ impl GameEngine {
             permanent_id,
             source_owner: object.owner,
             source_zone_change: self.payment_object_ref(permanent_id).zone_change_generation,
-            source_linked_exile_occurrence: self.linked_exile_occurrence(permanent_id),
+            source_linked_exile_occurrence: match &effective.occurrence {
+                ActivatedAbilityOccurrence::OfGraveyardCard(ability) => {
+                    Some(LinkedExileOccurrence::GraveyardCard {
+                        card: ability.card,
+                        card_zone_change: ability.card_zone_change,
+                    })
+                }
+                _ => self.linked_exile_occurrence(permanent_id),
+            },
             source_face_change: self
                 .state
                 .face_change_generation

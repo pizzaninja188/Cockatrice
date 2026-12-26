@@ -2309,6 +2309,7 @@ fn is_characteristic_component(kind: &ContinuousEffectKind) -> bool {
                 | ContinuousEffectKind::Layer6AddCantBeBlocked
                 | ContinuousEffectKind::Layer6AddProtection(_)
                 | ContinuousEffectKind::GrantActivatedAbility(_)
+                | ContinuousEffectKind::GrantActivatedAbilitiesOfGraveyardCards { .. }
                 | ContinuousEffectKind::GrantTriggeredAbility(_)
                 | ContinuousEffectKind::DuplicantImprintBasePowerToughness { .. }
                 | ContinuousEffectKind::Layer7bSetPt { .. }

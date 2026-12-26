@@ -7245,6 +7245,7 @@ mod tests {
                     owner: 40,
                     is_token: false,
                     types: vec!["Creature".to_owned()],
+                    supertypes: Vec::new(),
                     all_creature_types: false,
                     keywords: Vec::new(),
                     power: Some(1),

@@ -32,10 +32,10 @@ fn power_up_condition() -> GameCondition {
     GameCondition::Quantity {
         count: CountExpression::PermanentsEnteredThisTurn {
             controllers: RelativePlayerSet::All,
-            filter: PermanentEventFilter {
+            filter: Box::new(PermanentEventFilter {
                 source_only: true,
                 ..Default::default()
-            },
+            }),
         },
         min: Some(1),
         max: None,

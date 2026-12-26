@@ -905,6 +905,10 @@ pub struct PermanentEventFilter {
     pub permanent_type: Option<PermanentTypeFilter>,
     #[serde(default)]
     pub required_subtypes: Vec<String>,
+    /// Every listed supertype: "another legendary Elf you control enters" (Thranduil, the
+    /// Elvenking), "a legendary creature you control enters" (Kellan Joins Up).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_supertypes: Vec<String>,
     /// Exclude the exact source object generation ("another").
     #[serde(default)]
     pub exclude_source: bool,
@@ -1025,6 +1029,14 @@ impl PermanentEventFilter {
             .any(|subtype| subtype.trim().is_empty())
         {
             return Err("permanent event subtype cannot be empty".into());
+        }
+        if self
+            .required_supertypes
+            .iter()
+            .any(|supertype| supertype.trim().is_empty())
+            || super::targeting::has_duplicates(&self.required_supertypes)
+        {
+            return Err("permanent event supertypes must be nonempty and unique".into());
         }
         if self.source_only && self.exclude_source {
             return Err("permanent event cannot both require and exclude its source".into());

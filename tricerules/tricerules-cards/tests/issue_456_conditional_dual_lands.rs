@@ -43,10 +43,10 @@ fn hidden_lair_condition() -> GameCondition {
         GameCondition::Quantity {
             count: tricerules_cards::primitives::CountExpression::PermanentsEnteredThisTurn {
                 controllers: RelativePlayerSet::All,
-                filter: PermanentEventFilter {
+                filter: Box::new(PermanentEventFilter {
                     source_only: true,
                     ..PermanentEventFilter::default()
-                },
+                }),
             },
             min: Some(1),
             max: None,

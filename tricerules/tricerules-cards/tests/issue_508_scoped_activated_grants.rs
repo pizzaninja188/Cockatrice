@@ -347,3 +347,76 @@ fn scoped_children_cannot_read_face_cast_origin_through_inline_conditions() {
         invalid("(kind: AnyPermanent)", &child_with_effect(effect), "CastOrigin");
     }
 }
+
+/// Thranduil, the Elvenking and Necrotic Ooze have the abilities of graveyard cards.
+#[test]
+fn graveyard_card_ability_grants_validate_their_players_and_filter() {
+    let load = |players: &str, filter: &str| {
+        let ron = format!(
+            r#"(id: "ooze_probe", name: "Ooze Probe", face_id: "ooze_probe", mana_cost: "{{3}}",
+                types: ["Artifact"], static_abilities: [(
+                    ability_id: "static_01", presentation: Fallback,
+                    definition: HasActivatedAbilitiesOfGraveyardCards(
+                        players: {players}, filter: {filter},
+                    ),
+                )])"#
+        );
+        CardRegistry::from_chunks_and_tokens(&[&ron], &[])
+    };
+    for (players, filter) in [
+        ("Controller", r#"(required_subtypes: ["Elf"])"#),
+        ("All", "(card_type: Some(Creature))"),
+    ] {
+        let registry = load(players, filter).expect("printed graveyard scope");
+        let definition = &registry
+            .get("ooze_probe")
+            .unwrap()
+            .primary_face()
+            .static_abilities[0]
+            .definition;
+        let ron = ron::to_string(definition).unwrap();
+        assert_eq!(
+            &ron::from_str::<tricerules_cards::primitives::StaticAbilityDef>(&ron).unwrap(),
+            definition
+        );
+    }
+    for (players, filter, reason_fragment) in [
+        (
+            "TargetedPlayer(group_index: 0, kind: AnyPlayer)",
+            "(card_type: Some(Creature))",
+            "targeted player",
+        ),
+        ("Controller", "()", ""),
+        ("Controller", r#"(required_subtypes: [""])"#, "subtype"),
+    ] {
+        let result = load(players, filter);
+        assert!(
+            matches!(result, Err(RegistryError::InvalidCard { ref reason, .. })
+                if reason.contains(reason_fragment)),
+            "expected {reason_fragment}: {result:?}"
+        );
+    }
+}
+
+/// Thranduil's "another legendary Elf" and Kellan Joins Up's "a legendary creature".
+#[test]
+fn permanent_event_supertypes_must_be_nonempty_and_unique() {
+    for (supertypes, accepted) in [
+        (r#"["Legendary"]"#, true),
+        (r#"[""]"#, false),
+        (r#"["Legendary", "Legendary"]"#, false),
+    ] {
+        let ron = format!(
+            r#"(id: "legend_probe", name: "Legend Probe", face_id: "legend_probe", mana_cost: "{{3}}",
+                types: ["Artifact"], triggered_abilities: [(
+                    ability_id: "triggered_01", presentation: Fallback,
+                    trigger: WheneverPermanentEntersBattlefield(
+                        controller: Controller, filter: (required_supertypes: {supertypes}),
+                    ),
+                    effect: [GainLife(amount: 1)],
+                )])"#
+        );
+        let result = CardRegistry::from_chunks_and_tokens(&[&ron], &[]);
+        assert_eq!(result.is_ok(), accepted, "{supertypes}: {result:?}");
+    }
+}

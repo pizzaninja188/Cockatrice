@@ -1078,10 +1078,10 @@ impl GameEngine {
                     Zone::Battlefield => self.event_object_fact(object.id)?,
                     Zone::Graveyard | Zone::Exile if self.state.is_card_object(object.id) => {
                         // A face-down exiled card has no characteristics (CR 406.3a).
-                        let (types, all_creature_types) = zone_cards
+                        let (types, supertypes, all_creature_types) = zone_cards
                             .remove(&object.id)
                             .map_or_else(Default::default, |card| {
-                                (card.types, card.all_creature_types)
+                                (card.types, card.supertypes, card.all_creature_types)
                             });
                         TurnObjectFact {
                             object_id: object.id,
@@ -1095,6 +1095,7 @@ impl GameEngine {
                             controller: object.owner,
                             is_token: false,
                             types,
+                            supertypes,
                             all_creature_types,
                             keywords: vec![],
                             power: None,

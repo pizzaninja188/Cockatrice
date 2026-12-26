@@ -1087,6 +1087,7 @@ struct TriggerSourceSnapshot {
     keywords: Vec<Keyword>,
     /// Derived event-time types, captured before any member of a simultaneous departure moves.
     types: Vec<String>,
+    supertypes: Vec<String>,
     owner: PlayerId,
     is_token: bool,
     all_creature_types: bool,

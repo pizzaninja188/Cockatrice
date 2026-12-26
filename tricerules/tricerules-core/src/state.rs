@@ -76,6 +76,11 @@ pub(crate) enum LinkedChoiceOccurrence {
 pub(crate) enum LinkedExileOccurrence {
     NativeOrTokenBase,
     AcquiredCopy(u64),
+    /// CR 607.2: abilities had from one graveyard card are linked only to each other.
+    GraveyardCard {
+        card: ObjectId,
+        card_zone_change: u64,
+    },
 }
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
@@ -436,6 +441,35 @@ pub enum ActivatedAbilityOccurrence {
     Printed(AbilityDefinitionId),
     IntrinsicLandMana,
     Granted(TriggerAbilityOrigin),
+    OfGraveyardCard(GraveyardCardAbility),
+}
+
+/// One activated ability a permanent has because a card in a graveyard has it (Thranduil, the
+/// Elvenking). Two copies of a card give two abilities, and a card that leaves and returns gives a
+/// new one.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct GraveyardCardAbility {
+    /// The permanent whose static ability grants it.
+    pub source_id: ObjectId,
+    pub source_zone_change: u64,
+    /// That static ability; one permanent may have several.
+    pub grant: AbilityDefinitionId,
+    pub card: ObjectId,
+    pub card_zone_change: u64,
+    /// The ability on the graveyard card, which supplies its program and Oracle text.
+    pub definition: AbilityDefinitionId,
+}
+
+impl ActivatedAbilityOccurrence {
+    /// The authored ability this occurrence was printed as, on whichever card that is.
+    pub fn definition(&self) -> Option<&AbilityDefinitionId> {
+        match self {
+            Self::Printed(definition)
+            | Self::Granted(TriggerAbilityOrigin::StaticGrant { definition, .. })
+            | Self::OfGraveyardCard(GraveyardCardAbility { definition, .. }) => Some(definition),
+            Self::IntrinsicLandMana | Self::Granted(_) => None,
+        }
+    }
 }
 
 /// Loyalty's once-per-turn restriction belongs to the permanent, independently of which
@@ -4590,15 +4624,7 @@ impl StackItem {
                 } => return None,
             }
         } else {
-            match self.activated_ability_occurrence.as_ref()? {
-                ActivatedAbilityOccurrence::Printed(definition) => definition,
-                ActivatedAbilityOccurrence::Granted(TriggerAbilityOrigin::StaticGrant {
-                    definition,
-                    ..
-                }) => definition,
-                ActivatedAbilityOccurrence::IntrinsicLandMana
-                | ActivatedAbilityOccurrence::Granted(_) => return None,
-            }
+            self.activated_ability_occurrence.as_ref()?.definition()?
         };
         Some(ProgramOwnerId::ability(definition.clone()))
     }
@@ -5199,6 +5225,8 @@ pub struct TurnObjectFact {
     pub owner: PlayerId,
     pub is_token: bool,
     pub types: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub supertypes: Vec<String>,
     pub all_creature_types: bool,
     pub keywords: Vec<Keyword>,
     pub power: Option<u32>,

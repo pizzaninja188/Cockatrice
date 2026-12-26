@@ -1405,6 +1405,22 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::HasActivatedAbilitiesOfGraveyardCards { players, filter } = ability
+        {
+            if matches!(players, RelativePlayerSet::TargetedPlayer { .. }) {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "HasActivatedAbilitiesOfGraveyardCards cannot select a targeted player"
+                        .into(),
+                });
+            }
+            filter
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if matches!(ability, StaticAbilityDef::MayCastSelfFromGraveyard)
             && (face.is_land
                 || face.mana_cost.is_empty()

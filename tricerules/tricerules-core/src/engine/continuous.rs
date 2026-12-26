@@ -1435,6 +1435,16 @@ impl GameEngine {
                         });
                     }
                 }
+                StaticAbilityDef::HasActivatedAbilitiesOfGraveyardCards { players, filter } => {
+                    self.state.continuous_effects.push(static_effect(
+                        AffectedScope::Single(object_id),
+                        ContinuousEffectKind::GrantActivatedAbilitiesOfGraveyardCards {
+                            players,
+                            filter: Box::new(filter),
+                        },
+                        None,
+                    ));
+                }
                 StaticAbilityDef::GrantTriggeredAbilityToPermanents {
                     filter,
                     condition,
@@ -1767,29 +1777,28 @@ impl GameEngine {
         else {
             return Vec::new();
         };
-        let mut abilities: Vec<_> =
-            self.activated_ability_candidates(source_id)
-                .into_iter()
-                .filter_map(|candidate| {
-                    let key = candidate.slot();
-                    let slot = ledger.slots.iter().position(|slot| *slot == key)?;
-                    let presentation_definition = match &candidate.occurrence {
-                        ActivatedAbilityOccurrence::Printed(definition)
-                        | ActivatedAbilityOccurrence::Granted(
-                            TriggerAbilityOrigin::StaticGrant { definition, .. },
-                        ) => Some(definition.clone()),
-                        _ => None,
-                    };
-                    Some(EffectiveActivatedAbility {
-                        slot: u32::try_from(slot).expect("reconciled ability slot fits the wire"),
-                        definition: candidate.definition,
-                        occurrence: candidate.occurrence,
-                        presentation_definition,
-                        granted: candidate.granted,
-                        alternative_cost: candidate.alternative_cost,
-                    })
+        let mut abilities: Vec<_> = self
+            .activated_ability_candidates(source_id)
+            .into_iter()
+            .filter_map(|candidate| {
+                let key = candidate.slot();
+                let slot = ledger.slots.iter().position(|slot| *slot == key)?;
+                // Basic land mana is a rules ability, not a line of Oracle text.
+                let presentation_definition = candidate
+                    .occurrence
+                    .definition()
+                    .filter(|_| !candidate.definition.intrinsic_land_mana)
+                    .cloned();
+                Some(EffectiveActivatedAbility {
+                    slot: u32::try_from(slot).expect("reconciled ability slot fits the wire"),
+                    definition: candidate.definition,
+                    occurrence: candidate.occurrence,
+                    presentation_definition,
+                    granted: candidate.granted,
+                    alternative_cost: candidate.alternative_cost,
                 })
-                .collect();
+            })
+            .collect();
         abilities.sort_by_key(|ability| ability.slot);
         abilities
     }
@@ -1897,9 +1906,13 @@ impl GameEngine {
             .iter()
             .enumerate()
             .filter_map(|(insertion_index, effect)| {
-                let ContinuousEffectKind::GrantActivatedAbility(ability) = &effect.kind else {
+                if !matches!(
+                    effect.kind,
+                    ContinuousEffectKind::GrantActivatedAbility(_)
+                        | ContinuousEffectKind::GrantActivatedAbilitiesOfGraveyardCards { .. }
+                ) {
                     return None;
-                };
+                }
                 if removed_at
                     .is_some_and(|position| (effect.timestamp, insertion_index) <= position)
                 {
@@ -1921,24 +1934,124 @@ impl GameEngine {
                     if matches!(origin, TriggerAbilityOrigin::Printed(_)) {
                         return None;
                     }
-                    Some((
-                        effect.timestamp,
-                        insertion_index,
-                        ActivatedAbilityCandidate {
-                            occurrence: ActivatedAbilityOccurrence::Granted(origin.clone()),
-                            definition: (**ability).clone(),
-                            granted: true,
-                            alternative_cost: None,
-                        },
-                    ))
+                    let candidates = match &effect.kind {
+                        ContinuousEffectKind::GrantActivatedAbility(ability) => {
+                            vec![ActivatedAbilityCandidate {
+                                occurrence: ActivatedAbilityOccurrence::Granted(origin.clone()),
+                                definition: (**ability).clone(),
+                                granted: true,
+                                alternative_cost: None,
+                            }]
+                        }
+                        ContinuousEffectKind::GrantActivatedAbilitiesOfGraveyardCards {
+                            players,
+                            filter,
+                        } => self.graveyard_card_ability_candidates(origin, *players, filter),
+                        _ => return None,
+                    };
+                    Some((effect.timestamp, insertion_index, candidates))
                 })
                 .flatten()
             })
             .collect();
         granted.sort_by_key(|(timestamp, insertion_index, _)| (*timestamp, *insertion_index));
-        abilities.extend(granted.into_iter().map(|(_, _, candidate)| candidate));
+        abilities.extend(
+            granted
+                .into_iter()
+                .flat_map(|(_, _, candidates)| candidates),
+        );
         self.append_alternative_equip_offers(source_id, &mut abilities);
         abilities
+    }
+
+    /// The abilities a [`StaticAbilityDef::HasActivatedAbilitiesOfGraveyardCards`] with this origin
+    /// gives now, in player, graveyard and printed order. Abilities that work only from another
+    /// zone are left out, as they are for the permanent's own printed ones (CR 113.6).
+    fn graveyard_card_ability_candidates(
+        &self,
+        origin: &TriggerAbilityOrigin,
+        players: RelativePlayerSet,
+        filter: &tricerules_card_model::primitives::ZoneCardFilter,
+    ) -> Vec<ActivatedAbilityCandidate> {
+        let TriggerAbilityOrigin::StaticGrant {
+            source_id,
+            source_zone_change,
+            definition: grant,
+        } = origin
+        else {
+            return Vec::new();
+        };
+        let Some(controller) = self.controller_of(*source_id) else {
+            return Vec::new();
+        };
+        let mut candidates = Vec::new();
+        for player in &self.state.players {
+            if !super::history::relative_player_set_contains(
+                &self.state,
+                players,
+                controller,
+                player.id,
+            ) {
+                continue;
+            }
+            for &card in &player.graveyard {
+                let mut abilities: Vec<_> = self
+                    .authored_zone_activated_abilities(card, AbilitySourceZone::Battlefield)
+                    .into_iter()
+                    .filter(|(_, ability, _)| !ability.intrinsic_land_mana)
+                    .map(|(_, ability, face_index)| (ability, face_index))
+                    .collect();
+                let land = self
+                    .state
+                    .objects
+                    .get(&card)
+                    .and_then(|object| self.registry.get(&object.card_id))
+                    .map(|definition| definition.primary_face())
+                    .filter(|face| face.is_land);
+                // Most cards have nothing to give, so check that before their characteristics.
+                if (abilities.is_empty() && land.is_none())
+                    || !zone_card_matches_filter(&self.state, self.registry, card, Some(filter))
+                {
+                    continue;
+                }
+                // CR 305.6: a land card with a basic land type has that type's mana ability.
+                abilities.extend(
+                    land.and_then(|face| {
+                        let characteristics =
+                            super::card_predicates::zone_card_characteristics_through_layer_5(
+                                &self.state,
+                                self.registry,
+                                card,
+                            )?;
+                        land_mana::derived_intrinsic_land_mana(Some(face), &characteristics)
+                    })
+                    .map(|(_, ability)| (ability, 0)),
+                );
+                let card_zone_change = self.payment_object_ref(card).zone_change_generation;
+                candidates.extend(abilities.into_iter().map(|(ability, face_index)| {
+                    ActivatedAbilityCandidate {
+                        occurrence: ActivatedAbilityOccurrence::OfGraveyardCard(
+                            crate::state::GraveyardCardAbility {
+                                source_id: *source_id,
+                                source_zone_change: *source_zone_change,
+                                grant: grant.clone(),
+                                card,
+                                card_zone_change,
+                                definition: self.ability_definition(
+                                    card,
+                                    face_index,
+                                    vec![ability.ability_id.clone()],
+                                ),
+                            },
+                        ),
+                        definition: ability,
+                        granted: true,
+                        alternative_cost: None,
+                    }
+                }));
+            }
+        }
+        candidates
     }
 
     /// CR 118.9 / 602.2b: an alternative equip cost is a choice, so it is offered as another way to

@@ -2221,6 +2221,19 @@ a condition, permission or exile rider. Mayhem without a cost (CR 702.187c, on l
 granted to other cards and "if its mayhem cost was paid" are not modeled; a land face with a
 `mayhem_cost` is rejected.
 
+### Having the activated abilities of graveyard cards
+
+`HasActivatedAbilitiesOfGraveyardCards(players: Controller, filter: (required_subtypes: ["Elf"]))`
+gives this permanent every activated ability of the matching cards (Thranduil, the Elvenking;
+Necrotic Ooze uses `players: All`). It is read live, and `players` follows the permanent's current
+controller. Each card gives its own abilities, so two copies have separate once-each-turn limits,
+and a card that leaves and returns gives new ones. Costs and effects that name the source mean this
+permanent. Abilities with another `source_zone`, such as cycling, are not offered, because they
+can't be activated from the battlefield (CR 113.6). Two linked "exile" and "exiled with" abilities
+of one card work together (CR 607.2a). Two cases are not modeled: that link should end if the
+permanent loses the abilities and regains them while the card stays put, and a borrowed ability
+can't target a card exiled with it. No registered card reaches either.
+
 ### Granting flashback, harmonize or embalm to graveyard cards
 
 `GrantGraveyardKeyword` gives a card in a graveyard `Flashback`, `Harmonize` or `Embalm`
