@@ -1,0 +1,15 @@
+// Oracle fd4f0315-567a-4cc5-bc7e-88a9d2cee910; text and Scryfall rulings checked 2026-12-25.
+// CR 202.3 (mana values, with X as 0) and 608.2g (casting spells while this resolves).
+// CR 702.192a (paradigm).
+(
+  id: "improvisation_capstone",
+  name: "Improvisation Capstone",
+  face_id: "improvisation_capstone",
+  mana_cost: "{5}{R}{R}",
+  types: ["Sorcery", "Lesson"],
+  spell_effect: [
+    ExileTopUntilTotalManaValue(total: 4),
+    CastAnyNumberOfExiledCards,
+  ],
+  spell_keywords: [Paradigm],
+)

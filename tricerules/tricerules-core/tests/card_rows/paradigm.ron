@@ -1,0 +1,97 @@
+// Paradigm cards (#361) resolving from hand. issue_361_paradigm.rs covers casting the copies.
+[
+  (
+    name: "germination practicum counters only its controller's creatures and offers a copy each turn",
+    setup: [
+      Hand(card: "germination_practicum"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "llanowar_elves"),
+      Battlefield(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Cast(card: "germination_practicum"),
+      ResolveAll,
+      Expect([
+        InZone("germination_practicum", "Exile"),
+        Counters("grizzly_bears", PlusOnePlusOne, 2),
+        Counters("llanowar_elves", PlusOnePlusOne, 2),
+        Counters("hill_giant", PlusOnePlusOne, 0),
+      ]),
+      AdvanceTo(1, "Main1"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Main1"),
+      Expect([StackSize(1)]),
+      Pass,
+      Decline,
+      Expect([StackSize(0), InZone("germination_practicum", "Exile"), Counters("grizzly_bears", PlusOnePlusOne, 2)]),
+      AdvanceTo(0, "Main2"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Main1"),
+      Expect([StackSize(1)]),
+      Pass,
+      Decline,
+    ],
+  ),
+  (
+    name: "decorum dissertation has its target draw two and lose two",
+    setup: [Hand(card: "decorum_dissertation")],
+    play: [
+      Cast(card: "decorum_dissertation", targets: [Player(1)]),
+      ResolveAll,
+      Expect([HandChange(1, 2), Life(1, 18), Life(0, 20), InZone("decorum_dissertation", "Exile")]),
+    ],
+  ),
+  (
+    name: "restoration seminar returns only a nonland permanent card from its controller's graveyard",
+    setup: [
+      Hand(card: "restoration_seminar"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "restoration_seminar", targets: [Object("forest")])),
+      Rejected(Cast(card: "restoration_seminar", targets: [Object("shock")])),
+      Rejected(Cast(card: "restoration_seminar", targets: [Object("hill_giant")])),
+      Cast(card: "restoration_seminar", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield"), Untapped("grizzly_bears"), InZone("restoration_seminar", "Exile")]),
+    ],
+  ),
+  (
+    name: "echocasting symposium copies only its controller's creature",
+    setup: [
+      Hand(card: "echocasting_symposium"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "echocasting_symposium", targets: [Player(1), Group(1, Object("hill_giant"))])),
+      Cast(card: "echocasting_symposium", targets: [Player(1), Group(1, Object("grizzly_bears"))]),
+      ResolveAll,
+      Expect([InZone("echocasting_symposium", "Exile"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "improvisation capstone stops at a total mana value of four",
+    setup: [
+      Hand(card: "improvisation_capstone"),
+      LibraryTop(card: "divination"),
+      LibraryTop(card: "hill_giant"),
+      LibraryTop(card: "forest"),
+    ],
+    play: [
+      Cast(card: "improvisation_capstone"),
+      Pass,
+      Decline,
+      Expect([
+        LibraryLost(0, 2),
+        InZone("forest", "Exile"),
+        InZone("hill_giant", "Exile"),
+        InZone("divination", "Library"),
+        InZone("improvisation_capstone", "Exile"),
+      ]),
+    ],
+  ),
+]

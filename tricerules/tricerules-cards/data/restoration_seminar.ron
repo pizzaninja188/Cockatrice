@@ -1,0 +1,21 @@
+// Oracle fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36; text and Scryfall rulings checked 2026-12-25.
+// CR 115.1 (a target card in the graveyard) and 110.2a.
+// CR 702.192a (paradigm).
+(
+  id: "restoration_seminar",
+  name: "Restoration Seminar",
+  face_id: "restoration_seminar",
+  mana_cost: "{5}{W}{W}",
+  types: ["Sorcery", "Lesson"],
+  spell_effect: [MoveGraveyardCards(
+    filter: (card: Some((card_type: Some(NonlandPermanent)))),
+    destination: Battlefield(tapped: false),
+  )],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target nonland permanent card in your graveyard",
+    effect_indices: [0],
+  )])),
+  spell_keywords: [Paradigm],
+)

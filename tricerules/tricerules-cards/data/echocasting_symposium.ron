@@ -1,0 +1,20 @@
+// Oracle d88c3554-18db-4e5e-a979-2402990a0311; text and Scryfall rulings checked 2026-12-25.
+// CR 111.2 and 707.2: the targeted player creates and controls the token copy.
+// CR 702.192a (paradigm).
+(
+  id: "echocasting_symposium",
+  name: "Echocasting Symposium",
+  face_id: "echocasting_symposium",
+  mana_cost: "{4}{U}{U}",
+  types: ["Sorcery", "Lesson"],
+  spell_effect: [CreateTokenCopies(
+    count: 1,
+    source: Chosen((kind: Creature, controller: You)),
+    who: TargetedPlayer(group_index: 0, kind: AnyPlayer),
+  )],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose target player to create the token", effect_indices: [0]),
+    (min: 1, max: 1, prompt: "Choose target creature you control to copy", effect_indices: [0]),
+  ])),
+  spell_keywords: [Paradigm],
+)

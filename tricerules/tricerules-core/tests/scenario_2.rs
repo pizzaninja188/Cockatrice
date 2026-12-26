@@ -436,6 +436,9 @@ mod issue_359_direct_ron_batch2;
 #[path = "scenario/issue_359_direct_ron_batch3.rs"]
 mod issue_359_direct_ron_batch3;
 
+#[path = "scenario/issue_361_paradigm.rs"]
+mod issue_361_paradigm;
+
 #[path = "scenario/issue_363_generated_dragonstorm_cohort.rs"]
 mod issue_363_generated_dragonstorm_cohort;
 
