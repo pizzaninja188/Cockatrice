@@ -265,7 +265,7 @@ impl<'a> PaymentSearch<'a> {
             .flat_map(|(oid, abilities)| abilities.iter().map(move |ability| (*oid, ability)))
             .filter(|&(oid, ability)| {
                 ability.definition.is_mana_ability()
-                    && last.map_or(true, |last| (oid, ability.slot) >= last)
+                    && last.is_none_or(|last| (oid, ability.slot) >= last)
                     // A tapped or otherwise unactivatable source would only cost a probe for
                     // `activate_ability` to reject it.
                     && engine.ability_activatable(oid, ability.slot as usize, &ability.definition)
