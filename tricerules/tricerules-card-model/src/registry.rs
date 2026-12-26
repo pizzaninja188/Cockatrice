@@ -53,7 +53,6 @@ pub struct CardRegistry {
     compiled_programs: HashMap<ProgramOwnerId, CompiledProgram>,
 }
 
-/// Name-index key normalization, applied to both stored names and lookup queries.
 fn face_can_reference_attached_object(face: &CardFace) -> bool {
     if face.types.iter().any(|card_type| card_type == "Equipment") {
         return true;

@@ -2258,7 +2258,7 @@ message CardCatalog {
     repeated string types = 3 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY]; // from CardDefinition.types (primary face for multi-face cards)
     bool is_permanent = 4 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];     // CR 110.4: resolves to the battlefield, not the graveyard
     // CR 709/712/716: face names that also denote the physical card, in face order (e.g.
-    // ["Fire", "Ice"]). Empty for single-face cards. No name appears in two entries: a preparation
+    // ["Fire", "Ice"]). Empty for single-face cards. No name denotes two cards: a preparation
     // card lists only its front face, since its inset may share a name with another card (CR 723.4).
     // Not every face is a standalone cards.xml entry (Adventure and split cards use the whole-card
     // name there).
