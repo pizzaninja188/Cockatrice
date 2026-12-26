@@ -18,6 +18,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <google/protobuf/repeated_ptr_field.h>
 #include <string>
 #include "ruled_presentation_resolver.h"
 #include "ruled_client_host.h"
@@ -52,6 +53,8 @@ class StackPushed;
 class StackResolved;
 class StackObjectCountered;
 class StackObjectRemoved;
+class StackTargetsChanged;
+class TargetRef;
 class TriggerNeedsTarget;
 class TriggerOrderRequired;
 class ZoneViewSync;
@@ -117,6 +120,10 @@ private:
 
     void applyPhaseChanged(const ruled::v1::PhaseChanged &pc, BatchContext &ctx);
     void applyStackPushed(const ruled::v1::StackPushed &sp, BatchContext &ctx);
+    /// Record where one stack object's targets are, with the kind and incarnation each was chosen as.
+    void recordStackTargets(quint32 stackOid,
+                            const google::protobuf::RepeatedPtrField<ruled::v1::TargetRef> &targets);
+    void applyStackTargetsChanged(const ruled::v1::StackTargetsChanged &changed, BatchContext &ctx);
     void applyStackResolved(const ruled::v1::StackResolved &sr, BatchContext &ctx);
     void applyStackObjectCountered(const ruled::v1::StackObjectCountered &countered, BatchContext &ctx);
     void applyStackObjectRemoved(const ruled::v1::StackObjectRemoved &removed, BatchContext &ctx);

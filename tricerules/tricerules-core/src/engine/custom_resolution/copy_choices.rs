@@ -1,3 +1,4 @@
+use super::super::targeting::{ability_mode_program, x_target_group_indices};
 use super::*;
 
 type CopyTargetData<'a> = (
@@ -10,10 +11,13 @@ impl GameEngine {
     /// Reconcile a begun Program's pending ability copy only after departed objects and control
     /// effects have been removed. An unavailable copy never reaches the stack; its exact parent
     /// still finishes. A surviving chooser gets fresh offers and keeps every valid changed prefix.
-    pub(in crate::engine) fn refresh_parent_copy_targets_after_departure(
+    pub(in crate::engine) fn refresh_target_choice_after_departure(
         &mut self,
         events: &mut Vec<rv1::RuledEvent>,
     ) -> Result<bool, EngineError> {
+        if self.refresh_change_target_after_departure(events)? {
+            return Ok(true);
+        }
         let Some(pending) = self.state.pending_resolution.as_ref() else {
             return Ok(false);
         };
@@ -36,7 +40,7 @@ impl GameEngine {
             .player_idx(progress.stack.item.controller)
             .is_none_or(|index| self.state.players[index].has_lost);
         if controller_left {
-            // The sole parent-bearing producer is the one-copy activated-ability operation.
+            // Every parent-bearing producer makes one copy.
             // Fail closed if another producer ever queues a surviving player's copy here.
             if progress.remaining.iter().any(|copy| {
                 self.state
@@ -54,11 +58,9 @@ impl GameEngine {
                 return Ok(true);
             }
             self.state.pending_resolution = None;
-            self.state
-                .stack_presentations
-                .remove(&progress.stack.item.id);
+            self.discard_prospective_copy(progress.stack.item.id);
             for copy in &progress.remaining {
-                self.state.stack_presentations.remove(&copy.item.id);
+                self.discard_prospective_copy(copy.item.id);
             }
             let parent = *progress.parent.take().expect("parent was checked above");
             let completed = self.resume_parked_stack_with_completion(
@@ -136,69 +138,11 @@ impl GameEngine {
                 .ok_or(EngineError::ProgramInvariant(
                     "copy target occurrence cursor is out of range",
                 ))?;
-        let group = self.copy_target_group(&progress.stack.item, occurrence)?;
-        let mut object_offers = Vec::new();
-        for (ids, kind) in [
-            (&group.valid_permanent_ids, rv1::TargetRefKind::Permanent),
-            (&group.valid_stack_ids, rv1::TargetRefKind::Stack),
-            (&group.valid_graveyard_ids, rv1::TargetRefKind::Graveyard),
-            (&group.valid_exile_ids, rv1::TargetRefKind::Exile),
-        ] {
-            for &object_id in ids {
-                object_offers.push(CopyTargetObjectOffer {
-                    object_id,
-                    kind: kind as i32,
-                    zone_change_generation: self.state.objects.contains_key(&object_id).then(
-                        || {
-                            self.state
-                                .zone_change_generation
-                                .get(&object_id)
-                                .copied()
-                                .unwrap_or(0)
-                        },
-                    ),
-                });
-            }
-        }
-        object_offers.sort_by_key(|offer| offer.object_id);
-        object_offers.dedup_by_key(|offer| offer.object_id);
-        let mut offered_players = self
-            .state
-            .players
-            .iter()
-            .filter(|player| {
-                !player.has_lost && group.valid_player_ids.contains(&(player.id as u32))
-            })
-            .map(|player| player.id)
-            .collect::<Vec<_>>();
-        offered_players.sort_unstable();
-
-        let candidates = object_offers
-            .iter()
-            .map(|offer| offer.object_id)
-            .collect::<Vec<_>>();
-        let candidate_card_ids = candidates
-            .iter()
-            .map(|object_id| {
-                self.state
-                    .objects
-                    .get(object_id)
-                    .map(|object| object.card_id.clone())
-                    .unwrap_or_default()
-            })
-            .collect();
-        let candidate_names = candidates
-            .iter()
-            .map(|object_id| {
-                self.state
-                    .objects
-                    .get(object_id)
-                    .and_then(|object| self.registry.get(&object.card_id))
-                    .map(|definition| definition.name.clone())
-                    .unwrap_or_else(|| "[object]".to_string())
-            })
-            .collect();
-        let copied_name = if progress.stack.item.activated_ability.is_some() {
+        let (object_offers, offered_players) =
+            self.target_offers(&progress.stack.item, occurrence)?;
+        let (candidates, candidate_card_ids, candidate_names) =
+            self.target_offer_candidates(&object_offers);
+        let copied_name = if progress.stack.item.ability_text.is_some() {
             self.state
                 .stack_presentations
                 .get(&progress.stack.item.id)
@@ -216,34 +160,33 @@ impl GameEngine {
             .get(progress.cursor)
             .and_then(|occurrence| occurrence.mode_id.as_ref())
             .and_then(|mode_id| {
-                let (mode_index, fallback) =
-                    if let Some(ability) = progress.stack.item.activated_ability.as_ref() {
-                        let modal = ability.modal.as_ref()?;
-                        let mode = modal.mode_by_id(mode_id)?;
-                        (
-                            modal.mode_index(mode_id)?,
-                            mode_fallback(
-                                progress
-                                    .stack
-                                    .item
-                                    .ability_text
-                                    .as_deref()
-                                    .unwrap_or("Ability"),
-                                &mode.mode_id,
-                            ),
-                        )
-                    } else {
-                        let face = self
-                            .registry
-                            .get(&progress.stack.item.card_id)?
-                            .face(progress.stack.item.face_index)?;
-                        let modal = face.modal_spell.as_ref()?;
-                        let mode = modal.mode_by_id(mode_id)?;
-                        (
-                            modal.mode_index(mode_id)?,
-                            mode_fallback(&face.name, &mode.mode_id),
-                        )
-                    };
+                let (mode_index, fallback) = if progress.stack.item.ability_text.is_some() {
+                    let modal = progress.stack.item.ability_modal()?;
+                    let mode = modal.mode_by_id(mode_id)?;
+                    (
+                        modal.mode_index(mode_id)?,
+                        mode_fallback(
+                            progress
+                                .stack
+                                .item
+                                .ability_text
+                                .as_deref()
+                                .unwrap_or("Ability"),
+                            &mode.mode_id,
+                        ),
+                    )
+                } else {
+                    let face = self
+                        .registry
+                        .get(&progress.stack.item.card_id)?
+                        .face(progress.stack.item.face_index)?;
+                    let modal = face.modal_spell.as_ref()?;
+                    let mode = modal.mode_by_id(mode_id)?;
+                    (
+                        modal.mode_index(mode_id)?,
+                        mode_fallback(&face.name, &mode.mode_id),
+                    )
+                };
                 self.state
                     .stack_presentations
                     .get(&progress.stack.item.id)?
@@ -300,31 +243,121 @@ impl GameEngine {
         Ok(())
     }
 
+    /// The targets one occurrence of `item` may legally be given now, by its own controller.
+    pub(super) fn target_offers(
+        &self,
+        item: &StackItem,
+        occurrence: &CopyTargetOccurrence,
+    ) -> Result<(Vec<CopyTargetObjectOffer>, Vec<PlayerId>), EngineError> {
+        let group = self.copy_target_group(item, occurrence)?;
+        let mut offers = Vec::new();
+        for (ids, kind) in [
+            (&group.valid_permanent_ids, rv1::TargetRefKind::Permanent),
+            (&group.valid_stack_ids, rv1::TargetRefKind::Stack),
+            (&group.valid_graveyard_ids, rv1::TargetRefKind::Graveyard),
+            (&group.valid_exile_ids, rv1::TargetRefKind::Exile),
+        ] {
+            for &object_id in ids {
+                offers.push(CopyTargetObjectOffer {
+                    object_id,
+                    kind: kind as i32,
+                    zone_change_generation: self.target_offer_generation(object_id),
+                });
+            }
+        }
+        offers.sort_by_key(|offer| offer.object_id);
+        offers.dedup_by_key(|offer| offer.object_id);
+        let mut players = self
+            .state
+            .players
+            .iter()
+            .filter(|player| {
+                !player.has_lost && group.valid_player_ids.contains(&(player.id as u32))
+            })
+            .map(|player| player.id)
+            .collect::<Vec<_>>();
+        players.sort_unstable();
+        Ok((offers, players))
+    }
+
+    /// The card incarnation behind an offered object. Abilities and spell copies have none.
+    pub(super) fn target_offer_generation(&self, object_id: ObjectId) -> Option<u64> {
+        self.state.objects.contains_key(&object_id).then(|| {
+            self.state
+                .zone_change_generation
+                .get(&object_id)
+                .copied()
+                .unwrap_or(0)
+        })
+    }
+
+    /// Parallel object ids, card ids and names for a published target choice.
+    pub(super) fn target_offer_candidates(
+        &self,
+        offers: &[CopyTargetObjectOffer],
+    ) -> (Vec<ObjectId>, Vec<String>, Vec<String>) {
+        let ids = offers
+            .iter()
+            .map(|offer| offer.object_id)
+            .collect::<Vec<_>>();
+        let card_ids = ids
+            .iter()
+            .map(|object_id| {
+                self.state
+                    .objects
+                    .get(object_id)
+                    .map(|object| object.card_id.clone())
+                    .unwrap_or_default()
+            })
+            .collect();
+        let names = ids
+            .iter()
+            .map(|object_id| {
+                self.state
+                    .objects
+                    .get(object_id)
+                    .and_then(|object| self.registry.get(&object.card_id))
+                    .map(|definition| definition.name.clone())
+                    .unwrap_or_else(|| "[object]".to_string())
+            })
+            .collect();
+        (ids, card_ids, names)
+    }
+
     fn copy_target_data<'a>(
         &'a self,
         item: &'a StackItem,
         mode_id: Option<&tricerules_card_model::ModeId>,
     ) -> Result<CopyTargetData<'a>, EngineError> {
-        if let Some(ability) = item.activated_ability.as_ref() {
+        if item.ability_text.is_some() {
+            let owner = item.ability_program_owner();
             if let Some(mode_id) = mode_id {
-                let mode = ability
-                    .modal
-                    .as_ref()
+                let mode = item
+                    .ability_modal()
                     .and_then(|modal| modal.mode_by_id(mode_id))
-                    .ok_or(EngineError::Illegal(
-                        "copied activated mode no longer exists",
-                    ))?;
-                if mode.program.is_some() {
-                    return Err(EngineError::ProgramInvariant(
-                        "copying activated modal Programs is unsupported",
-                    ));
-                }
-                return Ok((&mode.effects, mode.targeting.as_ref(), None));
+                    .ok_or(EngineError::Illegal("copied ability mode no longer exists"))?;
+                let program = owner.as_ref().and_then(|owner| match owner {
+                    tricerules_card_model::ProgramOwnerId::Ability(definition) => {
+                        ability_mode_program(self, definition, mode_id)
+                    }
+                    _ => None,
+                });
+                return Ok((&mode.effects, mode.targeting.as_ref(), program));
             }
-            let program = item
-                .ability_program_owner()
-                .and_then(|owner| self.registry.compiled_program_for_owner(&owner));
-            return Ok((&ability.effect, ability.targeting.as_ref(), program));
+            let (effects, targeting) = item
+                .triggered_ability
+                .as_ref()
+                .map(|ability| (&ability.effect, ability.targeting.as_ref()))
+                .or_else(|| {
+                    item.activated_ability
+                        .as_ref()
+                        .map(|ability| (&ability.effect, ability.targeting.as_ref()))
+                })
+                .ok_or(EngineError::ProgramInvariant(
+                    "ability on the stack has no captured definition",
+                ))?;
+            let program = owner.and_then(|owner| self.registry.compiled_program_for_owner(&owner));
+            return Ok((effects, targeting, program));
         }
         let face = self
             .registry
@@ -359,7 +392,7 @@ impl GameEngine {
         let (effects, targeting, program) =
             self.copy_target_data(item, occurrence.mode_id.as_ref())?;
         let source = TargetSourceIdentity::for_stack_item(self, item);
-        let trigger_context = if item.activated_ability.is_some() {
+        let trigger_context = if item.ability_text.is_some() {
             item.trigger_context
         } else {
             TriggerContext::default()
@@ -381,12 +414,14 @@ impl GameEngine {
             .ok_or(EngineError::ProgramInvariant(
                 "copy target occurrence references an unknown group",
             ))?;
+        let x_bound = x_target_group_indices(effects, targeting, program)
+            .contains(&(occurrence.group_index as usize));
         group.valid_permanent_ids.retain(|object_id| {
             required_target_controller_is_current(
                 self,
                 *object_id,
                 occurrence.original.required_controller,
-            )
+            ) && (!x_bound || self.mana_value_is(*object_id, item.chosen_x))
         });
         group.valid_permanent_targets.retain(|target| {
             required_target_controller_is_current(
@@ -395,7 +430,14 @@ impl GameEngine {
                 occurrence.original.required_controller,
             )
         });
+        // CR 115.5: a spell or ability on the stack is an illegal target for itself.
+        group.valid_stack_ids.retain(|&id| id != item.id);
         Ok(group)
+    }
+
+    fn mana_value_is(&self, object_id: ObjectId, mana_value: u32) -> bool {
+        self.characteristics(object_id)
+            .is_some_and(|value| value.mana_value == mana_value)
     }
 
     /// Consume one typed choice for one occurrence. Empty selection is the explicit
@@ -555,7 +597,7 @@ impl GameEngine {
         )
     }
 
-    fn validate_copy_target_occurrence(
+    pub(super) fn validate_copy_target_occurrence(
         &self,
         item: &StackItem,
         occurrence: &CopyTargetOccurrence,
@@ -587,7 +629,18 @@ impl GameEngine {
         }) {
             return Err(EngineError::Illegal("copy target generation is stale"));
         }
-        if item.activated_ability.is_some()
+        if target.kind == rv1::TargetRefKind::Stack as i32 && target.object_id == item.id {
+            return Err(EngineError::Illegal(
+                "a spell or ability can't target itself",
+            ));
+        }
+        if x_target_group_indices(effects, targeting, program)
+            .contains(&(occurrence.group_index as usize))
+            && !self.mana_value_is(target.object_id, item.chosen_x)
+        {
+            return Err(EngineError::Illegal("target must have mana value X"));
+        }
+        if item.ability_text.is_some()
             && occurrence.mode_id.is_some()
             && matches!(
                 rv1::TargetRefKind::try_from(target.kind),
@@ -771,7 +824,8 @@ impl GameEngine {
         let controller = stack.item.controller;
         let prototyped = stack.item.prototyped;
         let mut copy_item = stack.item;
-        let is_ability = copy_item.activated_ability.is_some();
+        let is_ability = copy_item.ability_text.is_some();
+        let is_triggered = copy_item.is_triggered;
         let ability_source = if is_ability {
             copy_item.source_permanent_id.and_then(|source_id| {
                 self.public_stack_ability_source(source_id, copy_item.source_zone_change)
@@ -784,23 +838,11 @@ impl GameEngine {
             .clone()
             .map(|text| format!("{text} (copy)"))
             .unwrap_or_else(|| "(copy)".to_string());
-        if copy_item.chosen_modes.is_empty() {
-            copy_item.targets = selected_targets.clone();
-        } else {
-            let mut selected_iter = selected_targets.iter().cloned();
-            for mode in &mut copy_item.chosen_modes {
-                for target in &mut mode.targets {
-                    *target = selected_iter.next().ok_or(EngineError::ProgramInvariant(
-                        "copied modal target receipt is missing",
-                    ))?;
-                }
-            }
-            if selected_iter.next().is_some() {
-                return Err(EngineError::ProgramInvariant(
-                    "copied spell has extra target receipts",
-                ));
-            }
-        }
+        copy_item
+            .replace_chosen_targets(selected_targets.clone())
+            .ok_or(EngineError::ProgramInvariant(
+                "copy has the wrong number of target receipts",
+            ))?;
 
         let copied_name = if is_ability {
             self.state
@@ -816,26 +858,7 @@ impl GameEngine {
                 .unwrap_or_else(|| card_id.clone())
         };
 
-        let selected_targets: Vec<_> = if copy_item.chosen_modes.is_empty() {
-            copy_item.targets.to_vec()
-        } else {
-            copy_item
-                .chosen_modes
-                .iter()
-                .flat_map(|mode| mode.targets.iter().cloned())
-                .collect()
-        };
-        let published_targets: Vec<_> = selected_targets
-            .iter()
-            .map(|target| rv1::TargetRef {
-                counter_amount: target.counter_amount,
-                object_id: target.object_id,
-                damage_amount: target.damage_amount,
-                group_index: target.group_index,
-                kind: target.kind,
-                expected_zone_change_generation: target.zone_change_generation,
-            })
-            .collect();
+        let published_targets = selected_targets.iter().map(target_ref).collect();
         let event_targets = selected_targets;
         let chosen_cast_cost_labels = copy_item
             .cast_cost_receipts
@@ -848,49 +871,48 @@ impl GameEngine {
             .get(&copy_id)
             .cloned()
             .unwrap_or_default();
-        let (chosen_mode_indices, chosen_mode_labels, chosen_mode_presentations) =
-            if let Some(ability) = copy_item.activated_ability.as_ref() {
-                super::super::presentation::activated_stack_mode_presentation(
-                    self.registry,
-                    ability,
-                    copy_item.ability_text.as_deref().unwrap_or("Ability"),
-                    &copy_item.chosen_modes,
-                    copy_presentation.primary.as_ref(),
-                )
-                .map_err(EngineError::ProgramInvariant)?
-            } else if copy_item.chosen_modes.is_empty() {
-                (Vec::new(), Vec::new(), Vec::new())
-            } else {
-                let modal = self
-                    .registry
-                    .get(&card_id)
-                    .and_then(|definition| definition.face(face_index))
-                    .and_then(|face| face.modal_spell.as_ref())
-                    .ok_or(EngineError::Illegal(
-                        "copied modal spell has no mode definition",
-                    ))?;
-                let indices = copy_item
-                    .chosen_modes
-                    .iter()
-                    .map(|chosen| {
-                        modal
-                            .mode_index(&chosen.mode_id)
-                            .map(|index| index as u32)
-                            .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
-                let labels = copy_item
-                    .chosen_modes
-                    .iter()
-                    .map(|chosen| {
-                        modal
-                            .mode_by_id(&chosen.mode_id)
-                            .map(|mode| mode_fallback(&copied_name, &mode.mode_id))
-                            .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
-                (indices, labels, copy_presentation.chosen_modes.clone())
-            };
+        let (chosen_mode_indices, chosen_mode_labels, chosen_mode_presentations) = if is_ability {
+            super::super::presentation::ability_stack_mode_presentation(
+                self.registry,
+                copy_item.ability_modal(),
+                copy_item.ability_text.as_deref().unwrap_or("Ability"),
+                &copy_item.chosen_modes,
+                copy_presentation.primary.as_ref(),
+            )
+            .map_err(EngineError::ProgramInvariant)?
+        } else if copy_item.chosen_modes.is_empty() {
+            (Vec::new(), Vec::new(), Vec::new())
+        } else {
+            let modal = self
+                .registry
+                .get(&card_id)
+                .and_then(|definition| definition.face(face_index))
+                .and_then(|face| face.modal_spell.as_ref())
+                .ok_or(EngineError::Illegal(
+                    "copied modal spell has no mode definition",
+                ))?;
+            let indices = copy_item
+                .chosen_modes
+                .iter()
+                .map(|chosen| {
+                    modal
+                        .mode_index(&chosen.mode_id)
+                        .map(|index| index as u32)
+                        .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let labels = copy_item
+                .chosen_modes
+                .iter()
+                .map(|chosen| {
+                    modal
+                        .mode_by_id(&chosen.mode_id)
+                        .map(|mode| mode_fallback(&copied_name, &mode.mode_id))
+                        .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            (indices, labels, copy_presentation.chosen_modes.clone())
+        };
         self.state.stack.push(copy_item);
         self.state.passes_since_stack_change = 0;
 
@@ -927,7 +949,7 @@ impl GameEngine {
                             .get(&card_id)
                             .is_some_and(|d| d.layout == Layout::Preparation && face_index == 1),
                     is_copy: true,
-                    is_triggered: false,
+                    is_triggered,
                     copy_source_object_id,
                     chosen_mode_indices,
                     chosen_mode_labels,
@@ -987,7 +1009,18 @@ impl GameEngine {
     }
 }
 
-fn copy_target_occurrences(item: &StackItem) -> Vec<CopyTargetOccurrence> {
+pub(super) fn target_ref(target: &StackTarget) -> rv1::TargetRef {
+    rv1::TargetRef {
+        counter_amount: target.counter_amount,
+        object_id: target.object_id,
+        damage_amount: target.damage_amount,
+        group_index: target.group_index,
+        kind: target.kind,
+        expected_zone_change_generation: target.zone_change_generation,
+    }
+}
+
+pub(super) fn copy_target_occurrences(item: &StackItem) -> Vec<CopyTargetOccurrence> {
     let mut occurrences = Vec::new();
     let mut append = |mode_id: Option<tricerules_card_model::ModeId>, targets: &[StackTarget]| {
         let mut slots_by_group = HashMap::<u32, u32>::new();
@@ -1037,7 +1070,7 @@ fn copy_target_identity(target: &StackTarget) -> CopyTargetIdentity {
     }
 }
 
-fn same_copy_target_identity(left: &StackTarget, right: &StackTarget) -> bool {
+pub(super) fn same_copy_target_identity(left: &StackTarget, right: &StackTarget) -> bool {
     copy_target_identity(left) == copy_target_identity(right)
 }
 

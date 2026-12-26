@@ -182,7 +182,8 @@ is postcombat and counts toward `AtBeginningOfSecondMainPhase`, which fires only
 actual second main phase (CR 505.1b). "If it's the first combat phase of the turn" is
 `CurrentPhase(phase: FirstCombatPhaseOfTurn)` (Genji Glove, Raph & Leo, Sibling Rivals); "if it's
 a main phase" and "if it's your combat phase" are `CurrentPhase(phase: MainPhase | CombatPhase)`,
-inside `AllOf` with `ActivePlayer(players: Controller)` for "your". Phases anchored to another
+inside `AllOf` with `ActivePlayer(players: Controller)` for "your"; the same condition may wrap the
+effect itself in a `Conditional` when the rest of the text applies anyway (Great Train Heist). Phases anchored to another
 phase ("after the second main phase this turn"), several added combats, and attack rules scoped to
 an added combat are not yet supported (#550).
 
@@ -1291,6 +1292,13 @@ declines. Omit `count` for "sacrifice any number", which requires `optional: tru
 receipt. The flag defaults to `false` and is serialized only when set, so existing mandatory
 definitions keep their shape.
 
+"Target opponent sacrifices ... of their choice" is `players: TargetedPlayer(group_index: 0, kind:
+OpponentPlayer)`, bound to that effect's own target group. `count` is any `Amount` and may read that
+player's permanents, so "half the creatures they control, rounded up" is `DivideRoundedDown` over an
+`Affine` of the count plus one. `Count(PlayerLifeAggregate(players: TargetedPlayer(..), ..))` reads
+the targeted player's life the same way (Rush of Dread). Both are rejected on an instruction that
+does not target a player.
+
 The other admitted ability-Program form is `PutInOwnersLibrary(AttachedObject, Shuffle)`. It uses the
 ability source's current attachment when one remains, or the source incarnation's captured
 departure last-known attachment when the Aura has left. That record retains the attached object's
@@ -1554,6 +1562,12 @@ zone. Read it with `IfResult`; the binding is optional. Ostrich-Horse and Ainok 
     kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)))]),
   no: ())),
 ```
+
+`count: 2` chooses up to that many cards (exactly that many, if able, without `optional`), which move
+at the same time: "put up to two creature and/or land cards from among the milled cards into your
+hand" (Smuggler's Surprise). A bound receipt then has cardinality `0..count`. From
+`WholeCurrentGraveyard`, `max_total_mana_value: Some(4)` limits one or two cards by their combined
+mana value, and may put them onto the battlefield together (Lively Dirge). Neither choice targets.
 
 `WholeCurrentGraveyard` remains a separate, explicit source. Do not replace it with the Mill cohort
 when an effect allows any currently matching graveyard card, or reverse that substitution when the
@@ -3106,6 +3120,24 @@ Primitives this family uses that other cards can share:
   effect can still grant the keyword.
 - In a Program, a spell's `MoveGraveyardCards` to the battlefield binds the returned permanent.
   `CreateTokenCopies(source: PreviousEffectObject(matching: ...))` can copy it (Coiling Rebirth).
+- `MoveGraveyardCards(destination: Battlefield(), attached_to: Some((kind: Creature, controller:
+  You)), ...)` returns an Aura or Equipment attached to a creature chosen as it enters. The creature
+  is not a target. An Aura with no legal creature stays in the graveyard; an Equipment enters
+  unattached (One Last Job).
+- `ExchangeControl(targets: ...)` with one group of exactly two targets exchanges control of them
+  permanently, or does nothing if either is illegal or one player controls both (Shifting Grift).
+- `ApplyPermanentModifier(modifier: SetColors([White]), ...)` replaces every color; `[]` makes the
+  permanent colorless (Metamorphic Blast).
+- `CopyTargetSpellOrAbility(spell_filter: ...)` copies a targeted spell, activated ability or
+  triggered ability, and its controller may choose new targets for the copy; `spell_filter` limits
+  only spells. `ChangeTargetOfSpellOrAbility` targets a spell or ability with a single target and
+  makes the controller choose a different legal one if there is one (Return the Favor).
+- `CreateDelayedTriggerThisTurn(damaged_player: Some(TargetedPlayer(..)), ...)` watches combat damage
+  to the targeted player only; the trigger itself keeps `damaged_player: AnyPlayer` (Great Train
+  Heist).
+- A Program's one-card `SearchLibrary` may end in `Hand` or `Graveyard`. In a modal object with one
+  Program mode every mode needs one, so `PutPermanentFromHand` and `GrantKeywordsAllPermanents` are
+  Program leaves too (Lively Dirge, Smuggler's Surprise). Each mode reads only its own targets.
 - In a Program, `DestroyAll` binds the cards it destroyed, and `ChooseCard(source:
   CardResultCohort(players: Controller), ...)` returns one that was put into your graveyard
   (Starfall Invocation).

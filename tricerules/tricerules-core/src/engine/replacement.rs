@@ -735,6 +735,7 @@ impl GameEngine {
                 }
                 ResolvingPermanentModifier::SetBasePowerToughness { .. }
                 | ResolvingPermanentModifier::SetCreatureTypes(_)
+                | ResolvingPermanentModifier::SetColors(_)
                 | ResolvingPermanentModifier::GrantCantBeBlocked
                 | ResolvingPermanentModifier::GrantKeywords(_)
                 | ResolvingPermanentModifier::GrantActivatedAbility(_) => {}
@@ -1336,12 +1337,8 @@ impl GameEngine {
                 .map(|candidate| candidate.values.clone())
                 .or_else(|| self.copiable_values_for(entry.event.object_id))
                 .ok_or(EngineError::Illegal("entry Aura values missing"))?;
-            let legal = self.entry_aura_candidates(
-                entry.event.object_id,
-                entry.event.destination_controller,
-                &values,
-                &filter,
-            );
+            let legal = self.entry_attachment_candidates(&entry.event, &values, &filter);
+            let equipment = Self::equipment_attaches_on_entry(&entry.event, &values.face);
             let retained: Vec<_> = pending
                 .presentation
                 .candidates
@@ -1367,7 +1364,16 @@ impl GameEngine {
             if retained != pending.presentation.candidates {
                 self.state.pending_resolution = None;
                 self.state.pending_replacement_event = None;
-                if retained.is_empty() {
+                if retained.is_empty() && equipment {
+                    // CR 301.5: with no host left, the Equipment still enters, unattached.
+                    let event = &mut entry.event;
+                    event.pending_copy_candidate = event
+                        .pending_aura_recipient
+                        .take()
+                        .and_then(|choice| choice.copy_candidate);
+                    event.attach_on_entry = None;
+                    return self.reprocess_entry_after_departure(pending, stack, entry, events);
+                } else if retained.is_empty() {
                     events.extend(
                         self.finish_entry_skipped_by_departure(
                             stack,
@@ -1403,39 +1409,50 @@ impl GameEngine {
         if affected_application {
             self.state.pending_resolution = None;
             self.state.pending_replacement_event = None;
-            match self.advance_or_park_battlefield_entry(
-                stack.item.clone(),
-                entry.event,
-                entry.completion.clone(),
-                events,
-            ) {
-                BattlefieldEntryProgress::Parked => self.transfer_entry_choice_resume(&stack),
-                BattlefieldEntryProgress::Skipped(event) => {
-                    events.extend(
-                        self.finish_entry_skipped_by_departure(
-                            stack,
-                            *event,
-                            entry.completion,
-                            Vec::new(),
-                        )?
-                        .events,
-                    );
-                }
-                BattlefieldEntryProgress::Ready(event) => {
-                    events.extend(
-                        self.complete_pending_battlefield_entry(
-                            pending,
-                            *event,
-                            entry.completion,
-                            Vec::new(),
-                        )?
-                        .events,
-                    );
-                }
+            return self.reprocess_entry_after_departure(pending, stack, entry, events);
+        }
+        self.state.pending_replacement_event =
+            Some(PendingReplacementEvent::BattlefieldEntry(Box::new(entry)));
+        Ok(())
+    }
+
+    /// Run a parked entry again after a departed player's objects changed what it can still do.
+    fn reprocess_entry_after_departure(
+        &mut self,
+        pending: PendingResolution,
+        stack: ParkedStackResolution,
+        entry: PendingBattlefieldEntry,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        match self.advance_or_park_battlefield_entry(
+            stack.item.clone(),
+            entry.event,
+            entry.completion.clone(),
+            events,
+        ) {
+            BattlefieldEntryProgress::Parked => self.transfer_entry_choice_resume(&stack),
+            BattlefieldEntryProgress::Skipped(event) => {
+                events.extend(
+                    self.finish_entry_skipped_by_departure(
+                        stack,
+                        *event,
+                        entry.completion,
+                        Vec::new(),
+                    )?
+                    .events,
+                );
             }
-        } else {
-            self.state.pending_replacement_event =
-                Some(PendingReplacementEvent::BattlefieldEntry(Box::new(entry)));
+            BattlefieldEntryProgress::Ready(event) => {
+                events.extend(
+                    self.complete_pending_battlefield_entry(
+                        pending,
+                        *event,
+                        entry.completion,
+                        Vec::new(),
+                    )?
+                    .events,
+                );
+            }
         }
         Ok(())
     }
@@ -2150,19 +2167,41 @@ impl GameEngine {
             AttachmentRecipient::Player(pid) => pid as ObjectId,
         };
         Ok(self
-            .entry_aura_candidates(
-                event.object_id,
-                event.destination_controller,
-                &values,
-                &receipt.filter,
-            )
+            .entry_attachment_candidates(event, &values, &receipt.filter)
             .contains(&recipient_id))
+    }
+
+    /// Whether this entrant is an Equipment its instruction attaches. Losing its host leaves it
+    /// unattached (CR 301.5), where an Aura would not enter at all (CR 303.4g).
+    fn equipment_attaches_on_entry(event: &BattlefieldEntryEvent, face: &CardFace) -> bool {
+        event.attach_on_entry.is_some()
+            && !face.is_aura
+            && face.types.iter().any(|kind| kind == "Equipment")
+    }
+
+    /// An accepted Equipment host that is no longer legal is dropped, and the entry goes on.
+    fn unattach_stale_entering_equipment(
+        &mut self,
+        event: &mut BattlefieldEntryEvent,
+    ) -> Result<(), EngineError> {
+        let equipment = event.accepted_aura_recipient.is_some()
+            && self
+                .battlefield_entry_face(event)
+                .is_some_and(|face| Self::equipment_attaches_on_entry(event, &face));
+        if equipment && !self.accepted_entry_aura_recipient_current(event)? {
+            event.attached_to = None;
+            event.accepted_aura_recipient = None;
+        }
+        Ok(())
     }
 
     pub(super) fn prune_invalid_zone_entry_auras(
         &mut self,
         batch: &mut crate::state::PendingZoneEntryBatch,
     ) -> Result<(), EngineError> {
+        for event in &mut batch.ready {
+            self.unattach_stale_entering_equipment(event)?;
+        }
         let mut skipped = HashSet::new();
         for event in &batch.ready {
             if !self.accepted_entry_aura_recipient_current(event)? {
@@ -2304,19 +2343,20 @@ impl GameEngine {
             SpellEffectKind::AuraAttach { target } => Some(target.clone()),
             _ => None,
         });
-        let Some(filter) = filter else {
-            return BattlefieldEntryProgress::Ready(Box::new(event));
+        let equipment = Self::equipment_attaches_on_entry(&event, &face);
+        let filter = match (filter, &event.attach_on_entry) {
+            (Some(filter), _) => filter,
+            (None, Some(host)) if equipment => host.as_ref().clone(),
+            _ => return BattlefieldEntryProgress::Ready(Box::new(event)),
         };
         let Some(mut values) = self.copiable_values_for(event.object_id) else {
             return BattlefieldEntryProgress::Ready(Box::new(event));
         };
         values.face = face;
-        let recipients = self.entry_aura_candidates(
-            event.object_id,
-            event.destination_controller,
-            &values,
-            &filter,
-        );
+        let recipients = self.entry_attachment_candidates(&event, &values, &filter);
+        if recipients.is_empty() && equipment {
+            return BattlefieldEntryProgress::Ready(Box::new(event));
+        }
         if recipients.is_empty() {
             return BattlefieldEntryProgress::Skipped(Box::new(event));
         }
@@ -2358,6 +2398,40 @@ impl GameEngine {
             events,
         );
         BattlefieldEntryProgress::Parked
+    }
+
+    /// The legal hosts of an entering Aura, or of an Equipment its instruction attaches: `filter`
+    /// is the Aura's own enchant restriction or the Equipment's required host, and an instruction
+    /// naming the host narrows an Aura further.
+    fn entry_attachment_candidates(
+        &mut self,
+        event: &BattlefieldEntryEvent,
+        values: &CopiableValues,
+        filter: &ObjectFilter,
+    ) -> Vec<ObjectId> {
+        // CR 301.5c: an Equipment that's also a creature can't equip a creature.
+        if Self::equipment_attaches_on_entry(event, &values.face) && values.face.is_creature {
+            return Vec::new();
+        }
+        let mut candidates = self.entry_aura_candidates(
+            event.object_id,
+            event.destination_controller,
+            values,
+            filter,
+        );
+        if let Some(host) = event.attach_on_entry.as_deref() {
+            candidates.retain(|&candidate| {
+                !filter.is_player()
+                    && super::targeting::attachment_filter_legal(
+                        self,
+                        host,
+                        AttachmentRecipient::Object(candidate),
+                        event.object_id,
+                        event.destination_controller,
+                    )
+            });
+        }
+        candidates
     }
 
     /// Evaluate legal recipients against the characteristics the Aura will enter with, without
@@ -2465,7 +2539,14 @@ impl GameEngine {
                     .map(|definition| definition.name.clone())
             })
             .unwrap_or_else(|| "this Aura".to_string());
-        let prompt = format!("Choose what {name} will enchant as it enters.");
+        let equipment = self
+            .battlefield_entry_face(&event)
+            .is_some_and(|face| Self::equipment_attaches_on_entry(&event, &face));
+        let prompt = if equipment {
+            format!("Choose the creature {name} will be attached to as it enters.")
+        } else {
+            format!("Choose what {name} will enchant as it enters.")
+        };
         let candidate_card_ids =
             if filter.is_player() {
                 vec![String::new(); recipients.len()]
@@ -3979,7 +4060,7 @@ impl GameEngine {
     pub(super) fn complete_pending_battlefield_entry(
         &mut self,
         pending: PendingResolution,
-        event: BattlefieldEntryEvent,
+        mut event: BattlefieldEntryEvent,
         completion: BattlefieldEntryCompletion,
         mut events: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
@@ -3990,6 +4071,7 @@ impl GameEngine {
                 "battlefield-entry continuation missing",
             ))?
             .clone();
+        self.unattach_stale_entering_equipment(&mut event)?;
         if !self.accepted_entry_aura_recipient_current(&event)? {
             return self.finish_skipped_battlefield_entry(stack, event, completion, events);
         }
@@ -5644,6 +5726,7 @@ mod tests {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             attached_to: None,
         };
         let replacement =
@@ -5898,6 +5981,7 @@ mod tests {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             applied_effects: Vec::new(),
         };
         append_entry_counter_placement(
@@ -5982,6 +6066,7 @@ mod tests {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             applied_effects: Vec::new(),
         };
         let condition = GameCondition::Quantity {
@@ -6075,6 +6160,7 @@ mod tests {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             applied_effects: Vec::new(),
         };
 
@@ -6158,6 +6244,7 @@ mod tests {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             applied_effects: Vec::new(),
         };
 

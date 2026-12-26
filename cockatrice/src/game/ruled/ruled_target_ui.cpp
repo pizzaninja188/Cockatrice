@@ -851,14 +851,14 @@ bool RuledTargetUi::tryHandleRuledAbilityTargetClick(RuledPlayerActions *actions
         const bool isPublicPile = zoneName == ZoneNames::GRAVE || zoneName == ZoneNames::EXILE;
         if (zoneName != ZoneNames::TABLE && zoneName != ZoneNames::STACK && !isPublicPile) {
             handler->emitLocalLog(
-                RuledPlayerActions::tr("Select a target on the battlefield, stack, graveyard, or exile for the copy."));
+                RuledPlayerActions::tr("Select a new target on the battlefield, stack, graveyard, or exile."));
             return true;
         }
         const int ownerPlayerId = card->getOwner() ? card->getOwner()->getPlayerInfo()->getId() : -1;
         const quint32 targetOid = isPublicPile ? RuledActions::resolvePublicZoneObjectId(handler, card)
                                                : handler->engineOidForCardId(ownerPlayerId, card->getId());
         if (targetOid == 0 || !handler->isPendingChoiceCandidate(RuledClientState::ChoiceKind::CopyTarget, targetOid)) {
-            handler->emitLocalLog(RuledPlayerActions::tr("That is not a valid target for the copy."));
+            handler->emitLocalLog(RuledPlayerActions::tr("That is not a valid new target."));
             return true;
         }
         handler->submitPendingChoiceObject(targetOid);
@@ -1000,7 +1000,7 @@ bool RuledTargetUi::tryHandleRuledAbilityTargetPlayerClick(RuledPlayerActions *a
         }
         const quint32 targetPlayerId = static_cast<quint32>(targetPlayer->getPlayerInfo()->getId());
         if (!handler->isPendingCopyTargetPlayerCandidate(targetPlayerId)) {
-            handler->emitLocalLog(RuledPlayerActions::tr("That player is not a valid target for the copy."));
+            handler->emitLocalLog(RuledPlayerActions::tr("That player is not a valid new target."));
             return true;
         }
         handler->submitPendingCopyTargetPlayer(targetPlayerId);

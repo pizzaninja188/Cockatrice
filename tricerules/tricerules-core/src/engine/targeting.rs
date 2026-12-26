@@ -767,7 +767,8 @@ pub(super) fn target_ref_role_legality_error(
             TargetRole::CreaturePermanent => rv1::TargetRefKind::Permanent,
             TargetRole::StackSpell(_)
             | TargetRole::StackAbility
-            | TargetRole::StackSpellOrAbility(_) => rv1::TargetRefKind::Stack,
+            | TargetRole::StackSpellOrAbility(_)
+            | TargetRole::StackObjectWithSingleTarget => rv1::TargetRefKind::Stack,
             TargetRole::GraveyardCard(_) => rv1::TargetRefKind::Graveyard,
             TargetRole::PermanentOrGraveyardCard(..) if kind == rv1::TargetRefKind::Permanent => {
                 kind
@@ -841,6 +842,14 @@ pub(super) fn target_ref_role_legality_error(
                     caster,
                 ),
             "target must be an ability or a matching spell on the stack",
+        ),
+        TargetRole::StackObjectWithSingleTarget => (
+            engine
+                .state
+                .stack
+                .iter()
+                .any(|item| item.id == tid && item.chosen_targets().count() == 1),
+            "target must be a spell or ability with a single target",
         ),
         TargetRole::GraveyardCard(filter) => (
             graveyard_target_legal(engine, filter, tid, caster, source, trigger_context),

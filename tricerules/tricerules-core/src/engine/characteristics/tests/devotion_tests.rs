@@ -1029,6 +1029,7 @@ fn devotion_projected_entry_excludes_own_pip_and_uses_destination_controller() {
         pending_copy_candidate: None,
         pending_aura_recipient: None,
         accepted_aura_recipient: None,
+        attach_on_entry: None,
         applied_effects: vec![],
     };
     let face = engine

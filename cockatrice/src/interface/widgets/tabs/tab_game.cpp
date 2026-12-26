@@ -1059,12 +1059,13 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
         state.text = h->pendingChoicePromptText(ChoiceKind::AttackingTokenDefender) +
                      tr("\nClick the opponent, planeswalker, or Battle the token should attack.");
     } else if (h->hasPendingChoiceOfKind(ChoiceKind::CopyTarget)) {
-        // CR 707.10c: a spell copy is waiting for the local player to choose new targets.
+        // CR 707.10c / CR 115.7a: a copy may get a new target, or an object's target must change.
         state.mode = PromptMode::ClickChoice;
         state.canDecline = h->pendingClickChoiceMayDecline();
         state.clickChoiceDeclineLabel = h->pendingChoice->emptyChoiceActionLabel;
         state.text = h->pendingChoicePromptText(ChoiceKind::CopyTarget) +
-                     tr("\nClick a legal new target, or choose Keep original target.");
+                     (state.canDecline ? tr("\nClick a legal new target, or choose Keep original target.")
+                                       : tr("\nClick a legal new target."));
     } else if (h->hasPendingChoiceOfKind(ChoiceKind::PermanentChoice)) {
         state.mode = PromptMode::ClickChoice;
         state.canDecline = h->pendingClickChoiceMayDecline();

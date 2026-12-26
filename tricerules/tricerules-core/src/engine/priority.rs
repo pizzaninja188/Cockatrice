@@ -314,6 +314,13 @@ impl GameEngine {
                     // its saved discard transaction, even after the child's controller leaves.
                     return None;
                 }
+                if matches!(
+                    &pending.continuation,
+                    ResolutionContinuation::ChangeTarget { .. }
+                ) {
+                    // Restoring the saved choice refreshes its offers, or finishes unchanged.
+                    return None;
+                }
                 let stack = pending.continuation.stack()?;
                 let discard = match &pending.continuation {
                     ResolutionContinuation::PlayerSetDiscard { discard, .. } => Some(discard),
@@ -701,6 +708,11 @@ impl GameEngine {
                     // are removed, retire an unavailable copy or refresh its surviving chooser.
                     preserve = true;
                 }
+                ResolutionContinuation::ChangeTarget { .. } => {
+                    // The parent has begun resolving. After departed objects are removed, refresh
+                    // the surviving chooser's offers or finish with the target unchanged.
+                    preserve = true;
+                }
                 ResolutionContinuation::OptionalTriggeredAbility { .. } => {
                     // This optional trigger already began resolving. Preserve its exact root
                     // across controller or source-owner departure so its original choice can be
@@ -990,7 +1002,15 @@ impl GameEngine {
             })
             .collect();
         for key in departing_stack_cohorts {
-            self.state.observed_object_cohorts.remove(&key);
+            // Another player's copy of the delayed trigger still needs the shared cohort.
+            let shared = self.state.stack.iter().any(|item| {
+                !owned.contains(&item.id)
+                    && item.controller != player
+                    && item.observed_cohort_key() == Some(key)
+            });
+            if !shared {
+                self.state.observed_object_cohorts.remove(&key);
+            }
         }
         let mut removed_stack_object_ids = Vec::new();
         for id in &departing_stack_ids {
@@ -1112,6 +1132,14 @@ impl GameEngine {
                 retain_stack_key(stack);
             }
         }
+        // A surviving player's copy of the return trigger still needs its shared cohort.
+        begun_jar_returns.extend(
+            self.state
+                .stack
+                .iter()
+                .filter(|item| live_players.contains(&item.controller))
+                .filter_map(|item| item.trigger_context.memory_jar_cohort),
+        );
         self.state.memory_jar_cohorts.retain(|key, cohort| {
             live_players.contains(&cohort.controller) || begun_jar_returns.contains(key)
         });
@@ -1342,7 +1370,7 @@ impl GameEngine {
         for id in stranded {
             move_object_to_zone(&mut self.state, self.registry, id, Zone::Exile, None)?;
         }
-        self.refresh_parent_copy_targets_after_departure(events)?;
+        self.refresh_target_choice_after_departure(events)?;
         let observer_return_parked = self.drain_immediate_observer_actions(None, events)?;
         self.reconcile_departed_special_cast_resolution(events)?;
         if self.state.turn_step == TurnStep::DeclareBlockers

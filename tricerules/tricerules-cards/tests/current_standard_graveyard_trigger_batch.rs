@@ -88,6 +88,7 @@ fn soul_shackled_zombie_loses_life_only_when_a_creature_was_exiled() {
             linked_exile_id: None,
             entry_modifiers,
             one_to_battlefield: None,
+            attached_to: None,
         } if entry_modifiers.is_empty()
     ));
 

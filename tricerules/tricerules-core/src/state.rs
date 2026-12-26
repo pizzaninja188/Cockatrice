@@ -2612,6 +2612,8 @@ pub enum ResolutionContinuation {
         chooser: PlayerId,
         destination: tricerules_card_model::primitives::GraveyardDestination,
         candidates: Vec<CardChoiceCandidateRef>,
+        /// The chosen cards' greatest total mana value.
+        max_total_mana_value: Option<u32>,
         spell_label: String,
     },
     ChooseCardCommander {
@@ -2653,6 +2655,15 @@ pub enum ResolutionContinuation {
     },
     CopyTargets {
         progress: CopyTargetChoiceProgress,
+        offered_objects: Vec<CopyTargetObjectOffer>,
+        offered_players: Vec<PlayerId>,
+    },
+    /// CR 115.7a: the mandatory new target of a spell or ability already on the stack.
+    ChangeTarget {
+        /// The resolving effect that changes the target.
+        stack: ParkedStackResolution,
+        affected_object_id: ObjectId,
+        occurrence: CopyTargetOccurrence,
         offered_objects: Vec<CopyTargetObjectOffer>,
         offered_players: Vec<PlayerId>,
     },
@@ -3116,6 +3127,7 @@ impl ResolutionContinuation {
             | Self::Blight { stack, .. }
             | Self::EntryReplacement { stack }
             | Self::EntryCost { stack, .. }
+            | Self::ChangeTarget { stack, .. }
             | Self::EntryReveal { stack, .. }
             | Self::EntryBasicLandType { stack, .. }
             | Self::EntryLinkedChoice { stack, .. }
@@ -3194,6 +3206,7 @@ impl ResolutionContinuation {
             | Self::Blight { stack, .. }
             | Self::EntryReplacement { stack }
             | Self::EntryCost { stack, .. }
+            | Self::ChangeTarget { stack, .. }
             | Self::EntryReveal { stack, .. }
             | Self::EntryBasicLandType { stack, .. }
             | Self::EntryLinkedChoice { stack, .. }
@@ -3860,6 +3873,9 @@ pub struct BattlefieldEntryEvent {
     pub(crate) pending_aura_recipient: Option<PendingAuraEntryRecipient>,
     /// Accepted untargeted attachment, retained through later entry choices until commitment.
     pub(crate) accepted_aura_recipient: Option<AcceptedAuraEntryRecipient>,
+    /// The instruction puts this Aura or Equipment onto the battlefield attached to a permanent
+    /// matching this filter, relative to the controller it enters under.
+    pub(crate) attach_on_entry: Option<Box<ObjectFilter>>,
     /// Recipient chosen for an Aura revealed by an `EntersAsCopy` replacement. This remains
     /// provisional until the ordinary battlefield-entry commit.
     pub attached_to: Option<AttachmentRecipient>,
@@ -3902,6 +3918,7 @@ impl BattlefieldEntryEvent {
             pending_copy_candidate: None,
             pending_aura_recipient: None,
             accepted_aura_recipient: None,
+            attach_on_entry: None,
             applied_effects: Vec::new(),
         }
     }
@@ -4565,6 +4582,77 @@ impl StackItem {
         Some(ProgramOwnerId::ability(definition.clone()))
     }
 
+    /// The modes an activated or triggered ability on the stack was announced from.
+    pub(crate) fn ability_modal(&self) -> Option<&tricerules_card_model::ModalDef> {
+        self.triggered_ability
+            .as_ref()
+            .and_then(|ability| ability.modal.as_ref())
+            .or_else(|| self.activated_ability.as_ref()?.modal.as_ref())
+    }
+
+    /// The captured cohort a delayed "sacrifice/exile those tokens" trigger acts on. A copy of
+    /// the trigger shares its original's cohort.
+    pub(crate) fn observed_cohort_key(&self) -> Option<(ObjectId, u64)> {
+        matches!(
+            self.triggered_ability.as_ref()?.effect.as_slice(),
+            [tricerules_card_model::SpellEffectKind::ExileObservedObjects
+                | tricerules_card_model::SpellEffectKind::SacrificeObservedObjects]
+        )
+        .then_some(self.trigger_context.observed_object)
+        .flatten()
+        .map(|object| (object.object_id, object.zone_change_generation))
+    }
+
+    /// Every target chosen for this object, in announcement order. An object chosen for two
+    /// instances of the word "target" appears twice (CR 115.9a).
+    pub(crate) fn chosen_targets(&self) -> impl Iterator<Item = &StackTarget> {
+        // A modal object also lists its modes' targets together in `targets`.
+        let unmodal = if self.chosen_modes.is_empty() {
+            self.targets.as_slice()
+        } else {
+            &[]
+        };
+        unmodal
+            .iter()
+            .chain(self.chosen_modes.iter().flat_map(|mode| &mode.targets))
+    }
+
+    /// Replace every chosen target, in announcement order. `None` if the number differs.
+    pub(crate) fn replace_chosen_targets(&mut self, targets: Vec<StackTarget>) -> Option<()> {
+        if targets.len() != self.chosen_targets().count() {
+            return None;
+        }
+        let mut next = targets.iter().copied();
+        for target in self
+            .chosen_modes
+            .iter_mut()
+            .flat_map(|mode| &mut mode.targets)
+        {
+            *target = next.next()?;
+        }
+        self.targets = targets;
+        Some(())
+    }
+
+    /// This object as one of its modes sees it while resolving: `targets` holds only that mode's
+    /// targets, so "target opponent's hand" in one mode never reads another mode's target
+    /// (CR 700.2, 115.3).
+    pub(crate) fn in_mode(&self, mode_id: Option<&ModeId>) -> std::borrow::Cow<'_, Self> {
+        let mode = mode_id.and_then(|mode_id| {
+            self.chosen_modes
+                .iter()
+                .find(|mode| mode.mode_id == *mode_id)
+        });
+        match mode {
+            Some(mode) if mode.targets != self.targets => {
+                let mut item = self.clone();
+                item.targets.clone_from(&mode.targets);
+                std::borrow::Cow::Owned(item)
+            }
+            _ => std::borrow::Cow::Borrowed(self),
+        }
+    }
+
     pub fn cast_cost_condition_matches(&self, condition: &CastCostReceiptCondition) -> bool {
         cast_cost_receipts_satisfy(&self.cast_cost_receipts, condition)
     }
@@ -4830,6 +4918,8 @@ pub enum EventObserverMatcher {
     CreatureCombatDamageToPlayerThisTurn {
         controller: PlayerId,
         created_turn_instance: u64,
+        /// `None` watches damage dealt to any player.
+        damaged_player: Option<PlayerId>,
         /// Once for each damaging creature, or once for each damaged player.
         cardinality: tricerules_card_model::primitives::CombatDamageTriggerCardinality,
     },

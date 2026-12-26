@@ -472,6 +472,14 @@ pub(super) fn choose_and_sacrifice(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    // "Any number" is bounded only by the permanents the player controls.
+    let count = count.map_or(u32::MAX, |count| {
+        cx.engine.resolve_amount(
+            &count,
+            AmountContext::for_stack_item(cx.top, cx.controller)
+                .with_previous_effect_result(cx.previous_effect_result),
+        )
+    });
     let choices = super::player_recipients(cx, players)
         .into_iter()
         .map(|player| crate::state::PendingPlayerSacrificeChoice {
@@ -485,8 +493,7 @@ pub(super) fn choose_and_sacrifice(
         choices,
         current: 0,
         accepted: Vec::new(),
-        // "Any number" is bounded only by the permanents the player controls.
-        count: count.unwrap_or(u32::MAX),
+        count,
         filter,
         restriction,
         optional,

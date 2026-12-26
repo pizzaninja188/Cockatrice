@@ -1561,6 +1561,8 @@ fn resolve_zone_effect_subject(
 pub(super) struct ResolutionEffect {
     pub(super) effect: SpellEffectKind,
     target_context: ResolvedTargets,
+    /// The chosen mode this effect belongs to.
+    mode_id: Option<tricerules_card_model::ModeId>,
 }
 
 fn resolving_damage_source_id(item: &StackItem) -> ObjectId {
@@ -2294,54 +2296,56 @@ impl GameEngine {
             (effects, name)
         };
 
-        let build_entries = |effects: &[SpellEffectKind],
-                             targeting: Option<&TargetingDef>,
-                             chosen_targets: &[StackTarget],
-                             program: Option<
-            &tricerules_card_model::primitives::CompiledProgram,
-        >| {
-            let schema =
-                runtime_target_schema(self, top.controller, effects, targeting, program, None).0;
-            effects
-                .iter()
-                .cloned()
-                .enumerate()
-                .map(|(effect_index, effect)| {
-                    let mut role_groups = schema
-                        .groups
-                        .iter()
-                        .enumerate()
-                        .flat_map(|(group_index, group)| {
-                            group.bindings.iter().filter_map(move |binding| {
-                                (binding.effect_index == effect_index)
-                                    .then_some((binding.role_index, group_index as u32))
+        let build_entries =
+            |effects: &[SpellEffectKind],
+             targeting: Option<&TargetingDef>,
+             chosen_targets: &[StackTarget],
+             program: Option<&tricerules_card_model::primitives::CompiledProgram>,
+             mode_id: Option<&tricerules_card_model::ModeId>| {
+                let schema =
+                    runtime_target_schema(self, top.controller, effects, targeting, program, None)
+                        .0;
+                effects
+                    .iter()
+                    .cloned()
+                    .enumerate()
+                    .map(|(effect_index, effect)| {
+                        let mut role_groups = schema
+                            .groups
+                            .iter()
+                            .enumerate()
+                            .flat_map(|(group_index, group)| {
+                                group.bindings.iter().filter_map(move |binding| {
+                                    (binding.effect_index == effect_index)
+                                        .then_some((binding.role_index, group_index as u32))
+                                })
                             })
-                        })
-                        .collect::<Vec<_>>();
-                    role_groups.sort_by_key(|(filter_index, _)| *filter_index);
-                    let role_group_indices = role_groups
-                        .into_iter()
-                        .map(|(_, group_index)| group_index)
-                        .collect::<Vec<_>>();
-                    let selected = chosen_targets
-                        .iter()
-                        .filter(|target| {
-                            role_group_indices.is_empty()
-                                || role_group_indices.contains(&target.group_index)
-                        })
-                        .collect::<Vec<_>>();
-                    ResolutionEffect {
-                        effect,
-                        target_context: ResolvedTargets::new(
-                            !role_group_indices.is_empty(),
-                            selected.iter().map(|target| target.object_id).collect(),
-                            selected.iter().map(|target| **target).collect(),
-                            role_group_indices,
-                        ),
-                    }
-                })
-                .collect::<Vec<_>>()
-        };
+                            .collect::<Vec<_>>();
+                        role_groups.sort_by_key(|(filter_index, _)| *filter_index);
+                        let role_group_indices = role_groups
+                            .into_iter()
+                            .map(|(_, group_index)| group_index)
+                            .collect::<Vec<_>>();
+                        let selected = chosen_targets
+                            .iter()
+                            .filter(|target| {
+                                role_group_indices.is_empty()
+                                    || role_group_indices.contains(&target.group_index)
+                            })
+                            .collect::<Vec<_>>();
+                        ResolutionEffect {
+                            effect,
+                            target_context: ResolvedTargets::new(
+                                !role_group_indices.is_empty(),
+                                selected.iter().map(|target| target.object_id).collect(),
+                                selected.iter().map(|target| **target).collect(),
+                                role_group_indices,
+                            ),
+                            mode_id: mode_id.cloned(),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+            };
 
         let mut resolution_effects: Vec<ResolutionEffect> = Vec::new();
         if !top.chosen_modes.is_empty() {
@@ -2389,6 +2393,7 @@ impl GameEngine {
                             mode.targeting.as_ref(),
                             &chosen.targets,
                             program,
+                            Some(&chosen.mode_id),
                         ));
                     }
                 }
@@ -2433,7 +2438,13 @@ impl GameEngine {
                     .and_then(|definition| definition.face(top.face_index))
                     .and_then(|face| face_program(self, card_id, &face.face_id))
             };
-            resolution_effects.extend(build_entries(&effects, targeting, &top.targets, program));
+            resolution_effects.extend(build_entries(
+                &effects,
+                targeting,
+                &top.targets,
+                program,
+                None,
+            ));
         }
 
         if !top.resolution_branch_choices.is_empty() {
@@ -2504,6 +2515,7 @@ impl GameEngine {
             let ResolutionEffect {
                 effect,
                 target_context,
+                mode_id,
             } = entry;
             // A zero-target Vronos activation still creates its delayed no-op occurrence.
             // The stack-wide CR 608.2b check already rejected wholly illegal chosen targets.
@@ -2529,7 +2541,7 @@ impl GameEngine {
                     .affected_player
                     .unwrap_or(top.controller),
             }
-            .execute(self, top, spell_label, events)?;
+            .execute(self, &top.in_mode(mode_id.as_ref()), spell_label, events)?;
             if outcome == EffectOutcome::GameEnded {
                 self.state
                     .millennium_calendar_state_trigger_stack_keys
@@ -4851,6 +4863,7 @@ mod attached_subject_tests {
         ]
         .into_iter()
         .map(|effect| ResolutionEffect {
+            mode_id: None,
             effect,
             target_context: ResolvedTargets::default(),
         })
@@ -9118,6 +9131,7 @@ mod attached_subject_tests {
             ]
             .into_iter()
             .map(|effect| ResolutionEffect {
+                mode_id: None,
                 effect,
                 target_context: ResolvedTargets::default(),
             })
@@ -10809,6 +10823,7 @@ mod attached_subject_tests {
                 ]
                 .into_iter()
                 .map(|effect| ResolutionEffect {
+                    mode_id: None,
                     effect,
                     target_context: ResolvedTargets::new(false, targets.clone(), vec![], vec![]),
                 })
@@ -10882,6 +10897,7 @@ mod attached_subject_tests {
             ]
             .into_iter()
             .map(|(effect, targets)| ResolutionEffect {
+                mode_id: None,
                 effect,
                 target_context: ResolvedTargets::new(false, targets, vec![], vec![]),
             })

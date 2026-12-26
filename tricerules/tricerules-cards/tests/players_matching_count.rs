@@ -120,7 +120,7 @@ fn players_matching_birth_of_the_imperium_chapters() {
         panic!("chapter II: each opponent sacrifices");
     };
     assert_eq!(*players, PlayerRecipient::EachOpponent);
-    assert_eq!(*count, Some(1));
+    assert_eq!(*count, Some(tricerules_cards::Amount::Fixed(1)));
     assert_eq!(filter.kind, TargetKind::Creature);
     assert!(matches!(
         three.effect.as_slice(),

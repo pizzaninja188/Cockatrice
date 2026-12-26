@@ -1227,6 +1227,7 @@ fn event(engine: &GameEngine, oid: ObjectId) -> BattlefieldEntryEvent {
         pending_copy_candidate: None,
         pending_aura_recipient: None,
         accepted_aura_recipient: None,
+        attach_on_entry: None,
         applied_effects: Vec::new(),
     }
 }

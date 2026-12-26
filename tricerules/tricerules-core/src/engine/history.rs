@@ -2460,6 +2460,24 @@ impl GameEngine {
             CountExpression::CardsDrawnThisTurn { players } => {
                 self.cards_drawn_this_turn_count(*players, context.controller) as i64
             }
+            CountExpression::PlayerLifeAggregate {
+                players: RelativePlayerSet::TargetedPlayer { group_index, .. },
+                ..
+            } => selected_condition_player(
+                ConditionPlayerSet::ChosenTarget {
+                    group_index: *group_index,
+                    target_index: 0,
+                },
+                context.stack_item.map(|item| item.targets.as_slice()),
+                None,
+            )
+            .and_then(|target| {
+                self.state
+                    .players
+                    .iter()
+                    .find(|player| player.id == target && !player.has_lost)
+            })
+            .map_or(0, |player| i64::from(player.life)),
             CountExpression::PlayerLifeAggregate { players, aggregate } => {
                 live_player_life_aggregate(&self.state, *players, *aggregate, context.controller)
                     .map_or(0, i64::from)

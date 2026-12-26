@@ -934,7 +934,8 @@ public:
         QHash<int, quint32> orderCardIdToOid;
         QVector<ruled::v1::ReplacementEffectOption> replacementOptions;
         bool replacementSubmitting = false;
-        /// CopyTarget's empty single-occurrence answer preserves the original target receipt.
+        /// CopyTarget's empty single-occurrence answer preserves the original target receipt. Empty
+        /// when the choice is mandatory (changing a target, CR 115.7a).
         QString emptyChoiceActionLabel;
     };
 
@@ -1252,8 +1253,8 @@ public:
         return stackTargetKindByStackAndTargetOid.value(stackTargetKey(stackOid, targetOid),
                                                         RuledTargetItemKind::Unknown);
     }
-    /// Record where a target lived when its arrow was first drawn. Write-once: a second call is
-    /// ignored, which is the invariant that keeps an arrow from following a dead permanent into the
+    /// Record where a target lived when its arrow was first drawn. Write-once until the
+    /// object's targets change (CR 115.7, `StackTargetsChanged`): a second call is ignored, which is the invariant that keeps an arrow from following a dead permanent into the
     /// graveyard. `Unknown` is never stored, so a target whose CardItem does not exist yet stays
     /// unlatched and can be classified by a later sync.
     void latchTargetKind(quint32 stackOid, quint32 targetOid, RuledTargetItemKind kind)

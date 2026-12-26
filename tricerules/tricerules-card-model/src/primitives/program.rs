@@ -4701,6 +4701,7 @@ fn compile_operation(
                 linked_exile_id,
                 entry_modifiers,
                 one_to_battlefield: None,
+                attached_to: None,
             } if context == EffectContext::Ability => {
                 let (group_index, group_max) = ability_graveyard_exile_target_group(
                     &instruction.id,
@@ -4748,6 +4749,7 @@ fn compile_operation(
                 linked_exile_id: None,
                 entry_modifiers,
                 one_to_battlefield: None,
+                attached_to: None,
             } if context == EffectContext::Ability => {
                 let (group_index, group_max) = ability_graveyard_battlefield_target_group(
                     &instruction.id,
@@ -4782,6 +4784,7 @@ fn compile_operation(
                 linked_exile_id: None,
                 entry_modifiers,
                 one_to_battlefield: None,
+                attached_to: None,
                 ..
             } if context == EffectContext::Spell && entry_modifiers.is_empty() => {
                 chosen_single_target_group(
@@ -5559,9 +5562,9 @@ fn compile_operation(
             } => validate_resultless_direct_top_library_search(effect, context),
             SpellEffectKind::SearchLibrary {
                 selection_bounds: Some(_),
-                destination: SearchDestination::Hand,
+                destination: SearchDestination::Hand | SearchDestination::Graveyard,
                 ..
-            } => validate_resultless_direct_hand_library_search(effect, context),
+            } => validate_resultless_direct_card_library_search(effect, context),
             SpellEffectKind::SearchLibrary {
                 selection_bounds: Some(_),
                 destination: SearchDestination::Battlefield { .. },
@@ -5704,6 +5707,7 @@ fn compile_operation(
             SpellEffectKind::ChooseCard {
                 filter,
                 destination,
+                count,
                 ..
             } => {
                 if matches!(
@@ -5724,7 +5728,7 @@ fn compile_operation(
                     })?;
                 }
 
-                filter.validate()?;
+                effect.validate_choose_card()?;
                 match destination {
                     super::GraveyardDestination::Hand
                     | super::GraveyardDestination::LibraryTop
@@ -5746,14 +5750,14 @@ fn compile_operation(
                         )
                     }
                 }
-                // The chosen card, or a completed empty choice. "If you don't" reads this receipt
+                // The chosen cards, or a completed empty choice. "If you don't" reads this receipt
                 // (CR 118.12); binding it is optional, as for every result.
                 Ok(vec![ResultType::CardResultCohort {
                     action: CardResultAction::ChooseCard,
                     who: PlayerRecipient::Controller,
                     cardinality: Cardinality {
                         min: 0,
-                        max: Some(1),
+                        max: Some(*count),
                     },
                 }])
             }
@@ -6673,6 +6677,16 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // Smuggler's Surprise: a modal spell whose other mode follows its milled cards. A limit
+            // read from the trigger object stays with the ordinary effect-list owners.
+            SpellEffectKind::PutPermanentFromHand {
+                max_mana_value: None,
+                ..
+            }
+            | SpellEffectKind::GrantKeywordsAllPermanents { .. } => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             _ => Err("effect is not in the resolution-program operation whitelist".into()),
         }
     })();
@@ -6873,26 +6887,32 @@ fn validate_resultless_direct_top_library_search(
     validate_resultless_direct_search(effect, context)
 }
 
-fn is_resultless_direct_hand_library_search(effect: &SpellEffectKind) -> bool {
+/// A one-card search that ends in its searcher's hand or graveyard (CR 701.23): Demonic Tutor,
+/// Lively Dirge.
+fn is_resultless_direct_card_library_search(effect: &SpellEffectKind) -> bool {
     let SpellEffectKind::SearchLibrary { destination, .. } = effect else {
         return false;
     };
 
-    is_resultless_direct_search_base(effect) && *destination == SearchDestination::Hand
+    is_resultless_direct_search_base(effect)
+        && matches!(
+            destination,
+            SearchDestination::Hand | SearchDestination::Graveyard
+        )
 }
 
-fn validate_resultless_direct_hand_library_search(
+fn validate_resultless_direct_card_library_search(
     effect: &SpellEffectKind,
     context: EffectContext,
 ) -> Result<Vec<ResultType>, String> {
-    if !is_resultless_direct_hand_library_search(effect) {
+    if !is_resultless_direct_card_library_search(effect) {
         return Err(
-            "program direct Hand SearchLibrary supports only a resultless controller search with a validated filter or None, fixed count 1, qualified/unrestricted bounds, and shuffle"
+            "program direct Hand or Graveyard SearchLibrary supports only a resultless controller search with a validated filter or None, fixed count 1, qualified/unrestricted bounds, and shuffle"
                 .into(),
         );
     }
 
-    // The authored bounds are consumed by this one-card hand movement. The normal direct effect
+    // The authored bounds are consumed by this one-card movement. The normal direct effect
     // validator still checks the actor, filter, zone, count, and destination contracts.
     validate_resultless_direct_search(effect, context)
 }
@@ -7994,7 +8014,7 @@ mod scalar_program_input_tests {
     }
 
     #[test]
-    fn targeted_player_life_aggregate_rejects_live_amount() {
+    fn targeted_player_life_aggregate_is_a_live_amount_of_its_own_instruction() {
         let count = CountExpression::PlayerLifeAggregate {
             players: RelativePlayerSet::TargetedPlayer {
                 group_index: 0,
@@ -8003,10 +8023,8 @@ mod scalar_program_input_tests {
             aggregate: crate::primitives::PlayerLifeAggregate::Maximum,
         };
 
-        assert!(
-            Amount::Count(count).validate_live().is_err(),
-            "PlayerLifeAggregate does not support a targeted opponent"
-        );
+        // The owning effect checks that it targets the player it reads.
+        assert_eq!(Amount::Count(count).validate_live(), Ok(()));
     }
 
     #[test]

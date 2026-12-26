@@ -2696,6 +2696,42 @@ TEST_F(RuledBatchTest, ReconnectRestoresLiveAbilityCopiesBeforeTheirPendingChoic
     }
 }
 
+TEST_F(RuledBatchTest, ReconnectReplaysAStackObjectWithItsChangedTargets)
+{
+    ruled::v1::IpcResponse seed;
+    for (quint32 oid : {900u, 901u}) {
+        auto *push = seed.mutable_batch()->add_events()->mutable_stack_pushed();
+        push->set_object_id(oid);
+        push->set_description("Ability");
+        push->set_ability_annotation("Ability text");
+        auto *target = push->add_targets();
+        target->set_object_id(p1->getPlayerId());
+        target->set_kind(ruled::v1::TARGET_REF_KIND_PLAYER);
+    }
+    updatePendingResolutionChoiceCache(seed);
+    ruled::v1::IpcResponse change;
+    auto *changed = change.mutable_batch()->add_events()->mutable_stack_targets_changed();
+    changed->set_object_id(900u);
+    auto *target = changed->add_targets();
+    target->set_object_id(p2->getPlayerId());
+    target->set_kind(ruled::v1::TARGET_REF_KIND_PLAYER);
+    updatePendingResolutionChoiceCache(change);
+
+    ResponseContainer reconnect(-1);
+    game->ruled()->enqueuePendingResolutionChoiceForParticipant(p1, reconnect);
+    ASSERT_EQ(reconnect.getPostResponseQueue().size(), 1);
+    const auto *container = dynamic_cast<const GameEventContainer *>(reconnect.getPostResponseQueue().last().second);
+    ASSERT_NE(container, nullptr);
+    ruled::v1::RuledEventBatch restored;
+    ASSERT_TRUE(restored.ParseFromString(container->event_list(0).GetExtension(Event_RuledPayload::ext).payload()));
+    QHash<quint32, int> targets;
+    for (const auto &event : restored.events()) {
+        if (event.has_stack_pushed() && event.stack_pushed().targets_size() == 1)
+            targets.insert(event.stack_pushed().object_id(), static_cast<int>(event.stack_pushed().targets(0).object_id()));
+    }
+    EXPECT_EQ(targets, (QHash<quint32, int>{{900u, p2->getPlayerId()}, {901u, p1->getPlayerId()}}));
+}
+
 TEST_F(RuledBatchTest, ReconnectStackReplayRetiresAllEngineExitEventsAndEmptyStack)
 {
     ruled::v1::IpcResponse seed;

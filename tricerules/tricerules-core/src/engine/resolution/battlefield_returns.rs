@@ -187,6 +187,39 @@ pub(super) struct OwnerZoneMove {
     pub(super) battlefield_candidates: Vec<ObjectId>,
 }
 
+impl GameEngine {
+    /// Move the cards one parked choice selected to their owners' hands or libraries together,
+    /// then resume it with the choice's own receipt.
+    pub(in crate::engine) fn begin_chosen_cards_owner_zone_move(
+        &mut self,
+        stack: ParkedStackResolution,
+        receipt: OperationResults,
+        spell_label: String,
+        object_ids: Vec<ObjectId>,
+        destination: OwnerZoneDestination,
+        mut events: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
+        let request = OwnerZoneMove {
+            stack,
+            completion: receipt.clone(),
+            spell_label,
+            object_ids,
+            destination,
+            library_owners: Vec::new(),
+            stack_departure: StackDeparture::Removed,
+            battlefield_candidates: Vec::new(),
+        };
+        match start_owner_zone_move(self, request, &mut events)? {
+            CohortMoveProgress::Committed(stack) => {
+                self.resume_parked_stack_with_completion(*stack, receipt, events)
+            }
+            CohortMoveProgress::Parked => {
+                Ok(super::super::events::finish_with_events(self, events))
+            }
+        }
+    }
+}
+
 pub(super) fn start_owner_zone_move(
     engine: &mut GameEngine,
     request: OwnerZoneMove,

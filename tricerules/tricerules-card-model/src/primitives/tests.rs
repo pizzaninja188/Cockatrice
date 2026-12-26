@@ -2027,6 +2027,7 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
         "EachOpponent",
         "EachPlayer",
         "EachPlayerWho(players: All, predicate: HasMost(metric: LandCount))",
+        "TargetedPlayer(group_index: 0, kind: OpponentPlayer)",
     ] {
         let effect: super::SpellEffectKind = ron::from_str(&format!(
             "ChooseAndSacrifice(players: {players}, count: Some(1), filter: (kind: AnyPermanent))"
@@ -2039,7 +2040,7 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
         (
             "DefendingPlayer",
             1,
-            "players must be Controller, EachOpponent, EachPlayer, or EachPlayerWho",
+            "players must be Controller, EachOpponent, EachPlayer, EachPlayerWho, or TargetedPlayer",
         ),
         ("Controller", 0, "count must be positive"),
     ] {
@@ -2051,6 +2052,107 @@ fn choose_and_sacrifice_admits_the_controller_and_rejects_other_recipients() {
             .validate(super::EffectContext::Ability)
             .expect_err("invalid sacrifice shape is rejected");
         assert!(error.contains(expected), "unexpected error: {error}");
+    }
+}
+
+/// Shapes the remaining Spree cards rely on (#359), each beside the nearest one the engine cannot
+/// honour.
+#[test]
+fn spree_effect_shapes_are_admitted_only_where_the_engine_honours_them() {
+    let half_life = |players: &str| {
+        format!(
+            "DivideRoundedDown(amount: Count(PlayerLifeAggregate(players: {players}, aggregate: Maximum)), divisor: 2)"
+        )
+    };
+    let targeted = "TargetedPlayer(group_index: 0, kind: OpponentPlayer)";
+    let delayed = |player: &str, trigger: &str| {
+        format!(
+            "CreateDelayedTriggerThisTurn(damaged_player: Some({player}), ability: (ability_id: \"later\", \
+             presentation: OracleLines([1]), trigger: {trigger}, \
+             effect: [CreateTokens(token: \"treasure\", count: 1)]))"
+        )
+    };
+    let combat = "WheneverCreatureDealsCombatDamageToPlayer(source_controller: Controller, \
+                  damaged_player: AnyPlayer, cardinality: EachCreature)";
+    let graveyard = |rest: &str| {
+        format!("MoveGraveyardCards(filter: (card: Some((required_subtypes: [\"Aura\"]))), {rest})")
+    };
+    let choose = |source: &str, destination: &str, rest: &str| {
+        format!(
+            "ChooseCard(source: {source}, filter: (card_type: Some(Creature)), \
+             destination: {destination}, optional: true, {rest})"
+        )
+    };
+    let whole = "WholeCurrentGraveyard";
+    let cohort = "CardResultCohort(players: Controller)";
+    let cases = [
+        (
+            format!("TargetPlayerLosesLife(amount: {}, target: (kind: OpponentPlayer))", half_life(targeted)),
+            None,
+        ),
+        (
+            format!("Draw(count: {})", half_life(targeted)),
+            Some("requires an instruction that targets a player"),
+        ),
+        (delayed(targeted, combat), None),
+        (
+            delayed("Controller", combat),
+            Some("requires a combat-damage trigger and a TargetedPlayer"),
+        ),
+        (
+            graveyard("destination: Battlefield(), attached_to: Some((kind: Creature, controller: You))"),
+            None,
+        ),
+        (
+            graveyard("destination: Hand, attached_to: Some((kind: Creature, controller: You))"),
+            Some("requires the battlefield destination and a creature you control"),
+        ),
+        (
+            graveyard("destination: Battlefield(), attached_to: Some((kind: Creature))"),
+            Some("requires the battlefield destination and a creature you control"),
+        ),
+        (choose(whole, "Battlefield()", "count: 2, max_total_mana_value: Some(4)"), None),
+        (choose(cohort, "Hand", "count: 2"), None),
+        (choose(cohort, "Hand", "count: 0"), Some("positive count")),
+        (
+            choose(whole, "Battlefield()", "count: 3, max_total_mana_value: Some(4)"),
+            Some("at most two cards"),
+        ),
+        (
+            choose(cohort, "Battlefield()", "count: 2"),
+            Some("only from one graveyard"),
+        ),
+        (
+            "ApplyPermanentModifier(subject: Chosen((kind: Creature)), modifier: SetColors([White]), \
+             duration: UntilEndOfTurn)"
+                .to_string(),
+            None,
+        ),
+        (
+            "ApplyPermanentModifier(subject: Chosen((kind: Creature)), \
+             modifier: SetColors([White, White]), duration: UntilEndOfTurn)"
+                .to_string(),
+            Some("colors must be distinct"),
+        ),
+        ("ExchangeControl(targets: (kind: Creature))".to_string(), None),
+        ("ChangeTargetOfSpellOrAbility".to_string(), None),
+    ];
+    for (source, expected) in cases {
+        let effect: super::SpellEffectKind =
+            ron::from_str(&source).unwrap_or_else(|error| panic!("{source}: {error}"));
+        // ChooseCard is a Program leaf, whose compiler applies this same check.
+        let result = if matches!(effect, super::SpellEffectKind::ChooseCard { .. }) {
+            effect.validate_choose_card()
+        } else {
+            effect.validate(super::EffectContext::Spell)
+        };
+        match expected {
+            None => assert_eq!(result, Ok(()), "{source}"),
+            Some(expected) => {
+                let error = result.expect_err(&source);
+                assert!(error.contains(expected), "{source}: {error}");
+            }
+        }
     }
 }
 

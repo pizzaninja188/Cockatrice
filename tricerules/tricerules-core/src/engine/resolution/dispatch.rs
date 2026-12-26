@@ -316,6 +316,12 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CopyTargetSpell { .. } => {
             stack_ops::copy_target_spell(cx, effect)?
         }
+        SpellEffectKind::CopyTargetSpellOrAbility { .. } => {
+            stack_ops::copy_target_spell_or_ability(cx)?
+        }
+        SpellEffectKind::ChangeTargetOfSpellOrAbility => {
+            stack_ops::change_target_of_spell_or_ability(cx)?
+        }
         SpellEffectKind::CopyTriggeringActivatedAbility => {
             stack_ops::copy_triggering_activated_ability(cx)?
         }
@@ -466,6 +472,7 @@ pub(super) fn execute_effect(
             EffectOutcome::Continue
         }
         effect @ SpellEffectKind::GainControl { .. } => misc::gain_control(cx, effect)?,
+        SpellEffectKind::ExchangeControl { .. } => misc::exchange_control(cx)?,
         SpellEffectKind::TargetPlayerGainsControl { .. } => misc::target_player_gains_control(cx)?,
         SpellEffectKind::GiveControlOfSourceToAttackingPlayer => {
             misc::give_control_of_source_to_attacking_player(cx)?

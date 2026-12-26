@@ -177,6 +177,7 @@ fn issue_168_reanimation_group_waits_for_all_replacement_choices() {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         },
         SpellEffectKind::GainLife {
             amount: Amount::Fixed(1),

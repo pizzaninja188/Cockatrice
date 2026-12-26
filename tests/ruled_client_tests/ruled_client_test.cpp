@@ -20017,6 +20017,86 @@ TEST_F(RuledClientTest, CopyTargetKeepsPlayerIdentityAndAllowsEmptyKeepOriginal)
     }
 }
 
+TEST_F(RuledClientTest, ChangingATargetIsAMandatoryChoiceOfObjectsAndPlayers)
+{
+    const auto offer = [this](bool withObject, bool withPlayer) {
+        ruled::v1::RuledEventBatch batch;
+        auto *rcr = batch.add_events()->mutable_resolution_choice_required();
+        rcr->set_deciding_player_id(kLocalPlayer);
+        rcr->set_choice_kind(ruled::v1::CHOICE_KIND_TARGET_OBJECTS); // CR 115.7a
+        rcr->set_min(1);
+        rcr->set_max(1);
+        rcr->set_prompt_text("Choose a new target");
+        if (withObject) {
+            rcr->add_candidate_object_ids(100);
+            rcr->add_candidate_card_ids("grizzly_bears");
+            rcr->add_candidate_names("Grizzly Bears");
+        }
+        if (withPlayer)
+            rcr->add_candidate_player_ids(kOpponent);
+        apply(batch);
+    };
+    offer(false, false);
+    EXPECT_FALSE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CopyTarget));
+
+    offer(true, true);
+    ASSERT_TRUE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CopyTarget));
+    EXPECT_TRUE(state->isPendingChoiceCandidate(RuledClientState::ChoiceKind::CopyTarget, 100));
+    EXPECT_TRUE(state->isPendingCopyTargetPlayerCandidate(kOpponent));
+    EXPECT_FALSE(state->pendingClickChoiceMayDecline());
+    EXPECT_TRUE(state->pendingChoice->emptyChoiceActionLabel.isEmpty());
+    host.sentCommands.clear();
+    state->submitPendingChoiceObject(100);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands[0].submit_resolution_choice().chosen_object_ids(0), 100u);
+
+    offer(false, true);
+    ASSERT_TRUE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CopyTarget));
+    EXPECT_FALSE(state->pendingClickChoiceMayDecline());
+    host.sentCommands.clear();
+    state->submitPendingCopyTargetPlayer(kOpponent);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands[0].submit_resolution_choice().chosen_player_ids(0), kOpponent);
+}
+
+TEST_F(RuledClientTest, ChangedStackTargetsReplaceTheRecordedTargetsAndTheirKinds)
+{
+    ruled::v1::RuledEventBatch push;
+    auto *spell = push.add_events()->mutable_stack_pushed();
+    spell->set_object_id(50);
+    spell->set_card_id("lightning_bolt");
+    auto *target = spell->add_targets();
+    target->set_object_id(1);
+    target->set_kind(ruled::v1::TARGET_REF_KIND_PERMANENT);
+    apply(push);
+    ASSERT_EQ(state->latchedTargetKind(50, 1), RuledTargetItemKind::Battlefield);
+
+    // The same numeric id in another domain: player 1 is not permanent 1.
+    ruled::v1::RuledEventBatch change;
+    auto *changed = change.add_events()->mutable_stack_targets_changed();
+    changed->set_object_id(50);
+    target = changed->add_targets();
+    target->set_object_id(1);
+    target->set_kind(ruled::v1::TARGET_REF_KIND_PLAYER);
+    auto *unknown = change.add_events()->mutable_stack_targets_changed();
+    unknown->set_object_id(51);
+    unknown->add_targets()->set_object_id(2);
+    apply(change);
+    EXPECT_EQ(state->stackTargetsByStackOid.value(50), QVector<quint32>({1u}));
+    EXPECT_EQ(state->latchedTargetKind(50, 1), RuledTargetItemKind::Player);
+    ASSERT_EQ(state->stackTargetReceiptsByStackOid.value(50).size(), 1);
+    EXPECT_EQ(state->stackTargetReceiptsByStackOid.value(50).first().kind(), ruled::v1::TARGET_REF_KIND_PLAYER);
+    EXPECT_FALSE(state->stackTargetsByStackOid.contains(51));
+    EXPECT_EQ(state->stackOidOrder.count(50), 1);
+
+    changed->mutable_targets(0)->set_object_id(3);
+    changed->mutable_targets(0)->set_kind(ruled::v1::TARGET_REF_KIND_PERMANENT);
+    apply(change);
+    EXPECT_EQ(state->stackTargetsByStackOid.value(50), QVector<quint32>({3u}));
+    EXPECT_EQ(state->latchedTargetKind(50, 1), RuledTargetItemKind::Unknown);
+    EXPECT_EQ(state->latchedTargetKind(50, 3), RuledTargetItemKind::Battlefield);
+}
+
 TEST_F(RuledClientTest, CopyTargetGraveyardCardUsesOwnerScopedEngineObjectId)
 {
     ruled::v1::RuledEventBatch batch;

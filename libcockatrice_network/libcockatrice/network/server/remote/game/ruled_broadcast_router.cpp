@@ -182,6 +182,13 @@ void RuledBroadcastRouter::updatePendingResolutionChoiceCache(const ruled::v1::I
             if (pushed.face_down() && identityBreakGenerations.contains(pushed.object_id()))
                 faceDownSpellGenerations.insert(pushed.object_id(),
                                                 identityBreakGenerations.value(pushed.object_id()));
+        } else if (event.has_stack_targets_changed()) {
+            // A reconnecting client is replayed the push, so it must carry the current targets.
+            const auto &changed = event.stack_targets_changed();
+            for (auto &entry : currentStackPresentations) {
+                if (entry.object_id() == changed.object_id())
+                    *entry.mutable_targets() = changed.targets();
+            }
         } else if (event.has_stack_resolved()) {
             retireStack(event.stack_resolved().object_id());
         } else if (event.has_stack_object_countered()) {

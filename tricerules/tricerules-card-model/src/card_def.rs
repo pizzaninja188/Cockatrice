@@ -1858,7 +1858,7 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
         SpellEffectKind::GrantTriggeredAbility { ability, .. }
         | SpellEffectKind::CreateTriggeredEmblem { ability, .. }
         | SpellEffectKind::CreateDelayedTrigger { ability, .. }
-        | SpellEffectKind::CreateDelayedTriggerThisTurn { ability }
+        | SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
             push_triggered_ability_mana_colors(collected, ability);
         }

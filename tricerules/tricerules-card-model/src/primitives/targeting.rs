@@ -374,6 +374,9 @@ pub enum TargetRole<'a> {
     StackAbility,
     /// An activated or triggered ability, or a spell that matches the filter.
     StackSpellOrAbility(&'a StackSpellFilter),
+    /// "Target spell or ability with a single target" (CR 115.9a): a spell or ability on the stack
+    /// for which exactly one target was chosen, counting an object chosen twice as two.
+    StackObjectWithSingleTarget,
     /// A card in a graveyard constrained by its owner and card characteristics.
     GraveyardCard(&'a GraveyardFilter),
     /// "Target creature and/or creature card from a graveyard": each target is a permanent the
@@ -396,6 +399,7 @@ impl TargetRole<'_> {
             | Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
+            | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => true,
@@ -411,6 +415,7 @@ impl TargetRole<'_> {
             Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
+            | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => false,
@@ -426,6 +431,7 @@ impl TargetRole<'_> {
             Self::StackSpell(_)
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
+            | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
             | Self::LinkedExileCard { .. } => false,
@@ -631,6 +637,24 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
             if group.is_none_or(|group| group.min != 1 || group.max != 1 || group.chooser != TargetChooser::Controller
                 || group.bindings.iter().any(|binding| !matches!(binding.role, TargetRole::Filtered(filter) if filter.is_player()))) {
                 return Err("fixed targeted poison requires one mandatory controller-chosen player group".into());
+            }
+        }
+        for (effect_index, effect) in effects.iter().enumerate() {
+            if matches!(effect, SpellEffectKind::ExchangeControl { .. })
+                && !schema.groups.iter().any(|group| {
+                    group.min == 2
+                        && group.max == 2
+                        && group.chooser == TargetChooser::Controller
+                        && group
+                            .bindings
+                            .iter()
+                            .any(|binding| binding.effect_index == effect_index)
+                })
+            {
+                return Err(
+                    "ExchangeControl requires one controller-chosen group of exactly two targets"
+                        .into(),
+                );
             }
         }
         for (effect_index, effect) in effects.iter().enumerate() {
@@ -3979,6 +4003,7 @@ mod tests {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         };
         assert!(matches!(
             permanent.target_roles().as_slice(),
@@ -4062,6 +4087,7 @@ mod tests {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         }];
         let same_graveyard = TargetingDef {
             groups: vec![TargetGroupDef {
@@ -4143,6 +4169,7 @@ mod tests {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         }];
         assert!(
             TargetSchema::compile(&graveyard, Some(&targeting(group(2, 2)))).is_err(),
@@ -4178,6 +4205,7 @@ mod tests {
                 linked_exile_id: None,
                 entry_modifiers: Vec::new(),
                 one_to_battlefield: None,
+                attached_to: None,
             },
         ];
         let group = |effect, relation| TargetGroupDef {

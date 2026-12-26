@@ -75,6 +75,8 @@ fn issue_293_enters_creatures_branch_on_the_land_choice() {
                 filter,
                 destination: GraveyardDestination::Hand,
                 optional: true,
+                count: 1,
+                max_total_mana_value: None,
             } if filter.card_type == Some(CardTypeFilter::Land)))
         );
         assert!(matches!(

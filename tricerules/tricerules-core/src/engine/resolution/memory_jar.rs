@@ -110,7 +110,7 @@ pub(super) fn return_hands(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, Engin
         Vec::new(),
     )?;
     if outcome == EffectOutcome::Continue {
-        cx.engine.state.memory_jar_cohorts.remove(&key);
+        cx.engine.retire_memory_jar_cohort(cx.top);
     }
     Ok(outcome)
 }

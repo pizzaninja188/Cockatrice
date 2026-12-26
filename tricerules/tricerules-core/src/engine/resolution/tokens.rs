@@ -824,14 +824,9 @@ pub(super) fn sacrifice_observed_objects(
     if effect != SpellEffectKind::SacrificeObservedObjects {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     }
-    let Some(primary) = cx.top.trigger_context.observed_object else {
-        return Err(EngineError::Illegal("delayed token cohort missing"));
-    };
     let observed = cx
         .engine
-        .state
-        .observed_object_cohorts
-        .remove(&(primary.object_id, primary.zone_change_generation))
+        .take_observed_cohort(cx.top)
         .ok_or(EngineError::Illegal("delayed token cohort missing"))?;
     let zone_snapshot = cx.engine.snapshot_zone_event();
     let mut dies = Vec::new();
@@ -896,14 +891,9 @@ pub(super) fn exile_observed_objects(
     if effect != SpellEffectKind::ExileObservedObjects {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     }
-    let Some(primary) = cx.top.trigger_context.observed_object else {
-        return Err(EngineError::Illegal("delayed token cohort missing"));
-    };
     let observed = cx
         .engine
-        .state
-        .observed_object_cohorts
-        .remove(&(primary.object_id, primary.zone_change_generation))
+        .take_observed_cohort(cx.top)
         .ok_or(EngineError::Illegal("delayed token cohort missing"))?;
     let zone_snapshot = cx.engine.snapshot_zone_event();
     let mut leave_events = Vec::new();

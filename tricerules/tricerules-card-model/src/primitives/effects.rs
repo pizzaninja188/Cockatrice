@@ -1494,6 +1494,14 @@ pub enum ManaValueLimit {
     ActivatedAbilityX,
 }
 
+fn default_choose_card_count() -> u32 {
+    1
+}
+
+fn is_one(value: &u32) -> bool {
+    *value == 1
+}
+
 fn default_put_permanent_from_hand_up_to_count() -> u32 {
     1
 }
@@ -2179,6 +2187,12 @@ pub enum SpellEffectKind {
         player: ObjectFilter,
         permanents: ObjectFilter,
     },
+    /// CR 701.12: "exchange control of two target creatures", with no duration. One group holds
+    /// both targets. If either is illegal or one player controls both, nothing is exchanged
+    /// (CR 701.12a-b). Shifting Grift and Switcheroo.
+    ExchangeControl {
+        targets: ObjectFilter,
+    },
     /// CR 611.2a / 613.1b: the attacking player from Coveted Jewel's post-blocker attack-group
     /// trigger gains control of the source artifact. This is untargeted and creates an indefinite
     /// layer-2 control effect; ordinary targeted control changes use `GainControl`.
@@ -2222,6 +2236,17 @@ pub enum SpellEffectKind {
     CounterTargetSpellOrAbility {
         spell_filter: StackSpellFilter,
     },
+    /// "Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may
+    /// choose new targets for the copy" (CR 707.10, 707.10c): Return the Favor, Lithoform Engine.
+    /// `spell_filter` limits only spells. The copy is neither cast nor activated.
+    CopyTargetSpellOrAbility {
+        spell_filter: StackSpellFilter,
+    },
+    /// "Change the target of target spell or ability with a single target" (CR 115.7a): Return the
+    /// Favor, Bolt Bend. The new target is chosen as this resolves. It must differ from the current
+    /// one when another legal target exists, and otherwise nothing changes, even if the current
+    /// target is illegal.
+    ChangeTargetOfSpellOrAbility,
     /// Counters the spell or ability whose targeting fired this trigger. Ward with a choice of
     /// costs (Titania, Rugged Rumbler) reaches it when its Program choice is declined.
     CounterTriggeringStackObject,
@@ -2459,8 +2484,12 @@ pub enum SpellEffectKind {
         ability: Box<TriggeredAbilityDef>,
     },
     /// CR 603.7: create a delayed trigger that watches for the rest of this turn (Jace, Cunning
-    /// Castaway; Mistway Spy). Admitted only as a direct effect of a nonmodal ability.
+    /// Castaway; Mistway Spy). `damaged_player` narrows a combat-damage watch to the player this
+    /// instruction targets ("whenever a creature you control deals combat damage to that player
+    /// this turn": Great Train Heist).
     CreateDelayedTriggerThisTurn {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        damaged_player: Option<PlayerRecipient>,
         ability: Box<TriggeredAbilityDef>,
     },
     /// Tamiyo, Field Researcher's necessary specialized target-bound repeating draw. This
@@ -2698,6 +2727,11 @@ pub enum SpellEffectKind {
         /// your hand" (Back for Seconds). Requires the hand destination.
         #[serde(default)]
         one_to_battlefield: Option<OneToBattlefieldInstead>,
+        /// "... to the battlefield attached to a creature you control" (One Last Job, Nomad
+        /// Mythmaker). The host is chosen as the card enters, not targeted. An Aura with no legal
+        /// host stays where it is (CR 303.4g); an Equipment enters unattached (CR 301.5).
+        #[serde(default)]
+        attached_to: Option<ObjectFilter>,
     },
     /// CR 611.2a: each targeted graveyard card gains a keyword until end of turn. The grant belongs
     /// to that exact card object, so any zone change ends it (CR 400.7). The Flashback instant and
@@ -2782,12 +2816,22 @@ pub enum SpellEffectKind {
     /// Resolution-time selection and ordinary movement from either the current controller's
     /// graveyard or an explicitly bound typed card-result cohort. Program compilation enforces
     /// the required input for the cohort form; it never falls back to a broader live zone.
+    ///
+    /// Up to `count` cards are chosen together and move at the same time: Smuggler's Surprise
+    /// ("up to two creature and/or land cards from among the milled cards") and Lively Dirge.
+    /// `max_total_mana_value` bounds the chosen cards' mana values together (Lively Dirge's "with
+    /// total mana value 4 or less"; Call of the Death-Dweller sets the same budget on targets). The
+    /// client is told every legal combination, which stays small only for one or two cards.
     ChooseCard {
         source: ChooseCardSource,
         filter: ZoneCardFilter,
         destination: GraveyardDestination,
         #[serde(default)]
         optional: bool,
+        #[serde(default = "default_choose_card_count", skip_serializing_if = "is_one")]
+        count: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_total_mana_value: Option<u32>,
     },
     /// Choose one currently present card from a source-incarnation-linked Exile set at
     /// resolution. Currency Converter and Nautiloid Ship demonstrate the two bounded
@@ -3403,11 +3447,13 @@ pub enum SpellEffectKind {
     /// typed sacrifice receipt being nonempty ("if a player does").
     ///
     /// Omit `count` for "any number of", which is always `optional`: Pitiless Carnage, God-Eternal
-    /// Bontu.
+    /// Bontu. A `TargetedPlayer` recipient is a player target of this instruction, and `count` may
+    /// read that player's permanents: Rush of Dread and Lord Xander, the Collector
+    /// sacrifice half of them.
     ChooseAndSacrifice {
         players: PlayerRecipient,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        count: Option<u32>,
+        count: Option<Amount>,
         #[serde(default = "ObjectFilter::default_creature")]
         filter: ObjectFilter,
         #[serde(default, skip_serializing_if = "SacrificeRestriction::is_none")]
@@ -4555,6 +4601,7 @@ impl SpellEffectKind {
                 amount: LifeAmount::Amount(amount),
                 ..
             } => Some(amount.as_ref()),
+            Self::ChooseAndSacrifice { count, .. } => count.as_ref(),
             Self::PumpTarget { .. } | Self::PumpAll { .. } => {
                 self.pt_scale().and_then(PtScale::amount)
             }
@@ -4605,7 +4652,7 @@ impl SpellEffectKind {
         }
         if !effect.supports_conditional_instruction() {
             return Err(
-                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, AddMana, and ApplyPermanentModifier effects"
+                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, AddMana, ApplyPermanentModifier, and AdditionalCombatPhase effects"
                     .into(),
             );
         }
@@ -4657,6 +4704,9 @@ impl SpellEffectKind {
                 | SpellEffectKind::AddMana { .. }
                 // Donatello, Mutant Mechanic: "it becomes a 0/0 Robot creature."
                 | SpellEffectKind::ApplyPermanentModifier { .. }
+                // Great Train Heist: "If it's your combat phase, there is an additional combat
+                // phase after this phase."
+                | SpellEffectKind::AdditionalCombatPhase { .. }
         )
     }
 
@@ -4719,6 +4769,21 @@ impl SpellEffectKind {
         matches!(self, Self::Investigate { count, .. } if count.references_targeted_player())
     }
 
+    /// A quantity over "that player" needs this instruction's own single player target.
+    fn validate_targeted_player_amount(&self, amount: &Amount) -> Result<(), String> {
+        if !amount.references_targeted_player()
+            || self.targeted_mass_scope().is_some()
+            || self
+                .target_roles()
+                .iter()
+                .any(|role| matches!(role, TargetRole::Filtered(filter) if filter.is_player()))
+        {
+            Ok(())
+        } else {
+            Err("a targeted player's quantity requires an instruction that targets a player".into())
+        }
+    }
+
     pub(crate) fn targeted_mass_scope(&self) -> Option<(u32, TargetKind)> {
         match self {
             Self::ChoosePermanents {
@@ -4729,6 +4794,14 @@ impl SpellEffectKind {
             // own player target, so the effect owns that target role.
             | Self::CreateTokens {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::ChooseAndSacrifice {
+                players: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::CreateDelayedTriggerThisTurn {
+                damaged_player: Some(PlayerRecipient::TargetedPlayer { group_index, kind }),
                 ..
             }
             // "Target player investigates" (Panther Pounce).
@@ -5356,7 +5429,7 @@ impl SpellEffectKind {
             Self::GrantTriggeredAbility { ability, .. }
             | Self::CreateTriggeredEmblem { ability, .. }
             | Self::CreateDelayedTrigger { ability, .. }
-            | Self::CreateDelayedTriggerThisTurn { ability }
+            | Self::CreateDelayedTriggerThisTurn { ability, .. }
             | Self::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
                 ability
                     .effect
@@ -5488,7 +5561,7 @@ impl SpellEffectKind {
 
     pub(crate) fn contains_repeating_combat_observer_profile(&self) -> bool {
         self.contains_legacy_flat_signature(|leaf| match leaf {
-            Self::CreateDelayedTriggerThisTurn { ability } => !matches!(
+            Self::CreateDelayedTriggerThisTurn { ability, .. } => !matches!(
                 ability.trigger,
                 TriggerCondition::WheneverCreatureDies { .. }
                     | TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
@@ -5746,6 +5819,7 @@ impl SpellEffectKind {
             | SpellEffectKind::TapOrUntap { target }
             | SpellEffectKind::SkipNextUntap { target }
             | SpellEffectKind::GainControl { target, .. }
+            | SpellEffectKind::ExchangeControl { targets: target }
             | SpellEffectKind::TargetPlayerGainsLife { target, .. }
             | SpellEffectKind::TargetPlayerLosesLife { target, .. }
             | SpellEffectKind::TargetPlayerBlights { target, .. }
@@ -5775,8 +5849,12 @@ impl SpellEffectKind {
                 vec![TargetRole::StackSpell(spell_filter)]
             }
             SpellEffectKind::CounterTargetAbility => vec![TargetRole::StackAbility],
-            SpellEffectKind::CounterTargetSpellOrAbility { spell_filter } => {
+            SpellEffectKind::CounterTargetSpellOrAbility { spell_filter }
+            | SpellEffectKind::CopyTargetSpellOrAbility { spell_filter } => {
                 vec![TargetRole::StackSpellOrAbility(spell_filter)]
+            }
+            SpellEffectKind::ChangeTargetOfSpellOrAbility => {
+                vec![TargetRole::StackObjectWithSingleTarget]
             }
             SpellEffectKind::TargetPlayerGainsControl { player, permanents } => vec![
                 TargetRole::Filtered(player),
@@ -5980,6 +6058,7 @@ impl SpellEffectKind {
                 | TargetRole::StackSpell(_)
                 | TargetRole::StackAbility
                 | TargetRole::StackSpellOrAbility(_)
+                | TargetRole::StackObjectWithSingleTarget
                 | TargetRole::GraveyardCard(_)
                 | TargetRole::LinkedExileCard { .. } => None,
             })
@@ -6568,6 +6647,39 @@ impl SpellEffectKind {
             return Self::validate_conditional_instruction(effect, EffectContext::Ability);
         }
         self.validate_inner(EffectContext::Ability, false, true)
+    }
+
+    pub(crate) fn validate_choose_card(&self) -> Result<(), String> {
+        let Self::ChooseCard {
+            source,
+            filter,
+            destination,
+            count,
+            max_total_mana_value,
+            ..
+        } = self
+        else {
+            return Ok(());
+        };
+        let whole_graveyard = *source == ChooseCardSource::WholeCurrentGraveyard;
+        if *count == 0 {
+            return Err("ChooseCard requires a positive count".into());
+        }
+        if max_total_mana_value.is_some() && (*count > 2 || !whole_graveyard) {
+            return Err(
+                "ChooseCard.max_total_mana_value supports at most two cards from the whole graveyard"
+                    .into(),
+            );
+        }
+        if *count > 1
+            && !whole_graveyard
+            && matches!(destination, GraveyardDestination::Battlefield { .. })
+        {
+            return Err(
+                "several cards enter the battlefield together only from one graveyard".into(),
+            );
+        }
+        filter.validate()
     }
 
     /// Validation entry used only after an activated modal owner has established that this is a
@@ -7262,9 +7374,25 @@ impl SpellEffectKind {
             linked_exile_id,
             entry_modifiers,
             one_to_battlefield,
+            attached_to,
         } = self
         {
             filter.validate()?;
+            if let Some(host) = attached_to {
+                host.validate_characteristic_constraints()?;
+                if !matches!(destination, GraveyardDestination::Battlefield { .. })
+                    || !host.all_terminal_filters_match(|leaf| {
+                        leaf.kind == TargetKind::Creature
+                            && leaf.controller == TargetController::You
+                    })
+                    || host.has_source_relation()
+                {
+                    return Err(
+                        "MoveGraveyardCards.attached_to requires the battlefield destination and a creature you control"
+                            .into(),
+                    );
+                }
+            }
             if one_to_battlefield.is_some()
                 && (*destination != GraveyardDestination::Hand
                     || context != EffectContext::Spell
@@ -7891,6 +8019,7 @@ impl SpellEffectKind {
                 } else {
                     amount.validate_effect(context)?;
                 }
+                self.validate_targeted_player_amount(amount)?;
             }
             SpellEffectKind::Investigate { count, who } => {
                 if count.references_targeted_player() {
@@ -8413,6 +8542,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ExilePermanentsOrGraveyardCards {
                 permanents: target, ..
             }
+            | SpellEffectKind::ExchangeControl { targets: target }
             | SpellEffectKind::GainControl { target, .. } => {
                 if let SpellEffectKind::TargetPlayerGainsControl { player, .. } = self {
                     if !player.is_player() {
@@ -8596,20 +8726,25 @@ impl SpellEffectKind {
                         | PlayerRecipient::EachOpponent
                         | PlayerRecipient::EachPlayer
                         | PlayerRecipient::EachPlayerWho { .. }
+                        | PlayerRecipient::TargetedPlayer { .. }
                 ) {
                     return Err(
-                        "ChooseAndSacrifice.players must be Controller, EachOpponent, EachPlayer, or EachPlayerWho"
+                        "ChooseAndSacrifice.players must be Controller, EachOpponent, EachPlayer, EachPlayerWho, or TargetedPlayer"
                             .into(),
                     );
                 }
-                if *count == Some(0) {
+                if *count == Some(Amount::Fixed(0)) {
                     return Err("ChooseAndSacrifice.count must be positive".into());
+                }
+                if let Some(count) = count {
+                    count.validate_effect(context)?;
+                    self.validate_targeted_player_amount(count)?;
                 }
                 if count.is_none() && !optional {
                     return Err("ChooseAndSacrifice of any number must be optional".into());
                 }
                 if *restriction == SacrificeRestriction::GreatestPower
-                    && (*count != Some(1) || *filter != ObjectFilter::default_creature())
+                    && (*count != Some(Amount::Fixed(1)) || *filter != ObjectFilter::default_creature())
                 {
                     return Err("GreatestPower sacrifice requires count 1 and the unrestricted Creature filter".into());
                 }
@@ -8943,7 +9078,10 @@ impl SpellEffectKind {
                     .and_then(|()| ability.validate_trigger_limit())?;
                 ability.validate_shape()
             }
-            SpellEffectKind::CreateDelayedTriggerThisTurn { ability } => {
+            SpellEffectKind::CreateDelayedTriggerThisTurn {
+                damaged_player,
+                ability,
+            } => {
                 let creature_dies = ability.trigger
                     == TriggerCondition::WheneverCreatureDies {
                         controller: CastTriggerPlayer::AnyPlayer,
@@ -8970,6 +9108,13 @@ impl SpellEffectKind {
                 if !expected_trigger && !creature_dies && !each_creature {
                     return Err(
                         "CreateDelayedTriggerThisTurn requires a controller-creature combat-damage-to-any-player trigger or an unfiltered creature-dies trigger".into(),
+                    );
+                }
+                if damaged_player.is_some_and(|player| {
+                    creature_dies || !matches!(player, PlayerRecipient::TargetedPlayer { .. })
+                }) {
+                    return Err(
+                        "CreateDelayedTriggerThisTurn.damaged_player requires a combat-damage trigger and a TargetedPlayer".into(),
                     );
                 }
                 if ability.program.is_some()
@@ -9000,10 +9145,15 @@ impl SpellEffectKind {
                 } else if each_creature {
                     if !matches!(
                         ability.effect.as_slice(),
-                        [SpellEffectKind::Investigate { .. }]
+                        [SpellEffectKind::Investigate { .. }
+                            | SpellEffectKind::CreateTokens {
+                                who: PlayerRecipient::Controller,
+                                count: Amount::Fixed(1..),
+                                ..
+                            }]
                     ) {
                         return Err(
-                            "a per-creature CreateDelayedTriggerThisTurn requires Investigate"
+                            "a per-creature CreateDelayedTriggerThisTurn requires Investigate or a fixed CreateTokens"
                                 .into(),
                         );
                     }
@@ -9502,8 +9652,8 @@ impl SpellEffectKind {
                 }
             }
             SpellEffectKind::LookTopCardOptionalToHand { filter } => filter.validate(),
-            SpellEffectKind::ChooseCard { filter, .. }
-            | SpellEffectKind::PutMilledCardsIntoHand { filter } => filter.validate(),
+            SpellEffectKind::ChooseCard { .. } => self.validate_choose_card(),
+            SpellEffectKind::PutMilledCardsIntoHand { filter } => filter.validate(),
             // CR 701.18: scry is legal on spells and on abilities alike (scry lands, Sensei's
             // Divining Top-style activations). Reject a useless literal zero; a dynamic amount
             // may evaluate to zero and then does nothing.
@@ -9717,7 +9867,7 @@ impl SpellEffectKind {
             Self::GrantTriggeredAbility { ability, .. }
             | Self::CreateTriggeredEmblem { ability, .. }
             | Self::CreateDelayedTrigger { ability, .. }
-            | Self::CreateDelayedTriggerThisTurn { ability }
+            | Self::CreateDelayedTriggerThisTurn { ability, .. }
             | Self::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
                 triggered_ability_contains(ability)
             }
@@ -10121,6 +10271,9 @@ pub enum ResolvingPermanentModifier {
     /// Replace only creature subtypes, retaining card types and other subtype families.
     /// Vronos's Construct and Raging Ravine's Elemental animation share this layer operation.
     SetCreatureTypes(Vec<String>),
+    /// CR 105.3 / 613.1e: replace every color. An empty list makes the permanent colorless.
+    /// Metamorphic Blast's white Rabbit and Turn // Burn's red Weird share this layer operation.
+    SetColors(Vec<Color>),
     SetBasePowerToughness {
         power: i64,
         toughness: i64,
@@ -10151,6 +10304,16 @@ impl ResolvingPermanentModifier {
                 Ok(())
             }
             Self::GrantCantBeBlocked => Ok(()),
+            Self::SetColors(colors) => {
+                if colors
+                    .iter()
+                    .enumerate()
+                    .any(|(index, color)| colors[..index].contains(color))
+                {
+                    return Err("resolving colors must be distinct".into());
+                }
+                Ok(())
+            }
             Self::SetBasePowerToughness { .. } => Ok(()),
             Self::GrantKeywords(keywords) => {
                 if keywords.is_empty() {

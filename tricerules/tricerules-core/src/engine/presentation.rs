@@ -1,6 +1,6 @@
 use tricerules_card_model::{
-    AbilityPresentation, ActivatedAbilityDef, CardFaceId, CardRegistry, ChoicePresentation,
-    PresentationPath, PresentationPathComponent, PresentationPathKind,
+    AbilityPresentation, CardFaceId, CardRegistry, ChoicePresentation, ModalDef, PresentationPath,
+    PresentationPathComponent, PresentationPathKind,
 };
 use tricerules_proto::ruled::v1 as rv1;
 
@@ -8,7 +8,7 @@ use crate::state::{
     AbilityDefinitionId, CastCostReceipt, ChosenMode, PresentationNode, StackPresentation,
 };
 
-type ActivatedModePresentation = (Vec<u32>, Vec<String>, Vec<rv1::PresentationRef>);
+type AbilityModePresentation = (Vec<u32>, Vec<String>, Vec<rv1::PresentationRef>);
 
 fn kind_to_proto(kind: PresentationPathKind) -> rv1::PresentationPathKind {
     match kind {
@@ -111,20 +111,17 @@ pub(super) fn child_presentation_ref<'p>(
     }
 }
 
-pub(super) fn activated_stack_mode_presentation(
+pub(super) fn ability_stack_mode_presentation(
     registry: &CardRegistry,
-    ability: &ActivatedAbilityDef,
+    modal: Option<&ModalDef>,
     ability_text: &str,
     chosen_modes: &[ChosenMode],
     parent: Option<&rv1::PresentationRef>,
-) -> Result<ActivatedModePresentation, &'static str> {
+) -> Result<AbilityModePresentation, &'static str> {
     if chosen_modes.is_empty() {
         return Ok((Vec::new(), Vec::new(), Vec::new()));
     }
-    let modal = ability
-        .modal
-        .as_ref()
-        .ok_or("captured activated mode has no modal definition")?;
+    let modal = modal.ok_or("captured ability mode has no modal definition")?;
     let mut indices = Vec::with_capacity(chosen_modes.len());
     let mut labels = Vec::with_capacity(chosen_modes.len());
     let mut presentations = Vec::with_capacity(chosen_modes.len());
@@ -134,7 +131,7 @@ pub(super) fn activated_stack_mode_presentation(
             .iter()
             .enumerate()
             .find(|(_, mode)| mode.mode_id == chosen.mode_id)
-            .ok_or("captured activated mode is absent from its modal definition")?;
+            .ok_or("captured ability mode is absent from its modal definition")?;
         let label = tricerules_card_model::mode_fallback(ability_text, &mode.mode_id);
         indices.push(mode_index as u32);
         labels.push(label.clone());

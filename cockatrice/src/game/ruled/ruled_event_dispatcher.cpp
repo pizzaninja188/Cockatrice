@@ -1054,6 +1054,9 @@ void RuledEventDispatcher::processBatch(const ruled::v1::RuledEventBatch &batch)
         if (e.has_stack_pushed()) {
             applyStackPushed(e.stack_pushed(), ctx);
         }
+        if (e.has_stack_targets_changed()) {
+            applyStackTargetsChanged(e.stack_targets_changed(), ctx);
+        }
         if (e.has_stack_resolved()) {
             applyStackResolved(e.stack_resolved(), ctx);
         }
@@ -1264,38 +1267,16 @@ void RuledEventDispatcher::applyPhaseChanged(const ruled::v1::PhaseChanged &pc, 
     ctx.combatStateDirty = true;
 }
 
-void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, BatchContext &ctx)
+void RuledEventDispatcher::recordStackTargets(quint32 stackOid,
+                                              const google::protobuf::RepeatedPtrField<ruled::v1::TargetRef> &targets)
 {
-    if (sp.prototyped()) {
-        state->prototypedStackOids.insert(sp.object_id());
-    } else {
-        state->prototypedStackOids.remove(sp.object_id());
-    }
-    if (state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast) &&
-        state->pendingChoice->candidateOids.contains(sp.object_id()))
-        state->clearPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast);
-    state->stackOidOrder.prepend(sp.object_id());
-    if (sp.is_copy() && sp.copy_source_object_id() != 0) {
-        state->stackCopySourceByStackOid.insert(sp.object_id(), sp.copy_source_object_id());
-    } else {
-        state->stackCopySourceByStackOid.remove(sp.object_id());
-    }
-    // CR 603.3b: a candidate reaching the stack means the ordering prompt has been answered. The
-    // deciding client already cleared it in submitTriggerOrder(); this covers every other path to
-    // the same fact (a resynced batch, a reconnect) and closes opponents' "waiting" state.
-    if (state->triggerOrderCandidateOids.remove(sp.object_id())) {
-        state->clearPendingChoiceOfKind(RuledClientState::ChoiceKind::TriggerOrder);
-        // Only a *possible* close: a later event in this same batch may raise the next prompt, so
-        // the decision is deferred to finishBatch, which reads the settled state.
-        ctx.triggerOrderDirty = true;
-    }
     QVector<quint32> tlist;
     QVector<ruled::v1::TargetRef> receipts;
-    tlist.reserve(sp.targets_size());
-    for (int ti = 0; ti < sp.targets_size(); ++ti) {
-        auto target = sp.targets(ti);
+    tlist.reserve(targets.size());
+    for (int ti = 0; ti < targets.size(); ++ti) {
+        auto target = targets.Get(ti);
         // Older ordinary casts omit a generation. Capture the already published incarnation
-        // once, at StackPushed; never rebind it to a later battlefield snapshot.
+        // once, as the target is published; never rebind it to a later battlefield snapshot.
         if (target.kind() == ruled::v1::TARGET_REF_KIND_PERMANENT &&
             !target.has_expected_zone_change_generation() &&
             state->battlefieldGenerationByOid.contains(target.object_id())) {
@@ -1324,10 +1305,62 @@ void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, Ba
             case ruled::v1::TARGET_REF_KIND_UNSPECIFIED:
                 break;
         }
-        state->latchTargetKind(sp.object_id(), targetOid, kind);
+        state->latchTargetKind(stackOid, targetOid, kind);
     }
-    state->stackTargetsByStackOid.insert(sp.object_id(), tlist);
-    state->stackTargetReceiptsByStackOid.insert(sp.object_id(), receipts);
+    state->stackTargetsByStackOid.insert(stackOid, tlist);
+    state->stackTargetReceiptsByStackOid.insert(stackOid, receipts);
+    // CR 608.2b: latch every target that sits in a graveyard *now*, while the choice is still fresh.
+    // Do this before the deferred arrow sync classifies the rest. A permanent that later dies
+    // retains its latched Battlefield kind.
+    for (quint32 targetOid : tlist) {
+        if (state->graveyardOidToPlayerId.contains(targetOid)) {
+            state->latchTargetKind(stackOid, targetOid, RuledTargetItemKind::Graveyard);
+        }
+    }
+}
+
+void RuledEventDispatcher::applyStackTargetsChanged(const ruled::v1::StackTargetsChanged &changed, BatchContext &ctx)
+{
+    const quint32 stackOid = changed.object_id();
+    const auto previous = state->stackTargetsByStackOid.constFind(stackOid);
+    if (previous == state->stackTargetsByStackOid.cend()) {
+        return;
+    }
+    // CR 115.7: the object now has different targets. Their latched kinds belong to the old
+    // choice, so retire them before classifying the new one.
+    for (const quint32 targetOid : previous.value()) {
+        state->stackTargetKindByStackAndTargetOid.remove(RuledClientState::stackTargetKey(stackOid, targetOid));
+    }
+    recordStackTargets(stackOid, changed.targets());
+    ctx.stackTrackingDirty = true;
+}
+
+void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, BatchContext &ctx)
+{
+    if (sp.prototyped()) {
+        state->prototypedStackOids.insert(sp.object_id());
+    } else {
+        state->prototypedStackOids.remove(sp.object_id());
+    }
+    if (state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast) &&
+        state->pendingChoice->candidateOids.contains(sp.object_id()))
+        state->clearPendingChoiceOfKind(RuledClientState::ChoiceKind::SpecialCast);
+    state->stackOidOrder.prepend(sp.object_id());
+    if (sp.is_copy() && sp.copy_source_object_id() != 0) {
+        state->stackCopySourceByStackOid.insert(sp.object_id(), sp.copy_source_object_id());
+    } else {
+        state->stackCopySourceByStackOid.remove(sp.object_id());
+    }
+    // CR 603.3b: a candidate reaching the stack means the ordering prompt has been answered. The
+    // deciding client already cleared it in submitTriggerOrder(); this covers every other path to
+    // the same fact (a resynced batch, a reconnect) and closes opponents' "waiting" state.
+    if (state->triggerOrderCandidateOids.remove(sp.object_id())) {
+        state->clearPendingChoiceOfKind(RuledClientState::ChoiceKind::TriggerOrder);
+        // Only a *possible* close: a later event in this same batch may raise the next prompt, so
+        // the decision is deferred to finishBatch, which reads the settled state.
+        ctx.triggerOrderDirty = true;
+    }
+    recordStackTargets(sp.object_id(), sp.targets());
     RULED_TRACE("client") << "stackPushed: oid=" << sp.object_id() << " cardId=" << QString::fromStdString(sp.card_id())
                           << " isCopy=" << sp.is_copy() << " isTriggered=" << sp.is_triggered() << " annotation='"
                           << QString::fromStdString(sp.ability_annotation()) << "'"
@@ -1335,14 +1368,6 @@ void RuledEventDispatcher::applyStackPushed(const ruled::v1::StackPushed &sp, Ba
                           << " -> syntheticCard=" << (sp.card_id().empty() || sp.is_copy())
                           << " (a spell with a card_id expects a REAL CardItem the relay moved onto"
                              " the stack zone; if the stack looks empty, that move is what to check)";
-    // CR 608.2b: latch every target that sits in a graveyard *now*, while the choice is still fresh.
-    // Do this before the deferred arrow sync classifies the rest. A permanent that later dies
-    // retains its latched Battlefield kind.
-    for (quint32 targetOid : tlist) {
-        if (state->graveyardOidToPlayerId.contains(targetOid)) {
-            state->latchTargetKind(sp.object_id(), targetOid, RuledTargetItemKind::Graveyard);
-        }
-    }
     // Overlay the annotation on the stack card: an ability's text, an X value for an X spell
     // ("X = N", CR 107.3), or the cast face of a multi-face spell (e.g. "Fire" / "Ice").
     QString stackAnnotation = resolvedStackAnnotation(sp, presentationResolver);
@@ -1954,21 +1979,23 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
         rcr.selection_alternatives_size() == 0 && rcr.resolution_branches_size() == 0 &&
         rcr.combat_defender_options_size() == 0 && !rcr.waterbend() && !rcr.variable_mana_contribution() &&
         rcr.generic_mana_cost() == 0 && !rcr.payment_currently_legal() && rcr.mana_cost().empty();
-    const bool isOptionalTargetObjectsChoice =
-        rcr.choice_kind() == ruled::v1::CHOICE_KIND_TARGET_OBJECTS && rcr.min() == 0 && rcr.max() == 1;
+    const bool isTypedTargetChoice = rcr.choice_kind() == ruled::v1::CHOICE_KIND_TARGET_OBJECTS &&
+                                     (rcr.min() == 0 || rcr.min() == 1) && rcr.max() == 1;
     if (rcr.candidate_object_ids_size() <= 0 && !isEmptyLibrarySearch && !isEmptyOptionalHandPick &&
-        !isOptionalTargetObjectsChoice && !isEmptyOptionalSpecialCast) {
+        !isTypedTargetChoice && !isEmptyOptionalSpecialCast) {
         return;
     }
 
-    // CR 707.10c copy retargeting is one optional typed occurrence at a time. Preserve player
-    // candidates in their separate identity domain, and keep the empty Keep Original answer
-    // actionable even when no legal new target exists.
-    if (isOptionalTargetObjectsChoice) {
+    // CR 707.10c copy retargeting is one optional typed occurrence at a time; changing a target
+    // (CR 115.7a) is one mandatory occurrence. Preserve player candidates in their separate
+    // identity domain, and keep the empty Keep Original answer actionable even when no legal new
+    // target exists. A mandatory choice with nothing to pick is malformed.
+    if (isTypedTargetChoice) {
         const int objectCount = rcr.candidate_object_ids_size();
         QSet<quint32> objectIds;
         QSet<int> playerIds;
         bool valid = !rcr.ordered() && !rcr.unique_names() &&
+                     (rcr.min() == 0 || objectCount + rcr.candidate_player_ids_size() > 0) &&
                      rcr.candidate_card_ids_size() == objectCount && rcr.candidate_names_size() == objectCount &&
                      rcr.candidate_server_card_ids_size() == 0 && rcr.candidate_source_zones_size() == 0 &&
                      rcr.candidate_selectable_size() == 0 && rcr.candidate_token_identities_size() == 0 &&
@@ -1983,16 +2010,18 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
             playerIds.insert(playerId);
         }
         if (!valid) {
-            qWarning() << "Rejecting malformed typed copy-target candidates";
+            qWarning() << "Rejecting malformed typed target candidates";
             return;
         }
         PendingChoice choice;
         choice.kind = ChoiceKind::CopyTarget;
-        choice.min = 0;
+        choice.min = static_cast<int>(rcr.min());
         choice.max = 1;
         choice.promptText = QString::fromStdString(rcr.prompt_text());
-        choice.mayDecline = true;
-        choice.emptyChoiceActionLabel = tr("Keep original target");
+        choice.mayDecline = rcr.min() == 0;
+        if (choice.mayDecline) {
+            choice.emptyChoiceActionLabel = tr("Keep original target");
+        }
         for (const auto objectId : rcr.candidate_object_ids()) {
             choice.candidateOids.append(objectId);
         }

@@ -87,6 +87,8 @@ pub enum CountExpression {
     CardsDrawnThisTurn { players: RelativePlayerSet },
     /// The live players' signed life totals collapsed at resolution. Sorin, Grim Nemesis uses
     /// All / Maximum for its token quantity; Two-Headed Giant shared life is not represented.
+    /// `TargetedPlayer` reads the instruction's own player target: Rush of Dread and Blood
+    /// Tribute take half of it.
     PlayerLifeAggregate {
         players: RelativePlayerSet,
         aggregate: PlayerLifeAggregate,
@@ -516,7 +518,7 @@ impl CountExpression {
             ..
         } = self
         {
-            return Err("PlayerLifeAggregate does not support TargetedPlayer".into());
+            return Err("a condition over a chosen player's life requires ForPlayers".into());
         }
         if self.reads_resolution_only_input() {
             return Err(
@@ -764,10 +766,6 @@ impl CountExpression {
                 Ok(())
             }
             CountExpression::BattlefieldCreatures { filter } => filter.validate(),
-            CountExpression::PlayerLifeAggregate {
-                players: RelativePlayerSet::TargetedPlayer { .. },
-                ..
-            } => Err("PlayerLifeAggregate does not support TargetedPlayer".into()),
             _ if self
                 .own_card_result_filter()
                 .is_some_and(|filter| !filter.reads_recorded_designations_only()) =>

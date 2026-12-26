@@ -5,7 +5,7 @@ use super::payment::PaidCardCost;
 #[cfg(test)]
 use super::payment::{commit_mana_payment, pay_mana, plan_mana_payment_with_reduction};
 use super::presentation::{
-    activated_stack_mode_presentation, child_presentation_ref, node_presentation_ref,
+    ability_stack_mode_presentation, child_presentation_ref, node_presentation_ref,
     spell_stack_presentation,
 };
 use super::targeting::{
@@ -3683,9 +3683,9 @@ impl GameEngine {
             .expect("validated activation actor");
         let trefs: Vec<_> = targets.iter().map(|target| target.object_id).collect();
         let (chosen_mode_indices, chosen_mode_labels, chosen_mode_presentations) =
-            activated_stack_mode_presentation(
+            ability_stack_mode_presentation(
                 self.registry,
-                &ability,
+                ability.modal.as_ref(),
                 &ability_text,
                 &chosen_modes,
                 primary_presentation.as_ref(),

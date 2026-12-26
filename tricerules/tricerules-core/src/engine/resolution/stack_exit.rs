@@ -243,7 +243,7 @@ impl GameEngine {
         information.record_all_creature_types(key, qualities.all_creature_types);
     }
 
-    pub(super) fn stack_exit_reference(&self, item: &StackItem) -> StackObjectRef {
+    pub(in crate::engine) fn stack_exit_reference(&self, item: &StackItem) -> StackObjectRef {
         let zone_change_generation = match item.cast_occurrence {
             Some(occurrence) if occurrence.object_id == item.id => {
                 occurrence.zone_change_generation
@@ -594,9 +594,7 @@ impl GameEngine {
         if has_stack_item {
             self.state.stack.retain(|candidate| candidate.id != top.id);
         }
-        if let Some(key) = top.trigger_context.memory_jar_cohort {
-            self.state.memory_jar_cohorts.remove(&key);
-        }
+        self.retire_memory_jar_cohort(top);
         self.state.captured_activated_abilities.remove(&top.id);
         let released_state_trigger = self
             .state

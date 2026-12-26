@@ -352,26 +352,28 @@ impl GameEngine {
         pending: PendingResolution,
         chosen: &[ObjectId],
     ) -> Result<RuledEventBatch, EngineError> {
-        let (mut stack, chooser, destination, candidates, spell_label) = match &pending.continuation
-        {
-            ResolutionContinuation::ChooseCard {
-                stack,
-                chooser,
-                destination,
-                candidates,
-                spell_label,
-            } => (
-                stack.clone(),
-                *chooser,
-                *destination,
-                candidates.clone(),
-                spell_label.clone(),
-            ),
-            _ => {
-                self.state.pending_resolution = Some(pending);
-                return Err(EngineError::Illegal("ChooseCard continuation missing"));
-            }
-        };
+        let (mut stack, chooser, destination, candidates, budget, spell_label) =
+            match &pending.continuation {
+                ResolutionContinuation::ChooseCard {
+                    stack,
+                    chooser,
+                    destination,
+                    candidates,
+                    max_total_mana_value,
+                    spell_label,
+                } => (
+                    stack.clone(),
+                    *chooser,
+                    *destination,
+                    candidates.clone(),
+                    *max_total_mana_value,
+                    spell_label.clone(),
+                ),
+                _ => {
+                    self.state.pending_resolution = Some(pending);
+                    return Err(EngineError::Illegal("ChooseCard continuation missing"));
+                }
+            };
         if pending.deciding_player != chooser {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal("ChooseCard decider changed"));
@@ -381,6 +383,29 @@ impl GameEngine {
             return Err(EngineError::Illegal(
                 "ChooseCard stack resolution became stale",
             ));
+        }
+        if budget.is_some_and(|budget| {
+            chosen
+                .iter()
+                .map(|&oid| super::super::resolution::zones::choose_card_mana_value(self, oid))
+                .sum::<u64>()
+                > u64::from(budget)
+        }) {
+            self.state.pending_resolution = Some(pending);
+            return Err(EngineError::Illegal(
+                "the chosen cards' total mana value is too great",
+            ));
+        }
+        if chosen.len() > 1 {
+            return self.finish_choose_several_cards(
+                pending,
+                stack,
+                chooser,
+                destination,
+                &candidates,
+                chosen,
+                spell_label,
+            );
         }
         let mut events = Vec::new();
         let Some(&oid) = chosen.first() else {
@@ -503,6 +528,106 @@ impl GameEngine {
             return Ok(finish_with_events(self, events));
         }
         self.commit_choose_card_move(stack, chooser, candidate, destination, false, &spell_label)
+    }
+
+    /// Several cards chosen by one instruction move at the same time (CR 608.2f): together onto the
+    /// battlefield, or through the owner-zone transaction that also asks each commander's owner
+    /// (CR 903.9b) and arranges cards sharing a library edge (CR 401.4).
+    #[allow(clippy::too_many_arguments)]
+    fn finish_choose_several_cards(
+        &mut self,
+        pending: PendingResolution,
+        mut stack: ParkedStackResolution,
+        chooser: PlayerId,
+        destination: tricerules_card_model::primitives::GraveyardDestination,
+        candidates: &[crate::state::CardChoiceCandidateRef],
+        chosen: &[ObjectId],
+        spell_label: String,
+    ) -> Result<RuledEventBatch, EngineError> {
+        use tricerules_card_model::primitives::GraveyardDestination;
+        let all_current = chosen.iter().all(|oid| {
+            candidates
+                .iter()
+                .find(|candidate| candidate.object_id == *oid)
+                .is_some_and(|candidate| {
+                    super::super::resolution::zones::live_choose_card_candidate(
+                        self,
+                        *oid,
+                        candidate.zone_change_generation,
+                        candidate.source_zone,
+                    )
+                })
+        });
+        if !all_current {
+            self.state.pending_resolution = Some(pending);
+            return Err(EngineError::Illegal("ChooseCard candidate became stale"));
+        }
+        let receipt: OperationResults = crate::state::CardResultCohort {
+            cards: chosen
+                .iter()
+                .map(|&oid| {
+                    super::super::payment::card_result_entry(
+                        &self.state,
+                        self.registry,
+                        tricerules_card_model::primitives::CardResultAction::ChooseCard,
+                        chooser,
+                        oid,
+                    )
+                })
+                .collect(),
+            ..Default::default()
+        }
+        .into();
+        let names = chosen
+            .iter()
+            .map(|&oid| object_display_name(&self.state, self.registry, oid))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut events = vec![ev_log(format!("P{chooser} chooses {names}."))];
+        let owner_zone = match destination {
+            GraveyardDestination::Battlefield { tapped } => {
+                stack.record_operation_completion(receipt);
+                let entries = chosen
+                    .iter()
+                    .map(|&oid| BattlefieldEntryEvent {
+                        tapped,
+                        ..super::super::resolution::zones::plain_return_entry(self, oid, chooser)
+                    })
+                    .collect();
+                let Some(stack) = self.begin_zone_entry_batch(
+                    stack,
+                    entries,
+                    Zone::Graveyard,
+                    &spell_label,
+                    None,
+                    &mut events,
+                )?
+                else {
+                    return Ok(finish_with_events(self, events));
+                };
+                return self.resume_parked_stack(stack, events);
+            }
+            GraveyardDestination::Hand => crate::state::OwnerZoneDestination::Hand,
+            GraveyardDestination::LibraryTop => crate::state::OwnerZoneDestination::Library(
+                tricerules_card_model::primitives::LibraryPlacement::Top,
+            ),
+            GraveyardDestination::LibraryBottom => crate::state::OwnerZoneDestination::Library(
+                tricerules_card_model::primitives::LibraryPlacement::Bottom,
+            ),
+            GraveyardDestination::Exile => {
+                return Err(EngineError::ProgramInvariant(
+                    "ChooseCard destination escaped model validation",
+                ))
+            }
+        };
+        self.begin_chosen_cards_owner_zone_move(
+            stack,
+            receipt,
+            spell_label,
+            chosen.to_vec(),
+            owner_zone,
+            events,
+        )
     }
 
     pub(super) fn finish_choose_card_commander(
@@ -2043,6 +2168,7 @@ mod tests {
                 chooser: 0,
                 destination,
                 candidates: vec![candidate],
+                max_total_mana_value: None,
                 spell_label: "Mill fixture".into(),
             },
             resolution_prompt_id: crate::state::ResolutionPromptId::UNASSIGNED,

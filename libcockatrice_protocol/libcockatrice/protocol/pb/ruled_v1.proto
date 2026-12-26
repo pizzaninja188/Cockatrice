@@ -1817,6 +1817,8 @@ message RuledEvent {
     // its presentation identity at this ordered boundary; canonical engine identity is unchanged.
     PresentationIdentityBreak presentation_identity_break = 41 [(field_visibility) = FIELD_VISIBILITY_SERVER_ONLY];
     CommandZoneObjectMap command_zone_object_map = 42 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+    // An effect changed the targets of an object already on the stack (CR 115.7).
+    StackTargetsChanged stack_targets_changed = 43 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   }
 }
 
@@ -1963,7 +1965,9 @@ enum ChoiceKind {
   // Cards the deciding player is searching out of their own library (Demonic Tutor, Gifts
   // Ungiven's search step). Private — the library stays hidden; only the chosen cards go public.
   CHOICE_KIND_LIBRARY_SEARCH = 2;
-  // Target objects: battlefield permanents, stack spells, or players (CR 707.10c copy retarget).
+  // Target objects: battlefield permanents, stack objects, graveyard cards, or players. With min 0
+  // the deciding player may keep a copy's original target (CR 707.10c); with min 1 a new target is
+  // required (CR 115.7a).
   // Public; the client uses click-to-target mode instead of a list dialog for this kind.
   CHOICE_KIND_TARGET_OBJECTS = 3;
   // Cards in *another* player's hand, revealed privately to the deciding player
@@ -2504,6 +2508,14 @@ message StackObjectCountered {
 // and target bookkeeping. This carries no destination semantics.
 message StackObjectRemoved {
   uint32 object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+}
+
+// The complete current targets of one stack object after an effect changed them (CR 115.7). They
+// replace StackPushed.targets for the same object; nothing else about it changes, and it is not
+// cast, activated or copied again.
+message StackTargetsChanged {
+  uint32 object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  repeated TargetRef targets = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 message SbasApplied {

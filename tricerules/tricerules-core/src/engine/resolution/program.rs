@@ -883,6 +883,15 @@ impl GameEngine {
                 .ok_or(EngineError::ProgramInvariant(
                     "compiled resolution program disappeared",
                 ))?;
+            let unit_item = match &compiled.target_projection {
+                tricerules_card_model::primitives::ProgramTargetProjection::OwnerLocal => {
+                    top.in_mode(None)
+                }
+                tricerules_card_model::primitives::ProgramTargetProjection::ModeLocal {
+                    mode_id,
+                } => top.in_mode(Some(mode_id)),
+            };
+            let top = unit_item.as_ref();
             if compiled.owner != program_state.owner
                 || compiled.context != program_state.owner.effect_context()
                 || compiled.target_projection != program_state.owner.target_projection()

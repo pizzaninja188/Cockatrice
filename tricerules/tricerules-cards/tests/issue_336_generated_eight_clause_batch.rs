@@ -129,6 +129,7 @@ fn issue_336_magic_pot_exiles_any_graveyard_card_and_keeps_its_dies_treasure() {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         }]
     );
     let targeting = ability.targeting.as_ref().expect("exile target group");
@@ -214,6 +215,7 @@ fn issue_336_graveshifter_keeps_changeling_and_the_optional_return() {
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
             one_to_battlefield: None,
+            attached_to: None,
         }]
     );
     let targeting = ability.targeting.as_ref().expect("return target group");

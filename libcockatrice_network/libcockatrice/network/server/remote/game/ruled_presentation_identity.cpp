@@ -151,7 +151,9 @@ bool supportedSchema()
         // LegalHandAction and LegalZoneCastAction is a mana cost.
         // ExecutePermanentAction.x_value is a number. RuledPerPlayerView.private_face_down_creatures is
         // server-only: the router turns each one into a FaceDownObjectMap entry, projected by type.
-        const QByteArray expected("aadb4cd5904963a892016813b74dc23fb443376bb2af081a358bd69f4ec700aa");
+        // StackTargetsChanged is public: its stack object id is projected below and its targets are
+        // TargetRefs, projected by type.
+        const QByteArray expected("9a41646667f1afc061e229eb7ff81032cca9ba69c61075464b00249645a67402");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -176,7 +178,7 @@ const QSet<QString> &objectFields()
         "ResolutionChoiceRequired.source_object_id", "TokenCreated.object_id", "CombatDamageAssigned.attacker_id",
         "StackPushed.object_id", "StackPushed.copy_source_object_id",
         "CostSelection.permanent_id", "StackResolved.object_id", "StackObjectCountered.object_id",
-        "StackObjectRemoved.object_id", "EmblemMarkerView.object_id", "RuledPerPlayerView.graveyard_object_ids",
+        "StackObjectRemoved.object_id", "StackTargetsChanged.object_id", "EmblemMarkerView.object_id", "RuledPerPlayerView.graveyard_object_ids",
         "RuledPerPlayerView.exile_object_ids", "RuledPerPlayerView.command_zone_object_ids", "PermanentMoved.object_id",
         "GraveyardObjectMap.Entry.engine_object_id", "ExileObjectMap.Entry.engine_object_id",
         "BattlefieldObjectMap.Entry.engine_object_id", "CreaturesRemovedFromCombat.object_ids"

@@ -861,6 +861,13 @@ impl GameEngine {
                     ..
                 }
             );
+            let watched_player = match observer.matcher {
+                EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
+                    damaged_player,
+                    ..
+                } => damaged_player,
+                _ => None,
+            };
             let mut damaging_creatures = 0usize;
             let mut damaged_players = std::collections::BTreeSet::new();
             for event in events {
@@ -876,6 +883,9 @@ impl GameEngine {
                     continue;
                 }
                 if let DamageRecipient::Player(damaged_player) = event.recipient {
+                    if watched_player.is_some_and(|watched| watched != damaged_player) {
+                        continue;
+                    }
                     damaged_players.insert(damaged_player);
                     damaging_creatures += 1;
                 }
@@ -7613,6 +7623,7 @@ mod tests {
             EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller: 17,
                 created_turn_instance: engine.state.turn_instance,
+                damaged_player: None,
                 cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
             }
         );

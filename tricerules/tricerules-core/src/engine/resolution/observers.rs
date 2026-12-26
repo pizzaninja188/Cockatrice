@@ -230,7 +230,7 @@ impl GameEngine {
         if self.refresh_hand_graveyard_partition(events)? {
             return Ok(true);
         }
-        if self.refresh_parent_copy_targets_after_departure(events)? {
+        if self.refresh_target_choice_after_departure(events)? {
             return Ok(true);
         }
         if self.refresh_suspended_ward_payment(events)? {

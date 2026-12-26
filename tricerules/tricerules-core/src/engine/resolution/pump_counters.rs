@@ -205,6 +205,9 @@ pub(in crate::engine) fn materialize_resolving_modifier(
         ResolvingPermanentModifier::SetCreatureTypes(types) => {
             vec![ContinuousEffectKind::Layer4SetCreatureTypes(types)]
         }
+        ResolvingPermanentModifier::SetColors(colors) => {
+            vec![ContinuousEffectKind::Layer5SetColors(colors)]
+        }
         ResolvingPermanentModifier::GrantCantBeBlocked => {
             vec![ContinuousEffectKind::Layer6AddCantBeBlocked]
         }

@@ -2649,6 +2649,8 @@ pub(super) fn choose_card(
         filter,
         destination,
         optional,
+        count,
+        max_total_mana_value,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -2704,6 +2706,12 @@ pub(super) fn choose_card(
             }
         }
     }
+    // A card dearer than the whole budget is never part of a legal choice.
+    if let Some(budget) = max_total_mana_value {
+        candidate_refs.retain(|candidate| {
+            choose_card_mana_value(cx.engine, candidate.object_id) <= u64::from(budget)
+        });
+    }
     if candidate_refs.is_empty() {
         cx.events.push(ev_log(format!(
             "P{controller} has no matching public card ({}).",
@@ -2730,11 +2738,32 @@ pub(super) fn choose_card(
     } else {
         custom::ChoiceKind::ZoneSearch
     };
-    let min = if optional { 0 } else { 1 };
+    let max = count.min(candidate_refs.len() as u32);
+    let min = match (optional, max_total_mana_value) {
+        (true, _) => 0,
+        // The rest may not fit the budget, so only one card is certain.
+        (false, Some(_)) => 1,
+        (false, None) => max,
+    };
+    let selection_alternatives = max_total_mana_value.map_or_else(Vec::new, |budget| {
+        let values = candidates
+            .iter()
+            .map(|&oid| choose_card_mana_value(cx.engine, oid))
+            .collect::<Vec<_>>();
+        budgeted_choice_alternatives(&values, u64::from(budget), max)
+    });
+    let quantity = match (count, optional) {
+        (1, _) => "a matching card".to_owned(),
+        (_, true) => format!("up to {count} matching cards"),
+        (_, false) => format!("{count} matching cards"),
+    };
+    let budget = max_total_mana_value
+        .map(|budget| format!(" with total mana value {budget} or less"))
+        .unwrap_or_default();
     let prompt = if optional {
-        format!("P{controller}: you may choose a matching card from the offered public zones.")
+        format!("P{controller}: you may choose {quantity}{budget} from the offered public zones.")
     } else {
-        format!("P{controller}: choose a matching card from the offered public zones.")
+        format!("P{controller}: choose {quantity}{budget} from the offered public zones.")
     };
     cx.events.push(rv1::RuledEvent {
         ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
@@ -2747,7 +2776,7 @@ pub(super) fn choose_card(
                 candidate_object_ids: candidates.clone(),
                 candidate_card_ids,
                 min,
-                max: 1,
+                max,
                 ordered: false,
                 candidate_names,
                 candidate_server_card_ids: Vec::new(),
@@ -2755,6 +2784,7 @@ pub(super) fn choose_card(
                     .iter()
                     .map(|candidate| choice_candidate_source_zone(candidate.source_zone) as i32)
                     .collect(),
+                selection_alternatives,
                 ..Default::default()
             },
         )),
@@ -2766,7 +2796,7 @@ pub(super) fn choose_card(
             source_object_id: cx.top.id,
             candidates,
             min,
-            max: 1,
+            max,
             ordered: false,
             prompt,
             choice_kind,
@@ -2777,10 +2807,60 @@ pub(super) fn choose_card(
             chooser: controller,
             destination,
             candidates: candidate_refs,
+            max_total_mana_value,
             spell_label: cx.spell_label.to_string(),
         },
     ));
     Ok(EffectOutcome::Suspended)
+}
+
+pub(in crate::engine) fn choose_card_mana_value(engine: &GameEngine, oid: ObjectId) -> u64 {
+    super::super::card_predicates::zone_card_characteristics_through_layer_5(
+        &engine.state,
+        engine.registry,
+        oid,
+    )
+    .map_or(0, |characteristics| u64::from(characteristics.mana_value))
+}
+
+/// Every legal selection of one card, or of two within the budget. Two cheap cards (each at most
+/// half the budget) always fit together; a dearer card fits only with cards that leave it room.
+fn budgeted_choice_alternatives(
+    values: &[u64],
+    budget: u64,
+    max: u32,
+) -> Vec<rv1::ResolutionSelectionAlternative> {
+    let mut alternatives = vec![rv1::ResolutionSelectionAlternative {
+        count: 1,
+        candidate_indices: (0..values.len() as u32).collect(),
+    }];
+    if max < 2 {
+        return alternatives;
+    }
+    let indices_where = |keep: &dyn Fn(usize) -> bool| {
+        (0..values.len())
+            .filter(|&index| keep(index))
+            .map(|index| index as u32)
+            .collect::<Vec<_>>()
+    };
+    let mut pairs = vec![indices_where(&|index| values[index] * 2 <= budget)];
+    for (dear, value) in values.iter().enumerate() {
+        if value * 2 > budget {
+            pairs.push(indices_where(&|index| {
+                index == dear || values[index] + value <= budget && values[index] * 2 <= budget
+            }));
+        }
+    }
+    alternatives.extend(
+        pairs
+            .into_iter()
+            .filter(|candidate_indices| candidate_indices.len() > 1)
+            .map(|candidate_indices| rv1::ResolutionSelectionAlternative {
+                count: 2,
+                candidate_indices,
+            }),
+    );
+    alternatives
 }
 
 /// Every milled card that matches goes to its owner's hand as one event.
@@ -4484,6 +4564,7 @@ pub(super) fn move_graveyard_cards(
         linked_exile_id,
         entry_modifiers,
         one_to_battlefield,
+        attached_to,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -4533,6 +4614,7 @@ pub(super) fn move_graveyard_cards(
                 deciding_player: cx.engine.state.objects[&oid].owner,
                 tapped,
                 entry_modifiers: entry_modifiers.clone(),
+                attach_on_entry: attached_to.clone().map(Box::new),
                 ..BattlefieldEntryEvent::new(oid, cx.controller, cx.engine.player_life_snapshot())
             })
             .collect();

@@ -862,6 +862,44 @@ pub(super) fn target_player_gains_control(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 701.12a-b: both permanents change control at once, or neither does.
+pub(super) fn exchange_control(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
+    let targets = cx.current_battlefield_targets(0);
+    let controllers = targets
+        .iter()
+        .filter_map(|&id| cx.engine.controller_of(id))
+        .collect::<Vec<_>>();
+    let (&[first, second], &[first_controller, second_controller]) =
+        (targets.as_slice(), controllers.as_slice())
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    if first_controller == second_controller {
+        return Ok(EffectOutcome::Continue);
+    }
+    for (id, recipient) in [(first, second_controller), (second, first_controller)] {
+        cx.engine.state.continuous_effects.push(ContinuousEffect {
+            trigger_grant_origin: None,
+            source_id: Some(cx.top.id),
+            affected: AffectedScope::Single(id),
+            kind: ContinuousEffectKind::Layer2Control {
+                controller: ControllerReference::Fixed(recipient),
+            },
+            condition: None,
+            duration: EffectDuration::Indefinite,
+            timestamp: cx.engine.state.command_index,
+        });
+    }
+    cx.engine.reindex_battlefield_control(cx.events)?;
+    for (id, recipient) in [(first, second_controller), (second, first_controller)] {
+        cx.events.push(ev_log(format!(
+            "P{recipient} gains control of {}.",
+            object_display_name(&cx.engine.state, cx.engine.registry, id)
+        )));
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 /// CR 611.2a / 613.1b: Coveted Jewel's trigger changes control of its exact source permanent to
 /// the event-time attacking player. The effect is untargeted and remains until the artifact leaves.
 pub(super) fn give_control_of_source_to_attacking_player(
@@ -912,8 +950,19 @@ pub(super) fn create_delayed_trigger_this_turn(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::CreateDelayedTriggerThisTurn { ability } = effect else {
+    let SpellEffectKind::CreateDelayedTriggerThisTurn {
+        damaged_player,
+        ability,
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let damaged_player = match damaged_player {
+        None => None,
+        Some(player) => match player_recipients(cx, player).first() {
+            Some(&player) => Some(player),
+            None => return Ok(EffectOutcome::Continue),
+        },
     };
     let (controller, created_turn_instance) = (cx.controller, cx.engine.state.turn_instance);
     let matcher = match &ability.trigger {
@@ -921,6 +970,7 @@ pub(super) fn create_delayed_trigger_this_turn(
             EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller,
                 created_turn_instance,
+                damaged_player,
                 cardinality: *cardinality,
             }
         }

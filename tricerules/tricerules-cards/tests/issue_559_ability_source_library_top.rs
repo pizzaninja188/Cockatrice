@@ -123,7 +123,11 @@ fn issue_559_wumpus_cohort_offers_every_player_an_optional_land_sacrifice() {
             panic!("{id}: ChooseAndSacrifice");
         };
         assert_eq!(*players, PlayerRecipient::EachPlayer, "{id}: any player");
-        assert_eq!(*count, Some(1), "{id}: a land");
+        assert_eq!(
+            *count,
+            Some(tricerules_cards::Amount::Fixed(1)),
+            "{id}: a land"
+        );
         assert!(*optional, "{id}: may");
         assert_eq!(
             *filter,

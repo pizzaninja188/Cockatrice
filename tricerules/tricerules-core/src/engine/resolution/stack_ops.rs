@@ -584,6 +584,48 @@ fn stack_object_cannot_be_countered(engine: &GameEngine, target: &StackItem) -> 
             })
 }
 
+impl GameEngine {
+    /// Retire a leaving item's Memory Jar cohort, unless a copy of the return trigger that is
+    /// still on the stack shares it (CR 707.10).
+    pub(in crate::engine) fn retire_memory_jar_cohort(&mut self, leaving: &StackItem) {
+        let Some(key) = leaving.trigger_context.memory_jar_cohort else {
+            return;
+        };
+        let shared = self.state.stack.iter().any(|item| {
+            item.id != leaving.id && item.trigger_context.memory_jar_cohort == Some(key)
+        });
+        if !shared {
+            self.state.memory_jar_cohorts.remove(&key);
+        }
+    }
+
+    /// The tokens a leaving or resolving delayed trigger watches. The cohort retires with the
+    /// last stack object that shares it (CR 707.10).
+    pub(in crate::engine) fn take_observed_cohort(
+        &mut self,
+        leaving: &StackItem,
+    ) -> Option<Vec<TriggerObjectRef>> {
+        let key = leaving.observed_cohort_key()?;
+        let shared = self
+            .state
+            .stack
+            .iter()
+            .any(|item| item.id != leaving.id && item.observed_cohort_key() == Some(key));
+        if shared {
+            self.state.observed_object_cohorts.get(&key).cloned()
+        } else {
+            self.state.observed_object_cohorts.remove(&key)
+        }
+    }
+
+    /// Drop every record keyed to a copy that never reached the stack.
+    pub(in crate::engine) fn discard_prospective_copy(&mut self, copy_id: ObjectId) {
+        self.state.stack_presentations.remove(&copy_id);
+        self.state.captured_activated_abilities.remove(&copy_id);
+        self.state.captured_spell_copies.remove(&copy_id);
+    }
+}
+
 /// Take one object off the stack and retire every engine record keyed to that stack object.
 /// The card object (if any) is left in `Zone::Stack` for the caller's zone move.
 pub(crate) fn detach_stack_item(engine: &mut GameEngine, target_id: ObjectId) -> Option<StackItem> {
@@ -594,27 +636,14 @@ pub(crate) fn detach_stack_item(engine: &mut GameEngine, target_id: ObjectId) ->
         .position(|item| item.id == target_id)?;
     let st = engine.state.stack.remove(pos);
     engine.clear_rebound_grant_for_stack_item(&st);
-    if let Some(key) = st.trigger_context.memory_jar_cohort {
-        engine.state.memory_jar_cohorts.remove(&key);
-    }
+    engine.retire_memory_jar_cohort(&st);
     engine.refresh_captured_activated_ability(&st);
     engine.state.captured_activated_abilities.remove(&target_id);
     engine
         .state
         .millennium_calendar_state_trigger_stack_keys
         .remove(&target_id);
-    if st
-        .triggered_ability
-        .as_ref()
-        .is_some_and(|ability| ability.effect.as_slice() == [SpellEffectKind::ExileObservedObjects])
-    {
-        if let Some(observed) = st.trigger_context.observed_object {
-            engine
-                .state
-                .observed_object_cohorts
-                .remove(&(observed.object_id, observed.zone_change_generation));
-        }
-    }
+    engine.take_observed_cohort(&st);
     engine.refresh_captured_spell(&st);
     engine.state.captured_spell_copies.remove(&target_id);
     Some(st)
@@ -890,6 +919,45 @@ pub(super) fn copy_triggering_activated_ability(
         .and_then(|item| cx.engine.state.stack_presentations.get(&item.id))
         .cloned()
         .unwrap_or(receipt.presentation);
+    copy_ability(cx, original, presentation)
+}
+
+/// CR 707.10: "Copy target instant spell, sorcery spell, activated ability, or triggered ability."
+/// The copying effect waits while the copy's controller chooses new targets, so its later
+/// instructions run after the copy is on the stack.
+pub(super) fn copy_target_spell_or_ability(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    let Some(original) = cx
+        .targets
+        .first()
+        .and_then(|id| cx.engine.state.stack.iter().find(|item| item.id == *id))
+        .cloned()
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    if original.ability_text.is_none() {
+        let parent = Some(Box::new(cx.parked_stack()));
+        return copy_spell(cx, original, 1, parent);
+    }
+    let presentation = cx
+        .engine
+        .state
+        .stack_presentations
+        .get(&original.id)
+        .cloned()
+        .unwrap_or_default();
+    copy_ability(cx, original, presentation)
+}
+
+/// Put a copy of an activated or triggered ability on the stack under the copying effect's
+/// controller, who may choose new targets first (CR 707.10c). The copy keeps the original's modes,
+/// X, source and event context, and is neither activated nor triggered.
+fn copy_ability(
+    cx: &mut EffectCx<'_>,
+    original: StackItem,
+    presentation: StackPresentation,
+) -> Result<EffectOutcome, EngineError> {
     let copy_id = cx.engine.state.next_object_id;
     cx.engine.state.next_object_id += 1;
     let mut copy = original.clone();
@@ -908,13 +976,20 @@ pub(super) fn copy_triggering_activated_ability(
         .state
         .stack_presentations
         .insert(copy_id, presentation.clone());
-
-    if !copy.targets.is_empty()
-        || copy
-            .chosen_modes
-            .iter()
-            .any(|mode| !mode.targets.is_empty())
+    // A trigger that itself copies a spell or ability resolves from a receipt keyed to it.
+    let state = &mut cx.engine.state;
+    if let Some(receipt) = state
+        .captured_activated_abilities
+        .get(&original.id)
+        .cloned()
     {
+        state.captured_activated_abilities.insert(copy_id, receipt);
+    }
+    if let Some(receipt) = state.captured_spell_copies.get(&original.id).cloned() {
+        state.captured_spell_copies.insert(copy_id, receipt);
+    }
+
+    if copy.chosen_targets().next().is_some() {
         let parent = Box::new(cx.parked_stack());
         cx.engine.begin_copy_target_choices(
             vec![ParkedStackResolution::dedicated(copy)],
@@ -939,16 +1014,15 @@ pub(super) fn copy_triggering_activated_ability(
             .public_stack_ability_source(source_id, copy.source_zone_change)
     });
     let (chosen_mode_indices, chosen_mode_labels, chosen_mode_presentations) =
-        super::super::presentation::activated_stack_mode_presentation(
+        super::super::presentation::ability_stack_mode_presentation(
             cx.engine.registry,
-            copy.activated_ability
-                .as_ref()
-                .expect("captured activated ability copy retains its definition"),
+            copy.ability_modal(),
             copy.ability_text.as_deref().unwrap_or("Ability"),
             &copy.chosen_modes,
             presentation.primary.as_ref(),
         )
         .map_err(EngineError::ProgramInvariant)?;
+    let is_triggered = copy.is_triggered;
     cx.engine.state.stack.push(copy);
     cx.engine.state.passes_since_stack_change = 0;
     cx.events.push(rv1::RuledEvent {
@@ -962,7 +1036,7 @@ pub(super) fn copy_triggering_activated_ability(
             card_display_name: String::new(),
             is_prepare_spell: false,
             is_copy: true,
-            is_triggered: false,
+            is_triggered,
             copy_source_object_id: original.id,
             chosen_mode_indices,
             chosen_mode_labels,
@@ -1028,6 +1102,20 @@ pub(super) fn copy_target_spell(
         ),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
+    match original {
+        Some(original) => copy_spell(cx, original, count, None),
+        None => Ok(EffectOutcome::Continue),
+    }
+}
+
+/// Copy one spell `count` times. With a `parent`, a target choice suspends the copying effect
+/// until the copy is on the stack; without one the choice waits beside its finished resolution.
+fn copy_spell(
+    cx: &mut EffectCx<'_>,
+    mut src: StackItem,
+    count: u32,
+    parent: Option<Box<ParkedStackResolution>>,
+) -> Result<EffectOutcome, EngineError> {
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let controller = cx.controller;
@@ -1040,209 +1128,232 @@ pub(super) fn copy_target_spell(
     // new targets for each copy; if the copied spell has targets, we prompt before
     // placing the copy on the stack. Targeted copies are queued so every copy
     // gets its own choice before priority returns.
-    if let Some(mut src) = original {
-        // CR 707.2 / 708.2: a face-down spell's copy has only the face-down characteristics, never
-        // the concealed card's, so it uses the rules definition that lists them.
-        let face_down = src.cast_method == SpellCastMethod::Disguise;
-        if face_down {
-            src.card_id = tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID.into();
-            src.face_index = 0;
-        }
-        let copied_name = if face_down {
-            super::super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string()
-        } else {
-            engine
-                .registry
-                .get(&src.card_id)
-                .and_then(|d| d.face(src.face_index))
-                .map(|f| f.name.to_string())
-                .unwrap_or_else(|| src.card_id.clone())
-        };
-        let target_count = if src.chosen_modes.is_empty() {
-            src.targets.len()
-        } else {
-            src.chosen_modes.iter().map(|mode| mode.targets.len()).sum()
-        };
-        let needs_target_choice = target_count > 0;
-        let copied_face = engine
+    // CR 707.2 / 708.2: a face-down spell's copy has only the face-down characteristics, never
+    // the concealed card's, so it uses the rules definition that lists them.
+    let face_down = src.cast_method == SpellCastMethod::Disguise;
+    if face_down {
+        src.card_id = tricerules_card_model::face_down::FACE_DOWN_WARD_2_ID.into();
+        src.face_index = 0;
+    }
+    let copied_name = if face_down {
+        super::super::face_down::FACE_DOWN_SPELL_DESCRIPTION.to_string()
+    } else {
+        engine
             .registry
             .get(&src.card_id)
-            .and_then(|definition| definition.face(src.face_index));
-        let copied_modal = copied_face.and_then(|face| face.modal_spell.as_ref());
-        let (chosen_mode_indices, chosen_mode_labels) = if src.chosen_modes.is_empty() {
-            (Vec::new(), Vec::new())
-        } else {
-            let modal = copied_modal.ok_or(EngineError::Illegal(
-                "copied modal spell has no mode definition",
-            ))?;
-            let indices = src
-                .chosen_modes
-                .iter()
-                .map(|chosen| {
-                    modal
-                        .mode_index(&chosen.mode_id)
-                        .map(|index| index as u32)
-                        .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            let labels = src
-                .chosen_modes
-                .iter()
-                .map(|chosen| {
-                    modal
-                        .mode_by_id(&chosen.mode_id)
-                        .map(|mode| mode_fallback(&copied_name, &mode.mode_id))
-                        .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            (indices, labels)
-        };
-        let mut target_choice_copies = Vec::new();
-        for _ in 0..count {
-            let copy_id = engine.state.next_object_id;
-            engine.state.next_object_id += 1;
-            let copy_presentation = engine
-                .state
-                .stack_presentations
-                .get(&src.id)
-                .cloned()
-                .unwrap_or_default();
-            engine
-                .state
-                .stack_presentations
-                .insert(copy_id, copy_presentation.clone());
-            let copy_template = StackItem {
-                phyrexian_symbols_paid_with_life: 0,
-                mana_spent_to_cast: Default::default(),
-                id: copy_id,
-                controller,
-                card_id: src.card_id.clone(),
-                prototyped: src.prototyped,
-                targets: src.targets.clone(),
-                ability_text: None,
-                source_permanent_id: None,
-                source_owner: None,
-                source_zone_change: 0,
-                trigger_use_key: None,
-                source_face_change: 0,
-                ability_index: None,
-                activated_ability: None,
-                activated_ability_occurrence: None,
-                triggered_ability: None,
-                is_triggered: false,
-                is_copy: true,
-                chosen_x: src.chosen_x,
-                face_index: src.face_index,
-                chosen_modes: src.chosen_modes.clone(),
-                cast_condition_results: Vec::new(),
-                cast_occurrence: None,
-                cast_by: None,
-                cast_cost_receipts: src.cast_cost_receipts.clone(),
-                payment_result: src.payment_result.clone(),
-                exiled_cohorts: Default::default(),
-                chaos_warp_owner_instructions: Default::default(),
-                resolution_branch_choices: Default::default(),
-                blight_receipts: src.blight_receipts.clone(),
-                // CR 707.2: the copy has the original's characteristics and choices. `None`
-                // for every spell today, but copying inherits it rather than dropping it.
-                trigger_context: src.trigger_context,
-                // CR 707.10 copies the Warp, Sneak or Mayhem choice, and a face-down spell's
-                // copy keeps the face-down characteristics Disguise stands for; Flashback/Harmonize
-                // stack-exit replacements still belong only to the spell actually cast that way.
-                cast_method: if matches!(
-                    src.cast_method,
-                    SpellCastMethod::Warp
-                        | SpellCastMethod::Sneak
-                        | SpellCastMethod::Mayhem
-                        | SpellCastMethod::Disguise
-                ) {
-                    src.cast_method
-                } else {
-                    SpellCastMethod::Normal
-                },
-                returned_attacker_assignment: src.returned_attacker_assignment,
-            };
-            if needs_target_choice {
-                target_choice_copies.push(ParkedStackResolution::dedicated(copy_template));
+            .and_then(|d| d.face(src.face_index))
+            .map(|f| f.name.to_string())
+            .unwrap_or_else(|| src.card_id.clone())
+    };
+    let target_count = if src.chosen_modes.is_empty() {
+        src.targets.len()
+    } else {
+        src.chosen_modes.iter().map(|mode| mode.targets.len()).sum()
+    };
+    let needs_target_choice = target_count > 0;
+    let copied_face = engine
+        .registry
+        .get(&src.card_id)
+        .and_then(|definition| definition.face(src.face_index));
+    let copied_modal = copied_face.and_then(|face| face.modal_spell.as_ref());
+    let (chosen_mode_indices, chosen_mode_labels) = if src.chosen_modes.is_empty() {
+        (Vec::new(), Vec::new())
+    } else {
+        let modal = copied_modal.ok_or(EngineError::Illegal(
+            "copied modal spell has no mode definition",
+        ))?;
+        let indices = src
+            .chosen_modes
+            .iter()
+            .map(|chosen| {
+                modal
+                    .mode_index(&chosen.mode_id)
+                    .map(|index| index as u32)
+                    .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let labels = src
+            .chosen_modes
+            .iter()
+            .map(|chosen| {
+                modal
+                    .mode_by_id(&chosen.mode_id)
+                    .map(|mode| mode_fallback(&copied_name, &mode.mode_id))
+                    .ok_or(EngineError::Illegal("copied modal mode no longer exists"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        (indices, labels)
+    };
+    let mut target_choice_copies = Vec::new();
+    for _ in 0..count {
+        let copy_id = engine.state.next_object_id;
+        engine.state.next_object_id += 1;
+        let copy_presentation = engine
+            .state
+            .stack_presentations
+            .get(&src.id)
+            .cloned()
+            .unwrap_or_default();
+        engine
+            .state
+            .stack_presentations
+            .insert(copy_id, copy_presentation.clone());
+        let copy_template = StackItem {
+            phyrexian_symbols_paid_with_life: 0,
+            mana_spent_to_cast: Default::default(),
+            id: copy_id,
+            controller,
+            card_id: src.card_id.clone(),
+            prototyped: src.prototyped,
+            targets: src.targets.clone(),
+            ability_text: None,
+            source_permanent_id: None,
+            source_owner: None,
+            source_zone_change: 0,
+            trigger_use_key: None,
+            source_face_change: 0,
+            ability_index: None,
+            activated_ability: None,
+            activated_ability_occurrence: None,
+            triggered_ability: None,
+            is_triggered: false,
+            is_copy: true,
+            chosen_x: src.chosen_x,
+            face_index: src.face_index,
+            chosen_modes: src.chosen_modes.clone(),
+            cast_condition_results: Vec::new(),
+            cast_occurrence: None,
+            cast_by: None,
+            cast_cost_receipts: src.cast_cost_receipts.clone(),
+            payment_result: src.payment_result.clone(),
+            exiled_cohorts: Default::default(),
+            chaos_warp_owner_instructions: Default::default(),
+            resolution_branch_choices: Default::default(),
+            blight_receipts: src.blight_receipts.clone(),
+            // CR 707.2: the copy has the original's characteristics and choices. `None`
+            // for every spell today, but copying inherits it rather than dropping it.
+            trigger_context: src.trigger_context,
+            // CR 707.10 copies the Warp, Sneak or Mayhem choice, and a face-down spell's
+            // copy keeps the face-down characteristics Disguise stands for; Flashback/Harmonize
+            // stack-exit replacements still belong only to the spell actually cast that way.
+            cast_method: if matches!(
+                src.cast_method,
+                SpellCastMethod::Warp
+                    | SpellCastMethod::Sneak
+                    | SpellCastMethod::Mayhem
+                    | SpellCastMethod::Disguise
+            ) {
+                src.cast_method
             } else {
-                engine.state.stack.push(copy_template);
-                events.push(rv1::RuledEvent {
-                    ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
-                        object_id: copy_id,
-                        face_down,
-                        description: copied_name.clone(),
-                        targets: src
-                            .targets
-                            .iter()
-                            .map(|target| rv1::TargetRef {
-                                counter_amount: target.counter_amount,
-                                object_id: target.object_id,
-                                damage_amount: target.damage_amount,
-                                group_index: target.group_index,
-                                kind: target.kind,
-                                expected_zone_change_generation: target.zone_change_generation,
-                            })
-                            .collect(),
-                        ability_annotation: "(copy)".to_string(),
-                        card_id: if face_down {
-                            String::new()
-                        } else {
-                            src.card_id.clone()
-                        },
-                        card_display_name: if face_down {
-                            String::new()
-                        } else {
-                            engine
-                                .registry
-                                .get(&src.card_id)
-                                .and_then(|definition| definition.face_display_name(src.face_index))
-                                .unwrap_or(&copied_name)
-                                .to_string()
-                        },
-                        is_prepare_spell: engine.registry.get(&src.card_id).is_some_and(|d| {
-                            d.layout == Layout::Preparation && src.face_index == 1
-                        }),
-                        is_copy: true,
-                        is_triggered: false,
-                        copy_source_object_id: src.id,
-                        chosen_mode_indices: chosen_mode_indices.clone(),
-                        chosen_mode_labels: chosen_mode_labels.clone(),
-                        chosen_cast_cost_labels: src
-                            .cast_cost_receipts
-                            .iter()
-                            .map(|receipt| receipt.label.clone())
-                            .collect(),
-                        source_token_identity: None,
-                        primary_presentation: copy_presentation.primary,
-                        chosen_mode_presentations: copy_presentation.chosen_modes,
-                        chosen_cast_cost_presentations: copy_presentation.chosen_cast_costs,
-                        prototyped: src.prototyped,
-                        ability_controller_player_id: None,
-                        ability_source: None,
-                    })),
-                });
-                events.push(ev_log(format!(
-                    "{spell_label} copies {copied_name} (P{controller})"
-                )));
-                let copied = engine.committed_spell_copy_event(copy_id)?;
-                let targeting = engine.targets_chosen_event(
-                    controller,
-                    TargetingSourceKind::SpellCopy,
-                    StackObjectRef {
-                        object_id: copy_id,
-                        zone_change_generation: None,
+                SpellCastMethod::Normal
+            },
+            returned_attacker_assignment: src.returned_attacker_assignment,
+        };
+        if needs_target_choice {
+            target_choice_copies.push(ParkedStackResolution::dedicated(copy_template));
+        } else {
+            engine.state.stack.push(copy_template);
+            events.push(rv1::RuledEvent {
+                ev: Some(rv1::ruled_event::Ev::StackPushed(rv1::StackPushed {
+                    object_id: copy_id,
+                    face_down,
+                    description: copied_name.clone(),
+                    targets: src
+                        .targets
+                        .iter()
+                        .map(|target| rv1::TargetRef {
+                            counter_amount: target.counter_amount,
+                            object_id: target.object_id,
+                            damage_amount: target.damage_amount,
+                            group_index: target.group_index,
+                            kind: target.kind,
+                            expected_zone_change_generation: target.zone_change_generation,
+                        })
+                        .collect(),
+                    ability_annotation: "(copy)".to_string(),
+                    card_id: if face_down {
+                        String::new()
+                    } else {
+                        src.card_id.clone()
                     },
-                    src.targets.clone(),
-                );
-                engine.fire_triggers(&[copied, targeting], events);
-            }
+                    card_display_name: if face_down {
+                        String::new()
+                    } else {
+                        engine
+                            .registry
+                            .get(&src.card_id)
+                            .and_then(|definition| definition.face_display_name(src.face_index))
+                            .unwrap_or(&copied_name)
+                            .to_string()
+                    },
+                    is_prepare_spell: engine
+                        .registry
+                        .get(&src.card_id)
+                        .is_some_and(|d| d.layout == Layout::Preparation && src.face_index == 1),
+                    is_copy: true,
+                    is_triggered: false,
+                    copy_source_object_id: src.id,
+                    chosen_mode_indices: chosen_mode_indices.clone(),
+                    chosen_mode_labels: chosen_mode_labels.clone(),
+                    chosen_cast_cost_labels: src
+                        .cast_cost_receipts
+                        .iter()
+                        .map(|receipt| receipt.label.clone())
+                        .collect(),
+                    source_token_identity: None,
+                    primary_presentation: copy_presentation.primary,
+                    chosen_mode_presentations: copy_presentation.chosen_modes,
+                    chosen_cast_cost_presentations: copy_presentation.chosen_cast_costs,
+                    prototyped: src.prototyped,
+                    ability_controller_player_id: None,
+                    ability_source: None,
+                })),
+            });
+            events.push(ev_log(format!(
+                "{spell_label} copies {copied_name} (P{controller})"
+            )));
+            let copied = engine.committed_spell_copy_event(copy_id)?;
+            let targeting = engine.targets_chosen_event(
+                controller,
+                TargetingSourceKind::SpellCopy,
+                StackObjectRef {
+                    object_id: copy_id,
+                    zone_change_generation: None,
+                },
+                src.targets.clone(),
+            );
+            engine.fire_triggers(&[copied, targeting], events);
         }
-        if !target_choice_copies.is_empty() {
-            engine.begin_copy_target_choices(target_choice_copies, src.id, None, events)?;
+    }
+    if !target_choice_copies.is_empty() {
+        let suspends = parent.is_some();
+        engine.begin_copy_target_choices(target_choice_copies, src.id, parent, events)?;
+        if suspends {
+            return Ok(EffectOutcome::Suspended);
         }
     }
 
     Ok(EffectOutcome::Continue)
+}
+
+/// CR 115.7a: "Change the target of target spell or ability with a single target."
+pub(super) fn change_target_of_spell_or_ability(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    let Some(&affected) = cx.targets.first() else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let stack = cx.parked_stack();
+    Ok(
+        if cx
+            .engine
+            .publish_change_target(stack, affected, cx.events)?
+        {
+            EffectOutcome::Suspended
+        } else {
+            EffectOutcome::Continue
+        },
+    )
 }
 
 #[cfg(test)]

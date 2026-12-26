@@ -2659,7 +2659,7 @@ fn validate_nested_effect_metadata_with_delayed_child_program(
             }
             validate_triggered_ability_effect_tree(ability)
         }
-        SpellEffectKind::CreateDelayedTriggerThisTurn { ability }
+        SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
             ability.ability_id.validate()?;
             ability.validate_shape()?;
@@ -2773,7 +2773,7 @@ fn validate_face_spell_effect_metadata(face: &CardFace) -> Result<(), String> {
         validate_nested_effect_metadata(effect)?;
     }
     for effect in face_activated_abilities(face).flat_map(|ability| &ability.effect) {
-        if let SpellEffectKind::CreateDelayedTriggerThisTurn { ability }
+        if let SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } = effect
         {
             ability.ability_id.validate()?;

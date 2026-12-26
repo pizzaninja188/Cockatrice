@@ -27,6 +27,7 @@ use tricerules_card_model::primitives::{TargetGroupRelation, TargetRelationKey};
 mod attacking_entry;
 mod attacking_tokens;
 mod branches;
+mod change_target;
 mod chosen_counter_addition;
 mod copy_choices;
 mod counter_move;
@@ -1209,6 +1210,12 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
+            ResolutionContinuation::ChangeTarget { .. }
+        ) {
+            return self.finish_change_target_choice(pending, answer);
+        }
+        if matches!(
+            pending.continuation,
             ResolutionContinuation::OptionalTriggeredAbility { .. }
         ) {
             return self.finish_optional_triggered_ability_choice(pending, answer, decision);
@@ -1606,7 +1613,8 @@ impl GameEngine {
             ResolutionContinuation::DiscardReplacement { .. } => {
                 self.finish_discard_replacement(pending, chosen)
             }
-            ResolutionContinuation::CopyTargets { .. } => {
+            ResolutionContinuation::CopyTargets { .. }
+            | ResolutionContinuation::ChangeTarget { .. } => {
                 unreachable!("copy-target branch handled before object-choice validation")
             }
             ResolutionContinuation::SearchLibrary { .. } => {

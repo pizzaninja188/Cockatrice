@@ -312,7 +312,7 @@ impl<'a, F: FnMut(PresentationNode<'_, 'a>)> FaceVisitor<'_, F> {
                 self.emit(&path, PresentationSubject::ManaRestriction(restriction));
             }
             SpellEffectKind::CreateDelayedTrigger { ability, .. }
-            | SpellEffectKind::CreateDelayedTriggerThisTurn { ability }
+            | SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
             | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
                 self.triggered(owner, ability)
             }
