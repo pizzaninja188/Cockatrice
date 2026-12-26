@@ -436,9 +436,11 @@ impl Run {
                 let mut command =
                     activate_ability_for(&self.engine, source, activate.ability, targets);
                 if let Some(Cmd::ActivateAbility(ability)) = &mut command.cmd {
-                    if self.engine.state.objects[&source].zone == Zone::Graveyard {
-                        ability.source_zone = AbilitySourceZone::Graveyard as i32;
-                    }
+                    ability.source_zone = match self.engine.state.objects[&source].zone {
+                        Zone::Graveyard => AbilitySourceZone::Graveyard,
+                        Zone::Hand => AbilitySourceZone::Hand,
+                        _ => AbilitySourceZone::Battlefield,
+                    } as i32;
                     let costs = activate.costs.iter();
                     ability.cost_selections = costs
                         .map(|(index, name)| permanent_cost_selection(*index, self.object(name)))

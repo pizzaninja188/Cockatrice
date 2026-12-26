@@ -1,0 +1,32 @@
+// Oracle ee89c719-5ae8-4316-bfd0-cfe3684b5859; source and Scryfall rulings checked 2026-12-26. CR
+// 702.179a-f (start your engines! and speed; no speed counts as 0), 611.3a and 613.4c (the bonus
+// follows your current speed), 601.2f and 118.7a (the reduction takes generic mana only).
+(
+  id: "samut,_the_driving_force",
+  name: "Samut, the Driving Force",
+  face_id: "samut_the_driving_force",
+  mana_cost: "{3}{R}{G}{W}",
+  types: ["Creature", "Human", "Warrior", "Cleric"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 5,
+  keywords: [FirstStrike, Vigilance, Haste, StartYourEngines],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: AnthemPt(
+      filter: (controller: Some(YouControl), exclude_self: true),
+      delta_power: 1,
+      delta_toughness: 0,
+      count: Some(ControllerSpeed),
+    ),
+  ), (
+    ability_id: "static_02",
+    presentation: OracleLines([4]),
+    definition: SpellGenericReduction(
+      casters: Controller,
+      spell_filter: Some((card_type: Some(Noncreature))),
+      amount: Count(ControllerSpeed),
+    ),
+  )],
+)

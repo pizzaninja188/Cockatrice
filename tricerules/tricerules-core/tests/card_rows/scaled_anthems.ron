@@ -1,0 +1,68 @@
+// "Creatures you control get +N/+N for each ..." (#368). Samut's bonus and discount follow a live
+// speed, which rows can't set, so scenario/issue_308_speed.rs covers them.
+[
+  (
+    name: "cid pumps your artifact creatures and heroes for each artificer",
+    setup: [
+      Hand(card: "cid,_timeless_artificer", name: "cid"),
+      Battlefield(card: "memnite"),
+      Battlefield(card: "patriot,_shield_wielder", name: "hero"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "gearsmith_prodigy", name: "artificer"),
+      Battlefield(card: "memnite", name: "their memnite", player: 1),
+      Battlefield(card: "patriot,_shield_wielder", name: "their hero", player: 1),
+      Battlefield(card: "gearsmith_prodigy", name: "their artificer", player: 1),
+      Graveyard(card: "gearsmith_prodigy", name: "buried"),
+      Graveyard(card: "memnite", name: "buried memnite"),
+      Graveyard(card: "gearsmith_prodigy", name: "their buried", player: 1),
+      Hand(card: "unsummon", name: "first unsummon"),
+      Hand(card: "unsummon", name: "second unsummon"),
+      Hand(card: "lightning_bolt"),
+    ],
+    play: [
+      Cast(card: "cid"),
+      ResolveAll,
+      // Cid, one other Artificer and one Artificer card.
+      Expect([
+        PowerToughness("memnite", 4, 4),
+        PowerToughness("hero", 5, 5),
+        PowerToughness("grizzly_bears", 2, 2),
+        PowerToughness("cid", 4, 4),
+        PowerToughness("their memnite", 1, 1),
+        PowerToughness("their hero", 2, 2),
+      ]),
+      Cast(card: "first unsummon", targets: [Object("artificer")]),
+      ResolveAll,
+      Expect([PowerToughness("memnite", 3, 3), PowerToughness("hero", 4, 4)]),
+      Cast(card: "artificer"),
+      ResolveAll,
+      Expect([PowerToughness("memnite", 4, 4)]),
+      // From the battlefield to the graveyard, it still counts once.
+      Cast(card: "lightning_bolt", targets: [Object("artificer")]),
+      ResolveAll,
+      Expect([InZone("artificer", "Graveyard"), PowerToughness("memnite", 4, 4)]),
+      // The ability leaves with Cid.
+      Cast(card: "second unsummon", targets: [Object("cid")]),
+      ResolveAll,
+      Expect([PowerToughness("memnite", 1, 1), PowerToughness("hero", 2, 2)]),
+    ],
+  ),
+  (
+    name: "cycling cid draws a card and buries an artificer card",
+    setup: [
+      Hand(card: "cid,_timeless_artificer", name: "cid"),
+      Battlefield(card: "memnite"),
+      Hand(card: "cid,_timeless_artificer", name: "cycled"),
+    ],
+    play: [
+      Cast(card: "cid"),
+      ResolveAll,
+      Expect([PowerToughness("memnite", 2, 2)]),
+      Rejected(Activate(source: "cycled", mana: "{W}{W}")),
+      Activate(source: "cycled", mana: "{W}{U}"),
+      Expect([InZone("cycled", "Graveyard"), StackSize(1), PowerToughness("memnite", 3, 3)]),
+      ResolveAll,
+      Expect([HandChange(0, -1), LibraryLost(0, 1)]),
+    ],
+  ),
+]

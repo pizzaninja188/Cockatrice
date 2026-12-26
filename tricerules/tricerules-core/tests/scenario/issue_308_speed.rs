@@ -1014,6 +1014,53 @@ fn issue_308_the_speed_demon_draws_and_loses_life_equal_to_speed() {
     }
 }
 
+/// #368: both of Samut's X values are the speed of whoever controls Samut, read live.
+#[test]
+fn issue_368_samut_scales_power_and_noncreature_discounts_by_its_controllers_speed() {
+    let stats = |engine: &GameEngine, object: u32| {
+        let found = engine.characteristics(object).expect("characteristics");
+        (found.power.unwrap(), found.toughness.unwrap())
+    };
+    let mut engine = new_engine(368_001);
+    let bears = put(&mut engine, 0, "grizzly_bears");
+    let theirs = put(&mut engine, 1, "grizzly_bears");
+    let samut = enter(&mut engine, "samut,_the_driving_force");
+    assert_eq!(speed(&engine, 0), Some(1), "start your engines!");
+    assert_eq!(stats(&engine, bears), (3, 2));
+    set_speed(&mut engine, 1, 4);
+    set_speed(&mut engine, 0, 3);
+    assert_eq!(stats(&engine, bears), (5, 2));
+    assert_eq!(stats(&engine, samut), (4, 5), "other creatures only");
+    assert_eq!(stats(&engine, theirs), (2, 2));
+
+    // Speed 3 leaves {1} of Racers' Scoreboard's {4}; a {2} creature spell still costs {2}.
+    for (card, cost) in [(SARCOPHAGUS, 2), ("racers_scoreboard", 1)] {
+        *engine.state.players[0].mana_pool.ordinary_mut() = Default::default();
+        inject_card_into_hand(&mut engine, 0, card);
+        let slot = hand_index_for_card(&engine, 0, card);
+        for paid in 0..=cost {
+            engine.state.players[0].mana_pool.ordinary_mut().colorless = paid;
+            let result = engine.apply_scenario_command(0, &cast_spell(slot, vec![]));
+            assert_eq!(result.is_ok(), paid == cost, "{card} for {{{paid}}}");
+        }
+        pass_priority_round(&mut engine);
+    }
+
+    // The anthem follows a control change, with the new controller's scope and speed.
+    let mut engine = new_engine(368_002);
+    let bears = put(&mut engine, 0, "grizzly_bears");
+    let theirs = put(&mut engine, 1, "grizzly_bears");
+    inject_card_into_hand(&mut engine, 1, "samut,_the_driving_force");
+    let samut = move_ready_to_battlefield(&mut engine, 1, "samut,_the_driving_force");
+    set_speed(&mut engine, 0, 2);
+    set_speed(&mut engine, 1, 4);
+    assert_eq!(stats(&engine, theirs), (6, 2));
+    assert_eq!(stats(&engine, bears), (2, 2));
+    cast(&mut engine, 0, "threaten", target_object(samut));
+    assert_eq!(stats(&engine, theirs), (2, 2));
+    assert_eq!(stats(&engine, bears), (4, 2));
+}
+
 // ---------------------------------------------------------------------------
 // Max speed on activated abilities
 // ---------------------------------------------------------------------------

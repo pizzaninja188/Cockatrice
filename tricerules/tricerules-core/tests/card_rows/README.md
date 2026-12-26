@@ -57,7 +57,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   `face_down: true` casts a disguise card face down for `{3}`, and `TurnFaceUp` later pays exactly
   `mana` for its disguise cost, with `x` for an {X} in it.
   On `Activate`, `costs: [(1, "grizzly_bears")]` pays the cost printed second with that permanent;
-  a source in a graveyard uses its graveyard ability.
+  a source in a graveyard or hand uses its ability there (cycling).
   `discard: ["shock"]` pays a printed "discard a card". `Pay("{1}")` adds that mana and pays the
   mana cost a resolving ability offers, after `ChooseBranch` where it asks first.
 - **Targets:** `Object("name")`, `Player(1)`, and `Group(1, Object("name"))` for a second group.

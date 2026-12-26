@@ -1,0 +1,43 @@
+// Oracle 87050537-99c9-4993-a770-4329b2e749e4; source and Scryfall rulings checked 2026-12-26. CR
+// 611.3a and 613.4c (the bonus is recounted as Artificers come and go), 702.29a (cycling) and
+// 100.2a (line 2 is a deck-construction rule, enforced by format validation). Cid counts himself,
+// and an artifact creature that is also a Hero gets the bonus once.
+(
+  id: "cid,_timeless_artificer",
+  name: "Cid, Timeless Artificer",
+  face_id: "cid_timeless_artificer",
+  mana_cost: "{2}{W}{U}",
+  types: ["Creature", "Human", "Artificer"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: AnthemPt(
+      filter: (controller: Some(YouControl), matching: (any_of: Some([
+        (kind: Creature, permanent_types: [Artifact]),
+        (kind: Creature, required_subtypes: ["Hero"]),
+      ]))),
+      delta_power: 1,
+      delta_toughness: 1,
+      count: Some(Affine(constant: 0, terms: [
+        (coefficient: 1, quantity: BattlefieldPermanents(filter: (
+          controllers: Controller,
+          matching: (kind: AnyPermanent, required_subtypes: ["Artificer"]),
+        ))),
+        (coefficient: 1, quantity: GraveyardCards(
+          owners: Controller,
+          filter: Some((required_subtypes: ["Artificer"])),
+        )),
+      ])),
+    ),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    source_zone: Hand,
+    costs: [Mana("{W}{U}"), DiscardSelf],
+    effect: [Draw(count: 1)],
+  )],
+)
