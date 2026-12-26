@@ -525,8 +525,8 @@ message CastSpell {
   CastMethod cast_method = 12;
   // Exact engine-previewed payment for this cast, including any object contributions.
   PaymentSelection payment = 13;
-  // Required for casts authorized by an exile permission or by flashback or harmonize that an
-  // effect granted to a graveyard card; absent for the printed keyword. The engine validates this
+  // Required for casts authorized by an exile permission or by flashback, harmonize or mayhem that
+  // an effect granted to a graveyard card; absent for the printed keyword. The engine validates this
   // opaque id together with the exact object and zone-change generation before committing any costs.
   optional uint64 casting_permission_id = 14;
   // CR 718.2a: select the secondary Prototype characteristics independently of cast method.

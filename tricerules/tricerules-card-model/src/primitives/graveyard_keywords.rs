@@ -1,5 +1,5 @@
-//! Keyword abilities that effects grant to cards in graveyards. Flashback and harmonize are
-//! alternative ways to cast the card (CR 702.34a, 702.180a); embalm is an activated ability that
+//! Keyword abilities that effects grant to cards in graveyards. Flashback, harmonize and mayhem are
+//! alternative ways to cast the card (CR 702.34a, 702.180a, 702.187b); embalm is an activated ability that
 //! functions in the graveyard and is never a way to cast it (CR 702.128a).
 
 use serde::{Deserialize, Serialize};
@@ -12,12 +12,15 @@ use super::{
 use crate::{AbilityId, AbilityPresentation, ManaCost};
 
 /// The keyword a graveyard grant gives a card. Snapcaster Mage and Iroh, Grand Lotus grant
-/// flashback, Songcrafter Mage grants harmonize, and Cursecloth Wrappings grants embalm.
+/// flashback, Songcrafter Mage grants harmonize, Cursecloth Wrappings grants embalm, and Green
+/// Goblin grants mayhem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum GraveyardKeyword {
     Flashback,
     Harmonize,
     Embalm,
+    /// CR 702.187b: usable only on a card its owner discarded this turn.
+    Mayhem,
 }
 
 impl GraveyardKeyword {
@@ -26,6 +29,7 @@ impl GraveyardKeyword {
             Self::Flashback => "flashback",
             Self::Harmonize => "harmonize",
             Self::Embalm => "embalm",
+            Self::Mayhem => "mayhem",
         }
     }
 }

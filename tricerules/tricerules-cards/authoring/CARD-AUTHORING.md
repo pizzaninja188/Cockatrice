@@ -2220,9 +2220,10 @@ Author "Mayhem {1}{R}" as `mayhem_cost: Some("{1}{R}")` on the face (CR 702.187b
 Spider-Islanders). The engine offers the graveyard cast only while the card is the exact object its
 owner discarded this turn, as a cost, effect or cleanup discard. It keeps the face's normal timing
 and target rules, applies additional costs and cost changes, and doesn't exile the spell. Don't add
-a condition, permission or exile rider. Mayhem without a cost (CR 702.187c, on lands), mayhem
-granted to other cards and "if its mayhem cost was paid" are not modeled; a land face with a
-`mayhem_cost` is rejected.
+a condition, permission or exile rider. For "each nonland card in your graveyard has mayhem", use
+the [graveyard keyword grant](#granting-flashback-harmonize-embalm-or-mayhem-to-graveyard-cards).
+Mayhem without a cost (CR 702.187c, on lands) and "if its mayhem cost was paid" are not modeled; a
+land face with a `mayhem_cost` is rejected.
 
 ### Having the activated abilities of graveyard cards
 
@@ -2237,10 +2238,10 @@ of one card work together (CR 607.2a). Two cases are not modeled: that link shou
 permanent loses the abilities and regains them while the card stays put, and a borrowed ability
 can't target a card exiled with it. No registered card reaches either.
 
-### Granting flashback, harmonize or embalm to graveyard cards
+### Granting flashback, harmonize, embalm or mayhem to graveyard cards
 
-`GrantGraveyardKeyword` gives a card in a graveyard `Flashback`, `Harmonize` or `Embalm`
-(CR 702.34a, 702.180a, 702.128a). Its `cost` is `ManaCost` ("equal to its mana cost", read from
+`GrantGraveyardKeyword` gives a card in a graveyard `Flashback`, `Harmonize`, `Embalm` or `Mayhem`
+(CR 702.34a, 702.180a, 702.128a, 702.187b). Its `cost` is `ManaCost` ("equal to its mana cost", read from
 the card each time per CR 702.1b) or `Fixed("{1}")`. It has two forms:
 
 - the effect `GrantGraveyardKeyword(filter: (card: Some(...)), keyword: Flashback, cost: ManaCost)`
@@ -2248,10 +2249,12 @@ the card each time per CR 702.1b) or `Fixed("{1}")`. It has two forms:
   Flashback, Sphinx of Forgotten Lore, Songcrafter Mage, Cursecloth Wrappings);
 - the static ability of the same name covers every matching card in its controller's graveyard while
   the source is on the battlefield. Put "during your turn" in the ability's
-  `condition: Some(ActivePlayer(players: Controller))` (Iroh, Grand Lotus).
+  `condition: Some(ActivePlayer(players: Controller))` (Iroh, Grand Lotus; Green Goblin grants
+  mayhem with no condition).
 
-The engine derives the rest, so don't author it on the card: a flashback or harmonize grant is
-offered as a graveyard cast beside any printed one, named by `casting_permission_id`; embalm is
+The engine derives the rest, so don't author it on the card: a flashback, harmonize or mayhem grant is
+offered as a graveyard cast beside any printed one, named by `casting_permission_id`; mayhem is
+offered only for a card its owner discarded this turn and doesn't exile the spell; embalm is
 never a cast but a sorcery-timed activated ability that exiles the card and creates the white
 Zombie token with no mana cost. Each half or face uses its own mana cost, a face with no mana cost
 gets no offer, and instances with the same keyword and cost are one offer (a printed embalm, authored as an

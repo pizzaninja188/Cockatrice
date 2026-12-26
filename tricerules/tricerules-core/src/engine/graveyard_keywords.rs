@@ -1,15 +1,15 @@
 //! Keywords granted to cards in graveyards. A resolving effect grants one to an exact card object
 //! until end of turn (Flashback, Sphinx of Forgotten Lore); a static ability grants one to every
-//! matching card in its controller's graveyard while it applies (Iroh, Grand Lotus).
+//! matching card in its controller's graveyard while it applies (Iroh, Grand Lotus; Green Goblin).
 //!
-//! Granted flashback and harmonize join the printed costs as offers for casting the card
-//! (CR 702.34a, 702.180a). Granted embalm joins the card's graveyard activated abilities, because
+//! Granted flashback, harmonize and mayhem join the printed costs as offers for casting the card
+//! (CR 702.34a, 702.180a, 702.187b). Granted embalm joins the card's graveyard activated abilities, because
 //! embalm is an activated ability and never a way to cast the card (CR 702.128a).
 //!
 //! "You may cast this card from your graveyard" (Lightwheel Enhancements) is offered as an ordinary
 //! cast for the card's mana cost while its condition holds.
 //!
-//! Printed mayhem is offered beside them, but only for a card its owner discarded this turn, and
+//! Mayhem, printed or granted, is offered only for a card its owner discarded this turn, and
 //! it doesn't exile the spell afterwards (CR 702.187b).
 
 use super::events::{ev_log, object_display_name};
@@ -193,10 +193,8 @@ impl GameEngine {
             return Vec::new();
         };
         // CR 702.187b: mayhem works only on a card its owner discarded this turn.
-        let mayhem_cost = face
-            .mayhem_cost
-            .as_ref()
-            .filter(|_| self.card_was_discarded_this_turn(object_id));
+        let discarded_this_turn = self.card_was_discarded_this_turn(object_id);
+        let mayhem_cost = face.mayhem_cost.as_ref().filter(|_| discarded_this_turn);
         let mut offers: Vec<GraveyardCastOffer> = [
             (SpellCastMethod::Flashback, face.flashback_cost.as_ref()),
             (SpellCastMethod::Harmonize, face.harmonize_cost.as_ref()),
@@ -228,7 +226,10 @@ impl GameEngine {
                     SpellCastMethod::Flashback
                 }
                 GraveyardKeyword::Harmonize => SpellCastMethod::Harmonize,
-                GraveyardKeyword::Flashback | GraveyardKeyword::Embalm => continue,
+                GraveyardKeyword::Mayhem if discarded_this_turn => SpellCastMethod::Mayhem,
+                GraveyardKeyword::Flashback
+                | GraveyardKeyword::Embalm
+                | GraveyardKeyword::Mayhem => continue,
             };
             // CR 702.1b: "equal to its mana cost" follows the characteristics of the spell being
             // cast, so each half or face of a multi-face card uses its own mana cost.

@@ -4933,7 +4933,7 @@ pub enum StaticAbilityDef {
     PlayLandsFromOwnGraveyard,
     /// CR 611.3a / 702.1b: every card in the controller's graveyard matching `filter` has the
     /// keyword while this ability applies. Iroh, Grand Lotus grants flashback during your turn
-    /// through the wrapper condition; Naktamun grants embalm to creature cards.
+    /// through the wrapper condition; Green Goblin grants mayhem to nonland cards.
     GrantGraveyardKeyword {
         filter: ZoneCardFilter,
         keyword: super::GraveyardKeyword,
