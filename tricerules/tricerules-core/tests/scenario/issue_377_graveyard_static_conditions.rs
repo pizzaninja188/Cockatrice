@@ -534,3 +534,108 @@ fn issue_377_patchwork_beastie_optional_upkeep_mill_is_optional() {
         .expect("accept the optional mill");
     assert_eq!(accept.state.objects[&top].zone, Zone::Graveyard);
 }
+
+/// Undercover Skrull with `creatures` creature cards in its controller's graveyard (#378).
+fn undercover_skrull(seed: u64, creatures: usize) -> (GameEngine, u32) {
+    let mut engine = engine_with(seed, &["undercover_skrull"]);
+    let skrull = move_ready_to_battlefield(&mut engine, 0, "undercover_skrull");
+    for _ in 0..creatures {
+        inject_graveyard_card(&mut engine, 0, "grizzly_bears");
+    }
+    (engine, skrull)
+}
+
+fn enchant_with(engine: &mut GameEngine, aura: &str, target: u32) {
+    inject_card_into_hand(engine, 0, aura);
+    let slot = hand_index_for_card(engine, 0, aura);
+    give_mana(
+        engine,
+        0,
+        ManaGift {
+            u: 1,
+            ..Default::default()
+        },
+    );
+    engine
+        .apply_scenario_command(0, &cast_spell(slot, target_object(target)))
+        .expect("cast the Aura");
+    resolve_entire_stack_two_player(engine);
+}
+
+#[test]
+fn issue_378_skrull_is_all_creature_types_from_two_creature_cards() {
+    let (mut engine, skrull) = undercover_skrull(378_001, 1);
+    inject_graveyard_card(&mut engine, 0, "sol_ring");
+    inject_graveyard_card(&mut engine, 1, "grizzly_bears");
+    let below = engine.characteristics(skrull).unwrap();
+    assert!(!below.all_creature_types && !below.has_type("Goblin") && below.has_type("Skrull"));
+    assert_eq!(stats(&engine, skrull), (1, 1));
+
+    inject_graveyard_card(&mut engine, 0, "llanowar_elves");
+    let at = engine.characteristics(skrull).unwrap();
+    assert!(at.all_creature_types);
+    for creature_type in ["Skrull", "Goblin", "Time Lord"] {
+        assert!(at.has_type(creature_type), "{creature_type}");
+    }
+    for other in ["Artifact", "Equipment", "Forest"] {
+        assert!(!at.has_type(other), "{other} is not a creature type");
+    }
+    assert!(
+        !at.types.iter().any(|value| value == "Goblin"),
+        "the creature-type list is not written out"
+    );
+    assert_eq!(stats(&engine, skrull), (3, 3));
+
+    // Each copy reads its own controller's graveyard: the opponent has one creature card.
+    inject_card_into_hand(&mut engine, 1, "undercover_skrull");
+    let theirs = move_ready_to_battlefield(&mut engine, 1, "undercover_skrull");
+    assert_eq!(stats(&engine, theirs), (1, 1));
+    inject_graveyard_card(&mut engine, 1, "grizzly_bears");
+    assert_eq!(stats(&engine, theirs), (3, 3));
+    assert!(engine.characteristics(theirs).unwrap().all_creature_types);
+    assert_eq!(stats(&engine, skrull), (3, 3));
+}
+
+#[test]
+fn issue_378_later_type_line_replacement_overwrites_all_creature_types() {
+    let (mut engine, skrull) = undercover_skrull(378_002, 2);
+    enchant_with(&mut engine, "witness_protection", skrull);
+    let citizen = engine.characteristics(skrull).unwrap();
+    assert!(citizen.has_type("Citizen"));
+    assert!(!citizen.all_creature_types && !citizen.has_type("Skrull"));
+    // CR 613.6: the static already started to apply in layer 4, so its +2/+2 still applies to
+    // the 1/1 even though Witness Protection removes the ability in layer 6.
+    assert_eq!(stats(&engine, skrull), (3, 3));
+
+    // CR 613.7: with the older timestamp, the replacement applies first instead.
+    let replacement = engine
+        .state
+        .continuous_effects
+        .iter_mut()
+        .find(|effect| {
+            matches!(
+                effect.kind,
+                tricerules_cards::ContinuousEffectKind::Layer4SetTypeLine(_)
+            )
+        })
+        .expect("Witness Protection's type change");
+    replacement.timestamp = 0;
+    let all_types = engine.characteristics(skrull).unwrap();
+    assert!(all_types.all_creature_types && all_types.has_type("Goblin"));
+}
+
+#[test]
+fn issue_378_ability_removal_keeps_the_effect_that_started_in_layer_four() {
+    let (mut engine, skrull) = undercover_skrull(378_003, 2);
+    enchant_with(&mut engine, "unable_to_scream", skrull);
+    let toy = engine.characteristics(skrull).unwrap();
+    assert!(toy.is_artifact() && toy.all_creature_types);
+    // CR 613.6: base 0/2, then +2/+2 from the same started effect.
+    assert_eq!(stats(&engine, skrull), (2, 4));
+    assert!(
+        engine
+            .apply_scenario_command(0, &activate_ability_for(&engine, skrull, 0, vec![]))
+            .is_err(),
+        "the mana ability is gone"
+    );
+}

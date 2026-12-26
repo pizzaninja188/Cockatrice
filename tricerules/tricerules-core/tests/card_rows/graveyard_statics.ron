@@ -1,0 +1,38 @@
+// "As long as there are N or more ... cards in your graveyard" (#378).
+[
+  (
+    name: "undercover skrull is a goblin only while two creature cards are in your graveyard",
+    setup: [
+      Hand(card: "undercover_skrull"),
+      Hand(card: "goblin_chieftain"),
+      Battlefield(card: "llanowar_elves"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "savannah_lions", player: 1),
+      Hand(card: "lightning_bolt"),
+      Hand(card: "raise_dead"),
+    ],
+    play: [
+      Cast(card: "undercover_skrull"),
+      ResolveAll,
+      Cast(card: "goblin_chieftain"),
+      ResolveAll,
+      Expect([PowerToughness("undercover_skrull", 1, 1), Lacks("undercover_skrull", Haste)]),
+      Cast(card: "lightning_bolt", targets: [Object("llanowar_elves")]),
+      ResolveAll,
+      // 1/1, +2/+2, and +1/+1 with haste from Goblin Chieftain.
+      Expect([
+        InZone("llanowar_elves", "Graveyard"),
+        PowerToughness("undercover_skrull", 4, 4),
+        Has("undercover_skrull", Haste),
+      ]),
+      Cast(card: "raise_dead", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Hand"),
+        PowerToughness("undercover_skrull", 1, 1),
+        Lacks("undercover_skrull", Haste),
+      ]),
+    ],
+  ),
+]
