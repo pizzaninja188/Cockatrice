@@ -1,0 +1,33 @@
+// Oracle and rulings checked 2026-12-26. CR 702.195 (storied), 603.6a (enters). Fíli's own entry
+// triggers even for a token copy; only the other Dwarf must be nontoken.
+(
+  id: "fili_the_pathfinder",
+  name: "Fíli the Pathfinder",
+  face_id: "fili_the_pathfinder",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Dwarf", "Scout"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: AnthemPt(
+      filter: (controller: Some(YouControl)),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)),
+      delta_power: 1,
+      delta_toughness: 1,
+    )),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (any_of: Some([
+        (source_only: true),
+        (required_subtypes: ["Dwarf"], exclude_source: true, token: Some(false)),
+      ])),
+    ),
+    effect: [CreateTokens(token: "dwarf_r_2_2", count: 1)],
+  )],
+)

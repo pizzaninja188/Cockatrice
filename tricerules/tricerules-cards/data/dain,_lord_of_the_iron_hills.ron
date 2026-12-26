@@ -1,0 +1,22 @@
+// Oracle and rulings checked 2026-12-26. CR 702.195 (storied), 508.1d/508.1h (attack costs): the tax
+// covers attacks on this player, not on their planeswalkers or battles.
+(
+  id: "dain,_lord_of_the_iron_hills",
+  name: "Dáin, Lord of the Iron Hills",
+  face_id: "dain_lord_of_the_iron_hills",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Dwarf", "Noble"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  keywords: [Vigilance],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: Storied),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([3]),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)),
+      definition: AttackTax(generic_per_attacker: 1),
+    ),
+  ],
+)

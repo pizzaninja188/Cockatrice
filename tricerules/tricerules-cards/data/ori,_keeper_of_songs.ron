@@ -1,0 +1,19 @@
+// Oracle and rulings checked 2026-12-26. CR 702.195 (storied).
+(
+  id: "ori,_keeper_of_songs",
+  name: "Ori, Keeper of Songs",
+  face_id: "ori_keeper_of_songs",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Dwarf", "Bard"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: ConditionalSelfModifier(
+      condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory),
+      delta_power: 1,
+      keywords: [Vigilance],
+    )),
+  ],
+)

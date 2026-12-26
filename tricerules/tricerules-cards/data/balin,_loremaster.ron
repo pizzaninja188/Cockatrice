@@ -1,0 +1,55 @@
+// Oracle and rulings checked 2026-12-26. CR 702.195 (storied), 603.6a (enters), 701.9 (discard),
+// 608.2c (printed order). Declining discards nothing, so X is 0 and nothing else happens. An empty
+// hand may still be discarded (ruling). The story is checked after the draw.
+(
+  id: "balin,_loremaster",
+  name: "Balin, Loremaster",
+  face_id: "balin_loremaster",
+  mana_cost: "{3}{R}{R}",
+  types: ["Creature", "Dwarf", "Bard"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (any_of: Some([
+        (source_only: true),
+        (required_subtypes: ["Dwarf"], exclude_source: true),
+      ])),
+    ),
+    program: Some((body: (steps: [
+      (id: "may_discard", kind: Choose(
+        choice: "may_discard",
+        chooser: Controller,
+        optional: true,
+        branches: [(
+          branch_id: "discard_hand",
+          presentation: OracleLines([2]),
+          cost: None,
+          body: (steps: [
+            (id: "discard", bind: ["discarded"], kind: Perform(Discard(quantity: All))),
+            (id: "draw", input: Some("discarded"), kind: Perform(Draw(
+              count: Count(BoundCardResultCount(aggregation: Total)),
+            ))),
+            (id: "story_gate", kind: If(
+              condition: ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory),
+              yes: (steps: [
+                (id: "damage", input: Some("discarded"), kind: Perform(DamagePlayer(
+                  amount: Count(BoundCardResultCount(aggregation: Total)), who: EachOpponent,
+                ))),
+              ]),
+              no: (steps: []),
+            )),
+          ]),
+        )],
+        otherwise: (),
+      )),
+    ]))),
+  )],
+)

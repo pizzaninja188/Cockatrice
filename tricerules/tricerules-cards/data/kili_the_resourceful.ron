@@ -1,0 +1,31 @@
+// Oracle and rulings checked 2026-12-26. CR 702.195 (storied), 118.9 (alternative costs), 702.6
+// (equip), 603.2h (triggers only once each turn).
+(
+  id: "kili_the_resourceful",
+  name: "Kíli the Resourceful",
+  face_id: "kili_the_resourceful",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Dwarf", "Scout"],
+  supertypes: ["Legendary"],
+  power: 1,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: Storied),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      condition: Some(ForPlayers(players: Relative(Controller), quantifier: Any, predicate: HasEnduringStory)),
+      definition: ControllerFirstEquipAlternativeCost(cost: "{0}"),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (any_subtypes: ["Dwarf", "Equipment"], exclude_source: true),
+    ),
+    effect: [Draw(count: 1)],
+    max_triggers_per_turn: Some(1),
+  )],
+)

@@ -1,0 +1,144 @@
+// Storied Dwarves (#362). Three artifacts, legendaries or Sagas give an enduring story once a
+// storied permanent is there. scenario/issue_184_storied.rs covers the designation, the attack tax
+// and the alternative equip cost.
+[
+  (
+    name: "ori gets plus one power and vigilance only with an enduring story",
+    setup: [
+      Hand(card: "ori,_keeper_of_songs", name: "ori"),
+      Battlefield(card: "sol_ring"),
+      Hand(card: "ornithopter"),
+    ],
+    play: [
+      Cast(card: "ori"),
+      ResolveAll,
+      Expect([PowerToughness("ori", 3, 3), Lacks("ori", Vigilance)]),
+      Cast(card: "ornithopter"),
+      ResolveAll,
+      Expect([PowerToughness("ori", 4, 3), Has("ori", Vigilance)]),
+    ],
+  ),
+  (
+    name: "fili makes a dwarf for itself and other nontoken dwarves and pumps with a story",
+    setup: [
+      Hand(card: "fili_the_pathfinder"),
+      Hand(card: "dwarven_castle_guard"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "sol_ring"),
+      Hand(card: "ornithopter"),
+      Battlefield(card: "air_elemental", player: 1),
+    ],
+    play: [
+      Cast(card: "fili_the_pathfinder"),
+      ResolveAll,
+      // The Dwarf token it made does not trigger it again.
+      Expect([Tokens(0, "dwarf_r_2_2", 1)]),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([Tokens(0, "dwarf_r_2_2", 1), PowerToughness("grizzly_bears", 2, 2)]),
+      Cast(card: "dwarven_castle_guard"),
+      ResolveAll,
+      Expect([Tokens(0, "dwarf_r_2_2", 2)]),
+      Cast(card: "sol_ring"),
+      ResolveAll,
+      Expect([PowerToughness("fili_the_pathfinder", 2, 2)]),
+      Cast(card: "ornithopter"),
+      ResolveAll,
+      Expect([
+        PowerToughness("fili_the_pathfinder", 3, 3),
+        PowerToughness("grizzly_bears", 3, 3),
+        PowerToughness("air_elemental", 4, 4),
+      ]),
+    ],
+  ),
+  (
+    name: "kili draws once each turn for another dwarf or an equipment",
+    setup: [
+      Hand(card: "kili_the_resourceful"),
+      Hand(card: "sol_ring"),
+      Hand(card: "leonin_scimitar"),
+      Hand(card: "dwarven_castle_guard"),
+    ],
+    play: [
+      Cast(card: "kili_the_resourceful"),
+      ResolveAll,
+      Cast(card: "sol_ring"),
+      ResolveAll,
+      Expect([LibraryLost(0, 0)]),
+      Cast(card: "leonin_scimitar"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+      Cast(card: "dwarven_castle_guard"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "kili draws for another dwarf",
+    setup: [
+      Battlefield(card: "kili_the_resourceful"),
+      Hand(card: "dwarven_castle_guard"),
+    ],
+    play: [
+      Cast(card: "dwarven_castle_guard"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "balin discards the hand, draws that many and deals no damage without a story",
+    setup: [
+      Hand(card: "balin,_loremaster", name: "balin"),
+      Hand(card: "shock"),
+    ],
+    play: [
+      Cast(card: "balin"),
+      Pass,
+      Expect([StackSize(1)]),
+      Pass,
+      ChooseBranch(0),
+      ResolveAll,
+      Expect([InZone("shock", "Graveyard"), HandChange(0, -1), LibraryLost(0, 8), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "balin deals the discarded number to each opponent with a story",
+    setup: [
+      Battlefield(card: "balin,_loremaster", name: "balin"),
+      Battlefield(card: "sol_ring"),
+      Battlefield(card: "ornithopter"),
+      Hand(card: "dwarven_castle_guard"),
+      Hand(card: "shock"),
+    ],
+    play: [
+      Cast(card: "dwarven_castle_guard"),
+      Pass,
+      Pass,
+      ChooseBranch(0),
+      ResolveAll,
+      // The opening hand of seven Forests and Shock were discarded: eight cards.
+      Expect([InZone("shock", "Graveyard"), HandChange(0, -1), LibraryLost(0, 8), Life(0, 20), Life(1, 12)]),
+    ],
+  ),
+  (
+    name: "balin may keep the hand, and other creatures do not trigger it",
+    setup: [
+      Battlefield(card: "balin,_loremaster", name: "balin"),
+      Battlefield(card: "sol_ring"),
+      Battlefield(card: "ornithopter"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "dwarven_castle_guard"),
+      Hand(card: "shock"),
+    ],
+    play: [
+      Cast(card: "grizzly_bears"),
+      Pass,
+      Expect([StackSize(0)]),
+      Cast(card: "dwarven_castle_guard"),
+      Pass,
+      Pass,
+      Decline,
+      Expect([InZone("shock", "Hand"), HandChange(0, -2), LibraryLost(0, 0), Life(1, 20)]),
+    ],
+  ),
+]

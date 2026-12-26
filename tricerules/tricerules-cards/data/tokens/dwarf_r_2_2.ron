@@ -1,0 +1,10 @@
+// 2/2 red Dwarf creature token (Fíli the Pathfinder).
+(
+  id: "dwarf_r_2_2",
+  name: "Dwarf",
+  face_id: "dwarf",
+  types: ["Creature", "Dwarf"],
+  colors: [Red],
+  power: 2,
+  toughness: 2,
+)
