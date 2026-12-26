@@ -366,6 +366,7 @@ fn multiface_catalog_separates_face_labels_from_physical_display_names() {
             &[
                 "bonecrusher_giant_stomp",
                 "reckless_waif_merciless_predator",
+                "studious_first-year_rampant_growth",
             ],
         ),
         vec!["forest".into(); 20],
@@ -406,6 +407,16 @@ fn multiface_catalog_separates_face_labels_from_physical_display_names() {
         ],
         "Adventure faces share one cards.xml entry"
     );
+
+    // Servatrice resolves physical cards by these names, so an inset spell must not claim the
+    // separately printed card of the same name.
+    let preparation = catalog
+        .entries
+        .iter()
+        .find(|entry| entry.card_id == "studious_first-year_rampant_growth")
+        .expect("preparation catalog entry");
+    assert_eq!(preparation.face_names, vec!["Studious First-Year"]);
+    assert_eq!(preparation.face_display_names.len(), 2);
 
     let transform = catalog
         .entries

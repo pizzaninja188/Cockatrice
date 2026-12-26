@@ -386,13 +386,14 @@ impl GameEngine {
                 // Multi-face cards carry no flat types; describe by the primary (front) face.
                 types: def.primary_face().types.to_vec(),
                 is_permanent: def.primary_face().is_permanent(),
-                // CR 709/712/715/720: per-face labels for cast choices and name lookup aliases;
-                // empty for single-face cards.
-                face_names: if def.is_multiface() {
-                    def.faces.iter().map(|f| f.name.clone()).collect()
-                } else {
-                    Vec::new()
-                },
+                // The registry admits each of these names for one card only, so the relay's name
+                // index cannot confuse a preparation inset (Studious First-Year // Rampant
+                // Growth) with the separately printed card.
+                face_names: def
+                    .deck_input_names()
+                    .filter(|name| *name != def.name)
+                    .map(str::to_owned)
+                    .collect(),
                 // Cockatrice's cards.xml stores Transform, Flip, and Modal DFC faces as separate
                 // cards, while Split and Adventure cards have one whole-card entry. Keep the
                 // physical CardRef mapping separate from the face labels used by cast choices.
