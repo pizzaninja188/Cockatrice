@@ -492,6 +492,9 @@ mod issue_347_endure_cohort;
 #[path = "scenario/issue_355_end_the_turn.rs"]
 mod issue_355_end_the_turn;
 
+#[path = "scenario/issue_359_remaining_spree.rs"]
+mod issue_359_remaining_spree;
+
 #[path = "scenario/issue_360_tiered_cards.rs"]
 mod issue_360_tiered_cards;
 

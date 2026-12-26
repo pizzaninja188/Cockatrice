@@ -1,0 +1,66 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle 763d60ea-a0ad-4f13-b8a7-aa1515283266.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// You needn't control either permanent. If either target is illegal or one player controls both,
+// nothing is exchanged (2024-04-12 rulings). CR 701.12a-b.
+(
+  id: "shifting_grift",
+  name: "Shifting Grift",
+  face_id: "shifting_grift",
+  mana_cost: "{U}{U}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 3,
+    options: [
+      Mana(option_id: "creatures_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{2}"),
+      Mana(option_id: "artifacts_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{1}"),
+      Mana(option_id: "enchantments_cost", presentation: OracleLines([4]), kind: AdditionalPayment, cost: "{1}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    modes: [
+      (
+        mode_id: "creatures",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "creatures_cost")),
+        effects: [ExchangeControl(targets: (kind: Creature))],
+        targeting: Some((groups: [(
+          min: 2,
+          max: 2,
+          prompt: "Choose two target creatures",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "artifacts",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "artifacts_cost")),
+        effects: [ExchangeControl(targets: (kind: AnyPermanent, permanent_types: [Artifact]))],
+        targeting: Some((groups: [(
+          min: 2,
+          max: 2,
+          prompt: "Choose two target artifacts",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "enchantments",
+        presentation: OracleLines([4]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "enchantments_cost")),
+        effects: [ExchangeControl(targets: (kind: AnyPermanent, permanent_types: [Enchantment]))],
+        targeting: Some((groups: [(
+          min: 2,
+          max: 2,
+          prompt: "Choose two target enchantments",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

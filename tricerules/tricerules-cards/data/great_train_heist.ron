@@ -1,0 +1,69 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle afe2f7a4-9440-4d93-801f-a18b627efb21.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// Mode 1 adds only a combat phase, and only during your own (2024-04-12 rulings). Mode 2 affects the
+// creatures you control as it resolves. CR 500.8, 603.7, 611.2c.
+(
+  id: "great_train_heist",
+  name: "Great Train Heist",
+  face_id: "great_train_heist",
+  mana_cost: "{R}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 3,
+    options: [
+      Mana(option_id: "untap_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{2}{R}"),
+      Mana(option_id: "pump_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{2}"),
+      Mana(option_id: "treasure_cost", presentation: OracleLines([4]), kind: AdditionalPayment, cost: "{R}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    modes: [
+      (
+        mode_id: "untap",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "untap_cost")),
+        effects: [UntapAll(players: Controller), Conditional(
+          condition: AllOf([ActivePlayer(players: Controller), CurrentPhase(phase: CombatPhase)]),
+          effect: AdditionalCombatPhase(),
+        )],
+      ),
+      (
+        mode_id: "pump",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "pump_cost")),
+        effects: [PumpAll(filter: (controller: YouControl), power: 1, toughness: 0), GrantKeywordsAll(filter: (controller: YouControl), keywords: [FirstStrike])],
+      ),
+      (
+        mode_id: "treasure",
+        presentation: OracleLines([4]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "treasure_cost")),
+        effects: [CreateDelayedTriggerThisTurn(
+          damaged_player: Some(TargetedPlayer(group_index: 0, kind: OpponentPlayer)),
+          ability: (
+            ability_id: "delayed_treasure",
+            presentation: OracleLines([4]),
+            trigger: WheneverCreatureDealsCombatDamageToPlayer(
+              source_controller: Controller,
+              damaged_player: AnyPlayer,
+              cardinality: EachCreature,
+            ),
+            effect: [CreateTokens(token: "treasure", count: 1, tapped: true)],
+          ),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target opponent",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,54 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle 30377bd5-99ab-4888-9ea7-e5a069b527e8.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// The copy isn't cast or activated, and keeps X, modes and other choices. Mode 2 needs exactly one
+// chosen target; the new target is chosen as it resolves, must differ if a legal one exists, and is
+// never illegal (2024-04-12 rulings). CR 115.7a, 707.10.
+(
+  id: "return_the_favor",
+  name: "Return the Favor",
+  face_id: "return_the_favor",
+  mana_cost: "{R}{R}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 2,
+    options: [
+      Mana(option_id: "copy_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{1}"),
+      Mana(option_id: "change_target_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{1}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "copy",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "copy_cost")),
+        effects: [CopyTargetSpellOrAbility(spell_filter: (card_type: Some(InstantOrSorcery)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target instant spell, sorcery spell, activated ability, or triggered ability",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "change_target",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "change_target_cost")),
+        effects: [ChangeTargetOfSpellOrAbility],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target spell or ability with a single target",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

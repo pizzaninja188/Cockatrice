@@ -1,0 +1,64 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle 605f719d-01f8-406c-9d4c-3f4992c6a69f.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// Mode 3 affects the creatures you control as it resolves, including any mode 2 just put onto the
+// battlefield (2024-04-12 rulings). CR 701.17, 611.2c.
+(
+  id: "smugglers_surprise",
+  name: "Smuggler's Surprise",
+  face_id: "smuggler_s_surprise",
+  mana_cost: "{G}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 3,
+    options: [
+      Mana(option_id: "mill_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{2}"),
+      Mana(option_id: "put_creatures_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{4}{G}"),
+      Mana(option_id: "protect_cost", presentation: OracleLines([4]), kind: AdditionalPayment, cost: "{1}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    modes: [
+      (
+        mode_id: "mill",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "mill_cost")),
+        program: Some((body: (steps: [
+          (id: "mill_four", bind: ["milled"], kind: Perform(Mill(count: 4))),
+          (id: "take_cards", input: Some("milled"), kind: Perform(ChooseCard(
+            source: CardResultCohort(players: Controller),
+            filter: (any_of: Some([(card_type: Some(Creature)), (card_type: Some(Land))])),
+            destination: Hand,
+            optional: true,
+            count: 2,
+          ))),
+        ]))),
+      ),
+      (
+        mode_id: "put_creatures",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "put_creatures_cost")),
+        program: Some((body: (steps: [
+          (id: "put_creatures", kind: Perform(PutPermanentFromHand(filter: Some((card_type: Some(Creature))), up_to_count: 2))),
+        ]))),
+      ),
+      (
+        mode_id: "protect",
+        presentation: OracleLines([4]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "protect_cost")),
+        program: Some((body: (steps: [
+          (id: "protect", kind: Perform(GrantKeywordsAllPermanents(
+            filter: (kind: Creature, controller: You, power: Some(AtLeast(4))),
+            keywords: [Hexproof, Indestructible],
+          ))),
+        ]))),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,82 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle 0dfe6ec6-a0df-41c8-90dd-1ddf0417700a.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// Half rounded up is (n + 1) / 2 rounded down. Each mode may target a different opponent and counts
+// as it resolves. CR 107.1a, 701.21, 701.9.
+(
+  id: "rush_of_dread",
+  name: "Rush of Dread",
+  face_id: "rush_of_dread",
+  mana_cost: "{1}{B}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 3,
+    options: [
+      Mana(option_id: "sacrifice_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{1}"),
+      Mana(option_id: "discard_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{2}"),
+      Mana(option_id: "lose_life_cost", presentation: OracleLines([4]), kind: AdditionalPayment, cost: "{2}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    modes: [
+      (
+        mode_id: "sacrifice",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "sacrifice_cost")),
+        effects: [ChooseAndSacrifice(
+          players: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+          count: Some(DivideRoundedDown(amount: Count(Affine(constant: 1, terms: [
+            (coefficient: 1, quantity: BattlefieldCreatures(filter: (controllers: TargetedPlayer(group_index: 0, kind: OpponentPlayer)))),
+          ])), divisor: 2)),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target opponent",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "discard",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "discard_cost")),
+        effects: [ChooseHandCards(
+          action: Discard,
+          count: DivideRoundedDown(amount: Count(Affine(constant: 1, terms: [
+            (coefficient: 1, quantity: CardsInHand(players: ChosenTarget(group_index: 0, target_index: 0))),
+          ])), divisor: 2),
+          target: (kind: OpponentPlayer),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target opponent",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "lose_life",
+        presentation: OracleLines([4]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "lose_life_cost")),
+        effects: [TargetPlayerLosesLife(
+          amount: DivideRoundedDown(amount: Count(Affine(constant: 1, terms: [
+            (coefficient: 1, quantity: PlayerLifeAggregate(players: TargetedPlayer(group_index: 0, kind: OpponentPlayer), aggregate: Maximum)),
+          ])), divisor: 2),
+          target: (kind: OpponentPlayer),
+        )],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target opponent",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)

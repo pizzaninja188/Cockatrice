@@ -1,0 +1,66 @@
+// Oracle and rulings checked 2026-12-25 against Scryfall oracle 55cba59c-932c-4295-87dc-9179fbdfbd53.
+// Handwritten typed definition (#359).
+// Spree: choose one or more additional mana costs; modes resolve in printed order, cannot repeat,
+// and an unchosen mode's targets are ignored (CR 702.172, 2024-04-12 rulings).
+// The creature in mode 3 is chosen as the card enters and isn't a target. An Aura that can't be
+// attached stays in the graveyard; an Equipment enters unattached (2024-04-12 rulings). CR 303.4f-g, 301.5.
+(
+  id: "one_last_job",
+  name: "One Last Job",
+  face_id: "one_last_job",
+  mana_cost: "{2}{W}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "spree",
+    presentation: OracleLines([1]),
+    min: 1,
+    max: 3,
+    options: [
+      Mana(option_id: "creature_cost", presentation: OracleLines([2]), kind: AdditionalPayment, cost: "{2}"),
+      Mana(option_id: "mount_or_vehicle_cost", presentation: OracleLines([3]), kind: AdditionalPayment, cost: "{1}"),
+      Mana(option_id: "aura_or_equipment_cost", presentation: OracleLines([4]), kind: AdditionalPayment, cost: "{1}"),
+    ],
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    modes: [
+      (
+        mode_id: "creature",
+        presentation: OracleLines([2]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "creature_cost")),
+        effects: [MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature)))), destination: Battlefield(tapped: false))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target creature card in your graveyard",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "mount_or_vehicle",
+        presentation: OracleLines([3]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "mount_or_vehicle_cost")),
+        effects: [MoveGraveyardCards(filter: (card: Some((any_of: Some([(required_subtypes: ["Mount"]), (required_subtypes: ["Vehicle"])])))), destination: Battlefield(tapped: false))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target Mount or Vehicle card in your graveyard",
+          effect_indices: [0],
+        )])),
+      ),
+      (
+        mode_id: "aura_or_equipment",
+        presentation: OracleLines([4]),
+        linked_cast_cost: Some((group_id: "spree", option_id: "aura_or_equipment_cost")),
+        effects: [MoveGraveyardCards(filter: (card: Some((any_of: Some([(required_subtypes: ["Aura"]), (required_subtypes: ["Equipment"])])))), destination: Battlefield(tapped: false), attached_to: Some((kind: Creature, controller: You)))],
+        targeting: Some((groups: [(
+          min: 1,
+          max: 1,
+          prompt: "Choose target Aura or Equipment card in your graveyard",
+          effect_indices: [0],
+        )])),
+      ),
+    ],
+  ),
+)
