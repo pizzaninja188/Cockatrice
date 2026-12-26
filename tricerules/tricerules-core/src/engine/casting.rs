@@ -3486,7 +3486,7 @@ impl GameEngine {
         } else {
             None
         };
-        let ability_text = ability.fallback_text_with_path(&card_name, &effective.ability_path());
+        let ability_text = effective.fallback_text(&card_name);
         let primary_presentation = (!concealed)
             .then(|| effective.presentation_node())
             .flatten()
@@ -3708,6 +3708,13 @@ impl GameEngine {
                 .expect("captured Chain Veil permission survives committed costs");
             debug_assert!(!permission.used_walkers.contains(&(walker, generation)));
             permission.used_walkers.push((walker, generation));
+        }
+        if ability.is_equip() {
+            self.state
+                .turn_history
+                .current
+                .player_mut(player)
+                .activated_equip = true;
         }
         if planeswalker_loyalty_activation {
             self.state

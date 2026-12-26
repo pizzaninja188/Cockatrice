@@ -675,14 +675,16 @@ pub enum PlayerPredicate {
 }
 
 impl PlayerPredicate {
-    /// Whether this fact is committed turn history rather than live game state.
-    pub fn reads_turn_history(&self) -> bool {
+    /// Whether this fact is recorded on the player: committed turn history, or a designation that
+    /// lasts for the rest of the game. It reads no permanent, target, event or result.
+    pub fn is_recorded_player_fact(&self) -> bool {
         matches!(
             self,
             Self::AttackedThisTurn
                 | Self::PermanentLeftBattlefieldThisTurn
                 | Self::LifeChangedThisTurn { .. }
                 | Self::BentAllElementsThisTurn
+                | Self::HasEnduringStory
         )
     }
 

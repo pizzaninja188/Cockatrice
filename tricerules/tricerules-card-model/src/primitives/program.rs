@@ -3530,6 +3530,10 @@ fn lower_bound_card_result_count(
         | SpellEffectKind::Draw {
             count: Amount::Count(expression),
             ..
+        }
+        | SpellEffectKind::DamagePlayer {
+            amount: Amount::Count(expression),
+            who: PlayerRecipient::EachOpponent,
         } => expression,
         _ => return Ok(()),
     };
@@ -5861,6 +5865,40 @@ fn compile_operation(
                 validate_program_amount(amount)?;
                 Ok(Vec::new())
             }
+            // "Discard your hand. ... deals X damage to each opponent, where X is the number of
+            // cards discarded this way" (Balin, Loremaster).
+            SpellEffectKind::DamagePlayer {
+                amount,
+                who: PlayerRecipient::EachOpponent,
+            } if matches!(
+                amount,
+                Amount::Count(CountExpression::CardsMatchingResult { .. })
+            ) =>
+            {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::DiscardResult {
+                            who: PlayerRecipient::Controller,
+                            ..
+                        }
+                    )
+                })?;
+                let expected = dependency
+                    .slot
+                    .and_then(|slot| compiler.slots.get(slot.0 as usize))
+                    .map(|slot| project_bound_card_result_filter(slot, None))
+                    .transpose()?;
+                if amount.card_result_filter() != expected.as_ref() {
+                    return Err(
+                        "DamagePlayer EachOpponent result count must be every card its bound discard result holds"
+                            .into(),
+                    );
+                }
+                effect.validate(context)?;
+                amount.validate()?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::DamagePlayer {
                 amount,
                 who: PlayerRecipient::EachOpponent,
@@ -5879,7 +5917,7 @@ fn compile_operation(
                         Ok(Vec::new())
                     }
                     _ => Err(
-                        "DamagePlayer EachOpponent in spell_program requires a positive fixed amount or a typed card-result characteristic sum"
+                        "DamagePlayer EachOpponent in spell_program requires a positive fixed amount, a bound discard count or a typed card-result characteristic sum"
                             .into(),
                     ),
                 }
@@ -7240,14 +7278,15 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
             filter.validate_characteristic_constraints()?;
         }
         GameCondition::ObjectControlledBy { .. } => {}
-        // Committed turn history ("if a creature died this turn", raid, descend): these read
-        // only the condition controller and the turn record, never a target, event or result.
+        // Committed turn history ("if a creature died this turn", raid, descend) and lasting
+        // designations ("if you have an enduring story"): these read only the condition controller
+        // and what is recorded for each player, never a target, event or result.
         GameCondition::ForPlayers {
             players: super::ConditionPlayerSet::Relative(players),
             predicate,
             ..
-        } if predicate.reads_turn_history() => {
-            validate_program_relative_player_set(*players, "turn-history condition")?
+        } if predicate.is_recorded_player_fact() => {
+            validate_program_relative_player_set(*players, "player-fact condition")?
         }
         GameCondition::AllOf(branches) | GameCondition::AnyOf(branches) => {
             for branch in branches {
@@ -7293,7 +7332,7 @@ fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
 
 const PROGRAM_CONDITION_UNSUPPORTED: &str = concat!(
     "If condition uses context outside the finite controller-hand/library, validated ",
-    "graveyard and battlefield aggregate, relative-player turn-history, and ",
+    "graveyard and battlefield aggregate, relative-player turn-history or designation, and ",
     "TargetSchema-validated singleton ChosenTarget condition set",
 );
 

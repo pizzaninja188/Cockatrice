@@ -448,12 +448,30 @@ pub enum ActivationUseIdentity {
     Resolution(ActivatedAbilityOccurrence),
 }
 
+/// One activation the controller can be offered: an ability at its own cost, or the same ability at
+/// an alternative cost (CR 118.9). Each keeps its own wire slot; limits, programs and the stack see
+/// only the ability.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ActivatedAbilitySlot {
+    pub occurrence: ActivatedAbilityOccurrence,
+    pub alternative_cost: Option<ManaCost>,
+}
+
+impl From<ActivatedAbilityOccurrence> for ActivatedAbilitySlot {
+    fn from(occurrence: ActivatedAbilityOccurrence) -> Self {
+        Self {
+            occurrence,
+            alternative_cost: None,
+        }
+    }
+}
+
 /// Vector positions are wire slots, including inactive tombstones. No definitions or legality
 /// are cached here: those are evaluated from the current rules state when the catalog is read.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ActivatedAbilitySlotLedger {
     pub zone_change_generation: u64,
-    pub slots: Vec<ActivatedAbilityOccurrence>,
+    pub slots: Vec<ActivatedAbilitySlot>,
 }
 
 /// One ability on one CR 400.7 source incarnation. Control, turn and face-status generations
@@ -5150,6 +5168,9 @@ pub struct PlayerTurnRecord {
     pub attacked: bool,
     /// A committed loyalty activation of a planeswalker by this player during this turn.
     pub activated_planeswalker_loyalty: bool,
+    /// This player activated an equip ability this turn, at any cost (Kíli the Resourceful's "the
+    /// first equip ability you activate each turn").
+    pub activated_equip: bool,
     /// A permanent this player controlled immediately before departure left the battlefield.
     /// Identity and destination are intentionally not retained for this public boolean fact.
     pub permanent_left_battlefield: bool,

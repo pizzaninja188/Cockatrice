@@ -1978,6 +1978,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::ControllerFirstEquipAlternativeCost { cost } = ability {
+            if cost.fixed_mana().is_none() {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "an alternative equip cost requires fixed mana symbols".into(),
+                });
+            }
+        }
         if let StaticAbilityDef::SpellGenericReduction {
             amount,
             spell_filter,

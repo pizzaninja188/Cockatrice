@@ -305,6 +305,7 @@ impl GameEngine {
                 occurrence: ActivatedAbilityOccurrence::Granted(grant.origin),
                 presentation_definition: None,
                 granted: true,
+                alternative_cost: None,
             });
             costs.push(cost);
         }

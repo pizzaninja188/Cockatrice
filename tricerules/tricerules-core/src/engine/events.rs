@@ -216,9 +216,7 @@ impl GameEngine {
                 .unwrap_or_else(|| object.card_id.clone())
         };
         for effective in self.effective_activated_abilities(oid) {
-            let fallback = effective
-                .definition
-                .fallback_text_with_path(&face_name, &effective.ability_path());
+            let fallback = effective.fallback_text(&face_name);
             if effective.granted && !labels.contains(&fallback) {
                 labels.push(fallback);
             }

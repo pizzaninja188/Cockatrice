@@ -798,7 +798,7 @@ pub(super) fn activated_ability_info(
             .map(|face| face.name.clone())
             .unwrap_or_else(|| "Unknown card".into())
     };
-    let mut fallback = ability.fallback_text_with_path(&public_name, &ability_path);
+    let mut fallback = effective.fallback_text(&public_name);
     // Opt in only for the new dynamic producer with a provably complete cost sequence.
     // Legacy cost labels can omit restrictions (e.g. Fountainport's token sacrifice).
     if ability

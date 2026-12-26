@@ -4562,6 +4562,13 @@ pub enum StaticAbilityDef {
         filter: crate::BattlefieldPermanentFilter,
         amount: u32,
     },
+    /// CR 118.9 / 702.6: the controller may pay `cost` rather than the equip cost of the first
+    /// equip ability they activate each turn. The engine offers it beside the printed cost, so
+    /// choosing it stays optional. Kíli the Resourceful needs an enduring story; Forge Anew works
+    /// only during its controller's turns. Both are the wrapper condition.
+    ControllerFirstEquipAlternativeCost {
+        cost: ManaCost,
+    },
     /// CR 601.2f: spells cast by the selected players receive a fixed generic reduction while
     /// this permanent remains on the battlefield. Mocking Sprite filters by spell type;
     /// Ballyrush Banneret and Dragonlord's Servant filter by subtype; Highspire Bell-Ringer
@@ -4716,7 +4723,8 @@ pub enum StaticAbilityDef {
     },
     /// CR 508.1h: the attacking player pays this mana cost for each creature assigned to the
     /// indicated defender. Propaganda taxes its controller as a player; Onakke Oathkeeper taxes
-    /// planeswalkers that controller controls. Non-planeswalker Battles are not included.
+    /// planeswalkers that controller controls. Non-planeswalker Battles are not included. Dáin,
+    /// Lord of the Iron Hills gates it with the wrapper condition.
     AttackTax {
         generic_per_attacker: u32,
         #[serde(default)]
@@ -5174,6 +5182,8 @@ impl StaticAbilityDef {
                 | Self::SpellManaReduction { .. }
                 | Self::SpecialActionGenericReduction { .. }
                 | Self::ActivatedAbilityGenericReduction { .. }
+                | Self::ControllerFirstEquipAlternativeCost { .. }
+                | Self::AttackTax { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }

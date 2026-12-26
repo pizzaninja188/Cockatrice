@@ -1006,9 +1006,11 @@ relative-player turn-history predicates: `Quantity` over `DeclaredAttackers` (on
 attacked in two combats counts once; its filter is a `PermanentEventFilter`, and a static ability may
 use `source_only` for "as long as this attacked this turn"), and `ForPlayers` with a
 `Relative` player set and a `PermanentLeftBattlefieldThisTurn`, `AttackedThisTurn` or
-`LifeChangedThisTurn` predicate. These read
+`LifeChangedThisTurn` predicate, or the lasting designation `HasEnduringStory` (Balin, Loremaster). These read
 only the condition controller and committed turn history, and are sampled when the instruction
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
+`DamagePlayer(who: EachOpponent)` may use `Count(BoundCardResultCount(aggregation: Total))` over a
+bound Controller `Discard` (Balin, Loremaster).
 `PermanentsEnteredThisTurn` is admitted when its filter does not read the source; the "another",
 source-only and source-chosen-type filters still need a source context and are rejected.
 `ObjectCharacteristic(object: ..., characteristic: Power | Toughness | ManaValue)` is the one count
@@ -1779,7 +1781,8 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
 `SpellGenericReduction`, `SpecialActionGenericReduction`, `ActivatedAbilityGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
-`DoubleControllerDraws`, `ProhibitSpellCasts`, `MayCastSelfAsThoughFlash` and
+`DoubleControllerDraws`, `ProhibitSpellCasts`, `AttackTax` (Dáin, Lord of the Iron Hills),
+`ControllerFirstEquipAlternativeCost`, `MayCastSelfAsThoughFlash` and
 `ControllerMayCastSpellsAsThoughFlash` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
@@ -2081,6 +2084,12 @@ the mana in that cost to less than one mana" is `ActivatedAbilityGenericReductio
 (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])), amount: 1)`
 (Forensic Gadgeteer). `controllers` is who controls the permanent, whoever activates the ability.
 The engine applies the one-mana floor, and generic mana from X can be reduced.
+
+"You may pay {0} rather than pay the equip cost of the first equip ability you activate each turn"
+is `ControllerFirstEquipAlternativeCost(cost: "{0}")` (Kíli the Resourceful), with an "as long as"
+or "during your turn" (Forge Anew) condition on the wrapper. The engine lists it as a second entry
+beside each equip ability, so the player still may pay the printed cost. Any equip ability activated
+this turn, at either cost and before the static arrived, uses it up.
 
 ### Damage dealt to a permanent at one time
 

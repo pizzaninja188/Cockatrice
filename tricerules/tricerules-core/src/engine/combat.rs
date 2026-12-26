@@ -317,7 +317,7 @@ impl GameEngine {
             {
                 continue;
             }
-            for ability in self.active_static_ability_definitions(object.id) {
+            for ability in self.applying_layer_free_static_definitions(object.id) {
                 if let StaticAbilityDef::AttackTax {
                     generic_per_attacker,
                     defender,

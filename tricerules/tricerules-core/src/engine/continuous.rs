@@ -25,10 +25,22 @@ pub(crate) enum CounterPlacementOrigin {
     Damage,
 }
 
+#[derive(Clone)]
 struct ActivatedAbilityCandidate {
     occurrence: ActivatedAbilityOccurrence,
+    /// The cost this offer pays instead of the ability's own; `definition` already carries it.
+    alternative_cost: Option<ManaCost>,
     definition: ActivatedAbilityDef,
     granted: bool,
+}
+
+impl ActivatedAbilityCandidate {
+    fn slot(&self) -> ActivatedAbilitySlot {
+        ActivatedAbilitySlot {
+            occurrence: self.occurrence.clone(),
+            alternative_cost: self.alternative_cost.clone(),
+        }
+    }
 }
 
 /// One live ability with a stable recipient slot and captured occurrence/provenance. The
@@ -40,6 +52,8 @@ pub(super) struct EffectiveActivatedAbility {
     pub occurrence: ActivatedAbilityOccurrence,
     pub presentation_definition: Option<AbilityDefinitionId>,
     pub granted: bool,
+    /// The cost this offer pays instead of the ability's own; `definition` already carries it.
+    pub alternative_cost: Option<ManaCost>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +86,35 @@ impl EffectiveActivatedAbility {
             definition,
             presentation_definition,
             granted: false,
+            alternative_cost: None,
+        }
+    }
+
+    /// Engine text for this offer. An alternative cost names itself, because the printed line
+    /// shows the cost it replaces.
+    pub fn fallback_text(&self, face_name: &str) -> String {
+        match &self.alternative_cost {
+            Some(cost) => {
+                // One Equipment can have several equip abilities (Luxior, Giada's Gift), so the
+                // label keeps what each may be attached to.
+                let mut words = vec!["Equip".to_string()];
+                for effect in &self.definition.effect {
+                    match effect {
+                        SpellEffectKind::EquipPlaneswalker { .. } => {
+                            words.push("planeswalker".to_string());
+                        }
+                        SpellEffectKind::Equip { target } => {
+                            words.extend(target.required_supertypes.iter().cloned());
+                            words.extend(target.required_subtypes.iter().cloned());
+                        }
+                        _ => {}
+                    }
+                }
+                format!("{} {cost} (alternative cost)", words.join(" "))
+            }
+            None => self
+                .definition
+                .fallback_text_with_path(face_name, &self.ability_path()),
         }
     }
 
@@ -1147,6 +1190,7 @@ impl GameEngine {
                 | StaticAbilityDef::SpellGenericReduction { .. }
                 | StaticAbilityDef::SpellManaReduction { .. }
                 | StaticAbilityDef::ActivatedAbilityGenericReduction { .. }
+                | StaticAbilityDef::ControllerFirstEquipAlternativeCost { .. }
                 | StaticAbilityDef::SpecialActionGenericReduction { .. } => {
                     // Evaluated live while an action's targets and total cost are finalized.
                 }
@@ -1641,6 +1685,7 @@ impl GameEngine {
             .map(|object| object.id)
             .collect();
         recipients.sort_unstable();
+        let memo = self.read_memo_scope();
         for source_id in recipients {
             let generation = self
                 .state
@@ -1675,23 +1720,21 @@ impl GameEngine {
                                 vec![ability.ability_id.clone()],
                             ))
                         };
-                        if !ledger.slots.contains(&occurrence) {
-                            ledger.slots.push(occurrence);
+                        let slot = occurrence.into();
+                        if !ledger.slots.contains(&slot) {
+                            ledger.slots.push(slot);
                         }
                     }
                 }
             }
-            if !ledger
-                .slots
-                .contains(&ActivatedAbilityOccurrence::IntrinsicLandMana)
-            {
-                ledger
-                    .slots
-                    .push(ActivatedAbilityOccurrence::IntrinsicLandMana);
+            let intrinsic = ActivatedAbilityOccurrence::IntrinsicLandMana.into();
+            if !ledger.slots.contains(&intrinsic) {
+                ledger.slots.push(intrinsic);
             }
             for candidate in self.activated_ability_candidates(source_id) {
-                if !ledger.slots.contains(&candidate.occurrence) {
-                    ledger.slots.push(candidate.occurrence);
+                let slot = candidate.slot();
+                if !ledger.slots.contains(&slot) {
+                    ledger.slots.push(slot);
                 }
             }
             // This is an engine resource invariant, never a reject after gameplay costs. Slots
@@ -1700,6 +1743,7 @@ impl GameEngine {
                 .expect("activated ability slot capacity exhausted");
             next.insert(source_id, ledger);
         }
+        drop(memo);
         self.state.activated_ability_slots = next;
     }
 
@@ -1727,10 +1771,8 @@ impl GameEngine {
             self.activated_ability_candidates(source_id)
                 .into_iter()
                 .filter_map(|candidate| {
-                    let slot = ledger
-                        .slots
-                        .iter()
-                        .position(|key| key == &candidate.occurrence)?;
+                    let key = candidate.slot();
+                    let slot = ledger.slots.iter().position(|slot| *slot == key)?;
                     let presentation_definition = match &candidate.occurrence {
                         ActivatedAbilityOccurrence::Printed(definition)
                         | ActivatedAbilityOccurrence::Granted(
@@ -1744,6 +1786,7 @@ impl GameEngine {
                         occurrence: candidate.occurrence,
                         presentation_definition,
                         granted: candidate.granted,
+                        alternative_cost: candidate.alternative_cost,
                     })
                 })
                 .collect();
@@ -1798,6 +1841,7 @@ impl GameEngine {
                             ),
                             definition: ability.clone(),
                             granted: false,
+                            alternative_cost: None,
                         }
                     })
                     .collect();
@@ -1812,6 +1856,7 @@ impl GameEngine {
                         ),
                         definition: ability.clone(),
                         granted: false,
+                        alternative_cost: None,
                     });
                 }
                 if level >= bar.level {
@@ -1823,6 +1868,7 @@ impl GameEngine {
                             ),
                             definition: ability.clone(),
                             granted: false,
+                            alternative_cost: None,
                         });
                     }
                 }
@@ -1841,6 +1887,7 @@ impl GameEngine {
                     occurrence: ActivatedAbilityOccurrence::IntrinsicLandMana,
                     definition: ability,
                     granted: false,
+                    alternative_cost: None,
                 });
             }
         }
@@ -1881,6 +1928,7 @@ impl GameEngine {
                             occurrence: ActivatedAbilityOccurrence::Granted(origin.clone()),
                             definition: (**ability).clone(),
                             granted: true,
+                            alternative_cost: None,
                         },
                     ))
                 })
@@ -1889,7 +1937,72 @@ impl GameEngine {
             .collect();
         granted.sort_by_key(|(timestamp, insertion_index, _)| (*timestamp, *insertion_index));
         abilities.extend(granted.into_iter().map(|(_, _, candidate)| candidate));
+        self.append_alternative_equip_offers(source_id, &mut abilities);
         abilities
+    }
+
+    /// CR 118.9 / 602.2b: an alternative equip cost is a choice, so it is offered as another way to
+    /// activate each equip ability and the printed cost stays. It replaces the whole cost; cost
+    /// changes, limits and timing still apply. Every Equipment's offer ends when the player
+    /// activates any equip ability this turn.
+    fn append_alternative_equip_offers(
+        &self,
+        source_id: ObjectId,
+        abilities: &mut Vec<ActivatedAbilityCandidate>,
+    ) {
+        if !abilities
+            .iter()
+            .any(|candidate| candidate.definition.is_equip())
+        {
+            return;
+        }
+        let Some(player) = self.controller_of(source_id) else {
+            return;
+        };
+        if self
+            .state
+            .turn_history
+            .current
+            .player(player)
+            .activated_equip
+        {
+            return;
+        }
+        let mut costs: Vec<ManaCost> = Vec::new();
+        for permanent in self
+            .state
+            .players
+            .iter()
+            .flat_map(|player| player.battlefield.iter().copied())
+        {
+            if self.controller_of(permanent) != Some(player) {
+                continue;
+            }
+            for ability in self.applying_layer_free_static_definitions(permanent) {
+                if let StaticAbilityDef::ControllerFirstEquipAlternativeCost { cost } = ability {
+                    if !costs.contains(&cost) {
+                        costs.push(cost);
+                    }
+                }
+            }
+        }
+        let offers: Vec<_> = abilities
+            .iter()
+            .filter(|candidate| candidate.definition.is_equip())
+            .flat_map(|candidate| {
+                costs.iter().map(|cost| {
+                    let mut offer = candidate.clone();
+                    offer.definition.costs = vec![AbilityCost::Mana(cost.clone())];
+                    offer.definition.presentation =
+                        tricerules_card_model::AbilityPresentation::Fallback;
+                    // The ability itself already carries the granted-ability annotation.
+                    offer.granted = false;
+                    offer.alternative_cost = Some(cost.clone());
+                    offer
+                })
+            })
+            .collect();
+        abilities.extend(offers);
     }
 
     /// "This combat" effects end with the combat phase they were created in or before.
