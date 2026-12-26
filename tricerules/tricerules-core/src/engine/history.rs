@@ -93,11 +93,32 @@ pub(super) fn battlefield_quantity_value(
     Some(count.try_into().unwrap_or(i64::MAX))
 }
 
-/// Reduce a public [`Cohort`] to one number (#548). Battlefield members read the characteristics
-/// `battlefield_characteristics` supplies, so each consumer keeps its own layer view (a static
-/// count never recursively evaluates the layers it feeds). Graveyard members read each card's
-/// derived characteristics in the graveyard ([`graveyard_cohort_members`]): a split card or Room
-/// has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes from its
+/// How [`cohort_value`] reads each member. Each consumer supplies its own layer view, so a static
+/// count never recursively evaluates the layers it feeds.
+pub(super) struct CohortReaders<B, G> {
+    pub(super) battlefield: B,
+    /// Characteristics through layer 5 of a card in a graveyard.
+    pub(super) graveyard: G,
+}
+
+/// Readers for a count made outside the layer pipeline: `battlefield`, and each graveyard card's
+/// derived characteristics.
+fn live_cohort_readers<'a, B>(
+    state: &'a GameState,
+    registry: &'static CardRegistry,
+    battlefield: B,
+) -> CohortReaders<B, impl Fn(ObjectId) -> Option<Characteristics> + 'a> {
+    CohortReaders {
+        battlefield,
+        graveyard: move |oid| {
+            super::card_predicates::zone_card_characteristics_through_layer_5(state, registry, oid)
+        },
+    }
+}
+
+/// Reduce a public [`Cohort`] to one number (#548), reading its members through `readers`.
+/// Graveyard members have their derived characteristics ([`graveyard_cohort_members`]): a split
+/// card or Room has both halves (CR 709.4, 202.3d) and a `*` power or toughness comes from its
 /// characteristic-defining ability (CR 604.3). A union reduces every member together.
 ///
 /// `observed_object` is the trigger event's exact object generation (CR 603.4), which a
@@ -110,7 +131,10 @@ pub(super) fn cohort_value(
     aggregate: CohortAggregate,
     context: ConditionContext<'_>,
     observed_object: Option<TriggerObjectRef>,
-    battlefield_characteristics: impl Fn(ObjectId) -> Option<Characteristics>,
+    readers: CohortReaders<
+        impl Fn(ObjectId) -> Option<Characteristics>,
+        impl Fn(ObjectId) -> Option<Characteristics>,
+    >,
 ) -> Option<i64> {
     let battlefield_members = |filter, except: Option<TriggerObjectRef>| {
         state
@@ -124,7 +148,7 @@ pub(super) fn cohort_value(
                             != except.zone_change_generation
                 })
             })
-            .filter_map(|oid| battlefield_characteristics(oid).map(|c| (oid, c)))
+            .filter_map(|oid| (readers.battlefield)(oid).map(|c| (oid, c)))
             .filter(move |(oid, c)| battlefield_permanent_matches(state, filter, *oid, c, context))
             .map(|(_, c)| c)
             .collect::<Vec<_>>()
@@ -143,8 +167,8 @@ pub(super) fn cohort_value(
                 *owners,
                 filter.as_ref(),
                 aggregate,
-                context.controller,
-                context.resolving_spell_id,
+                context,
+                &readers.graveyard,
             )),
             // Validation keeps unions flat.
             Cohort::Union(_) => {}
@@ -814,8 +838,7 @@ pub(super) fn player_life_aggregate_value(
 /// The cards in the selected owners' graveyards matching `filter`, with their derived
 /// characteristics in the graveyard. A resolving spell is never its own graveyard member.
 ///
-/// Membership, counts, names and card types read each card through layer 5
-/// ([`super::card_predicates::zone_card_characteristics_through_layer_5`]); only an aggregate of
+/// Membership, counts, names and card types read each card `through_layer_5`; only an aggregate of
 /// power or toughness evaluates the whole pipeline, CDAs included. So a power/toughness-defining
 /// ability that counts its owner's graveyard terminates while its card is in that graveyard
 /// (CR 604.3, 613.8), and registry validation keeps a CDA from reading graveyard power or
@@ -826,9 +849,11 @@ fn graveyard_cohort_members<'a>(
     owners: RelativePlayerSet,
     filter: Option<&'a ZoneCardFilter>,
     aggregate: CohortAggregate,
-    controller: PlayerId,
-    resolving_spell_id: Option<ObjectId>,
+    context: ConditionContext<'_>,
+    through_layer_5: &'a impl Fn(ObjectId) -> Option<Characteristics>,
 ) -> impl Iterator<Item = Characteristics> + 'a {
+    let controller = context.controller;
+    let resolving_spell_id = context.resolving_spell_id;
     let reads_power_or_toughness = aggregate.reads_power_or_toughness();
     state
         .players
@@ -843,9 +868,7 @@ fn graveyard_cohort_members<'a>(
                 .is_some_and(|object| object.zone == Zone::Graveyard)
         })
         .filter_map(move |oid| {
-            let early = super::card_predicates::zone_card_characteristics_through_layer_5(
-                state, registry, oid,
-            )?;
+            let early = through_layer_5(oid)?;
             if let Some(filter) = filter {
                 let definition = registry.get(&state.objects.get(&oid)?.card_id)?;
                 if !super::card_predicates::zone_card_filter_matches(filter, &early, definition) {
@@ -1905,7 +1928,7 @@ impl GameEngine {
                 trigger_context
                     .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                     .and_then(|trigger| trigger.observed_object),
-                |oid| self.characteristics(oid),
+                live_cohort_readers(&self.state, self.registry, |oid| self.characteristics(oid)),
             ),
             _ => Some(self.resolve_quantity(count, AmountContext::from_condition(context))),
         }
@@ -2416,7 +2439,7 @@ impl GameEngine {
                 context
                     .stack_item
                     .and_then(|item| item.trigger_context.observed_object),
-                |oid| self.characteristics(oid),
+                live_cohort_readers(&self.state, self.registry, |oid| self.characteristics(oid)),
             )
             .unwrap_or(0),
             CountExpression::ControlledNoncreatureArtifactManaValueSum => i64::from(
@@ -3313,6 +3336,7 @@ mod tests {
             source_id: None,
             affected: AffectedScope::Single(land),
             kind: ContinuousEffectKind::Layer4AddTypes(tricerules_card_model::TypeLineAddition {
+                all_creature_types: false,
                 artifact_types: Vec::new(),
                 land_types: Vec::new(),
                 card_types: vec![PermanentTypeFilter::Artifact, PermanentTypeFilter::Creature],
@@ -5675,8 +5699,16 @@ mod tests {
             owners,
             filter: filter.cloned(),
         };
-        let value = cohort_value(state, registry, &cohort, aggregate, context, None, |_| None)
-            .expect("a graveyard cohort binds no observed object");
+        let value = cohort_value(
+            state,
+            registry,
+            &cohort,
+            aggregate,
+            context,
+            None,
+            live_cohort_readers(state, registry, |_| None),
+        )
+        .expect("a graveyard cohort binds no observed object");
         u32::try_from(value).expect("graveyard aggregates are nonnegative")
     }
 

@@ -6233,6 +6233,7 @@ mod tests {
             entry_counter_replacements_resolved: false,
             entry_modifiers: vec![ResolvingPermanentModifier::AddTypes(
                 tricerules_card_model::TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: Vec::new(),
@@ -6943,6 +6944,7 @@ mod tests {
             affected: AffectedScope::Single(artifact),
             kind: ContinuousEffectKind::Layer4AddTypes(
                 tricerules_card_model::primitives::TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Creature],

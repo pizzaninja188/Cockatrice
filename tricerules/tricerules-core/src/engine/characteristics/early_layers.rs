@@ -74,7 +74,6 @@ fn is_type_effect(kind: &ContinuousEffectKind) -> bool {
             | ContinuousEffectKind::Layer4SetBasicLandType(_)
             | ContinuousEffectKind::Layer4SetCreatureTypes(_)
             | ContinuousEffectKind::DuplicantImprintCreatureTypes { .. }
-            | ContinuousEffectKind::Layer4SetAllCreatureTypes
     )
 }
 
@@ -403,6 +402,19 @@ impl CharacteristicsEvaluator<'_> {
                 .effects
                 .iter()
                 .any(|effect| is_earlier_characteristic_component(&effect.kind));
+        // Their conditions read these cards while the layers are still being applied.
+        let graveyards_required = inputs.effects.iter().any(|effect| {
+            is_earlier_characteristic_component(&effect.kind)
+                && effect
+                    .condition
+                    .as_ref()
+                    .is_some_and(condition_reads_graveyard)
+        });
+        let in_required_graveyard = |oid: ObjectId, object: &GameObject| {
+            graveyards_required
+                && object.zone == Zone::Graveyard
+                && super::super::card_predicates::is_zone_card_with_characteristics(self.state, oid)
+        };
         let mut view = EarlyLayerView {
             projected_entrant: inputs.entry.map(|entry| entry.event.object_id),
             ..Default::default()
@@ -440,7 +452,8 @@ impl CharacteristicsEvaluator<'_> {
                 oid != queried
                     && (object.zone == Zone::Battlefield
                         || linked_exile_objects.contains(&oid)
-                        || inputs.cards.binary_search(&oid).is_ok())
+                        || inputs.cards.binary_search(&oid).is_ok()
+                        || in_required_graveyard(oid, object))
             });
         if let Some((spell, base)) = inputs.spell {
             view.objects.insert(
@@ -451,13 +464,22 @@ impl CharacteristicsEvaluator<'_> {
                 },
             );
         }
+        let physical_cards = CharacteristicsEvaluator {
+            physical_cards: true,
+            ..CharacteristicsEvaluator::new(self.state, self.registry)
+        };
         let queried_object = queried_object
             .filter(|_| inputs.spell.is_none())
             .map(|object| (&queried, object));
         for (&oid, object) in queried_object.into_iter().chain(others) {
+            let reader = if oid != queried && in_required_graveyard(oid, object) {
+                &physical_cards
+            } else {
+                self
+            };
             if let Some(entry) = inputs.entry.filter(|entry| entry.event.object_id == oid) {
                 view.objects.insert(oid, entry.base.clone());
-            } else if let Some(characteristics) = self.base_characteristics_through_layer_2(oid) {
+            } else if let Some(characteristics) = reader.base_characteristics_through_layer_2(oid) {
                 view.objects.insert(
                     oid,
                     EarlyObject {
@@ -693,6 +715,7 @@ impl CharacteristicsEvaluator<'_> {
                             || addition.card_types.contains(&PermanentTypeFilter::Creature))
                         {
                             addition.creature_types.clear();
+                            addition.all_creature_types = false;
                         }
                         if !(result.has_type("Artifact")
                             || addition.card_types.contains(&PermanentTypeFilter::Artifact))
@@ -723,9 +746,6 @@ impl CharacteristicsEvaluator<'_> {
                                 Vec::new()
                             },
                         )
-                    }
-                    ContinuousEffectKind::Layer4SetAllCreatureTypes => {
-                        TypeInstruction::AllCreatureTypes
                     }
                     ContinuousEffectKind::DuplicantImprintCreatureTypes {
                         producer_ability_id,

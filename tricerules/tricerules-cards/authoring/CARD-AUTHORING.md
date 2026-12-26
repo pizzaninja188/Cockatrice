@@ -2217,6 +2217,15 @@ require `controller: You`, read for the player it enters under. `add_types` is t
 type-line addition for "except it's a Shapeshifter Rogue in addition to its other types" (Visage
 Bandit) or "an artifact in addition" (Phyrexian Metamorph); the added types are copiable.
 
+### "Is all creature types"
+
+"Is all creature types" and "is every creature type" are `all_creature_types: true` in the shared
+type-line addition, wherever a static takes one: `add_types: (all_creature_types: true)` on
+`ConditionalSelfModifier` (Undercover Skrull) or `AttachedModifier`, or the `addition` of
+`AddTypesToPermanents`. List no `creature_types` beside it. It does nothing to an object that is
+neither a creature nor kindred (CR 205.3d), and `EntersAsCopy` rejects it. A printed "Changeling"
+stays the `Changeling` characteristic-defining ability.
+
 ### Mayhem
 
 Author "Mayhem {1}{R}" as `mayhem_cost: Some("{1}{R}")` on the face (CR 702.187b; Electro's Bolt,

@@ -10330,6 +10330,7 @@ mod attached_subject_tests {
             source_id: Some(first),
             affected: AffectedScope::Single(second),
             kind: ContinuousEffectKind::Layer4AddTypes(tricerules_card_model::TypeLineAddition {
+                all_creature_types: false,
                 artifact_types: Vec::new(),
                 land_types: Vec::new(),
                 card_types: vec![PermanentTypeFilter::Artifact],

@@ -130,6 +130,13 @@ impl Cohort {
         })
     }
 
+    /// Whether any member reads graveyards.
+    pub fn reads_graveyard(&self) -> bool {
+        self.zones()
+            .iter()
+            .any(|member| matches!(member, Self::Graveyard { .. }))
+    }
+
     /// Whether this cohort needs the trigger's event-observed object.
     pub fn references_observed_object(&self) -> bool {
         self.zones().iter().any(|member| {

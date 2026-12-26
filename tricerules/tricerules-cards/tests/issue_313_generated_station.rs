@@ -165,6 +165,7 @@ fn issue_313_cards_preserve_exact_faces_abilities_and_presentation_fingerprints(
                 remove_creature: false,
                 set_types: None,
                 add_types: TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![tricerules_cards::primitives::PermanentTypeFilter::Creature],

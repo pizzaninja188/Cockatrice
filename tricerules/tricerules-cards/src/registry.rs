@@ -4488,6 +4488,46 @@ mod tests {
                     )],
                 )],
             )"#,
+            r#"(
+                id: "all_creature_types_on_noncreature",
+                name: "All Creature Types On Noncreature",
+                face_id: "all_creature_types_on_noncreature",
+                mana_cost: "{1}",
+                types: ["Artifact"],
+                activated_abilities: [(
+                    ability_id: "activated_01",
+                    presentation: Fallback,
+                    costs: [Tap],
+                    effect: [AddTypes(
+                        subject: Chosen((kind: AnyPermanent)),
+                        addition: (all_creature_types: true),
+                    )],
+                )],
+            )"#,
+            r#"(
+                id: "all_and_listed_creature_types",
+                name: "All And Listed Creature Types",
+                face_id: "all_and_listed_creature_types",
+                mana_cost: "{W}",
+                types: ["Enchantment", "Aura"],
+                spell_effect: [AuraAttach(target: (kind: Creature))],
+                static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: AttachedModifier(
+                    add_types: (creature_types: ["Knight"], all_creature_types: true),
+                ))],
+            )"#,
+            r#"(
+                id: "copy_adding_all_creature_types",
+                name: "Copy Adding All Creature Types",
+                face_id: "copy_adding_all_creature_types",
+                mana_cost: "{U}",
+                types: ["Creature", "Shapeshifter"],
+                power: 0,
+                toughness: 0,
+                static_abilities: [(ability_id: "static_01", presentation: Fallback, definition: EntersAsCopy(
+                    filter: (kind: Creature),
+                    add_types: (all_creature_types: true),
+                ))],
+            )"#,
         ];
         for bad in invalid {
             assert!(

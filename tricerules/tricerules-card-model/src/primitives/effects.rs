@@ -9271,7 +9271,7 @@ impl SpellEffectKind {
                             target.kind
                         ));
                     }
-                    if !addition.creature_types.is_empty()
+                    if addition.adds_creature_types()
                         && target.any_terminal_filter_matches(|leaf| {
                             leaf.kind == TargetKind::AnyPermanent
                         })
@@ -10546,9 +10546,6 @@ pub enum ContinuousEffectKind {
     /// unrelated subtypes. An empty list means the object loses all creature types. Frogify and
     /// Witness Protection exercise the nonempty form; Amoeboid Changeling exercises empty.
     Layer4SetCreatureTypes(Vec<String>),
-    /// CR 205.3m / 613.1d — replace every creature subtype with the complete current creature-type
-    /// set without materializing that list. Soulstone Sanctuary exercises this layer operation.
-    Layer4SetAllCreatureTypes,
     /// Duplicant's linked imprint sets only its creature subtypes in layer 4. The linked card is
     /// resolved from the exact source incarnation and acquired-pair occurrence at evaluation.
     DuplicantImprintCreatureTypes {

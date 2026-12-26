@@ -251,6 +251,7 @@ fn counter_prohibition_does_not_prevent_the_subtype_addition() {
         source_id: None,
         affected: AffectedScope::Single(tatterkite),
         kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: Vec::<PermanentTypeFilter>::new(),

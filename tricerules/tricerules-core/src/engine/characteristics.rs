@@ -338,6 +338,9 @@ pub(super) fn apply_type_line_addition(
     addition: &tricerules_card_model::TypeLineAddition,
 ) {
     add_types_to_line(&mut characteristics.types, addition);
+    // CR 205.3d: like a listed creature type, this needs a card type that can have one.
+    characteristics.all_creature_types |= addition.all_creature_types
+        && (characteristics.is_creature() || characteristics.has_type("Kindred"));
 }
 
 /// CR 707.9b: write a copy effect's "in addition to its other types" into copiable values.
@@ -715,6 +718,25 @@ fn quantity_reads_battlefield(count: &CountExpression) -> bool {
     }
 }
 
+fn condition_reads_graveyard(condition: &GameCondition) -> bool {
+    fn quantity(count: &CountExpression) -> bool {
+        match count {
+            CountExpression::Cohort { cohort, .. } => cohort.reads_graveyard(),
+            CountExpression::Affine { terms, .. } => {
+                terms.iter().any(|term| quantity(&term.quantity))
+            }
+            _ => false,
+        }
+    }
+    match condition {
+        GameCondition::Quantity { count, .. } => quantity(count),
+        GameCondition::AllOf(conditions) | GameCondition::AnyOf(conditions) => {
+            conditions.iter().any(condition_reads_graveyard)
+        }
+        _ => false,
+    }
+}
+
 impl CharacteristicsEvaluator<'_> {
     fn characteristics(&self, oid: ObjectId) -> Option<Characteristics> {
         // Layer-7 conditions such as "you control an artifact" need the same full
@@ -887,7 +909,10 @@ impl CharacteristicsEvaluator<'_> {
                 *aggregate,
                 context,
                 None,
-                |oid| self.static_battlefield_characteristics(early_view, oid),
+                super::history::CohortReaders {
+                    battlefield: |oid| self.static_battlefield_characteristics(early_view, oid),
+                    graveyard: |oid| self.static_graveyard_characteristics(early_view, oid),
+                },
             ),
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
@@ -916,6 +941,26 @@ impl CharacteristicsEvaluator<'_> {
             Some(queried_pre_layer_6.clone())
         } else {
             Some(view?.objects.get(&oid)?.characteristics.clone())
+        }
+    }
+
+    /// One graveyard card's characteristics through layer 5 as a static reading sees them. A view
+    /// holds every graveyard card when an effect in layers 3 to 5 has a condition that reads them,
+    /// so evaluating that condition never starts the same layers again (CR 613.8). A projected
+    /// entrant has left the graveyard by the time its own characteristics apply (CR 614.12).
+    fn static_graveyard_characteristics(
+        &self,
+        view: Option<&EarlyLayerView>,
+        oid: ObjectId,
+    ) -> Option<Characteristics> {
+        if view.is_some_and(|view| view.projected_entrant == Some(oid))
+            || !super::card_predicates::is_zone_card_with_characteristics(self.state, oid)
+        {
+            return None;
+        }
+        match view.and_then(|view| view.objects.get(&oid)) {
+            Some(object) => Some(object.characteristics.clone()),
+            None => physical_card_characteristics_through_layer_5(self.state, self.registry, oid),
         }
     }
 
@@ -951,7 +996,10 @@ impl CharacteristicsEvaluator<'_> {
                         *aggregate,
                         context,
                         None,
-                        characteristics,
+                        super::history::CohortReaders {
+                            battlefield: characteristics,
+                            graveyard: |oid| self.static_graveyard_characteristics(view, oid),
+                        },
                     ),
                     _ => battlefield_quantity_value(self.state, count, context, characteristics),
                 }
@@ -2302,7 +2350,6 @@ fn is_earlier_characteristic_component(kind: &ContinuousEffectKind) -> bool {
             | ContinuousEffectKind::Layer4SetBasicLandType(_)
             | ContinuousEffectKind::Layer4SetCreatureTypes(_)
             | ContinuousEffectKind::DuplicantImprintCreatureTypes { .. }
-            | ContinuousEffectKind::Layer4SetAllCreatureTypes
             | ContinuousEffectKind::Layer5SetColors(_)
     )
 }
@@ -4083,7 +4130,7 @@ mod tests {
     }
 
     #[test]
-    fn early_layer_basic_subtype_addition_requires_evolving_land_type() {
+    fn early_layer_subtype_additions_require_their_card_type() {
         let mut engine = GameEngine::new_with_default_decks(
             tricerules_cards::registry::global(),
             305_003,
@@ -4109,6 +4156,24 @@ mod tests {
         let result = engine.characteristics(land).unwrap();
         assert!(result.has_type("Island") && result.has_type("Forest"));
         assert!(!engine.characteristics(creature).unwrap().has_type("Forest"));
+
+        // CR 205.3d: likewise, all creature types need a creature (or kindred) object.
+        for oid in [land, creature] {
+            engine
+                .state
+                .continuous_effects
+                .push(early_layer_type_effect(
+                    AffectedScope::Single(oid),
+                    ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                        all_creature_types: true,
+                        ..Default::default()
+                    }),
+                    2,
+                ));
+        }
+        assert!(!engine.characteristics(land).unwrap().all_creature_types);
+        let bears = engine.characteristics(creature).unwrap();
+        assert!(bears.all_creature_types && bears.has_type("Goblin"));
     }
 
     fn early_layer_static_land_fixture(timestamp: u64) -> (GameEngine, ObjectId) {
@@ -4230,7 +4295,10 @@ mod tests {
                     .continuous_effects
                     .push(early_layer_type_effect(
                         AffectedScope::Single(source),
-                        ContinuousEffectKind::Layer4SetAllCreatureTypes,
+                        ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                            all_creature_types: true,
+                            ..Default::default()
+                        }),
                         1,
                     ));
             }
@@ -5188,6 +5256,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Artifact],
@@ -5202,6 +5271,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Enchantment],
@@ -5216,6 +5286,7 @@ mod tests {
                 source_id: None,
                 affected: AffectedScope::Single(oid),
                 kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    all_creature_types: false,
                     artifact_types: Vec::new(),
                     land_types: Vec::new(),
                     card_types: vec![PermanentTypeFilter::Artifact],

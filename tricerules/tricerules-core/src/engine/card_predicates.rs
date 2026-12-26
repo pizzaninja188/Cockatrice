@@ -10,7 +10,7 @@ fn filter_checks_color(filter: &ZoneCardFilter) -> bool {
 
 /// Whether `oid` is a card with characteristics of its own in a zone other than the battlefield
 /// or stack: not a face-down exiled card (CR 406.3a) or a non-card object.
-fn is_zone_card_with_characteristics(state: &GameState, oid: ObjectId) -> bool {
+pub(super) fn is_zone_card_with_characteristics(state: &GameState, oid: ObjectId) -> bool {
     state.objects.get(&oid).is_some_and(|object| {
         let public_zone_card = match object.zone {
             Zone::Battlefield | Zone::Stack => false,

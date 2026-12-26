@@ -1058,6 +1058,7 @@ pub(super) fn earthbend(
     );
     for kind in [
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![
@@ -1172,19 +1173,12 @@ pub(super) fn animate_self(
     };
 
     let mut kinds = vec![ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
-        artifact_types: Vec::new(),
-        land_types: Vec::new(),
         card_types: vec![PermanentTypeFilter::Creature],
-        creature_types: Vec::new(),
+        all_creature_types: creature_types == CreatureTypeChange::All,
+        ..Default::default()
     })];
-    match creature_types {
-        CreatureTypeChange::Preserve => {}
-        CreatureTypeChange::Replace(creature_types) => {
-            kinds.push(ContinuousEffectKind::Layer4SetCreatureTypes(creature_types));
-        }
-        CreatureTypeChange::All => {
-            kinds.push(ContinuousEffectKind::Layer4SetAllCreatureTypes);
-        }
+    if let CreatureTypeChange::Replace(creature_types) = creature_types {
+        kinds.push(ContinuousEffectKind::Layer4SetCreatureTypes(creature_types));
     }
     if let Some(colors) = colors {
         kinds.push(ContinuousEffectKind::Layer5SetColors(colors));
@@ -1248,6 +1242,9 @@ pub(super) fn add_types(
             .map(|artifact_type| artifact_type.as_str().to_owned()),
     );
     type_names.extend(addition.creature_types.iter().cloned());
+    if addition.all_creature_types {
+        type_names.push("all creature types".into());
+    }
     cx.engine.state.continuous_effects.push(ContinuousEffect {
         trigger_grant_origin: None,
         source_id: effect_source_id,
@@ -2159,6 +2156,7 @@ mod issue_236_tests {
     fn wrenn_shaped_modifiers_compile_to_existing_layer_kinds() {
         let modifiers = vec![
             ResolvingPermanentModifier::AddTypes(TypeLineAddition {
+                all_creature_types: false,
                 artifact_types: Vec::new(),
                 land_types: Vec::new(),
                 card_types: vec![PermanentTypeFilter::Creature],

@@ -999,6 +999,7 @@ fn animate_below_threshold(engine: &mut GameEngine, object_id: u32) {
         source_id: None,
         affected: AffectedScope::Single(object_id),
         kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![PermanentTypeFilter::Creature],

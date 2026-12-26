@@ -183,6 +183,7 @@ fn clock_uses_nonconsecutive_multiplayer_controllers_and_current_types() {
         &mut engine,
         gained_artifact,
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![PermanentTypeFilter::Artifact],
@@ -228,6 +229,7 @@ fn clock_reads_scope_after_turn_start_expiry() {
         &mut engine,
         bear,
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![PermanentTypeFilter::Artifact],

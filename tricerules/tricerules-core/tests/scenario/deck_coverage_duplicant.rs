@@ -862,7 +862,7 @@ fn duplicant_later_layer_four_type_setting_follows_timestamp_order() {
 }
 
 #[test]
-fn duplicant_later_all_creature_types_setting_updates_public_representation() {
+fn duplicant_later_all_creature_types_addition_updates_public_representation() {
     let mut engine = engine();
     let target = inject_creature_on_battlefield(&mut engine, 1, "hill_giant");
     let duplicant = cast_duplicant_and_resolve_imprint(&mut engine, Some(target));
@@ -871,7 +871,10 @@ fn duplicant_later_all_creature_types_setting_updates_public_representation() {
         trigger_grant_origin: None,
         source_id: None,
         affected: AffectedScope::Single(duplicant),
-        kind: ContinuousEffectKind::Layer4SetAllCreatureTypes,
+        kind: ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: true,
+            ..Default::default()
+        }),
         condition: None,
         duration: EffectDuration::UntilEndOfTurn,
         timestamp: engine.state.command_index + 1,

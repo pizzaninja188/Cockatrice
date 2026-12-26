@@ -242,7 +242,7 @@ impl ActivatedKeyword {
                             subject: EffectSubject::Source,
                             addition,
                         }] if addition.card_types == [PermanentTypeFilter::Creature]
-                            && addition.creature_types.is_empty()
+                            && !addition.adds_creature_types()
                             && addition.land_types.is_empty()
                             && addition.artifact_types.is_empty()
                     )
@@ -2131,6 +2131,11 @@ pub struct TypeLineAddition {
     pub artifact_types: Vec<TypeLineArtifactSubtype>,
     #[serde(default)]
     pub creature_types: Vec<String>,
+    /// CR 205.3m: "is all creature types" / "is every creature type" (Undercover Skrull,
+    /// Stalactite Dagger). Sets the shared all-creature-types characteristic instead of listing
+    /// every subtype.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub all_creature_types: bool,
     #[serde(default)]
     pub land_types: Vec<BasicLandType>,
 }
@@ -2139,8 +2144,12 @@ impl TypeLineAddition {
     pub fn is_empty(&self) -> bool {
         self.card_types.is_empty()
             && self.artifact_types.is_empty()
-            && self.creature_types.is_empty()
+            && !self.adds_creature_types()
             && self.land_types.is_empty()
+    }
+
+    pub(crate) fn adds_creature_types(&self) -> bool {
+        self.all_creature_types || !self.creature_types.is_empty()
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
@@ -2163,6 +2172,9 @@ impl TypeLineAddition {
             self.creature_types.iter().collect();
         if unique_creature_types.len() != self.creature_types.len() {
             return Err("type-line addition repeats a creature type".into());
+        }
+        if self.all_creature_types && !self.creature_types.is_empty() {
+            return Err("type-line addition of all creature types lists none".into());
         }
         if self
             .land_types
@@ -2221,6 +2233,7 @@ impl TypeLineReplacement {
             return Err("type-line replacement must set at least one card type".into());
         }
         TypeLineAddition {
+            all_creature_types: false,
             card_types: self.card_types.clone(),
             artifact_types: self.artifact_types.clone(),
             creature_types: self.creature_types.clone(),

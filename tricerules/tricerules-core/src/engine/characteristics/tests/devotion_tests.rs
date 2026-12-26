@@ -238,7 +238,10 @@ fn devotion_remove_creature_retains_kindred_subtypes_and_all_creature_types() {
             .continuous_effects
             .push(early_layer_type_effect(
                 AffectedScope::Single(god),
-                ContinuousEffectKind::Layer4SetAllCreatureTypes,
+                ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+                    all_creature_types: true,
+                    ..Default::default()
+                }),
                 0,
             ));
         for effect in &mut engine.state.continuous_effects {

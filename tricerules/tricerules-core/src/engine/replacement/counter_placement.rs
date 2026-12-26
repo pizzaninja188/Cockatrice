@@ -3390,6 +3390,7 @@ impl GameEngine {
                     affected: AffectedScope::Single(*target_object_id),
                     kind: ContinuousEffectKind::Layer4AddTypes(
                         tricerules_card_model::primitives::TypeLineAddition {
+                            all_creature_types: false,
                             artifact_types: Vec::new(),
                             land_types: Vec::new(),
                             card_types: Vec::<PermanentTypeFilter>::new(),

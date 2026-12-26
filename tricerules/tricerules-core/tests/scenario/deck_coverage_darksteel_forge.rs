@@ -301,6 +301,7 @@ fn forge_scope_follows_types_source_control_and_recipient_control() {
         &mut engine,
         bear,
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![PermanentTypeFilter::Artifact],
@@ -409,6 +410,7 @@ fn witness_protection_started_layer_four_component_keeps_removing_forge_ability_
         &mut engine,
         source,
         ContinuousEffectKind::Layer4AddTypes(TypeLineAddition {
+            all_creature_types: false,
             artifact_types: Vec::new(),
             land_types: Vec::new(),
             card_types: vec![PermanentTypeFilter::Creature],

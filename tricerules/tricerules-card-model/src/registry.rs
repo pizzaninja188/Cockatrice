@@ -2247,6 +2247,13 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         reason,
                     })?;
             }
+            // CR 707.9b writes the addition into copiable values, whose face has no such flag.
+            if add_types.all_creature_types {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "EntersAsCopy cannot add all creature types".into(),
+                });
+            }
         }
         if let StaticAbilityDef::EntersAsCopy { filter, .. }
         | StaticAbilityDef::EntersAsCopyWithHasteUntilEndOfTurn { filter } = ability
