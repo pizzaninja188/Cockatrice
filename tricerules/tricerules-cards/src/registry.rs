@@ -692,6 +692,7 @@ mod tests {
         for admitted in [
             // Layer 7 reads the finished layer 6.
             "AnthemPt(filter: (matching: (kind: Creature, required_keywords: [Flying])), delta_power: 1, delta_toughness: 1)",
+            "SetBasePowerToughnessOfPermanents(filter: (kind: Creature, required_keywords: [Flying]), toughness: 1)",
             // Layer 6 reads finished layer 5.
             "AnthemKeyword(filter: (matching: (kind: Creature, is_color: Some(White))), keyword: Vigilance)",
             "GrantKeywordToPermanents(filter: (kind: AnyPermanent, is_color: Some(Blue)), keyword: Indestructible)",
@@ -709,6 +710,10 @@ mod tests {
             (
                 "GrantKeywordToPermanents(filter: (kind: Creature, required_keywords: [Flying]), keyword: Indestructible)",
                 "cannot read battlefield abilities or keywords (layer 6): it writes that layer itself",
+            ),
+            (
+                "SetBasePowerToughnessOfPermanents(filter: (kind: Creature, power: Some(AtMost(3))), toughness: 1)",
+                "layer 7",
             ),
             (
                 "GrantTriggeredAbilityToPermanents(filter: (kind: Creature, required_keywords: [Flying]), triggered_abilities: [(ability_id: \"granted\", presentation: Fallback, trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent), program: Some((body: (steps: [(id: \"ward\", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: PayLife(amount: 2))))]))))])",

@@ -73,6 +73,9 @@ struct Cast {
     mana: Option<String>,
     #[serde(default)]
     x: u32,
+    /// Casts this face, counted from 0: 1 is the Omen or Adventure.
+    #[serde(default)]
+    face: usize,
     #[serde(default)]
     targets: Vec<Target>,
     #[serde(default)]
@@ -381,7 +384,7 @@ impl Run {
                     if cast.face_down {
                         "{3}".to_string()
                     } else {
-                        card.primary_face().mana_cost.to_string()
+                        card.faces[cast.face].mana_cost.to_string()
                     }
                 };
                 let mana = mana_from(&cast.mana.clone().unwrap_or_else(printed));
@@ -396,6 +399,7 @@ impl Run {
                     cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect())
                 };
                 if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
+                    spell.face_index = cast.face as u32;
                     if cast.face_down {
                         spell.cast_method = CastMethod::Disguise as i32;
                     }

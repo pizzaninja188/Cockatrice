@@ -10576,6 +10576,11 @@ pub enum ContinuousEffectKind {
     Layer7bSetPower {
         power: i64,
     },
+    /// CR 613.4b: set only base toughness in layer 7b, preserving the current base power
+    /// (Maha, Its Feathers Night).
+    Layer7bSetToughness {
+        toughness: i64,
+    },
     /// CR 101.2: affected permanents can't undergo this change, whether a special action
     /// (CR 116.2b) or an effect would make it.
     ProhibitPermanentChange(ProhibitedPermanentChange),

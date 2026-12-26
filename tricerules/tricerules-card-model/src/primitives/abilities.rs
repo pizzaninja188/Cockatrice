@@ -4824,6 +4824,16 @@ pub enum StaticAbilityDef {
         filter: ObjectFilter,
         colors: Vec<Color>,
     },
+    /// CR 613.4b: matching permanents have these base values, set in layer 7b. With no `power`
+    /// they keep their base power: Maha, Its Feathers Night gives opponents' creatures base
+    /// toughness 1, while Godhead of Awe and Harmonious Archon set both values. The scope reads
+    /// finished layer 6. An effect that also adds types is [`Self::PermanentTransformation`].
+    SetBasePowerToughnessOfPermanents {
+        filter: ObjectFilter,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        power: Option<i64>,
+        toughness: i64,
+    },
     /// CR 105.2 / 613.1e: Mycosynth Lattice makes cards in the game, spells, and permanents
     /// colorless. This exact unconditional scope is separate from its type and spending abilities.
     AllCardsSpellsAndPermanentsAreColorless,

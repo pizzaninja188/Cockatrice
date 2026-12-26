@@ -122,6 +122,7 @@ fn mana_inert(kind: &ContinuousEffectKind) -> bool {
             | ContinuousEffectKind::PtModifyByCount { .. }
             | ContinuousEffectKind::Layer7bSetPt { .. }
             | ContinuousEffectKind::Layer7bSetPower { .. }
+            | ContinuousEffectKind::Layer7bSetToughness { .. }
             | ContinuousEffectKind::Layer6AddKeyword(_)
             | ContinuousEffectKind::Layer6AddKeywordFromStatic { .. }
             | ContinuousEffectKind::Layer6AddCantBeBlocked

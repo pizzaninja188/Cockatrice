@@ -1923,7 +1923,8 @@ consumer is checked against every layer it writes (CR 613.8):
 - Recipient scopes follow the same rule (`ObjectFilter::validate_layered_scope`, consumer
   `LayeredEffectScope`), with one difference: the engine matches each layer's scopes against that
   layer's own input, so a layer-7 scope also sees finished layer 6. A P/T anthem may pick creatures
-  with flying. A keyword, ability or trigger grant may read through colors but not keywords. A type
+  with flying, and so may a scoped base P/T setter (`SetBasePowerToughnessOfPermanents`; leave out
+  `power` for "have base toughness 1", as on Maha, Its Feathers Night). A keyword, ability or trigger grant may read through colors but not keywords. A type
   grant (`AddTypesToPermanents`) may read types but not colors, and a color setter
   (`SetColorsOfPermanents`) may read types and colors set earlier. An effect spanning several layers
   fixes its recipients in its first layer (CR 613.6), so `PermanentTransformation` is

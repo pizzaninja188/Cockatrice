@@ -1026,6 +1026,25 @@ impl GameEngine {
                         None,
                     ));
                 }
+                StaticAbilityDef::SetBasePowerToughnessOfPermanents {
+                    filter,
+                    power,
+                    toughness,
+                } => {
+                    self.state.continuous_effects.push(static_effect(
+                        AffectedScope::PermanentsMatching {
+                            reference_player: controller,
+                            filter: Box::new(filter),
+                            // The reference for an explicit Source exclusion predicate.
+                            exclude: Some(object_id),
+                        },
+                        match power {
+                            Some(power) => ContinuousEffectKind::Layer7bSetPt { power, toughness },
+                            None => ContinuousEffectKind::Layer7bSetToughness { toughness },
+                        },
+                        None,
+                    ));
+                }
                 StaticAbilityDef::Madness { .. }
                 | StaticAbilityDef::GraveyardAnthemKeyword { .. }
                 | StaticAbilityDef::DiscardToLibrary

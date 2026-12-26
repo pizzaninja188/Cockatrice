@@ -1,4 +1,5 @@
-//! Issue #430 — reviewed direct-RON scenarios for Sunset Saboteur and Tragedy Feaster.
+//! Issue #430 — reviewed direct-RON scenarios for Sunset Saboteur and Tragedy Feaster, and the
+//! scoped base power and toughness setter behind Maha, Its Feathers Night.
 //!
 //! Exact Scryfall record and `rulings_uri` were fetched 2026-09-20 against the pinned snapshot
 //! identity `c3731735-2b78-4a15-bff4-4d8559401f68`. Sunset Saboteur prints `Menace`,
@@ -774,5 +775,76 @@ fn issue_533_order_prompt_departure_refresh_resumes_the_program() {
     assert_eq!(
         e.state.players[0].life, 28,
         "the parked Program resumed with its four-card receipt after the departure refresh"
+    );
+}
+
+/// CR 613.4b: a scoped static setter may set base toughness alone (Maha, Its Feathers Night) or
+/// both values (Godhead of Awe, "Other creatures have base power and toughness 1/1"), and "your
+/// opponents" is every opponent.
+#[test]
+fn issue_430_scoped_base_power_and_toughness_setters_in_three_players() {
+    const GODHEAD: &str = r#"(
+        id: "awe", name: "Awe", face_id: "awe", mana_cost: "{W}",
+        types: ["Creature", "Spirit", "Avatar"], power: 4, toughness: 4,
+        static_abilities: [(
+            ability_id: "static_01", presentation: Fallback,
+            definition: SetBasePowerToughnessOfPermanents(
+                filter: (kind: Creature, excluded_objects: [Source]), power: Some(1), toughness: 1,
+            ),
+        )],
+    )"#;
+    let registry = Box::leak(Box::new(
+        tricerules_cards::CardRegistry::from_chunks_and_tokens(
+            &[
+                GODHEAD,
+                include_str!("../../../tricerules-cards/data/maha,_its_feathers_night.ron"),
+                include_str!("../../../tricerules-cards/data/colossal_dreadmaw.ron"),
+                include_str!("../../../tricerules-cards/data/forest.ron"),
+            ],
+            &[],
+        )
+        .expect("scoped setters load"),
+    ));
+    let mut engine = GameEngine::new(
+        registry,
+        430_100,
+        &[0, 1, 2],
+        20,
+        Some(vec![vec!["forest".into(); 20]; 3]),
+        true,
+    )
+    .unwrap();
+    advance_to_main1_from_game_start(&mut engine);
+    let dreadmaws =
+        [0, 1, 2].map(|p| inject_permanent_on_battlefield(&mut engine, p, "colossal_dreadmaw"));
+    let sizes = |engine: &GameEngine| {
+        dreadmaws.map(|id| (engine.effective_power(id), engine.effective_toughness(id)))
+    };
+    // Injected permanents skip entry, so cast the ones with static abilities.
+    let cast = |engine: &mut GameEngine, card: &str, mana: &str| {
+        inject_card_into_hand(engine, 0, card);
+        give_mana(engine, 0, gift_for(mana));
+        let slot = hand_index_for_card(engine, 0, card);
+        engine
+            .apply_scenario_command(0, &cast_spell(slot, vec![]))
+            .expect("cast the creature");
+        while !engine.state.stack.is_empty() {
+            let player = engine.state.priority_player_id();
+            engine
+                .apply_scenario_command(player, &pass())
+                .expect("pass");
+        }
+        battlefield_object_for_card(engine, 0, card)
+    };
+    cast(&mut engine, "maha,_its_feathers_night", "{3}{B}{B}");
+    assert_eq!(
+        sizes(&engine),
+        [(Some(6), Some(6)), (Some(6), Some(1)), (Some(6), Some(1))]
+    );
+    let awe = cast(&mut engine, "awe", "{W}");
+    assert_eq!(sizes(&engine), [(Some(1), Some(1)); 3]);
+    assert_eq!(
+        (engine.effective_power(awe), engine.effective_toughness(awe)),
+        (Some(4), Some(4))
     );
 }

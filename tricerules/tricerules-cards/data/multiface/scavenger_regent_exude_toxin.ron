@@ -1,0 +1,41 @@
+// Oracle and rulings checked 2026-12-26 against pinned Scryfall oracle 7e97a242-0bac-4f18-9228-e98ecca36254.
+// Omen, CR 720 (the layout shuffles the resolved Omen into its owner's library). CR 702.21 (ward),
+// CR 611.2c (Exude Toxin fixes its creatures as it resolves), CR 613.4c.
+(
+  id: "scavenger_regent_exude_toxin",
+  name: "Scavenger Regent // Exude Toxin",
+  layout: Omen,
+  faces: [
+    (
+      name: "Scavenger Regent",
+      face_id: "scavenger_regent",
+      mana_cost: "{3}{B}",
+      types: ["Creature", "Dragon"],
+      power: 4,
+      toughness: 4,
+      keywords: [Flying],
+      triggered_abilities: [
+        (
+          ability_id: "triggered_01",
+          presentation: OracleLines([2]),
+          trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+          program: Some((body: (steps: [
+            (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: DiscardCard(filter: None)))),
+          ]))),
+        ),
+      ],
+    ),
+    (
+      name: "Exude Toxin",
+      face_id: "exude_toxin",
+      mana_cost: "{X}{B}{B}",
+      types: ["Sorcery", "Omen"],
+      spell_effect: [PumpAll(
+        filter: (matching: (kind: Creature, excluded_subtypes: ["Dragon"])),
+        power: 0,
+        toughness: 0,
+        scale: Some((basis: Amount("X"), power_per_unit: -1, toughness_per_unit: -1)),
+      )],
+    ),
+  ],
+)

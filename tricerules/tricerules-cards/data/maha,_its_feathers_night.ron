@@ -1,0 +1,34 @@
+// Oracle and rulings checked 2026-12-26 against pinned Scryfall oracle 129476ae-9dab-4e04-8e8e-f249afd56ff9.
+// CR 702.21 (ward), CR 613.4b (base toughness is set in layer 7b, by timestamp). Rulings 2024-07-26:
+// later setters overwrite this one; modifiers and counters always apply on top.
+(
+  id: "maha,_its_feathers_night",
+  name: "Maha, Its Feathers Night",
+  face_id: "maha_its_feathers_night",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Elemental", "Bird"],
+  supertypes: ["Legendary"],
+  power: 6,
+  toughness: 5,
+  keywords: [Flying, Trample],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTarget(source: SpellOrAbility, source_controller: Opponent),
+      program: Some((body: (steps: [
+        (id: "ward", kind: Perform(CounterTriggeringStackObjectUnlessPays(cost: DiscardCard(filter: None)))),
+      ]))),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([3]),
+      definition: SetBasePowerToughnessOfPermanents(
+        filter: (kind: Creature, controller: Opponent),
+        toughness: 1,
+      ),
+    ),
+  ],
+)

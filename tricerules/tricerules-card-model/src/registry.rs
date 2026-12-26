@@ -1627,6 +1627,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 }
                 Some((filter, CharacteristicLayer::Color))
             }
+            StaticAbilityDef::SetBasePowerToughnessOfPermanents { filter, .. } => {
+                Some((filter, CharacteristicLayer::PowerToughness))
+            }
             _ => None,
         };
         if let Some((filter, writes)) = permanent_scope {

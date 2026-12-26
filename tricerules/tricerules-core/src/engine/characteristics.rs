@@ -1742,6 +1742,7 @@ impl CharacteristicsEvaluator<'_> {
                     ContinuousEffectKind::Layer7bSetPt { .. }
                         | ContinuousEffectKind::DuplicantImprintBasePowerToughness { .. }
                         | ContinuousEffectKind::Layer7bSetPower { .. }
+                        | ContinuousEffectKind::Layer7bSetToughness { .. }
                         | ContinuousEffectKind::PtModify { .. }
                         | ContinuousEffectKind::PtModifyByCount { .. }
                 )
@@ -2369,6 +2370,7 @@ fn is_characteristic_component(kind: &ContinuousEffectKind) -> bool {
                 | ContinuousEffectKind::DuplicantImprintBasePowerToughness { .. }
                 | ContinuousEffectKind::Layer7bSetPt { .. }
                 | ContinuousEffectKind::Layer7bSetPower { .. }
+                | ContinuousEffectKind::Layer7bSetToughness { .. }
                 | ContinuousEffectKind::PtModify { .. }
                 | ContinuousEffectKind::PtModifyByCount { .. }
         )
@@ -3125,6 +3127,11 @@ impl CharacteristicsEvaluator<'_> {
                 }
                 ContinuousEffectKind::Layer7bSetPower { power: set_power } => {
                     power = Some(set_power);
+                }
+                ContinuousEffectKind::Layer7bSetToughness {
+                    toughness: set_toughness,
+                } => {
+                    toughness = Some(set_toughness);
                 }
                 _ => {}
             }
