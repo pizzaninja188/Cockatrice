@@ -5030,6 +5030,36 @@ TEST_F(RuledBatchTest, PreparationCopiesHaveDedicatedExileIdentityAndFullReplace
     EXPECT_EQ(findCardByEngineOid(p1, 203u), source);
 }
 
+TEST_F(RuledBatchTest, GraveyardAlternativesReachOnlyTheDecider)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(p1->getPlayerId());
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS);
+    choice->set_min(0);
+    choice->set_max(2);
+    for (quint32 oid : {801u, 802u}) {
+        choice->add_candidate_object_ids(oid);
+        choice->add_candidate_card_ids("grizzly_bears");
+        choice->add_candidate_names("Grizzly Bears");
+        choice->add_candidate_source_zones(ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD);
+    }
+    for (quint32 count : {1u, 2u}) {
+        auto *alternative = choice->add_selection_alternatives();
+        alternative->set_count(count);
+        alternative->add_candidate_indices(0);
+        alternative->add_candidate_indices(1);
+    }
+    const auto ownerBatch = redactFor(batch, p1);
+    const auto &owner = ownerBatch.events(0).resolution_choice_required();
+    EXPECT_EQ(owner.max(), 2u);
+    EXPECT_EQ(owner.selection_alternatives_size(), 2);
+    EXPECT_EQ(owner.candidate_object_ids_size(), 2);
+    EXPECT_EQ(owner.candidate_server_card_ids_size(), 2);
+    const auto observerBatch = redactFor(batch, p2);
+    EXPECT_EQ(observerBatch.events(0).resolution_choice_required().selection_alternatives_size(), 0);
+}
+
 TEST_F(RuledBatchTest, LibraryAlternativesArePrivateValidatedAndRestoredOnReconnect)
 {
     ruled::v1::RuledEventBatch batch;

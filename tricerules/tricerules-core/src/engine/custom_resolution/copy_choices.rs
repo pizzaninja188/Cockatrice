@@ -138,8 +138,11 @@ impl GameEngine {
                 .ok_or(EngineError::ProgramInvariant(
                     "copy target occurrence cursor is out of range",
                 ))?;
-        let (object_offers, offered_players) =
-            self.target_offers(&progress.stack.item, occurrence)?;
+        let resolving = progress.parent.as_ref().map(|parent| &parent.item);
+        let (object_offers, offered_players) = self
+            .with_resolving_item_on_stack(resolving, |engine| {
+                engine.target_offers(&progress.stack.item, occurrence)
+            })?;
         let (candidates, candidate_card_ids, candidate_names) =
             self.target_offer_candidates(&object_offers);
         let copied_name = if progress.stack.item.ability_text.is_some() {
@@ -542,6 +545,7 @@ impl GameEngine {
             None
         };
 
+        let resolving = progress.parent.as_ref().map(|parent| &parent.item);
         let selected = replacement.map_or_else(
             || occurrence.original,
             |candidate| {
@@ -554,7 +558,13 @@ impl GameEngine {
         );
         if !same_copy_target_identity(&selected, &occurrence.original)
             && self
-                .validate_copy_target_occurrence(&progress.stack.item, &occurrence, &selected)
+                .with_resolving_item_on_stack(resolving, |engine| {
+                    engine.validate_copy_target_occurrence(
+                        &progress.stack.item,
+                        &occurrence,
+                        &selected,
+                    )
+                })
                 .is_err()
         {
             self.publish_copy_target_occurrence(progress, &mut events)?;
@@ -568,12 +578,15 @@ impl GameEngine {
             return Ok(finish_with_events(self, events));
         }
 
+        let resolving = progress.parent.as_ref().map(|parent| &parent.item);
         if self
-            .validate_final_copy_target_vector(
-                &progress.stack.item,
-                &progress.occurrences,
-                &progress.selected_targets,
-            )
+            .with_resolving_item_on_stack(resolving, |engine| {
+                engine.validate_final_copy_target_vector(
+                    &progress.stack.item,
+                    &progress.occurrences,
+                    &progress.selected_targets,
+                )
+            })
             .is_err()
         {
             // CR 115.7e evaluates the completed set. Reopen the occurrence sequence so an earlier

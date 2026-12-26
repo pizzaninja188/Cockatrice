@@ -802,7 +802,8 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
             bool malformedAlternatives =
                 rcr->selection_alternatives_size() > 0 &&
                 rcr->choice_kind() != ruled::v1::CHOICE_KIND_HAND_CARDS &&
-                rcr->choice_kind() != ruled::v1::CHOICE_KIND_LIBRARY_SEARCH;
+                rcr->choice_kind() != ruled::v1::CHOICE_KIND_LIBRARY_SEARCH &&
+                rcr->choice_kind() != ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS;
             for (const auto &alternative : rcr->selection_alternatives()) {
                 QSet<quint32> indices;
                 if (alternative.count() == 0 || alternative.count() < rcr->min() || alternative.count() > rcr->max()) {

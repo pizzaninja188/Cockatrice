@@ -92,7 +92,7 @@ impl GameEngine {
         affected: &StackItem,
         occurrence: &CopyTargetOccurrence,
     ) -> Result<ChangeTargetOffers, EngineError> {
-        self.with_resolving_item_on_stack(resolving, |engine| {
+        self.with_resolving_item_on_stack(Some(resolving), |engine| {
             let (mut objects, mut players) = engine.target_offers(affected, occurrence)?;
             objects.retain(|offer| {
                 let target = replacement_target(
@@ -130,14 +130,16 @@ impl GameEngine {
 
     /// CR 608.2n: a resolving spell or ability is still on the stack, so it may become the new
     /// target. The engine holds the resolving item apart from `state.stack`.
-    fn with_resolving_item_on_stack<T>(
+    pub(super) fn with_resolving_item_on_stack<T>(
         &mut self,
-        resolving: &StackItem,
+        resolving: Option<&StackItem>,
         inspect: impl FnOnce(&Self) -> T,
     ) -> T {
-        self.state.stack.push(resolving.clone());
+        self.state.stack.extend(resolving.cloned());
         let result = inspect(self);
-        self.state.stack.pop();
+        if resolving.is_some() {
+            self.state.stack.pop();
+        }
         result
     }
 
@@ -227,7 +229,7 @@ impl GameEngine {
             .find(|item| item.id == affected_object_id)
             .cloned();
         let legal = affected.as_ref().is_some_and(|affected| {
-            self.with_resolving_item_on_stack(&stack.item, |engine| {
+            self.with_resolving_item_on_stack(Some(&stack.item), |engine| {
                 engine.is_legal_change(affected, &occurrence, &selected)
             })
         });

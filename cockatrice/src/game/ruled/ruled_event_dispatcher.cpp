@@ -1712,9 +1712,10 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
     if (!ruledTokenChoiceMetadataValid(rcr) || rcr.min() > rcr.max() ||
         (rcr.selection_alternatives_size() > 0 &&
          ((rcr.choice_kind() != ruled::v1::CHOICE_KIND_HAND_CARDS &&
-           rcr.choice_kind() != ruled::v1::CHOICE_KIND_LIBRARY_SEARCH) ||
+           rcr.choice_kind() != ruled::v1::CHOICE_KIND_LIBRARY_SEARCH &&
+           rcr.choice_kind() != ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS) ||
           rcr.candidate_object_ids_size() != rcr.candidate_server_card_ids_size() ||
-          (rcr.choice_kind() == ruled::v1::CHOICE_KIND_LIBRARY_SEARCH &&
+          (rcr.choice_kind() != ruled::v1::CHOICE_KIND_HAND_CARDS &&
            rcr.candidate_names_size() != rcr.candidate_object_ids_size())))) {
         qWarning() << "Rejecting ruled choice with invalid selection metadata";
         publishPublicRevealForDisplay();

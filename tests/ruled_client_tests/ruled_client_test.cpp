@@ -17902,6 +17902,55 @@ TEST_F(RuledClientTest, MalformedDiscardAlternativesRetireThePreviousSelection)
     }
 }
 
+TEST_F(RuledClientTest, GraveyardAlternativesEnforceATotalManaValueLimit)
+{
+    // Lively Dirge: up to two creature cards with total mana value 4 or less.
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(kLocalPlayer);
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS);
+    choice->set_min(0);
+    choice->set_max(2);
+    for (int i = 0; i < 3; ++i) {
+        choice->add_candidate_object_ids(801u + i);
+        choice->add_candidate_card_ids(i < 2 ? "grizzly_bears" : "hill_giant");
+        choice->add_candidate_server_card_ids(i);
+        choice->add_candidate_names(i < 2 ? "Grizzly Bears" : "Hill Giant");
+        choice->add_candidate_source_zones(ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD);
+    }
+    auto *one = choice->add_selection_alternatives();
+    one->set_count(1);
+    for (int i = 0; i < 3; ++i)
+        one->add_candidate_indices(i);
+    auto *two = choice->add_selection_alternatives();
+    two->set_count(2);
+    two->add_candidate_indices(0);
+    two->add_candidate_indices(1);
+    const auto submitted = [this] {
+        EXPECT_TRUE(state->resolutionHandPickConfirmable());
+        host.sentCommands.clear();
+        state->submitResolutionHandPick();
+        EXPECT_EQ(host.sentCommands.size(), 1);
+        return host.sentCommands.last().submit_resolution_choice().chosen_object_ids_size();
+    };
+    apply(batch);
+    ASSERT_TRUE(state->isResolutionHandPickActive());
+    EXPECT_EQ(submitted(), 0);
+    apply(batch);
+    state->toggleResolutionHandPickCard(2);
+    EXPECT_FALSE(state->isResolutionHandPickCardSelectable(0));
+    EXPECT_EQ(submitted(), 1);
+    apply(batch);
+    state->toggleResolutionHandPickCard(0);
+    EXPECT_FALSE(state->isResolutionHandPickCardSelectable(2));
+    state->toggleResolutionHandPickCard(1);
+    EXPECT_EQ(submitted(), 2);
+
+    choice->clear_candidate_names();
+    apply(batch);
+    EXPECT_FALSE(state->isResolutionHandPickActive());
+}
+
 TEST_F(RuledClientTest, LibrarySearchAlternativesAllowFailToFindSingletonAndCompatiblePair)
 {
     ruled::v1::RuledEventBatch batch;

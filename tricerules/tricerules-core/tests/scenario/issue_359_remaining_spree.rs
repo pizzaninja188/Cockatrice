@@ -103,6 +103,10 @@ fn top(engine: &GameEngine) -> u32 {
     engine.state.stack.last().expect("nonempty stack").id
 }
 
+fn top_target(engine: &GameEngine) -> u32 {
+    engine.state.stack.last().expect("nonempty stack").targets[0].object_id
+}
+
 fn zone(engine: &GameEngine, object: u32) -> Zone {
     engine.state.objects[&object].zone
 }
@@ -313,6 +317,39 @@ fn a_changed_target_is_legal_for_the_affected_controller_and_triggers_ward() {
     assert!(engine.state.stack.is_empty());
     assert_eq!(zone(&engine, bolt), Zone::Graveyard);
     assert_eq!(engine.state.objects[&ward].damage, 0);
+}
+
+/// CR 608.2n: Return the Favor is still on the stack as the copy's targets are chosen.
+#[test]
+fn a_copied_counterspell_can_target_the_resolving_spell_that_copied_it() {
+    let mut engine = main_phase(359_013);
+    let counter = |engine: &mut GameEngine, target| {
+        cast_named(
+            engine,
+            0,
+            "counterspell",
+            mana_gift(0, 2, 0, 0, 0, 0),
+            stack_target(target),
+        )
+    };
+    let bolt = cast_named(
+        &mut engine,
+        0,
+        "lightning_bolt",
+        mana_gift(0, 0, 0, 1, 0, 0),
+        target_player(1),
+    );
+    let original = counter(&mut engine, bolt);
+    favor(&mut engine, 0, &[COPY], original);
+    let resolving = top(&engine);
+    let offered = resolve_one(&mut engine);
+    assert!(choice(&offered).candidate_object_ids.contains(&resolving));
+    answer(&mut engine, vec![resolving]);
+    assert_eq!(top_target(&engine), resolving);
+    // Return the Favor has left the stack by then, so the copy does nothing (CR 608.2b).
+    resolve_one(&mut engine);
+    assert_eq!(engine.state.stack.len(), 2);
+    assert_eq!(top(&engine), original);
 }
 
 #[test]
