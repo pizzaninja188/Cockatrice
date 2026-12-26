@@ -818,6 +818,31 @@ impl CharacteristicsEvaluator<'_> {
             .or_else(|| self.characteristics_through_layer_5(oid))
     }
 
+    /// CR 109.5: the "you" of a static count. It is the current controller on the battlefield or
+    /// stack, and the owner in a zone where the card has no controller. Stack objects retain
+    /// their owner as base_controller, so this reads the actual spell controller.
+    fn static_count_player(&self, context: ConditionContext<'_>) -> Option<PlayerId> {
+        let object = self.state.objects.get(&context.source_object_id)?;
+        Some(match object.zone {
+            Zone::Battlefield => context.controller,
+            Zone::Stack => self
+                .state
+                .stack
+                .iter()
+                .find(|item| item.id == object.id)
+                .map(|item| item.controller)
+                .or_else(|| {
+                    self.state
+                        .pending_spell_cast
+                        .as_ref()
+                        .filter(|pending| pending.reserved_object_id == object.id)
+                        .map(|pending| pending.caster)
+                })
+                .unwrap_or(context.controller),
+            _ => object.owner,
+        })
+    }
+
     /// Evaluate a public, dependency-free count for a static P/T scaling modifier inside the
     /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics, so a layer-7
     /// effect cannot recurse into itself; graveyard counts read each card's derived
@@ -836,28 +861,7 @@ impl CharacteristicsEvaluator<'_> {
             CountExpression::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
             } => {
-                // CR 109.5: "you" means the current controller on the battlefield/stack,
-                // and the owner in a zone where the card has no controller. Stack objects
-                // retain their owner as base_controller, so read the actual spell controller.
-                let object = self.state.objects.get(&context.source_object_id)?;
-                let player = match object.zone {
-                    Zone::Battlefield => context.controller,
-                    Zone::Stack => self
-                        .state
-                        .stack
-                        .iter()
-                        .find(|item| item.id == object.id)
-                        .map(|item| item.controller)
-                        .or_else(|| {
-                            self.state
-                                .pending_spell_cast
-                                .as_ref()
-                                .filter(|pending| pending.reserved_object_id == object.id)
-                                .map(|pending| pending.caster)
-                        })
-                        .unwrap_or(context.controller),
-                    _ => object.owner,
-                };
+                let player = self.static_count_player(context)?;
                 self.state
                     .players
                     .iter()
@@ -866,6 +870,10 @@ impl CharacteristicsEvaluator<'_> {
                         i64::from(super::history::clamp_public_count(candidate.hand.len()))
                     })
             }
+            CountExpression::ControllerSpeed => Some(super::speed::speed_value(
+                self.state,
+                self.static_count_player(context)?,
+            )),
             CountExpression::BattlefieldCreatures { .. } => {
                 battlefield_quantity_value(self.state, expression, context, |oid| {
                     self.static_battlefield_characteristics(early_view, oid)

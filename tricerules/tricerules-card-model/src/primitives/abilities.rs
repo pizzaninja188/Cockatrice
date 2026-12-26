@@ -4620,6 +4620,12 @@ pub enum StaticAbilityDef {
         condition: Option<GameCondition>,
         delta_power: i32,
         delta_toughness: i32,
+        /// "... for each" and "+X/+0, where X is": the deltas apply once per element of this
+        /// public count, reevaluated in layer 7c for the source's current controller. Omitted
+        /// means once. Cid, Timeless Artificer counts Artificers; Samut, the Driving Force uses
+        /// its controller's speed. [`Self::CountScaledSelfPt`] is the source-only counterpart.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        count: Option<super::CountExpression>,
     },
     /// Continuous modifiers supplied to the permanent currently attached to this Aura or
     /// Equipment. Type additions apply in layer 4, keywords in layer 6, P/T changes in layer 7c,

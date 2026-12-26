@@ -1924,6 +1924,9 @@ consumer is checked against every layer it writes (CR 613.8):
   checked as a layer-4 scope. `AnthemPt`, `AnthemKeyword`, `GrantKeywordToPermanents`,
   `GrantActivatedAbilityToPermanents`, `GrantTriggeredAbilityToPermanents` and static emblem P/T and
   keyword grants are checked the same way.
+- "Creatures you control get +1/+1 for each ..." is `AnthemPt` with `count`: its deltas apply once
+  per element. The count is a static P/T count, like `CountScaledSelfPt`'s, and is counted for the
+  source's current controller (Cid, Timeless Artificer).
 
 ### Printed-card filters and graveyard targets
 
@@ -2576,7 +2579,8 @@ the ability's kind already takes one:
 - an activated ability: `conditions: [...]`. An ability that works from the graveyard also sets
   `source_zone: Graveyard` (CR 702.178b; Goblin Surveyor).
 
-"X is your speed" is `Count(ControllerSpeed)`, which is 0 with no speed (CR 702.179f). `LoseLife`
+"X is your speed" is `Count(ControllerSpeed)`, which is 0 with no speed (CR 702.179f). A static
+P/T count reads it live: Samut, the Driving Force's anthem has `count: Some(ControllerSpeed)`. `LoseLife`
 takes any such amount as `Amount(...)`: The Speed Demon's `LoseLife(amount:
 Amount(Count(ControllerSpeed)))`. "Unless you have max speed" on a restriction is
 `Quantity(count: ControllerSpeed, max: Some(3))` (Hazoret).

@@ -89,6 +89,7 @@ fn issue_327_goblin_oriflamme_anthems_attacking_creatures_only() {
             condition: None,
             delta_power: 1,
             delta_toughness: 0,
+            count: None,
         }
     );
 }

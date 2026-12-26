@@ -317,8 +317,8 @@ impl LayeredReads {
 pub(crate) enum StaticReadConsumer {
     /// A characteristic-defining ability: layer 7a, in every zone (CR 604.3, 613.4a).
     CharacteristicDefining,
-    /// A count-scaled P/T modifier on the source or the attached permanent: layer 7c, on the
-    /// battlefield only.
+    /// A count-scaled P/T modifier on the source, the attached permanent or a creature scope:
+    /// layer 7c, on the battlefield only.
     BattlefieldPtModifier,
     /// The condition of a layered continuous effect (an anthem, a conditional self modifier, or
     /// an Aura or Equipment modifier) gating one layer it writes. An effect writing several
@@ -441,7 +441,7 @@ impl CountExpression {
     pub(crate) fn validate_static_count(&self, consumer: StaticReadConsumer) -> Result<(), String> {
         self.validate()?;
         if !self.is_static_available() {
-            return Err("static P/T scaling requires a public count of battlefield permanents/creatures, graveyard cards, or the source controller's hand; event, result and source-relative quantities are undefined outside a resolving instruction".into());
+            return Err("static P/T scaling requires a public count of battlefield permanents/creatures, graveyard cards, the source controller's hand, or the source controller's speed; event, result and source-relative quantities are undefined outside a resolving instruction".into());
         }
         self.layered_reads().validate_for(consumer)
     }
@@ -472,6 +472,7 @@ impl CountExpression {
         match self {
             Self::Cohort { cohort, .. } => !cohort.references_observed_object(),
             Self::BattlefieldCreatures { .. }
+            | Self::ControllerSpeed
             | Self::CardsInHand {
                 players: ConditionPlayerSet::Relative(RelativePlayerSet::Controller),
             } => true,

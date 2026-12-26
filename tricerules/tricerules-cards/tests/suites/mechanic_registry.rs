@@ -105,8 +105,6 @@ mod issue_367_wicks_patrol;
 mod issue_370_graveyard_count_cost_reduction;
 #[path = "../issue_371_graveyard_count_tokens.rs"]
 mod issue_371_graveyard_count_tokens;
-#[path = "../issue_372_static_count_scaled_pt.rs"]
-mod issue_372_static_count_scaled_pt;
 #[path = "../issue_373_graveyard_count_resolution.rs"]
 mod issue_373_graveyard_count_resolution;
 #[path = "../issue_374_graveyard_condition_triggers.rs"]

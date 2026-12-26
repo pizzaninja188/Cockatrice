@@ -10578,7 +10578,7 @@ pub enum ContinuousEffectKind {
     },
     /// CR 613 layer 7c dynamic P/T modifier from a dependency-free public count. Battlefield
     /// counts use pre-layer-7 type/subtype and physical-state facts; graveyard counts read derived
-    /// graveyard characteristics (CR 604.3). Emitted for both self scaling and attached scopes.
+    /// graveyard characteristics (CR 604.3). Emitted for self, attached and creature scopes.
     PtModifyByCount {
         count: CountExpression,
         power_per_match: i32,

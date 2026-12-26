@@ -54,6 +54,7 @@ fn issue_441_ixidor_maps_a_face_down_anthem_and_a_paid_turn_face_up_ability() {
             },
             delta_power: 1,
             delta_toughness: 1,
+            count: None,
             condition: None,
         }
     );

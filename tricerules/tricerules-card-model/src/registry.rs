@@ -1941,6 +1941,30 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     })?;
             }
         }
+        if let StaticAbilityDef::AnthemPt {
+            delta_power,
+            delta_toughness,
+            count,
+            ..
+        } = ability
+        {
+            if let Some(count) = count {
+                count
+                    .validate_static_count(
+                        crate::primitives::StaticReadConsumer::BattlefieldPtModifier,
+                    )
+                    .map_err(|reason| RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason,
+                    })?;
+            }
+            if *delta_power == 0 && *delta_toughness == 0 {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason: "AnthemPt must modify power or toughness".into(),
+                });
+            }
+        }
         let creature_scope = match ability {
             StaticAbilityDef::AnthemPt { filter, .. } => {
                 Some((filter, CharacteristicLayer::PowerToughness))

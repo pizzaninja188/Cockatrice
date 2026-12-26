@@ -73,6 +73,7 @@ fn q29_opponent_shrink_batch_maps_definitions() {
                 condition: None,
                 delta_power: -1,
                 delta_toughness: 0,
+                count: None,
             },
             "{}",
             card.id

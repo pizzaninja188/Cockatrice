@@ -104,6 +104,7 @@ fn issue_267_static_abilities_keep_typed_conditions_and_presentation() {
                 condition: None,
                 delta_power: 1,
                 delta_toughness: 1,
+                count: None,
             } if filter.controller == Some(CreatureScopeController::YouControl)
         ));
     }

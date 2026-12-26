@@ -1175,13 +1175,21 @@ impl GameEngine {
                     condition,
                     delta_power,
                     delta_toughness,
+                    count,
                 } => {
                     let filter = self.bind_linked_scope(object_id, filter);
                     self.state.continuous_effects.push(static_effect(
                         resolve_creature_scope(&filter, controller, object_id),
-                        ContinuousEffectKind::PtModify {
-                            delta_power,
-                            delta_toughness,
+                        match count {
+                            Some(count) => ContinuousEffectKind::PtModifyByCount {
+                                count,
+                                power_per_match: delta_power,
+                                toughness_per_match: delta_toughness,
+                            },
+                            None => ContinuousEffectKind::PtModify {
+                                delta_power,
+                                delta_toughness,
+                            },
                         },
                         condition,
                     ));

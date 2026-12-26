@@ -216,3 +216,50 @@ fn issue_342_threshold_condition_matches_inclusive_bounds() {
     assert!(condition.matches_quantity(9));
     assert!(!condition.matches_quantity(3));
 }
+
+fn anthem(fields: &str) -> String {
+    format!(
+        r#"(id: "lord", name: "Lord", face_id: "lord", types: ["Creature"], power: 1, toughness: 1,
+            static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                definition: AnthemPt({fields}))])"#
+    )
+}
+
+/// Issue #368: "Creatures you control get +N/+N for each ..." takes the counts the self and
+/// attached scopes take, and speed (CR 702.179f).
+#[test]
+fn issue_368_anthems_scale_by_static_counts_only() {
+    for count in [
+        "GraveyardCards(owners: Controller)",
+        "Affine(constant: 0, terms: [\
+            (coefficient: 1, quantity: BattlefieldPermanents(filter: (controllers: Controller))), \
+            (coefficient: 1, quantity: GraveyardCards(owners: Controller))])",
+        "ControllerSpeed",
+    ] {
+        let card = anthem(&format!(
+            "delta_power: 1, delta_toughness: 0, count: Some({count})"
+        ));
+        assert_eq!(registry_with(&card).err(), None, "{count}");
+    }
+    for count in [
+        "CreatureDeathsThisTurn",
+        "SourcePower",
+        "AttachedObjectCounterCount",
+        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])))",
+        "Affine(constant: 0, terms: [(coefficient: 1, quantity: SourcePower)])",
+    ] {
+        let card = anthem(&format!(
+            "delta_power: 1, delta_toughness: 1, count: Some({count})"
+        ));
+        let error = registry_with(&card).expect_err(count);
+        assert!(!error.contains("Unexpected field"), "{count}: {error}");
+    }
+    assert!(registry_with(&anthem("delta_power: 1, delta_toughness: 1")).is_ok());
+    for no_op in ["", ", count: Some(ControllerSpeed)"] {
+        let error = registry_with(&anthem(&format!(
+            "delta_power: 0, delta_toughness: 0{no_op}"
+        )))
+        .expect_err("an anthem that changes nothing");
+        assert!(error.contains("must modify power or toughness"), "{error}");
+    }
+}
