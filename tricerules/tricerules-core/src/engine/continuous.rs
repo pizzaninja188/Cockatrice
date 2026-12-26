@@ -998,6 +998,8 @@ impl GameEngine {
                 | StaticAbilityDef::GrantSpellKeyword { .. }
                 | StaticAbilityDef::GrantGraveyardKeyword { .. }
                 | StaticAbilityDef::MayCastSelfFromGraveyard
+                | StaticAbilityDef::MayCastSelfAsThoughFlash
+                | StaticAbilityDef::ControllerMayCastSpellsAsThoughFlash { .. }
                 | StaticAbilityDef::ControllerSpellsCannotBeCountered { .. }
                 | StaticAbilityDef::SpellsAndAbilitiesCannotBeCountered
                 | StaticAbilityDef::Storied

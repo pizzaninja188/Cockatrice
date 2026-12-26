@@ -1765,7 +1765,8 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
 `SpellGenericReduction`, `SpecialActionGenericReduction`, `ActivatedAbilityGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
-`DoubleControllerDraws` and `ProhibitSpellCasts` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
+`DoubleControllerDraws`, `ProhibitSpellCasts`, `MayCastSelfAsThoughFlash` and
+`ControllerMayCastSpellsAsThoughFlash` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
 `AnthemKeyword`, `AttachedModifier`, `GrantTriggeredAbilityToPermanents`,
 `PermanentTransformation`, `ConditionalSelfModifier`) stay on their variant, so the layer
@@ -1815,6 +1816,23 @@ face-down, Prototype or modal-face cast is judged by its own characteristics, CR
 An unbound `TargetedPlayer` is rejected. Not covered: "only during their own turn" (relative to
 the caster rather than the controller), name, color or mana-value spell predicates, and
 activation prohibitions.
+
+### Casting as though it had flash
+
+Two statics change when a spell may be cast (CR 601.3b, 601.3d, 609.4). Both take the wrapper
+`condition` for "as long as" or "if", read live at each offer and as casting begins.
+
+- "You may cast [type] spells as though they had flash" on a permanent is
+  `ControllerMayCastSpellsAsThoughFlash()`, or with `spell_type: Some(Artifact)` for one card type
+  (Shimmer Myr). High Fae Trickster has no condition; Captain Mar-Vell, Space-Born uses
+  `Quantity(count: SpellsCastThisTurn(players: Relative(Opponents)), min: Some(1))`.
+- "You may cast this spell as though it had flash" is `MayCastSelfAsThoughFlash` on the card itself
+  (Serpent of the Pass). It works in every zone the card can be cast from (CR 113.6e).
+
+The spell doesn't gain flash. Lands, activated abilities, prohibitions and plot's own timing are
+unaffected. Printed flash stays `keywords: [Flash]`, and "if you pay [cost] as an additional cost" is
+the face's `instant_speed_cast_cost`. Not covered: any player's spells (Vernal Equinox), color or
+subtype filters (Yeva, Nature's Herald), and a permission that a spell or ability gives for a turn.
 
 ### Entering doesn't cause triggers
 

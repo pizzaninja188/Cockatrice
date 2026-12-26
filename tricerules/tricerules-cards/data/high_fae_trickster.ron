@@ -1,0 +1,18 @@
+// Oracle 28c1a4a0-f58c-4d07-a918-51ff8a74f050; Oracle text checked against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and its rulings on 2026-12-25.
+// CR 601.3b, 609.4, 702.8, 702.9. Ruling: only casting spells is affected, not "activate only as a sorcery".
+(
+  id: "high_fae_trickster",
+  name: "High Fae Trickster",
+  face_id: "high_fae_trickster",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Faerie", "Wizard"],
+  power: 4,
+  toughness: 2,
+  keywords: [Flash, Flying],
+  static_abilities: [(
+    ability_id: "spells_as_though_flash",
+    presentation: OracleLines([3]),
+    definition: ControllerMayCastSpellsAsThoughFlash(),
+  )],
+)

@@ -1,0 +1,22 @@
+// Oracle 98e36c6e-a868-4679-a5b5-6f02097f560b; Oracle text checked against the pinned Scryfall bulk
+// SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6 and its rulings on 2026-12-25.
+// CR 113.6e, 601.3d, 601.2f. Rulings: the reduction leaves {U}{U} and the mana value alone.
+(
+  id: "serpent_of_the_pass",
+  name: "Serpent of the Pass",
+  face_id: "serpent_of_the_pass",
+  mana_cost: "{5}{U}{U}",
+  types: ["Creature", "Serpent"],
+  power: 6,
+  toughness: 5,
+  static_abilities: [(
+    ability_id: "self_as_though_flash",
+    presentation: OracleLines([1]),
+    condition: Some(Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(3))),
+    definition: MayCastSelfAsThoughFlash,
+  )],
+  cost_modifiers: [GenericReduction(amount: Count(GraveyardCards(
+    owners: Controller,
+    filter: Some((excluded_card_types: [Creature, Land])),
+  )))],
+)

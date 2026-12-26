@@ -1,4 +1,3 @@
-use super::casting::castable_at_instant_speed;
 use super::combat::priority_locked_for_combat_declaration;
 use super::events::object_display_name;
 use super::payment::components::{ObjectPaymentComponent, ObjectPaymentDemand};
@@ -2492,22 +2491,24 @@ fn cast_cost_timing_condition_available(
 }
 
 fn face_cast_timing_available(
+    eng: &GameEngine,
+    pid: PlayerId,
+    oid: ObjectId,
     face: &CardFace,
     costs: &rv1::LegalCostChoices,
     instant_ok: bool,
     sorcery_ok: bool,
 ) -> bool {
-    if castable_at_instant_speed(&face) {
-        return instant_ok;
-    }
+    // Sorcery timing is always within instant timing.
     sorcery_ok
         || (instant_ok
-            && face
-                .instant_speed_cast_cost
-                .as_ref()
-                .is_some_and(|condition| {
-                    cast_cost_timing_condition_available(face, costs, condition)
-                }))
+            && (eng.castable_at_instant_speed(pid, oid, face)
+                || face
+                    .instant_speed_cast_cost
+                    .as_ref()
+                    .is_some_and(|condition| {
+                        cast_cost_timing_condition_available(face, costs, condition)
+                    })))
 }
 
 /// The typed part of a spell's cost reduction, as mana symbols; empty when there is none.
@@ -2582,7 +2583,15 @@ fn disguise_cast(
     let card_id = &eng.state.objects[&oid].card_id;
     let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face_down, None);
     if !cost_choices.non_mana_costs_payable
-        || !face_cast_timing_available(face_down, &cost_choices, instant_ok, sorcery_ok)
+        || !face_cast_timing_available(
+            eng,
+            pid,
+            oid,
+            face_down,
+            &cost_choices,
+            instant_ok,
+            sorcery_ok,
+        )
     {
         return None;
     }
@@ -2904,7 +2913,15 @@ fn legal_hand_actions_for_slots(
             }
             let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
             let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
-                && face_cast_timing_available(face, &cost_choices, instant_ok, sorcery_ok);
+                && face_cast_timing_available(
+                    eng,
+                    pid,
+                    oid,
+                    face,
+                    &cost_choices,
+                    instant_ok,
+                    sorcery_ok,
+                );
             let sneak_candidates = eng.sneak_return_candidates(pid);
             let sneak_cost_choices = face.sneak_cost.as_ref().map(|_| {
                 legal_spell_cost_choices(eng, pid, oid, card_id, face, Some(&sneak_candidates))
@@ -3126,7 +3143,15 @@ fn legal_zone_cast_actions_for(
                         ));
                 }
                 let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
-                    && face_cast_timing_available(face, &cost_choices, instant_ok, sorcery_ok);
+                    && face_cast_timing_available(
+                        eng,
+                        pid,
+                        oid,
+                        face,
+                        &cost_choices,
+                        instant_ok,
+                        sorcery_ok,
+                    );
                 if !cast_ok {
                     continue;
                 }
@@ -3297,7 +3322,15 @@ fn legal_zone_cast_actions_for(
             let timing_ok = if permission.origin.requires_sorcery_timing() {
                 sorcery_ok
             } else {
-                face_cast_timing_available(face, &cost_choices, instant_ok, sorcery_ok)
+                face_cast_timing_available(
+                    eng,
+                    pid,
+                    object.id,
+                    face,
+                    &cost_choices,
+                    instant_ok,
+                    sorcery_ok,
+                )
             };
             let cast_ok = eng.legendary_spell_cast_allowed(pid, face) && timing_ok;
             if !cast_ok {
@@ -3616,6 +3649,9 @@ fn legal_zone_face_cast_actions(
     );
     if !eng.legendary_spell_cast_allowed(pid, face)
         || !face_cast_timing_available(
+            eng,
+            pid,
+            object_id,
             face,
             &cost_choices,
             free_cast || instant_timing_step_allowed(&eng.state),
@@ -4124,7 +4160,9 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
                 } else if !combat_decl_lock && eng.spell_cast_permitted(pid, face) {
                     let costs = legal_spell_cost_choices(eng, pid, oid, cid, face, None);
                     let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
-                        && face_cast_timing_available(face, &costs, instant_ok, sorcery_ok);
+                        && face_cast_timing_available(
+                            eng, pid, oid, face, &costs, instant_ok, sorcery_ok,
+                        );
                     if cast_ok {
                         let needs_target = target_schema_with_program(
                             &face.spell_effect,
@@ -4294,9 +4332,21 @@ mod cast_cost_timing_tests {
             }],
             ..Default::default()
         };
-        assert!(!face_cast_timing_available(&face, &costs, true, false));
+        let engine = GameEngine::new(
+            tricerules_cards::registry::global(),
+            1,
+            &[0, 1],
+            20,
+            None,
+            true,
+        )
+        .expect("engine");
+        let available = |costs: &rv1::LegalCostChoices, instant_ok, sorcery_ok| {
+            face_cast_timing_available(&engine, 0, 0, &face, costs, instant_ok, sorcery_ok)
+        };
+        assert!(!available(&costs, true, false));
         costs.cast_cost_groups[0].options[0].selectable = true;
-        assert!(face_cast_timing_available(&face, &costs, true, false));
-        assert!(face_cast_timing_available(&face, &costs, true, true));
+        assert!(available(&costs, true, false));
+        assert!(available(&costs, true, true));
     }
 }

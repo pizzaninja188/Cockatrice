@@ -1416,6 +1416,12 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                         .into(),
             });
         }
+        if matches!(ability, StaticAbilityDef::MayCastSelfAsThoughFlash) && face.is_land {
+            return Err(RegistryError::InvalidCard {
+                id: card.id.clone(),
+                reason: "casting this spell as though it had flash requires a nonland face".into(),
+            });
+        }
         if let StaticAbilityDef::LibraryTopPermission(permission) = ability {
             permission
                 .validate()

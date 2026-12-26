@@ -4914,6 +4914,22 @@ pub enum StaticAbilityDef {
     /// (Lightwheel Enhancements, under its max speed wrapper condition). The spell keeps every
     /// ordinary stack exit: nothing exiles it.
     MayCastSelfFromGraveyard,
+    /// CR 113.6e / 601.3d: "You may cast this spell as though it had flash", usually under a
+    /// wrapper condition (Serpent of the Pass: three Lesson cards in your graveyard).
+    /// It functions in every zone the card can be cast from and is read from the face being cast,
+    /// so a face-down spell doesn't have it. A permission bought with a cost is
+    /// `CardFace::instant_speed_cast_cost` instead.
+    MayCastSelfAsThoughFlash,
+    /// CR 601.3b / 609.4: this permanent's controller may cast spells of `spell_type` (`None` is
+    /// any spell), from any zone, as though they had flash. High Fae Trickster has it always,
+    /// Captain Mar-Vell, Space-Born under a wrapper condition; Shimmer Myr names artifact spells.
+    /// It changes only when a spell may be cast: the spell doesn't gain flash, and lands,
+    /// "activate only as a sorcery" abilities, and permissions with their own timing (plot,
+    /// CR 702.170d) are unaffected.
+    ControllerMayCastSpellsAsThoughFlash {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spell_type: Option<CardTypeFilter>,
+    },
     /// As Foretold's live Time-counter threshold and once-per-turn alternative base cost.
     /// Specialized: grants no origin/timing permission and shares usage across controllers.
     AsForetoldAlternativeCost,
@@ -5155,6 +5171,8 @@ impl StaticAbilityDef {
                 | Self::LibraryTopPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }
                 | Self::MayCastSelfFromGraveyard
+                | Self::MayCastSelfAsThoughFlash
+                | Self::ControllerMayCastSpellsAsThoughFlash { .. }
                 | Self::ProhibitSpellCasts(_)
                 | Self::DoubleControllerDraws { .. }
                 | Self::ModifyDamage { .. }

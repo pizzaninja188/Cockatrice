@@ -1,0 +1,71 @@
+// #353. scenario/issue_353_flash_permission.rs covers timing for both players, conditions and zones.
+[
+  (
+    name: "high fae trickster has flash and lets a creature follow a spell",
+    setup: [
+      Hand(card: "high_fae_trickster"),
+      Hand(card: "grizzly_bears"),
+    ],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Rejected(Cast(card: "grizzly_bears")),
+      Cast(card: "high_fae_trickster"),
+      ResolveAll,
+      Expect([PowerToughness("high_fae_trickster", 4, 2), Has("high_fae_trickster", Flying)]),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "captain mar-vell flies with vigilance",
+    setup: [
+      Hand(card: "captain_mar-vell,_space-born"),
+    ],
+    play: [
+      Cast(card: "captain_mar-vell,_space-born"),
+      ResolveAll,
+      Expect([
+        PowerToughness("captain_mar-vell,_space-born", 4, 4),
+        Has("captain_mar-vell,_space-born", Flying),
+        Has("captain_mar-vell,_space-born", Vigilance),
+      ]),
+    ],
+  ),
+  (
+    name: "serpent of the pass costs less for noncreature nonland cards but always two blue",
+    setup: [
+      Hand(card: "serpent_of_the_pass"),
+      Graveyard(card: "divination"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "opt", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "serpent_of_the_pass", mana: "{2}{U}{U}")),
+      Cast(card: "serpent_of_the_pass", mana: "{3}{U}{U}"),
+      ResolveAll,
+      Expect([PowerToughness("serpent_of_the_pass", 6, 5)]),
+    ],
+  ),
+  (
+    name: "serpent of the pass still costs two blue with a full graveyard",
+    setup: [
+      Hand(card: "serpent_of_the_pass"),
+      Graveyard(card: "divination", name: "d1"),
+      Graveyard(card: "divination", name: "d2"),
+      Graveyard(card: "divination", name: "d3"),
+      Graveyard(card: "divination", name: "d4"),
+      Graveyard(card: "divination", name: "d5"),
+      Graveyard(card: "divination", name: "d6"),
+    ],
+    play: [
+      Rejected(Cast(card: "serpent_of_the_pass", mana: "{U}")),
+      Cast(card: "serpent_of_the_pass", mana: "{U}{U}"),
+      ResolveAll,
+      Expect([InZone("serpent_of_the_pass", "Battlefield")]),
+    ],
+  ),
+]

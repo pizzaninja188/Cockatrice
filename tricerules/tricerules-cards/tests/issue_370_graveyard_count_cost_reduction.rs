@@ -4,10 +4,10 @@
 //! controller's public graveyard at cost determination (CR 601.2f, 404.2).
 //!
 //! Hollow Marauder (per-opponent discard rider), The Dawning Archaic (graveyard cast
-//! permission), Serpent of the Pass (conditional flash permission), and Fugitive Codebreaker
-//! (Disguise, #345) stay unretained; their identities keep their existing blockers. Diamond
-//! Weapon was completed by #409 and consumes the permanent-card payload proved below; the
-//! noncreature-nonland payload still has no retained card consumer.
+//! permission) and Fugitive Codebreaker (Disguise, #345) stay unretained; their identities keep
+//! their existing blockers. Diamond Weapon was completed by #409 and consumes the permanent-card
+//! payload proved below; Serpent of the Pass, completed by #353, consumes the
+//! noncreature-nonland payload.
 
 use tricerules_cards::primitives::{
     Amount, BattlefieldPermanentFilter, CardTypeFilter, Cohort, CohortAggregate, CountExpression,
@@ -55,11 +55,7 @@ fn registry_with(card: &str) -> Result<CardRegistry, String> {
 #[test]
 fn issue_370_excludes_the_unretained_identities() {
     let registry = tricerules_cards::registry::global();
-    for name in [
-        "Hollow Marauder",
-        "The Dawning Archaic",
-        "Serpent of the Pass",
-    ] {
+    for name in ["Hollow Marauder", "The Dawning Archaic"] {
         assert_eq!(
             registry.id_for_name(name),
             None,

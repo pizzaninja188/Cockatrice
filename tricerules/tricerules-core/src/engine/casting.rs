@@ -156,14 +156,6 @@ fn multiply_mana_amount(
     }
 }
 
-/// CR 702.8b: true if the card face is castable at instant speed (is an instant, or has flash).
-pub(super) fn castable_at_instant_speed(face: &tricerules_card_model::FaceRef<'_>) -> bool {
-    face.is_instant
-        || face
-            .keywords
-            .contains(&tricerules_card_model::Keyword::Flash)
-}
-
 fn command_satisfies_cast_cost_condition(
     selections: &[rv1::CastCostGroupSelection],
     groups: &[CastCostGroupDef],
@@ -470,15 +462,32 @@ impl GameEngine {
         if by_emblem || by_resolved_rule {
             return false;
         }
-        // Most boards carry no prohibition: settle that from the memoized static-source scan
+        !self.any_applying_battlefield_static(
+            |ability| matches!(ability, StaticAbilityDef::ProhibitSpellCasts(_)),
+            |controller, ability| {
+                matches!(
+                    ability,
+                    StaticAbilityDef::ProhibitSpellCasts(prohibition)
+                        if prohibits(controller, prohibition)
+                )
+            },
+        )
+    }
+
+    /// Whether a layer-free battlefield static of one `kind`, with its wrapper condition holding
+    /// now, `applies` given its source's controller.
+    fn any_applying_battlefield_static(
+        &self,
+        kind: impl Fn(&StaticAbilityDef) -> bool,
+        applies: impl Fn(PlayerId, &StaticAbilityDef) -> bool,
+    ) -> bool {
+        // Most boards carry no such static: settle that from the memoized static-source scan
         // before evaluating each source's live wrapper condition.
-        let any_static = self
-            .battlefield_static_sources()
+        self.battlefield_static_sources()
             .iter()
             .flat_map(|source| &source.abilities)
-            .any(|ability| matches!(ability, StaticAbilityDef::ProhibitSpellCasts(_)));
-        !any_static
-            || !self
+            .any(kind)
+            && self
                 .state
                 .players
                 .iter()
@@ -489,14 +498,52 @@ impl GameEngine {
                     };
                     self.applying_layer_free_static_definitions(oid)
                         .iter()
-                        .any(|ability| {
-                            matches!(
-                                ability,
-                                StaticAbilityDef::ProhibitSpellCasts(prohibition)
-                                    if prohibits(controller, prohibition)
-                            )
-                        })
+                        .any(|ability| applies(controller, ability))
                 })
+    }
+
+    /// CR 117.1a, 601.3b, 601.3d, 702.8a: whether `caster` may cast `oid` as `face`, the face that
+    /// would be cast, any time they could cast an instant: it is an instant, has flash, or may be
+    /// cast as though it had flash. The last reads the spell's own permission in whatever zone it
+    /// is cast from (CR 113.6e) and the permissions of permanents its caster controls. Every
+    /// offer and [`Self::prepare_spell_cast`] share this query. A permission that needs a cost
+    /// ([`CardFace::instant_speed_cast_cost`]) depends on the announced costs and is separate.
+    pub(super) fn castable_at_instant_speed(
+        &self,
+        caster: PlayerId,
+        oid: ObjectId,
+        face: &CardFace,
+    ) -> bool {
+        face.is_instant
+            || face.keywords.contains(&Keyword::Flash)
+            || face.static_abilities.iter().any(|ability| {
+                matches!(
+                    ability.definition,
+                    StaticAbilityDef::MayCastSelfAsThoughFlash
+                ) && ability.condition.as_ref().is_none_or(|condition| {
+                    self.condition_holds(
+                        condition,
+                        self.static_source_condition_context(oid, caster),
+                    )
+                })
+            })
+            || self.any_applying_battlefield_static(
+                |ability| {
+                    matches!(
+                        ability,
+                        StaticAbilityDef::ControllerMayCastSpellsAsThoughFlash { .. }
+                    )
+                },
+                |controller, ability| {
+                    matches!(
+                        ability,
+                        StaticAbilityDef::ControllerMayCastSpellsAsThoughFlash { spell_type }
+                            if controller == caster
+                                && spell_type
+                                    .is_none_or(|spell_type| face.matches_card_type(spell_type))
+                    )
+                },
+            )
     }
 
     pub(super) fn hand_without_mana_cost_permitted(&self, caster: PlayerId) -> bool {
@@ -1578,8 +1625,7 @@ impl GameEngine {
         if face.is_land {
             return Err(EngineError::Illegal("use play land"));
         }
-        let face_is_sorcery = face.is_sorcery;
-        let face_instant_speed = castable_at_instant_speed(&face);
+        let instant_speed = self.castable_at_instant_speed(player, oid, &characteristic_face);
         let alternative_cost =
             self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?;
         // CR 601.3e: the permission reads the spell as it will be, with its chosen X.
@@ -1723,11 +1769,7 @@ impl GameEngine {
             if !instant_ok || self.state.active_player_id() != player {
                 return Err(EngineError::Illegal("Sneak is not available now"));
             }
-        } else if face_is_sorcery {
-            if !(sorcery_ok || instant_ok && conditional_instant) {
-                return Err(EngineError::Illegal("sorcery speed only"));
-            }
-        } else if face_instant_speed {
+        } else if instant_speed {
             if !instant_ok {
                 return Err(EngineError::Illegal("instant timing"));
             }
