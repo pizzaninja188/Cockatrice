@@ -1,0 +1,37 @@
+[
+  (
+    name: "thranduil draws two and discards one for another legendary elf only",
+    setup: [
+      Battlefield(card: "thranduil,_the_elvenking", name: "thranduil"),
+      Hand(card: "llanowar_elves"),
+      Hand(card: "captain_storm,_cosmium_raider", name: "storm"),
+      Hand(card: "galion,_elvenkings_butler", name: "galion"),
+      Hand(card: "shock"),
+    ],
+    play: [
+      // An Elf that isn't legendary, then a legendary creature that isn't an Elf.
+      Cast(card: "llanowar_elves"),
+      Pass,
+      Expect([InZone("llanowar_elves", "Battlefield"), StackSize(0)]),
+      Cast(card: "storm"),
+      Pass,
+      Expect([InZone("storm", "Battlefield"), StackSize(0), LibraryLost(0, 0)]),
+      Cast(card: "galion"),
+      Pass,
+      Expect([InZone("galion", "Battlefield"), StackSize(1)]),
+      Pass,
+      Choose(["shock"]),
+      // Three cast, two drawn, one discarded.
+      Expect([LibraryLost(0, 2), HandChange(0, -2), InZone("shock", "Graveyard"), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "thranduil's own entry draws nothing",
+    setup: [Hand(card: "thranduil,_the_elvenking", name: "thranduil")],
+    play: [
+      Cast(card: "thranduil"),
+      Pass,
+      Expect([InZone("thranduil", "Battlefield"), StackSize(0), LibraryLost(0, 0)]),
+    ],
+  ),
+]

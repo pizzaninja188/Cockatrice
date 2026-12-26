@@ -1,0 +1,34 @@
+// Oracle 4a5f76e7-40be-4b06-9935-4a3b2672e1c2; source and rulings checked 2026-12-26.
+// CR 113.10 / 613.1f (gaining abilities), 113.6 (where abilities function), 603.6a (enters),
+// 121.1 (draw), 701.9 (discard). A granted ability that names its own card means Thranduil (ruling),
+// which source references already do. Abilities that work only from a hand or graveyard do nothing.
+(
+  id: "thranduil,_the_elvenking",
+  name: "Thranduil, the Elvenking",
+  face_id: "thranduil_the_elvenking",
+  mana_cost: "{2}{B}{G}{U}",
+  types: ["Creature", "Elf", "Noble"],
+  supertypes: ["Legendary"],
+  power: 5,
+  toughness: 6,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: HasActivatedAbilitiesOfGraveyardCards(
+      players: Controller,
+      filter: (required_subtypes: ["Elf"]),
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (required_subtypes: ["Elf"], required_supertypes: ["Legendary"], exclude_source: true),
+    ),
+    program: Some((body: (steps: [
+      (id: "draw_two", kind: Perform(Draw(count: 2))),
+      (id: "discard_one", kind: Perform(Discard(quantity: Exact(1)))),
+    ]))),
+  )],
+)

@@ -523,6 +523,9 @@ mod issue_357_counter_placement_replacements;
 #[path = "scenario/issue_375_graveyard_return.rs"]
 mod issue_375_graveyard_return;
 
+#[path = "scenario/issue_365_graveyard_card_abilities.rs"]
+mod issue_365_graveyard_card_abilities;
+
 #[path = "scenario/issue_377_graveyard_static_conditions.rs"]
 mod issue_377_graveyard_static_conditions;
 
