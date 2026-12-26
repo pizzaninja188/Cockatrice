@@ -258,6 +258,21 @@ pub struct CounterPlacement {
     pub count: u32,
 }
 
+/// Counters a permanent enters with: valid kinds, positive counts and one entry per kind.
+fn validate_entry_counters(entry_counters: &[CounterPlacement]) -> Result<(), String> {
+    let mut kinds = std::collections::HashSet::new();
+    for placement in entry_counters {
+        placement.counter.validate()?;
+        if placement.count == 0 {
+            return Err("entry counter placement count must be positive".into());
+        }
+        if !kinds.insert(placement.counter) {
+            return Err("entry counter placements cannot repeat a counter kind".into());
+        }
+    }
+    Ok(())
+}
+
 /// Departure LKI used by Dockworker Drone (Source) and The Ozolith (TriggerObject).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CounterSnapshotSource {
@@ -1662,7 +1677,12 @@ pub enum SpellEffectKind {
     /// trigger processing. Nothing happens if the source has changed zones since the ability
     /// was activated or triggered. Urban Retreat enters from its hand-activated ability;
     /// Flamewake Phoenix, Darklight Phoenix and Forsaken Miner return from the graveyard.
-    PutAbilitySourceOntoBattlefield,
+    /// CR 614.1c: `entry_counters` are counters it enters with. Balustrade Wurm, Resurrected
+    /// Cultist and Uchbenbak return with a finality counter.
+    PutAbilitySourceOntoBattlefield {
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        entry_counters: Vec<CounterPlacement>,
+    },
     /// Optionally put a permanent card from the resolving spell or ability controller's hand onto
     /// the battlefield. PuPu UFO narrows the private choice to lands; Kodama of the East Tree adds
     /// an observed-object mana-value ceiling and retains exact trigger provenance through the
@@ -1727,10 +1747,16 @@ pub enum SpellEffectKind {
     },
     /// A chosen creature deals noncombat damage equal to its current power to another chosen
     /// creature. Both roles are targets, but the selected creature rather than the resolving
-    /// spell is the damage source. Cards: Rabid Bite and Hunter's Edge.
+    /// spell is the damage source. Cards: Rabid Bite and Hunter's Edge. `power_multiplier` is 2
+    /// for "damage equal to twice its power" (Punishing Punch, Polliwallop).
     CreatureDealsDamageEqualToPower {
         source: ObjectFilter,
         target: ObjectFilter,
+        #[serde(
+            default = "default_power_multiplier",
+            skip_serializing_if = "is_default_power_multiplier"
+        )]
+        power_multiplier: u32,
     },
     /// "Whenever another Elemental you control enters, it deals damage equal to its power to ..."
     /// (Champion of the Path): the event's permanent is the damage source, live or as it last
@@ -5728,7 +5754,7 @@ impl SpellEffectKind {
                 TargetRole::Filtered(permanent),
                 TargetRole::Filtered(copied),
             ],
-            SpellEffectKind::CreatureDealsDamageEqualToPower { source, target } => {
+            SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. } => {
                 vec![TargetRole::Filtered(source), TargetRole::Filtered(target)]
             }
             SpellEffectKind::DestroyTargets { targets } => {
@@ -5942,7 +5968,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CastParadigmCopy
             | SpellEffectKind::GrantCapturedSpellRebound
             | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
-            | SpellEffectKind::PutAbilitySourceOntoBattlefield
+            | SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
             | SpellEffectKind::CreateStaticEmblem { .. }
             | SpellEffectKind::CreateTriggeredEmblem { .. }
             | SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile
@@ -7217,7 +7243,7 @@ impl SpellEffectKind {
         if matches!(
             self,
             SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
-                | SpellEffectKind::PutAbilitySourceOntoBattlefield
+                | SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
         ) && context != EffectContext::Ability
         {
             return Err("ability-source battlefield entry requires an ability".into());
@@ -7534,16 +7560,7 @@ impl SpellEffectKind {
             producer_ability_id.validate()?;
             linked_exile_id.validate()?;
             filter.validate()?;
-            let mut kinds = std::collections::HashSet::new();
-            for placement in entry_counters {
-                placement.counter.validate()?;
-                if placement.count == 0 {
-                    return Err("entry counter placement count must be positive".into());
-                }
-                if !kinds.insert(placement.counter) {
-                    return Err("entry counter placements cannot repeat a counter kind".into());
-                }
-            }
+            validate_entry_counters(entry_counters)?;
             for modifier in entry_modifiers {
                 modifier.validate()?;
             }
@@ -8151,7 +8168,7 @@ impl SpellEffectKind {
                     exception.validate()?;
                 }
             }
-            SpellEffectKind::CreatureDealsDamageEqualToPower { source, target }
+            SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. }
                 if !source.all_terminal_filters_match(|leaf| leaf.kind == TargetKind::Creature)
                     || !target.all_terminal_filters_match(|leaf| {
                         leaf.kind == TargetKind::Creature
@@ -8280,31 +8297,20 @@ impl SpellEffectKind {
                 {
                     return Err("owner-hand return cannot specify battlefield-entry fields".into());
                 }
-                let mut kinds = std::collections::HashSet::new();
-                for placement in entry_counters {
-                    placement.counter.validate()?;
-                    if placement.count == 0 {
-                        return Err("entry counter placement count must be positive".into());
-                    }
-                    if !kinds.insert(placement.counter) {
-                        return Err("entry counter placements cannot repeat a counter kind".into());
-                    }
-                }
+                validate_entry_counters(entry_counters)?;
                 if let Some(replacement) = set_types {
                     replacement.validate()?;
                 }
             }
-            SpellEffectKind::ExileSourceThenReturnTransformed { entry_counters, .. } => {
-                let mut kinds = std::collections::HashSet::new();
-                for placement in entry_counters {
-                    placement.counter.validate()?;
-                    if placement.count == 0 {
-                        return Err("entry counter placement count must be positive".into());
-                    }
-                    if !kinds.insert(placement.counter) {
-                        return Err("entry counter placements cannot repeat a counter kind".into());
-                    }
-                }
+            SpellEffectKind::ExileSourceThenReturnTransformed { entry_counters, .. }
+            | SpellEffectKind::PutAbilitySourceOntoBattlefield { entry_counters } => {
+                validate_entry_counters(entry_counters)?;
+            }
+            SpellEffectKind::CreatureDealsDamageEqualToPower {
+                power_multiplier: 0,
+                ..
+            } => {
+                return Err("CreatureDealsDamageEqualToPower multiplier must be positive".into());
             }
             SpellEffectKind::RevealTopCard { filter, .. } => filter.validate()?,
             SpellEffectKind::RevealTopCardToHand => {}
@@ -10312,6 +10318,14 @@ pub enum ResolvingEffectDuration {
     UntilControllerNextTurn,
 }
 
+fn default_power_multiplier() -> u32 {
+    1
+}
+
+fn is_default_power_multiplier(multiplier: &u32) -> bool {
+    *multiplier == 1
+}
+
 fn default_until_end_of_turn() -> ResolvingEffectDuration {
     ResolvingEffectDuration::UntilEndOfTurn
 }
@@ -10971,6 +10985,7 @@ mod issue_276_power_damage_tests {
                 ..Default::default()
             },
             target,
+            power_multiplier: 1,
         }
     }
 

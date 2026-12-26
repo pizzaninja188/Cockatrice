@@ -20,6 +20,6 @@
     source_zone: Graveyard,
     trigger: AtBeginningOfCombat(player: Controller),
     intervening_if: Some(Quantity(count: CreatureDeathsThisTurn, min: Some(2))),
-    effect: [PutAbilitySourceOntoBattlefield],
+    effect: [PutAbilitySourceOntoBattlefield()],
   )],
 )

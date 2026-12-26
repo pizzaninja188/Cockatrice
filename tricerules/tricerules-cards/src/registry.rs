@@ -3541,7 +3541,7 @@ mod tests {
                 .get(card_id)
                 .unwrap_or_else(|| panic!("{card_id} is registered"))
                 .primary_face();
-            let [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target }] =
+            let [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. }] =
                 face.spell_effect.as_slice()
             else {
                 panic!("{card_id} must have one power-damage effect");

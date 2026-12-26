@@ -55,7 +55,7 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking => {
             zones::put_ability_source_onto_battlefield_tapped_and_attacking(cx, effect)?
         }
-        effect @ SpellEffectKind::PutAbilitySourceOntoBattlefield => {
+        effect @ SpellEffectKind::PutAbilitySourceOntoBattlefield { .. } => {
             zones::put_ability_source_onto_battlefield(cx, effect)?
         }
         effect @ SpellEffectKind::PutPermanentFromHand { .. } => {

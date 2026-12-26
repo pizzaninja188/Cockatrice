@@ -19,7 +19,7 @@
       source_zone: Hand,
       timing: SorcerySpeed,
       costs: [Mana("{2}"), ReturnTappedCreature],
-      effect: [PutAbilitySourceOntoBattlefield],
+      effect: [PutAbilitySourceOntoBattlefield()],
     ),
   ],
   static_abilities: [(

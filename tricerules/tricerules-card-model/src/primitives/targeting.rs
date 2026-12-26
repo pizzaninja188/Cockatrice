@@ -3936,6 +3936,7 @@ mod tests {
                 controller: TargetController::Opponent,
                 ..ObjectFilter::default()
             },
+            power_multiplier: 1,
         }];
         let targeting = TargetingDef {
             groups: vec![

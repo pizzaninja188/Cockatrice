@@ -5127,34 +5127,51 @@ pub(super) fn return_triggered_card(
             .into_iter()
             .map(|placement| (placement.counter, placement.count)),
     );
+    let entry = BattlefieldEntryEvent {
+        tapped,
+        suspected,
+        set_types,
+        entry_counters,
+        entry_counter_placements,
+        ..BattlefieldEntryEvent::new(
+            source_id,
+            destination_controller,
+            cx.engine.player_life_snapshot(),
+        )
+    };
+    let entered_log = format!(
+        "{} returns {object_label} to the battlefield.",
+        cx.spell_label
+    );
+    let completion = BattlefieldEntryCompletion::ResolutionEffect {
+        owner,
+        spell_label: cx.spell_label.to_string(),
+        object_label,
+        triggered_return_generation: Some(current_generation),
+        from_zone: match origin {
+            tricerules_card_model::primitives::EventZone::Graveyard => Zone::Graveyard,
+            tricerules_card_model::primitives::EventZone::Exile => Zone::Exile,
+            _ => unreachable!("return source was restricted above"),
+        },
+    };
+    enter_single_card(cx, entry, owner, completion, entered_log)
+}
+
+/// Put one card onto the battlefield as part of the resolving instruction, parking the
+/// resolution with its authored cursor if entering needs a choice.
+fn enter_single_card(
+    cx: &mut EffectCx<'_>,
+    entry: BattlefieldEntryEvent,
+    owner: PlayerId,
+    completion: BattlefieldEntryCompletion,
+    entered_log: String,
+) -> Result<EffectOutcome, EngineError> {
+    let object_id = entry.object_id;
     let program_stack = cx.program_state.as_ref().map(|_| cx.parked_stack());
-    match cx.engine.begin_battlefield_entry(
-        cx.top.clone(),
-        BattlefieldEntryEvent {
-            tapped,
-            suspected,
-            set_types,
-            entry_counters,
-            entry_counter_placements,
-            ..BattlefieldEntryEvent::new(
-                source_id,
-                destination_controller,
-                cx.engine.player_life_snapshot(),
-            )
-        },
-        BattlefieldEntryCompletion::ResolutionEffect {
-            owner,
-            spell_label: cx.spell_label.to_string(),
-            object_label: object_label.clone(),
-            triggered_return_generation: Some(current_generation),
-            from_zone: match origin {
-                tricerules_card_model::primitives::EventZone::Graveyard => Zone::Graveyard,
-                tricerules_card_model::primitives::EventZone::Exile => Zone::Exile,
-                _ => unreachable!("return source was restricted above"),
-            },
-        },
-        cx.events,
-    )? {
+    match cx
+        .engine
+        .begin_battlefield_entry(cx.top.clone(), entry, completion, cx.events)?
+    {
         super::super::replacement::BattlefieldEntryProgress::Parked => {
             if let Some(stack) = program_stack.as_ref() {
                 // Entry choices are initially created from the stack item alone. Restore the
@@ -5169,15 +5186,12 @@ pub(super) fn return_triggered_card(
             Ok(EffectOutcome::Continue)
         }
         super::super::replacement::BattlefieldEntryProgress::Ready(entry) => {
-            let entry = *entry;
-            cx.engine.commit_battlefield_entry(entry, None, cx.events)?;
-            cx.events.push(ev_log(format!(
-                "{} returns {object_label} to the battlefield.",
-                cx.spell_label
-            )));
+            cx.engine
+                .commit_battlefield_entry(*entry, None, cx.events)?;
+            cx.events.push(ev_log(entered_log));
             cx.events.push(permanent_moved_event(
                 &cx.engine.state,
-                source_id,
+                object_id,
                 owner,
                 rv1::permanent_moved::Destination::Battlefield,
             ));
@@ -5240,9 +5254,9 @@ pub(super) fn put_ability_source_onto_battlefield(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    if !matches!(effect, SpellEffectKind::PutAbilitySourceOntoBattlefield) {
+    let SpellEffectKind::PutAbilitySourceOntoBattlefield { entry_counters } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
-    }
+    };
     let Some(source_id) = cx.top.source_permanent_id else {
         return Ok(EffectOutcome::Continue);
     };
@@ -5268,42 +5282,31 @@ pub(super) fn put_ability_source_onto_battlefield(
 
     let owner = object.owner;
     let object_label = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
-    match cx.engine.begin_battlefield_entry(
-        cx.top.clone(),
-        BattlefieldEntryEvent {
-            face_index: cx.top.face_index,
-            ..BattlefieldEntryEvent::new(source_id, cx.controller, cx.engine.player_life_snapshot())
-        },
-        BattlefieldEntryCompletion::ResolutionEffect {
-            owner,
-            spell_label: cx.spell_label.to_string(),
-            object_label: object_label.clone(),
-            from_zone,
-            triggered_return_generation: None,
-        },
-        cx.events,
-    )? {
-        super::super::replacement::BattlefieldEntryProgress::Parked => Ok(EffectOutcome::Suspended),
-        super::super::replacement::BattlefieldEntryProgress::Skipped(entry) => {
-            cx.engine.restore_skipped_battlefield_entry(&entry)?;
-            Ok(EffectOutcome::Continue)
-        }
-        super::super::replacement::BattlefieldEntryProgress::Ready(entry) => {
-            cx.engine
-                .commit_battlefield_entry(*entry, None, cx.events)?;
-            cx.events.push(ev_log(format!(
-                "P{} puts {object_label} onto the battlefield ({}).",
-                cx.controller, cx.spell_label
-            )));
-            cx.events.push(permanent_moved_event(
-                &cx.engine.state,
-                source_id,
-                owner,
-                rv1::permanent_moved::Destination::Battlefield,
-            ));
-            Ok(EffectOutcome::Continue)
-        }
-    }
+    let (entry_counters, entry_counter_placements) = entry_counter_instruction(
+        cx.controller,
+        entry_counter_source(cx),
+        entry_counters
+            .into_iter()
+            .map(|placement| (placement.counter, placement.count)),
+    );
+    let entry = BattlefieldEntryEvent {
+        face_index: cx.top.face_index,
+        entry_counters,
+        entry_counter_placements,
+        ..BattlefieldEntryEvent::new(source_id, cx.controller, cx.engine.player_life_snapshot())
+    };
+    let entered_log = format!(
+        "P{} puts {object_label} onto the battlefield ({}).",
+        cx.controller, cx.spell_label
+    );
+    let completion = BattlefieldEntryCompletion::ResolutionEffect {
+        owner,
+        spell_label: cx.spell_label.to_string(),
+        object_label,
+        from_zone,
+        triggered_return_generation: None,
+    };
+    enter_single_card(cx, entry, owner, completion, entered_log)
 }
 
 pub(super) fn exile_source_then_return_transformed(

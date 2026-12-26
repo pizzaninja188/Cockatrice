@@ -368,7 +368,7 @@ fn issue_192_uses_generic_spell_equipment_and_turn_shapes() {
     let tenderize = registry.get("tenderize").unwrap().primary_face();
     assert!(matches!(
         tenderize.spell_effect.as_slice(),
-        [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target }]
+        [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. }]
             if source.controller == TargetController::You && target.controller == TargetController::NotYou
     ));
 

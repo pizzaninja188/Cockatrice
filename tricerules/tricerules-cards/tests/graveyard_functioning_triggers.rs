@@ -39,7 +39,9 @@ fn assert_optional_payment_returns_source(
     assert_optional_payment_performs(
         trigger,
         cost,
-        SpellEffectKind::PutAbilitySourceOntoBattlefield,
+        SpellEffectKind::PutAbilitySourceOntoBattlefield {
+            entry_counters: Vec::new(),
+        },
     );
 }
 
@@ -158,7 +160,9 @@ fn darklight_phoenix_maps_its_printed_lines() {
     assert!(trigger.program.is_none());
     assert_eq!(
         trigger.effect,
-        [SpellEffectKind::PutAbilitySourceOntoBattlefield],
+        [SpellEffectKind::PutAbilitySourceOntoBattlefield {
+            entry_counters: Vec::new(),
+        }],
         "a mandatory return"
     );
     assert!(face.static_abilities.is_empty() && face.activated_abilities.is_empty());
@@ -241,11 +245,11 @@ fn probe(triggered: &str) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-const RETURN: &str = "effect: [PutAbilitySourceOntoBattlefield]";
+const RETURN: &str = "effect: [PutAbilitySourceOntoBattlefield()]";
 const PAY_TO_RETURN: &str = r#"program: Some((body: (steps: [(id: "pay", kind: Choose(
     choice: "pay", chooser: Controller, optional: true, branches: [(branch_id: "b",
     presentation: OracleLines([1]), cost: Mana("{B}"), body: (steps: [(id: "r",
-    kind: Perform(PutAbilitySourceOntoBattlefield))]))], otherwise: ()))])))"#;
+    kind: Perform(PutAbilitySourceOntoBattlefield()))]))], otherwise: ()))])))"#;
 
 const ATTACKING_RETURN: &str = "effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking]";
 const PAY_TO_RETURN_ATTACKING: &str = r#"program: Some((body: (steps: [(id: "pay", kind: Choose(
@@ -288,6 +292,38 @@ fn graveyard_trigger_definitions_are_admitted_only_in_their_supported_shape() {
         effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking])]"#;
     let error = probe(activated).unwrap_err();
     assert!(error.contains("return-unblocked-attacker"), "{error}");
+
+    // CR 113.6m: an activated graveyard ability returns its own source, once, with any entry
+    // counters (Balustrade Wurm). From another zone it needs its returned-creature cost.
+    let returns = |zone: &str, effect: &str| {
+        probe(&format!(
+            r#"activated_abilities: [(ability_id: "a", presentation: Fallback,
+            source_zone: {zone}, costs: [Mana("{{B}}")], effect: [{effect}])]"#
+        ))
+    };
+    const PUT: &str = "PutAbilitySourceOntoBattlefield()";
+    let with =
+        |counters: &str| format!("PutAbilitySourceOntoBattlefield(entry_counters: [{counters}])");
+    returns("Graveyard", PUT).expect("plain graveyard return");
+    returns("Graveyard", &with("(counter: Finality, count: 1)")).expect("return with a counter");
+    for (zone, effect, expected) in [
+        ("Graveyard", format!("{PUT}, {PUT}"), "must occur once"),
+        ("Battlefield", PUT.to_string(), "must occur once"),
+        ("Hand", PUT.to_string(), "must occur once"),
+        (
+            "Graveyard",
+            with("(counter: Finality, count: 0)"),
+            "count must be positive",
+        ),
+        (
+            "Graveyard",
+            with("(counter: Finality, count: 1), (counter: Finality, count: 1)"),
+            "cannot repeat",
+        ),
+    ] {
+        let error = returns(zone, &effect).unwrap_err();
+        assert!(error.contains(expected), "{zone} {effect}: {error}");
+    }
 
     // Self and zone-change conditions describe a permanent (CR 113.6).
     for condition in [
@@ -345,10 +381,7 @@ fn created_abilities_and_activated_programs_cannot_borrow_the_graveyard_zone() {
 
     let activated = r#"activated_abilities: [(ability_id: "a", presentation: Fallback,
         source_zone: Graveyard, costs: [Mana("{B}")], effect: [], program: Some((body: (steps: [(id: "r",
-        kind: Perform(PutAbilitySourceOntoBattlefield))]))))]"#;
+        kind: Perform(PutAbilitySourceOntoBattlefield()))]))))]"#;
     let error = probe(activated).unwrap_err();
-    assert!(
-        error.contains("flat effect paired with its cost"),
-        "{error}"
-    );
+    assert!(error.contains("must be a flat effect"), "{error}");
 }

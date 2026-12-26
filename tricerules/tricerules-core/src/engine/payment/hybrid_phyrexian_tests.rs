@@ -501,7 +501,7 @@ const HYBRID_DEFERRED_OPPONENT: &str = r#"(id:"hybrid_opponent_probe",name:"Hybr
  (min:1,max:1,prompt:"Opponent",effect_indices:[1,2],chooser:ChosenOpponent)])))])"#;
 const HYBRID_HAND_RETURN: &str = r#"(id:"hybrid_hand_return_probe",name:"Hybrid Hand Return Probe",face_id:"hybrid_hand_return_probe",types:["Land"],
  activated_abilities:[(ability_id:"activate",presentation:Fallback,source_zone:Hand,timing:SorcerySpeed,
- costs:[Mana("{G/W/P}"),ReturnTappedCreature],effect:[PutAbilitySourceOntoBattlefield])])"#;
+ costs:[Mana("{G/W/P}"),ReturnTappedCreature],effect:[PutAbilitySourceOntoBattlefield()])])"#;
 const HYBRID_PAYMENT_MANA: &str = r#"(id:"hybrid_payment_mana",name:"Hybrid Payment Mana",face_id:"hybrid_payment_mana",types:["Land"],
  activated_abilities:[(ability_id:"mana",presentation:Fallback,costs:[Tap],effect:[ProduceMana(options:[(c:1)]),DamagePlayer(amount:1,who:Controller)])])"#;
 

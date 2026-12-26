@@ -945,21 +945,23 @@ impl ActivatedAbilityDef {
         let source_entry_count = self
             .effect
             .iter()
-            .filter(|effect| matches!(effect, SpellEffectKind::PutAbilitySourceOntoBattlefield))
+            .filter(|effect| {
+                matches!(
+                    effect,
+                    SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
+                )
+            })
             .count();
         if self.program.as_ref().is_some_and(|program| {
             program_performs_any(program, &|effect| {
                 matches!(
                     effect,
-                    SpellEffectKind::PutAbilitySourceOntoBattlefield
+                    SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
                         | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
                 )
             })
         }) {
-            return Err(
-                "activated ability-source battlefield entry must be a flat effect paired with its cost"
-                    .into(),
-            );
+            return Err("activated ability-source battlefield entry must be a flat effect".into());
         }
         if return_tapped_creature_count > 1 {
             return Err("activated ability may return only one tapped creature".into());
@@ -967,9 +969,14 @@ impl ActivatedAbilityDef {
         if return_tapped_creature_count == 1 && self.source_zone != AbilitySourceZone::Hand {
             return Err("return-tapped-creature cost requires a hand source".into());
         }
-        if return_tapped_creature_count != source_entry_count || source_entry_count > 1 {
+        // CR 113.6m: a graveyard ability may simply return its own source (Balustrade Wurm). A
+        // hand ability's entry is the Web-slinging-style pairing with its returned creature.
+        if source_entry_count > 1
+            || (self.source_zone != AbilitySourceZone::Graveyard
+                && return_tapped_creature_count != source_entry_count)
+        {
             return Err(
-                "return-tapped-creature cost and exact ability-source entry must occur together exactly once"
+                "ability-source entry must occur once, from a graveyard source or together with a return-tapped-creature cost"
                     .into(),
             );
         }
@@ -2792,7 +2799,7 @@ impl TriggeredAbilityDef {
         let enters_source = self.any_resolution_effect(&|effect| {
             matches!(
                 effect,
-                SpellEffectKind::PutAbilitySourceOntoBattlefield
+                SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
                     | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
             )
         });

@@ -134,7 +134,7 @@ fn issue_271_registers_exactly_the_reviewed_eleven_card_shapes() {
 
     for id in ["quarrel", "rocky_rebuke"] {
         let face = registry.get(id).unwrap().primary_face();
-        let [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target }] =
+        let [SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. }] =
             face.spell_effect.as_slice()
         else {
             panic!("{id} must use power damage");

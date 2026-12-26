@@ -33,7 +33,7 @@
           presentation: OracleLines([2]),
           cost: Mana("{B}"),
           body: (steps: [
-            (id: "return_source", kind: Perform(PutAbilitySourceOntoBattlefield)),
+            (id: "return_source", kind: Perform(PutAbilitySourceOntoBattlefield())),
           ]),
         )],
         otherwise: (),

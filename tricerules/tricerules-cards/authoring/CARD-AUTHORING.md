@@ -133,8 +133,11 @@ printed triggered ability that returns "this card from your graveyard" uses `sou
 controls it (CR 108.4a), and the battlefield copy never fires it. Graveyard triggers admit
 phase-beginning, crime and `WheneverControllerAttacks` conditions and reject trigger limits.
 `source_zone: Exile` is only for a becomes-plotted trigger (see Plot below).
-`PutAbilitySourceOntoBattlefield` returns the exact source if it has not changed zones since it
-triggered (CR 400.7), as a flat effect or in a `Choose` payment branch;
+`PutAbilitySourceOntoBattlefield()` returns the exact source if it has not changed zones since it
+triggered or was activated (CR 400.7), as a flat effect or, for a trigger, in a `Choose` payment
+branch. `entry_counters: [(counter: Finality, count: 1)]` is "with a finality counter on it"
+(CR 614.1c): Balustrade Wurm, Resurrected Cultist and Uchbenbak use it on an activated ability with
+`source_zone: Graveyard`, their delirium or descend check in `conditions`, and `SorcerySpeed`;
 `PutAbilitySourceOntoBattlefieldTappedAndAttacking` does the same tapped and attacking, with its
 controller choosing the player, planeswalker or battle as it enters (CR 508.4). "Whenever you attack
 with one or more Rats" is `WheneverControllerAttacks(min_attackers: Some(1), attacker_filter: ...)`;

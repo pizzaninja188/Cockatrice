@@ -95,7 +95,10 @@ pub(super) fn creature_deals_damage_equal_to_power(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::CreatureDealsDamageEqualToPower { .. } = effect else {
+    let SpellEffectKind::CreatureDealsDamageEqualToPower {
+        power_multiplier, ..
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let Some(source) = cx
@@ -133,6 +136,7 @@ pub(super) fn creature_deals_damage_equal_to_power(
         .engine
         .object_power_toughness(source, source_generation)
         .0
+        .saturating_mul(i64::from(power_multiplier))
         .clamp(0, i64::from(u32::MAX)) as u32;
     let source_label = if cx
         .engine
@@ -784,6 +788,7 @@ mod damage_source_tests {
             SpellEffectKind::CreatureDealsDamageEqualToPower {
                 source: ObjectFilter::default_creature(),
                 target: ObjectFilter::default_creature(),
+                power_multiplier: 1,
             },
         )
     }

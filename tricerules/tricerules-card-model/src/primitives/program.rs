@@ -4516,7 +4516,7 @@ fn compile_operation(
             ),
             // CR 113.6m: the owning triggered ability's validation admits this leaf only from a
             // graveyard source zone; activated Programs reject it (their entry pairs with a cost).
-            SpellEffectKind::PutAbilitySourceOntoBattlefield
+            SpellEffectKind::PutAbilitySourceOntoBattlefield { .. }
             | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
                 if context == EffectContext::Ability =>
             {
