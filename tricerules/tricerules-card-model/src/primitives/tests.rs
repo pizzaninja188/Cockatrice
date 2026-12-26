@@ -26717,7 +26717,7 @@ fn issue_306_object_controlled_by_reads_one_chosen_permanent() {
     let read: super::GameCondition = ron::from_str(&condition(target, "Controller")).unwrap();
     assert!(read.validate_live().is_ok());
     assert!(read.validate_trigger_condition().is_err());
-    assert!(read.validate_while_condition().is_err());
+    assert!(read.validate_unbound().is_err());
     assert!(read.validate_continuous_evaluation().is_err());
 }
 

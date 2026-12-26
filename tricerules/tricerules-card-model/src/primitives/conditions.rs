@@ -310,25 +310,51 @@ impl GameCondition {
         self.validate_nodes(true)
     }
 
-    /// A CR 603.2 trigger-event "while" qualifier is checked as the event occurs, before any
-    /// target is chosen and without the event's player or object bound, so it may read only its
-    /// source and public game state.
-    pub(crate) fn validate_while_condition(&self) -> Result<(), String> {
+    /// Validate a condition checked before anything is bound: an activated ability's restriction,
+    /// read as activation begins (CR 602.5), and a CR 603.2 trigger-event "while" qualifier,
+    /// checked as the event occurs. No target is chosen and no event player or object is bound, so
+    /// the condition may read only its source and public game state.
+    pub(crate) fn validate_unbound(&self) -> Result<(), String> {
         if self.requires_affected_player_context() {
-            return Err("a trigger's while condition cannot read the event's player".into());
+            return Err(
+                "a condition checked before anything is bound cannot read the event's player"
+                    .into(),
+            );
         }
-        if self.any_node_matches(|condition| {
-            matches!(
-                condition,
-                Self::ObjectWasDealtDamageThisTurn { object }
-                    | Self::ObjectTapped { object, .. }
-                    | Self::ObjectInCombat { object, .. }
-                    | Self::ObjectMatches { object, .. }
-                    | Self::ObjectControlledBy { object, .. }
-                    if *object != ConditionObjectRef::Source
-            )
+        if self.any_node_matches(|condition| match condition {
+            Self::Quantity { count, .. } => {
+                count.references_chosen_target_player() || count.references_targeted_player()
+            }
+            Self::ForPlayers { players, .. } => matches!(
+                players,
+                ConditionPlayerSet::ChosenTarget { .. }
+                    | ConditionPlayerSet::Relative(RelativePlayerSet::TargetedPlayer { .. })
+            ),
+            Self::ActivePlayer { players } => {
+                matches!(players, RelativePlayerSet::TargetedPlayer { .. })
+            }
+            _ => false,
         }) {
-            return Err("a trigger's while condition can inspect only its source object".into());
+            return Err(
+                "a condition checked before targets are chosen cannot read a target player".into(),
+            );
+        }
+        if self.any_node_matches(|condition| match condition {
+            Self::ObjectWasDealtDamageThisTurn { object }
+            | Self::ObjectTapped { object, .. }
+            | Self::ObjectInCombat { object, .. }
+            | Self::ObjectMatches { object, .. }
+            | Self::ObjectControlledBy { object, .. } => *object != ConditionObjectRef::Source,
+            Self::Quantity { count, .. } => count
+                .object_refs()
+                .iter()
+                .any(|object| **object != ConditionObjectRef::Source),
+            _ => false,
+        }) {
+            return Err(
+                "a condition checked before anything is bound can inspect only its source object"
+                    .into(),
+            );
         }
         self.validate_live()
     }
@@ -1197,6 +1223,51 @@ mod hand_size_selector_tests {
             condition.validate().unwrap_err(),
             "CardsInHand requires a single player selector"
         );
+    }
+
+    #[test]
+    fn a_condition_checked_before_binding_reads_only_its_source_and_public_state() {
+        let bounded = |count: &str| -> GameCondition {
+            ron::from_str(&format!("Quantity(count: {count}, min: Some(3))")).expect(count)
+        };
+        let affine = |count: &str| {
+            bounded(&format!(
+                "Affine(terms: [(coefficient: 1, quantity: {count})])"
+            ))
+        };
+        for (count, expected) in [
+            ("CardsInHand(players: AffectedPlayer)", "event's player"),
+            (
+                "CardsInHand(players: ChosenTarget(group_index: 0, target_index: 0))",
+                "target player",
+            ),
+            (
+                "ChosenTargetPower(group_index: 0, target_index: 0)",
+                "only its source object",
+            ),
+        ] {
+            for condition in [bounded(count), affine(count)] {
+                let error = condition.validate_unbound().expect_err(count);
+                assert!(error.contains(expected), "{count}: {error}");
+            }
+        }
+        // An activation restriction is one such condition: the ability itself rejects it.
+        let ability = |count: &str| -> ActivatedAbilityDef {
+            let mut ability: ActivatedAbilityDef = ron::from_str(
+                "(ability_id: \"draw\", presentation: OracleLines([1]), costs: [Mana(\"{2}\")], \
+                 effect: [Draw(count: 1)])",
+            )
+            .expect("ability");
+            ability.conditions = vec![affine(count)];
+            ability
+        };
+        assert_eq!(ability("SourcePower").validate_shape(), Ok(()));
+        assert!(ability("CardsInHand(players: AffectedPlayer)")
+            .validate_shape()
+            .is_err());
+        for count in ["SourcePower", "GraveyardCards(owners: Controller)"] {
+            assert_eq!(affine(count).validate_unbound(), Ok(()), "{count}");
+        }
     }
 
     #[test]

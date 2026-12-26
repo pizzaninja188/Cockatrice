@@ -1019,7 +1019,7 @@ impl ActivatedAbilityDef {
             return Err("activated abilities cannot read a trigger event's object".into());
         }
         for condition in &self.conditions {
-            condition.validate_live()?;
+            condition.validate_unbound()?;
         }
         for modifier in &self.cost_modifiers {
             modifier.validate()?;
@@ -3211,7 +3211,7 @@ impl TriggeredAbilityDef {
             }
         }
         if let Some(condition) = self.while_condition.as_ref() {
-            condition.validate_while_condition()?;
+            condition.validate_unbound()?;
         }
         let requires_attack = self
             .effect
