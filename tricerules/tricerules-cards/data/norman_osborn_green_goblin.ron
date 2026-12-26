@@ -1,0 +1,60 @@
+// Oracle aa5b06a4-90c3-45e7-ab83-cb5c96ded21d; source and the 2025-09-19 Scryfall rulings checked
+// 2026-12-26. CR 702.187b (mayhem), 702.1b (a cost equal to the mana cost), 701.27 and 712
+// (transforming a modal double-faced card), 701.50 (connive), 601.2f (the reduction is generic only).
+(
+  id: "norman_osborn_green_goblin",
+  name: "Norman Osborn // Green Goblin",
+  layout: ModalDfc,
+  faces: [
+    (
+      name: "Norman Osborn",
+      face_id: "norman_osborn",
+      mana_cost: "{1}{U}",
+      types: ["Creature", "Human", "Scientist", "Villain"],
+      supertypes: ["Legendary"],
+      power: 1,
+      toughness: 1,
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([1]),
+        definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+      )],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([2]),
+        trigger: WheneverSelfDealsCombatDamageToPlayer,
+        effect: [Connive(subject: Source)],
+      )],
+      activated_abilities: [(
+        ability_id: "activated_01",
+        presentation: OracleLines([3]),
+        costs: [Mana("{1}{U}{B}{R}")],
+        effect: [ChangeSourceFace(action: Transform)],
+        timing: SorcerySpeed,
+      )],
+    ),
+    (
+      name: "Green Goblin",
+      face_id: "green_goblin",
+      mana_cost: "{1}{U}{B}{R}",
+      types: ["Creature", "Goblin", "Human", "Villain"],
+      supertypes: ["Legendary"],
+      power: 3,
+      toughness: 3,
+      keywords: [Flying, Menace],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([2]),
+        definition: SpellGenericReduction(casters: Controller, cast_from: [Graveyard], amount: 2),
+      ), (
+        ability_id: "static_02",
+        presentation: OracleLines([3]),
+        definition: GrantGraveyardKeyword(
+          filter: (card_type: Some(Nonland)),
+          keyword: Mayhem,
+          cost: ManaCost,
+        ),
+      )],
+    ),
+  ],
+)

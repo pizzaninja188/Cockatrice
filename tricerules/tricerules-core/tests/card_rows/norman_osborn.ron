@@ -1,0 +1,44 @@
+[
+  (
+    name: "norman osborn can't be blocked and connives, then transforms only as a sorcery",
+    setup: [
+      Hand(card: "norman_osborn_green_goblin", name: "norman"),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Hand(card: "shock"),
+    ],
+    play: [
+      Cast(card: "norman", mana: "{1}{U}"),
+      ResolveAll,
+      AdvanceTo(0, "Main1"),
+      Attack(["norman"]),
+      Rejected(Block([("norman", "grizzly_bears")])),
+      Rejected(Activate(source: "norman", mana: "{1}{U}{B}{R}")),
+      Block([]),
+      Pass,
+      Expect([Life(1, 19), StackSize(1)]),
+      Pass,
+      Choose(["shock"]),
+      Expect([
+        Counters("norman", PlusOnePlusOne, 1), PowerToughness("norman", 2, 2),
+        // One card for the turn, one for conniving.
+        InZone("shock", "Graveyard"), LibraryLost(0, 2), Lacks("norman", Flying),
+      ]),
+      AdvanceTo(0, "Main2"),
+      Activate(source: "norman", mana: "{1}{U}{B}{R}"),
+      ResolveAll,
+      Expect([PowerToughness("norman", 4, 4), Has("norman", Flying), Has("norman", Menace)]),
+    ],
+  ),
+  (
+    name: "norman osborn gets no counter for a discarded land",
+    setup: [Battlefield(card: "norman_osborn_green_goblin", name: "norman"), Hand(card: "island")],
+    play: [
+      Attack(["norman"]),
+      Block([]),
+      Pass,
+      Pass,
+      Choose(["island"]),
+      Expect([Counters("norman", PlusOnePlusOne, 0), InZone("island", "Graveyard")]),
+    ],
+  ),
+]

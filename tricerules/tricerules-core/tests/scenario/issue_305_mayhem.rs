@@ -649,3 +649,175 @@ fn mayhem_replays_deterministically() {
     };
     assert_eq!(play(), play());
 }
+
+const GOBLIN: &str = "norman_osborn_green_goblin";
+
+/// Player 0's Norman Osborn, transformed into Green Goblin by his own ability.
+fn green_goblin(e: &mut GameEngine) -> u32 {
+    let goblin = inject_permanent_on_battlefield(e, 0, GOBLIN);
+    give_mana(
+        e,
+        0,
+        ManaGift {
+            u: 1,
+            b: 1,
+            r: 1,
+            c: 1,
+            ..Default::default()
+        },
+    );
+    let command = activate_ability_for(e, goblin, 0, vec![]);
+    e.apply_scenario_command(0, &command).expect("transform");
+    resolve_entire_stack_two_player(e);
+    assert_eq!(e.state.objects[&goblin].face_up_index, 1);
+    goblin
+}
+
+/// Discard `oid` to Tormenting Voice, resolve it and empty the mana pool.
+fn discard(e: &mut GameEngine, oid: u32) {
+    discard_as_cost(e, oid);
+    resolve_entire_stack_two_player(e);
+    e.state.players[0].mana_pool = Default::default();
+}
+
+/// Accept `offer` exactly as the engine made it.
+fn accept(offer: &LegalZoneCastAction, targets: Vec<TargetRef>) -> CastSpell {
+    CastSpell {
+        source: Some(graveyard_cast_source(
+            offer.object_id,
+            offer.zone_change_generation,
+        )),
+        cast_method: offer.cast_method,
+        casting_permission_id: offer.casting_permission_id,
+        face_index: offer.face_index,
+        targets,
+        ..Default::default()
+    }
+}
+
+/// CR 702.1b, 702.187b: Green Goblin gives each nonland card its owner discarded this turn mayhem
+/// for its mana cost, and his other ability takes {2} of generic mana off.
+#[test]
+fn issue_369_green_goblin_gives_discarded_nonland_cards_mayhem_for_their_mana_cost() {
+    let mut e = engine(369_001);
+    let bears = inject_card_into_hand(&mut e, 0, "grizzly_bears");
+    let land = inject_card_into_hand(&mut e, 0, "mountain");
+    // An instant, so sorcery timing isn't what hides the offer from player 1.
+    let theirs = inject_card_into_hand(&mut e, 1, "shock");
+    let their_other = inject_card_into_hand(&mut e, 1, ISLANDERS);
+    let undiscarded = inject_graveyard_card(&mut e, 0, "grizzly_bears");
+    // The discard comes first: mayhem asks only whether the card was discarded this turn.
+    discard(&mut e, bears);
+    discard(&mut e, land);
+    mind_rot(&mut e, vec![theirs, their_other]);
+    assert_eq!(offers(&mut e, 0, bears), []);
+    let goblin = green_goblin(&mut e);
+
+    let offer = offers(&mut e, 0, bears);
+    assert_eq!(offer.len(), 1);
+    let offer = &offer[0];
+    assert_eq!(offer.cast_method, CastMethod::Mayhem as i32);
+    assert_eq!(offer.cost, "{1}{G}");
+    assert_eq!(offer.generic_cost_reduction, 2);
+    assert!(offer.casting_permission_id.is_some(), "names its grant");
+    for (card, why) in [
+        (land, "a land"),
+        (undiscarded, "never discarded"),
+        (theirs, "another player's card"),
+    ] {
+        assert_eq!(offers(&mut e, 0, card), [], "{why}");
+    }
+    e.apply_scenario_command(0, &pass()).unwrap();
+    assert_eq!(offers(&mut e, 1, theirs), [], "only your graveyard");
+    e.state.priority_idx = 0;
+
+    // Ruling: only generic mana is reduced, so {G} is still owed.
+    let command = accept(offer, vec![]);
+    give_mana(&mut e, 0, red(0, 2));
+    assert!(cast(&mut e, 0, command.clone()).is_err(), "{{G}} is owed");
+    e.state.players[0].mana_pool = Default::default();
+    // The command must name the grant: this card has no printed mayhem.
+    let green = ManaGift {
+        g: 1,
+        ..Default::default()
+    };
+    give_mana(&mut e, 0, green);
+    let unnamed = mayhem(&e, bears, vec![]);
+    assert!(cast(&mut e, 0, unnamed).is_err());
+    // An undiscarded card cannot borrow the same grant.
+    let borrowed = CastSpell {
+        casting_permission_id: offer.casting_permission_id,
+        ..mayhem(&e, undiscarded, vec![])
+    };
+    assert!(cast(&mut e, 0, borrowed).is_err());
+
+    // The grant ends with its source.
+    let mut without = e.clone();
+    move_permanent_to_graveyard(&mut without, 0, goblin);
+    assert_eq!(offers(&mut without, 0, bears), []);
+    assert!(cast(&mut without, 0, command.clone()).is_err());
+
+    cast(&mut e, 0, command).expect("{1}{G} less {2} is {G}");
+    assert!(e.state.players[0].mana_pool.is_empty());
+    assert_eq!(
+        e.state.stack.last().unwrap().cast_method,
+        SpellCastMethod::Mayhem
+    );
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.objects[&bears].zone, Zone::Battlefield);
+}
+
+/// A printed and a granted mayhem are separate choices, mayhem never exiles the spell, and the
+/// card that comes back from the stack is a new object nobody discarded (CR 400.7).
+#[test]
+fn issue_369_printed_and_granted_mayhem_are_separate_choices() {
+    let mut e = engine(369_002);
+    let target = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
+    let bolt = inject_card_into_hand(&mut e, 0, BOLT);
+    green_goblin(&mut e);
+    discard(&mut e, bolt);
+
+    let both = offers(&mut e, 0, bolt);
+    let costs: Vec<_> = both
+        .iter()
+        .map(|offer| (offer.cost.as_str(), offer.casting_permission_id.is_some()))
+        .collect();
+    assert_eq!(costs, [("{1}{R}", false), ("{2}{R}", true)]);
+    give_mana(&mut e, 0, red(1, 0));
+    let command = accept(&both[1], target_object(target));
+    cast(&mut e, 0, command).expect("{2}{R} less {2} is {R}");
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.objects[&target].damage, 4);
+    assert_no_mayhem(&mut e, 0, bolt, target_object(target), "after resolving");
+}
+
+/// CR 712.8b-c: either face of a discarded modal double-faced card can be cast, each for its own
+/// mana cost. A card's grant ends with the turn it was discarded in, whatever is on the battlefield.
+#[test]
+fn issue_369_each_castable_face_uses_its_own_mana_cost_until_the_turn_ends() {
+    let mut e = engine(369_003);
+    let second = inject_card_into_hand(&mut e, 0, GOBLIN);
+    let land_back = inject_card_into_hand(&mut e, 0, "sundering_eruption_volcanic_fissure");
+    green_goblin(&mut e);
+    discard(&mut e, second);
+    discard(&mut e, land_back);
+    let faces = |e: &mut GameEngine, oid| -> Vec<_> {
+        offers(e, 0, oid)
+            .into_iter()
+            .map(|offer| (offer.face_index, offer.cost))
+            .collect()
+    };
+    assert_eq!(
+        faces(&mut e, second),
+        [(0, "{1}{U}".to_owned()), (1, "{1}{U}{B}{R}".to_owned())]
+    );
+    assert_eq!(faces(&mut e, land_back), [(0, "{2}{R}".to_owned())]);
+
+    let start = e.state.turn_instance;
+    while e.state.turn_instance == start {
+        resolve_cleanup_discards_if_any(&mut e);
+        pass_priority_round(&mut e);
+    }
+    advance_to_main1_of(&mut e, 0);
+    assert_eq!(faces(&mut e, second), []);
+}
