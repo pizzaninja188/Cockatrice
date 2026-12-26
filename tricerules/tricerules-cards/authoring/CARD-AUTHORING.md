@@ -2122,6 +2122,14 @@ this way would be put into a graveyard, exile it instead" is `CastSpellFromEachO
 (Jetsam). The controller casts at most one spell per graveyard, in any order, and declining ends
 the offer. The effect asks nothing when those graveyards hold only lands.
 
+"Exile cards from the top of your library until you exile cards with total mana value N or greater.
+You may cast any number of spells from among them without paying their mana costs" is
+`ExileTopUntilTotalManaValue(total: N)` directly followed by `CastAnyNumberOfExiledCards`
+(Improvisation Capstone).
+
+Paradigm is `spell_keywords: [Paradigm]` on a face with a plain `spell_effect` list. The loader adds
+its two instructions after the printed ones, so do not write an exile instruction or the trigger.
+
 ### Creatures controlled by target players
 
 `Count(BattlefieldCreatures(filter: (controllers: TargetedPlayer(group_index: 0, kind:
@@ -3695,4 +3703,5 @@ Actual Transform and ModalDfc sources produce tokens owning both faces and retai
 the active face. Copy provenance cannot turn a single-faced Clone into a double-faced
 object. New copy-with-modification effects still require explicit implementation.
 "Sacrifice it at the beginning of the next end step" is `sacrifice_timing: Some(NextEndStep)` (The
-Fire Crystal).
+Fire Crystal). "Target player creates" is `who: TargetedPlayer(...)` with a `Chosen` source; the
+player's target group comes first (Echocasting Symposium).

@@ -449,11 +449,8 @@ pub(super) fn shuffle_resolving_spell_into_owners_library(
 }
 
 pub(super) fn exile_resolving_spell(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
-    // Spell copies have no physical object to move. Their successful exit reports this explicit
-    // self-exile instruction in finish_deferred_stack_exit, then the copy ceases to exist (CR 704.5e).
-    if cx.top.is_copy {
-        return Ok(EffectOutcome::Continue);
-    }
+    // A copy put onto the stack without being cast has no object to move. Its successful exit
+    // reports this instruction in finish_deferred_stack_exit, then it ceases to exist (CR 704.5e).
     let Some(object) = cx.engine.state.objects.get(&cx.top.id) else {
         return Ok(EffectOutcome::Continue);
     };
@@ -847,6 +844,80 @@ pub(super) fn exile_top_with_play_permission(
     Ok(EffectOutcome::Continue)
 }
 
+/// Improvisation Capstone: exile from the top one card at a time until the total is reached. The
+/// moved cards are this instruction's result.
+pub(super) fn exile_top_until_total_mana_value(
+    cx: &mut EffectCx<'_>,
+    total: u32,
+) -> Result<EffectOutcome, EngineError> {
+    let controller = cx.controller;
+    let Some(player_index) = cx.engine.state.player_idx(controller) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let mut cards = Vec::new();
+    let mut exiled_total = 0_u32;
+    for object_id in cx.engine.state.library_card_objects(controller) {
+        if exiled_total >= total {
+            break;
+        }
+        let card_id = &cx.engine.state.objects[&object_id].card_id;
+        let definition = cx
+            .engine
+            .registry
+            .get(card_id)
+            .ok_or_else(|| EngineError::MissingCard(card_id.clone()))?;
+        exiled_total = exiled_total.saturating_add(definition.mana_value_outside_stack());
+        cards.push(object_id);
+    }
+    cx.effect_result.record_cards([])?;
+    if cards.is_empty() {
+        return Ok(EffectOutcome::Continue);
+    }
+    let zone_snapshot = cx.engine.snapshot_zone_event();
+    let mut names = Vec::new();
+    for object_id in cards {
+        let position = cx.engine.state.players[player_index]
+            .library
+            .iter()
+            .position(|candidate| *candidate == object_id)
+            .expect("a listed library card") as u32;
+        names.push(object_display_name(
+            &cx.engine.state,
+            cx.engine.registry,
+            object_id,
+        ));
+        move_object_to_zone(
+            &mut cx.engine.state,
+            cx.engine.registry,
+            object_id,
+            Zone::Exile,
+            None,
+        )?;
+        cx.events.push(permanent_moved_event_with_library_position(
+            &cx.engine.state,
+            object_id,
+            controller,
+            rv1::permanent_moved::Destination::Exile,
+            position,
+        ));
+        cx.effect_result.record_cards([payment::card_result_entry(
+            &cx.engine.state,
+            cx.engine.registry,
+            CardResultAction::Exile,
+            controller,
+            object_id,
+        )])?;
+    }
+    cx.events.push(ev_log(format!(
+        "P{controller} exiles {} ({}).",
+        names.join(", "),
+        cx.spell_label
+    )));
+    cx.engine
+        .fire_zone_triggers(zone_snapshot, Vec::new(), cx.events);
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn linked_exile_key(
     engine: &GameEngine,
     top: &StackItem,
@@ -1207,12 +1278,11 @@ pub(super) fn exile_target_and_copy_unless_aura(
     };
     super::copying::apply_token_copy_exception(&mut snapshot, &exception)?;
     let parked_stack = cx.parked_stack();
-    let Some(produced_objects) = cx.engine.create_tokens_from_copy(
-        &snapshot,
-        1,
-        None,
+    let Some(produced_objects) = cx.engine.create_tokens(
+        TokenCreationRequest::copies_of(&snapshot, 1, vec![cx.controller], cx.spell_label),
         parked_stack,
-        cx.spell_label,
+        false,
+        None,
         cx.events,
     )?
     else {
@@ -6123,6 +6193,43 @@ pub(super) fn cast_rebounded_card(cx: &mut EffectCx<'_>) -> Result<EffectOutcome
         return Ok(EffectOutcome::Continue);
     }
 
+    offer_free_exile_cast(cx, exiled)
+}
+
+/// CR 702.192a: create a copy of the paradigm card in exile and offer to cast it. A copy that is
+/// not cast ceases to exist when state-based actions are next checked (CR 704.5e).
+pub(super) fn cast_paradigm_copy(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
+    if cx
+        .engine
+        .state
+        .player_idx(cx.controller)
+        .is_none_or(|index| cx.engine.state.players[index].has_lost)
+    {
+        return Ok(EffectOutcome::Continue);
+    }
+    let definition = cx
+        .engine
+        .registry
+        .get(&cx.top.card_id)
+        .ok_or_else(|| EngineError::MissingCard(cx.top.card_id.clone()))?;
+    let copy = cx.engine.create_card_copy_in_exile(
+        cx.controller,
+        definition,
+        cx.top.face_index,
+        crate::state::CardCopyOrigin::CastOffer,
+    );
+    cx.events.push(ev_log(format!(
+        "P{} creates a copy of {} in exile.",
+        cx.controller, definition.name
+    )));
+    offer_free_exile_cast(cx, copy)
+}
+
+/// Offer the controller one exact object in exile to cast for free as this ability resolves.
+fn offer_free_exile_cast(
+    cx: &mut EffectCx<'_>,
+    exiled: TriggerObjectRef,
+) -> Result<EffectOutcome, EngineError> {
     let controller = cx.controller;
     let mut stack = ParkedStackResolution::dedicated(cx.top.clone())
         .with_previous_result(cx.effect_result.clone());
@@ -6181,7 +6288,7 @@ pub(super) fn cast_rebounded_card(cx: &mut EffectCx<'_>) -> Result<EffectOutcome
     cx.events.push(
         cx.engine
             .resolution_payment_choice_event()
-            .expect("Rebound cast offer"),
+            .expect("free exile cast offer"),
     );
     cx.events.push(ev_log(prompt));
     Ok(EffectOutcome::Suspended)

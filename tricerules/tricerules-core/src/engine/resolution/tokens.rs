@@ -8,6 +8,7 @@ pub(super) fn create_token_copies(
     let SpellEffectKind::CreateTokenCopies {
         count,
         source,
+        who,
         copy_exception,
         sacrifice_timing,
     } = effect
@@ -31,6 +32,7 @@ pub(super) fn create_token_copies(
         AmountContext::for_stack_item(cx.top, cx.controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
+    let recipients = player_recipients(cx, who);
     let parked_stack = cx.parked_stack();
     let snapshot = match &source {
         TokenCopySource::Source => cx.engine.source_token_copy_snapshot(cx.top),
@@ -70,16 +72,22 @@ pub(super) fn create_token_copies(
                 )
             }),
         TokenCopySource::Chosen(_) => {
-            for (_, mut snapshot) in cx.target_token_copy_snapshots_in_role(0) {
+            // A targeted recipient is the effect's first target role.
+            let copied_role = usize::from(matches!(who, PlayerRecipient::TargetedPlayer { .. }));
+            for (_, mut snapshot) in cx.target_token_copy_snapshots_in_role(copied_role) {
                 if let Some(exception) = copy_exception.as_ref() {
                     copying::apply_token_copy_exception(&mut snapshot, exception)?;
                 }
-                let Some(produced_objects) = cx.engine.create_tokens_from_copy(
-                    &snapshot,
-                    count,
-                    sacrifice_timing,
+                let Some(produced_objects) = cx.engine.create_tokens(
+                    TokenCreationRequest::copies_of(
+                        &snapshot,
+                        count,
+                        recipients.clone(),
+                        cx.spell_label,
+                    ),
                     parked_stack.clone(),
-                    cx.spell_label,
+                    false,
+                    sacrifice_timing,
                     cx.events,
                 )?
                 else {
@@ -94,12 +102,11 @@ pub(super) fn create_token_copies(
         if let Some(exception) = copy_exception.as_ref() {
             copying::apply_token_copy_exception(&mut snapshot, exception)?;
         }
-        let Some(produced_objects) = cx.engine.create_tokens_from_copy(
-            &snapshot,
-            count,
-            sacrifice_timing,
+        let Some(produced_objects) = cx.engine.create_tokens(
+            TokenCreationRequest::copies_of(&snapshot, count, recipients, cx.spell_label),
             parked_stack,
-            cx.spell_label,
+            false,
+            sacrifice_timing,
             cx.events,
         )?
         else {
@@ -218,30 +225,12 @@ impl GameEngine {
         else {
             return Ok(Some(Vec::new()));
         };
-        self.create_tokens_from_copy(&snapshot, count, None, stack, label, events)
-    }
-
-    pub(super) fn create_tokens_from_copy(
-        &mut self,
-        snapshot: &TokenCopySnapshot,
-        count: u32,
-        sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
-        stack: ParkedStackResolution,
-        label: &str,
-        events: &mut Vec<rv1::RuledEvent>,
-    ) -> Result<Option<Vec<TriggerObjectRef>>, EngineError> {
-        let item = stack.item.clone();
+        let recipients = vec![stack.item.controller];
         self.create_tokens(
-            TokenCreationRequest {
-                token_id: &snapshot.token_id,
-                copy: Some(snapshot),
-                count,
-                recipients: vec![item.controller],
-                spell_label: label,
-            },
+            TokenCreationRequest::copies_of(&snapshot, count, recipients, label),
             stack,
             false,
-            sacrifice_timing,
+            None,
             events,
         )
     }

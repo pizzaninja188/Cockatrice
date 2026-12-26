@@ -242,7 +242,7 @@ pub(super) fn assert_zone_integrity(e: &GameEngine, expected_objects: usize, ctx
         .state
         .objects
         .values()
-        .filter(|o| o.is_token() || e.state.prepare_spell_sources.contains_key(&o.id))
+        .filter(|o| o.is_token() || e.state.card_copies.contains_key(&o.id))
         .count();
     assert_eq!(
         e.state.objects.len(),
@@ -295,8 +295,10 @@ pub(super) fn assert_zone_integrity(e: &GameEngine, expected_objects: usize, ctx
                 && !e.state.stack.iter().any(|stacked| stacked.id == item.id)
         });
     for item in e.state.stack.iter().chain(parked) {
-        // Abilities and spell copies (CR 707.10) have no backing physical object.
-        let physical = item.ability_text.is_none() && !item.is_copy;
+        // Abilities and copies made on the stack (CR 707.10) have no backing object. A copy that
+        // was cast from another zone (CR 707.12) does.
+        let physical = item.ability_text.is_none()
+            && (!item.is_copy || e.state.card_copies.contains_key(&item.id));
         assert!(
             seen.insert(item.id) || !physical,
             "{ctx}: stack object {} also in a zone",

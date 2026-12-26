@@ -77,12 +77,12 @@ public:
     };
     QVector<SyntheticCard> createdSyntheticCards;
     QVector<quint32> removedSyntheticCards;
-    QVector<PreparationCopy> preparationCopies;
-    int preparationSyncs = 0;
-    void reconcilePreparationCopies(const QVector<PreparationCopy> &copies) override
+    QVector<ExileCopy> exileCopies;
+    int exileCopySyncs = 0;
+    void reconcileExileCopies(const QVector<ExileCopy> &copies) override
     {
-        preparationCopies = copies;
-        ++preparationSyncs;
+        exileCopies = copies;
+        ++exileCopySyncs;
     }
     QVector<ruled::v1::RuledCommand> sentCommands;
     int dialogRequests = 0;
@@ -11909,7 +11909,7 @@ TEST_F(RuledClientTest, PreparationExileDisplayUsesSettledBindingsAndFullSnapsho
     player->set_player_id(kOpponent);
     player->add_exile_object_ids(50);
     player->add_exile_object_ids(77);
-    auto *copy = player->add_prepare_spell_copies();
+    auto *copy = player->add_exile_card_copies();
     copy->set_object_id(77);
     copy->set_display_name("Infirmary Healer // Stream of Life");
     // Relay mappings can follow the engine snapshot in the same batch.
@@ -11918,29 +11918,37 @@ TEST_F(RuledClientTest, PreparationExileDisplayUsesSettledBindingsAndFullSnapsho
     entry->set_engine_object_id(77);
     entry->set_server_card_id(123);
     apply(batch);
-    ASSERT_EQ(host.preparationCopies.size(), 1);
-    EXPECT_EQ(host.preparationCopies[0].objectId, 77u);
-    EXPECT_EQ(host.preparationCopies[0].playerId, kOpponent);
-    EXPECT_EQ(host.preparationCopies[0].serverCardId, 123);
-    EXPECT_EQ(host.preparationCopies[0].zoneIndex, 1);
-    EXPECT_EQ(host.preparationCopies[0].displayName, QStringLiteral("Infirmary Healer // Stream of Life"));
+    ASSERT_EQ(host.exileCopies.size(), 1);
+    EXPECT_EQ(host.exileCopies[0].objectId, 77u);
+    EXPECT_EQ(host.exileCopies[0].playerId, kOpponent);
+    EXPECT_EQ(host.exileCopies[0].serverCardId, 123);
+    EXPECT_EQ(host.exileCopies[0].zoneIndex, 1);
+    EXPECT_EQ(host.exileCopies[0].displayName, QStringLiteral("Infirmary Healer // Stream of Life"));
+    EXPECT_FALSE(host.exileCopies[0].isPrepareSpell);
+    batch.mutable_events(0)
+        ->mutable_zone_view()
+        ->mutable_per_player(0)
+        ->mutable_exile_card_copies(0)
+        ->mutable_preparation_source()
+        ->set_object_id(42);
     apply(batch);
-    ASSERT_EQ(host.preparationCopies.size(), 1);
+    ASSERT_EQ(host.exileCopies.size(), 1);
+    EXPECT_TRUE(host.exileCopies[0].isPrepareSpell);
     batch.mutable_events()->SwapElements(0, 1);
     apply(batch);
-    ASSERT_EQ(host.preparationCopies.size(), 1); // Mapping-before-snapshot is equivalent.
+    ASSERT_EQ(host.exileCopies.size(), 1); // Mapping-before-snapshot is equivalent.
     batch.mutable_events(0)->mutable_exile_object_map()->mutable_entries(0)->set_player_id(kLocalPlayer);
     apply(batch);
-    EXPECT_TRUE(host.preparationCopies.isEmpty()); // Never bind an entry to another seat's card.
+    EXPECT_TRUE(host.exileCopies.isEmpty()); // Never bind an entry to another seat's card.
     batch.mutable_events(0)->mutable_exile_object_map()->mutable_entries(0)->set_player_id(kOpponent);
     apply(batch);
-    ASSERT_EQ(host.preparationCopies.size(), 1);
-    const int syncs = host.preparationSyncs;
+    ASSERT_EQ(host.exileCopies.size(), 1);
+    const int syncs = host.exileCopySyncs;
     apply(ruled::v1::RuledEventBatch{});
-    EXPECT_EQ(host.preparationSyncs, syncs); // No snapshot is not an empty snapshot.
-    batch.mutable_events(1)->mutable_zone_view()->mutable_per_player(0)->clear_prepare_spell_copies();
+    EXPECT_EQ(host.exileCopySyncs, syncs); // No snapshot is not an empty snapshot.
+    batch.mutable_events(1)->mutable_zone_view()->mutable_per_player(0)->clear_exile_card_copies();
     apply(batch);
-    EXPECT_TRUE(host.preparationCopies.isEmpty());
+    EXPECT_TRUE(host.exileCopies.isEmpty());
 }
 
 TEST_F(RuledClientTest, PhaseChangeEmptiesTheStack)
@@ -16372,11 +16380,11 @@ TEST_F(RuledClientTest, PreparationViewReplacementRetiresOldLinkAndAcceptsFreshC
             preparation->set_copy_object_id(copyOid);
             preparation->set_copy_zone_change_generation(copyGeneration);
             player->add_exile_object_ids(copyOid);
-            auto *copy = player->add_prepare_spell_copies();
+            auto *copy = player->add_exile_card_copies();
             copy->set_object_id(copyOid);
             copy->set_display_name("Infirmary Healer // Stream of Life");
-            copy->mutable_source()->set_object_id(42u);
-            copy->mutable_source()->set_zone_change_generation(7u);
+            copy->mutable_preparation_source()->set_object_id(42u);
+            copy->mutable_preparation_source()->set_zone_change_generation(7u);
         }
         return batch;
     };
@@ -16437,11 +16445,11 @@ TEST_F(RuledClientTest, PreparationCopyOidWithoutGenerationCannotBindOrOfferCast
     source->set_object_id(42u);
     source->set_zone_change_generation(7u);
     source->mutable_preparation()->set_copy_object_id(77u);
-    auto *copy = player->add_prepare_spell_copies();
+    auto *copy = player->add_exile_card_copies();
     copy->set_object_id(77u);
     copy->set_display_name("Infirmary Healer // Stream of Life");
-    copy->mutable_source()->set_object_id(42u);
-    copy->mutable_source()->set_zone_change_generation(7u);
+    copy->mutable_preparation_source()->set_object_id(42u);
+    copy->mutable_preparation_source()->set_zone_change_generation(7u);
     auto *action = (*batch.mutable_legal_by_player())[kLocalPlayer].add_zone_cast_actions();
     action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_EXILE);
     action->set_object_id(77u);
@@ -16470,11 +16478,11 @@ TEST_F(RuledClientTest, PreparationCopyGenerationWithoutOidCannotBindOrOfferCast
     source->set_object_id(42u);
     source->set_zone_change_generation(7u);
     source->mutable_preparation()->set_copy_zone_change_generation(0u);
-    auto *copy = player->add_prepare_spell_copies();
+    auto *copy = player->add_exile_card_copies();
     copy->set_object_id(77u);
     copy->set_display_name("Infirmary Healer // Stream of Life");
-    copy->mutable_source()->set_object_id(42u);
-    copy->mutable_source()->set_zone_change_generation(7u);
+    copy->mutable_preparation_source()->set_object_id(42u);
+    copy->mutable_preparation_source()->set_zone_change_generation(7u);
     auto *action = (*batch.mutable_legal_by_player())[kLocalPlayer].add_zone_cast_actions();
     action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_EXILE);
     action->set_object_id(77u);
@@ -16504,11 +16512,11 @@ TEST_F(RuledClientTest, PreparationCastOfferMustMatchActiveCopyGeneration)
     source->set_zone_change_generation(7u);
     source->mutable_preparation()->set_copy_object_id(77u);
     source->mutable_preparation()->set_copy_zone_change_generation(0u);
-    auto *copy = player->add_prepare_spell_copies();
+    auto *copy = player->add_exile_card_copies();
     copy->set_object_id(77u);
     copy->set_display_name("Infirmary Healer // Stream of Life");
-    copy->mutable_source()->set_object_id(42u);
-    copy->mutable_source()->set_zone_change_generation(7u);
+    copy->mutable_preparation_source()->set_object_id(42u);
+    copy->mutable_preparation_source()->set_zone_change_generation(7u);
     auto *action = (*batch.mutable_legal_by_player())[kLocalPlayer].add_zone_cast_actions();
     action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_EXILE);
     action->set_object_id(77u);

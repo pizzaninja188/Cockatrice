@@ -1615,7 +1615,7 @@ impl GameEngine {
             exile_permission_scope,
             Some((ExilePlayPermissionScope::CastFace(_), _))
         ) && !special
-            && !self.state.prepare_spell_sources.contains_key(&oid)
+            && !self.state.card_copies.contains_key(&oid)
             && !face.is_permanent()
         {
             return Err(EngineError::Illegal(
@@ -2179,7 +2179,8 @@ impl GameEngine {
         let origin = pending_state.original_zone;
         let original_holder = pending_state.original_holder;
         let resolution_time_offer = pending_state.resolution_time_offer;
-        let prepare_source = self.state.prepare_spell_sources.get(&oid).cloned();
+        let copy_origin = self.state.card_copies.get(&oid).copied();
+        let prepare_source = copy_origin.and_then(|origin| origin.preparation_source());
         let payment_plan = self.prepare_cost_transaction_commit(payment_plan)?;
         let payment = self.commit_prevalidated_cost_transaction(payment_plan, None)?;
         if origin == Zone::Command {
@@ -2286,7 +2287,7 @@ impl GameEngine {
             activated_ability_occurrence: None,
             triggered_ability: None,
             is_triggered: false,
-            is_copy: prepare_source.is_some(),
+            is_copy: copy_origin.is_some(),
             chosen_x,
             face_index,
             chosen_modes,
@@ -2428,7 +2429,7 @@ impl GameEngine {
                         .to_string()
                 },
                 is_prepare_spell: prepare_source.is_some(),
-                is_copy: prepare_source.is_some(),
+                is_copy: copy_origin.is_some(),
                 is_triggered: false,
                 copy_source_object_id: 0,
                 chosen_mode_indices,
@@ -2455,7 +2456,7 @@ impl GameEngine {
                     source,
                 });
         }
-        if origin == Zone::Hand && prepare_source.is_none() {
+        if origin == Zone::Hand && copy_origin.is_none() {
             if let Some(generation) = fact.occurrence.zone_change_generation {
                 self.state.hand_cast_holders.insert(
                     (fact.occurrence.object_id, Some(generation)),

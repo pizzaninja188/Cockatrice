@@ -14,7 +14,7 @@
 #include "ruled_diagnostic_viewer.h"
 #include "ruled_event_dispatcher.h"
 #include "ruled_player_actions.h"
-#include "ruled_preparation_display.h"
+#include "ruled_exile_copy_display.h"
 #include "ruled_resolution_choice_dialog.h"
 #include "ruled_token_display.h"
 
@@ -73,7 +73,7 @@ RuledGameController::RuledGameController(AbstractGame *value)
     : QObject(value->parent()), game(value), ruledState(new RuledClientState(this, this)),
       ruledDispatcher(new RuledEventDispatcher(ruledState, this, this)),
       ruledDiagnostics(new RuledClientDiagnostics(game, this)),
-      ruledPreparationDisplay(new RuledPreparationDisplay(game, this))
+      ruledExileCopyDisplay(new RuledExileCopyDisplay(game, this))
 {
     game->getGameEventHandler()->setRuledHooks(this);
 }
@@ -221,9 +221,9 @@ void RuledGameController::removeSyntheticStackCard(quint32 virtualOid)
     card->deleteLater();
 }
 
-void RuledGameController::reconcilePreparationCopies(const QVector<PreparationCopy> &copies)
+void RuledGameController::reconcileExileCopies(const QVector<ExileCopy> &copies)
 {
-    ruledPreparationDisplay->reconcile(copies);
+    ruledExileCopyDisplay->reconcile(copies);
 }
 
 QString RuledGameController::stackCardProviderId(quint32 oid) const
@@ -472,7 +472,7 @@ void RuledGameController::clearRuledSessionState(RuledSessionResetScope scope)
 {
     manaPoolTrackers.clear();
     snapshotTapAngles.clear();
-    ruledPreparationDisplay->reconcile({});
+    ruledExileCopyDisplay->reconcile({});
     // Invalidate a response callback from the old session before the view model unlocks. It must
     // not be able to clear a newer command sent after this reset.
     ++ruledPendingCommandToken;

@@ -154,7 +154,8 @@ impl GameEngine {
             // CR 608.2m: once this effect has started resolving, a controller or source-owner
             // departure does not cancel its parked resolution choice. CR 800.4a still removes the
             // physical stack object, so mirror the ordinary outer-resolution removal path.
-            if !stack.item.is_copy && stack.item.ability_text.is_none() {
+            // A cast copy (CR 707.12) has a stored object; other copies have none to find.
+            if stack.item.ability_text.is_none() {
                 if let Some(object) = self
                     .state
                     .objects
@@ -489,8 +490,7 @@ impl GameEngine {
         let Some(outer) = outer else {
             return Ok(());
         };
-        if !outer.item.is_copy
-            && outer.item.ability_text.is_none()
+        if outer.item.ability_text.is_none()
             && self
                 .state
                 .objects

@@ -594,7 +594,7 @@ void RuledBatchSynchronizer::applyAcceptedCommandVisuals(int playerId,
                 if (!owner) {
                     continue;
                 }
-                if (!fromGraveyard && playerBinding(owner->getPlayerId()).preparationCopyServerCardIds.contains(oid)) {
+                if (!fromGraveyard && playerBinding(owner->getPlayerId()).exileCopyServerCardIds.contains(oid)) {
                     // Preparation casts publish a synthetic stack copy. Never move its exile
                     // presentation as though it were a physical source card.
                     break;

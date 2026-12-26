@@ -955,6 +955,23 @@ pub(super) struct TokenCreationRequest<'a> {
     pub(super) spell_label: &'a str,
 }
 
+impl<'a> TokenCreationRequest<'a> {
+    pub(super) fn copies_of(
+        snapshot: &'a TokenCopySnapshot,
+        count: u32,
+        recipients: Vec<PlayerId>,
+        spell_label: &'a str,
+    ) -> Self {
+        Self {
+            token_id: &snapshot.token_id,
+            copy: Some(snapshot),
+            count,
+            recipients,
+            spell_label,
+        }
+    }
+}
+
 pub(super) fn token_identity(values: &CopiableValues) -> rv1::TokenIdentity {
     let face = &values.face;
     rv1::TokenIdentity {

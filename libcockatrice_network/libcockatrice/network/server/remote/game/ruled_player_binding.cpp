@@ -780,7 +780,7 @@ RuledPlayerBinding::applyRuledEngineZoneView(Server_Player *player,
         }
     }
 
-    result.publicZoneOrderChanged = reconcilePreparationCopies(player, v);
+    result.publicZoneOrderChanged = reconcileExileCopies(player, v);
     // Move passes can reach a public pile in a different order from engine resolution
     // (Lightning Bolt and its victim, or simultaneous mill/discard). Preserve recorded
     // identities, then arrange the physical pile newest-first from the engine's order.
@@ -1042,7 +1042,7 @@ bool RuledPlayerBinding::ensureEnduringStoryToken(Server_Player *player, int bat
     return true;
 }
 
-bool RuledPlayerBinding::reconcilePreparationCopies(Server_Player *player,
+bool RuledPlayerBinding::reconcileExileCopies(Server_Player *player,
                                                      const ruled::v1::RuledPerPlayerView &view)
 {
     Server_CardZone *exile = player->getZones().value(ZoneNames::EXILE);
@@ -1050,11 +1050,11 @@ bool RuledPlayerBinding::reconcilePreparationCopies(Server_Player *player,
         return false;
     }
     QSet<quint32> desired;
-    for (const auto &copy : view.prepare_spell_copies()) {
+    for (const auto &copy : view.exile_card_copies()) {
         desired.insert(copy.object_id());
     }
     bool changed = false;
-    for (auto it = preparationCopyServerCardIds.begin(); it != preparationCopyServerCardIds.end();) {
+    for (auto it = exileCopyServerCardIds.begin(); it != exileCopyServerCardIds.end();) {
         if (desired.contains(it.key())) {
             ++it;
             continue;
@@ -1064,21 +1064,22 @@ bool RuledPlayerBinding::reconcilePreparationCopies(Server_Player *player,
             card->deleteLater();
         }
         exileEngineOidToServerCardId.remove(it.key());
-        it = preparationCopyServerCardIds.erase(it);
+        it = exileCopyServerCardIds.erase(it);
         changed = true;
     }
-    for (const auto &copy : view.prepare_spell_copies()) {
+    for (const auto &copy : view.exile_card_copies()) {
         const quint32 oid = copy.object_id();
-        const int existing = preparationCopyServerCardIds.value(oid, -1);
+        const int existing = exileCopyServerCardIds.value(oid, -1);
         if (existing >= 0 && exile->getCard(existing, nullptr, false)) {
             continue;
         }
         auto *card = new Server_Card({QString::fromStdString(copy.display_name()), QString()}, player->newCardId(), 0, 0);
         card->moveToThread(player->thread());
-        card->setAnnotation(QStringLiteral("Prepare spell copy"));
+        card->setAnnotation(copy.has_preparation_source() ? QStringLiteral("Prepare spell copy")
+                                                         : QStringLiteral("Copy"));
         card->setDestroyOnZoneChange(true);
         exile->insertCard(card, 0, 0);
-        preparationCopyServerCardIds.insert(oid, card->getId());
+        exileCopyServerCardIds.insert(oid, card->getId());
         exileEngineOidToServerCardId.insert(oid, card->getId());
         changed = true;
     }

@@ -1,6 +1,6 @@
 //! Spells cast without paying their mana costs while an effect resolves (CR 608.2g): Kaya's one
-//! legendary spell and Jetsam's one spell from each opponent's graveyard. Source zones retain
-//! their own identity.
+//! legendary spell, Jetsam's one spell from each opponent's graveyard and Improvisation Capstone's
+//! any number from among the cards it exiled. Source zones retain their own identity.
 use super::events::{ev_log, finish_with_events};
 use super::*;
 use crate::state::FreeCastScope;
@@ -116,6 +116,12 @@ impl GameEngine {
                 .any(|index| self.state.players[index].graveyard.contains(&oid))
                 .then_some(Zone::Graveyard);
         }
+        if let FreeCastScope::AnyNumberExiled { remaining } = scope {
+            return remaining
+                .iter()
+                .any(|card| card.object_id == oid && self.exiled_card_is_current(*card))
+                .then_some(Zone::Exile);
+        }
         let object = self.state.objects.get(&oid)?;
         let index = self.state.player_idx(player)?;
         match object.zone {
@@ -186,7 +192,9 @@ impl GameEngine {
             FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
                 face.supertypes.iter().any(|s| s == "Legendary")
             }
-            FreeCastScope::OneFromEachGraveyard { .. } => true,
+            FreeCastScope::OneFromEachGraveyard { .. } | FreeCastScope::AnyNumberExiled { .. } => {
+                true
+            }
         };
         !face.is_land
             && kind_allowed
@@ -216,6 +224,9 @@ impl GameEngine {
             FreeCastScope::OneFromEachGraveyard { remaining } => {
                 zone == Zone::Graveyard && remaining.contains(&holder)
             }
+            FreeCastScope::AnyNumberExiled { remaining } => {
+                zone == Zone::Exile && remaining.iter().any(|card| card.object_id == oid)
+            }
         }
     }
 
@@ -236,6 +247,17 @@ impl GameEngine {
                     !face.is_land && definition.face_available_from_hand(index)
                 })
             })
+    }
+
+    fn exiled_card_is_current(&self, card: TriggerObjectRef) -> bool {
+        self.state
+            .objects
+            .get(&card.object_id)
+            .is_some_and(|object| object.zone == Zone::Exile)
+            && self
+                .payment_object_ref(card.object_id)
+                .zone_change_generation
+                == card.zone_change_generation
     }
 
     /// The graveyards of every opponent of `player` still in the game.
@@ -266,6 +288,7 @@ impl GameEngine {
         let prompt = match &scope {
             FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => "You may cast a legendary spell from your hand, graveyard, or a card you own in exile without paying its mana cost.",
             FreeCastScope::OneFromEachGraveyard { .. } => "You may cast a spell from each opponent's graveyard without paying its mana cost.",
+            FreeCastScope::AnyNumberExiled { .. } => "You may cast any number of spells from among the exiled cards without paying their mana costs.",
         };
         let presentation = PendingResolutionPresentation {
             source_object_id: stack.item.id,
@@ -277,6 +300,7 @@ impl GameEngine {
             prompt: prompt.into(),
             choice_kind: rv1::ChoiceKind::SpecialCast,
         };
+        let exiled_cards_only = matches!(scope, FreeCastScope::AnyNumberExiled { .. });
         let continuation = ResolutionContinuation::FreeSpellCast {
             stack,
             scope,
@@ -289,6 +313,17 @@ impl GameEngine {
             continuation,
         ));
         self.refresh_free_cast_cohort();
+        // Exiled cards are public and nothing but another of these casts can make one castable, so
+        // the offer ends as soon as none is.
+        if exiled_cards_only && self.current_free_cast_cohort(player).is_empty() {
+            let pending = self.state.pending_resolution.take();
+            let Some(ResolutionContinuation::FreeSpellCast { stack, .. }) =
+                pending.map(|pending| pending.continuation)
+            else {
+                unreachable!("the free cast offer was just made")
+            };
+            return Some(stack);
+        }
         events.push(
             self.free_cast_choice_event()
                 .expect("free cast offer exists"),
@@ -296,8 +331,7 @@ impl GameEngine {
         None
     }
 
-    /// Finish one committed spell of a free-cast offer: spend its graveyard, mark the spell, and
-    /// offer the next one or let the resolving parent continue.
+    /// Finish one committed spell of a free-cast offer: spend its graveyard or card and offer the next one or let the resolving parent continue.
     pub(super) fn continue_free_cast_offer(
         &mut self,
         player: PlayerId,
@@ -308,25 +342,29 @@ impl GameEngine {
         mut events: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
         self.state.pending_resolution = None;
-        let FreeCastScope::OneFromEachGraveyard { mut remaining } = scope else {
-            return self.resume_parked_stack(stack, events);
+        let scope = match scope {
+            FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
+                return self.resume_parked_stack(stack, events);
+            }
+            FreeCastScope::OneFromEachGraveyard { mut remaining } => {
+                let generation = self
+                    .state
+                    .zone_change_generation
+                    .get(&spell)
+                    .copied()
+                    .unwrap_or(0);
+                self.state
+                    .exiled_instead_of_graveyard_spells
+                    .insert((spell, generation));
+                remaining.retain(|candidate| *candidate != holder);
+                FreeCastScope::OneFromEachGraveyard { remaining }
+            }
+            FreeCastScope::AnyNumberExiled { mut remaining } => {
+                remaining.retain(|card| card.object_id != spell);
+                FreeCastScope::AnyNumberExiled { remaining }
+            }
         };
-        let generation = self
-            .state
-            .zone_change_generation
-            .get(&spell)
-            .copied()
-            .unwrap_or(0);
-        self.state
-            .exiled_instead_of_graveyard_spells
-            .insert((spell, generation));
-        remaining.retain(|candidate| *candidate != holder);
-        match self.begin_free_cast_offer(
-            player,
-            stack,
-            FreeCastScope::OneFromEachGraveyard { remaining },
-            &mut events,
-        ) {
+        match self.begin_free_cast_offer(player, stack, scope, &mut events) {
             None => Ok(finish_with_events(self, events)),
             Some(stack) => self.resume_parked_stack(stack, events),
         }

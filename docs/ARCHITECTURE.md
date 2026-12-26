@@ -259,7 +259,17 @@ public-pile order requires a full recipient-filtered game-state refresh.
 genuine ids of cards in hand and on the battlefield. Every id-keyed pick query must therefore be
 gated on `RuledActions::isResolutionPickZoneCard` first.
 
-### Preparation copies
+### Copies of cards in exile
+
+`GameState.card_copies` records every noncard object in exile that copies a card, with why it
+exists. A preparation copy lasts as long as its permanent is prepared. A cast-offer copy
+(paradigm, CR 702.192 and 707.12) exists only while a resolving ability offers to cast it; if it is
+not cast, the next state-based action check removes it (CR 704.5e). Both are cast from exile as
+objects, so their stack items are copies that have a stored object, unlike copies made on the stack.
+
+`ExileCardCopyView` publishes both kinds. Only a preparation copy has `preparation_source`.
+
+#### Preparation copies
 
 CR 722 preparation belongs to the permanent's current battlefield incarnation. The engine links
 that designation to a distinct noncard object in exile and snapshots the inset through the copied
@@ -268,7 +278,7 @@ rewrite an existing inset copy. Leaving the battlefield or unpreparing retires t
 casting consumes the designation only after all costs have committed. Copies are excluded from
 card-only predicates and graveyard-card history.
 
-`PrepareSpellCopyView` is a full public replacement on every zone snapshot, even when battlefield
+`ExileCardCopyView` is a full public replacement on every zone snapshot, even when battlefield
 objects are omitted. `BattlefieldObject.preparation` carries the designation; the recipient-private
 `LegalZoneCastAction.preparation_source` links the current controller's action to the source's
 ObjectId and generation. The permanent menu and exile entry submit that same action through shared
@@ -282,7 +292,7 @@ stack cards load the combined preparation card's artwork and details. The inset'
 still used for rules, actions, and annotations; it must not select a separately printed namesake
 such as Stream of Life from the client database.
 
-Because physical exile snapshots are intentionally skipped by the client, `RuledPreparationDisplay`
+Because physical exile snapshots are intentionally skipped by the client, `RuledExileCopyDisplay`
 materializes these noncard entries after the dispatcher has joined the full public copy snapshot
 to the batch's final exile bindings. It uses the relay's exact player/card IDs, updates open zone
 views through ordinary zone insertion/removal, and retires only its tracked copies. Repeated

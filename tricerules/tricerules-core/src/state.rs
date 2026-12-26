@@ -2427,6 +2427,9 @@ pub(crate) enum FreeCastScope {
     /// spends its graveyard's owner, and each spell is exiled instead of being put into a
     /// graveyard (Jetsam).
     OneFromEachGraveyard { remaining: Vec<PlayerId> },
+    /// Any number of these exact cards in exile, one at a time (Improvisation Capstone). A cast
+    /// spends its card.
+    AnyNumberExiled { remaining: Vec<TriggerObjectRef> },
 }
 
 /// Private receipt behind a resolution-time free-cast offer. Hand slots bind the exact publication;
@@ -4834,6 +4837,24 @@ impl DelayedTriggerPayload {
     }
 }
 
+/// What created a noncard copy of a card.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardCopyOrigin {
+    /// The prepare spell of this permanent, exempt from CR 704.5e while it is linked (CR 722.3c).
+    Preparation(TriggerObjectRef),
+    /// Created for its controller to cast while the creating ability resolves (Paradigm).
+    CastOffer,
+}
+
+impl CardCopyOrigin {
+    pub(crate) fn preparation_source(self) -> Option<TriggerObjectRef> {
+        match self {
+            Self::Preparation(source) => Some(source),
+            Self::CastOffer => None,
+        }
+    }
+}
+
 /// One scheduled Rebound opportunity retained after its successful resolving spell is exiled.
 /// The source and exiled card are separate exact incarnations under CR 400.7; controller and
 /// printed-face display data are frozen while the resolving spell still exists.
@@ -4931,6 +4952,10 @@ pub enum EventObserverMatcher {
     WatchedObjectCombatDamageUntilControllerNextTurn {
         controller: PlayerId,
         created_turn_instance: u64,
+    },
+    /// "At the beginning of each of your first main phases for the rest of the game" (Paradigm).
+    EachFirstMainPhase {
+        controller: PlayerId,
     },
     WhenWatchedObjectDiesThisTurn,
     WhenWatchedObjectDiesOrIsExiled,
@@ -5387,8 +5412,9 @@ pub struct GameState {
     /// The active copy is a separate exact exile incarnation and may therefore be absent while the
     /// source remains prepared.
     pub prepared_permanents: BTreeMap<ObjectId, PreparedPermanentDesignation>,
-    /// Copies keep their prepare-spell classification on the stack, independently of the source.
-    pub prepare_spell_sources: BTreeMap<ObjectId, TriggerObjectRef>,
+    /// Every noncard copy of a card that exists as an object (CR 707.12), in exile or as the spell
+    /// it was cast as, with what created it. It outlives neither: see CR 704.5e.
+    pub card_copies: BTreeMap<ObjectId, CardCopyOrigin>,
     /// "Once each turn" casting permissions used this turn, whoever used them.
     pub(crate) once_each_turn_uses: BTreeSet<OnceEachTurnUse>,
     /// Permanents that entered together and made one grouped trigger, in event order. Groups are
@@ -5695,12 +5721,12 @@ impl GameState {
         }
     }
 
-    /// Tokens and persistent preparation copies are objects, but never cards (CR 108.2).
+    /// Tokens and copies of cards are objects, but never cards (CR 108.2).
     pub(crate) fn is_card_object(&self, oid: ObjectId) -> bool {
         self.objects
             .get(&oid)
             .is_some_and(|object| !object.is_token())
-            && !self.prepare_spell_sources.contains_key(&oid)
+            && !self.card_copies.contains_key(&oid)
     }
 
     /// Physical library order excludes noncard objects awaiting normal SBAs (CR 108.2/111.7).

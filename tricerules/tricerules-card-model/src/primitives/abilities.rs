@@ -1457,6 +1457,12 @@ pub enum TriggerCondition {
         #[serde(default)]
         player: CastTriggerPlayer,
     },
+    /// CR 505.1 / 603.2b: at the beginning of a turn's first (precombat) main phase. Paradigm's
+    /// delayed trigger and "at the beginning of your first main phase" permanents use it.
+    AtBeginningOfFirstMainPhase {
+        #[serde(default)]
+        player: CastTriggerPlayer,
+    },
     /// CR 505.1-1b / 603.2b: at the beginning of the second main phase of a turn. Survival
     /// cards such as Acrobatic Cheerleader and Cautious Survivor use this boundary. It counts the
     /// main phases that have occurred this turn (CR 505.1b), so an additional main phase can be
@@ -1951,6 +1957,7 @@ impl TriggerCondition {
             Self::AtBeginningOfUpkeep { .. }
                 | Self::AtBeginningOfDrawStep { .. }
                 | Self::AtBeginningOfCombat { .. }
+                | Self::AtBeginningOfFirstMainPhase { .. }
                 | Self::AtBeginningOfSecondMainPhase { .. }
                 | Self::AtBeginningOfEndStep { .. }
                 | Self::WheneverPlayerCommitsCrime { .. }

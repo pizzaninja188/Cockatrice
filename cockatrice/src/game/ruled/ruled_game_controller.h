@@ -15,7 +15,7 @@ class PlayerLogic;
 class RuledClientState;
 class RuledEventDispatcher;
 class RuledClientDiagnostics;
-class RuledPreparationDisplay;
+class RuledExileCopyDisplay;
 class PendingCommand;
 class CommandContainer;
 enum class RuledSessionResetScope : int;
@@ -68,7 +68,7 @@ private:
                                   const QString &setName,
                                   const std::optional<TokenStackIdentity> &sourceTokenIdentity) override;
     void removeSyntheticStackCard(quint32 virtualOid) override;
-    void reconcilePreparationCopies(const QVector<PreparationCopy> &copies) override;
+    void reconcileExileCopies(const QVector<ExileCopy> &copies) override;
     [[nodiscard]] QString stackCardProviderId(quint32 oid) const override;
     [[nodiscard]] bool fallbackCreaturePt(quint32 engineOid, int *power, int *toughness) const override;
     [[nodiscard]] QString battlefieldCardName(quint32 engineOid) const override;
@@ -99,7 +99,7 @@ private:
     RuledClientState *ruledState;
     RuledEventDispatcher *ruledDispatcher;
     RuledClientDiagnostics *ruledDiagnostics;
-    RuledPreparationDisplay *ruledPreparationDisplay;
+    RuledExileCopyDisplay *ruledExileCopyDisplay;
 
     // Synthetic CardItems inserted into the stack zone to represent ability / copy stack items.
     // QPointer auto-nullifies if the CardItem is deleted outside our cleanup path.

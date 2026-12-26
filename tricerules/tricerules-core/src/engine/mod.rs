@@ -259,6 +259,7 @@ mod hand_free_cast_tests;
 mod opening;
 #[cfg(test)]
 mod opening_gemstone_tests;
+mod paradigm;
 mod payment;
 mod phasing;
 mod plot;
@@ -2038,7 +2039,7 @@ impl GameEngine {
             class_levels: HashMap::new(),
             permanent_designations: BTreeMap::new(),
             prepared_permanents: Default::default(),
-            prepare_spell_sources: Default::default(),
+            card_copies: Default::default(),
             once_each_turn_uses: Default::default(),
             trigger_object_groups: Vec::new(),
             captured_spell_copies: Default::default(),

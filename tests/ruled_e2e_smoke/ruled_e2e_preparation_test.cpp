@@ -9,7 +9,7 @@ class PreparationDriver : public OpeningDriver
 {
 public:
     using OpeningDriver::OpeningDriver;
-    std::map<quint32, ruled::v1::PrepareSpellCopyView> copies;
+    std::map<quint32, ruled::v1::ExileCardCopyView> copies;
     std::map<quint32, quint32> prepared;
     std::map<int, std::map<int, QString>> physicalExile;
     std::map<int, QStringList> physicalHands;
@@ -24,7 +24,7 @@ public:
                 prepared.clear();
             }
             for (const auto &player : event.zone_view().per_player()) {
-                for (const auto &copy : player.prepare_spell_copies()) {
+                for (const auto &copy : player.exile_card_copies()) {
                     copies[copy.object_id()] = copy;
                 }
                 for (const auto &object : player.battlefield_objects()) {
@@ -144,10 +144,10 @@ TEST_F(RuledE2ESmokeTest, PreparationCopiesReachBothRecipientsAndNeverMoveTheSou
         EXPECT_EQ(copy.SerializeAsString(), p2.copies.at(oid).SerializeAsString());
         const int physicalCopy = p1.serverCardByEngineOid.at(oid);
         EXPECT_EQ(p1.physicalExile[p1.myId].at(physicalCopy), QString::fromStdString(copy.display_name()));
-        EXPECT_NE(physicalCopy, p1.serverCardByEngineOid.at(copy.source().object_id()));
+        EXPECT_NE(physicalCopy, p1.serverCardByEngineOid.at(copy.preparation_source().object_id()));
         EXPECT_NE(copy.display_name().find(" // "), std::string::npos);
         if (copy.card_id() == "infirmary_healer_stream_of_life") {
-            source = copy.source().object_id();
+            source = copy.preparation_source().object_id();
         }
     }
     ASSERT_NE(source, 0u);

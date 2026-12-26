@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     AbilityCost, AbilitySourceZone, ActivatedAbilityDef, ActivationTiming, Amount, Color,
-    SpellEffectKind, TokenCopyCreatureSubtypeChange, TokenCopyException, TokenCopySource,
-    TokenCopySubtypeMode,
+    PlayerRecipient, SpellEffectKind, TokenCopyCreatureSubtypeChange, TokenCopyException,
+    TokenCopySource, TokenCopySubtypeMode,
 };
 use crate::{AbilityId, AbilityPresentation, ManaCost};
 
@@ -77,6 +77,7 @@ impl ActivatedAbilityDef {
                 sacrifice_timing: None,
                 count: Amount::Fixed(1),
                 source: TokenCopySource::SourceCard,
+                who: PlayerRecipient::Controller,
                 copy_exception: Some(TokenCopyException {
                     colors: Some(vec![Color::White]),
                     power: None,

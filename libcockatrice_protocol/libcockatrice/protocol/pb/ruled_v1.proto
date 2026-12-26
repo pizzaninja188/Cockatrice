@@ -2585,11 +2585,14 @@ message PreparationState {
   optional uint32 copy_object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   optional uint64 copy_zone_change_generation = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
-message PrepareSpellCopyView {
+// A noncard copy of a card in exile: a preparation copy (CR 722.3c) or one created to be cast as an
+// ability resolves (CR 707.12). It has no physical card.
+message ExileCardCopyView {
   uint32 object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint64 zone_change_generation = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
-  PreparationSource source = 3 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
-  // Combined card-database name for artwork/details; face_index identifies the inset spell.
+  // The prepared permanent of a preparation copy; absent for every other copy.
+  PreparationSource preparation_source = 3 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // Card-database name for artwork/details; face_index identifies the copied face.
   string display_name = 4 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   string card_id = 5 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint32 face_index = 6 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
@@ -2736,7 +2739,7 @@ message RuledPerPlayerView {
   // including when `battlefields_unchanged` is true, so the relay can reconcile independently.
   repeated EmblemMarkerView static_emblems = 37 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   // Full replacement even when battlefields_unchanged; empty removes synthetic copies.
-  repeated PrepareSpellCopyView prepare_spell_copies = 38 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  repeated ExileCardCopyView exile_card_copies = 38 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   // Public player counter snapshot. Names are rule labels (for example "poison"); omitted kinds
   // have not been tracked by the engine for this player. Counts are absolute, not deltas.
   repeated PlayerCounterView player_counters = 39 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];

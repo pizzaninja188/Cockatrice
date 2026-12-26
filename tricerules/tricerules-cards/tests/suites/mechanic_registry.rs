@@ -778,6 +778,8 @@ mod issue_303_connive;
 mod issue_320_plot;
 #[path = "../issue_345_disguise.rs"]
 mod issue_345_disguise;
+#[path = "../issue_361_paradigm.rs"]
+mod issue_361_paradigm;
 
 #[path = "../issue_441_turn_face_up.rs"]
 mod issue_441_turn_face_up;

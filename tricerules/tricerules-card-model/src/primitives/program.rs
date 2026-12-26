@@ -6065,7 +6065,15 @@ fn compile_operation(
                     cardinality: Cardinality { min: 0, max: None },
                 }])
             }
-            SpellEffectKind::CreateTokenCopies { count, source, .. } => {
+            SpellEffectKind::CreateTokenCopies {
+                count, source, who, ..
+            } => {
+                if *who != PlayerRecipient::Controller {
+                    return Err(
+                        "CreateTokenCopies in a resolution program supports only its controller"
+                            .into(),
+                    );
+                }
                 if matches!(source, TokenCopySource::TriggerObject) {
                     required_inputs.insert(ProgramRequiredInput::TriggerObservedObject);
                 }

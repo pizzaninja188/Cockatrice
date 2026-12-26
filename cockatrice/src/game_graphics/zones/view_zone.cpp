@@ -1,5 +1,5 @@
 #include "view_zone.h"
-#include "../../game/ruled/ruled_preparation_display.h"
+#include "../../game/ruled/ruled_exile_copy_display.h"
 
 #include "../../game/ruled/ruled_actions.h"
 #include "../../game/ruled/ruled_zone_view_policy.h"
@@ -152,7 +152,7 @@ void ZoneViewZone::initializeCards(const QList<const ServerInfo_Card *> &cardLis
             CardState *card = c.at(i);
             auto copy = new CardItem(getLogic()->getPlayer(), this, card->getCardRef(), card->getId());
             copy->setFaceDown(card->getFaceDown());
-            RuledPreparationDisplay::copyViewState(RuledActions::cardView(card), copy);
+            RuledExileCopyDisplay::copyViewState(RuledActions::cardView(card), copy);
 
             getLogic()->addCard(copy->getState(), false, i);
         }

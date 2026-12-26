@@ -1058,15 +1058,15 @@ impl GameEngine {
             private_face_down_creatures: self.private_face_down_creatures(p.id),
             // Declared Commander cards are public, but are not part of this player's library.
             command_zone_object_ids: p.command_zone.clone(),
-            prepare_spell_copies: p
+            exile_card_copies: p
                 .exile
                 .iter()
                 .filter_map(|id| {
-                    let source = self.state.prepare_spell_sources.get(id)?;
+                    let origin = self.state.card_copies.get(id)?;
                     let object = self.state.objects.get(id)?;
                     let definition = self.registry.get(&object.card_id)?;
                     let display_name = definition.face_display_name(object.face_up_index)?;
-                    Some(rv1::PrepareSpellCopyView {
+                    Some(rv1::ExileCardCopyView {
                         object_id: *id,
                         zone_change_generation: self
                             .state
@@ -1074,9 +1074,11 @@ impl GameEngine {
                             .get(id)
                             .copied()
                             .unwrap_or(0),
-                        source: Some(rv1::PreparationSource {
-                            object_id: source.object_id,
-                            zone_change_generation: source.zone_change_generation,
+                        preparation_source: origin.preparation_source().map(|source| {
+                            rv1::PreparationSource {
+                                object_id: source.object_id,
+                                zone_change_generation: source.zone_change_generation,
+                            }
                         }),
                         display_name: display_name.to_string(),
                         card_id: object.card_id.clone(),

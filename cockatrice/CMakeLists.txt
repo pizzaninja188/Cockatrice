@@ -140,7 +140,7 @@ set(cockatrice_SOURCES
     src/game/ruled/ruled_actions.cpp
     src/game/ruled/ruled_interaction_ui.cpp
     src/game/ruled/ruled_card_popup.cpp
-    src/game/ruled/ruled_preparation_display.cpp
+    src/game/ruled/ruled_exile_copy_display.cpp
     src/game/ruled/ruled_autopilot.cpp
     src/game/ruled/ruled_reveal_state.cpp
     src/game/ruled/ruled_reveal_windows.cpp

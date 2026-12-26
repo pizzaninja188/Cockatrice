@@ -1,6 +1,6 @@
 #include <libcockatrice/game/zones/view_zone_logic.h>
 #include "ruled_client_ui.h"
-#include "ruled_preparation_display.h"
+#include "ruled_exile_copy_display.h"
 #include "ruled_actions.h"
 #include <libcockatrice/game/abstract_game.h>
 #include "../../game_graphics/board/card_item.h"
@@ -11,12 +11,12 @@
 #include <QSet>
 #include <libcockatrice/utility/zone_names.h>
 
-RuledPreparationDisplay::RuledPreparationDisplay(AbstractGame *game, QObject *parent)
+RuledExileCopyDisplay::RuledExileCopyDisplay(AbstractGame *game, QObject *parent)
     : QObject(parent), game(game)
 {
 }
 
-void RuledPreparationDisplay::remove(quint32 oid)
+void RuledExileCopyDisplay::remove(quint32 oid)
 {
     CardItem *card = displayed.take(oid);
     if (!card) {
@@ -32,7 +32,7 @@ void RuledPreparationDisplay::remove(quint32 oid)
     card->deleteLater();
 }
 
-void RuledPreparationDisplay::reconcile(const QVector<RuledClientHost::PreparationCopy> &copies)
+void RuledExileCopyDisplay::reconcile(const QVector<RuledClientHost::ExileCopy> &copies)
 {
     QSet<quint32> desired;
     for (const auto &copy : copies) {
@@ -68,7 +68,7 @@ void RuledPreparationDisplay::reconcile(const QVector<RuledClientHost::Preparati
             displayed.insert(copy.objectId, card);
         }
         card->setCardRef(CardRef{copy.displayName});
-        card->setAnnotation(QStringLiteral("Prepare spell copy"));
+        card->setAnnotation(copy.isPrepareSpell ? QStringLiteral("Prepare spell copy") : QStringLiteral("Copy"));
         card->setDestroyOnZoneChange(true);
         for (auto *view : zone->getViews()) {
             if (CardItem *mirror = RuledActions::cardItems(view->getCards()).findCard(copy.serverCardId)) {
@@ -79,7 +79,7 @@ void RuledPreparationDisplay::reconcile(const QVector<RuledClientHost::Preparati
     }
 }
 
-void RuledPreparationDisplay::copyViewState(const CardItem *source, CardItem *view)
+void RuledExileCopyDisplay::copyViewState(const CardItem *source, CardItem *view)
 {
     if (RuledActions::isRuledGameForCard(source) && source->getZone() &&
         source->getZone()->getName() == QLatin1String(ZoneNames::EXILE)) {

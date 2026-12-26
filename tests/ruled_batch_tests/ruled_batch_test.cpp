@@ -4982,21 +4982,29 @@ TEST_F(RuledBatchTest, PreparationCopiesHaveDedicatedExileIdentityAndFullReplace
     auto view = buildPerPlayerView(p1, {203u}, {false});
     view.add_exile_object_ids(204u);
     view.add_exile_object_ids(9001u);
-    auto *copy = view.add_prepare_spell_copies();
+    auto *copy = view.add_exile_card_copies();
     copy->set_object_id(9001u);
     copy->set_display_name("Infirmary Healer // Stream of Life");
-    copy->mutable_source()->set_object_id(203u);
-    copy->mutable_source()->set_zone_change_generation(2u);
+    copy->mutable_preparation_source()->set_object_id(203u);
+    copy->mutable_preparation_source()->set_zone_change_generation(2u);
+    view.add_exile_object_ids(9002u);
+    auto *offeredCopy = view.add_exile_card_copies();
+    offeredCopy->set_object_id(9002u);
+    offeredCopy->set_display_name("Germination Practicum");
     view.mutable_battlefield_objects(0)->mutable_preparation()->set_copy_object_id(9001u);
     *zoneView->add_per_player() = view;
     *zoneView->add_per_player() = buildPerPlayerView(p2, {}, {});
     EXPECT_TRUE(callBatchApply(response).zoneViewApplied);
     auto *exile = p1->getZones().value(ZoneNames::EXILE);
-    ASSERT_EQ(exile->getCards().size(), 2);
+    ASSERT_EQ(exile->getCards().size(), 3);
     const auto *synthetic = bindingFor(p1).findExileCardByEngineOid(p1, 9001u);
     ASSERT_NE(synthetic, nullptr);
     EXPECT_NE(synthetic, physicalExile);
     EXPECT_EQ(synthetic->getName(), QStringLiteral("Infirmary Healer // Stream of Life"));
+    EXPECT_EQ(synthetic->getAnnotation(), QStringLiteral("Prepare spell copy"));
+    const auto *offered = bindingFor(p1).findExileCardByEngineOid(p1, 9002u);
+    ASSERT_NE(offered, nullptr); // A copy that no permanent prepared, such as one from paradigm.
+    EXPECT_EQ(offered->getAnnotation(), QStringLiteral("Copy"));
     EXPECT_EQ(bindingFor(p1).findExileCardByEngineOid(p1, 204u), physicalExile);
     EXPECT_EQ(findCardByEngineOid(p1, 203u), source);
     const int copyCardId = synthetic->getId();
@@ -5020,13 +5028,14 @@ TEST_F(RuledBatchTest, PreparationCopiesHaveDedicatedExileIdentityAndFullReplace
 
     zoneView->set_battlefields_unchanged(true);
     auto *cleared = zoneView->mutable_per_player(0);
-    cleared->clear_prepare_spell_copies();
+    cleared->clear_exile_card_copies();
     cleared->clear_exile_object_ids();
     cleared->add_exile_object_ids(204u);
     EXPECT_TRUE(callBatchApply(response).zoneViewApplied);
     ASSERT_EQ(exile->getCards().size(), 1);
     EXPECT_EQ(exile->getCards().first(), physicalExile);
     EXPECT_EQ(bindingFor(p1).findExileCardByEngineOid(p1, 9001u), nullptr);
+    EXPECT_EQ(bindingFor(p1).findExileCardByEngineOid(p1, 9002u), nullptr);
     EXPECT_EQ(findCardByEngineOid(p1, 203u), source);
 }
 

@@ -1,7 +1,7 @@
 //! CR 722: a preparation designation owns one persistent, noncard copy in exile.
 use super::*;
 use crate::state::{
-    ExilePermissionCastCost, ExilePlayPermissionOrigin, PreparedExileCopyRef,
+    CardCopyOrigin, ExilePermissionCastCost, ExilePlayPermissionOrigin, PreparedExileCopyRef,
     PreparedPermanentDesignation,
 };
 
@@ -50,8 +50,9 @@ impl GameEngine {
                     == copy_ref.zone_change_generation
                 && self
                     .state
-                    .prepare_spell_sources
+                    .card_copies
                     .get(&copy_ref.object_id)
+                    .and_then(|origin| origin.preparation_source())
                     .is_some_and(|source| {
                         source.object_id == source_id
                             && source.zone_change_generation == source_generation
@@ -147,23 +148,16 @@ impl GameEngine {
         else {
             return;
         };
-        let face = definition.face(1).expect("validated preparation inset");
-        let copy_id = self.state.next_object_id;
-        self.state.next_object_id += 1;
-        let mut copy = new_object_from_card(copy_id, controller, &definition.id, Zone::Exile, face);
-        copy.face_up_index = 1;
-        self.state.objects.insert(copy_id, copy);
-        self.state.zone_change_generation.insert(copy_id, 0);
-        self.state
-            .players
-            .iter_mut()
-            .find(|player| player.id == controller)
-            .unwrap()
-            .exile
-            .push(copy_id);
+        let origin = CardCopyOrigin::Preparation(TriggerObjectRef {
+            object_id: source_id,
+            zone_change_generation: source_generation,
+            controller_at_event: controller,
+        });
+        let copy = self.create_card_copy_in_exile(controller, definition, 1, origin);
+        let copy_id = copy.object_id;
         let copy_ref = PreparedExileCopyRef {
             object_id: copy_id,
-            zone_change_generation: 0,
+            zone_change_generation: copy.zone_change_generation,
         };
         self.state
             .prepared_permanents
@@ -173,14 +167,6 @@ impl GameEngine {
                 source_zone_change_generation: source_generation,
                 active_exile_copy: Some(copy_ref),
             });
-        self.state.prepare_spell_sources.insert(
-            copy_id,
-            TriggerObjectRef {
-                object_id: source_id,
-                zone_change_generation: source_generation,
-                controller_at_event: controller,
-            },
-        );
         let group_id = self.state.next_exile_play_permission_group_id;
         self.state.next_exile_play_permission_group_id += 1;
         self.state
@@ -281,8 +267,9 @@ pub(super) fn retire_active_prepared_exile_copy(
                 == copy_ref.zone_change_generation
     });
     let exact_link = state
-        .prepare_spell_sources
+        .card_copies
         .get(&copy_ref.object_id)
+        .and_then(|origin| origin.preparation_source())
         .is_some_and(|source| {
             source.object_id == source_id && source.zone_change_generation == source_generation
         });
@@ -294,7 +281,7 @@ pub(super) fn retire_active_prepared_exile_copy(
         }
     }
     if exact_exile_copy && exact_link {
-        state.prepare_spell_sources.remove(&copy_ref.object_id);
+        state.card_copies.remove(&copy_ref.object_id);
     }
     state.active_exile_play_permissions.retain(|permission| {
         !(permission.object_id == copy_ref.object_id

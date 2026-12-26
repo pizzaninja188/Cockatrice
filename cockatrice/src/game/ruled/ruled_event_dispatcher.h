@@ -88,8 +88,8 @@ private:
         bool battlefieldMapDirty = false;
         /// Stack order or a committed stack card's physical owner/id binding changed this batch.
         bool stackTrackingDirty = false;
-        bool preparationSnapshotSeen = false;
-        QVector<RuledClientHost::PreparationCopy> preparationCopies;
+        bool exileCopySnapshotSeen = false;
+        QVector<RuledClientHost::ExileCopy> exileCopies;
         /// Public reveals are exact per-authoritative-batch snapshots. Preview echoes are the one
         /// non-authoritative payload and deliberately do not participate in teardown.
         bool reconcilePublicReveal = true;

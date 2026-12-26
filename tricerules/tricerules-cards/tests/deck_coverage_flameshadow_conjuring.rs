@@ -79,6 +79,7 @@ fn flameshadow_conjuring_is_registered_as_a_complete_card() {
             if matches!(effect.as_ref(), SpellEffectKind::CreateTokenCopies {
                 count: Amount::Fixed(1), source: TokenCopySource::TriggerObject,
                 copy_exception: None, sacrifice_timing: None,
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
             })
     ));
     let [batch_slot] = copy.outputs.as_slice() else {

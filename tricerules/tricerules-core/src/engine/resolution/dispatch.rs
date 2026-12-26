@@ -75,6 +75,26 @@ pub(super) fn execute_effect(
             let scope = cx.engine.free_cast_opponent_graveyards(cx.controller);
             offer_free_casts(cx, scope)
         }
+        SpellEffectKind::ExileTopUntilTotalManaValue { total } => {
+            zones::exile_top_until_total_mana_value(cx, total)?
+        }
+        SpellEffectKind::CastAnyNumberOfExiledCards => {
+            let remaining = cx
+                .previous_effect_result
+                .card_entries()
+                .iter()
+                .filter(|card| card.action == CardResultAction::Exile)
+                .map(|card| crate::state::TriggerObjectRef {
+                    object_id: card.object_id,
+                    zone_change_generation: card.zone_change_generation,
+                    controller_at_event: cx.controller,
+                })
+                .collect();
+            offer_free_casts(
+                cx,
+                crate::state::FreeCastScope::AnyNumberExiled { remaining },
+            )
+        }
         effect @ SpellEffectKind::ExileIfWouldDieThisTurn { .. } => {
             zones::exile_if_would_die_this_turn(cx, effect)?
         }
@@ -456,6 +476,12 @@ pub(super) fn execute_effect(
             stack_ops::copy_target_spell(cx, effect)?
         }
         SpellEffectKind::CastReboundedCard => zones::cast_rebounded_card(cx)?,
+        SpellEffectKind::EstablishParadigm => {
+            cx.engine
+                .establish_paradigm(cx.top, cx.controller, cx.events)?;
+            EffectOutcome::Continue
+        }
+        SpellEffectKind::CastParadigmCopy => zones::cast_paradigm_copy(cx)?,
         SpellEffectKind::TriggeringSpellEntersWithCounters { counter, count } => {
             let count = cx.engine.resolve_amount(
                 &count,

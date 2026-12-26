@@ -228,6 +228,36 @@ pub(super) enum CopyEffectDuration {
 }
 
 impl GameEngine {
+    /// CR 707.12: create a copy of one face of a card in `controller`'s exile. It is an object but
+    /// not a card, and ceases to exist outside the stack (CR 704.5e) unless `origin` exempts it.
+    pub(super) fn create_card_copy_in_exile(
+        &mut self,
+        controller: PlayerId,
+        definition: &CardDefinition,
+        face_index: usize,
+        origin: crate::state::CardCopyOrigin,
+    ) -> TriggerObjectRef {
+        let object_id = self.state.next_object_id;
+        self.state.next_object_id += 1;
+        let face = definition.face(face_index).expect("the copied face exists");
+        let mut copy =
+            new_object_from_card(object_id, controller, &definition.id, Zone::Exile, face);
+        copy.face_up_index = face_index;
+        self.state.objects.insert(object_id, copy);
+        self.state.zone_change_generation.insert(object_id, 0);
+        self.state.card_copies.insert(object_id, origin);
+        let index = self
+            .state
+            .player_idx(controller)
+            .expect("the copy's controller is in the game");
+        self.state.players[index].exile.push(object_id);
+        TriggerObjectRef {
+            object_id,
+            zone_change_generation: 0,
+            controller_at_event: controller,
+        }
+    }
+
     /// Apply a layer-1 copy effect to a permanent already on the battlefield (CR 707.2, 613.2a).
     /// Physical identity, counters, attachments and tapped status stay with the object.
     pub(super) fn install_copy_effect(

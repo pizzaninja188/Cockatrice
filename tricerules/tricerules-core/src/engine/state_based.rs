@@ -715,10 +715,11 @@ impl GameEngine {
         }
 
         // CR 111.7/111.8: tokens that have left the battlefield cease to exist.
-        // CR 722.3c exempts the linked preparation copy in exile, not a spent or displaced copy.
+        // CR 704.5e: so does a copy of a card outside the stack. CR 722.3c exempts the linked
+        // preparation copy in exile, not a spent or displaced copy.
         let spent_copies: Vec<_> = self
             .state
-            .prepare_spell_sources
+            .card_copies
             .keys()
             .copied()
             .filter(|id| {
@@ -751,8 +752,9 @@ impl GameEngine {
         for id in spent_copies {
             let preparation_source = self
                 .state
-                .prepare_spell_sources
+                .card_copies
                 .get(&id)
+                .and_then(|origin| origin.preparation_source())
                 .map(|source| (source.object_id, source.zone_change_generation));
             if let Some((source_id, source_generation)) = preparation_source {
                 if let Some(designation) = self
@@ -771,7 +773,7 @@ impl GameEngine {
                     designation.active_exile_copy = None;
                 }
             }
-            self.state.prepare_spell_sources.remove(&id);
+            self.state.card_copies.remove(&id);
             self.state.zone_change_generation.remove(&id);
             self.state.class_levels.remove(&id);
             self.state.end_all_designations(id);

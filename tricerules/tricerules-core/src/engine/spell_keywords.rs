@@ -179,7 +179,7 @@ impl GameEngine {
                     source_mana_value: fact.mana_value,
                 },
             ),
-            SpellKeyword::Rebound => return None,
+            SpellKeyword::Rebound | SpellKeyword::Paradigm => return None,
         };
         let ability_id = tricerules_card_model::AbilityId::new(ability_id_text)
             .expect("intrinsic spell keyword ability id");

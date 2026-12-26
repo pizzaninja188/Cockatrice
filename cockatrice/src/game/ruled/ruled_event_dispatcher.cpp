@@ -2679,8 +2679,8 @@ void RuledEventDispatcher::applyCommandZoneObjectMap(const ruled::v1::CommandZon
 
 void RuledEventDispatcher::applyZoneView(const ruled::v1::ZoneViewSync &view, BatchContext &ctx)
 {
-    ctx.preparationSnapshotSeen = true;
-    ctx.preparationCopies.clear();
+    ctx.exileCopySnapshotSeen = true;
+    ctx.exileCopies.clear();
     state->reveals.applyPublicHands(view);
     std::optional<RuledPrivateLibraryTop> privateLibraryTop;
     if (!view.battlefields_unchanged()) {
@@ -2705,12 +2705,12 @@ void RuledEventDispatcher::applyZoneView(const ruled::v1::ZoneViewSync &view, Ba
                                                        QString::fromStdString(top.card_id()),
                                                        QString::fromStdString(top.card_name())};
         }
-        for (const auto &copy : p.prepare_spell_copies()) {
+        for (const auto &copy : p.exile_card_copies()) {
             const auto position = std::find(p.exile_object_ids().begin(), p.exile_object_ids().end(), copy.object_id());
             if (copy.object_id() != 0 && !copy.display_name().empty() && position != p.exile_object_ids().end()) {
-                ctx.preparationCopies.append({copy.object_id(), p.player_id(), -1,
-                                              static_cast<int>(position - p.exile_object_ids().begin()),
-                                              QString::fromStdString(copy.display_name())});
+                ctx.exileCopies.append({copy.object_id(), p.player_id(), -1,
+                                        static_cast<int>(position - p.exile_object_ids().begin()),
+                                        QString::fromStdString(copy.display_name()), copy.has_preparation_source()});
             }
         }
         if (p.first_strike_step_pending()) {
@@ -3311,9 +3311,9 @@ void RuledEventDispatcher::finishBatch(BatchContext &ctx)
             state->stackSourceOidByStackOid.remove(stackOid);
         }
     }
-    if (ctx.preparationSnapshotSeen) {
-        QVector<RuledClientHost::PreparationCopy> boundCopies;
-        for (auto copy : ctx.preparationCopies) {
+    if (ctx.exileCopySnapshotSeen) {
+        QVector<RuledClientHost::ExileCopy> boundCopies;
+        for (auto copy : ctx.exileCopies) {
             if (state->exileOidToPlayerId.value(copy.objectId, -1) != copy.playerId ||
                 !state->exileOidToServerCardId.contains(copy.objectId)) {
                 continue;
@@ -3321,7 +3321,7 @@ void RuledEventDispatcher::finishBatch(BatchContext &ctx)
             copy.serverCardId = state->exileOidToServerCardId.value(copy.objectId);
             boundCopies.append(copy);
         }
-        host->reconcilePreparationCopies(boundCopies);
+        host->reconcileExileCopies(boundCopies);
     }
     if (ctx.reconcilePublicReveal && !ctx.publicRevealSeen && !ctx.preserveExistingPublicRevealChoice) {
         state->reveals.completeChoice();

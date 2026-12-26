@@ -822,6 +822,30 @@ pub struct PrototypeCharacteristics {
 }
 
 impl CardFace {
+    /// CR 702.192a: Paradigm is two spell abilities that follow the spell's other instructions, so
+    /// they resolve as two more entries of its effect list.
+    fn append_paradigm_instructions(&mut self) -> Result<(), String> {
+        if !self.spell_keywords.contains(&crate::SpellKeyword::Paradigm) {
+            return Ok(());
+        }
+        if self.spell_effect.is_empty()
+            || self.spell_program.is_some()
+            || self.modal_spell.is_some()
+            || self
+                .spell_effect
+                .contains(&SpellEffectKind::ExileResolvingSpell)
+        {
+            return Err(
+                "Paradigm requires a plain spell_effect list and exiles the spell itself".into(),
+            );
+        }
+        self.spell_effect.extend([
+            SpellEffectKind::EstablishParadigm,
+            SpellEffectKind::ExileResolvingSpell,
+        ]);
+        Ok(())
+    }
+
     /// Populate the `#[serde(skip)]` type/supertype flags from `types`/`supertypes`, the single
     /// source of truth. Called once per face at registry load. Idempotent.
     pub fn derive_type_flags(&mut self) {
@@ -1268,7 +1292,7 @@ impl RawCardDefinition {
                 return Err("Room doors must have a shared type line".into());
             }
         }
-        let faces = if self.faces.is_empty() {
+        let mut faces = if self.faces.is_empty() {
             vec![CardFace {
                 face_id: self.face_id,
                 name: self.name.clone(),
@@ -1313,6 +1337,9 @@ impl RawCardDefinition {
         } else {
             self.faces
         };
+        for face in &mut faces {
+            face.append_paradigm_instructions()?;
+        }
         Ok(CardDefinition {
             id: self.id,
             name: self.name,

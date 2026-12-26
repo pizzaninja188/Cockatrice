@@ -87,6 +87,7 @@ fn mirrorworks_is_registered_as_a_complete_card() {
                     count: tricerules_cards::Amount::Fixed(1),
                     source: TokenCopySource::TriggerObject,
                     copy_exception: None, sacrifice_timing: None,
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 })
         )
     ));

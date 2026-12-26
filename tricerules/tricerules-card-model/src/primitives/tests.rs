@@ -4671,6 +4671,7 @@ fn arena_opponent_chooser_ability() -> ActivatedAbilityDef {
 #[test]
 fn trigger_object_copy_is_trigger_context_scoped() {
     let effect = SpellEffectKind::CreateTokenCopies {
+        who: PlayerRecipient::Controller,
         count: Amount::Fixed(1),
         source: TokenCopySource::TriggerObject,
         copy_exception: None,

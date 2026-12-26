@@ -806,6 +806,22 @@ impl GameEngine {
                 }
                 continue;
             }
+            if let EventObserverMatcher::EachFirstMainPhase { controller } = &observer.matcher {
+                if let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload {
+                    delayed.extend(
+                        events
+                            .iter()
+                            .filter(|event| {
+                                matches!(event, GameEvent::PhaseBegan {
+                            phase: rv1::PhaseId::Main1,
+                            active_player,
+                        } if active_player == controller)
+                            })
+                            .map(|_| (observer.watched, payload.as_ref().clone())),
+                    );
+                }
+                continue;
+            }
             let (EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn {
                 controller,
                 created_turn_instance,
@@ -2811,6 +2827,10 @@ impl GameEngine {
                             | (
                                 rv1::PhaseId::BeginCombat,
                                 TriggerCondition::AtBeginningOfCombat { player },
+                            )
+                            | (
+                                rv1::PhaseId::Main1,
+                                TriggerCondition::AtBeginningOfFirstMainPhase { player },
                             ) => player,
                             // CR 505.1b: every postcombat main phase begins as `Main2`; only the
                             // turn's second main phase matches.

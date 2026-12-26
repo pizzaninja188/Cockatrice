@@ -1382,10 +1382,11 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 })?;
         }
         if let StaticAbilityDef::GrantSpellKeyword { filter, keyword } = ability {
-            if *keyword == SpellKeyword::Rebound {
+            if matches!(keyword, SpellKeyword::Rebound | SpellKeyword::Paradigm) {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "static Rebound spell keyword grants are not supported".into(),
+                    reason: "static Rebound and Paradigm spell keyword grants are not supported"
+                        .into(),
                 });
             }
             filter

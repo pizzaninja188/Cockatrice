@@ -436,4 +436,9 @@ pub enum SpellKeyword {
     /// controller's next upkeep. Multiple instances are redundant. Printed on Artful Maneuver and
     /// Taigam's Strike.
     Rebound,
+    /// CR 702.192: two spell abilities printed after the spell's other instructions. The first
+    /// resolution of a spell with this name under a player's control gives that player a trigger
+    /// at the beginning of each of their first main phases that casts a copy for free, and every
+    /// resolution exiles the spell. Loading a card appends both instructions to its effects.
+    Paradigm,
 }

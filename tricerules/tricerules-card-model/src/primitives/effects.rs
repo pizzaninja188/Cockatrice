@@ -1704,6 +1704,15 @@ pub enum SpellEffectKind {
     /// cost, in the order they choose, while this resolves (CR 608.2g). Each spell cast this way
     /// is exiled instead of being put into a graveyard from the stack (Jetsam).
     CastSpellFromEachOpponentGraveyard,
+    /// Exile cards from the top of the controller's library until the exiled cards have this total
+    /// mana value or greater, or the library is empty (Improvisation Capstone).
+    ExileTopUntilTotalManaValue {
+        total: u32,
+    },
+    /// The controller may cast any number of spells from among the cards the preceding instruction
+    /// exiled without paying their mana costs, one at a time while this resolves (CR 608.2g).
+    /// Cards not cast stay exiled (Improvisation Capstone).
+    CastAnyNumberOfExiledCards,
     DamageTarget {
         amount: Amount,
         target: ObjectFilter,
@@ -2321,6 +2330,14 @@ pub enum SpellEffectKind {
     /// the exact Exile incarnation that may be offered to its controller.
     #[serde(skip_deserializing)]
     CastReboundedCard,
+    /// CR 702.192a: the first of Paradigm's two instructions, appended to a card's effects as it
+    /// loads. Author [`SpellKeyword::Paradigm`] instead.
+    #[serde(skip_deserializing)]
+    EstablishParadigm,
+    /// Engine-created executor for Paradigm's delayed trigger: create a copy of the card in exile
+    /// and offer to cast it (CR 707.12).
+    #[serde(skip_deserializing)]
+    CastParadigmCopy,
     /// Engine-created trigger executor; the trigger's private context identifies the exact cast.
     GrantCapturedSpellRebound,
     /// CR 613.4 layer 7c: give every creature matching `filter` +power/+toughness until end of
@@ -2996,6 +3013,11 @@ pub enum SpellEffectKind {
     CreateTokenCopies {
         count: Amount,
         source: TokenCopySource,
+        /// Who creates the tokens. A targeted player takes the target group before the copied
+        /// permanent's: "Target player creates a token that's a copy of target creature you
+        /// control" (Echocasting Symposium).
+        #[serde(default, skip_serializing_if = "PlayerRecipient::is_controller")]
+        who: PlayerRecipient,
         /// Fixed copy characteristics (e.g. Kaya's 1/1 flying Spirit or The Scarab God's 4/4
         /// Zombie). Omitted to preserve ordinary CR 707 copy behavior.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4507,6 +4529,7 @@ impl SpellEffectKind {
             | Self::LoseLife { who, .. }
             | Self::Mill { who, .. }
             | Self::CreateTokens { who, .. }
+            | Self::CreateTokenCopies { who, .. }
             | Self::Investigate { who, .. }
             | Self::MayBehold { who, .. }
             | Self::SearchLibrary { who, .. }
@@ -4793,6 +4816,10 @@ impl SpellEffectKind {
             // "Target player creates ..." (CR 111.2, 115.1): the token recipient is the mode's
             // own player target, so the effect owns that target role.
             | Self::CreateTokens {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::CreateTokenCopies {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }
@@ -5656,9 +5683,19 @@ impl SpellEffectKind {
     /// them). Group cardinality and role binding are compiled by [`super::TargetSchema`].
     pub fn target_roles(&self) -> Vec<TargetRole<'_>> {
         if let Some((_, kind)) = self.targeted_mass_scope() {
-            return mass_player_target(kind)
-                .map(|target| vec![TargetRole::Filtered(target)])
-                .unwrap_or_default();
+            let mut roles: Vec<_> = mass_player_target(kind)
+                .map(TargetRole::Filtered)
+                .into_iter()
+                .collect();
+            // "Target player creates a token that's a copy of target creature" has both targets.
+            if let Self::CreateTokenCopies {
+                source: TokenCopySource::Chosen(copied),
+                ..
+            } = self
+            {
+                roles.push(TargetRole::Filtered(copied));
+            }
+            return roles;
         }
         match self {
             SpellEffectKind::Conditional { effect, .. }
@@ -5901,6 +5938,8 @@ impl SpellEffectKind {
             | SpellEffectKind::CopyTriggeringSpell { .. }
             | SpellEffectKind::NextHandInstantOrSorceryGainsReboundThisTurn
             | SpellEffectKind::CastReboundedCard
+            | SpellEffectKind::EstablishParadigm
+            | SpellEffectKind::CastParadigmCopy
             | SpellEffectKind::GrantCapturedSpellRebound
             | SpellEffectKind::PutAbilitySourceOntoBattlefieldTappedAndAttacking
             | SpellEffectKind::PutAbilitySourceOntoBattlefield
@@ -5908,6 +5947,8 @@ impl SpellEffectKind {
             | SpellEffectKind::CreateTriggeredEmblem { .. }
             | SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile
             | SpellEffectKind::CastSpellFromEachOpponentGraveyard
+            | SpellEffectKind::ExileTopUntilTotalManaValue { .. }
+            | SpellEffectKind::CastAnyNumberOfExiledCards
             | SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { .. }
             | SpellEffectKind::Draw { .. }
             | SpellEffectKind::MemoryJarExileHands
@@ -6511,6 +6552,23 @@ impl SpellEffectKind {
         {
             return Err(
                 "ShufflePermanentsIntoOwnersLibraries effect-list entries require an authored Program"
+                    .into(),
+            );
+        }
+        // "From among them" is what the instruction right before it exiled.
+        if effects.iter().enumerate().any(|(index, effect)| {
+            effect.contains_legacy_flat_signature(|leaf| {
+                matches!(leaf, SpellEffectKind::CastAnyNumberOfExiledCards)
+            }) && !(matches!(effect, SpellEffectKind::CastAnyNumberOfExiledCards)
+                && index.checked_sub(1).is_some_and(|previous| {
+                    matches!(
+                        effects[previous],
+                        SpellEffectKind::ExileTopUntilTotalManaValue { .. }
+                    )
+                }))
+        }) {
+            return Err(
+                "CastAnyNumberOfExiledCards requires ExileTopUntilTotalManaValue right before it"
                     .into(),
             );
         }
@@ -7135,7 +7193,9 @@ impl SpellEffectKind {
         }
         if matches!(
             self,
-            Self::ShuffleResolvingSpellIntoOwnersLibrary | Self::ExileResolvingSpell
+            Self::ShuffleResolvingSpellIntoOwnersLibrary
+                | Self::ExileResolvingSpell
+                | Self::EstablishParadigm
         ) && context != EffectContext::Spell
         {
             return Err("resolving-spell zone movement requires spell context".into());
@@ -7202,9 +7262,9 @@ impl SpellEffectKind {
                         filter.validate_layered_scope(super::CharacteristicLayer::Ability)?;
                     }
                     StaticEmblemEffect::GrantSpellKeyword { filter, keyword } => {
-                        if *keyword == SpellKeyword::Rebound {
+                        if matches!(keyword, SpellKeyword::Rebound | SpellKeyword::Paradigm) {
                             return Err(
-                                "static emblem Rebound spell keyword grants are not supported"
+                                "static emblem Rebound and Paradigm spell keyword grants are not supported"
                                     .into(),
                             );
                         }
@@ -7732,10 +7792,25 @@ impl SpellEffectKind {
         }
         if let SpellEffectKind::CreateTokenCopies {
             source,
+            who,
             copy_exception,
             ..
         } = self
         {
+            if !who.is_controller()
+                && !matches!(
+                    (who, source),
+                    (
+                        PlayerRecipient::TargetedPlayer { .. },
+                        TokenCopySource::Chosen(_)
+                    )
+                )
+            {
+                return Err(
+                    "CreateTokenCopies supports the controller, or a targeted player with a chosen source"
+                        .into(),
+                );
+            }
             if let Some(copy_exception) = copy_exception {
                 if context != EffectContext::Ability
                     && !matches!(source, TokenCopySource::PreviousEffectObject { .. })

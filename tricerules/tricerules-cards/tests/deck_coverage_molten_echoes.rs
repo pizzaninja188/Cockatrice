@@ -73,6 +73,7 @@ fn molten_echoes_copy_matching_creature_is_a_mandatory_typed_program() {
                 count: Amount::Fixed(1),
                 source: TokenCopySource::TriggerObject,
                 copy_exception: None, sacrifice_timing: None,
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
             })
     ));
     let [batch_slot] = copy.outputs.as_slice() else {

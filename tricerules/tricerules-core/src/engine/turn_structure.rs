@@ -185,6 +185,14 @@ impl GameEngine {
                 self.state.turn_step = TurnStep::Main1;
                 self.state.combat = None;
                 ev.push(ev_phase(self, rv1::PhaseId::Main1));
+                // CR 603.2b: these trigger as the phase begins, whatever the lore counters do.
+                self.fire_triggers(
+                    &[GameEvent::PhaseBegan {
+                        phase: rv1::PhaseId::Main1,
+                        active_player: ap,
+                    }],
+                    ev,
+                );
                 self.perform_precombat_saga_lore_action(ev)?;
                 self.apply_sbas(ev)?;
             }

@@ -153,7 +153,10 @@ bool supportedSchema()
         // server-only: the router turns each one into a FaceDownObjectMap entry, projected by type.
         // StackTargetsChanged is public: its stack object id is projected below and its targets are
         // TargetRefs, projected by type.
-        const QByteArray expected("9a41646667f1afc061e229eb7ff81032cca9ba69c61075464b00249645a67402");
+        // ExileCardCopyView renames PrepareSpellCopyView, and preparation_source its source; types
+        // and numbers are unchanged. Copies that no permanent prepared omit preparation_source. The
+        // copy's own object id stays paired with its generation below.
+        const QByteArray expected("b05267ba5c559834cde1046e0f5e78aef701170eddc761117175526db532bfaf");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -680,7 +683,7 @@ bool RuledPresentationIdentity::walk(Message *message, Walk &context)
         {"TriggerNeedsTarget.source_permanent_id", "source_zone_change_generation"},
         {"PreparationSource.object_id", "zone_change_generation"},
         {"PreparationState.copy_object_id", "copy_zone_change_generation"},
-        {"PrepareSpellCopyView.object_id", "zone_change_generation"},
+        {"ExileCardCopyView.object_id", "zone_change_generation"},
         {"BattlefieldObject.object_id", "zone_change_generation"},
         {"StackAbilitySource.object_id", "zone_change_generation"},
         {"PublicHandCard.object_id", "zone_change_generation"},

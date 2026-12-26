@@ -173,7 +173,7 @@ fn preparation_display_identity_matches_the_whole_card_database_entry() {
         });
         let copy = views
             .flat_map(|view| &view.per_player)
-            .flat_map(|player| &player.prepare_spell_copies)
+            .flat_map(|player| &player.exile_card_copies)
             .find(|copy| copy.display_name == name);
         assert!(
             copy.is_some(),
