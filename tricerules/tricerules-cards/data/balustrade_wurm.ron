@@ -1,0 +1,30 @@
+// Oracle 2dd32fec-5bc3-4cc0-a9b4-814229a64914; source/rulings checked 2026-12-26 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 113.6m (the ability functions only from the graveyard), 602.5d (activate only as a sorcery), 614.1c
+// (enters with a counter), 122.1h (finality) and 400.7 (a card that left the graveyard is a new object).
+// The condition restricts only activation, so it isn't checked again on resolution.
+// CR 113.6g: "can't be countered" functions on the stack.
+(
+  id: "balustrade_wurm",
+  name: "Balustrade Wurm",
+  face_id: "balustrade_wurm",
+  mana_cost: "{3}{G}{G}",
+  types: ["Creature", "Wurm"],
+  power: 5,
+  toughness: 5,
+  keywords: [Trample, Haste],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCountered,
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([3]),
+    source_zone: Graveyard,
+    costs: [Mana("{2}{G}{G}")],
+    conditions: [Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))],
+    effect: [PutAbilitySourceOntoBattlefield(entry_counters: [(counter: Finality, count: 1)])],
+    timing: SorcerySpeed,
+  )],
+)

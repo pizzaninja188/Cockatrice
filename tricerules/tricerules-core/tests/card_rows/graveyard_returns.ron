@@ -1,0 +1,163 @@
+[
+  (
+    name: "balustrade wurm returns at four card types and is exiled when it would die",
+    setup: [
+      Graveyard(card: "balustrade_wurm"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "sol_ring"),
+      Hand(card: "shock"),
+      Hand(card: "fog"),
+      Hand(card: "murder"),
+    ],
+    play: [
+      // Creature, land and artifact are three types.
+      Rejected(Activate(source: "balustrade_wurm", mana: "{2}{G}{G}")),
+      Cast(card: "shock", targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "fog"),
+      // Only as a sorcery.
+      Rejected(Activate(source: "balustrade_wurm", mana: "{2}{G}{G}")),
+      ResolveAll,
+      Activate(source: "balustrade_wurm", mana: "{2}{G}{G}"),
+      ResolveAll,
+      Expect([
+        InZone("balustrade_wurm", "Battlefield"),
+        Counters("balustrade_wurm", Finality, 1),
+        Untapped("balustrade_wurm"),
+        PowerToughness("balustrade_wurm", 5, 5),
+        Has("balustrade_wurm", Trample),
+      ]),
+      Cast(card: "murder", targets: [Object("balustrade_wurm")]),
+      ResolveAll,
+      Expect([InZone("balustrade_wurm", "Exile")]),
+    ],
+  ),
+  (
+    name: "returned balustrade wurm has haste",
+    setup: [
+      Graveyard(card: "balustrade_wurm"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "shock"),
+    ],
+    play: [
+      Activate(source: "balustrade_wurm", mana: "{2}{G}{G}"),
+      ResolveAll,
+      Attack(["balustrade_wurm"]),
+      Block([]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 15), InZone("balustrade_wurm", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "balustrade wurm can't be countered",
+    setup: [Hand(card: "balustrade_wurm"), Hand(card: "counterspell")],
+    play: [
+      Cast(card: "balustrade_wurm"),
+      Cast(card: "counterspell", targets: [Object("balustrade_wurm")]),
+      ResolveAll,
+      Expect([
+        InZone("counterspell", "Graveyard"),
+        InZone("balustrade_wurm", "Battlefield"),
+        Counters("balustrade_wurm", Finality, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "resurrected cultist still returns if delirium ends in response",
+    setup: [
+      Graveyard(card: "resurrected_cultist"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "preordain"),
+      Hand(card: "rapid_decay"),
+      Hand(card: "unsummon"),
+    ],
+    play: [
+      Activate(source: "resurrected_cultist", mana: "{2}{B}{B}"),
+      Cast(card: "rapid_decay", targets: [Object("forest"), Object("sol_ring")]),
+      ResolveAll,
+      Expect([
+        InZone("forest", "Exile"),
+        InZone("resurrected_cultist", "Battlefield"),
+        Counters("resurrected_cultist", Finality, 1),
+        PowerToughness("resurrected_cultist", 4, 1),
+      ]),
+      // Finality doesn't stop it going to its owner's hand.
+      Cast(card: "unsummon", targets: [Object("resurrected_cultist")]),
+      ResolveAll,
+      Expect([InZone("resurrected_cultist", "Hand")]),
+    ],
+  ),
+  (
+    name: "resurrected cultist exiled in response doesn't return",
+    setup: [
+      Graveyard(card: "resurrected_cultist"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "preordain"),
+      Hand(card: "coffin_purge"),
+    ],
+    play: [
+      Activate(source: "resurrected_cultist", mana: "{2}{B}{B}"),
+      Cast(card: "coffin_purge", targets: [Object("resurrected_cultist")]),
+      ResolveAll,
+      Expect([InZone("resurrected_cultist", "Exile")]),
+    ],
+  ),
+  (
+    name: "uchbenbak counts lands and itself but not instants among eight permanent cards",
+    setup: [
+      Graveyard(card: "uchbenbak,_the_great_mistake"),
+      Graveyard(card: "forest", name: "land_a"),
+      Graveyard(card: "forest", name: "land_b"),
+      Graveyard(card: "forest", name: "land_c"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "jace_beleren"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      Battlefield(card: "grizzly_bears"),
+      Hand(card: "murder"),
+    ],
+    play: [
+      // Seven permanent cards.
+      Rejected(Activate(source: "uchbenbak,_the_great_mistake", mana: "{4}{U}{B}")),
+      Cast(card: "murder", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Activate(source: "uchbenbak,_the_great_mistake", mana: "{4}{U}{B}"),
+      ResolveAll,
+      Expect([
+        InZone("uchbenbak,_the_great_mistake", "Battlefield"),
+        Counters("uchbenbak,_the_great_mistake", Finality, 1),
+        PowerToughness("uchbenbak,_the_great_mistake", 6, 4),
+        Has("uchbenbak,_the_great_mistake", Vigilance),
+        Has("uchbenbak,_the_great_mistake", Menace),
+      ]),
+    ],
+  ),
+  (
+    name: "punishing punch costs two less with two creature cards and deals twice the power",
+    setup: [
+      Hand(card: "punishing_punch"),
+      Hand(card: "shock"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "sol_ring"),
+      Battlefield(card: "grizzly_bears", name: "mine"),
+      Battlefield(card: "storm_crow", name: "doomed"),
+      Battlefield(card: "giant_spider", name: "spider", player: 1),
+      Battlefield(card: "grizzly_bears", name: "theirs", player: 1),
+    ],
+    play: [
+      // One creature card, and the sol ring isn't one.
+      Rejected(Cast(card: "punishing_punch", mana: "{G}", targets: [Object("mine"), Group(1, Object("spider"))])),
+      Cast(card: "shock", targets: [Object("doomed")]),
+      ResolveAll,
+      Rejected(Cast(card: "punishing_punch", mana: "{G}", targets: [Object("theirs"), Group(1, Object("spider"))])),
+      Rejected(Cast(card: "punishing_punch", mana: "{G}", targets: [Object("mine"), Group(1, Object("mine"))])),
+      Cast(card: "punishing_punch", mana: "{G}", targets: [Object("mine"), Group(1, Object("spider"))]),
+      ResolveAll,
+      Expect([InZone("spider", "Graveyard"), InZone("mine", "Battlefield")]),
+    ],
+  ),
+]

@@ -67,39 +67,48 @@ fn rabid_bite_publishes_independent_groups_and_rejects_forged_roles_atomically()
 }
 
 #[test]
-fn rabid_bite_uses_the_sources_current_power() {
-    let mut engine = engine_at_main1(
-        85_101,
-        Some([
-            deck_with("forest", &["rabid_bite", "grizzly_bears"]),
-            deck_with("forest", &["colossal_dreadmaw"]),
-        ]),
-    );
-    let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
-    let recipient = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
-    ensure_in_hand(&mut engine, 0, "rabid_bite");
-    give_mana(
-        &mut engine,
-        0,
-        ManaGift {
-            g: 2,
-            ..Default::default()
-        },
-    );
+fn bites_use_the_sources_current_power() {
+    // Punishing Punch deals twice the power.
+    for (bite, green, expected) in [("rabid_bite", 2, 3), ("punishing_punch", 3, 6)] {
+        let mut engine = engine_at_main1(
+            85_101,
+            Some([
+                deck_with("forest", &[bite, "grizzly_bears"]),
+                deck_with("forest", &["colossal_dreadmaw"]),
+            ]),
+        );
+        let source = relocate_to_battlefield(&mut engine, 0, "grizzly_bears", false);
+        let recipient = relocate_to_battlefield(&mut engine, 1, "colossal_dreadmaw", false);
+        engine
+            .state
+            .objects
+            .get_mut(&recipient)
+            .expect("recipient")
+            .set_counter(CounterKind::PlusOnePlusOne, 4);
+        ensure_in_hand(&mut engine, 0, bite);
+        give_mana(
+            &mut engine,
+            0,
+            ManaGift {
+                g: green,
+                ..Default::default()
+            },
+        );
 
-    let spell = hand_index_for_card(&engine, 0, "rabid_bite");
-    engine
-        .apply_scenario_command(0, &cast_spell(spell, bite_targets(source, recipient)))
-        .expect("cast Rabid Bite");
-    engine
-        .state
-        .objects
-        .get_mut(&source)
-        .expect("source")
-        .set_counter(CounterKind::PlusOnePlusOne, 1);
-    resolve_entire_stack_two_player(&mut engine);
+        let spell = hand_index_for_card(&engine, 0, bite);
+        engine
+            .apply_scenario_command(0, &cast_spell(spell, bite_targets(source, recipient)))
+            .expect("cast the bite");
+        engine
+            .state
+            .objects
+            .get_mut(&source)
+            .expect("source")
+            .set_counter(CounterKind::PlusOnePlusOne, 1);
+        resolve_entire_stack_two_player(&mut engine);
 
-    assert_eq!(engine.state.objects[&recipient].damage, 3);
+        assert_eq!(engine.state.objects[&recipient].damage, expected, "{bite}");
+    }
 }
 
 #[test]

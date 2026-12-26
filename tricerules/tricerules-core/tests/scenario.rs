@@ -507,6 +507,9 @@ mod issue_370_graveyard_count_cost_reduction;
 #[path = "scenario/issue_371_graveyard_count_tokens.rs"]
 mod issue_371_graveyard_count_tokens;
 
+#[path = "scenario/issue_376_graveyard_returns.rs"]
+mod issue_376_graveyard_returns;
+
 #[path = "scenario/issue_384_terror_tide.rs"]
 mod issue_384_terror_tide;
 
