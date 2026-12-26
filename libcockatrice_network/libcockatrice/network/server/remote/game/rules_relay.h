@@ -47,6 +47,12 @@ public:
     bool validateDeck(const ruled::v1::PlayerDeck &deck, ruled::v1::GameFormat format, ruled::v1::IpcResponse &out);
     bool previewPayment(int playerId, const ruled::v1::PreviewPayment &preview, ruled::v1::IpcResponse &out);
     bool sessionEnd();
+    /// How long a live game waits for a connected engine that has not answered yet. A closed
+    /// connection is reported at once, whatever this is.
+    void setSessionResponseLimit(int milliseconds)
+    {
+        sessionResponseLimitMs = milliseconds;
+    }
     void setDiagnostics(RuledServerDiagnostics *value)
     {
         diagnostics = value;
@@ -54,7 +60,7 @@ public:
 
 private:
     bool writeFrame(const google::protobuf::Message &msg);
-    bool readFrame(QByteArray &out);
+    bool readFrame(QByteArray &out, QString &failure);
     bool exchange(const ruled::v1::IpcEnvelope &request, ruled::v1::IpcResponse &response);
     QString engineHost() const;
     quint16 enginePort() const;
@@ -64,6 +70,7 @@ private:
     /// to the connection, so after this a dropped socket is unrecoverable and must not be silently
     /// reconnected — see connectIfNeeded().
     bool sessionActive = false;
+    int sessionResponseLimitMs = 60000;
     RuledServerDiagnostics *diagnostics = nullptr;
 };
 

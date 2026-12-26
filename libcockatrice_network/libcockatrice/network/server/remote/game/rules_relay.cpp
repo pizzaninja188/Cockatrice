@@ -4,11 +4,19 @@
 #include "version_string.h"
 
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QHostAddress>
 #include <QTcpSocket>
 #include <QtEndian>
 #include <google/protobuf/message.h>
 #include <libcockatrice/protocol/pb/ruled_v1.pb.h>
+
+namespace
+{
+/// The response limit before a session exists, when giving up costs only a retry. In a session it
+/// is the point at which a working engine is logged as slow.
+constexpr int RESPONSE_LIMIT_MS = 5000;
+} // namespace
 
 RulesRelay::RulesRelay(QObject *parent) : QObject(parent), socket(new QTcpSocket(this))
 {
@@ -87,46 +95,60 @@ bool RulesRelay::writeFrame(const google::protobuf::Message &msg)
     return true;
 }
 
-bool RulesRelay::readFrame(QByteArray &out)
+bool RulesRelay::readFrame(QByteArray &out, QString &failure)
 {
+    QElapsedTimer elapsed;
+    elapsed.start();
+    const int limitMs = sessionActive ? sessionResponseLimitMs : RESPONSE_LIMIT_MS;
+    bool reportedSlow = false;
     // QIODevice::read may return fewer than requested; always loop until the length prefix
     // and the payload are complete. A partial length read produced truncated frames and
     // short/garbled zone-view data.
-    char lenLeRaw[4];
-    {
-        int got = 0;
-        while (got < 4) {
-            if (socket->bytesAvailable() <= 0 && !socket->waitForReadyRead(5000)) {
-                return false;
+    const auto readExactly = [&](char *data, qint64 size) {
+        qint64 got = 0;
+        while (got < size) {
+            if (socket->bytesAvailable() <= 0) {
+                // The sidecar process closes its socket when it dies, so silence on an open
+                // connection means it is still computing. Losing the session there would end a
+                // healthy game, because the engine state lives only in that session.
+                const qint64 waited = elapsed.elapsed();
+                if (waited >= limitMs) {
+                    failure = QStringLiteral("The rules engine did not answer within %1 ms").arg(limitMs);
+                    return false;
+                }
+                if (!reportedSlow && waited >= RESPONSE_LIMIT_MS) {
+                    qWarning() << "RulesRelay: the rules engine is still working after" << waited << "ms";
+                    reportedSlow = true;
+                }
+                const qint64 nextStop = reportedSlow ? limitMs : qMin(limitMs, RESPONSE_LIMIT_MS);
+                if (!socket->waitForReadyRead(static_cast<int>(nextStop - waited)) &&
+                    socket->state() != QAbstractSocket::ConnectedState && socket->bytesAvailable() <= 0) {
+                    failure = socket->errorString();
+                    return false;
+                }
+                continue;
             }
-            const qint64 n = socket->read(lenLeRaw + got, 4 - got);
+            const qint64 n = socket->read(data + got, size - got);
             if (n <= 0) {
+                failure = socket->errorString();
                 return false;
             }
-            got += static_cast<int>(n);
+            got += n;
         }
+        return true;
+    };
+    quint32 bigEndianLength = 0;
+    if (!readExactly(reinterpret_cast<char *>(&bigEndianLength), sizeof(bigEndianLength))) {
+        return false;
     }
-    const quint32 len = (static_cast<quint32>(static_cast<unsigned char>(lenLeRaw[0])) << 24) |
-                        (static_cast<quint32>(static_cast<unsigned char>(lenLeRaw[1])) << 16) |
-                        (static_cast<quint32>(static_cast<unsigned char>(lenLeRaw[2])) << 8) |
-                        static_cast<quint32>(static_cast<unsigned char>(lenLeRaw[3]));
+    const quint32 len = qFromBigEndian(bigEndianLength);
     // Sane cap (full zone sync for two 60-card decks is a few KB).
     if (len == 0 || len > 16U * 1024U * 1024U) {
+        failure = QStringLiteral("Invalid frame length from the rules engine");
         return false;
     }
     out.resize(static_cast<int>(len));
-    qint64 got = 0;
-    while (got < static_cast<qint64>(len)) {
-        if (socket->bytesAvailable() <= 0 && !socket->waitForReadyRead(5000)) {
-            return false;
-        }
-        const qint64 n = socket->read(out.data() + got, static_cast<qint64>(len) - got);
-        if (n <= 0) {
-            return false;
-        }
-        got += n;
-    }
-    return true;
+    return readExactly(out.data(), len);
 }
 
 bool RulesRelay::sessionStart(quint64 gameId,
@@ -209,14 +231,7 @@ bool RulesRelay::validateDeck(const QStringList &cardNames, ruled::v1::IpcRespon
     for (const QString &name : cardNames) {
         vd->add_card_names(name.toStdString());
     }
-    if (!writeFrame(env)) {
-        return false;
-    }
-    QByteArray frame;
-    if (!readFrame(frame)) {
-        return false;
-    }
-    return out.ParseFromArray(frame.constData(), frame.size());
+    return exchange(env, out);
 }
 
 bool RulesRelay::validateDeck(const ruled::v1::PlayerDeck &deck,
@@ -249,9 +264,23 @@ bool RulesRelay::exchange(const ruled::v1::IpcEnvelope &request, ruled::v1::IpcR
     if (diagnostics)
         diagnostics->engineRequest(request);
     QByteArray frame;
-    if (!writeFrame(request) || !readFrame(frame) || !response.ParseFromArray(frame.constData(), frame.size())) {
+    QString failure;
+    bool succeeded = writeFrame(request);
+    if (!succeeded) {
+        failure = socket->errorString();
+    } else if (readFrame(frame, failure)) {
+        succeeded = response.ParseFromArray(frame.constData(), frame.size());
+        if (!succeeded)
+            failure = QStringLiteral("Unreadable response from the rules engine");
+    } else {
+        succeeded = false;
+    }
+    if (!succeeded) {
+        qWarning() << "RulesRelay: engine exchange failed:" << failure;
         if (diagnostics)
-            diagnostics->transportError(socket->errorString());
+            diagnostics->transportError(failure);
+        // A late or partial answer must never be read as the answer to a later request.
+        socket->abort();
         return false;
     }
     if (diagnostics)
