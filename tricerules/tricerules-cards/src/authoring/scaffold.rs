@@ -10,7 +10,7 @@ use super::{
     canonical_face_id, normalize_name, parse_type_line, source_faces, source_layout, str_field,
     SourceFace, SourceLayout,
 };
-use crate::{external_oracle_lines, portable_file_stem, slugify, Layout};
+use crate::{external_oracle_lines, portable_file_stem, slugify, Layout, OracleNameIndex};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Selection<'a> {
@@ -167,22 +167,24 @@ fn deduplicate(cards: Vec<Value>) -> Result<BTreeMap<String, Value>, String> {
     Ok(result)
 }
 
-fn names_for_card(card: &Value) -> BTreeSet<String> {
-    let mut names = BTreeSet::from([normalize_name(str_field(card, "name"))]);
-    names.extend(
-        source_faces(card)
-            .into_iter()
-            .map(|face| normalize_name(face.name)),
-    );
-    names.remove("");
+/// The face names the registry will accept for the card besides its full name; see
+/// [`crate::CardDefinition::deck_input_names`].
+fn face_aliases(card: &Value) -> Vec<&str> {
+    let full = normalize_name(str_field(card, "name"));
+    let mut names: Vec<_> = source_faces(card).iter().map(|face| face.name).collect();
+    if str_field(card, "layout") == "prepare" {
+        names.truncate(1);
+    }
+    names.retain(|name| normalize_name(name) != full);
     names
 }
 
-fn name_index(cards: &BTreeMap<String, Value>) -> BTreeMap<String, BTreeSet<String>> {
-    let mut index: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+fn name_index(cards: &BTreeMap<String, Value>) -> OracleNameIndex {
+    let mut index = OracleNameIndex::default();
     for (oracle_id, card) in cards {
-        for name in names_for_card(card) {
-            index.entry(name).or_default().insert(oracle_id.clone());
+        index.insert_full_name(str_field(card, "name"), oracle_id);
+        for name in face_aliases(card) {
+            index.insert_face_alias(name, oracle_id);
         }
     }
     index
@@ -462,28 +464,29 @@ pub fn build(
     let mut emitted_oracle_ids = HashSet::new();
 
     for requested_name in &requested {
-        let normalized = normalize_name(requested_name);
-        let Some(matches) = index.get(&normalized) else {
+        let matches = index.candidates(requested_name).collect::<Vec<_>>();
+        if matches.is_empty() {
             manifest.rejected.push(RejectedEntry {
                 requested_name: requested_name.clone(),
                 reason: "unknown exact name".into(),
             });
             continue;
-        };
+        }
         if matches.len() != 1 {
             manifest.ambiguous.push(AmbiguousEntry {
                 requested_name: requested_name.clone(),
-                oracle_ids: matches.iter().cloned().collect(),
+                oracle_ids: matches.iter().map(|id| id.to_string()).collect(),
             });
             continue;
         }
-        let oracle_id = matches.iter().next().expect("one match");
+        let oracle_id = matches[0];
         let card = &cards[oracle_id];
         let name = str_field(card, "name").to_string();
         let id = slugify(&name);
-        if let Some(colliding_name) = names_for_card(card)
-            .iter()
-            .find(|name| index.get(*name).is_some_and(|ids| ids.len() > 1))
+        let aliases = face_aliases(card);
+        if let Some(colliding_name) = std::iter::once(name.as_str())
+            .chain(aliases.iter().copied())
+            .find(|name| index.candidates(name).any(|id| id != oracle_id))
         {
             manifest.rejected.push(RejectedEntry {
                 requested_name: requested_name.clone(),
@@ -501,26 +504,26 @@ pub fn build(
             continue;
         }
         if existing.ids.contains(&id)
-            || names_for_card(card)
-                .iter()
-                .any(|name| existing.names.contains(name))
+            || std::iter::once(name.as_str())
+                .chain(aliases)
+                .any(|name| existing.names.contains(&normalize_name(name)))
         {
             manifest.already_implemented.push(ExistingEntry {
                 requested_name: requested_name.clone(),
                 name,
-                oracle_id: oracle_id.clone(),
+                oracle_id: oracle_id.to_string(),
                 inspect_only: inspect_existing,
             });
             continue;
         }
-        if !emitted_oracle_ids.insert(oracle_id.clone()) {
+        if !emitted_oracle_ids.insert(oracle_id) {
             continue;
         }
         match render(card, provenance) {
             Ok(file) => {
                 manifest.scaffolded.push(ScaffoldedEntry {
                     name,
-                    oracle_id: oracle_id.clone(),
+                    oracle_id: oracle_id.to_string(),
                     file: file.file_name.clone(),
                 });
                 files.push(file);
@@ -967,6 +970,49 @@ mod tests {
         .unwrap();
         assert_eq!(output.files.len(), 1);
         assert!(output.files[0].contents.contains("oracle-alpha"));
+    }
+
+    #[test]
+    fn a_name_reused_as_a_face_scaffolds_the_card_that_owns_it() {
+        let spell = |id: &str, name: &str| {
+            card(
+                "normal",
+                id,
+                name,
+                vec![face(name, "Instant", "Draw a card.")],
+            )
+        };
+        let pair = |layout: &str, id: &str, first: &str, second: &str| {
+            card(
+                layout,
+                id,
+                &format!("{first} // {second}"),
+                vec![
+                    face(first, "Creature — Human", "Reach"),
+                    face(second, "Instant", "Draw a card."),
+                ],
+            )
+        };
+        let output = build(
+            vec![
+                spell("oracle-brainstorm", "Brainstorm"),
+                pair("prepare", "oracle-trio", "Harmonized Trio", "Brainstorm"),
+                spell("oracle-bind", "Bind"),
+                pair("split", "oracle-playtest", "Bind", "Liberate"),
+            ],
+            Selection::Batch("Brainstorm\nHarmonized Trio\nBind\nLiberate\n"),
+            &ExistingCards::default(),
+            "fixture",
+            false,
+        )
+        .unwrap();
+        let manifest: Value = serde_json::from_str(&output.manifest_json).unwrap();
+        assert_eq!(output.files.len(), 3, "{manifest}");
+        for id in ["oracle-brainstorm", "oracle-trio", "oracle-bind"] {
+            assert!(output.files.iter().any(|file| file.contents.contains(id)));
+        }
+        // The registry would reject a definition whose face alias is another card's name.
+        assert_eq!(manifest["rejected"][0]["requested_name"], "Liberate");
     }
 
     #[test]

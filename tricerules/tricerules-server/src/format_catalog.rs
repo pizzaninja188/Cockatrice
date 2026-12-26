@@ -3,6 +3,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Read};
+use tricerules_cards::{normalize_name, OracleNameIndex};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardLegality {
@@ -42,12 +43,9 @@ pub struct Catalog {
     pub hash: String,
     pub source_date: String,
     pub cards: HashMap<String, Card>,
-    /// Every game-record Oracle id carrying each normalized name or face alias. A name shared by
-    /// two game cards (Red Herring and its playtest card) resolves only through an engine pin.
-    names: HashMap<String, Vec<String>>,
-}
-pub fn normalize(name: &str) -> String {
-    name.trim().to_lowercase()
+    /// Every game record's names. A full name shared by two game cards (Red Herring and its
+    /// playtest card) resolves only through an engine pin.
+    names: OracleNameIndex,
 }
 fn legality(value: &Value) -> Result<CardLegality, String> {
     match value.as_str() {
@@ -70,7 +68,7 @@ impl Catalog {
             hash,
             source_date,
             cards: HashMap::new(),
-            names: HashMap::new(),
+            names: OracleNameIndex::default(),
         })
     }
     fn finish(self) -> Result<Self, String> {
@@ -125,17 +123,24 @@ impl Catalog {
     }
     /// The one game card a name denotes; `None` when absent or shared by several identities.
     pub fn find(&self, name: &str) -> Option<(&str, &Card)> {
-        match self.names.get(&normalize(name))?.as_slice() {
-            [id] => Some((id.as_str(), self.cards.get(id)?)),
-            _ => None,
+        let mut candidates = self.names.candidates(name);
+        let id = candidates.next()?;
+        if candidates.next().is_some() {
+            return None;
         }
+        self.card(id)
     }
     /// The card with Oracle id `oracle_id`, only when it carries `name`: a pinned engine
     /// definition selects its identity among same-name records and never accepts another.
     pub fn find_pinned(&self, name: &str, oracle_id: &str) -> Option<(&str, &Card)> {
-        let candidates = self.names.get(&normalize(name))?;
-        let id = candidates.iter().find(|id| id.as_str() == oracle_id)?;
-        Some((id.as_str(), self.cards.get(id)?))
+        self.names
+            .carries(name, oracle_id)
+            .then(|| self.card(oracle_id))?
+    }
+    fn card(&self, oracle_id: &str) -> Option<(&str, &Card)> {
+        self.cards
+            .get_key_value(oracle_id)
+            .map(|(id, card)| (id.as_str(), card))
     }
     fn insert(&mut self, record: Value) -> Result<(), String> {
         // Display-only records (tokens, emblems, art cards, front cards) share names with real
@@ -171,7 +176,7 @@ impl Catalog {
             if line == "Partner" {
                 partners.push(Partner::Ordinary);
             } else if let Some(other) = line.strip_prefix("Partner with ") {
-                partners.push(Partner::Named(normalize(other)));
+                partners.push(Partner::Named(normalize_name(other)));
             } else if let Some(family) = line.strip_prefix("Partner—") {
                 partners.push(Partner::Family(family.to_owned()));
             } else if line == "Choose a Background" {
@@ -258,7 +263,7 @@ impl Catalog {
             return Err("Unknown identity color".into());
         }
         let card = Card {
-            name: name.clone(),
+            name,
             colors,
             // The bulk file's `games` field describes its representative printing.
             standard: legality(&record["legalities"]["standard"])?,
@@ -286,21 +291,12 @@ impl Catalog {
             unknown_copy_rule,
             unknown_commander_rule,
         };
-        let mut aliases = vec![name];
-        for (i, face) in faces.iter().enumerate() {
-            if i == 0 || record["layout"] != "adventure" {
-                aliases.push(text(face, "name"));
-            }
-        }
-        for alias in aliases {
-            let key = normalize(&alias);
-            if key.is_empty() {
-                continue;
-            }
-            let candidates = self.names.entry(key).or_default();
-            if !candidates.contains(&id) {
-                candidates.push(id.clone());
-            }
+        self.names.insert_full_name(&card.name, &id);
+        // The inset spell of an Adventure, Omen or preparation card names only the spell, never
+        // the card itself (CR 716.4, 721.4, 723.4).
+        let inset = record["layout"] == "adventure" || record["layout"] == "prepare";
+        for face in faces.iter().take(if inset { 1 } else { faces.len() }) {
+            self.names.insert_face_alias(&text(face, "name"), &id);
         }
         self.cards.insert(id, card);
         Ok(())

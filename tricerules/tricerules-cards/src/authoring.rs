@@ -21,9 +21,7 @@ pub fn str_field<'a>(card: &'a Value, key: &str) -> &'a str {
     card.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-pub fn normalize_name(name: &str) -> String {
-    name.trim().to_lowercase()
-}
+pub use crate::normalize_name;
 
 /// Splits an MTG type line into (supertypes, card types, subtypes).
 pub fn parse_type_line(type_line: &str) -> (Vec<String>, Vec<String>, Vec<String>) {

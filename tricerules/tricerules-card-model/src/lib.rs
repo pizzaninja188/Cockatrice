@@ -21,10 +21,10 @@ pub use card_def::{
 };
 pub use identity::{
     ability_fallback, choice_fallback, external_oracle_lines, is_non_game_layout, mode_fallback,
-    resolve_external_presentation, select_oracle_spans, AbilityDefinitionId, AbilityId,
-    AbilityLinkId, AbilityPresentation, CardFaceDefinitionId, CardFaceId, ChoiceId,
-    ChoicePresentation, ExiledCohortId, IdentifiedAbility, ModeId, OracleId, OracleTextSpan,
-    ProgramOwnerId,
+    normalize_name, resolve_external_presentation, select_oracle_spans, AbilityDefinitionId,
+    AbilityId, AbilityLinkId, AbilityPresentation, CardFaceDefinitionId, CardFaceId, ChoiceId,
+    ChoicePresentation, ExiledCohortId, IdentifiedAbility, ModeId, OracleId, OracleNameIndex,
+    OracleTextSpan, ProgramOwnerId,
 };
 pub use mana::{ColorPip, FixedMana, ManaCost, ManaSymbol};
 pub use oracle_fragment::{resolve_oracle_fragment, FragmentError, OracleFragmentPart};

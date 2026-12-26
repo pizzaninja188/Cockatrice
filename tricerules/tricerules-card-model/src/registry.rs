@@ -12,7 +12,7 @@ use crate::primitives::{
     TriggerCondition, UnpaidTargets, ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
-use crate::{AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
+use crate::{normalize_name, AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
 use crate::{OracleFragmentPart, PresentationFaceMetadata};
 use once_cell::sync::Lazy;
 use ron::extensions::Extensions;
@@ -54,10 +54,6 @@ pub struct CardRegistry {
 }
 
 /// Name-index key normalization, applied to both stored names and lookup queries.
-fn normalize_name(name: &str) -> String {
-    name.trim().to_lowercase()
-}
-
 fn face_can_reference_attached_object(face: &CardFace) -> bool {
     if face.types.iter().any(|card_type| card_type == "Equipment") {
         return true;

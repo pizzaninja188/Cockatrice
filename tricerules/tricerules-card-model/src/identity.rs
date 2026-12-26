@@ -2,6 +2,7 @@
 
 use crate::oracle_fragment::{resolve_oracle_fragment, slice_scalars, OracleFragmentPart};
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 const RESERVED_IDS: &[&str] = &["fallback", "keyword", "spell"];
@@ -371,6 +372,71 @@ pub fn is_non_game_layout(layout: &str) -> bool {
         layout,
         "token" | "double_faced_token" | "emblem" | "art_series" | "front_card"
     )
+}
+
+/// Oracle ids by card name (trimmed, case-insensitive). An exact full name always outranks a face
+/// alias, so a face named after another card (Harmonized Trio // Brainstorm, Bind // Liberate)
+/// never makes that card's own name ambiguous.
+#[derive(Clone, Debug, Default)]
+pub struct OracleNameIndex {
+    names: HashMap<String, NamedOracleIds>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct NamedOracleIds {
+    full: BTreeSet<String>,
+    alias: BTreeSet<String>,
+}
+
+impl OracleNameIndex {
+    pub fn insert_full_name(&mut self, name: &str, oracle_id: &str) {
+        self.entry(name, |ids| &mut ids.full, oracle_id);
+    }
+
+    pub fn insert_face_alias(&mut self, name: &str, oracle_id: &str) {
+        self.entry(name, |ids| &mut ids.alias, oracle_id);
+    }
+
+    fn entry(
+        &mut self,
+        name: &str,
+        kind: impl FnOnce(&mut NamedOracleIds) -> &mut BTreeSet<String>,
+        oracle_id: &str,
+    ) {
+        let key = normalize_name(name);
+        if !key.is_empty() {
+            kind(self.names.entry(key).or_default()).insert(oracle_id.to_string());
+        }
+    }
+
+    /// Every identity `name` may denote: the cards with that full name or, only when there are
+    /// none, the cards with a face of that name. More than one is ambiguous.
+    pub fn candidates(&self, name: &str) -> impl ExactSizeIterator<Item = &str> {
+        static NONE: BTreeSet<String> = BTreeSet::new();
+        self.names
+            .get(&normalize_name(name))
+            .map_or(&NONE, |ids| {
+                if ids.full.is_empty() {
+                    &ids.alias
+                } else {
+                    &ids.full
+                }
+            })
+            .iter()
+            .map(String::as_str)
+    }
+
+    /// Whether `oracle_id` carries `name` as its full name or a face alias.
+    pub fn carries(&self, name: &str, oracle_id: &str) -> bool {
+        self.names
+            .get(&normalize_name(name))
+            .is_some_and(|ids| ids.full.contains(oracle_id) || ids.alias.contains(oracle_id))
+    }
+}
+
+/// The form in which card names are compared.
+pub fn normalize_name(name: &str) -> String {
+    name.trim().to_lowercase()
 }
 
 /// Resolve an all-or-fallback external presentation mapping against one external face text.

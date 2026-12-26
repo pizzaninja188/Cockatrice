@@ -1,6 +1,7 @@
 //! Pure deck construction validation. Executable-card support is an independent result.
-use crate::format_catalog::{normalize, Card, CardLegality, Catalog, Partner};
+use crate::format_catalog::{Card, CardLegality, Catalog, Partner};
 use std::collections::{BTreeMap, BTreeSet};
+use tricerules_cards::normalize_name;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -72,8 +73,9 @@ fn compatible(a: &Card, b: &Card) -> bool {
         Partner::Named(other) => {
             a.legendary
                 && b.legendary
-                && *other == normalize(&b.name)
-                && b.partners.contains(&Partner::Named(normalize(&a.name)))
+                && *other == normalize_name(&b.name)
+                && b.partners
+                    .contains(&Partner::Named(normalize_name(&a.name)))
         }
         Partner::Background => a.legendary && b.background,
         Partner::Doctor => a.legendary && a.creature && b.doctor,

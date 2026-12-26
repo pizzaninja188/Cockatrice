@@ -459,3 +459,70 @@ fn a_name_shared_by_two_game_cards_resolves_only_through_the_engine_pin() {
         "the pinned playtest identity is judged by its own legality"
     );
 }
+
+fn two_faced(layout: &str, name: &str) -> Value {
+    let mut row = card(name, "", &["U"], "");
+    row["layout"] = json!(layout);
+    row["card_faces"] = name
+        .split(" // ")
+        .map(|face| json!({"name":face,"type_line":"Instant","oracle_text":""}))
+        .collect();
+    row
+}
+
+#[test]
+fn a_full_card_name_outranks_face_aliases_in_any_record_order() {
+    let brainstorm = card("Brainstorm", "Instant", &["U"], "");
+    let bind = card("Bind", "Instant", &["G"], "");
+    let mut rows = vec![
+        brainstorm,
+        two_faced("prepare", "Harmonized Trio // Brainstorm"),
+        bind,
+        two_faced("split", "Bind // Liberate"),
+        two_faced("split", "Start // Fire"),
+        two_faced("split", "Fire // Ice"),
+        two_faced("prepare", "Theorix Metamage // Omit Variables"),
+    ];
+    for _ in 0..2 {
+        let c = catalog(rows.clone());
+        let found = |name: &str| c.find(name).map(|(id, _)| id);
+        assert_eq!(found("Brainstorm"), Some("Brainstorm"));
+        assert_eq!(
+            found("Harmonized Trio"),
+            Some("Harmonized Trio // Brainstorm")
+        );
+        assert_eq!(found("Bind"), Some("Bind"));
+        assert_eq!(found("Liberate"), Some("Bind // Liberate"), "unique alias");
+        assert_eq!(found("Fire"), None, "an alias of two records is ambiguous");
+        assert_eq!(
+            found("Omit Variables"),
+            None,
+            "an inset spell name never denotes its card"
+        );
+        assert_eq!(
+            c.find_pinned("Fire", "Fire // Ice").map(|(id, _)| id),
+            Some("Fire // Ice"),
+            "a pin selects among shared aliases"
+        );
+        rows.reverse();
+    }
+}
+
+#[test]
+fn a_commander_deck_with_names_reused_by_inset_spells_is_legal() {
+    let mut rows = records();
+    for name in ["Brainstorm", "Careful Study"] {
+        rows.push(card(name, "Instant", &["U"], ""));
+    }
+    rows.push(two_faced("prepare", "Harmonized Trio // Brainstorm"));
+    rows.push(two_faced("prepare", "Spellbook Seeker // Careful Study"));
+    let mut d = Deck {
+        mainboard: vec!["Island".into(); 99],
+        commanders: vec!["Blue Commander".into()],
+        ..Default::default()
+    };
+    d.mainboard[0] = "Brainstorm".into();
+    d.mainboard[1] = "Careful Study".into();
+    let report = validate(&catalog(rows), Format::Commander, &d, |_| SUPPORTED);
+    assert_eq!(report.legality, Legality::Legal, "{:?}", report.problems);
+}
