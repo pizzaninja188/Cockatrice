@@ -1273,6 +1273,7 @@ fn lower_alias_effect(
         | SpellEffectKind::Untap { subject }
         | SpellEffectKind::SetSuspected { subject, .. }
         | SpellEffectKind::PutCounters { subject, .. }
+        | SpellEffectKind::DoubleCounters { subject, .. }
         | SpellEffectKind::PumpTarget { subject, .. }
         | SpellEffectKind::CreateAttachedTokens {
             attached_to: AttachedTokenHosts::Subject(subject),

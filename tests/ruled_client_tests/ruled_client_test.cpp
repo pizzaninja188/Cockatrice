@@ -15926,6 +15926,79 @@ TEST_F(RuledClientTest, AnyNumberTriggerTargetsAcceptMultipleDeselectAndExplicit
     EXPECT_EQ(host.sentCommands[0].choose_trigger_target().targets(0).object_id(), 702u);
 }
 
+// Omnivorous Flytrap: "distribute two +1/+1 counters among one or two target creatures."
+TEST_F(RuledClientTest, TriggerCounterDivisionIsAskedOnlyForSeveralCreaturesAndKeepsTheTriggerUntilLegal)
+{
+    const auto offer = [this](quint32 total) {
+        ruled::v1::RuledEventBatch batch;
+        auto *trigger = batch.add_events()->mutable_trigger_needs_target();
+        trigger->set_source_permanent_id(100);
+        trigger->set_controller_player_id(kLocalPlayer);
+        trigger->mutable_targets()->mutable_counter_allocation()->set_fixed_total(total);
+        auto *group = trigger->mutable_targets()->add_groups();
+        group->set_min(1);
+        group->set_max(2);
+        for (const quint32 oid : {701u, 702u}) {
+            group->add_valid_permanent_ids(oid);
+            auto *candidate = group->add_valid_permanent_targets();
+            candidate->set_object_id(oid);
+            candidate->set_zone_change_generation(oid - 698u);
+        }
+        apply(batch);
+    };
+    const auto pick = [this](quint32 oid) {
+        ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PERMANENT, oid, kLocalPlayer));
+    };
+    QSignalSpy asked(state, &RuledClientState::triggerCounterDivisionRequested);
+
+    // One creature gets both counters without a question.
+    offer(2);
+    pick(702);
+    state->confirmPendingTriggerTargets();
+    EXPECT_EQ(asked.count(), 0);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto &single = host.sentCommands[0].choose_trigger_target();
+    ASSERT_EQ(single.targets_size(), 1);
+    EXPECT_EQ(single.targets(0).counter_amount(), 2u);
+    EXPECT_EQ(single.targets(0).expected_zone_change_generation(), 4u);
+    host.answerPendingAck(false);
+
+    // Two creatures share them.
+    pick(701);
+    state->confirmPendingTriggerTargets();
+    EXPECT_EQ(asked.count(), 1);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto division = state->pendingTriggerCounterDivision();
+    ASSERT_TRUE(division.has_value());
+    EXPECT_EQ(division->total, 2);
+    EXPECT_EQ(division->targetOids, (QVector<quint32>{702u, 701u}));
+    for (const auto &amounts : {QVector<int>{2}, QVector<int>{2, 0}, QVector<int>{2, 1}})
+        EXPECT_FALSE(state->submitPendingTriggerCounterDivision(*division, amounts));
+    pick(701);
+    EXPECT_FALSE(state->submitPendingTriggerCounterDivision(*division, {1, 1})) << "the targets changed";
+    pick(701);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_TRUE(state->hasPendingTriggerTarget());
+    ASSERT_TRUE(state->submitPendingTriggerCounterDivision(*division, {1, 1}));
+    ASSERT_EQ(host.sentCommands.size(), 2);
+    const auto &shared = host.sentCommands[1].choose_trigger_target();
+    ASSERT_EQ(shared.targets_size(), 2);
+    EXPECT_EQ(shared.targets(0).counter_amount(), 1u);
+    EXPECT_EQ(shared.targets(1).counter_amount(), 1u);
+    EXPECT_EQ(shared.targets(1).expected_zone_change_generation(), 3u);
+    host.answerPendingAck(false);
+
+    // A newer prompt makes the old answer stale, and a malformed offer sends nothing.
+    offer(2);
+    pick(702);
+    pick(701);
+    EXPECT_FALSE(state->submitPendingTriggerCounterDivision(*division, {1, 1}));
+    offer(1);
+    pick(702);
+    state->confirmPendingTriggerTargets();
+    EXPECT_EQ(host.sentCommands.size(), 2);
+}
+
 TEST_F(RuledClientTest, AnyNumberTriggerTargetsCanExplicitlyConfirmZero)
 {
     ruled::v1::RuledEventBatch batch;

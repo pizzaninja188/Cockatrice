@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <libcockatrice/protocol/pb/ruled_v1.pb.h>
 #include <limits>
+#include <numeric>
 
 bool ruledTargetRelationCompatible(const RuledTargetGroupData &group,
                                    ruled::v1::TargetRefKind kind,
@@ -1266,7 +1267,65 @@ void RuledClientState::confirmPendingTriggerTargets()
         emit triggerTargetSelectionChanged();
         return;
     }
+    if (pendingChoice->triggerTargets.counterAllocation) {
+        if (pendingTriggerCounterDivision()) {
+            emit triggerCounterDivisionRequested();
+            return;
+        }
+        const auto &allocation = *pendingChoice->triggerTargets.counterAllocation;
+        if (!allocation.valid) {
+            return;
+        }
+        // One creature gets every counter; no creatures get none.
+        const bool any = !pendingChoice->selectedTriggerTargetsByGroup.value(allocation.groupIndex).isEmpty();
+        sendPendingTriggerTargets(any ? QVector<int>{allocation.fixedTotal} : QVector<int>{});
+        return;
+    }
+    sendPendingTriggerTargets({});
+}
 
+std::optional<RuledClientState::TriggerCounterDivision> RuledClientState::pendingTriggerCounterDivision() const
+{
+    if (!hasPendingTriggerTarget()) {
+        return std::nullopt;
+    }
+    const auto &allocation = pendingChoice->triggerTargets.counterAllocation;
+    if (!allocation || !allocation->valid) {
+        return std::nullopt;
+    }
+    const auto targets = pendingChoice->selectedTriggerTargetsByGroup.value(allocation->groupIndex);
+    if (targets.size() < 2 || targets.size() > allocation->fixedTotal) {
+        return std::nullopt;
+    }
+    TriggerCounterDivision division;
+    division.total = allocation->fixedTotal;
+    division.choiceRevision = pendingChoiceRevision;
+    for (const auto &target : targets) {
+        division.targetOids.append(target.object_id());
+    }
+    return division;
+}
+
+bool RuledClientState::submitPendingTriggerCounterDivision(const TriggerCounterDivision &captured,
+                                                           const QVector<int> &amounts)
+{
+    const auto current = pendingTriggerCounterDivision();
+    if (!current || !(*current == captured) || amounts.size() != captured.targetOids.size() ||
+        std::any_of(amounts.cbegin(), amounts.cend(), [](int amount) { return amount <= 0; }) ||
+        std::accumulate(amounts.cbegin(), amounts.cend(), qint64{0}) != captured.total) {
+        return false;
+    }
+    sendPendingTriggerTargets(amounts);
+    return true;
+}
+
+void RuledClientState::sendPendingTriggerTargets(const QVector<int> &counterAmounts)
+{
+    const RuledTargetGroupData *counterGroup = nullptr;
+    if (const auto &allocation = pendingChoice->triggerTargets.counterAllocation; allocation && allocation->valid) {
+        counterGroup = &pendingChoice->triggerTargets.groups.at(allocation->groupIndex);
+    }
+    int counterIndex = 0;
     ruled::v1::RuledCommand command;
     auto *choice = command.mutable_choose_trigger_target();
     ruled::v1::SelectedSpellMode *mode = nullptr;
@@ -1276,10 +1335,12 @@ void RuledClientState::confirmPendingTriggerTargets()
     }
     for (const auto &targets : pendingChoice->selectedTriggerTargetsByGroup) {
         for (const auto &target : targets) {
-            if (mode) {
-                *mode->add_targets() = target;
-            } else {
-                *choice->add_targets() = target;
+            auto *submitted = mode ? mode->add_targets() : choice->add_targets();
+            *submitted = target;
+            if (counterGroup && target.group_index() == static_cast<quint32>(counterGroup->groupIndex)) {
+                submitted->set_counter_amount(static_cast<quint32>(counterAmounts.value(counterIndex++)));
+                submitted->set_expected_zone_change_generation(
+                    counterGroup->validPermanentGenerations.value(target.object_id()));
             }
         }
     }

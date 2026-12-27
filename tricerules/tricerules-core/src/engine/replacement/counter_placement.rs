@@ -3677,6 +3677,7 @@ impl GameEngine {
         let begun_flat = begun_self_counter
             || begun_poison
             || begun_distribution
+            || self.begun_double_counter_placement(&original_pending, Some(&original_replacement))
             || self
                 .begun_combined_counter_placement(&original_pending, Some(&original_replacement))
             || self.begun_wolf_counter_placement(&original_pending, Some(&original_replacement))

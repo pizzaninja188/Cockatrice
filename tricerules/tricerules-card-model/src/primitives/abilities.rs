@@ -672,21 +672,15 @@ impl ActivatedAbilityDef {
                 ));
             }
         }
-        let counter_distributions = self
-            .effect
-            .iter()
-            .filter(|effect| matches!(effect, SpellEffectKind::DistributeCounters { .. }))
-            .count();
-        if counter_distributions > 0
-            && (counter_distributions != 1
-                || allow_activated_modal_mode_effect
-                || self.modal.is_some()
-                || self.program.is_some()
-                || self.source_zone != AbilitySourceZone::Battlefield
-                || self.requires_opponent_target_choice())
-        {
-            return Err("counter distribution requires one direct nonmodal battlefield activated ability with controller-chosen targets".into());
-        }
+        SpellEffectKind::validate_distribution_owner(
+            &self.effect,
+            self.targeting.as_ref(),
+            !allow_activated_modal_mode_effect
+                && self.modal.is_none()
+                && self.program.is_none()
+                && self.source_zone == AbilitySourceZone::Battlefield
+                && !self.requires_opponent_target_choice(),
+        )?;
         if let Some(modal) = &self.modal {
             return self.validate_modal_shape(modal);
         }
@@ -2543,7 +2537,9 @@ impl TriggeredAbilityDef {
     /// to its self-entry trigger, whose resolution may read it too (Kitnap: "If the gift wasn't
     /// promised, ...").
     pub(crate) fn validate_effect(&self, effect: &SpellEffectKind) -> Result<(), String> {
-        if self.trigger == TriggerCondition::WhenSelfEntersBattlefield {
+        if matches!(effect, SpellEffectKind::DistributeCounters { .. }) {
+            effect.validate_counter_distribution()
+        } else if self.trigger == TriggerCondition::WhenSelfEntersBattlefield {
             effect.validate_in_self_entry_trigger()
         } else {
             effect.validate(EffectContext::Ability)
@@ -3301,6 +3297,13 @@ impl TriggeredAbilityDef {
         {
             return Err("Memory Jar hand cohorts require their exact delayed trigger".into());
         }
+        SpellEffectKind::validate_distribution_owner(
+            &self.effect,
+            self.targeting.as_ref(),
+            self.modal.is_none()
+                && self.program.is_none()
+                && self.source_zone == AbilitySourceZone::Battlefield,
+        )?;
         for effect in &self.effect {
             self.validate_effect(effect)?;
         }

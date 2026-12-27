@@ -2188,6 +2188,23 @@ public:
     [[nodiscard]] std::optional<RuledTargetGroupData> pendingTriggerTargetGroupData() const;
     bool stagePendingTriggerTarget(ruled::v1::TargetRefKind kind, quint32 oid, int targetPlayerId);
     void confirmPendingTriggerTargets();
+    /// The counters still to be divided among a trigger's chosen creatures (CR 603.3d).
+    struct TriggerCounterDivision
+    {
+        int total = 0;
+        QVector<quint32> targetOids;
+        quint64 choiceRevision = 0;
+
+        bool operator==(const TriggerCounterDivision &other) const
+        {
+            return total == other.total && targetOids == other.targetOids && choiceRevision == other.choiceRevision;
+        }
+    };
+    /// Set only while two or more chosen creatures share the offered counters.
+    [[nodiscard]] std::optional<TriggerCounterDivision> pendingTriggerCounterDivision() const;
+    /// Submit the trigger with one positive amount per creature. A stale prompt or a division that
+    /// does not add up sends nothing and keeps the trigger waiting.
+    bool submitPendingTriggerCounterDivision(const TriggerCounterDivision &captured, const QVector<int> &amounts);
     [[nodiscard]] bool isPendingTriggerTargetSelected(quint32 oid) const;
     [[nodiscard]] int pendingTriggerSelectedCount() const;
     [[nodiscard]] int pendingTriggerMinTargets() const;
@@ -2524,6 +2541,8 @@ signals:
     /// Local trigger-target staging changed without an authoritative batch; refresh the prompt's
     /// selected count and active target-group text immediately.
     void triggerTargetSelectionChanged();
+    /// The confirmed trigger targets share counters; ask how many each creature gets.
+    void triggerCounterDivisionRequested();
     void activationTargetSelectionChanged();
     /// Emitted once after each settled batch rebuilds the acting player's authoritative legal
     /// actions. Pending target UI uses it to discard selections that became stale mid-cast.
@@ -2581,6 +2600,8 @@ signals:
     void revealedPickChanged(bool started, QStringList cardNames, QVector<int> serverCardIds, int min, int max);
 
 private:
+    /// Send the staged trigger targets; `counterAmounts` follows the counter group's targets.
+    void sendPendingTriggerTargets(const QVector<int> &counterAmounts);
     [[nodiscard]] bool resolutionPickSelectionAdmitsSlots(const QList<int> &selectedServerCardIds) const;
     [[nodiscard]] bool resolutionPickSelectionAdmitsAlternatives(const QList<int> &selectedServerCardIds,
                                                                  bool complete) const;

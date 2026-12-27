@@ -312,6 +312,7 @@ Every signal is declared on `RuledClientState` and emitted by it or by the dispa
 | `blockerRejected()` | `GamePromptWidget` | Sticky error label; emitted *before* `combatStateChanged` so the refresh does not overwrite it. |
 | `combatDamageUiChanged()` | `TabGame` | Assign-combat-damage prompt (creature, assigned/total, legality). |
 | `spellTargetSelectionChanged()` | `CardItem`, `PlayerTarget` | Repaint target highlights. |
+| `triggerCounterDivisionRequested()` | `RuledPaymentUi` | Two or more confirmed trigger targets share counters: ask for each amount, then `submitPendingTriggerCounterDivision`. |
 | `spellDamageAllocationUiChanged()` | `CardItem`, `PlayerTarget`, `TabGame` | Repaint per-target damage allocation. |
 | `battlefieldMapUpdated()` | `CardItem`, `TabGame` | Repaint after the identity maps change. |
 | `stackHasItemsChanged(bool)` | `TabGame`, `GamePromptWidget` | Stack window visibility; pass-priority button text. |

@@ -27,7 +27,7 @@ const TARGETED_MODAL_ACTIVATED_COPY_FIXTURE: &str = r#"(
         costs: [Mana("{4}"), Tap], effect: [], timing: SorcerySpeed,
         modal: Some((min_modes: 1, max_modes: 1, modes: [
             (mode_id: "double_any_permanent", presentation: Fallback,
-                effects: [DoubleCounters(target: (kind: AnyPermanent))],
+                effects: [DoubleCounters(subject: Chosen((kind: AnyPermanent)))],
                 targeting: Some((groups: [
                     (min: 1, max: 1, prompt: "Choose a permanent", effect_indices: [0])
                 ]))

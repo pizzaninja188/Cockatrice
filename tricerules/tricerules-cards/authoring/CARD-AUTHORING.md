@@ -1749,6 +1749,19 @@ it connive", Baron Strucker) subjects are accepted;
 cards still need that observer. The reviewed owners are the twelve issue #303 cards in
 `tests/issue_303_connive.rs`.
 
+### Distributing and doubling counters
+
+"Distribute N counters among one, two, or ... target creatures" is `DistributeCounters(counter: ...,
+count: N, subject: Chosen((kind: Creature)))`. The player divides the counters while choosing
+targets (CR 601.2d), so it is accepted only once, directly in the effect list of a nonmodal
+activated or triggered ability of a battlefield permanent, and its target group's `max` cannot
+exceed N. Spells, modes, Programs and nested instructions do not support it yet.
+
+"Double the number of +1/+1 counters on ..." is `DoubleCounters(counter: Some(PlusOnePlusOne),
+subject: ...)`; omit `counter` to double every kind (Deepglow Skate). It may be the instruction of a
+`Conditional`. For "on those creatures", bind it to the distribution's target group, as Omnivorous
+Flytrap does with `effect_indices: [0, 1]`.
+
 ### Endure
 
 "[This creature] endures N" is the program instruction `Endure(subject: Source, amount: N)`, and

@@ -80,6 +80,48 @@ bool isUnacceptedCounterGroupActivation(const RuledClientState *state,
     }
     return !isAcceptedCounterGroupPayment(state, ability, actorPlayerId);
 }
+
+/// Asks how many counters each chosen creature gets. Empty when the player cancels.
+std::optional<QVector<int>>
+askCounterDivision(const RuledClientHost *host, const QString &cardName, int total, const QVector<quint32> &targetOids)
+{
+    QDialog dialog;
+    dialog.setWindowTitle(cardName.isEmpty() ? RuledPlayerActions::tr("Distribute counters")
+                                             : RuledPlayerActions::tr("Distribute counters — %1").arg(cardName));
+    auto *layout = new QFormLayout(&dialog);
+    layout->addRow(new QLabel(
+        RuledPlayerActions::tr("Distribute %1 counters. Each chosen creature gets at least one.").arg(total), &dialog));
+    QVector<QSpinBox *> rows;
+    for (const quint32 oid : targetOids) {
+        QString name = host->battlefieldCardName(oid);
+        if (name.isEmpty())
+            name = RuledPlayerActions::tr("Creature %1").arg(rows.size() + 1);
+        auto *quantity = new QSpinBox(&dialog);
+        quantity->setRange(1, total);
+        quantity->setValue(1);
+        layout->addRow(name, quantity);
+        rows.append(quantity);
+    }
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout->addRow(buttons);
+    const auto updateTotal = [rows, buttons, total]() {
+        qint64 sum = 0;
+        for (const auto *row : rows)
+            sum += row->value();
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(sum == total);
+    };
+    for (auto *row : rows)
+        QObject::connect(row, qOverload<int>(&QSpinBox::valueChanged), &dialog, updateTotal);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    updateTotal();
+    if (dialog.exec() != QDialog::Accepted)
+        return std::nullopt;
+    QVector<int> amounts;
+    for (const auto *row : rows)
+        amounts.append(row->value());
+    return amounts;
+}
 } // namespace
 
 bool RuledPaymentUi::resolvePendingAbilityCounterAllocation()
@@ -110,50 +152,19 @@ bool RuledPaymentUi::resolvePendingAbilityCounterAllocation()
 
     const PendingActivatedAbility captured = pending;
     QPointer<RuledPlayerActions> actionsGuard(actions);
-    QDialog dialog;
-    dialog.setWindowTitle(RuledPlayerActions::tr("Distribute counters — %1").arg(pending.cardName));
-    auto *layout = new QFormLayout(&dialog);
-    layout->addRow(new QLabel(RuledPlayerActions::tr("Distribute %1 counters. Each chosen creature gets at least one.")
-                                 .arg(data->counterAllocation->fixedTotal), &dialog));
-    QVector<QSpinBox *> rows;
+    QVector<quint32> targetOids;
     for (const auto &target : captured.selectedTargets) {
-        if (target.ref.group_index() != static_cast<quint32>(data->counterAllocation->groupIndex))
-            continue;
-        const RuledClientHost *host = RuledActions::host(actions->player->getGame());
-        QString name = host->battlefieldCardName(target.ref.object_id());
-        if (name.isEmpty())
-            name = RuledPlayerActions::tr("Creature %1").arg(rows.size() + 1);
-        auto *quantity = new QSpinBox(&dialog);
-        quantity->setRange(1, data->counterAllocation->fixedTotal);
-        quantity->setValue(1);
-        layout->addRow(name, quantity);
-        rows.append(quantity);
+        if (target.ref.group_index() == static_cast<quint32>(data->counterAllocation->groupIndex))
+            targetOids.append(target.ref.object_id());
     }
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    layout->addRow(buttons);
-    const auto updateTotal = [rows, buttons, total = data->counterAllocation->fixedTotal]() {
-        qint64 sum = 0;
-        for (const auto *row : rows)
-            sum += row->value();
-        buttons->button(QDialogButtonBox::Ok)->setEnabled(sum == total);
-    };
-    for (auto *row : rows)
-        QObject::connect(row, qOverload<int>(&QSpinBox::valueChanged), &dialog, updateTotal);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    updateTotal();
-    const bool accepted = dialog.exec() == QDialog::Accepted;
+    const auto amounts =
+        askCounterDivision(RuledActions::host(actions->player->getGame()), captured.cardName,
+                           data->counterAllocation->fixedTotal, targetOids);
     if (!actionsGuard)
         return false;
     auto *latestState = actionsGuard->player->getGame()->getGameEventHandler()->ruled();
     if (!latestState)
         return false;
-    std::optional<QVector<int>> amounts;
-    if (accepted) {
-        amounts.emplace();
-        for (const auto *row : rows)
-            amounts->append(row->value());
-    }
     return actionsGuard->ruledPendingCast->applyAbilityCounterChoiceAfterPrompt(
         *latestState, captured, *data, amounts, [this]() { cancelPendingActivatedAbility(); });
 }
@@ -161,6 +172,19 @@ bool RuledPaymentUi::resolvePendingAbilityCounterAllocation()
 RuledPaymentUi::RuledPaymentUi(RuledPlayerActions *value) : actions(value)
 {
     auto *state = actions->player->getGame()->getGameEventHandler()->ruled();
+    QObject::connect(state, &RuledClientState::triggerCounterDivisionRequested, actions, [this, state]() {
+        if (!actions->player->getPlayerInfo()->getLocal())
+            return;
+        const auto division = state->pendingTriggerCounterDivision();
+        if (!division)
+            return;
+        QPointer<RuledClientState> stateGuard(state);
+        const auto amounts = askCounterDivision(RuledActions::host(actions->player->getGame()), {},
+                                                division->total, division->targetOids);
+        // The trigger is mandatory: cancelling only returns to choosing its targets.
+        if (stateGuard && amounts)
+            stateGuard->submitPendingTriggerCounterDivision(*division, *amounts);
+    });
     QObject::connect(state, &RuledClientState::specialCastRequested, actions,
                      [this, state](quint32 oid, quint64 promptId) {
         if (!actions->player->getPlayerInfo()->getLocal())

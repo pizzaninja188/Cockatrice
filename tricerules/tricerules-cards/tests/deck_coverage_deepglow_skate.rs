@@ -1,4 +1,13 @@
-use tricerules_cards::primitives::{EffectContext, ObjectFilter, SpellEffectKind, TargetKind};
+use tricerules_cards::primitives::{
+    EffectContext, EffectSubject, ObjectFilter, SpellEffectKind, TargetKind,
+};
+
+fn double(target: ObjectFilter) -> SpellEffectKind {
+    SpellEffectKind::DoubleCounters {
+        counter: None,
+        subject: EffectSubject::Chosen(Box::new(target)),
+    }
+}
 
 #[test]
 fn counter_doubling_rejects_player_and_mixed_player_target_filters() {
@@ -11,9 +20,7 @@ fn counter_doubling_rejects_player_and_mixed_player_target_filters() {
             kind,
             ..Default::default()
         };
-        assert!(SpellEffectKind::DoubleCounters { target }
-            .validate(EffectContext::Ability)
-            .is_err());
+        assert!(double(target).validate(EffectContext::Ability).is_err());
     }
     let target = ObjectFilter {
         any_of: Some(vec![
@@ -28,15 +35,11 @@ fn counter_doubling_rejects_player_and_mixed_player_target_filters() {
         ]),
         ..Default::default()
     };
-    assert!(SpellEffectKind::DoubleCounters { target }
-        .validate(EffectContext::Ability)
-        .is_err());
-    assert!(SpellEffectKind::DoubleCounters {
-        target: ObjectFilter {
-            kind: TargetKind::AnyPermanent,
-            ..Default::default()
-        }
-    }
+    assert!(double(target).validate(EffectContext::Ability).is_err());
+    assert!(double(ObjectFilter {
+        kind: TargetKind::AnyPermanent,
+        ..Default::default()
+    })
     .validate(EffectContext::Ability)
     .is_ok());
 }

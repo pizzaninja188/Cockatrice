@@ -3220,7 +3220,9 @@ pub enum SpellEffectKind {
     /// Announce a fixed total divided among the chosen creature targets before paying costs
     /// (CR 601.2d, 602.2b). Ajani, Sleeper Agent and Ajani, Mentor of Heroes share this leaf;
     /// their authored target groups distinguish optional targets and controller restrictions.
-    /// Initially admitted only in direct nonmodal battlefield loyalty ability lists.
+    /// Omnivorous Flytrap announces its division as its trigger is put on the stack (CR 603.3d).
+    /// Admitted only as the one distribution of a direct nonmodal activated or triggered ability
+    /// list with a battlefield source.
     DistributeCounters {
         counter: CounterKind,
         count: u32,
@@ -3255,10 +3257,13 @@ pub enum SpellEffectKind {
     /// each kind already on each chosen recipient. Atraxa, Evolution Sage, Inexorable Tide,
     /// Tezzeret's Gambit, Flux Channeler, and Karn's Bastion share this action.
     Proliferate,
-    /// CR 701.10e: add the current amount of every counter kind on each legal target.
-    /// Deepglow Skate and Vorel of the Hull Clade share ordinary effect-origin placement.
+    /// CR 701.10e: put on each subject as many counters as it already has, as an ordinary
+    /// effect-origin placement. `counter: None` doubles every kind (Deepglow Skate, Gilder
+    /// Bairn); a named kind doubles only that one (Omnivorous Flytrap).
     DoubleCounters {
-        target: ObjectFilter,
+        #[serde(default)]
+        counter: Option<CounterKind>,
+        subject: EffectSubject,
     },
     /// Aetheric Amplifier doubles counters on the player controlling the resolving ability.
     /// Model admission is limited to a direct legacy leaf in the supported activated-modal owner.
@@ -4767,7 +4772,7 @@ impl SpellEffectKind {
         }
         if !effect.supports_conditional_instruction() {
             return Err(
-                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, AddMana, ApplyPermanentModifier, and AdditionalCombatPhase effects"
+                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, DoubleCounters, AddMana, ApplyPermanentModifier, and AdditionalCombatPhase effects"
                     .into(),
             );
         }
@@ -4815,6 +4820,8 @@ impl SpellEffectKind {
                 | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
                 // Kitnap: "If the gift wasn't promised, put three stun counters on it."
                 | SpellEffectKind::PutCounters { .. }
+                // Omnivorous Flytrap: "double the number of +1/+1 counters on those creatures."
+                | SpellEffectKind::DoubleCounters { .. }
                 // Soulbright Seeker: "add {R}{R}{R}{R}."
                 | SpellEffectKind::AddMana { .. }
                 // Donatello, Mutant Mechanic: "it becomes a 0/0 Robot creature."
@@ -5023,6 +5030,9 @@ impl SpellEffectKind {
             } | SpellEffectKind::PutCounters {
                 subject: EffectSubject::AttachedObject,
                 ..
+            } | SpellEffectKind::DoubleCounters {
+                subject: EffectSubject::AttachedObject,
+                ..
             } | SpellEffectKind::RemoveCounters {
                 subject: EffectSubject::AttachedObject,
                 ..
@@ -5101,6 +5111,9 @@ impl SpellEffectKind {
                 attached_to: AttachedTokenHosts::Subject(EffectSubject::TriggerObject),
                 ..
             } | SpellEffectKind::PutCounters {
+                subject: EffectSubject::TriggerObject,
+                ..
+            } | SpellEffectKind::DoubleCounters {
                 subject: EffectSubject::TriggerObject,
                 ..
             } | SpellEffectKind::RemoveCounters {
@@ -5404,6 +5417,7 @@ impl SpellEffectKind {
                 ..
             }
             | Self::PutCounters { subject, .. }
+            | Self::DoubleCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
             | Self::PutCounterSnapshot { subject, .. } => is_previous_object(subject),
@@ -5905,6 +5919,7 @@ impl SpellEffectKind {
             }
             | SpellEffectKind::PutCounters { subject, .. }
             | SpellEffectKind::DistributeCounters { subject, .. }
+            | SpellEffectKind::DoubleCounters { subject, .. }
             | SpellEffectKind::RemoveCounters { subject, .. }
             | SpellEffectKind::RemoveAllCounters { subject, .. }
             | SpellEffectKind::PutCounterSnapshot { subject, .. } => match subject {
@@ -5944,7 +5959,6 @@ impl SpellEffectKind {
             } => vec![TargetRole::Filtered(target)],
             SpellEffectKind::DamageTarget { target, .. }
             | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { target, .. }
-            | SpellEffectKind::DoubleCounters { target }
             | SpellEffectKind::ExileIfWouldDieThisTurn {
                 subject: ExileInsteadSubject::Target(target),
             }
@@ -6751,27 +6765,70 @@ impl SpellEffectKind {
         self.validate_inner(context, false, context == EffectContext::Ability)
     }
 
-    /// Admission used only for a direct effect item in a nonmodal activated legacy effect list.
-    pub(crate) fn validate_direct_activated_legacy_effect(&self) -> Result<(), String> {
-        if let Self::DistributeCounters {
+    /// The distribution itself. Its owner is checked by [`Self::validate_distribution_owner`].
+    pub(crate) fn validate_counter_distribution(&self) -> Result<(), String> {
+        let Self::DistributeCounters {
             counter,
             count,
             subject,
         } = self
+        else {
+            return Err("expected a counter distribution".into());
+        };
+        counter.validate()?;
+        let EffectSubject::Chosen(target) = subject else {
+            return Err("counter distribution requires chosen creature targets".into());
+        };
+        target.validate_target_constraints()?;
+        if *count == 0 || target.kind != super::TargetKind::Creature {
+            return Err(
+                "counter distribution requires a positive fixed count and creature targets".into(),
+            );
+        }
+        Ok(())
+    }
+
+    /// CR 601.2d / 603.3d: a division is announced with the targets, so one ability owns at most
+    /// one, and every chosen target must be able to receive at least one counter.
+    pub(crate) fn validate_distribution_owner(
+        effects: &[Self],
+        targeting: Option<&super::TargetingDef>,
+        supported_owner: bool,
+    ) -> Result<(), String> {
+        let mut distributions =
+            effects
+                .iter()
+                .enumerate()
+                .filter_map(|(index, effect)| match effect {
+                    Self::DistributeCounters { count, .. } => Some((index, *count)),
+                    _ => None,
+                });
+        let Some((index, count)) = distributions.next() else {
+            return Ok(());
+        };
+        if !supported_owner
+            || distributions.next().is_some()
+            || targeting.is_some_and(super::TargetingDef::requires_opponent_choice)
         {
-            counter.validate()?;
-            let EffectSubject::Chosen(target) = subject else {
-                return Err("counter distribution requires chosen creature targets".into());
-            };
-            target.validate_target_constraints()?;
-            return if *count > 0 && target.kind == super::TargetKind::Creature {
-                Ok(())
-            } else {
-                Err(
-                    "counter distribution requires a positive fixed count and creature targets"
-                        .into(),
-                )
-            };
+            return Err("counter distribution requires one direct nonmodal battlefield activated or triggered ability with controller-chosen targets".into());
+        }
+        let schema = super::TargetSchema::compile(effects, targeting)?;
+        if schema.groups.iter().any(|group| {
+            group.max > count
+                && group
+                    .bindings
+                    .iter()
+                    .any(|binding| binding.effect_index == index)
+        }) {
+            return Err("counter distribution cannot have more targets than counters".into());
+        }
+        Ok(())
+    }
+
+    /// Admission used only for a direct effect item in a nonmodal activated legacy effect list.
+    pub(crate) fn validate_direct_activated_legacy_effect(&self) -> Result<(), String> {
+        if matches!(self, Self::DistributeCounters { .. }) {
+            return self.validate_counter_distribution();
         }
         if let Self::PoisonTargetUpToNine { target } = self {
             target.validate_target_constraints()?;
@@ -6961,6 +7018,7 @@ impl SpellEffectKind {
                 ..
             }
             | Self::PutCounters { subject, .. }
+            | Self::DoubleCounters { subject, .. }
             | Self::RemoveCounters { subject, .. }
             | Self::RemoveAllCounters { subject, .. }
             | Self::PutCounterSnapshot { subject, .. } => is_alias(subject),
@@ -7010,7 +7068,7 @@ impl SpellEffectKind {
         }
         if matches!(self, Self::DistributeCounters { .. }) {
             return Err(
-                "counter distribution requires a direct nonmodal battlefield activated ability"
+                "counter distribution requires a direct nonmodal battlefield activated or triggered ability"
                     .into(),
             );
         }
@@ -7811,6 +7869,10 @@ impl SpellEffectKind {
         if let SpellEffectKind::PutCounters { counter, .. }
         | SpellEffectKind::TriggeringSpellEntersWithCounters { counter, .. }
         | SpellEffectKind::RemoveCounters { counter, .. }
+        | SpellEffectKind::DoubleCounters {
+            counter: Some(counter),
+            ..
+        }
         | SpellEffectKind::RemoveAllCounters {
             counter: Some(counter),
             ..
@@ -8541,6 +8603,11 @@ impl SpellEffectKind {
                     | EffectSubject::AttachedObject
                     | EffectSubject::TriggerObject,
                 ..
+            } | SpellEffectKind::DoubleCounters {
+                subject: EffectSubject::Source
+                    | EffectSubject::AttachedObject
+                    | EffectSubject::TriggerObject,
+                ..
             } | SpellEffectKind::Explore {
                 subject: EffectSubject::Source,
             } | SpellEffectKind::Connive {
@@ -8815,7 +8882,10 @@ impl SpellEffectKind {
                     Ok(())
                 }
             }
-            SpellEffectKind::DoubleCounters { target } => {
+            SpellEffectKind::DoubleCounters {
+                subject: EffectSubject::Chosen(target),
+                ..
+            } => {
                 if !target.is_permanent_only() {
                     Err("DoubleCounters requires permanent-only targets".into())
                 } else {
@@ -11577,7 +11647,7 @@ mod counter_distribution_tests {
     }
 
     #[test]
-    fn counter_distribution_is_closed_to_direct_battlefield_activated_owners() {
+    fn counter_distribution_is_closed_to_direct_battlefield_ability_owners() {
         use crate::primitives::ActivatedAbilityDef;
         const ABILITY: &str = r#"(ability_id:"distribution", presentation:Fallback, costs:[Loyalty(-3)], effect:[
             DistributeCounters(counter:PlusOnePlusOne,count:3,subject:Chosen((kind:Creature))),
@@ -11593,6 +11663,8 @@ mod counter_distribution_tests {
             .unwrap();
         for changed in [
             ABILITY.replace("count:3", "count:0"),
+            // Every target must be able to receive a counter.
+            ABILITY.replace("count:3", "count:2"),
             ABILITY.replace("kind:Creature", "kind:AnyPlayer"),
             ABILITY.replace(
                 "presentation:Fallback",
@@ -11606,7 +11678,23 @@ mod counter_distribution_tests {
             let invalid: ActivatedAbilityDef = ron::from_str(&changed).unwrap();
             assert!(invalid.validate_shape().is_err(), "{changed}");
         }
-        // Generic spell/trigger/Program leaves never inherit this activated-owner exception.
+        // Omnivorous Flytrap: a trigger announces its division as it is put on the stack.
+        use crate::primitives::TriggeredAbilityDef;
+        let trigger = ABILITY.replace("costs:[Loyalty(-3)]", "trigger:WhenSelfEntersBattlefield");
+        let valid: TriggeredAbilityDef = ron::from_str(&trigger).unwrap();
+        valid.validate_shape().unwrap();
+        for changed in [
+            trigger.replace("count:3", "count:2"),
+            trigger.replace("kind:Creature", "kind:AnyPlayer"),
+            trigger.replace(
+                "GrantKeywords(subject:Chosen((kind:Creature)),keywords:[Vigilance])",
+                "DistributeCounters(counter:PlusOnePlusOne,count:3,subject:Chosen((kind:Creature)))",
+            ),
+        ] {
+            let invalid: TriggeredAbilityDef = ron::from_str(&changed).unwrap();
+            assert!(invalid.validate_shape().is_err(), "{changed}");
+        }
+        // Spells, modes, Programs and nested instructions never inherit this exception.
         assert!(ability.effect[0]
             .validate(super::EffectContext::Spell)
             .is_err());

@@ -1541,19 +1541,22 @@ pub(super) fn double_counters(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::DoubleCounters { target } = effect else {
+    let SpellEffectKind::DoubleCounters { counter, subject } = effect else {
         return Err(EngineError::Illegal("counter doubling dispatch mismatch"));
     };
     // Read every legal recipient's current bag once before the first placement (CR 608.2h).
     let cohorts = cx
-        .resolve_battlefield_subjects(&EffectSubject::Chosen(Box::new(target)))
+        .resolve_battlefield_subjects(&subject)
         .into_iter()
         .filter_map(|oid| {
             cx.engine.state.objects.get(&oid).map(|object| {
                 let counters = object
                     .counters
                     .iter()
-                    .filter_map(|(&kind, &count)| (count > 0).then_some((kind, count)))
+                    .filter(|&(&kind, &count)| {
+                        count > 0 && counter.is_none_or(|doubled| doubled == kind)
+                    })
+                    .map(|(&kind, &count)| (kind, count))
                     .collect::<Vec<_>>();
                 (oid, counters)
             })

@@ -10,7 +10,7 @@
     ability_id: "triggered_01",
     presentation: OracleLines([1]),
     trigger: WhenSelfEntersBattlefield,
-    effect: [DoubleCounters(target: (kind: AnyPermanent))],
+    effect: [DoubleCounters(subject: Chosen((kind: AnyPermanent)))],
     targeting: Some((groups: [(
       min: 0,
       max: 4294967295,

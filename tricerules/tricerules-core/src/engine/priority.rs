@@ -584,6 +584,9 @@ impl GameEngine {
                 self.begun_distributed_counter_placement(
                     pending,
                     self.state.pending_replacement_event.as_ref(),
+                ) || self.begun_double_counter_placement(
+                    pending,
+                    self.state.pending_replacement_event.as_ref(),
                 )
             });
         let begun_self_counters = self
