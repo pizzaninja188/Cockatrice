@@ -61,7 +61,8 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   creatures together for the first printed cost (saddle, crew).
   `discard: ["shock"]` pays a printed "discard a card". `Pay("{1}")` adds that mana and pays the
   mana cost a resolving ability offers, after `ChooseBranch` where it asks first.
-- **Targets:** `Object("name")`, `Player(1)`, and `Group(1, Object("name"))` for a second group.
+- **Targets:** `Object("name")`, `Player(1)`, `Group(1, Object("name"))` for a second group, and
+  `Counters(2, Object("name"))` for that many of the counters being distributed.
 - **Expect:** `InZone`, `Life`, `LibraryLost`, `HandChange`, `PowerToughness`, `Has`, `Lacks`,
   `Counters`, `Tapped`, `Untapped`, `Attached`, `AttachedToPlayer`, `Controller`, `Tokens`, `Mana`,
   `StackSize`.

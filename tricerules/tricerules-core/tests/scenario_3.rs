@@ -595,6 +595,9 @@ mod issue_559_shadow;
 #[path = "scenario/issue_562_saddle_record.rs"]
 mod issue_562_saddle_record;
 
+#[path = "scenario/issue_385_counter_distribution_triggers.rs"]
+mod issue_385_counter_distribution_triggers;
+
 #[path = "scenario/issue_562_saddled_mounts.rs"]
 mod issue_562_saddled_mounts;
 

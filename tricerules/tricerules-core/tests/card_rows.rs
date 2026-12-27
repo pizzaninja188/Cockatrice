@@ -60,6 +60,8 @@ enum Target {
     Player(u32),
     /// The same in a later target group, counted from 0.
     Group(u32, Box<Target>),
+    /// The same with this many of the counters being distributed (CR 601.2d).
+    Counters(u32, Box<Target>),
 }
 
 #[derive(Debug, Deserialize)]
@@ -269,6 +271,17 @@ impl Run {
                 group_index: *group_index,
                 ..self.target(inner)
             },
+            Target::Counters(counter_amount, inner) => {
+                let target = self.target(inner);
+                TargetRef {
+                    counter_amount: *counter_amount,
+                    kind: TargetRefKind::Permanent as i32,
+                    expected_zone_change_generation: Some(
+                        self.reference(target.object_id).zone_change_generation,
+                    ),
+                    ..target
+                }
+            }
         }
     }
 

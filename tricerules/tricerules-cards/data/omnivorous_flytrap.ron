@@ -1,0 +1,49 @@
+// Oracle 0aa2ab46-c5ad-462b-b441-dbbc4b2c3532; Oracle text and rulings fetched from Scryfall 2026-12-27.
+// CR 603.6a and 508.1m (the single "enters or attacks" ability is written as one trigger per event
+// boundary, as on Bifur, Melodic Rider), 603.4 (four card types when it triggers and again as it
+// resolves), 603.3d/601.2d (the division is announced with the targets, at least one counter each),
+// 608.2c (six card types are counted after the counters are distributed) and 701.10e (doubling puts
+// that many more counters, so counter replacements apply again; 2024-09-20 ruling).
+(
+  id: "omnivorous_flytrap",
+  name: "Omnivorous Flytrap",
+  face_id: "omnivorous_flytrap",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Plant"],
+  power: 2,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        DistributeCounters(counter: PlusOnePlusOne, count: 2, subject: Chosen((kind: Creature))),
+        Conditional(
+          condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(6)),
+          effect: DoubleCounters(counter: Some(PlusOnePlusOne), subject: Chosen((kind: Creature))),
+        ),
+      ],
+      targeting: Some((groups: [(
+        min: 1, max: 2, prompt: "Choose one or two target creatures", effect_indices: [0, 1],
+      )])),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [
+        DistributeCounters(counter: PlusOnePlusOne, count: 2, subject: Chosen((kind: Creature))),
+        Conditional(
+          condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(6)),
+          effect: DoubleCounters(counter: Some(PlusOnePlusOne), subject: Chosen((kind: Creature))),
+        ),
+      ],
+      targeting: Some((groups: [(
+        min: 1, max: 2, prompt: "Choose one or two target creatures", effect_indices: [0, 1],
+      )])),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    ),
+  ],
+)

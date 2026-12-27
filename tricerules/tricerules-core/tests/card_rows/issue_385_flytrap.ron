@@ -1,0 +1,73 @@
+// Omnivorous Flytrap (#385): four card types to trigger, six to double.
+// Card types used: land, creature, instant, sorcery, artifact, enchantment.
+[
+  (
+    name: "flytrap with three card types does nothing",
+    setup: [
+      Hand(card: "omnivorous_flytrap"), Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "lightning_bolt"),
+    ],
+    play: [
+      Cast(card: "omnivorous_flytrap"), ResolveAll,
+      Expect([InZone("omnivorous_flytrap", "Battlefield"), Counters("omnivorous_flytrap", PlusOnePlusOne, 0), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "flytrap with four card types splits two counters, one each",
+    setup: [
+      Hand(card: "omnivorous_flytrap"), Battlefield(card: "hill_giant", player: 1), Battlefield(card: "ornithopter"),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "divination"),
+    ],
+    play: [
+      Cast(card: "omnivorous_flytrap"), Pass,
+      Rejected(TriggerTargets([])),
+      Rejected(TriggerTargets([Counters(1, Object("hill_giant"))])),
+      Rejected(TriggerTargets([Counters(3, Object("hill_giant"))])),
+      Rejected(TriggerTargets([Counters(2, Object("hill_giant")), Object("omnivorous_flytrap")])),
+      Rejected(TriggerTargets([Counters(1, Object("hill_giant")), Counters(1, Object("omnivorous_flytrap")), Counters(1, Object("ornithopter"))])),
+      TriggerTargets([Counters(1, Object("hill_giant")), Counters(1, Object("omnivorous_flytrap"))]),
+      ResolveAll,
+      Expect([Counters("hill_giant", PlusOnePlusOne, 1), Counters("omnivorous_flytrap", PlusOnePlusOne, 1), PowerToughness("omnivorous_flytrap", 3, 5)]),
+    ],
+  ),
+  (
+    name: "flytrap with six card types doubles the counters on one creature",
+    setup: [
+      Hand(card: "omnivorous_flytrap"), Battlefield(card: "hill_giant"),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "divination"), Graveyard(card: "bonesplitter"), Graveyard(card: "pacifism"),
+    ],
+    play: [
+      Cast(card: "omnivorous_flytrap"), Pass,
+      TriggerTargets([Counters(2, Object("hill_giant"))]), ResolveAll,
+      Expect([Counters("hill_giant", PlusOnePlusOne, 4), Counters("omnivorous_flytrap", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "flytrap attacks with five card types and does not double",
+    setup: [
+      Battlefield(card: "omnivorous_flytrap"), Battlefield(card: "hill_giant"),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "divination"), Graveyard(card: "bonesplitter"),
+    ],
+    play: [
+      Attack(["omnivorous_flytrap"]),
+      TriggerTargets([Counters(2, Object("omnivorous_flytrap"))]), ResolveAll,
+      Expect([Counters("omnivorous_flytrap", PlusOnePlusOne, 2)]),
+    ],
+  ),
+  (
+    name: "flytrap attacks with six card types and doubles both creatures",
+    setup: [
+      Battlefield(card: "omnivorous_flytrap"), Battlefield(card: "hill_giant"),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "divination"), Graveyard(card: "bonesplitter"), Graveyard(card: "pacifism"),
+    ],
+    play: [
+      Attack(["omnivorous_flytrap"]),
+      TriggerTargets([Counters(1, Object("omnivorous_flytrap")), Counters(1, Object("hill_giant"))]), ResolveAll,
+      Expect([Counters("omnivorous_flytrap", PlusOnePlusOne, 2), Counters("hill_giant", PlusOnePlusOne, 2)]),
+    ],
+  ),
+]
