@@ -1260,8 +1260,9 @@ in its expected zone or a Commander is diverted to Command (CR 701.24c, 903.9b).
 `ShufflePermanentsIntoOwnersLibraries` effect-list entries are rejected; author this operation in
 an ability Program.
 
-For `PutInOwnersLibrary(Chosen(filter), placement)`, bind the instruction's `Subject` role to one
-target group whose `max` is 1, and leave `effect_indices` empty for that Program group. The ordinary
+For `PutInOwnersLibrary(Chosen(filter), placement)`, in a spell Program (Griptide) or an activated or
+triggered ability Program (Nightscape Apprentice), bind the instruction's `Subject` role to one
+target group whose `min` and `max` are 1, and leave `effect_indices` empty for that group. The ordinary
 effect validator checks the filter; the chosen permanent's owner makes any `OwnerChoiceTopOrBottom`
 or `OwnerChoiceSecondFromTopOrBottom` placement choice. The resultless instruction resumes its
 following Program step after the owner finishes that choice. The other existing placements remain
@@ -1280,7 +1281,7 @@ Gravepurge and Bone Harvest get the arrangement and graveyard commanders get the
 choice. Second-from-top and owner-choice placements remain single-object instructions. Brainstorm's
 private ordered hand-return transaction retains its separate selection and reveal boundary.
 Keep this operation in the owning
-spell Program, not in its legacy `effects` list; registry validation rejects flat
+Program, not in a legacy effect list; registry validation rejects flat
 `PutInOwnersLibrary` entries. For example, an owner-choice mode is authored as:
 
 ```ron

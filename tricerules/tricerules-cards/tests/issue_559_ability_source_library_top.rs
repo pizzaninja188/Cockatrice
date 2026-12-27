@@ -180,6 +180,46 @@ fn issue_559_ability_programs_admit_single_object_source_placements() {
     assert!(error.contains("PutInOwnersLibrary"), "{error}");
 }
 
+/// Issue #532: abilities place a chosen permanent under the same binding contract as spells.
+/// Nightscape Apprentice activates it; a triggered ability owns the same Program.
+#[test]
+fn issue_532_ability_programs_admit_one_bound_chosen_library_placement() {
+    let ability = |placement: &str, bindings: &str| {
+        format!(
+            r#"ability_id: "a_01", presentation: OracleLines([1]), effect: [],
+                program: Some((body: (steps: [(id: "place",
+                    kind: Perform(PutInOwnersLibrary(
+                        subject: Chosen((kind: Creature, controller: You)), placement: {placement})))]),
+                    target_bindings: [{bindings}])),
+                targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])]))"#
+        )
+    };
+    let load = |abilities: String| {
+        let source = format!(
+            r#"(id: "chosen_library_fixture", name: "Chosen Library Fixture",
+                face_id: "chosen_library_fixture", mana_cost: "{{1}}", types: ["Artifact"], {abilities})"#
+        );
+        CardRegistry::from_chunks_and_tokens(&[&source], &[])
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    };
+    let bound = r#"(instruction_id: "place", role: Subject, target_group_index: 0)"#;
+    for placement in ["Top", "Bottom", "OwnerChoiceTopOrBottom", "Shuffle"] {
+        let ability = ability(placement, bound);
+        load(format!(
+            r#"activated_abilities: [({ability}, costs: [Tap])]"#
+        ))
+        .unwrap_or_else(|error| panic!("activated {placement}: {error}"));
+        load(format!(
+            "triggered_abilities: [({ability}, trigger: WhenSelfEntersBattlefield)]"
+        ))
+        .unwrap_or_else(|error| panic!("triggered {placement}: {error}"));
+    }
+    let unbound = ability("Top", "");
+    load(format!("activated_abilities: [({unbound}, costs: [Tap])]"))
+        .expect_err("the chosen target needs its Subject binding");
+}
+
 #[test]
 fn issue_559_spell_programs_reject_a_source_library_placement() {
     let source = r#"(id: "self_library_spell_fixture", name: "Self Library Spell Fixture",

@@ -4863,22 +4863,14 @@ fn compile_operation(
             SpellEffectKind::PutInOwnersLibrary {
                 subject: EffectSubject::Chosen(filter),
                 ..
-            } if context == EffectContext::Spell => {
-                let (group_index, group_max) = chosen_single_target_group(
+            } => {
+                chosen_single_target_group(
                     &instruction.id,
                     &compiler.target_references,
                     compiler.targeting,
                     ProgramTargetRole::Subject,
                     "PutInOwnersLibrary",
                 )?;
-                let target_group_index = Some(group_index);
-                let target_group_max = Some(group_max);
-
-                if target_group_index.is_none() || target_group_max != Some(1) {
-                    return Err(
-                        "PutInOwnersLibrary Chosen requires one explicit single-target binding".into(),
-                    );
-                }
                 effect.validate(context)?;
                 validate_program_target_filter(filter, "PutInOwnersLibrary target")?;
                 Ok(Vec::new())
