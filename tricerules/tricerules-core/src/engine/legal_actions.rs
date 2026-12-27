@@ -3995,8 +3995,13 @@ fn opening_actions(eng: &GameEngine, pid: PlayerId) -> Option<rv1::OpeningAction
     } else if let Some(actor) = op.mulligan_actor {
         actions.stage = rv1::OpeningStage::Mulligan as i32;
         actions.deciding_player_id = actor;
-        actions.can_keep = pid == actor;
-        actions.can_redraw = pid == actor;
+        if pid == actor {
+            let taken = op.mulligans_taken[idx];
+            actions.can_keep = true;
+            actions.can_redraw = true;
+            actions.keep_hand_size = op.kept_hand_size(taken);
+            actions.redraw_hand_size = op.kept_hand_size(taken + 1);
+        }
     }
     Some(actions)
 }

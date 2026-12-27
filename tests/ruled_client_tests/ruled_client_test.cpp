@@ -5177,8 +5177,12 @@ TEST_F(RuledClientTest, StructuredOpeningSurvivesEmptyLabelsAndRefresh)
     opening->set_can_keep(true);
     opening->set_can_redraw(true);
     opening->set_mulligans_taken(2);
+    opening->set_keep_hand_size(6); // three or more players: the first mulligan was free
+    opening->set_redraw_hand_size(5);
     actions.add_labels("Wording may change freely");
     apply(batch);
+    EXPECT_EQ(state->getOpeningKeepHandSize(), 6);
+    EXPECT_EQ(state->getOpeningRedrawHandSize(), 5);
     EXPECT_EQ(state->getOpeningUiKind(), RuledClientState::RuledOpeningUiKind::MulliganChoice);
     state->openingMulliganRedraw();
     EXPECT_EQ(state->getOpeningMulliganCount(), 2);
@@ -5212,6 +5216,8 @@ TEST_F(RuledClientTest, StructuredOpeningSurvivesEmptyLabelsAndRefresh)
     actions.clear_opening();
     apply(batch);
     EXPECT_EQ(state->getOpeningMulliganCount(), 0);
+    EXPECT_EQ(state->getOpeningKeepHandSize(), 0);
+    EXPECT_EQ(state->getOpeningRedrawHandSize(), 0);
     EXPECT_EQ(state->openingBottomRequiredCount(), 0);
 }
 

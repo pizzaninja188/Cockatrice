@@ -2003,7 +2003,7 @@ impl GameEngine {
             lib.shuffle(&mut rng);
             p.library = lib.into_iter().collect();
             if skip_opening_sequence {
-                for _ in 0..7 {
+                for _ in 0..crate::state::STARTING_HAND_SIZE {
                     resolution::deal_opening_card(&mut p, &mut objects)?;
                 }
             }

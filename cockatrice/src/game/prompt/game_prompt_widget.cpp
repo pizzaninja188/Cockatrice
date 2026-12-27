@@ -558,11 +558,11 @@ void GamePromptWidget::applyPromptStateText()
         case PromptMode::OpeningChooseFirst:
             setPromptText(tr("Choose who goes first."));
             return;
-        case PromptMode::OpeningMulligan: {
-            const int keepCount = 7 - promptState.required;
-            setPromptText(tr("Mulligan to %1 or keep these %2?").arg(keepCount - 1).arg(keepCount));
+        case PromptMode::OpeningMulligan:
+            setPromptText(tr("Mulligan to %1 or keep these %2?")
+                              .arg(promptState.openingRedrawHandSize)
+                              .arg(promptState.openingKeepHandSize));
             return;
-        }
         case PromptMode::OpeningBottom:
             setPromptText(tr("Put %1 card(s) to the bottom of your library.").arg(promptState.required));
             return;

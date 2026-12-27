@@ -25,6 +25,8 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
     FIELD(choiceWaitingPlayerId);
     FIELD(openingPickSeatIds);
     FIELD(openingMulliganCount);
+    FIELD(openingKeepHandSize);
+    FIELD(openingRedrawHandSize);
     FIELD(openingBottomRemaining);
     FIELD(openingCanKeep);
     FIELD(openingCanRedraw);

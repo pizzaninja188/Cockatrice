@@ -5,10 +5,9 @@ use super::replacement::{
 };
 use super::resolution::{deal_opening_card, move_object_to_zone, permanent_moved_event};
 use super::*;
-use crate::state::next_unresolved_from;
 use crate::state::{
-    BattlefieldEntryCompletion, BattlefieldEntryEvent, EntryCounterReplacementResume,
-    EntryCounterSource,
+    next_unresolved_from, BattlefieldEntryCompletion, BattlefieldEntryEvent,
+    EntryCounterReplacementResume, EntryCounterSource, STARTING_HAND_SIZE,
 };
 use tricerules_card_model::primitives::OpeningBattlefieldEntry;
 
@@ -81,7 +80,7 @@ fn mulligan_redraw(
             .wrapping_add(state.command_index)
             .wrapping_add(player as u64),
     );
-    for _ in 0..7 {
+    for _ in 0..STARTING_HAND_SIZE {
         deal_opening_card(&mut state.players[idx], &mut state.objects)?;
     }
     Ok(())
@@ -203,7 +202,7 @@ impl GameEngine {
                     if p.has_lost {
                         continue;
                     }
-                    for _ in 0..7 {
+                    for _ in 0..STARTING_HAND_SIZE {
                         deal_opening_card(p, &mut self.state.objects)?;
                     }
                 }
@@ -233,12 +232,10 @@ impl GameEngine {
                 }
                 let idx = self.state.player_idx(player).unwrap();
                 if md.keep {
-                    let k = {
-                        let op = self.state.opening.as_mut().unwrap();
-                        op.mulligans_taken[idx]
+                    let bottom_count = {
+                        let op = self.state.opening.as_ref().unwrap();
+                        op.bottom_count(op.mulligans_taken[idx])
                     };
-                    // Free-for-all's first mulligan does not reduce the kept hand (CR 800.6).
-                    let bottom_count = k.saturating_sub(u32::from(self.state.players.len() > 2));
                     if bottom_count == 0 {
                         {
                             let op = self.state.opening.as_mut().unwrap();
@@ -246,7 +243,7 @@ impl GameEngine {
                             op.mulligan_actor = None;
                         }
                         events.push(ev_log(format!(
-                            "P{player} begins the game with 7 cards in hand."
+                            "P{player} begins the game with {STARTING_HAND_SIZE} cards in hand."
                         )));
                         Self::opening_pick_next_or_finish(self, idx, &mut events)?;
                     } else {
@@ -258,14 +255,14 @@ impl GameEngine {
                         events.push(ev_priority_changed(self));
                     }
                 } else {
-                    let prev = {
+                    let (bottom_count, hand_size) = {
                         let op = self.state.opening.as_mut().unwrap();
                         op.mulligans_taken[idx] += 1;
-                        op.mulligans_taken[idx]
+                        let taken = op.mulligans_taken[idx];
+                        (op.bottom_count(taken), op.kept_hand_size(taken))
                     };
-                    let bottom_count = prev.saturating_sub(u32::from(self.state.players.len() > 2));
                     mulligan_redraw(&mut self.state, self.registry, player)?;
-                    if bottom_count >= MAX_HAND_SIZE as u32 {
+                    if hand_size == 0 {
                         // Mulliganed to 0 effective cards — auto-keep; go straight to bottom phase.
                         {
                             let op = self.state.opening.as_mut().unwrap();
@@ -278,10 +275,7 @@ impl GameEngine {
                         events.push(ev_priority_changed(self));
                         // Falls through to batch builder below (zone_view_sync added there).
                     } else {
-                        events.push(ev_log(format!(
-                            "P{player} mulligans to {} cards.",
-                            7u32.saturating_sub(bottom_count)
-                        )));
+                        events.push(ev_log(format!("P{player} mulligans to {hand_size} cards.")));
                         events.push(self.ev_zone_view_sync_tracked());
                         Self::opening_set_next_actor_after_mulligan(self, idx, &mut events)?;
                         let mut b = RuledEventBatch {
@@ -346,8 +340,7 @@ impl GameEngine {
                         op.bottom = None;
                         op.resolved[idx] = true;
                         op.mulligan_actor = None;
-                        let total_mulls = op.mulligans_taken[idx]
-                            .saturating_sub(u32::from(self.state.players.len() > 2));
+                        let total_mulls = op.bottom_count(op.mulligans_taken[idx]);
                         events.push(ev_log(format!(
                             "P{player} puts {total_mulls} card(s) on the bottom of their library and begins the game with {kept} card(s) in their hand."
                         )));

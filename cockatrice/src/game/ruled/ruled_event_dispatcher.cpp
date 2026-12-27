@@ -893,6 +893,8 @@ void RuledEventDispatcher::resetPerBatchLegalActions()
     state->resetOpeningHandActionState();
     state->openingUiKind = RuledOpeningUiKind::None;
     state->openingMulliganCount = 0;
+    state->openingKeepHandSize = 0;
+    state->openingRedrawHandSize = 0;
     state->openingBottomRemaining = 0;
     state->openingCanKeep = false;
     state->openingCanRedraw = false;
@@ -3167,6 +3169,8 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
     state->openingPickSeatIds.clear();
     state->openingBottomSelectedIndices.clear();
     state->openingMulliganCount = 0;
+    state->openingKeepHandSize = 0;
+    state->openingRedrawHandSize = 0;
     state->openingBottomRemaining = 0;
     state->openingCanKeep = false;
     state->openingCanRedraw = false;
@@ -3185,6 +3189,10 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
             case ruled::v1::OPENING_STAGE_MULLIGAN:
                 state->openingCanKeep = localActor && opening.can_keep();
                 state->openingCanRedraw = localActor && opening.can_redraw();
+                if (state->openingCanKeep)
+                    state->openingKeepHandSize = static_cast<int>(opening.keep_hand_size());
+                if (state->openingCanRedraw)
+                    state->openingRedrawHandSize = static_cast<int>(opening.redraw_hand_size());
                 if (state->openingCanKeep || state->openingCanRedraw)
                     state->openingUiKind = RuledOpeningUiKind::MulliganChoice;
                 break;
@@ -3272,6 +3280,8 @@ void RuledEventDispatcher::applyNoLegalActions(bool preserveCombatCapabilities)
     state->resetOpeningHandActionState();
     state->openingUiKind = RuledOpeningUiKind::None;
     state->openingMulliganCount = 0;
+    state->openingKeepHandSize = 0;
+    state->openingRedrawHandSize = 0;
     state->openingBottomRemaining = 0;
     state->openingCanKeep = false;
     state->openingCanRedraw = false;

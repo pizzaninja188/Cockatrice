@@ -1483,6 +1483,10 @@ message OpeningActions {
   repeated OpeningBattlefieldEntryOffer battlefield_entries = 11 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated OpeningHandCard exile_candidates = 9 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   bool can_finish_hand_actions = 10 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Cards the recipient would hold after bottoming, if they keep now or after one more mulligan.
+  // Set with can_keep and can_redraw; they include the free first mulligan (CR 103.5c).
+  uint32 keep_hand_size = 12 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  uint32 redraw_hand_size = 13 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // Whole declaration caps. Absence means a global cap; presence, including player zero,

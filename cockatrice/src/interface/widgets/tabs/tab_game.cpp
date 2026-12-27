@@ -1040,7 +1040,8 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
         state.mode = PromptMode::OpeningMulligan;
         state.openingCanKeep = h->canKeepOpeningHand();
         state.openingCanRedraw = h->canRedrawOpeningHand();
-        state.required = h->getOpeningMulliganCount();
+        state.openingKeepHandSize = h->getOpeningKeepHandSize();
+        state.openingRedrawHandSize = h->getOpeningRedrawHandSize();
     } else if (opening == OpeningKind::BottomLibrary) {
         state.mode = PromptMode::OpeningBottom;
         state.required = h->openingBottomRequiredCount();

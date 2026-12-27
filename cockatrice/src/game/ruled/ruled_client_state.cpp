@@ -2510,6 +2510,8 @@ void RuledClientState::clearSessionState(RuledSessionResetScope scope)
         resetOpeningHandActionState();
         openingUiKind = RuledOpeningUiKind::None;
         openingMulliganCount = 0;
+        openingKeepHandSize = 0;
+        openingRedrawHandSize = 0;
         openingBottomRemaining = 0;
         openingCanKeep = false;
         openingCanRedraw = false;

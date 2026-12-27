@@ -4758,6 +4758,23 @@ pub struct OpeningHandWindow {
     pub finished: Vec<bool>,
 }
 
+/// CR 103.5: cards in each new hand dealt during the opening.
+pub const STARTING_HAND_SIZE: u32 = 7;
+
+impl OpeningSequence {
+    /// Cards a player who has taken `mulligans` puts on the bottom when keeping. The first one is
+    /// free in a multiplayer game (CR 103.5c, repeated as CR 800.6). A game that began with more
+    /// than two players stays multiplayer after someone leaves (CR 800.1), so count every seat.
+    pub fn bottom_count(&self, mulligans: u32) -> u32 {
+        mulligans.saturating_sub(u32::from(self.mulligans_taken.len() > 2))
+    }
+
+    /// Cards left in the opening hand of a player who keeps after `mulligans`.
+    pub fn kept_hand_size(&self, mulligans: u32) -> u32 {
+        STARTING_HAND_SIZE.saturating_sub(self.bottom_count(mulligans))
+    }
+}
+
 /// The next seat that has not finished its opening, scanning forward in seat order from `start_idx`
 /// inclusive and wrapping. `None` once every seat is resolved.
 ///

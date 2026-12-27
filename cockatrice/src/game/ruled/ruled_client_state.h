@@ -1068,6 +1068,8 @@ public:
     quint64 resolutionPromptId = 0;
     std::string resolutionPromptSemantics;
     int openingMulliganCount = 0;
+    int openingKeepHandSize = 0;
+    int openingRedrawHandSize = 0;
     int openingBottomRemaining = 0;
     bool openingCanKeep = false;
     bool openingCanRedraw = false;
@@ -2390,6 +2392,15 @@ public:
     [[nodiscard]] int getOpeningMulliganCount() const
     {
         return openingMulliganCount;
+    }
+    /// Hand sizes the engine publishes for keeping now and for taking one more mulligan.
+    [[nodiscard]] int getOpeningKeepHandSize() const
+    {
+        return openingKeepHandSize;
+    }
+    [[nodiscard]] int getOpeningRedrawHandSize() const
+    {
+        return openingRedrawHandSize;
     }
     [[nodiscard]] bool canKeepOpeningHand() const
     {

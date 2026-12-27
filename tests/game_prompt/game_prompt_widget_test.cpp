@@ -1356,6 +1356,22 @@ TEST_F(GamePromptWidgetTest, OpeningMulliganButtonsUseEnginePermissions)
     EXPECT_FALSE(btn("openingMulliganButton")->isHidden());
 }
 
+TEST_F(GamePromptWidgetTest, OpeningMulliganPromptShowsPublishedHandSizes)
+{
+    GamePromptWidget::RuledPromptState prompt;
+    prompt.mode = PromptMode::OpeningMulligan;
+    prompt.openingCanKeep = true;
+    prompt.openingCanRedraw = true;
+    // Two players: 7/6, then 6/5. Three or more add the free first mulligan: 7/7, then 7/6.
+    for (const auto &[keep, redraw] : {std::pair{7, 6}, {6, 5}, {7, 7}, {1, 0}}) {
+        prompt.openingKeepHandSize = keep;
+        prompt.openingRedrawHandSize = redraw;
+        widget->setRuledPromptState(prompt);
+        EXPECT_EQ(label("promptLabel")->text(),
+                  QStringLiteral("Mulligan to %1 or keep these %2?").arg(redraw).arg(keep));
+    }
+}
+
 TEST_F(GamePromptWidgetTest, OpeningChooseFirstRendersEveryOfferedSeat)
 {
     GamePromptWidget::RuledPromptState prompt{PromptMode::OpeningChooseFirst, 0, 0, {}, QVector<int>({7, 19, 42})};

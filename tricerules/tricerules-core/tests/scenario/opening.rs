@@ -432,3 +432,74 @@ fn structured_opening_actions_follow_authority_and_remaining_progress() {
         .all(|a| a.opening.is_none()));
     assert!(e.apply_scenario_command(7, &put).is_err());
 }
+
+/// CR 103.5 / 103.5c: the published sizes match the hand each choice really leaves, with the first
+/// mulligan free only when more than two players started the game.
+#[test]
+fn opening_offers_publish_the_hand_sizes_of_keeping_and_mulliganing() {
+    use tricerules_proto::ruled::v1::{
+        ruled_command::Cmd, ChooseStartingPlayer, MulliganDecision, OpeningStage,
+        PutOpeningHandOnBottom, RuledCommand,
+    };
+    let command = |cmd| RuledCommand { cmd: Some(cmd) };
+    let two: &[(u32, u32)] = &[(7, 6), (6, 5), (5, 4), (4, 3), (3, 2), (2, 1), (1, 0)];
+    let multiplayer: Vec<_> = std::iter::once((7, 7)).chain(two.iter().copied()).collect();
+    for (seats, expected) in [
+        (&[5, 6][..], two),
+        (&[5, 6, 7][..], &multiplayer[..]),
+        (&[5, 6, 7, 8][..], &multiplayer[..]),
+    ] {
+        for mulligans in 0..expected.len() {
+            let mut e = GameEngine::new(
+                tricerules_cards::registry::global(),
+                0,
+                seats,
+                20,
+                None,
+                false,
+            )
+            .unwrap();
+            let chooser = e.state.opening.as_ref().unwrap().chooser;
+            let choose = Cmd::ChooseStartingPlayer(ChooseStartingPlayer {
+                starting_player_id: 5,
+            });
+            let mut batch = e.apply_scenario_command(chooser, &command(choose)).unwrap();
+            let mut taken = 0;
+            while !e.state.opening.as_ref().is_none_or(|op| op.resolved[0]) {
+                let actor = batch.legal_by_player[&5]
+                    .opening
+                    .as_ref()
+                    .unwrap()
+                    .deciding_player_id;
+                for (id, legal) in &batch.legal_by_player {
+                    let offer = legal.opening.as_ref().unwrap();
+                    if *id != actor || offer.stage() != OpeningStage::Mulligan {
+                        assert_eq!((offer.keep_hand_size, offer.redraw_hand_size), (0, 0));
+                    }
+                }
+                let offer = batch.legal_by_player[&actor].opening.as_ref().unwrap();
+                let next = if offer.stage() == OpeningStage::Bottom {
+                    Cmd::PutOpeningHandOnBottom(PutOpeningHandOnBottom { hand_card_index: 0 })
+                } else {
+                    let depth = if actor == 5 { taken } else { 0 };
+                    assert_eq!(
+                        (offer.keep_hand_size, offer.redraw_hand_size),
+                        expected[depth],
+                        "{} players, P{actor} after {depth} mulligans",
+                        seats.len()
+                    );
+                    let keep = actor != 5 || taken == mulligans;
+                    taken += usize::from(!keep);
+                    Cmd::Mulligan(MulliganDecision { keep })
+                };
+                batch = e.apply_scenario_command(actor, &command(next)).unwrap();
+            }
+            assert_eq!(
+                e.state.players[0].hand.len() as u32,
+                expected[mulligans].0,
+                "{} players keeping after {mulligans} mulligans",
+                seats.len()
+            );
+        }
+    }
+}

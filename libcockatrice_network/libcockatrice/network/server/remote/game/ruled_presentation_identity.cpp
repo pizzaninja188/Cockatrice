@@ -156,7 +156,8 @@ bool supportedSchema()
         // ExileCardCopyView renames PrepareSpellCopyView, and preparation_source its source; types
         // and numbers are unchanged. Copies that no permanent prepared omit preparation_source. The
         // copy's own object id stays paired with its generation below.
-        const QByteArray expected("b05267ba5c559834cde1046e0f5e78aef701170eddc761117175526db532bfaf");
+        // OpeningActions.keep_hand_size and redraw_hand_size (per-player) are card counts.
+        const QByteArray expected("c13f8c2e8887d08e224d5d578112d2e4555a9b56232fbcbfc9967ff24ef3f278");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

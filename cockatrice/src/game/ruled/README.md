@@ -511,8 +511,10 @@ generation-bound target receipt, including when that permanent has since left an
 ### Opening actions
 
 `LegalActions.opening` supplies recipient-specific starting-seat eligibility, keep/redraw
-permissions, mulligan count, and remaining bottoming quota. The dispatcher never parses
-opening labels or counts button clicks. Seat buttons use the published player IDs; bottoming
-continues to use `HAND_ACTION_OPENING_BOTTOM` and the existing acknowledged command sequence.
+permissions, the hand sizes for keeping and for one more mulligan, mulligan count, and remaining
+bottoming quota. The dispatcher never parses opening labels, counts button clicks, or derives a hand
+size from the mulligan count (the first mulligan is free in multiplayer, CR 103.5c).
+Seat buttons use the published player IDs; bottoming continues to use
+`HAND_ACTION_OPENING_BOTTOM` and the existing acknowledged command sequence.
 Waiting seats receive no actionable permissions. The relay retains opening snapshots for
 reconnect and clears them when opening ends; session reset clears the client mirror.

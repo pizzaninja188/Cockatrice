@@ -94,8 +94,7 @@ public:
             QVector<int> searchZones;
         };
         PromptMode mode = PromptMode::Normal;
-        /// Cards required / selected — CleanupDiscard, OpeningBottom, ResolutionPick. For the
-        /// opening modes `required` is the mulligan depth.
+        /// Cards required / selected — CleanupDiscard, OpeningBottom, ResolutionPick.
         int required = 0;
         int selected = 0;
         /// Caller-supplied prompt line. Required for ClickChoice / ResolutionPick (the engine
@@ -137,6 +136,9 @@ public:
         /// AbilityAnnouncement only: allow explicit retry of the current accepted payment preview.
         bool activationPaymentRetryable = false;
         bool openingHandConfirmable = false;
+        /// OpeningMulligan only: engine-published hand sizes for keeping and for one more mulligan.
+        int openingKeepHandSize = 0;
+        int openingRedrawHandSize = 0;
     };
 
     /// Independent async inputs that all mean "mid-cast / mid-activation" and OR into
