@@ -325,6 +325,110 @@ TEST_F(RuledE2ESmokeTest, FranticSearchPrivateDiscardThenPublicOpposingLandCohor
         }
     }
 }
+// #567: a life gain asks which replacement applies first. The spell waits on the stack meanwhile.
+TEST_F(RuledE2ESmokeTest, LifeGainReplacementOrderIsChosenByTheGainingPlayer)
+{
+    const auto started = startServers();
+    ASSERT_TRUE(started) << started.message();
+    if (std::string(started.message()).rfind("SKIP:", 0) == 0)
+        GTEST_SKIP() << std::string(started.message()).substr(5);
+    OpeningDriver p1(true, QStringLiteral("lifeorderp1"), &transcript);
+    OpeningDriver p2(false, QStringLiteral("lifeorderp2"), &transcript);
+    ASSERT_TRUE(p1.loginAndJoinRoom());
+    ASSERT_TRUE(p2.loginAndJoinRoom());
+    ASSERT_TRUE(p1.createRuledGame());
+    ASSERT_TRUE(p2.joinRuledGame(p1.gameId));
+    ASSERT_TRUE(p1.selectDeck(deckXml({{60, QStringLiteral("Plains")}})));
+    ASSERT_TRUE(p2.selectDeck(deckXml({{60, QStringLiteral("Forest")}})));
+    p1.sendReady();
+    p2.sendReady();
+    ASSERT_TRUE(p1.pumpUntil([&] { return p1.gameStarted && p1.stateVersion > 0; }, 20000, "life order start"));
+    ASSERT_TRUE(p2.pumpUntil([&] { return p2.gameStarted && p2.stateVersion > 0; }, 20000, "life order start"));
+    ASSERT_TRUE(p1.publishMain1Stops());
+    ASSERT_TRUE(p2.publishMain1Stops());
+    QElapsedTimer opening;
+    opening.start();
+    while (opening.elapsed() < 30000) {
+        p1.pump(25);
+        p2.pump(25);
+        if (p1.phase == ruled::v1::PHASE_ID_MAIN1 && p2.phase == ruled::v1::PHASE_ID_MAIN1 &&
+            p1.priorityPlayer == p1.myId && p2.priorityPlayer == p1.myId)
+            break;
+        p1.act();
+        p2.act();
+    }
+    ASSERT_EQ(p1.phase, ruled::v1::PHASE_ID_MAIN1);
+    auto send = [&](OpeningDriver &sender, const ruled::v1::RuledCommand &command) {
+        const auto before1 = p1.stateVersion;
+        const auto before2 = p2.stateVersion;
+        sender.sendRuled(command, QStringLiteral("life gain replacement order"));
+        QElapsedTimer wait;
+        wait.start();
+        while ((p1.stateVersion <= before1 || p2.stateVersion <= before2) && wait.elapsed() < 10000) {
+            p1.pump(25);
+            p2.pump(25);
+        }
+        return p1.stateVersion > before1 && p2.stateVersion > before2;
+    };
+    for (const char *name : {"Leyline of Hope", "Rhox Faithmender", "Angel's Mercy"}) {
+        ruled::v1::RuledCommand put;
+        auto *dev = put.mutable_dev_command();
+        dev->set_target_player_id(p1.myId);
+        dev->mutable_put_card_in_zone()->set_card_name(name);
+        dev->mutable_put_card_in_zone()->set_zone(
+            std::string(name) == "Angel's Mercy" ? ruled::v1::DEV_ZONE_HAND : ruled::v1::DEV_ZONE_BATTLEFIELD);
+        ASSERT_TRUE(send(p1, put));
+    }
+    ruled::v1::RuledCommand mana;
+    mana.mutable_dev_command()->set_target_player_id(p1.myId);
+    mana.mutable_dev_command()->mutable_add_mana()->set_w(4);
+    ASSERT_TRUE(send(p1, mana));
+    const auto *action = p1.handAction(ruled::v1::HAND_ACTION_CAST_SPELL, QStringLiteral("Angel's Mercy"));
+    ASSERT_NE(action, nullptr);
+    ruled::v1::RuledCommand cast;
+    auto *spell = cast.mutable_cast_spell();
+    spell->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+    spell->mutable_source()->set_hand_index(action->hand_index());
+    spell->mutable_payment()->mutable_mana()->set_w(4);
+    ASSERT_TRUE(send(p1, cast));
+    ASSERT_EQ(p1.stackDepth, 1);
+    ruled::v1::RuledCommand pass;
+    pass.mutable_pass_priority();
+    ASSERT_TRUE(send(p1, pass));
+    ASSERT_TRUE(send(p2, pass));
+
+    ASSERT_TRUE(p1.pendingChoice.has_value());
+    const auto choice = *p1.pendingChoice;
+    ASSERT_EQ(choice.choice_kind(), ruled::v1::CHOICE_KIND_REPLACEMENT_EFFECT);
+    ASSERT_EQ(choice.replacement_options_size(), 2);
+    EXPECT_EQ(choice.deciding_player_id(), p1.myId);
+    EXPECT_FALSE(p2.pendingChoice.has_value());
+    quint32 doubling = 0;
+    for (const auto &option : choice.replacement_options()) {
+        // Both clients can show the source card's image.
+        ASSERT_TRUE(p1.serverCardByEngineOid.count(option.source_object_id()));
+        EXPECT_EQ(p1.serverCardByEngineOid.at(option.source_object_id()),
+                  p2.serverCardByEngineOid.at(option.source_object_id()));
+        if (option.source_card_name() == "Rhox Faithmender")
+            doubling = option.application_id();
+    }
+    ASSERT_NE(doubling, 0u);
+    for (auto *client : {&p1, &p2}) {
+        EXPECT_EQ(client->stackDepth, 1);
+        // Clients record a life total when it changes, so none is known yet.
+        EXPECT_EQ(client->lifeByPlayer.count(p1.myId), 0u);
+    }
+    ruled::v1::RuledCommand answer;
+    answer.mutable_submit_resolution_choice()->add_chosen_object_ids(doubling);
+    p1.pendingChoice.reset();
+    ASSERT_TRUE(send(p1, answer));
+    EXPECT_FALSE(p1.pendingChoice.has_value());
+    for (auto *client : {&p1, &p2}) {
+        EXPECT_EQ(client->stackDepth, 0);
+        // Doubled first, then one more: 20 + 7 * 2 + 1.
+        EXPECT_EQ(client->lifeByPlayer[p1.myId], 35);
+    }
+}
 TEST_F(RuledE2ESmokeTest, DrawReplacementPartialHandsRemainPrivateAndBrainstormBindingsStayStable)
 {
     const auto started = startServers();
