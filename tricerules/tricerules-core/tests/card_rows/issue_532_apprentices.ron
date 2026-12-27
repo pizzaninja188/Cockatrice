@@ -1,0 +1,36 @@
+// Nightscape Apprentice and Sunscape Apprentice (#532).
+[
+  (
+    name: "nightscape apprentice gives any creature first strike for red until end of turn",
+    setup: [Battlefield(card: "nightscape_apprentice"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Activate(source: "nightscape_apprentice", ability: 1, mana: "{U}", targets: [Object("grizzly_bears")])),
+      Activate(source: "nightscape_apprentice", ability: 1, mana: "{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Tapped("nightscape_apprentice"), Has("grizzly_bears", FirstStrike)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Lacks("grizzly_bears", FirstStrike)]),
+    ],
+  ),
+  (
+    name: "sunscape apprentice gives any creature +1/+1 for green until end of turn",
+    setup: [Battlefield(card: "sunscape_apprentice"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Activate(source: "sunscape_apprentice", mana: "{U}", targets: [Object("grizzly_bears")])),
+      Activate(source: "sunscape_apprentice", mana: "{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Tapped("sunscape_apprentice"), PowerToughness("grizzly_bears", 3, 3)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "nightscape apprentice can put itself on top",
+    setup: [Battlefield(card: "nightscape_apprentice")],
+    play: [
+      Activate(source: "nightscape_apprentice", mana: "{U}", targets: [Object("nightscape_apprentice")]),
+      ResolveAll,
+      Expect([InZone("nightscape_apprentice", "Library")]),
+    ],
+  ),
+]

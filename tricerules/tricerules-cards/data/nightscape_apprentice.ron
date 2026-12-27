@@ -1,0 +1,40 @@
+// Oracle 429de3c3-3f2e-4d55-a04a-f414912aff3a; source/rulings checked 2026-12-27 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// Scryfall lists no rulings.
+// CR 602.1/602.2 (activated abilities), 302.6 ({T} costs), 115.1 (one target), 400.3 (owner's
+// library), 608.2b (a target no longer controlled is illegal), 702.7a-b (first strike) and
+// 514.2 (until end of turn).
+(
+  id: "nightscape_apprentice",
+  name: "Nightscape Apprentice",
+  face_id: "nightscape_apprentice",
+  mana_cost: "{B}",
+  types: ["Creature", "Zombie", "Wizard"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{U}"), Tap],
+      effect: [],
+      program: Some((
+        body: (steps: [
+          (id: "put_on_top",
+            kind: Perform(PutInOwnersLibrary(
+              subject: Chosen((kind: Creature, controller: You)), placement: Top,
+            ))),
+        ]),
+        target_bindings: [(instruction_id: "put_on_top", role: Subject, target_group_index: 0)],
+      )),
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([2]),
+      costs: [Mana("{R}"), Tap],
+      effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [FirstStrike])],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+    ),
+  ],
+)

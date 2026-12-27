@@ -429,3 +429,91 @@ fn issue_559_wumpus_rejects_sacrificing_more_than_one_land() {
         .is_err());
     assert!(e.state.pending_resolution.is_some(), "the offer remains");
 }
+
+/// Issue #532, Nightscape and Sunscape Apprentice: `{U}, {T}: Put target creature you control on
+/// top of its owner's library.` The library is the owner's, not the controller's (CR 400.3), and
+/// the ability resolves without its source (CR 113.7a).
+#[test]
+fn issue_532_ability_puts_a_chosen_creature_on_top_of_its_owners_library() {
+    for (seed, card, ability) in [
+        (532_001, "nightscape_apprentice", 0),
+        (532_002, "sunscape_apprentice", 1),
+    ] {
+        let mut e = engine(seed);
+        let apprentice = permanent(&mut e, 0, card);
+        let own = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+        let borrowed = inject_creature_under_foreign_control(&mut e, 1, 0, "hill_giant");
+        let theirs = inject_permanent_on_battlefield(&mut e, 1, "grizzly_bears");
+        let land = inject_permanent_on_battlefield(&mut e, 0, "island");
+        blue(&mut e, 2);
+        for illegal in [theirs, land] {
+            assert!(
+                apply_ability(&mut e, 0, apprentice, ability, target_object(illegal)).is_err(),
+                "{card}: only a creature you control"
+            );
+        }
+        assert!(!e.state.objects[&apprentice].tapped, "{card}: nothing paid");
+
+        apply_ability(&mut e, 0, apprentice, ability, target_object(own)).expect("own creature");
+        assert!(e.state.objects[&apprentice].tapped, "{card}: {{T}}");
+        pass_both_players(&mut e);
+        assert_eq!(library_top(&e, 0, 1), [own], "{card}");
+
+        e.state.objects.get_mut(&apprentice).expect("source").tapped = false;
+        let sizes = [0, 1].map(|player: usize| e.state.players[player].library.len());
+        apply_ability(&mut e, 0, apprentice, ability, target_object(borrowed))
+            .expect("a creature you control but do not own");
+        move_permanent_to_graveyard(&mut e, 0, apprentice);
+        pass_both_players(&mut e);
+        assert!(e.state.stack.is_empty(), "{card}");
+        assert_eq!(library_top(&e, 1, 1), [borrowed], "{card}: owner's library");
+        assert_eq!(e.state.players[1].library.len(), sizes[1] + 1, "{card}");
+        assert_eq!(e.state.players[0].library.len(), sizes[0], "{card}");
+        assert!(!e.state.players[0].battlefield.contains(&borrowed));
+    }
+}
+
+/// CR 400.7 / 608.2b: a target that left and returned is a new object.
+#[test]
+fn issue_532_ability_does_not_move_a_target_that_became_a_new_object() {
+    let mut e = engine(532_003);
+    let apprentice = permanent(&mut e, 0, "nightscape_apprentice");
+    let bears = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+    let size = e.state.players[0].library.len();
+    blue(&mut e, 1);
+    apply_ability(&mut e, 0, apprentice, 0, target_object(bears)).expect("activate");
+    *e.state.zone_change_generation.entry(bears).or_default() += 2;
+    pass_both_players(&mut e);
+    assert!(e.state.stack.is_empty());
+    assert_eq!(e.state.objects[&bears].zone, Zone::Battlefield);
+    assert_eq!(e.state.players[0].library.len(), size);
+}
+
+/// CR 608.2b: "you control" is checked again on resolution.
+#[test]
+fn issue_532_ability_does_not_move_a_target_an_opponent_took_in_response() {
+    let mut e = engine(532_004);
+    let apprentice = permanent(&mut e, 0, "sunscape_apprentice");
+    let bears = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+    let size = e.state.players[0].library.len();
+    blue(&mut e, 1);
+    apply_ability(&mut e, 0, apprentice, 1, target_object(bears)).expect("activate");
+    e.apply_scenario_command(0, &pass()).expect("pass priority");
+    inject_card_into_hand(&mut e, 1, "ray_of_command");
+    give_mana(
+        &mut e,
+        1,
+        ManaGift {
+            u: 1,
+            c: 3,
+            ..ManaGift::default()
+        },
+    );
+    let slot = hand_index_for_card(&e, 1, "ray_of_command");
+    e.apply_scenario_command(1, &cast_spell(slot, target_object(bears)))
+        .expect("respond with Ray of Command");
+    resolve_entire_stack_two_player(&mut e);
+    assert_eq!(e.state.objects[&bears].zone, Zone::Battlefield);
+    assert_eq!(e.state.objects[&bears].controller, 1);
+    assert_eq!(e.state.players[0].library.len(), size);
+}
