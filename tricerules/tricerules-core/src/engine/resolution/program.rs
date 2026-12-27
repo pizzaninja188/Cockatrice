@@ -2772,6 +2772,20 @@ fn program_performed_reflexive_receipt(
         (ResultType::CardResultCohort { action, .. }, ProgramValue::CardResultCohort(cohort)) => {
             performed_cohort_proof(cohort, *action)
         }
+        // The Program compiler admits only the controller's own discard.
+        (ResultType::DiscardResult { .. }, ProgramValue::DiscardResult(result)) => {
+            if result
+                .cards
+                .iter()
+                .all(|entry| entry.affected_player == top.controller)
+            {
+                Ok(())
+            } else {
+                Err(EngineError::ProgramInvariant(
+                    "performed reflexive input records another player's discard",
+                ))
+            }
+        }
         // The batch holds exactly the tokens that entered after replacement effects (CR 111.1,
         // 614); its emptiness alone decides whether the creation was performed.
         (ResultType::CreatedTokenBatch { .. }, ProgramValue::CreatedTokenBatch(_)) => Ok(()),

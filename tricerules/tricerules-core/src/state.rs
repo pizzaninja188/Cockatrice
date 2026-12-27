@@ -614,6 +614,9 @@ pub struct TriggerContext {
     /// The permanents a grouped entry trigger observed together, as an index into
     /// [`GameState::trigger_object_groups`]. A copy of the ability refers to the same group.
     pub trigger_object_group: Option<u32>,
+    /// The action a reflexive ability's "when you do" names, as an index into
+    /// [`GameState::performed_actions`]. A copy of the ability refers to the same action.
+    pub performed_action: Option<u32>,
 }
 
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
@@ -5551,6 +5554,9 @@ pub struct GameState {
     /// Permanents that entered together and made one grouped trigger, in event order. Groups are
     /// only appended, so every trigger, copy and parked choice can keep its index.
     pub(crate) trigger_object_groups: Vec<Vec<TriggerObjectRef>>,
+    /// Receipts of the actions that created reflexive abilities reading them (CR 603.12). They
+    /// are only appended, so every such ability and its copies keep their index.
+    pub(crate) performed_actions: Vec<ProgramValue>,
     /// Event-time spell choices for delayed copy triggers, keyed by the trigger's unique id.
     pub captured_spell_copies: BTreeMap<ObjectId, StackItem>,
     /// Internal CR 702.88 grant foundation, keyed by the exact committed cast occurrence.

@@ -3523,8 +3523,20 @@ impl ReflexiveTriggeredAbilityDef {
         for effect in &self.effect {
             effect.validate(EffectContext::Ability)?;
         }
-        SpellEffectKind::validate_list(&self.effect)?;
+        SpellEffectKind::validate_reflexive_list(&self.effect)?;
         TargetingDef::validate_optional(self.targeting.as_ref(), &self.effect)
+    }
+
+    /// The amounts that read the action this ability triggered on (CR 603.12).
+    pub(crate) fn performed_action_amounts(&self) -> impl Iterator<Item = &super::Amount> {
+        self.effect
+            .iter()
+            .flat_map(SpellEffectKind::performed_action_amounts)
+    }
+
+    /// Whether this ability reads the action it triggered on, so the engine must keep it.
+    pub fn reads_performed_action(&self) -> bool {
+        self.performed_action_amounts().next().is_some()
     }
 }
 

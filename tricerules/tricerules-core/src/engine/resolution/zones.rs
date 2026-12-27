@@ -2543,7 +2543,12 @@ pub(super) fn mill_target_player(
         .filter(|&target| cx.target_is_current_in_role(target, 0))
         .map(|target| target as PlayerId);
     if let Some(recipient) = recipients {
-        *cx.effect_result = mill_players(cx, &[(recipient, count)])?.into();
+        let amount = cx.engine.resolve_amount(
+            &count,
+            AmountContext::for_stack_item(cx.top, cx.controller)
+                .with_previous_effect_result(cx.previous_effect_result),
+        );
+        *cx.effect_result = mill_players(cx, &[(recipient, amount)])?.into();
     }
 
     Ok(EffectOutcome::Continue)

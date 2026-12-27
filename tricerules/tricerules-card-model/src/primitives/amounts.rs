@@ -795,14 +795,14 @@ impl CountExpression {
             CountExpression::CardResultCharacteristicSum {
                 filter,
                 characteristic: ObjectCharacteristic::ManaValue,
-            } if filter.source != CardResultSource::PreviousEffect
+            } if filter.source == CardResultSource::Payment
                 || !matches!(
                     filter.action,
                     CardResultAction::Mill | CardResultAction::Discard
                 ) =>
             {
                 Err(
-                    "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
+                    "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
                         .into(),
                 )
             }
@@ -964,6 +964,21 @@ impl Amount {
                 characteristic,
             }) => Some((filter, *characteristic)),
             Self::DivideRoundedDown { amount, .. } => amount.card_result_characteristic_sum(),
+            _ => None,
+        }
+    }
+
+    /// Whether this reads the action its reflexive triggered ability was created by.
+    pub(crate) fn uses_performed_action(&self) -> bool {
+        self.card_result_filter()
+            .is_some_and(|filter| filter.source == CardResultSource::PerformedAction)
+    }
+
+    /// The whole-amount count of matching cards, with no per-player split.
+    pub(crate) fn card_result_total(&self) -> Option<&CardResultFilter> {
+        match self {
+            Self::Count(CountExpression::CardsMatchingResult { filter }) => Some(filter),
+            Self::DivideRoundedDown { amount, .. } => amount.card_result_total(),
             _ => None,
         }
     }
@@ -1199,6 +1214,9 @@ impl Amount {
             return Err(
                 "PreviousEffect result references require an authored Program input".into(),
             );
+        }
+        if self.uses_performed_action() {
+            return Err("PerformedAction results require a reflexive ability".into());
         }
         if self.uses_program_input_count() {
             return Err("ProgramInputCount requires a direct typed Program input".into());
@@ -1713,7 +1731,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
+            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
         );
     }
 
@@ -1730,7 +1748,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
+            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
         );
     }
 
@@ -1742,7 +1760,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect Mill or Discard result"
+            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
         );
     }
 

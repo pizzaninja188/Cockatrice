@@ -3331,6 +3331,27 @@ receipt's own type says what was done, so one gate serves every receipt-bearing 
   Wick's Patrol, Yathan Roadwatcher).
 - `CreateTokens` binds a `CreatedTokenBatch`; it is performed when at least one token was created,
   so a replacement that creates none means it was not done (Faebloom Trick).
+- `Discard(who: Controller)` binds a `DiscardResult`; it is performed when at least one card was
+  discarded, including one a replacement put into a hidden zone (CR 701.9c; The Ancient One). Use
+  `Exact(1)`, `OptionalExact`, `UpTo` or `AnyNumber`: the receipt does not record how far a
+  mandatory discard of several cards fell short, so those are rejected.
+
+The reflexive child's amounts read a card receipt with `CardResultFilter` source `PerformedAction`,
+as a total count or a `CardResultCharacteristicSum`. A discard and a mill supply mana value, a
+sacrifice supplies power and toughness as the permanent last existed (CR 608.2h). The engine keeps
+the receipt with the ability, so it reads the same action after its source leaves, and so does a
+copy. The filter must match the bound receipt, and the source is rejected everywhere else, including
+in abilities the child creates and in divided damage:
+
+```ron
+effect: [MillTargetPlayer(
+  count: Count(CardResultCharacteristicSum(
+    filter: (source: PerformedAction, action: Discard, players: Controller),
+    characteristic: ManaValue,
+  )),
+  target: (kind: AnyPlayer),
+)],
+```
 
 The producer must be a direct, input-free `Perform` in the same block; resultless siblings may
 intervene, and joined `Choose` outputs or other result types are rejected. Adding another action

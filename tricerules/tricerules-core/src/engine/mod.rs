@@ -2050,6 +2050,7 @@ impl GameEngine {
             card_copies: Default::default(),
             once_each_turn_uses: Default::default(),
             trigger_object_groups: Vec::new(),
+            performed_actions: Vec::new(),
             captured_spell_copies: Default::default(),
             rebound_spell_grants: BTreeSet::new(),
             exiled_instead_of_graveyard_spells: BTreeSet::new(),

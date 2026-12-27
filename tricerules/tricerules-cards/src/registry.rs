@@ -2390,7 +2390,7 @@ mod tests {
         assert_eq!(
             reg.get("mind_sculpt").unwrap().primary_face().spell_effect,
             vec![SpellEffectKind::MillTargetPlayer {
-                count: 7,
+                count: crate::primitives::Amount::Fixed(7),
                 target: ObjectFilter {
                     kind: TargetKind::OpponentPlayer,
                     ..Default::default()

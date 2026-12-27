@@ -102,7 +102,8 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
     }
     /// CR 603.12 "when you do": the receipt-bearing action these facts record was performed in
     /// full. A counter placement placed at least one counter; a token creation created at least
-    /// one token after replacement effects (CR 111.1, 614); a card action moved at least one card
+    /// one token after replacement effects (CR 111.1, 614); a discard discarded at least one
+    /// card; any other card action moved at least one card
     /// and did not fall short of its instruction (CR 609.3).
     fn performed_in_full(&self) -> bool {
         if self
@@ -115,15 +116,31 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         match self.value(|value| {
             matches!(
                 value,
-                ProgramValue::CardResultCohort(_) | ProgramValue::CreatedTokenBatch(_)
+                ProgramValue::CardResultCohort(_)
+                    | ProgramValue::CreatedTokenBatch(_)
+                    | ProgramValue::DiscardResult(_)
             )
         }) {
             Some(ProgramValue::CardResultCohort(cohort)) => {
                 !cohort.cards.is_empty() && !cohort.incomplete
             }
             Some(ProgramValue::CreatedTokenBatch(tokens)) => !tokens.is_empty(),
+            // CR 701.9c: a card discarded to a hidden zone was still discarded.
+            Some(ProgramValue::DiscardResult(result)) => {
+                matches!(
+                    result.outcome,
+                    DiscardResultOutcome::Performed | DiscardResultOutcome::ChosenToPay
+                ) && !result.cards.is_empty()
+            }
             _ => false,
         }
+    }
+}
+
+/// A receipt kept after its own resolution, as a reflexive ability's performed action is.
+impl ResolutionFacts for ProgramValue {
+    fn value(&self, predicate: fn(&ProgramValue) -> bool) -> Option<&ProgramValue> {
+        predicate(self).then_some(self)
     }
 }
 

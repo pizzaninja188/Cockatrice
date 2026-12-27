@@ -3079,15 +3079,26 @@ impl Compiler<'_> {
                         instruction.id
                     )
                 })?;
-                let same_block_action =
-                    same_block_direct_perform_producer(&steps, Some(input_slot))
-                        .is_some_and(|producer| producer.input.is_none());
-                if !same_block_action {
-                    return Err(format!(
-                        "CreateReflexiveTrigger instruction '{}' must consume a direct performed-action receipt from the same block",
-                        instruction.id
-                    ));
+                let producer = same_block_direct_perform_producer(&steps, Some(input_slot))
+                    .filter(|producer| producer.input.is_none())
+                    .ok_or_else(|| {
+                        format!(
+                            "CreateReflexiveTrigger instruction '{}' must consume a direct performed-action receipt from the same block",
+                            instruction.id
+                        )
+                    })?;
+                validate_performed_discard(producer)?;
+                if let InstructionKind::Perform(effect) = &instruction.kind {
+                    validate_performed_action_amounts(effect, input_slot, &self.slots)?;
                 }
+            } else if matches!(
+                &instruction.kind,
+                InstructionKind::Perform(effect) if effect.contains_performed_action_reference()
+            ) {
+                return Err(format!(
+                    "instruction '{}' reads a PerformedAction result, which only a reflexive ability created with when: Performed has",
+                    instruction.id
+                ));
             }
             let outputs = bind_outputs(
                 &instruction.id,
@@ -3423,11 +3434,114 @@ fn is_performed_action_receipt(result_type: &ResultType) -> bool {
         result_type,
         ResultType::CounterPlacementReceipt { .. }
             | ResultType::CreatedTokenBatch { .. }
+            | ResultType::DiscardResult {
+                who: PlayerRecipient::Controller,
+                ..
+            }
             | ResultType::CardResultCohort {
                 action: CardResultAction::Mill | CardResultAction::Sacrifice,
                 ..
             }
     )
+}
+
+/// A discard receipt records which cards were discarded, not how many were asked for, so it is a
+/// performed action only where discarding any card is the whole instruction. A mandatory discard
+/// of several cards can fall short (CR 609.3) and would need a completion record like a mill's.
+fn validate_performed_discard(producer: &CompiledInstruction) -> Result<(), String> {
+    let CompiledInstructionKind::Perform(effect) = &producer.kind else {
+        return Ok(());
+    };
+    match effect.as_ref() {
+        SpellEffectKind::Discard { quantity, .. }
+            if !matches!(
+                quantity,
+                super::DiscardQuantity::Exact(1)
+                    | super::DiscardQuantity::OptionalExact(_)
+                    | super::DiscardQuantity::UpTo(_)
+                    | super::DiscardQuantity::AnyNumber
+            ) =>
+        {
+            Err(
+                "CreateReflexiveTrigger(when: Performed) needs a discard of one card, an optional exact discard, or a discard of up to or any number of cards"
+                    .into(),
+            )
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Every amount of a reflexive child that reads the performed action must describe the receipt
+/// its gate consumes: the same action and players, and a characteristic that receipt records.
+fn validate_performed_action_amounts(
+    effect: &SpellEffectKind,
+    input: ResultSlotId,
+    slots: &[CompiledSlot],
+) -> Result<(), String> {
+    let SpellEffectKind::CreateReflexiveTrigger { ability, .. } = effect else {
+        return Ok(());
+    };
+    for amount in ability.performed_action_amounts() {
+        let slot = slots
+            .get(input.0 as usize)
+            .ok_or_else(|| "PerformedAction receipt slot is unavailable".to_string())?;
+        let filter = match amount.card_result_characteristic_sum() {
+            Some((filter, characteristic))
+                if card_result_records_characteristic(
+                    &slot.result_type,
+                    filter.action,
+                    characteristic,
+                ) =>
+            {
+                filter
+            }
+            Some(_) => {
+                return Err(
+                    "the performed action's receipt does not record that characteristic".into(),
+                )
+            }
+            None => amount.card_result_total().ok_or_else(|| {
+                "a PerformedAction amount supports only a characteristic sum or a total count"
+                    .to_string()
+            })?,
+        };
+        if filter.card_type.is_some() && !bound_card_result_type_filter_is_safe(&slot.result_type) {
+            return Err("PerformedAction card_type is unsafe for this receipt".into());
+        }
+        let expected = CardResultFilter {
+            source: CardResultSource::PerformedAction,
+            ..project_bound_card_result_filter(slot, filter.card_type)?
+        };
+        if *filter != expected {
+            return Err(
+                "a PerformedAction filter must match the receipt that created its ability".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Whether a card receipt by `action` records `characteristic` for its members.
+fn card_result_records_characteristic(
+    result_type: &ResultType,
+    expected_action: CardResultAction,
+    characteristic: ObjectCharacteristic,
+) -> bool {
+    match result_type {
+        ResultType::CardResultCohort { action, .. }
+        | ResultType::TargetCardResultCohort { action, .. } => {
+            // Their members record a mana value only for a public mill.
+            *action == expected_action
+                && (characteristic != ObjectCharacteristic::ManaValue
+                    || *action == CardResultAction::Mill)
+        }
+        // A discard receipt records mana values, not power and toughness.
+        ResultType::DiscardResult { .. } => {
+            expected_action == CardResultAction::Discard
+                && characteristic == ObjectCharacteristic::ManaValue
+        }
+        _ => false,
+    }
 }
 
 /// CR 603.12: the Program owns only where a reflexive child may be created and what its receipt
@@ -3771,20 +3885,8 @@ fn require_card_result_characteristic_sum_input(
     else {
         return Ok(());
     };
-    dependency.require(&|actual| match actual {
-        ResultType::CardResultCohort { action, .. }
-        | ResultType::TargetCardResultCohort { action, .. } => {
-            // Their members record a mana value only for a public mill.
-            *action == filter.action
-                && (characteristic != ObjectCharacteristic::ManaValue
-                    || *action == CardResultAction::Mill)
-        }
-        // A discard receipt records mana values, not power and toughness.
-        ResultType::DiscardResult { .. } => {
-            filter.action == CardResultAction::Discard
-                && characteristic == ObjectCharacteristic::ManaValue
-        }
-        _ => false,
+    dependency.require(&|actual| {
+        card_result_records_characteristic(actual, filter.action, characteristic)
     })?;
     validate_program_card_result_characteristic_sum_input(effect, dependency.slot, slots)
 }
@@ -5371,7 +5473,7 @@ fn compile_operation(
                         .require(&is_performed_action_receipt)
                         .map_err(|error| {
                             format!(
-                                "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, token creation, sacrifice or mill): {error}"
+                                "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, token creation, your own discard, sacrifice or mill): {error}"
                             )
                         })?;
                 }
@@ -7679,6 +7781,92 @@ mod scalar_program_input_tests {
             result.is_err(),
             "invalid payment mana-value sums must return an error"
         );
+    }
+
+    #[test]
+    fn performed_action_amounts_need_the_receipt_that_created_their_reflexive_ability() {
+        let compile = |quantity: &str, when: &str, action: &str, characteristic: &str| {
+            let program: CardProgram = ron::from_str(&format!(
+                r#"(body: (steps: [
+                    (id: "discard", bind: ["discarded"], kind: Perform(Discard(who: Controller, quantity: {quantity}))),
+                    (id: "reflexive", input: {input}, kind: Perform(CreateReflexiveTrigger(when: {when}, ability: (
+                        ability_id: "reflexive_01", presentation: Fallback,
+                        effect: [Mill(count: Count(CardResultCharacteristicSum(
+                            filter: (source: PerformedAction, action: {action}, players: Controller),
+                            characteristic: {characteristic},
+                        )))],
+                    )))),
+                ]))"#,
+                input = if when == "None" { "None" } else { r#"Some("discarded")"# },
+            ))
+            .unwrap();
+            let owner = ProgramOwnerId::ability(crate::AbilityDefinitionId {
+                card_id: "performed_action_fixture".into(),
+                face_id: crate::CardFaceId::new("performed_action_fixture").unwrap(),
+                ability_path: vec![crate::AbilityId::new("activated_01").unwrap()],
+            });
+            CompiledProgram::compile(owner, EffectContext::Ability, &program)
+        };
+        for quantity in ["Exact(1)", "OptionalExact(2)", "UpTo(2)", "AnyNumber"] {
+            compile(quantity, "Some(Performed)", "Discard", "ManaValue")
+                .unwrap_or_else(|error| panic!("{quantity}: {error}"));
+        }
+        for (quantity, when, action, characteristic, error) in [
+            // A shortfall of a mandatory multi-card discard is not recorded (CR 609.3).
+            (
+                "Exact(2)",
+                "Some(Performed)",
+                "Discard",
+                "ManaValue",
+                "needs a discard",
+            ),
+            (
+                "Exact(1)",
+                "None",
+                "Discard",
+                "ManaValue",
+                "only a reflexive ability",
+            ),
+            (
+                "Exact(1)",
+                "Some(Performed)",
+                "Discard",
+                "Power",
+                "does not record",
+            ),
+            (
+                "Exact(1)",
+                "Some(Performed)",
+                "Mill",
+                "ManaValue",
+                "does not record",
+            ),
+        ] {
+            let actual = compile(quantity, when, action, characteristic).unwrap_err();
+            assert!(
+                actual.contains(error),
+                "{quantity} {when} {action} {characteristic}: {actual}"
+            );
+        }
+
+        // Outside such an ability nothing supplies the action.
+        let mill = "Mill(count: Count(CardResultCharacteristicSum(filter: (source: PerformedAction, action: Discard, players: Controller), characteristic: ManaValue)))";
+        let reflexive = |effect: &str| {
+            format!(
+                r#"CreateReflexiveTrigger(when: Some(Performed), ability: (ability_id: "reflexive_01", presentation: Fallback, effect: [{effect}]))"#
+            )
+        };
+        for list in [
+            mill.to_string(),
+            reflexive(mill),
+            reflexive(&reflexive(mill)),
+        ] {
+            let effect: SpellEffectKind = ron::from_str(&list).unwrap();
+            let error = SpellEffectKind::validate_list(&[effect]).unwrap_err();
+            assert!(error.contains("PerformedAction"), "{list}: {error}");
+        }
+        let nested: SpellEffectKind = ron::from_str(&reflexive(mill)).unwrap();
+        assert!(SpellEffectKind::validate_reflexive_list(&[nested]).is_err());
     }
 
     #[test]

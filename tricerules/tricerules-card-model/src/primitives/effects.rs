@@ -1328,6 +1328,11 @@ impl CardResultFilter {
 pub enum CardResultSource {
     Payment,
     PreviousEffect,
+    /// CR 603.12: the action a reflexive triggered ability's "when you do" names, read from the
+    /// receipt its `when: Performed` gate consumed. Captured as the ability triggers, so it
+    /// outlives the resolution that took the action. The Ancient One mills cards equal to the
+    /// discarded card's mana value; Tip the Scales reads the sacrificed creature's toughness.
+    PerformedAction,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1386,10 +1391,11 @@ pub enum ResolutionReceiptCondition {
     /// CR 603.12 "when you do": the action whose typed receipt is this instruction's bound input
     /// was performed in full. The receipt's own type says what was done, so one gate serves every
     /// receipt-bearing action: a counter placement placed at least one counter, a sacrifice
-    /// sacrificed its object, a token creation created at least one token, and a mill moved every
-    /// requested card (an instruction that could do only part of its work was not done, CR
-    /// 609.3). Earthbender Ascension, Lavabrink Floodgates, Wick's Patrol, Yathan Roadwatcher and
-    /// Faebloom Trick share it.
+    /// sacrificed its object, a token creation created at least one token, a discard discarded a
+    /// card, and a mill moved every requested card (an instruction that could do only part of its
+    /// work was not done, CR 609.3). Earthbender Ascension, Lavabrink Floodgates, Wick's Patrol,
+    /// Yathan Roadwatcher, Faebloom Trick and The Ancient One share it. The reflexive ability's
+    /// amounts read a card receipt through [`CardResultSource::PerformedAction`].
     Performed,
 }
 
@@ -2941,8 +2947,10 @@ pub enum SpellEffectKind {
         linked_exile_id: AbilityLinkId,
         filter: ZoneCardFilter,
     },
+    /// "Target player mills N cards" (CR 701.17). The Ancient One reads the count from the card
+    /// it discarded.
     MillTargetPlayer {
-        count: u32,
+        count: Amount,
         target: ObjectFilter,
     },
     /// CR 701.17: mill the players named by `who` without targeting them. Gorging Vulture and
@@ -4698,6 +4706,7 @@ impl SpellEffectKind {
             | Self::TargetPlayerGainsLife { amount, .. }
             | Self::TargetPlayerLosesLife { amount, .. }
             | Self::Mill { count: amount, .. }
+            | Self::MillTargetPlayer { count: amount, .. }
             | Self::LookChooseToHand { count: amount, .. }
             | Self::PutCounters { count: amount, .. }
             | Self::PutCountersAll { count: amount, .. }
@@ -5372,6 +5381,28 @@ impl SpellEffectKind {
             }) || effect.contains_bound_card_result_count()
                 || effect.has_previous_effect_object_reference()
         })
+    }
+
+    /// The amounts of this effect that read its reflexive ability's performed action, not
+    /// descending into abilities it creates.
+    pub(crate) fn performed_action_amounts(&self) -> Vec<&Amount> {
+        let nested: Vec<&Self> = match self {
+            Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
+                vec![effect.as_ref()]
+            }
+            Self::MayBehold { if_beheld, .. } => if_beheld.iter().collect(),
+            _ => Vec::new(),
+        };
+        self.amounts()
+            .filter(|amount| amount.uses_performed_action())
+            .chain(nested.into_iter().flat_map(Self::performed_action_amounts))
+            .collect()
+    }
+
+    /// Whether this effect, or an ability it creates, reads a performed action (CR 603.12). Only
+    /// a reflexive ability created by `when: Performed` in a Program has one.
+    pub(crate) fn contains_performed_action_reference(&self) -> bool {
+        self.contains_legacy_flat_signature(|leaf| !leaf.performed_action_amounts().is_empty())
     }
 
     fn has_previous_effect_object_reference(&self) -> bool {
@@ -6469,6 +6500,42 @@ impl SpellEffectKind {
     /// effects). Rules that depend on *sibling* effects live here; per-effect rules live in
     /// [`SpellEffectKind::validate`], which the caller runs too.
     pub fn validate_list(effects: &[SpellEffectKind]) -> Result<(), String> {
+        if effects
+            .iter()
+            .any(Self::contains_performed_action_reference)
+        {
+            return Err(
+                "PerformedAction results require a reflexive ability that a Program creates with when: Performed"
+                    .into(),
+            );
+        }
+        Self::validate_list_shape(effects)
+    }
+
+    /// [`Self::validate_list`] for a reflexive ability, which may read the action it was created
+    /// by. The Program that creates it checks each read against the receipt it consumes.
+    pub(crate) fn validate_reflexive_list(effects: &[SpellEffectKind]) -> Result<(), String> {
+        for effect in effects {
+            // A division is announced with its targets, before the ability resolves (CR 601.2d).
+            if matches!(effect, Self::DamageTargets { .. })
+                && !effect.performed_action_amounts().is_empty()
+            {
+                return Err("a divided damage amount cannot read a PerformedAction result".into());
+            }
+            // An ability this one creates resolves on its own, without this ability's receipt.
+            if effect.contains_performed_action_reference()
+                && effect.performed_action_amounts().is_empty()
+            {
+                return Err(
+                    "an ability created by a reflexive ability cannot read its PerformedAction result"
+                        .into(),
+                );
+            }
+        }
+        Self::validate_list_shape(effects)
+    }
+
+    fn validate_list_shape(effects: &[SpellEffectKind]) -> Result<(), String> {
         if effects
             .iter()
             .any(Self::contains_delayed_planeswalker_phase_out)
@@ -8271,6 +8338,7 @@ impl SpellEffectKind {
             | SpellEffectKind::GainLife { amount, .. }
             | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
             | SpellEffectKind::TargetPlayerLosesLife { amount, .. }
+            | SpellEffectKind::MillTargetPlayer { count: amount, .. }
             | SpellEffectKind::PutCounters { count: amount, .. }
             | SpellEffectKind::PutCountersAll { count: amount, .. }
             | SpellEffectKind::TriggeringSpellEntersWithCounters { count: amount, .. }

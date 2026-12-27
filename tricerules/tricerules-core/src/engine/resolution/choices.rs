@@ -1250,12 +1250,32 @@ fn previous_result_receipt_matches(
     }
 }
 
+/// The facts a card-result filter reads: the resolution's own previous result, or the action that
+/// created the resolving reflexive ability (CR 603.12).
+fn card_result_facts<'a>(
+    engine: &'a crate::engine::GameEngine,
+    top: &StackItem,
+    previous_result: &'a dyn ResolutionFacts,
+    filter: &tricerules_card_model::primitives::CardResultFilter,
+) -> &'a dyn ResolutionFacts {
+    if filter.source != tricerules_card_model::primitives::CardResultSource::PerformedAction {
+        return previous_result;
+    }
+    // The Program compiler admits the read only on an ability staged with its receipt.
+    top.trigger_context
+        .performed_action
+        .and_then(|index| engine.state.performed_actions.get(index as usize))
+        .map(|action| action as &dyn ResolutionFacts)
+        .expect("a reflexive ability that reads its performed action keeps the receipt")
+}
+
 pub(in crate::engine) fn card_result_count(
     engine: &crate::engine::GameEngine,
     top: &StackItem,
     previous_result: &dyn ResolutionFacts,
     filter: &tricerules_card_model::primitives::CardResultFilter,
 ) -> u32 {
+    let previous_result = card_result_facts(engine, top, previous_result, filter);
     if let Some(receipt) = previous_result.discard_result() {
         return program_discard_result_count(&engine.state, top.controller, receipt, filter, None);
     }
@@ -1338,7 +1358,7 @@ fn matching_discard_result_cards<'a>(
     filter: &'a tricerules_card_model::primitives::CardResultFilter,
 ) -> impl Iterator<Item = &'a crate::state::DiscardCardResultEntry> + 'a {
     let reads_receipt = filter.source
-        == tricerules_card_model::primitives::CardResultSource::PreviousEffect
+        != tricerules_card_model::primitives::CardResultSource::Payment
         && filter.action == CardResultAction::Discard;
     receipt.cards.iter().filter(move |entry| {
         reads_receipt
@@ -1388,6 +1408,7 @@ pub(in crate::engine) fn card_result_characteristic_sum(
     filter: &tricerules_card_model::primitives::CardResultFilter,
     characteristic: ObjectCharacteristic,
 ) -> i64 {
+    let previous_result = card_result_facts(engine, top, previous_result, filter);
     // The Program compiler admits only a mana-value sum over a typed discard result.
     if let Some(receipt) = previous_result.discard_result() {
         return matching_discard_result_cards(&engine.state, top.controller, receipt, filter)
@@ -1777,7 +1798,8 @@ fn matching_card_result_entries<'a>(
         tricerules_card_model::primitives::CardResultSource::Payment => {
             payment_result.cards.as_slice()
         }
-        tricerules_card_model::primitives::CardResultSource::PreviousEffect => {
+        tricerules_card_model::primitives::CardResultSource::PreviousEffect
+        | tricerules_card_model::primitives::CardResultSource::PerformedAction => {
             previous_result.card_entries()
         }
     };
@@ -2368,6 +2390,25 @@ pub(super) fn create_reflexive_trigger(
     ) {
         return Ok(EffectOutcome::Continue);
     }
+    let mut trigger_context = TriggerContext::default();
+    if ability.reads_performed_action() {
+        let action = cx
+            .previous_effect_result
+            .value(|value| {
+                matches!(
+                    value,
+                    crate::state::ProgramValue::DiscardResult(_)
+                        | crate::state::ProgramValue::CardResultCohort(_)
+                )
+            })
+            .cloned()
+            .ok_or(EngineError::ProgramInvariant(
+                "a reflexive ability reads a performed action with no card receipt",
+            ))?;
+        trigger_context.performed_action =
+            u32::try_from(cx.engine.state.performed_actions.len()).ok();
+        cx.engine.state.performed_actions.push(action);
+    }
     let source_owner = cx.top.source_owner.unwrap_or_else(|| {
         cx.engine
             .state
@@ -2436,7 +2477,7 @@ pub(super) fn create_reflexive_trigger(
                 },
                 ability_text,
                 presentation,
-                trigger_context: TriggerContext::default(),
+                trigger_context,
                 may: false,
             }],
         });
