@@ -58,7 +58,18 @@ Right-click a spell or ability in the stack window:
 A trigger rule acts only when its matching trigger is on top. It does not pass over unrelated
 objects above it. A resolving optional trigger retains its menu while its Yes/No prompt is open.
 When the source incarnation has already left, only the broader matching-sources option is available.
-Stack yields stop at stack-empty before proceeding to another phase.
+
+## When a yield ends
+
+A yield that finishes hands control back to your standing settings: phase stops, saved trigger
+rules, no-action auto-pass, and Full Control if it was on when you started the yield. It does not
+add a stop of its own. This covers a one-item yield whose item left the stack, a stack yield whose
+stack emptied, and a turn-long yield whose turn ended. To act in the current phase after the stack
+empties, set a phase stop there.
+
+Automation pauses instead, until you pass or resume it, when a yield reaches the phase or end step
+you chose, when something interrupts it (a new item during a current-stack yield, or a response
+during a yield that stops for one), at a one-time stop, and at a required choice.
 
 ## Phase bar
 

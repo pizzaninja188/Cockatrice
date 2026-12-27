@@ -119,7 +119,9 @@ TEST_F(RuledE2ESmokeTest, EntireStackAutomationCanBeCancelledBetweenResolutions)
     EXPECT_EQ(p2.stackDepth, 0);
     EXPECT_EQ(p1.resolved, 2);
     EXPECT_EQ(p1.phase, ruled::v1::PHASE_ID_MAIN1);
-    EXPECT_TRUE(p1.latestLegal.automation().paused());
+    // The finished yield restores the Full Control it suspended instead of pausing.
+    EXPECT_FALSE(p1.latestLegal.automation().paused());
+    EXPECT_TRUE(p1.latestLegal.automation().full_control());
     EXPECT_EQ(p1.latestLegal.automation().yield_mode(), ruled::v1::AUTOMATION_YIELD_MODE_NONE);
 }
 TEST_F(RuledE2ESmokeTest, NoBluffAutoPassPublishesPrivateReasonsAndPassesUnusedMana)

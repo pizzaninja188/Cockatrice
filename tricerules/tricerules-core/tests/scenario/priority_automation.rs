@@ -157,22 +157,145 @@ fn current_stack_interrupts_new_objects_but_entire_stack_accepts_them() {
     }
 }
 
+/// Submit with every seat's phase stops, as the relay does. Only `player` has a stop, at `stop`
+/// on every turn.
+fn with_stop(
+    e: &mut GameEngine,
+    actor: i32,
+    command: &RuledCommand,
+    player: i32,
+    stop: rv1::PhaseId,
+) -> RuledEventBatch {
+    let auto_pass_policies = [4, 9, 27]
+        .map(|player_id| {
+            let stops = if player_id == player {
+                vec![stop as i32]
+            } else {
+                vec![]
+            };
+            rv1::AutoPassPolicy {
+                player_id,
+                stop_on_own_turn: stops.clone(),
+                stop_on_opponent_turn: stops,
+            }
+        })
+        .to_vec();
+    e.apply_scenario_command(
+        actor,
+        &RuledCommand {
+            cmd: Some(Cmd::CanonicalGameplay(rv1::CanonicalGameplayCommand {
+                command: command.encode_to_vec(),
+                auto_pass_policies,
+            })),
+        },
+    )
+    .unwrap()
+}
+
+/// Follow `player`'s continuations, passing by hand for the other seats, until `player` must act.
+fn run_until_stopped(
+    e: &mut GameEngine,
+    mut batch: RuledEventBatch,
+    player: i32,
+    stop: rv1::PhaseId,
+) -> RuledEventBatch {
+    for _ in 0..40 {
+        let (actor, command) = if let Some(token) = &batch.automation_continuation {
+            assert_eq!(token.player_id, player);
+            (
+                player,
+                RuledCommand {
+                    cmd: Some(Cmd::ContinueAutomation(rv1::ContinueAutomation {
+                        expected_command_index: token.expected_command_index,
+                        expected_revision: token.expected_revision,
+                    })),
+                },
+            )
+        } else if e.state.priority_player_id() != player {
+            (e.state.priority_player_id(), pass())
+        } else {
+            return batch;
+        };
+        batch = with_stop(e, actor, &command, player, stop);
+    }
+    panic!("{player} never stopped");
+}
+
 #[test]
-fn entire_stack_finishes_at_empty_without_advancing_the_phase() {
+fn completed_stack_yields_return_to_phase_stops() {
+    use tricerules_core::TurnStep;
+    for mode in [Mode::StackItem, Mode::CurrentStack, Mode::EntireStack] {
+        // Seat 4 is the active player.
+        for player in [4, 9] {
+            for (stop, expected) in [
+                (rv1::PhaseId::Main1, TurnStep::Main1),
+                (rv1::PhaseId::BeginCombat, TurnStep::BeginCombat),
+            ] {
+                let mut e = engine();
+                let b = spell(&mut e, 0, "grizzly_bears");
+                let stack = snapshot(&b, player).stack_offers[0].stack;
+                let arm = update(Action::YieldTo(rv1::AutomationYield {
+                    mode: mode as i32,
+                    stack: stack.filter(|_| mode == Mode::StackItem),
+                    ..Default::default()
+                }));
+                let b = with_stop(&mut e, player, &arm, player, stop);
+                let b = run_until_stopped(&mut e, b, player, stop);
+                let case = format!("{mode:?} by {player} with a stop at {stop:?}");
+                assert!(e.state.stack.is_empty(), "{case}");
+                assert_eq!(e.state.turn_step, expected, "{case}");
+                assert!(!snapshot(&b, player).paused, "{case}");
+                assert_eq!(snapshot(&b, player).yield_mode, Mode::None as i32, "{case}");
+                assert_eq!(
+                    snapshot(&b, player).stop_reason,
+                    rv1::AutomationStopReason::PhaseStop as i32,
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn completed_yield_restores_full_control() {
     let mut e = engine();
     spell(&mut e, 0, "grizzly_bears");
     let step = e.state.turn_step;
-    let b = e
-        .apply_scenario_command(4, &yield_to(Mode::EntireStack))
-        .unwrap();
-    next(&mut e, &b);
-    e.apply_scenario_command(9, &pass()).unwrap();
-    let b = e.apply_scenario_command(27, &pass()).unwrap();
+    let stop = rv1::PhaseId::BeginCombat;
+    with_stop(&mut e, 9, &update(Action::FullControl(true)), 9, stop);
+    // Replacing a yield keeps the setting that the first one suspended.
+    with_stop(&mut e, 9, &yield_to(Mode::CurrentStack), 9, stop);
+    let b = with_stop(&mut e, 9, &yield_to(Mode::EntireStack), 9, stop);
+    assert!(!snapshot(&b, 9).full_control);
+    let b = run_until_stopped(&mut e, b, 9, stop);
     assert!(e.state.stack.is_empty());
     assert_eq!(e.state.turn_step, step);
-    assert_eq!(e.state.priority_player_id(), 4);
-    assert!(snapshot(&b, 4).paused);
-    assert!(b.automation_continuation.is_none());
+    assert!(snapshot(&b, 9).full_control);
+    assert!(!snapshot(&b, 9).paused);
+}
+
+#[test]
+fn reaching_a_yield_destination_pauses_without_a_phase_stop() {
+    use tricerules_core::TurnStep;
+    let phase = Action::YieldTo(rv1::AutomationYield {
+        mode: Mode::Phase as i32,
+        phase: Some(rv1::AutomationPhaseStop {
+            phase: rv1::PhaseId::BeginCombat as i32,
+            on_own_turn: true,
+        }),
+        ..Default::default()
+    });
+    for (arm, expected) in [
+        (update(phase), TurnStep::BeginCombat),
+        (yield_to(Mode::EndStep), TurnStep::EndStep),
+    ] {
+        let mut e = engine();
+        let stop = rv1::PhaseId::Upkeep;
+        let b = with_stop(&mut e, 4, &arm, 4, stop);
+        let b = run_until_stopped(&mut e, b, 4, stop);
+        assert_eq!(e.state.turn_step, expected);
+        assert!(snapshot(&b, 4).paused);
+    }
 }
 
 #[test]
@@ -452,24 +575,30 @@ fn one_time_stop_cancels_yield_and_is_consumed() {
 }
 
 #[test]
-fn turn_yield_expires_on_actual_turn_boundary_and_disconnect_pause_retains_preferences() {
-    let mut e = engine();
-    e.state.turn_step = tricerules_core::TurnStep::EndStep;
-    for player in [4, 9, 27] {
-        e.state
-            .players
-            .iter_mut()
-            .find(|p| p.id == player)
-            .unwrap()
-            .hand
-            .clear();
+fn turn_yields_end_at_the_turn_boundary_and_return_to_phase_stops() {
+    for mode in [Mode::Turn, Mode::UntilResponse] {
+        let mut e = engine();
+        e.state.turn_step = tricerules_core::TurnStep::EndStep;
+        for player in &mut e.state.players {
+            player.hand.clear();
+        }
+        let stop = rv1::PhaseId::Draw;
+        let b = with_stop(&mut e, 4, &yield_to(mode), 4, stop);
+        let b = run_until_stopped(&mut e, b, 4, stop);
+        assert_eq!(e.state.active_player_id(), 9, "{mode:?}");
+        assert_eq!(
+            e.state.turn_step,
+            tricerules_core::TurnStep::Draw,
+            "{mode:?} must not stop at the unselected upkeep"
+        );
+        assert!(!snapshot(&b, 4).paused);
+        assert_eq!(snapshot(&b, 4).yield_mode, Mode::None as i32);
     }
-    let b = e.apply_scenario_command(4, &yield_to(Mode::Turn)).unwrap();
-    next(&mut e, &b);
-    e.apply_scenario_command(9, &pass()).unwrap();
-    let b = e.apply_scenario_command(27, &pass()).unwrap();
-    assert!(snapshot(&b, 4).paused);
-    assert_eq!(snapshot(&b, 4).yield_mode, Mode::None as i32);
+}
+
+#[test]
+fn disconnect_pause_retains_preferences() {
+    let mut e = engine();
     e.apply_scenario_command(4, &update(Action::AutoPass(true)))
         .unwrap();
     let b = e

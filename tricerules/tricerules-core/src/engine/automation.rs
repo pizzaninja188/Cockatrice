@@ -24,6 +24,16 @@ struct Yield {
     stack: Option<rv1::AutomationStackRef>,
     initial_stack: Vec<rv1::AutomationStackRef>,
     phase: Option<rv1::AutomationPhaseStop>,
+    /// Arming a yield suspends Full Control. Completing it restores this setting.
+    resume_full_control: bool,
+}
+
+/// How a temporary yield ended.
+enum YieldEnd {
+    /// It covered everything it was asked to. The player's standing settings apply again.
+    Completed,
+    /// It reached a chosen stopping point or was interrupted. Automation waits for the player.
+    Stopped,
 }
 
 #[derive(Clone, Debug)]
@@ -51,6 +61,7 @@ impl serde::Serialize for Policy {
                 y.stack.as_ref().map(stack_ref),
                 y.initial_stack.iter().map(stack_ref).collect::<Vec<_>>(),
                 y.phase.as_ref().map(phase),
+                y.resume_full_control,
             )
         });
         let rules: Vec<_> = self
@@ -214,6 +225,11 @@ impl GameEngine {
                 if let Some(phase) = &request.phase {
                     self.validate_automation_phase(phase)?;
                 }
+                let resume_full_control = policy.full_control
+                    || policy
+                        .yielding
+                        .as_ref()
+                        .is_some_and(|replaced| replaced.resume_full_control);
                 policy.yielding = Some(Yield {
                     mode,
                     turn: self.state.turn_instance,
@@ -225,6 +241,7 @@ impl GameEngine {
                         .map(|item| self.automation_stack_ref(item))
                         .collect(),
                     phase: request.phase,
+                    resume_full_control,
                 });
                 policy.full_control = false;
                 policy.paused = false;
@@ -294,6 +311,9 @@ impl GameEngine {
                     description,
                 });
                 policy.full_control = false;
+                if let Some(yielding) = &mut policy.yielding {
+                    yielding.resume_full_control = false;
+                }
                 policy.paused = false;
             }
             Action::RemoveRule(id) => {
@@ -620,6 +640,54 @@ impl GameEngine {
         }
     }
 
+    /// Whether `yielding` is over, and how. `None` keeps it active.
+    fn automation_yield_end(
+        &self,
+        player: PlayerId,
+        policy: &Policy,
+        yielding: &Yield,
+        current_stack: &[rv1::AutomationStackRef],
+    ) -> Option<YieldEnd> {
+        let turn_ended = self.state.turn_instance != yielding.turn;
+        let completed = match yielding.mode {
+            Mode::None => true,
+            Mode::Turn | Mode::UntilResponse | Mode::EndStep => turn_ended,
+            Mode::StackItem => yielding
+                .stack
+                .as_ref()
+                .is_none_or(|reference| !current_stack.contains(reference)),
+            Mode::CurrentStack | Mode::EntireStack => {
+                current_stack.is_empty() && self.state.pending_resolution.is_none()
+            }
+            Mode::Phase => false,
+        };
+        if completed {
+            return Some(YieldEnd::Completed);
+        }
+        let arrived = match yielding.mode {
+            Mode::EndStep => self.current_phase_id() == rv1::PhaseId::EndStep,
+            Mode::Phase => yielding
+                .phase
+                .as_ref()
+                .is_some_and(|stop| self.automation_phase_matches(player, stop)),
+            _ => false,
+        };
+        let interrupted = matches!(
+            yielding.mode,
+            Mode::CurrentStack | Mode::UntilResponse | Mode::EndStep | Mode::Phase
+        ) && current_stack.iter().any(|reference| {
+            !yielding.initial_stack.contains(reference)
+                && (yielding.mode == Mode::CurrentStack
+                    || self.automation_stack_item(reference).is_some_and(|item| {
+                        !policy
+                            .rules
+                            .iter()
+                            .any(|rule| rule.yield_priority && rule.matches(item))
+                    }))
+        });
+        (arrived || interrupted).then_some(YieldEnd::Stopped)
+    }
+
     pub(super) fn reconcile_automation(
         &mut self,
         actor: PlayerId,
@@ -671,42 +739,19 @@ impl GameEngine {
                 changed = true;
             }
             if let Some(yielding) = &policy.yielding {
-                let expired = match yielding.mode {
-                    Mode::None => true,
-                    Mode::Turn | Mode::UntilResponse => self.state.turn_instance != yielding.turn,
-                    Mode::EndStep => {
-                        self.state.turn_instance != yielding.turn
-                            || self.current_phase_id() == rv1::PhaseId::EndStep
+                let resume_full_control = yielding.resume_full_control;
+                match self.automation_yield_end(player, &policy, yielding, &current_stack) {
+                    Some(YieldEnd::Completed) => {
+                        policy.yielding = None;
+                        policy.full_control = resume_full_control;
+                        changed = true;
                     }
-                    Mode::StackItem => yielding
-                        .stack
-                        .as_ref()
-                        .is_none_or(|reference| !current_stack.contains(reference)),
-                    Mode::CurrentStack | Mode::EntireStack => {
-                        current_stack.is_empty() && self.state.pending_resolution.is_none()
+                    Some(YieldEnd::Stopped) => {
+                        policy.yielding = None;
+                        policy.paused = true;
+                        changed = true;
                     }
-                    Mode::Phase => yielding
-                        .phase
-                        .as_ref()
-                        .is_some_and(|stop| self.automation_phase_matches(player, stop)),
-                };
-                let interrupted = matches!(
-                    yielding.mode,
-                    Mode::CurrentStack | Mode::UntilResponse | Mode::EndStep | Mode::Phase
-                ) && current_stack.iter().any(|reference| {
-                    !yielding.initial_stack.contains(reference)
-                        && (yielding.mode == Mode::CurrentStack
-                            || self.automation_stack_item(reference).is_some_and(|item| {
-                                !policy
-                                    .rules
-                                    .iter()
-                                    .any(|rule| rule.yield_priority && rule.matches(item))
-                            }))
-                });
-                if expired || interrupted {
-                    policy.yielding = None;
-                    policy.paused = true;
-                    changed = true;
+                    None => {}
                 }
             }
             // Required decisions stop yields before any submitted answer can resume them.
