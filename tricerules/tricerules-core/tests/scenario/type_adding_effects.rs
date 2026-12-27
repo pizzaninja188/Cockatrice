@@ -393,6 +393,7 @@ fn earthbend_repeated_animation_and_replaced_death_return_only_once() {
     e.state
         .death_replacement_effects
         .push(tricerules_core::state::ActiveDeathReplacement {
+            source: Default::default(),
             object_id: land,
             zone_change_generation: generation,
         });

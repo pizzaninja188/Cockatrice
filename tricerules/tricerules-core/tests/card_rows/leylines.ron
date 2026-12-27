@@ -53,20 +53,4 @@
       Expect([Life(0, 29), PowerToughness("grizzly_bears", 6, 6)]),
     ],
   ),
-  (
-    // CR 616.1 lets the player choose the order; the engine adds before it doubles.
-    name: "leyline of hope is applied before boon reflection doubles",
-    setup: [
-      Hand(card: "leyline_of_hope"),
-      Battlefield(card: "boon_reflection"),
-      Hand(card: "healing_hands"),
-    ],
-    play: [
-      Cast(card: "leyline_of_hope"),
-      ResolveAll,
-      Cast(card: "healing_hands", targets: [Player(0)]),
-      ResolveAll,
-      Expect([Life(0, 30)]),
-    ],
-  ),
 ]

@@ -227,11 +227,13 @@ impl GameEngine {
         &self,
         pending: &PendingResolution,
     ) -> bool {
-        !self
-            .state
-            .pending_spell_cast
-            .as_ref()
-            .is_some_and(|cast| cast.resolution_time_offer)
+        // A suspended payment asks its question while the payment stays open behind it.
+        (self.command_is_suspended()
+            || !self
+                .state
+                .pending_spell_cast
+                .as_ref()
+                .is_some_and(|cast| cast.resolution_time_offer))
             && self
                 .state
                 .player_idx(pending.deciding_player)
@@ -1600,6 +1602,9 @@ impl GameEngine {
                 unreachable!(
                     "terminal stack-exit replacement handled before object-choice validation"
                 )
+            }
+            ResolutionContinuation::ReplacementOrder => {
+                unreachable!("the command boundary answers a suspended command's choice")
             }
             ResolutionContinuation::OptionalTriggeredAbility { .. } => {
                 unreachable!("optional triggered ability choice handled above")

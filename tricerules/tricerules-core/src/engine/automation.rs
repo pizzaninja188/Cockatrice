@@ -484,12 +484,13 @@ impl GameEngine {
         self.state.stack.is_empty().then(pass)
     }
 
-    pub(super) fn continue_automation(
-        &mut self,
+    /// The command a current continuation stands for.
+    pub(super) fn authorized_automatic_command(
+        &self,
         player: PlayerId,
         request: &rv1::ContinueAutomation,
         stops: &[rv1::AutoPassPolicy],
-    ) -> Result<RuledEventBatch, EngineError> {
+    ) -> Result<RuledCommand, EngineError> {
         if request.expected_command_index != self.state.command_index
             || self
                 .state
@@ -501,10 +502,8 @@ impl GameEngine {
         }
         let mut offers = RuledEventBatch::default();
         legal_actions::fill_legal(&mut offers, self);
-        let command = self
-            .automation_action(player, stops, offers.legal_by_player.get(&player))
-            .ok_or(EngineError::Illegal("no automatic action is authorized"))?;
-        self.dispatch_command(player, &command)
+        self.automation_action(player, stops, offers.legal_by_player.get(&player))
+            .ok_or(EngineError::Illegal("no automatic action is authorized"))
     }
 
     pub(super) fn automation_snapshot(&self, player: PlayerId) -> rv1::AutomationState {

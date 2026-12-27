@@ -3013,6 +3013,8 @@ pub(super) struct PreparedZoneMove {
     z: Zone,
     /// What a graveyard replacement does besides exiling the object.
     exile_consequence: ExileConsequence,
+    /// A player must still order this move's replacements, so it cannot be committed.
+    awaiting_order: bool,
     leaving_battlefield: bool,
     last_known_characteristics: Option<super::characteristics::Characteristics>,
     copy: Option<crate::state::TokenCopySnapshot>,

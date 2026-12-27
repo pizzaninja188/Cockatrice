@@ -1,6 +1,6 @@
 use super::events::ev_log;
 use super::resolution::{
-    commit_prepared_graveyard_move, consume_regen_shield, destroy_permanent, move_object_to_zone,
+    commit_prepared_graveyard_move, consume_regen_shield, move_object_to_zone,
     permanent_moved_event, prepare_zone_move, PreparedZoneMove,
 };
 use super::*;
@@ -866,26 +866,30 @@ impl GameEngine {
         }
         let aura_zones = self.snapshot_zone_event();
         let mut aura_events = Vec::new();
+        // One simultaneous set: every replacement is settled before the first Aura leaves.
+        let mut departures = Vec::with_capacity(orphaned_auras.len());
         for id in orphaned_auras {
-            let owner = self.state.objects.get(&id).map(|o| o.owner);
-            let snapshot = aura_zones.source(id);
             let was_creature = self
                 .characteristics(id)
                 .is_some_and(|value| value.is_creature());
-            if let Ok(died) = destroy_permanent(&mut self.state, self.registry, id) {
-                changed = true;
-                performed = true;
-                if let Some(owner_id) = owner {
-                    out.push(permanent_moved_event(
-                        &self.state,
-                        id,
-                        owner_id,
-                        rv1::permanent_moved::Destination::Graveyard,
-                    ));
-                }
-                if let Some(source) = snapshot {
-                    aura_events.extend(leaves_and_dies_events(source, was_creature, died));
-                }
+            if let Some(movement) =
+                prepare_zone_move(&self.state, self.registry, id, Zone::Graveyard, None)?
+            {
+                departures.push((id, self.state.objects[&id].owner, was_creature, movement));
+            }
+        }
+        for (id, owner, was_creature, movement) in departures {
+            let died = commit_prepared_graveyard_move(&mut self.state, self.registry, movement)?;
+            changed = true;
+            performed = true;
+            out.push(permanent_moved_event(
+                &self.state,
+                id,
+                owner,
+                rv1::permanent_moved::Destination::Graveyard,
+            ));
+            if let Some(source) = aura_zones.source(id) {
+                aura_events.extend(leaves_and_dies_events(source, was_creature, died));
             }
         }
 

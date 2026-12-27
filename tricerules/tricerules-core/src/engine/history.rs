@@ -3049,6 +3049,7 @@ mod tests {
             .state
             .death_replacement_effects
             .push(ActiveDeathReplacement {
+                source: Default::default(),
                 object_id: token,
                 zone_change_generation: 0,
             });
@@ -3297,6 +3298,7 @@ mod tests {
                 if replaced {
                     engine.state.death_replacement_effects.push(
                         crate::state::ActiveDeathReplacement {
+                            source: Default::default(),
                             object_id: bear,
                             zone_change_generation: 0,
                         },

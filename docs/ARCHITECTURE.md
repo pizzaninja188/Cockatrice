@@ -485,6 +485,13 @@ Do not re-derive this per card.
   and battlefield entry use that channel today. Entry state is committed before CR 603 triggers,
   so "enters tapped" is never emitted as a later tap event. Regeneration remains a specialized
   destruction-replacement path until it first overlaps another applicable effect.
+  Life gains, mills and exile-instead-of-graveyard moves happen inside many commands, so
+  `engine/replacement_order.rs` suspends the whole command instead: an undecided order raises
+  `EngineError::ReplacementOrderRequired` before anything of that event is committed, the command
+  boundary restores the state from before the command and shows the prompt, and the answer runs the
+  original command again with every order chosen so far. Code on those paths must therefore
+  propagate errors, never swallow or `expect` them, and prepare a whole simultaneous batch before
+  its first commit.
 - **Resolution.** `engine/resolution/mod.rs` owns stack setup and the target fizzle, routing
   compiled programs to `engine/resolution/program.rs` and legacy effect lists to
   their flat cursor driver. Both lower leaves to `instruction.rs`'s `ResolvedInstruction`, using

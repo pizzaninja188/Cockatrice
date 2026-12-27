@@ -2,8 +2,8 @@
 // 601.2f and 118.7a (the reduction takes generic mana only), 614.1a and 614.6 (the creature is
 // exiled and never dies), 607.2a and 406.6 (only cards this Crystal exiled can be targeted) and
 // 122.6a (the counters are put on it as it enters). The ruling of 2025-06-06 applies the
-// replacement to creatures leaving together with the Crystal. CR 616.1: another replacement that
-// only exiles is applied first.
+// replacement to creatures leaving together with the Crystal. CR 616.1: the dying creature's
+// controller chooses between this and another replacement that exiles it.
 (
   id: "the_darkness_crystal",
   name: "The Darkness Crystal",

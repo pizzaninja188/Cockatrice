@@ -341,7 +341,7 @@ fn destroy_objects(
     let zone_snapshot = engine.snapshot_zone_event();
     let snapshots = subjects
         .into_iter()
-        .map(|tid| DestroySnapshot::capture(engine, &zone_snapshot, tid))
+        .map(|tid| DestroySnapshot::capture(engine, &zone_snapshot, tid, prevent_regeneration))
         .collect::<Result<Vec<_>, _>>()?;
     let mut trigger_events = Vec::new();
     for snapshot in snapshots {
@@ -423,9 +423,10 @@ pub(super) fn sacrifice(
         .collect();
     let zone_snapshot = cx.engine.snapshot_zone_event();
     let mut committed = Vec::new();
-    for (oid, owner, name, source, characteristics) in sacrifices {
+    let ids = sacrifices.iter().map(|row| row.0).collect::<Vec<_>>();
+    let died = sacrifice_permanents(&mut cx.engine.state, cx.engine.registry, &ids)?;
+    for ((oid, owner, name, source, characteristics), died) in sacrifices.into_iter().zip(died) {
         let was_creature = characteristics.is_creature();
-        let died = sacrifice_permanent(&mut cx.engine.state, cx.engine.registry, oid)?;
         cx.effect_result.record_sacrifice(TriggerObjectRef {
             object_id: source.object_id,
             zone_change_generation: source.zone_change_generation,

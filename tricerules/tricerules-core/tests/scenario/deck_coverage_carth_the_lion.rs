@@ -581,6 +581,7 @@ fn carth_does_not_trigger_when_a_walker_is_exiled_instead_of_dying() {
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: walker,
             zone_change_generation: generation,
         });

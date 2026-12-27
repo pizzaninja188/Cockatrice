@@ -51,7 +51,7 @@ impl GameEngine {
             sacrifice_events(source, was_creature, pending.deciding_player, died),
             &mut ev,
         );
-        let _ = self.apply_sbas(&mut ev);
+        self.apply_sbas(&mut ev)?;
         let result = CardResultCohort {
             cards: vec![receipt],
             program_discard_result: None,

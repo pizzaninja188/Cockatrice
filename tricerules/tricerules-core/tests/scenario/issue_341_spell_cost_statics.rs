@@ -669,15 +669,3 @@ fn the_darkness_crystal_ability_outlives_its_source_but_a_new_crystal_forgets() 
     let target = exile_target(&e, bears);
     assert!(apply_ability(&mut e, 0, crystal, 0, target).is_err());
 }
-
-#[test]
-fn a_plain_exile_replacement_applies_before_the_darkness_crystal() {
-    let mut e = game(342_400);
-    inject_permanent_on_battlefield(&mut e, 0, DARKNESS);
-    inject_permanent_on_battlefield(&mut e, 1, "rest_in_peace");
-    let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
-    cast(&mut e, 0, "murder", target_object(bears));
-    resolve(&mut e);
-    assert_eq!(zone(&e, bears), Zone::Exile);
-    assert_eq!(life(&e), [20, 20]);
-}

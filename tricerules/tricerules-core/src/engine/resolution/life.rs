@@ -1,4 +1,8 @@
 use super::*;
+use crate::engine::replacement_order::{
+    active_static_replacements, replaced_amount, AmountModification, AmountReplacement,
+    AmountWording, ReplacedEvent,
+};
 use tricerules_card_model::primitives::LifeGainModification;
 
 /// CR 119.3 / 119.9: `player` gains `amount` life — emit `LifeChanged`, log it, and fire
@@ -28,9 +32,7 @@ pub(in crate::engine) fn apply_life_gain(
     Ok(())
 }
 
-/// Apply one life-gain event without firing its triggers yet. Simultaneous producers such as a
-/// combat-damage step collect the returned event with their other trigger-driving events and fire
-/// the whole set once.
+/// Apply one life-gain event without firing its triggers yet.
 pub(in crate::engine) fn apply_life_gain_without_triggers(
     engine: &mut GameEngine,
     events: &mut Vec<rv1::RuledEvent>,
@@ -38,62 +40,85 @@ pub(in crate::engine) fn apply_life_gain_without_triggers(
     amount: u32,
     reason: &str,
 ) -> Result<Option<GameEvent>, EngineError> {
-    if amount == 0 || !engine.can_player_gain_life(player) {
-        return Ok(None);
-    }
-    let amount = replaced_life_gain(&engine.state, engine.registry, player, amount)?;
-    commit_life_gain(engine, events, player, amount, reason)
+    Ok(apply_simultaneous_life_gains(engine, events, &[(player, amount)], reason)?.pop())
 }
 
-/// CR 119.10 / 614.5: how much life `player` gains instead of `amount`. Every active occurrence
-/// applies once. The affected player may order additions and doublings (CR 616.1); the engine takes
-/// the order that gains the most life, every addition before every doubling, instead of suspending
-/// each life gain for that choice.
+/// Apply life-gain events that happen at once, returning their trigger events so the caller can
+/// fire them with the rest of the same step. Each entry is its own event; none are summed.
+pub(in crate::engine) fn apply_simultaneous_life_gains(
+    engine: &mut GameEngine,
+    events: &mut Vec<rv1::RuledEvent>,
+    gains: &[(PlayerId, u32)],
+    reason: &str,
+) -> Result<Vec<GameEvent>, EngineError> {
+    let mut replaced = Vec::with_capacity(gains.len());
+    let mut undecided = false;
+    for &(player, amount) in gains {
+        if amount == 0 || !engine.can_player_gain_life(player) {
+            continue;
+        }
+        let event = engine.state.next_replaced_event();
+        match replaced_life_gain(&engine.state, engine.registry, event, player, amount)? {
+            Some(amount) => replaced.push((player, amount)),
+            None => undecided = true,
+        }
+    }
+    // Every player's choices come before any of the life (CR 101.4).
+    if undecided {
+        return Err(engine.state.require_replacement_order());
+    }
+    let mut gained = Vec::with_capacity(replaced.len());
+    for (player, amount) in replaced {
+        gained.extend(commit_life_gain(engine, events, player, amount, reason)?);
+    }
+    Ok(gained)
+}
+
+/// CR 119.10 / 614.5 / 616.1: how much life `player` gains instead of `amount`, or `None` when
+/// they still have to choose the order.
 pub(in crate::engine) fn replaced_life_gain(
     state: &GameState,
     registry: &'static CardRegistry,
+    event: ReplacedEvent,
     player: PlayerId,
     amount: u32,
-) -> Result<u32, EngineError> {
+) -> Result<Option<u32>, EngineError> {
     if amount == 0 {
-        return Ok(0);
+        return Ok(Some(0));
     }
-    let mut added: u64 = 0;
-    let mut doublings: u32 = 0;
-    for source in state
-        .players
-        .iter()
-        .flat_map(|player| player.battlefield.iter().copied())
-    {
-        let modifications =
-            super::super::continuous::active_static_abilities_from(state, registry, source)
-                .into_iter()
-                .filter_map(|ability| match ability.definition {
-                    StaticAbilityDef::ReplaceControllerLifeGain(modification) => Some(modification),
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
-        if modifications.is_empty()
-            || !super::super::characteristics::printed_static_source_is_available(
-                state, registry, source,
-            )
-            || super::super::characteristics::characteristics_from(state, registry, source)
-                .is_none_or(|characteristics| characteristics.controller != player)
-        {
-            continue;
-        }
-        for modification in modifications {
-            match modification {
-                LifeGainModification::Plus(more) => added = added.saturating_add(u64::from(more)),
-                LifeGainModification::Double => doublings = doublings.saturating_add(1),
-            }
-        }
-    }
-    u64::from(amount)
-        .saturating_add(added)
-        .checked_mul(1_u64.checked_shl(doublings).unwrap_or(u64::MAX))
-        .and_then(|amount| u32::try_from(amount).ok())
-        .ok_or(EngineError::LifeNumericRange("life gain replacement"))
+    let replacements = active_static_replacements(state, registry, |ability| match ability {
+        StaticAbilityDef::ReplaceControllerLifeGain(modification) => Some(*modification),
+        _ => None,
+    })
+    .into_iter()
+    .filter(|(_, _, controller, _)| *controller == player)
+    .map(|(application, source, _, modification)| AmountReplacement {
+        application,
+        source,
+        modification: match modification {
+            LifeGainModification::Double => AmountModification::Double,
+            LifeGainModification::Plus(more) => AmountModification::Plus(more),
+        },
+    })
+    .collect();
+    let wording = AmountWording {
+        event: "gaining",
+        action: "Gain",
+        unit: "life",
+    };
+    replaced_amount(
+        state,
+        registry,
+        event,
+        player,
+        amount,
+        replacements,
+        wording,
+    )
+    .map(|amount| {
+        u32::try_from(amount).map_err(|_| EngineError::LifeNumericRange("life gain replacement"))
+    })
+    .transpose()
 }
 
 /// Commit a life gain whose prohibitions and replacements were already applied, returning its
@@ -152,9 +177,12 @@ pub(super) fn gain_life(
         AmountContext::for_stack_item(top, controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
-    for recipient in recipients {
-        apply_life_gain(engine, events, recipient, amount, spell_label)?;
-    }
+    let gains = recipients
+        .into_iter()
+        .map(|recipient| (recipient, amount))
+        .collect::<Vec<_>>();
+    let gained = apply_simultaneous_life_gains(engine, events, &gains, spell_label)?;
+    engine.fire_triggers(&gained, events);
 
     Ok(EffectOutcome::Continue)
 }

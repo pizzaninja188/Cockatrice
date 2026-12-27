@@ -540,6 +540,7 @@ fn standstill_replaced_exile_still_pays_and_fires_sacrifice_but_not_graveyard_ob
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: source,
             zone_change_generation: semantic::generation(&engine, source),
         });

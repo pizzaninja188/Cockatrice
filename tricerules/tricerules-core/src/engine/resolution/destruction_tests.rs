@@ -265,6 +265,7 @@ fn issue_196_destroy_receipts_and_public_moves_use_the_actual_destination_and_ow
                     .state
                     .death_replacement_effects
                     .push(ActiveDeathReplacement {
+                        source: Default::default(),
                         object_id: oid,
                         zone_change_generation: 0,
                     });
@@ -487,6 +488,7 @@ fn issue_196_cohorts_preserve_move_order_and_departing_observers_in_one_trigger_
             .state
             .death_replacement_effects
             .push(ActiveDeathReplacement {
+                source: Default::default(),
                 object_id: exiles,
                 zone_change_generation: 0,
             });

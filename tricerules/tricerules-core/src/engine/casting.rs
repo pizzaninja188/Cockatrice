@@ -2469,9 +2469,11 @@ impl GameEngine {
         self.record_committed_events(&pending.target_events);
         self.record_committed_events(&crime_events);
         target_triggers.extend(self.collect_event_triggers(&crime_events));
-        target_triggers.extend(
-            self.collect_committed_cost_triggers(payment.trigger_events, payment.sacrificed),
-        );
+        target_triggers.extend(self.collect_committed_cost_triggers(
+            payment.trigger_events,
+            payment.sacrificed,
+            &mut batch.events,
+        ));
         target_triggers.extend(payment.expend_triggers);
         self.snapshot_completed_cast(oid);
         target_triggers.extend(self.collect_spell_keyword_triggers(&fact));
@@ -3875,9 +3877,11 @@ impl GameEngine {
         self.record_committed_events(&target_events);
         self.record_committed_events(&crime_events);
         target_triggers.extend(self.collect_event_triggers(&crime_events));
-        target_triggers.extend(
-            self.collect_committed_cost_triggers(payment.trigger_events, payment.sacrificed),
-        );
+        target_triggers.extend(self.collect_committed_cost_triggers(
+            payment.trigger_events,
+            payment.sacrificed,
+            &mut batch.events,
+        ));
         target_triggers.extend(self.collect_event_triggers(&[GameEvent::AbilityActivated {
             controller: player,
             stack_object: StackObjectRef {
@@ -4787,8 +4791,12 @@ impl GameEngine {
             .mana_pool
             .add(provenance, crate::state::ManaCounts::from_amount(amount));
 
-        let cost_triggers =
-            self.collect_committed_cost_triggers(payment.trigger_events, payment.sacrificed);
+        let mut replacement_life = Vec::new();
+        let cost_triggers = self.collect_committed_cost_triggers(
+            payment.trigger_events,
+            payment.sacrificed,
+            &mut replacement_life,
+        );
         let has_cost_triggers = !cost_triggers.is_empty();
         if mana_damage.is_none()
             && !source_riders
@@ -4831,6 +4839,7 @@ impl GameEngine {
                 payment.life_paid
             )));
         }
+        batch.events.extend(replacement_life);
         // A mana ability does not use the stack (CR 605.3a). Cost triggers are staged before its
         // immediate effect; composite damage and source riders also invalidate earlier float undo.
         let event_time_cost_triggers = cost_triggers.clone();

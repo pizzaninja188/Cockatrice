@@ -976,3 +976,6 @@ mod issue_334_counter_deaths;
 
 #[path = "scenario/issue_341_spell_cost_statics.rs"]
 mod issue_341_spell_cost_statics;
+
+#[path = "scenario/issue_567_replacement_order.rs"]
+mod issue_567_replacement_order;

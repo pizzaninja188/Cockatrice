@@ -369,6 +369,7 @@ fn chasm_exile_replacement_suppresses_death_trigger() {
     e.state
         .death_replacement_effects
         .push(tricerules_core::state::ActiveDeathReplacement {
+            source: Default::default(),
             object_id: id,
             zone_change_generation: semantic::generation(&e, id),
         });

@@ -428,6 +428,7 @@ fn sacrifice_observer_fires_when_a_replacement_exiles_the_permanent() {
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: victim,
             zone_change_generation: engine
                 .state
@@ -773,6 +774,7 @@ fn issue_168_scribe_distinguishes_death_from_sacrifice_replaced_by_exile() {
                 .state
                 .death_replacement_effects
                 .push(ActiveDeathReplacement {
+                    source: Default::default(),
                     object_id: gnomes,
                     zone_change_generation: 0,
                 });

@@ -1,6 +1,7 @@
 //! Complete-command rollback for typed numeric and authored-program invariant failures.
 use super::*;
 
+#[derive(Clone)]
 pub(super) struct NumericCheckpoint {
     state: GameState,
     pending_spell: Option<casting::PendingSpellCastInternal>,

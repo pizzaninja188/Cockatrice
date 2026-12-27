@@ -17,7 +17,8 @@ pub(super) struct DestroySnapshot {
     pub was_creature: bool,
     /// The move to the graveyard, prepared with the rest of the cohort before any member moves.
     /// CR 701.8: one instruction destroys all of them at once, so a replacement whose source is
-    /// destroyed alongside them still applies to every member (CR 614.6).
+    /// destroyed alongside them still applies to every member (CR 614.6). `None` when it is
+    /// indestructible or will regenerate.
     pub movement: Option<PreparedZoneMove>,
 }
 
@@ -28,12 +29,21 @@ impl DestroySnapshot {
         engine: &GameEngine,
         zone_snapshot: &ZoneEventSnapshot,
         object_id: ObjectId,
+        prevent_regeneration: bool,
     ) -> Result<Self, EngineError> {
         let characteristics = engine.characteristics(object_id);
+        let indestructible = engine.effective_has_keyword(object_id, Keyword::Indestructible);
+        // CR 614.8: a permanent that stays needs no replacement for a move it never makes.
+        let regenerates = !prevent_regeneration
+            && engine
+                .state
+                .objects
+                .get(&object_id)
+                .is_some_and(|object| object.regeneration_shields > 0);
         Ok(Self {
             object_id,
             name: object_display_name(&engine.state, engine.registry, object_id),
-            indestructible: engine.effective_has_keyword(object_id, Keyword::Indestructible),
+            indestructible,
             owner: engine
                 .state
                 .objects
@@ -44,13 +54,17 @@ impl DestroySnapshot {
                 .as_ref()
                 .is_some_and(|value| value.is_creature()),
             characteristics,
-            movement: prepare_zone_move(
-                &engine.state,
-                engine.registry,
-                object_id,
-                Zone::Graveyard,
-                None,
-            )?,
+            movement: if indestructible || regenerates {
+                None
+            } else {
+                prepare_zone_move(
+                    &engine.state,
+                    engine.registry,
+                    object_id,
+                    Zone::Graveyard,
+                    None,
+                )?
+            },
         })
     }
 }

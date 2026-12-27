@@ -33,17 +33,18 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
             batch.legal_by_player.remove(&p.id);
             continue;
         }
-        let paying_cast = eng
-            .state
-            .pending_spell_cast
-            .as_ref()
-            .is_some_and(|pending| pending.caster == p.id)
-            || eng
+        let paying_cast = !eng.command_is_suspended()
+            && (eng
                 .state
-                .pending_attack_declaration
+                .pending_spell_cast
                 .as_ref()
-                .is_some_and(|pending| pending.attacking_player_id == p.id)
-            || eng.paying_ability_activation(p.id);
+                .is_some_and(|pending| pending.caster == p.id)
+                || eng
+                    .state
+                    .pending_attack_declaration
+                    .as_ref()
+                    .is_some_and(|pending| pending.attacking_player_id == p.id)
+                || eng.paying_ability_activation(p.id));
         let mut labels = legal_labels(eng, p.id);
         let mut hand_actions = legal_hand_actions(eng, p.id);
         let mut zone_cast_actions = legal_zone_cast_actions(eng, p.id);

@@ -376,6 +376,7 @@ fn all_is_dust_replacement_exile_still_observes_sacrifice_without_death_or_order
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: victim,
             zone_change_generation: engine
                 .state

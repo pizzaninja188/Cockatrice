@@ -8,7 +8,6 @@ use crate::helpers::ScenarioCommandExt;
 
 use super::helpers::*;
 use tricerules_cards::CounterKind;
-use tricerules_core::state::ActiveDeathReplacement;
 use tricerules_core::Zone;
 
 const BEARS: &str = "grizzly_bears";
@@ -106,12 +105,9 @@ fn watched(e: &GameEngine, object_id: u32) -> bool {
         .get(&object_id)
         .copied()
         .unwrap_or(0);
-    e.state
-        .death_replacement_effects
-        .contains(&ActiveDeathReplacement {
-            object_id,
-            zone_change_generation,
-        })
+    e.state.death_replacement_effects.iter().any(|effect| {
+        effect.object_id == object_id && effect.zone_change_generation == zone_change_generation
+    })
 }
 
 /// Mark lethal damage and let state-based actions run (CR 704.5g).

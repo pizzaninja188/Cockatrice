@@ -255,6 +255,7 @@ fn sacrifice_gnomes(e: &mut GameEngine, seat: usize, replaced: bool) -> u32 {
         e.state
             .death_replacement_effects
             .push(ActiveDeathReplacement {
+                source: Default::default(),
                 object_id: gnomes,
                 zone_change_generation: e
                     .state

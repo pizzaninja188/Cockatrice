@@ -855,12 +855,12 @@ pub(super) fn sacrifice_observed_objects(
     }
     // The cohort is one simultaneous instruction. Its first departure may remove a static
     // type-granting effect, so all sacrifice snapshots must precede the first move.
-    for (reference, owner, source, was_creature) in departures {
-        let died = sacrifice_permanent(
-            &mut cx.engine.state,
-            cx.engine.registry,
-            reference.object_id,
-        )?;
+    let ids = departures
+        .iter()
+        .map(|(reference, ..)| reference.object_id)
+        .collect::<Vec<_>>();
+    let died = sacrifice_permanents(&mut cx.engine.state, cx.engine.registry, &ids)?;
+    for ((reference, owner, source, was_creature), died) in departures.into_iter().zip(died) {
         cx.events.push(permanent_moved_event(
             &cx.engine.state,
             reference.object_id,

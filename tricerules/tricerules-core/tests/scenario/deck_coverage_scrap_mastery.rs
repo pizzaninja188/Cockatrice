@@ -674,6 +674,7 @@ fn scrap_mastery_excludes_replacement_exile_and_sacrifices_stolen_artifact_lands
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: replaced,
             zone_change_generation: engine
                 .state

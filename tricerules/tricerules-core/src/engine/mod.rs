@@ -271,6 +271,7 @@ pub(crate) mod proliferate;
 mod read_memo;
 mod rebound;
 pub(crate) mod replacement;
+pub(crate) mod replacement_order;
 mod resolution;
 pub(crate) mod reveals;
 mod sagas;
@@ -1059,6 +1060,10 @@ pub enum EngineError {
     PowerToughnessNumericRange(&'static str),
     #[error("damage numeric range exceeded: {0}")]
     DamageNumericRange(&'static str),
+    /// Internal: a player must order this command's replacement effects. Never leaves
+    /// `apply_command`, which asks instead (see `engine::replacement_order`).
+    #[error("a replacement order must be chosen")]
+    ReplacementOrderRequired,
     #[error("resolution program invariant failed: {0}")]
     ProgramInvariant(&'static str),
 }
@@ -2054,6 +2059,7 @@ impl GameEngine {
             captured_activated_abilities: Default::default(),
             linked_exile_records: Default::default(),
             pending_replacement_life_gains: Vec::new(),
+            replacement_order: Default::default(),
             pending_linked_exile_play: None,
             hideaway_look_permissions: Default::default(),
             linked_choices: Vec::new(),
@@ -2703,6 +2709,21 @@ impl GameEngine {
             }
             _ => {}
         }
+        if self.command_is_suspended()
+            && !matches!(
+                cmd.cmd.as_ref(),
+                Some(
+                    Cmd::SubmitResolutionChoice(_)
+                        | Cmd::Concede(_)
+                        | Cmd::UpdateAutomation(_)
+                        | Cmd::ContinueAutomation(_)
+                )
+            )
+        {
+            return Err(EngineError::Illegal(
+                "choose the replacement effect that applies next before acting",
+            ));
+        }
         // The dev-command gate (see `engine::dev`). Rejecting here rather than inside
         // `dispatch_command` is deliberate: the command never reaches state, `command_index` below
         // is left untouched, and Servatrice — which appends to the replay log only on an ok
@@ -2718,50 +2739,15 @@ impl GameEngine {
         // authored-program invariant failures below.
         let mut numeric_checkpoint = self.numeric_checkpoint();
         self.state.untapped_this_command.clear();
-        // Canonical settlement may discard every intermediate ZoneView and publish one final
-        // replacement. Preserve the cache that describes what was actually published before this
-        // command: generating those soon-to-be-discarded views advances the live cache, and using
-        // that advanced value would incorrectly mark the final replacement as unchanged.
-        let zone_view_cache_before = auto_pass_policies.map(|_| {
-            (
-                self.private_zone_cache.clone(),
-                self.battlefield_view_cache.clone(),
-                self.first_strike_step_pending_cache,
-            )
-        });
-        let mut result = match cmd.cmd.as_ref() {
-            Some(Cmd::UpdateAutomation(change)) => self.update_automation(player, change),
-            Some(Cmd::ContinueAutomation(request)) => {
-                self.continue_automation(player, request, auto_pass_policies.unwrap_or(&[]))
+        let was_suspended = self.command_is_suspended();
+        let mut result =
+            self.run_submitted_command(player, cmd, auto_pass_policies, &numeric_checkpoint);
+        if let Err(error) = &result {
+            if was_suspended || requires_complete_command_rollback(error) {
+                self.restore_numeric_checkpoint(numeric_checkpoint);
+                return result;
             }
-            _ => self.dispatch_command(player, cmd),
-        };
-        if result
-            .as_ref()
-            .err()
-            .is_some_and(requires_complete_command_rollback)
-        {
-            self.restore_numeric_checkpoint(numeric_checkpoint);
-            return result;
-        }
-        if result.is_err() {
             numeric_checkpoint.restore_move_disclosure_receipts(&mut self.state);
-        }
-        if let (Ok(batch), Some(policies), Some(cache_before)) =
-            (result.as_mut(), auto_pass_policies, zone_view_cache_before)
-        {
-            if let Err(error) = if matches!(cmd.cmd, Some(Cmd::UpdateAutomation(_))) {
-                Ok(()) // Updating preferences never passes priority in the same command.
-            } else {
-                self.settle_automatic_priority(policies, batch, cache_before)
-            } {
-                if requires_complete_command_rollback(&error) {
-                    self.restore_numeric_checkpoint(numeric_checkpoint);
-                } else {
-                    numeric_checkpoint.restore_move_disclosure_receipts(&mut self.state);
-                }
-                return Err(error);
-            }
         }
         if let Ok(batch) = result.as_mut() {
             if let Err(error) = self.publish_resolution_prompt_ids(&mut batch.events) {
@@ -2957,6 +2943,8 @@ impl GameEngine {
             Option<BattlefieldViewSnapshot>,
             bool,
         ),
+        pass_limit: usize,
+        automatic_passes: &mut usize,
     ) -> Result<(), EngineError> {
         use rv1::ruled_event::Ev;
 
@@ -2971,9 +2959,8 @@ impl GameEngine {
             .events
             .iter()
             .any(|event| matches!(event.ev.as_ref(), Some(Ev::StackResolved(_))));
-        let mut automatic_passes = 0;
         while !resolved_stack_object
-            && automatic_passes < MAX_AUTOMATIC_PRIORITY_PASSES
+            && *automatic_passes < pass_limit
             && self.can_automatically_pass_priority(policies)
         {
             let priority_player = self.state.priority_player_id();
@@ -2981,14 +2968,14 @@ impl GameEngine {
             if self.state.is_terminal() {
                 next = self.finish_terminal_batch(next);
                 batch.events.extend(next.events);
-                automatic_passes += 1;
+                *automatic_passes += 1;
                 break;
             }
             self.sweep_life();
             if self.state.is_terminal() {
                 next = self.finish_terminal_batch(next);
                 batch.events.extend(next.events);
-                automatic_passes += 1;
+                *automatic_passes += 1;
                 break;
             }
             self.reconcile_departed_players(&mut next.events)?;
@@ -3002,7 +2989,7 @@ impl GameEngine {
             self.flush_staged_triggers(&mut next.events);
             self.publish_settled_combat_priority(&mut next.events);
             batch.events.extend(next.events);
-            automatic_passes += 1;
+            *automatic_passes += 1;
         }
         let mut published_phase_count = 0;
         let mut published_priority_count = 0;
@@ -3017,7 +3004,7 @@ impl GameEngine {
                 _ => {}
             }
         }
-        if automatic_passes == 0
+        if *automatic_passes == 0
             && published_phase_count <= 1
             && published_priority_count <= 1
             && published_zone_view_count <= 1

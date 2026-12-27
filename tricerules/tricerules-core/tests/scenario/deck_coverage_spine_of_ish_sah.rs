@@ -391,6 +391,7 @@ fn spine_sacrifice_replaced_by_exile_does_not_capture_a_graveyard_return() {
         .state
         .death_replacement_effects
         .push(ActiveDeathReplacement {
+            source: Default::default(),
             object_id: source,
             zone_change_generation: engine.state.zone_change_generation[&source],
         });

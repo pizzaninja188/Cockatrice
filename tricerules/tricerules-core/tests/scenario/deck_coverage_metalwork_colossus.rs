@@ -615,6 +615,7 @@ fn metalwork_simultaneous_cost_departing_observer_and_exile_replacement() {
         if replace {
             e.state.death_replacement_effects.push(
                 tricerules_core::state::ActiveDeathReplacement {
+                    source: Default::default(),
                     object_id: member,
                     zone_change_generation: e
                         .state

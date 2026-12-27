@@ -2501,13 +2501,16 @@ impl GameEngine {
             event.amount = dealt;
             trigger_events.push(GameEvent::DamageDealt { event });
         }
-        for ((_, controller), dealt) in lifelink_by_source {
-            if let Some(event) = super::resolution::life::apply_life_gain_without_triggers(
-                self, events, controller, dealt, "lifelink",
-            )? {
-                trigger_events.push(event);
-            }
-        }
+        let lifelink_gains = lifelink_by_source
+            .into_iter()
+            .map(|((_, controller), dealt)| (controller, dealt))
+            .collect::<Vec<_>>();
+        trigger_events.extend(super::resolution::life::apply_simultaneous_life_gains(
+            self,
+            events,
+            &lifelink_gains,
+            "lifelink",
+        )?);
         if let Some(snapshot) = replay_trigger_snapshot {
             self.refresh_enduring_story_designations();
             self.reconcile_combat_characteristics(events);

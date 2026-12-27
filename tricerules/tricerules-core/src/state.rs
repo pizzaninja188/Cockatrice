@@ -1140,8 +1140,9 @@ pub struct ActiveDamageModification {
 
 /// A turn-scoped CR 614 replacement bound to one exact permanent generation. ObjectIds remain
 /// stable across zone changes for relay identity, so the generation is part of the rules object.
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub struct ActiveDeathReplacement {
+    pub source: ReplacementSourcePresentation,
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
 }
@@ -2878,6 +2879,9 @@ pub enum ResolutionContinuation {
     CombatDamageReplacement {
         effect_ids: Vec<u32>,
     },
+    /// CR 616.1: a whole command waits for the order of an event it commits directly. The command
+    /// is in [`PendingReplacementEvent::Command`](crate::engine::replacement::PendingReplacementEvent).
+    ReplacementOrder,
     /// CR 605.3b / 405.6c: a mana ability's immediate damage paused for a replacement choice.
     /// This carries event-time source identity without manufacturing a stack item to resume.
     ManaAbilityDamageReplacement {
@@ -3211,6 +3215,7 @@ impl ResolutionContinuation {
             | Self::MassSacrificeGraveyardOrder { stack, .. } => stack.as_ref(),
             Self::ManaAbilityDamageReplacement { .. }
             | Self::CombatDamageReplacement { .. }
+            | Self::ReplacementOrder
             | Self::StateBasedActions { .. }
             | Self::PublicZoneSearchFixture { .. } => None,
         }
@@ -3293,6 +3298,7 @@ impl ResolutionContinuation {
             | Self::MassSacrificeGraveyardOrder { stack, .. } => stack.as_mut(),
             Self::ManaAbilityDamageReplacement { .. }
             | Self::CombatDamageReplacement { .. }
+            | Self::ReplacementOrder
             | Self::StateBasedActions { .. }
             | Self::PublicZoneSearchFixture { .. } => None,
         }
@@ -5512,6 +5518,9 @@ pub struct GameState {
     /// ("exile it instead and you gain 2 life"), with replacements of the gain itself applied.
     /// Gained with that event set, before its triggers.
     pub(crate) pending_replacement_life_gains: Vec<(PlayerId, u32)>,
+    /// CR 616.1 order choices for the running command. Inert, and so not state, between commands.
+    #[serde(skip)]
+    pub(crate) replacement_order: crate::engine::replacement_order::ReplacementOrder,
     /// A single resolving linked-play occurrence remains open across nested cast/entry choices.
     pub(crate) pending_linked_exile_play: Option<Box<PendingLinkedExilePlay>>,
     /// CR 702.75a: players who may privately look at each exact face-down Hideaway exile.

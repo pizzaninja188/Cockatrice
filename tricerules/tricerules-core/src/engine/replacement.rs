@@ -287,6 +287,8 @@ pub(crate) enum PendingReplacementEvent {
     Damage(super::damage::PendingDamageBatch),
     BattlefieldEntry(Box<PendingBattlefieldEntry>),
     Counters(Box<PendingCounterPlacementBatch>),
+    /// A command waiting for the order of a life gain, mill or graveyard entry it commits.
+    Command(Box<super::replacement_order::SuspendedCommand>),
 }
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]

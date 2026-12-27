@@ -355,6 +355,7 @@ fn issue_179_shredder_counts_successful_destroy_replaced_with_exile() {
         .state
         .death_replacement_effects
         .push(tricerules_core::state::ActiveDeathReplacement {
+            source: Default::default(),
             object_id: target,
             zone_change_generation: engine
                 .state

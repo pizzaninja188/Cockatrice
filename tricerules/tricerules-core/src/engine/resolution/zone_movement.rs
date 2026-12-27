@@ -1,6 +1,10 @@
 //! Zone movement preparation, commit, disclosure, and destruction helpers.
 
 use super::*;
+use crate::engine::replacement_order::{
+    active_static_replacements, replacement_source, ReplacedEvent, ReplacementApplication,
+    ReplacementOrderOption, ReplacementOrderRequest,
+};
 use tricerules_card_model::primitives::ExileInsteadOfGraveyard;
 
 /// A face-up public zone or a visible battlefield/stack object makes the movement observable.
@@ -164,104 +168,178 @@ pub(in crate::engine) fn record_last_known_characteristics(
         .record_names((oid, generation), characteristics.names);
 }
 
+/// What a graveyard replacement decided for one move.
+struct GraveyardExile {
+    consequence: ExileConsequence,
+    /// A player must still choose. The consequence is then only a placeholder.
+    awaiting_order: bool,
+}
+
 /// CR 614.1a / 614.6: the replacement that exiles `oid` instead of putting it into a graveyard from
 /// `origin`, if any applies. Callers that move several objects at once prepare every move before
 /// committing any, so a replacement whose source leaves in the same event still applies to the
-/// rest, and to itself (Rest in Peace destroyed by Wrath of God).
+/// rest, and to itself (Rest in Peace destroyed by Wrath of God), and every choice comes first.
 ///
-/// CR 616.1 lets the affected object's controller choose among several. The choice only matters
-/// when one of them does more than exile, and that controller would then normally choose a plain
-/// exile, so the engine applies one of those first and otherwise the lowest source id instead of
-/// suspending every departure for a prompt.
+/// CR 616.1: the affected object's controller, or its owner if it has none, chooses among several.
+/// The first one applied leaves no move to a graveyard for the others to replace, so the choice
+/// matters only when they do different things.
 fn graveyard_entry_exiled_instead(
     state: &GameState,
     registry: &'static CardRegistry,
     oid: ObjectId,
     origin: Option<Zone>,
     prior_generation: u64,
-) -> Option<ExileConsequence> {
-    let object = state.objects.get(&oid)?;
+) -> Result<Option<GraveyardExile>, EngineError> {
+    let Some(object) = state.objects.get(&oid) else {
+        return Ok(None);
+    };
     let dies = origin == Some(Zone::Battlefield);
+    let name = object_display_name(state, registry, oid);
+    let plain = |application, source, reason: &str| {
+        let option = ReplacementOrderOption {
+            application,
+            source,
+            summary: format!("Exile {name} ({reason})."),
+        };
+        (option, ExileConsequence::default())
+    };
+    let mut candidates = Vec::new();
     if origin == Some(Zone::Stack)
         && state
             .exiled_instead_of_graveyard_spells
             .contains(&(oid, prior_generation))
     {
-        return Some(ExileConsequence::default());
+        candidates.push(plain(
+            ReplacementApplication::ExiledSpell,
+            replacement_source(state, registry, oid),
+            "an effect on this spell",
+        ));
     }
-    // CR 122.1h finality counters, and "if it would die this turn" effects bound to this exact
-    // permanent (Puncturing Blow).
-    if dies
-        && (object.counter_count(CounterKind::Finality) > 0
-            || state.death_replacement_effects.iter().any(|effect| {
-                effect.object_id == oid && effect.zone_change_generation == prior_generation
-            }))
-    {
-        return Some(ExileConsequence::default());
+    if dies {
+        // CR 122.1h.
+        if object.counter_count(CounterKind::Finality) > 0 {
+            candidates.push(plain(
+                ReplacementApplication::FinalityCounter,
+                replacement_source(state, registry, oid),
+                "finality counter",
+            ));
+        }
+        // "If it would die this turn" effects bound to this exact permanent (Puncturing Blow).
+        for (index, effect) in state.death_replacement_effects.iter().enumerate() {
+            if effect.object_id == oid && effect.zone_change_generation == prior_generation {
+                candidates.push(plain(
+                    ReplacementApplication::DeathEffect(index),
+                    effect.source.clone(),
+                    "would die this turn",
+                ));
+            }
+        }
     }
-    let mut sources = state
-        .players
-        .iter()
-        .flat_map(|player| player.battlefield.iter().copied())
-        .collect::<Vec<_>>();
-    sources.sort_unstable();
-    // The moving object's characteristics, as it exists before the move, read at most once.
-    let mut moving = None;
-    let mut chosen = None;
-    for source in sources {
-        let replacements =
-            super::super::continuous::active_static_abilities_from(state, registry, source)
-                .into_iter()
-                .filter_map(|ability| match ability.definition {
-                    StaticAbilityDef::ExileInsteadOfGraveyard(replacement) => {
-                        Some((ability.ability_id, replacement))
-                    }
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
-        if replacements.is_empty()
-            || !super::super::characteristics::printed_static_source_is_available(
-                state, registry, source,
-            )
-        {
+    let statics = active_static_replacements(state, registry, |ability| match ability {
+        StaticAbilityDef::ExileInsteadOfGraveyard(replacement) => Some(replacement.clone()),
+        _ => None,
+    });
+    let moving = (!statics.is_empty())
+        .then(|| moving_object_characteristics(state, registry, oid))
+        .flatten();
+    for (application, source, source_controller, replacement) in statics {
+        if !exile_instead_applies(
+            state,
+            registry,
+            &replacement,
+            source,
+            source_controller,
+            oid,
+            dies,
+            moving.as_ref(),
+        ) {
             continue;
         }
-        let Some(source_controller) =
-            super::super::characteristics::characteristics_from(state, registry, source)
-                .map(|characteristics| characteristics.controller)
-        else {
+        let ReplacementApplication::Static { ability_id, .. } = &application else {
             continue;
         };
-        let moving =
-            moving.get_or_insert_with(|| moving_object_characteristics(state, registry, oid));
-        for (ability_id, replacement) in &replacements {
-            if !exile_instead_applies(
-                state,
-                registry,
-                replacement,
-                source,
-                source_controller,
-                oid,
-                dies,
-                moving.as_ref(),
-            ) {
-                continue;
-            }
-            let consequence = exile_consequence(
-                state,
-                registry,
-                source,
-                source_controller,
-                ability_id,
-                replacement,
-            );
-            if consequence == ExileConsequence::default() {
-                return Some(consequence);
-            }
-            chosen.get_or_insert(consequence);
+        let mut consequence = exile_consequence(
+            state,
+            registry,
+            source,
+            source_controller,
+            ability_id,
+            &replacement,
+        );
+        // The gain is part of this event, so what forbids it applies even if it leaves too.
+        consequence.life_gain = consequence.life_gain.filter(|(player, _)| {
+            super::super::continuous::player_can_gain_life(state, registry, *player)
+        });
+        let presentation = replacement_source(state, registry, source);
+        let mut summary = format!("Exile {name}");
+        if consequence.linked_pair.is_some() {
+            summary.push_str(&format!(" with {}", presentation.card_name));
+        }
+        if let Some((player, amount)) = consequence.life_gain {
+            summary.push_str(&format!("; P{player} gains {amount} life"));
+        }
+        summary.push('.');
+        candidates.push((
+            ReplacementOrderOption {
+                application,
+                source: presentation,
+                summary,
+            },
+            consequence,
+        ));
+    }
+    let Some((_, first)) = candidates.first() else {
+        return Ok(None);
+    };
+    let undecided = |consequence| {
+        Ok(Some(GraveyardExile {
+            consequence,
+            awaiting_order: true,
+        }))
+    };
+    let chosen = if candidates.iter().all(|(_, other)| other == first) {
+        0
+    } else {
+        let controlled = matches!(origin, Some(Zone::Battlefield | Zone::Stack));
+        let choice = state.chosen_replacement(ReplacementOrderRequest {
+            event: ReplacedEvent::GraveyardEntry {
+                object_id: oid,
+                zone_change_generation: prior_generation,
+            },
+            step: 0,
+            deciding_player: if controlled {
+                object.controller
+            } else {
+                object.owner
+            },
+            source_object_id: if controlled { oid } else { 0 },
+            description: format!("{name} going to a graveyard"),
+            options: candidates
+                .iter()
+                .map(|(option, _)| option.clone())
+                .collect(),
+        });
+        match choice {
+            Some(chosen) => chosen,
+            None => return undecided(ExileConsequence::default()),
+        }
+    };
+    let mut consequence = candidates.swap_remove(chosen).1;
+    if let Some((player, amount)) = &mut consequence.life_gain {
+        // Its replacements apply even if they leave too, in the order the gaining player chooses.
+        let event = ReplacedEvent::GraveyardEntryLifeGain {
+            object_id: oid,
+            zone_change_generation: prior_generation,
+        };
+        match super::life::replaced_life_gain(state, registry, event, *player, *amount)? {
+            Some(replaced) => *amount = replaced,
+            None => return undecided(ExileConsequence::default()),
         }
     }
-    chosen
+    Ok(Some(GraveyardExile {
+        consequence,
+        awaiting_order: false,
+    }))
 }
 
 fn exile_consequence(
@@ -393,20 +471,14 @@ pub(in crate::engine) fn prepare_zone_move(
         return Ok(None);
     }
     let mut exile_consequence = ExileConsequence::default();
+    let mut awaiting_order = false;
     if z == Zone::Graveyard {
-        if let Some(consequence) =
-            graveyard_entry_exiled_instead(state, registry, oid, old_zone, prior_generation)
+        if let Some(exile) =
+            graveyard_entry_exiled_instead(state, registry, oid, old_zone, prior_generation)?
         {
             z = Zone::Exile;
-            exile_consequence = consequence;
-            // The gain is part of this event, so what forbids or replaces it applies even if it
-            // leaves too.
-            exile_consequence.life_gain = exile_consequence.life_gain.filter(|(player, _)| {
-                super::super::continuous::player_can_gain_life(state, registry, *player)
-            });
-            if let Some((player, amount)) = &mut exile_consequence.life_gain {
-                *amount = super::life::replaced_life_gain(state, registry, *player, *amount)?;
-            }
+            exile_consequence = exile.consequence;
+            awaiting_order = exile.awaiting_order;
         }
     }
     // An ability can be activated from hand or graveyard and its source can leave as a cost.
@@ -500,6 +572,7 @@ pub(in crate::engine) fn prepare_zone_move(
         prior_generation,
         z,
         exile_consequence,
+        awaiting_order,
         leaving_battlefield,
         last_known_characteristics,
         copy,
@@ -538,6 +611,7 @@ pub(in crate::engine) fn commit_zone_move(
         prior_generation,
         z,
         exile_consequence,
+        awaiting_order,
         leaving_battlefield,
         last_known_characteristics,
         copy,
@@ -549,6 +623,9 @@ pub(in crate::engine) fn commit_zone_move(
         holder,
         holder_index,
     } = prepared;
+    if awaiting_order {
+        return Err(state.require_replacement_order());
+    }
     debug_assert_eq!(state.objects[&oid].owner, owner);
     debug_assert_eq!(state.objects[&oid].zone, old_zone.unwrap());
     debug_assert_eq!(

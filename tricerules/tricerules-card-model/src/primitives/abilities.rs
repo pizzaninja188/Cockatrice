@@ -4136,8 +4136,8 @@ pub enum AttackTaxDefender {
 /// CR 614.1a / 614.6: "If [an object] would be put into a graveyard, exile it instead." The
 /// replaced event never happens, so the object does not die (CR 700.4) and "dies" or
 /// "put into a graveyard" abilities don't trigger. Player scopes are relative to the source's
-/// current controller. When several apply to one event the engine makes the CR 616.1 choice for the
-/// affected player: a replacement that only exiles is used before one with a further consequence.
+/// current controller. When several apply to one event and one has a further consequence, the
+/// object's controller (its owner outside the battlefield and stack) chooses one (CR 616.1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExileInsteadOfGraveyard {
     /// "If a card [or token] would be put into [a / an opponent's / your] graveyard from

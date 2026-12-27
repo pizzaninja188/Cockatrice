@@ -3,6 +3,10 @@ use super::super::events::finish_with_events;
 use super::super::presentation::{stack_child_presentation_ref, StackPresentationSource};
 use super::candidate_identities;
 use super::*;
+use crate::engine::replacement_order::{
+    active_static_replacements, replaced_amount, AmountModification, AmountReplacement,
+    AmountWording,
+};
 use crate::state::{
     BattlefieldCohortMember, EntryCounterPlacement, EntryCounterSource, ManifestDreadLibraryRef,
     OwnerZoneDestination, PendingLinkedExileAction, PendingLinkedExileChoiceStage,
@@ -1527,6 +1531,7 @@ pub(super) fn exile_if_would_die_this_turn(
     let SpellEffectKind::ExileIfWouldDieThisTurn { subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let source = cx.engine.replacement_stack_source_presentation(cx.top);
     let watched = match subject {
         tricerules_card_model::primitives::ExileInsteadSubject::Target(_) => {
             let Some(object_id) = cx.first_current_battlefield_target(0) else {
@@ -1540,6 +1545,7 @@ pub(super) fn exile_if_would_die_this_turn(
                 .copied()
                 .unwrap_or(0);
             vec![ActiveDeathReplacement {
+                source,
                 object_id,
                 zone_change_generation,
             }]
@@ -1565,6 +1571,7 @@ pub(super) fn exile_if_would_die_this_turn(
                 )
             })
             .map(|member| ActiveDeathReplacement {
+                source: source.clone(),
                 object_id: member.object_id,
                 zone_change_generation: member.zone_change_generation,
             })
@@ -2516,7 +2523,7 @@ pub(super) fn mill_target_player(
         .filter(|&target| cx.target_is_current_in_role(target, 0))
         .map(|target| target as PlayerId);
     if let Some(recipient) = recipients {
-        *cx.effect_result = mill_players(cx, &[recipient], count)?.into();
+        *cx.effect_result = mill_players(cx, &[(recipient, count)])?.into();
     }
 
     Ok(EffectOutcome::Continue)
@@ -2531,30 +2538,23 @@ pub(super) fn mill(
     };
     let amount_context = AmountContext::for_stack_item(cx.top, cx.controller)
         .with_previous_effect_result(cx.previous_effect_result);
-    let result = if amount_uses_recipient_hand_count(&count) {
-        let recipients = player_recipients(cx, who);
-        let recipient_counts = recipients
-            .iter()
-            .map(|&recipient| {
-                (
-                    recipient,
-                    cx.engine
-                        .resolve_amount(&count, amount_context.with_affected_player(recipient)),
-                )
+    let recipients = player_recipients(cx, who);
+    let mills = if amount_uses_recipient_hand_count(&count) {
+        recipients
+            .into_iter()
+            .map(|recipient| {
+                let context = amount_context.with_affected_player(recipient);
+                (recipient, cx.engine.resolve_amount(&count, context))
             })
-            .collect::<Vec<_>>();
-        let mut result = CardResultCohort::default();
-        for (recipient, amount) in recipient_counts {
-            let milled = mill_players(cx, &[recipient], amount)?;
-            result.cards.extend(milled.cards);
-            result.incomplete |= milled.incomplete;
-        }
-        result
+            .collect::<Vec<_>>()
     } else {
         let amount = cx.engine.resolve_amount(&count, amount_context);
-        let recipients = player_recipients(cx, who);
-        mill_players(cx, &recipients, amount)?
+        recipients
+            .into_iter()
+            .map(|recipient| (recipient, amount))
+            .collect()
     };
+    let result = mill_players(cx, &mills)?;
     *cx.effect_result = result.into();
     Ok(EffectOutcome::Continue)
 }
@@ -2577,66 +2577,87 @@ fn count_uses_recipient_hand_count(expression: &CountExpression) -> bool {
     }
 }
 
-/// CR 614.1a, 614.5: how many cards `player` mills after each replacement has applied once. The
-/// milling player may order additions and doublings (CR 616.1). Instead of asking on every mill,
-/// the engine takes the order that mills fewest cards: every doubling before every addition.
-fn replaced_mill_count(engine: &GameEngine, player: PlayerId, count: u32) -> u32 {
+/// CR 614.1a / 614.5 / 616.1: how many cards each player mills after replacements. The mills are
+/// one event, so every player's order is settled before any card moves (CR 101.4).
+fn replaced_mill_counts(
+    engine: &mut GameEngine,
+    mills: &[(PlayerId, u32)],
+) -> Result<Vec<(PlayerId, u32)>, EngineError> {
     use tricerules_card_model::primitives::MillModification;
-    if count == 0 {
-        return 0;
-    }
-    let mut sources = engine
-        .state
-        .objects
-        .iter()
-        .filter_map(|(&oid, object)| (object.zone == Zone::Battlefield).then_some(oid))
-        .collect::<Vec<_>>();
-    sources.sort_unstable();
-    let (mut doubled, mut added) = (count, 0u32);
-    for source in sources {
-        let Some(controller) = engine.controller_of(source) else {
+    let mut replaced = Vec::with_capacity(mills.len());
+    let mut undecided = false;
+    for &(player, count) in mills {
+        if count == 0 {
+            replaced.push((player, 0));
             continue;
+        }
+        let event = engine.state.next_replaced_event();
+        let state = &engine.state;
+        let replacements =
+            active_static_replacements(state, engine.registry, |ability| match ability {
+                StaticAbilityDef::ReplaceMill {
+                    players,
+                    modification,
+                } => Some((*players, *modification)),
+                _ => None,
+            })
+            .into_iter()
+            .filter(|(_, _, controller, (players, _))| {
+                crate::engine::history::relative_player_set_contains(
+                    state,
+                    *players,
+                    *controller,
+                    player,
+                )
+            })
+            .map(
+                |(application, source, _, (_, modification))| AmountReplacement {
+                    application,
+                    source,
+                    modification: match modification {
+                        MillModification::Double => AmountModification::Double,
+                        MillModification::Plus(more) => AmountModification::Plus(more),
+                    },
+                },
+            )
+            .collect();
+        let wording = AmountWording {
+            event: "milling",
+            action: "Mill",
+            unit: "card(s)",
         };
-        for ability in engine.active_static_ability_definitions(source) {
-            let StaticAbilityDef::ReplaceMill {
-                players,
-                modification,
-            } = ability
-            else {
-                continue;
-            };
-            if !crate::engine::history::relative_player_set_contains(
-                &engine.state,
-                players,
-                controller,
-                player,
-            ) {
-                continue;
-            }
-            match modification {
-                MillModification::Double => doubled = doubled.saturating_mul(2),
-                MillModification::Plus(more) => added = added.saturating_add(more),
-            }
+        match replaced_amount(
+            state,
+            engine.registry,
+            event,
+            player,
+            count,
+            replacements,
+            wording,
+        ) {
+            Some(count) => replaced.push((player, u32::try_from(count).unwrap_or(u32::MAX))),
+            None => undecided = true,
         }
     }
-    doubled.saturating_add(added)
+    if undecided {
+        return Err(engine.state.require_replacement_order());
+    }
+    Ok(replaced)
 }
 
 fn mill_players(
     cx: &mut EffectCx<'_>,
-    recipients: &[PlayerId],
-    count: u32,
+    mills: &[(PlayerId, u32)],
 ) -> Result<CardResultCohort, EngineError> {
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let spell_label = cx.spell_label;
     let mut result = CardResultCohort::default();
 
-    for &pid in recipients {
+    for (pid, count) in replaced_mill_counts(engine, mills)? {
         let Some(pi) = engine.state.player_idx(pid) else {
             continue;
         };
-        let count = replaced_mill_count(engine, pid, count);
         let mut milled = 0u32;
         for _ in 0..count {
             let Some(oid) = engine.state.players[pi].library.front().copied() else {

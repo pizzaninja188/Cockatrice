@@ -783,8 +783,10 @@ impl GameEngine {
         &mut self,
         mut events: Vec<GameEvent>,
         snapshots: Vec<SacrificeSnapshot>,
+        out: &mut Vec<rv1::RuledEvent>,
     ) -> Vec<super::triggers::CollectedTrigger> {
         events.extend(payment_sacrifice_events(snapshots));
+        events.extend(self.gain_pending_replacement_life(out));
         self.record_committed_events(&events);
         self.collect_event_triggers(&events)
     }
@@ -796,8 +798,10 @@ impl GameEngine {
         &mut self,
         mut events: Vec<GameEvent>,
         snapshots: Vec<SacrificeSnapshot>,
+        out: &mut Vec<rv1::RuledEvent>,
     ) {
         events.extend(payment_sacrifice_events(snapshots));
+        events.extend(self.gain_pending_replacement_life(out));
         self.record_committed_events(&events);
     }
 
@@ -3084,8 +3088,7 @@ impl GameEngine {
                         .iter()
                         .map(|(snapshot, _, _, _)| snapshot.source.object_id)
                         .collect();
-                    let died = sacrifice_permanents(&mut self.state, self.registry, &ids)
-                        .expect("prevalidated sacrifice group must commit");
+                    let died = sacrifice_permanents(&mut self.state, self.registry, &ids)?;
                     for ((mut snapshot, owner, card_name, result), died) in
                         captured.into_iter().zip(died)
                     {

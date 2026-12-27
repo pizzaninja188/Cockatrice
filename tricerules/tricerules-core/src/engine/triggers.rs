@@ -551,7 +551,10 @@ impl GameEngine {
 
     /// Life gained by the replacements this event set's zone changes applied, one gain for each
     /// replaced event, joining that set so its triggers are collected together.
-    fn gain_pending_replacement_life(&mut self, out: &mut Vec<rv1::RuledEvent>) -> Vec<GameEvent> {
+    pub(super) fn gain_pending_replacement_life(
+        &mut self,
+        out: &mut Vec<rv1::RuledEvent>,
+    ) -> Vec<GameEvent> {
         std::mem::take(&mut self.state.pending_replacement_life_gains)
             .into_iter()
             .filter_map(|(player, amount)| {

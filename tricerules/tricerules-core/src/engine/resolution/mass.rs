@@ -73,7 +73,7 @@ fn destroy_cohort(
     let zone_snapshot = engine.snapshot_zone_event();
     let snapshots = victims
         .into_iter()
-        .map(|oid| DestroySnapshot::capture(engine, &zone_snapshot, oid))
+        .map(|oid| DestroySnapshot::capture(engine, &zone_snapshot, oid, prevent_regeneration))
         .collect::<Result<Vec<_>, _>>()?;
 
     let mut destroyed = Vec::new();

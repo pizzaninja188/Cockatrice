@@ -2141,8 +2141,8 @@ UntilEndOfTurn, copy_exception: Some((remove_legendary: true)))` with two target
 
 "If an opponent would mill one or more cards, they mill that many plus four instead" is
 `ReplaceMill(players: Opponents, modification: Plus(4))` (The Water Crystal); `Double` is "twice that
-many" (Bruvac the Grandiloquent). Doublings apply before additions; the engine doesn't ask for
-another CR 616.1 order.
+many" (Bruvac the Grandiloquent). The milling player orders an addition and a doubling (CR 616.1);
+nobody is asked when only one kind applies.
 
 "Mill six cards, then put all instant and sorcery cards from among them into your hand" binds the
 `Mill` result and passes it to `PutMilledCardsIntoHand(filter: ..)` (Gleam of Death). The filter must
@@ -2380,8 +2380,8 @@ Chancellor cycle) are a different action and are not modeled yet.
 
 "If you would gain life, you gain that much life plus 1 instead" is the static
 `ReplaceControllerLifeGain(Plus(1))`; "twice that much" is `ReplaceControllerLifeGain(Double)` (Boon
-Reflection). Each applies once to each life-gain event. CR 616.1 lets the player order them; the
-engine asks nothing and applies every addition before every doubling, which gains the most life.
+Reflection). Each applies once to each life-gain event. The player gaining the life
+orders an addition and a doubling (CR 616.1); nobody is asked when only one kind applies.
 "At least 7 life more than your starting life total" is
 `Quantity(count: ControllerLifeAboveStartingTotal, min: Some(7))`. It reads the game's own starting
 total, so it is right in Commander.
@@ -2421,10 +2421,12 @@ state-based actions, passes through `prepare_zone_move`. A replaced object never
 graveyard: it did not die (CR 700.4), so dies triggers don't fire, while a discard is still a
 discard (CR 701.9a). Simultaneous moves (Wrath, Tranquility, state-based actions) prepare every
 destination before anything moves, so a source destroyed in the same event still applies to the
-rest. All these replacements exile. When several apply, one without a rider goes first, then the
-oldest source; the engine doesn't ask for another CR 616.1 order. Any other rider, such as "put a
-counter on this", needs its own field.
-The shared evidence is `tricerules-core/tests/scenario/issue_330_graveyard_replacement.rs`.
+rest. All these replacements exile. When several apply and one of them has a rider, the object's
+controller (its owner outside the battlefield) chooses which one exiles it (CR 616.1); finality
+counters and "if it would die this turn, exile it instead" are among the choices. Any other rider,
+such as "put a counter on this", needs its own field.
+The shared evidence is `tricerules-core/tests/scenario/issue_330_graveyard_replacement.rs` and
+`issue_567_replacement_order.rs`.
 
 ### Permanent designations
 

@@ -52,6 +52,8 @@ pub(super) struct AttackManaAbilityReceipt {
     pub mana_spending_origin: Option<crate::state::ManaSpendingOrigin>,
     /// Event-time trigger matches from paying this activation's costs, before use-limit filtering.
     pub cost_triggers: Vec<super::triggers::CollectedTrigger>,
+    /// The CR 616.1 orders chosen for the objects this activation's costs put into a graveyard.
+    pub graveyard_orders: super::replacement_order::ReplacementOrderAnswers,
     pub simple_tap: bool,
     /// Library movement/reveal/shuffle makes reversal unavailable under CR 733.1. Other
     /// currently supported mana actions have complete state/cost snapshots above.
@@ -495,6 +497,7 @@ impl GameEngine {
                 restriction_presentation,
                 mana_spending_origin,
                 cost_triggers,
+                graveyard_orders: self.state.replacement_order.graveyard_answers(),
                 simple_tap,
                 reversible: !library_action,
             });
@@ -789,7 +792,9 @@ impl GameEngine {
             let next_game_rule_timestamp = after_state
                 .next_game_rule_timestamp
                 .max(receipt.before_state.next_game_rule_timestamp);
+            let replacement_order = std::mem::take(&mut self.state.replacement_order);
             self.state = receipt.before_state.clone();
+            self.state.keep_replacement_order(replacement_order);
             // Public restriction group ids are session-stable presentation references. A receipt
             // rewind removes its mana contribution, not the identity already published for the
             // source-bound group. Preserve the append-only registry so retained receipts can be
@@ -874,6 +879,10 @@ impl GameEngine {
         let mana_sources_consumed =
             mana_sources_consumed_by_cost(preceding_receipts, &self.state, player, &cost_plan);
         let cost_plan = self.prepare_cost_transaction_commit(cost_plan)?;
+        // The activation stands, and so does every order its player chose for it.
+        self.state
+            .replacement_order
+            .recall(&receipt.graveyard_orders);
         let payment = self.commit_prevalidated_cost_transaction(cost_plan.clone(), None)?;
         self.record_limited_activations(receipt.activation_uses.clone());
 
@@ -900,9 +909,11 @@ impl GameEngine {
             provenance,
             crate::state::ManaCounts::from_amount(receipt.mana_output),
         );
+        let mut replacement_life = Vec::new();
         self.record_committed_cost_events(
             payment.trigger_events.clone(),
             payment.sacrificed.clone(),
+            &mut replacement_life,
         );
         let cost_triggers = receipt.cost_triggers.clone();
         if receipt.simple_tap && cost_triggers.is_empty() && receipt.mana_damage.is_none() {
@@ -927,6 +938,7 @@ impl GameEngine {
                 })),
             });
         }
+        events.extend(replacement_life);
         if receipt.mana_damage.is_some() && !receipt.mana_damage_results.is_empty() {
             self.state.undoable_mana_abilities.clear();
             self.apply_attack_mana_damage_receipt(
@@ -3265,13 +3277,12 @@ impl GameEngine {
         // event (CR 702.15b): two lifelink creatures dealing damage in this step trigger a
         // "whenever you gain life" ability twice, so these are deliberately not summed per player.
         let mut trigger_events = Vec::new();
-        for (pid, amount) in lifelink_gains {
-            if let Some(event) = super::resolution::life::apply_life_gain_without_triggers(
-                self, events, pid, amount, "lifelink",
-            )? {
-                trigger_events.push(event);
-            }
-        }
+        trigger_events.extend(super::resolution::life::apply_simultaneous_life_gains(
+            self,
+            events,
+            &lifelink_gains,
+            "lifelink",
+        )?);
         trigger_events.extend(
             damage_dealt_events
                 .into_iter()
