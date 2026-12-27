@@ -2663,6 +2663,11 @@ The shared pieces its last cards use work outside max speed too:
 - `SearchLibrary(count: ...)` takes any `Amount` in an effect list; a Program search still needs a
   fixed count. "Up to X, where X is your speed" is `Count(ControllerSpeed)` (Point the Way), and a
   kicked search is `CastCost(...)` (Grow from the Ashes).
+- `SearchLibrary(mana_value_x: Some(AtMost), ...)` is "with mana value X or less" for the X its spell
+  announced, on any cast (Nature's Rhythm). It adds to `filter`; `Exactly` is "with mana value X".
+  It works only in a spell's effect list, without `slots`.
+- `ExileTopWithPlayPermission(player: Controller, count: "X")` exiles the top X cards (Zenith
+  Festival).
 
 Reducing a player's speed (Spikeshell Harrier) is not supported yet.
 

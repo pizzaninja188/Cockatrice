@@ -3428,6 +3428,11 @@ pub enum SpellEffectKind {
         /// `None` = any card is valid; `Some(f)` = every authored predicate must match.
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
+        /// "with mana value X or less" for the spell's announced X, in addition to `filter`
+        /// (Nature's Rhythm, Chord of Calling). [`ZoneCardFilter::within_announced_x`] fixes the
+        /// bound as the instruction resolves.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mana_value_x: Option<XManaValueComparison>,
         /// Myriad Landscape's two found basic lands must share an actual land subtype.
         /// This relation is distinct from independently filtered selection slots.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3808,6 +3813,25 @@ impl ZoneCardFilter {
             return Err("zone card filter cannot require a color and colorless together".into());
         }
         Ok(())
+    }
+
+    /// This filter for cards whose mana value also compares with an announced X. An authored bound
+    /// still applies, so the result may match no card.
+    pub fn within_announced_x(mut self, comparison: XManaValueComparison, x: u32) -> Self {
+        if let Some(branches) = self.any_of.take() {
+            let branches = branches.into_iter();
+            self.any_of = Some(
+                branches
+                    .map(|branch| branch.within_announced_x(comparison, x))
+                    .collect(),
+            );
+            return self;
+        }
+        self.max_mana_value = Some(self.max_mana_value.map_or(x, |max| max.min(x)));
+        if comparison == XManaValueComparison::Exactly {
+            self.min_mana_value = Some(self.min_mana_value.map_or(x, |min| min.max(x)));
+        }
+        self
     }
 
     /// Whether this terminal filter reads color, which callers resolve from current values.
@@ -7747,6 +7771,19 @@ impl SpellEffectKind {
             )
         {
             return Err("X-bounded DestroyAll requires a spell instruction".into());
+        }
+        if let SpellEffectKind::SearchLibrary {
+            mana_value_x: Some(_),
+            slots,
+            ..
+        } = self
+        {
+            if context != EffectContext::Spell {
+                return Err("X-bounded SearchLibrary requires a spell instruction".into());
+            }
+            if !slots.is_empty() {
+                return Err("X-bounded SearchLibrary cannot use heterogeneous slots".into());
+            }
         }
         if context != EffectContext::Ability
             && matches!(self, SpellEffectKind::ReturnCardsExiledWithSourceToHand)

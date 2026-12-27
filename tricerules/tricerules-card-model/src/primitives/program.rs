@@ -5562,6 +5562,10 @@ fn compile_operation(
                 Ok(Vec::new())
             }
             SpellEffectKind::SearchLibrary {
+                mana_value_x: Some(_),
+                ..
+            } => Err("SearchLibrary mana_value_x works only in a spell's effect list".into()),
+            SpellEffectKind::SearchLibrary {
                 selection_bounds: Some(_),
                 destination: SearchDestination::TopOfLibrary,
                 conditional_destination: Some(_),
@@ -6859,6 +6863,7 @@ fn validate_retained_library_search(
         optional,
         count,
         filter,
+        mana_value_x: None,
         selection_constraint,
         slots,
         zones,
@@ -7012,6 +7017,7 @@ fn is_resultless_direct_battlefield_library_search(effect: &SpellEffectKind) -> 
         optional,
         count,
         filter,
+        mana_value_x: None,
         selection_constraint,
         slots,
         zones,
@@ -7113,6 +7119,7 @@ fn is_resultless_conditional_top_search(effect: &SpellEffectKind) -> bool {
         optional,
         count,
         filter,
+        mana_value_x: None,
         selection_constraint,
         slots,
         zones,

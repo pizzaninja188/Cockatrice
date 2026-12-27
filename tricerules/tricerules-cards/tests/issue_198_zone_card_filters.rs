@@ -162,3 +162,26 @@ fn issue_198_printed_characteristics_preserve_multiface_and_changeling_semantics
         assert_eq!(definition.matches_zone_card_filter(&filter), expected, "{id}: {predicate}");
     }
 }
+
+/// CR 107.3a: an announced X joins each branch and any printed bound (#565).
+#[test]
+fn issue_565_an_announced_x_narrows_every_branch_and_keeps_printed_bounds() {
+    use tricerules_cards::primitives::XManaValueComparison::{AtMost, Exactly};
+    for (source, comparison, x, expected) in [
+        ("()", AtMost, 0, "(max_mana_value: Some(0))"),
+        ("(card_type: Some(Creature))", Exactly, 3, "(card_type: Some(Creature), min_mana_value: Some(3), max_mana_value: Some(3))"),
+        ("(max_mana_value: Some(2))", AtMost, 5, "(max_mana_value: Some(2))"),
+        // Nothing has mana value 5 and at most 2.
+        ("(max_mana_value: Some(2))", Exactly, 5, "(min_mana_value: Some(5), max_mana_value: Some(2))"),
+        (
+            "(any_of: Some([(card_type: Some(Artifact)), (card_type: Some(Creature), max_mana_value: Some(1))]))",
+            AtMost,
+            2,
+            "(any_of: Some([(card_type: Some(Artifact), max_mana_value: Some(2)), (card_type: Some(Creature), max_mana_value: Some(1))]))",
+        ),
+    ] {
+        let filter: ZoneCardFilter = ron::from_str(source).unwrap();
+        let expected: ZoneCardFilter = ron::from_str(expected).unwrap();
+        assert_eq!(filter.within_announced_x(comparison, x), expected, "{source}");
+    }
+}

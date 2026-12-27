@@ -8292,6 +8292,7 @@ pub(super) fn search_library(
         who,
         optional,
         filter,
+        mana_value_x,
         selection_constraint,
         count,
         slots,
@@ -8320,6 +8321,15 @@ pub(super) fn search_library(
         AmountContext::for_stack_item(cx.top, cx.controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
+    // The bound becomes part of the filter, so every later step of the search checks it.
+    let filter = match mana_value_x {
+        Some(comparison) => Some(
+            filter
+                .unwrap_or_default()
+                .within_announced_x(comparison, cx.top.chosen_x),
+        ),
+        None => filter,
+    };
     let slots = slots
         .into_iter()
         .filter(|slot| {

@@ -115,6 +115,7 @@ fn simple_search(effect: &SpellEffectKind) -> Option<String> {
         optional: false,
         count: Amount::Fixed(1),
         filter,
+        mana_value_x: None,
         selection_constraint: None,
         slots,
         zones,

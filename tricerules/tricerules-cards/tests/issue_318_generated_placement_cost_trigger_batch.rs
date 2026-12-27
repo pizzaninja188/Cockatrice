@@ -171,6 +171,7 @@ fn issue_318_stratosoarer_grants_flying_and_keeps_basic_landcycling() {
             who: tricerules_cards::primitives::PlayerRecipient::Controller,
             optional: false,
             count: Amount::Fixed(1),
+            mana_value_x: None,
             selection_constraint: None,
             filter: Some(tricerules_cards::primitives::ZoneCardFilter {
                 card_type: Some(tricerules_cards::primitives::CardTypeFilter::BasicLand),

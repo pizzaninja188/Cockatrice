@@ -7513,6 +7513,9 @@ fn issue_338_effects_and_costs_reject_owners_that_cannot_supply_their_inputs() {
     let x_bounded = effect("DestroyAll(kind: (kind: Creature), mana_value_x: Some(AtMost))");
     assert!(x_bounded.validate(EffectContext::Spell).is_ok());
     assert!(x_bounded.validate(EffectContext::Ability).is_err());
+    let x_search = effect("SearchLibrary(mana_value_x: Some(AtMost))");
+    assert!(x_search.validate(EffectContext::Spell).is_ok());
+    assert!(x_search.validate(EffectContext::Ability).is_err());
     let linked_return = effect("ReturnCardsExiledWithSourceToHand");
     assert!(linked_return.validate(EffectContext::Ability).is_ok());
     assert!(linked_return.validate(EffectContext::Spell).is_err());
@@ -9442,6 +9445,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
         optional,
         count,
         filter,
+        mana_value_x: None,
         selection_constraint,
         slots,
         zones,
@@ -9511,6 +9515,10 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
             definition.replace("Fixed([Library])", "Fixed([Library, Hand])"),
         ),
         (
+            "an announced-X bound belongs to spell effect lists",
+            definition.replace("count: 1,", "count: 1, mana_value_x: Some(AtMost),"),
+        ),
+        (
             "Battlefield destination remains outside the direct Top search subset",
             definition.replace(
                 "destination: TopOfLibrary",
@@ -9539,6 +9547,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_library_top() 
         assert!(
             error.contains("program direct TopOfLibrary SearchLibrary")
                 || error.contains("zone card filter")
+                || error.contains("mana_value_x works only in a spell's effect list")
                 || error.contains("program conditional TopOfLibrary SearchLibrary supports only")
                 || error.contains("program direct Battlefield SearchLibrary supports only")
                 || error.contains("retained SearchLibrary supports only"),
@@ -10039,6 +10048,7 @@ fn authored_choose_accepts_the_closed_resultless_conditional_top_search() {
             optional: false,
             count: crate::primitives::Amount::Fixed(1),
             filter: Some(filter),
+            mana_value_x: None,
             selection_constraint: None,
             slots,
             zones: crate::primitives::SearchZoneSelection::Fixed(zones),
@@ -10208,6 +10218,7 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_battlefield_ta
             optional: false,
             count: crate::primitives::Amount::Fixed(1),
             filter: Some(filter),
+            mana_value_x: None,
             selection_constraint: None,
             slots,
             zones: crate::primitives::SearchZoneSelection::Fixed(zones),
@@ -10657,6 +10668,7 @@ fn authored_choose_accepts_resultless_direct_two_basic_land_search_to_battlefiel
             optional: false,
             count: crate::primitives::Amount::Fixed(2),
             filter: Some(filter),
+            mana_value_x: None,
             selection_constraint: None,
             slots,
             zones: crate::primitives::SearchZoneSelection::Fixed(zones),

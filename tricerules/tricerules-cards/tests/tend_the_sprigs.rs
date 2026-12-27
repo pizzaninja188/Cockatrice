@@ -38,6 +38,7 @@ fn tend_the_sprigs_has_the_exact_post_search_land_or_treefolk_program() {
         optional,
         count,
         filter,
+        mana_value_x: None,
         selection_constraint,
         slots,
         zones,

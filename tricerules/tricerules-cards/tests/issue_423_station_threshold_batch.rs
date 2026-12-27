@@ -155,6 +155,7 @@ fn issue_423_companion_abilities_are_registered_exactly() {
             optional: false,
             count: Amount::Fixed(2),
             filter: Some(filter),
+            mana_value_x: None,
             selection_constraint: None,
             slots,
             zones,

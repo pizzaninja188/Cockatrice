@@ -184,6 +184,7 @@ fn issue_etb_batch_maps_definitions() {
                 min_mana_value: Some(6),
                 ..Default::default()
             }),
+            mana_value_x: None,
             selection_constraint: None,
             slots: Vec::new(),
             zones: tricerules_cards::primitives::SearchZoneSelection::Fixed(vec![
