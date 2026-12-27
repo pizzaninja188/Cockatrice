@@ -511,6 +511,9 @@ mod issue_545_union_cohort;
 #[path = "scenario/issue_555_graveyard_count_cdas.rs"]
 mod issue_555_graveyard_count_cdas;
 
+#[path = "scenario/issue_558_banding.rs"]
+mod issue_558_banding;
+
 #[path = "scenario/issue_558_protection_qualities.rs"]
 mod issue_558_protection_qualities;
 

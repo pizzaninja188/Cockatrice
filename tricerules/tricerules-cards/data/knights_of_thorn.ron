@@ -1,0 +1,17 @@
+// Oracle 6d8e1a97-67bf-4260-888c-c10c498b98d8; source/rulings checked 2026-12-27 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 702.16a-f (protection from red) and 702.22 (banding). The 2008-10-01 rulings (at most one
+// creature without banding per band, one defender per band, the band is blocked as a group) and the
+// 2009-10-01 ruling (its controller assigns the damage of creatures it blocks or is blocked by) are
+// CR 702.22c, d, h, j and k, enforced by the engine for every creature with banding.
+(
+  id: "knights_of_thorn",
+  name: "Knights of Thorn",
+  face_id: "knights_of_thorn",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [Banding],
+  protections: [Color(Red)],
+)

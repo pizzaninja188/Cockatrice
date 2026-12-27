@@ -1,0 +1,20 @@
+// Knights of Thorn (#558): protection from red. issue_558_banding.rs covers its banding.
+[
+  (
+    name: "knights of thorn can't be targeted or blocked by red",
+    setup: [
+      Battlefield(card: "knights_of_thorn"),
+      Hand(card: "shock"),
+      Battlefield(card: "hill_giant", player: 1),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "shock", targets: [Object("knights_of_thorn")])),
+      Attack(["knights_of_thorn"]),
+      Rejected(Block([("knights_of_thorn", "hill_giant")])),
+      Block([("knights_of_thorn", "grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("knights_of_thorn", "Battlefield"), InZone("hill_giant", "Battlefield"), InZone("shock", "Hand")]),
+    ],
+  ),
+]

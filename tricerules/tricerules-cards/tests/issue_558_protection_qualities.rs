@@ -1,6 +1,6 @@
 //! Issue #558: protection from a creature or spell subtype and from a color count
 //! (`ProtectionQuality::Subtype` and `ProtectionQuality::ColorCount`), with the seven complete
-//! cards they unlock. Knights of Thorn waits for banding.
+//! cards they unlock. The eighth card, Knights of Thorn, is covered by `issue_558_banding`.
 //! Each fingerprint is SHA-256 of the exact pinned normalized Oracle text.
 
 use tricerules_cards::primitives::{
