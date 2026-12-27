@@ -1008,6 +1008,13 @@ impl ActivatedAbilityDef {
         if self
             .effect
             .iter()
+            .any(SpellEffectKind::reads_damage_prevented_this_way)
+        {
+            return Err("DamagePreventedThisWay is read only by a delayed trigger".into());
+        }
+        if self
+            .effect
+            .iter()
             .any(SpellEffectKind::reads_trigger_object)
         {
             return Err("activated abilities cannot read a trigger event's object".into());
@@ -1492,6 +1499,10 @@ pub enum TriggerCondition {
         #[serde(default)]
         player: CastTriggerPlayer,
     },
+    /// CR 511.2: "at end of combat" printed on a permanent, as each end of combat step begins,
+    /// whoever's turn it is (Clockwork Beast, Kjeldoran Home Guard). An instruction's one-shot
+    /// "at end of combat" is [`Self::AtEndOfCombat`].
+    AtEachEndOfCombat,
     /// Whenever a player casts a spell (optionally filtered by type). Parameters control
     /// whose casts qualify and which spell types count. Covers enchantress triggers
     /// (Argothian Enchantress), prowess-style draw/damage (Talrand, Young Pyromancer,
@@ -2533,6 +2544,19 @@ pub struct TriggeredAbilityDef {
 }
 
 impl TriggeredAbilityDef {
+    /// Whether any effect of this ability, modal or not, reads the damage a shield prevented.
+    pub fn reads_damage_prevented_this_way(&self) -> bool {
+        self.effect
+            .iter()
+            .chain(
+                self.modal
+                    .iter()
+                    .flat_map(|modal| &modal.modes)
+                    .flat_map(|mode| &mode.effects),
+            )
+            .any(SpellEffectKind::reads_damage_prevented_this_way)
+    }
+
     /// Validate one of this ability's own effects. CR 607.2i: a permanent's own cast is known only
     /// to its self-entry trigger, whose resolution may read it too (Kitnap: "If the gift wasn't
     /// promised, ...").
@@ -2638,7 +2662,9 @@ impl TriggeredAbilityDef {
                 TriggerCondition::AtBeginningOfNextEndStep => {
                     Some("At the beginning of the next end step".into())
                 }
-                TriggerCondition::AtEndOfCombat => Some("At end of combat".into()),
+                TriggerCondition::AtEndOfCombat | TriggerCondition::AtEachEndOfCombat => {
+                    Some("At end of combat".into())
+                }
                 _ => None,
             };
             if let (Some(trigger), Some(mut effects)) =
@@ -3157,6 +3183,14 @@ impl TriggeredAbilityDef {
         if effects
             .iter()
             .copied()
+            .any(SpellEffectKind::reads_damage_prevented_this_way)
+            && !self.trigger.is_delayed_only()
+        {
+            return Err("DamagePreventedThisWay is read only by a delayed trigger".into());
+        }
+        if effects
+            .iter()
+            .copied()
             .any(SpellEffectKind::uses_trigger_event_count)
             && !self.trigger.supplies_event_count()
         {
@@ -3508,6 +3542,13 @@ impl ReflexiveTriggeredAbilityDef {
             return Err(
                 "reflexive triggered abilities cannot reference a trigger event's count".into(),
             );
+        }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::reads_damage_prevented_this_way)
+        {
+            return Err("DamagePreventedThisWay is read only by a delayed trigger".into());
         }
         if self
             .effect

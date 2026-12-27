@@ -31,7 +31,7 @@
         controller: Controller,
         filter: (required_subtypes: ["Elemental"], exclude_source: true),
       ),
-      effect: [TriggerObjectDealsDamageEqualToPower(who: EachOpponent)],
+      effect: [SubjectDealsDamageEqualToPower(subject: TriggerObject, to: EachOpponent)],
     ),
     (
       ability_id: "leaves_return",

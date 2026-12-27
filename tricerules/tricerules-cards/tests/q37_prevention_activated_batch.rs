@@ -83,7 +83,10 @@ fn q37_prevention_activated_batch_maps_definitions() {
         ));
         assert!(matches!(
             ability.effect.as_slice(),
-            [SpellEffectKind::PreventNextDamage { target, .. }]
+            [SpellEffectKind::PreventNextDamage {
+                subject: tricerules_cards::primitives::EffectSubject::Chosen(target),
+                ..
+            }]
                 if target.kind == tricerules_cards::primitives::TargetKind::AnyTarget
         ));
     }

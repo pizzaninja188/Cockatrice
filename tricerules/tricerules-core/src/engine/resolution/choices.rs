@@ -4,7 +4,7 @@ use crate::engine::presentation::{stack_child_presentation_ref, StackPresentatio
 use crate::engine::targeting::TargetSourceIdentity;
 use crate::engine::{rv1, AmountContext, ConditionContext, EngineError};
 use crate::state::{
-    CounterMoveEnd, ParkedStackResolution, PendingChosenCounterAddition,
+    CounterAdditionRule, CounterMoveEnd, ParkedStackResolution, PendingChosenCounterAddition,
     PendingChosenCounterAdditionStage, PendingCounterMove, PendingResolution,
     PendingResolutionBranch, PendingResolutionBranchStage, PendingResolutionPresentation,
     PendingTargetedPlayerChoiceStage, ProgramValue, ResolutionContinuation, ResolutionFacts,
@@ -21,36 +21,58 @@ use tricerules_card_model::primitives::{
 };
 use tricerules_card_model::PresentationPathComponent;
 
-/// Current positive counter kinds on the exact target incarnation that passed the initial
-/// resolution target check. Deliberately does not repeat targetability or controller checks: CR
-/// 608.2b made those checks when resolution began, before this choice was opened.
-pub(in crate::engine) fn chosen_counter_addition_target_counter_kinds(
+/// The counter additions `rule` offers now for the exact recipient incarnation. `None` when that
+/// incarnation left the battlefield. Deliberately does not repeat targetability or controller
+/// checks: CR 608.2b made those checks when resolution began, before this choice was opened.
+pub(in crate::engine) fn counter_addition_offers(
     engine: &GameEngine,
+    controller: PlayerId,
     target: &StackTarget,
-) -> Option<Vec<CounterKind>> {
+    rule: CounterAdditionRule,
+) -> Option<Vec<(CounterKind, u32)>> {
     let expected_generation = target.zone_change_generation?;
     if target.group_index != 0
-        || engine
-            .state
-            .zone_change_generation
-            .get(&target.object_id)
-            .copied()
-            .unwrap_or(0)
-            != expected_generation
+        || !engine.object_is_current_battlefield_generation(target.object_id, expected_generation)
     {
         return None;
     }
     let object = engine.state.objects.get(&target.object_id)?;
-    if object.zone != Zone::Battlefield {
-        return None;
-    }
-    Some(
-        object
+    Some(match rule {
+        CounterAdditionRule::OneOfPresentKind => object
             .counters
             .iter()
-            .filter_map(|(&kind, &count)| (count > 0).then_some(kind))
+            .filter_map(|(&kind, &count)| (count > 0).then_some((kind, 1)))
             .collect(),
-    )
+        CounterAdditionRule::UpTo {
+            counter,
+            count,
+            maximum_total,
+        } => {
+            let room = maximum_total.saturating_sub(object.counter_count(counter));
+            // Replacements that halve the placement leave room for a larger one.
+            let halvings = engine
+                .proposed_object_counter_placement(
+                    controller,
+                    target.object_id,
+                    [(counter, count)],
+                    crate::engine::continuous::CounterPlacementOrigin::Effect,
+                )
+                .map(|placement| engine.halving_counter_replacements(&placement));
+            match halvings {
+                None => Vec::new(),
+                Some(halvings) => {
+                    let most = (0..halvings)
+                        .fold(room, |most, _| most.saturating_mul(2))
+                        .min(count);
+                    if most == 0 {
+                        Vec::new()
+                    } else {
+                        (0..=most).map(|count| (counter, count)).collect()
+                    }
+                }
+            }
+        }
+    })
 }
 
 pub(super) fn add_one_counter_of_chosen_kind_to_target(
@@ -71,16 +93,61 @@ pub(super) fn add_one_counter_of_chosen_kind_to_target(
             ))
         }
     };
-    let Some(offered_counter_kinds) =
-        chosen_counter_addition_target_counter_kinds(cx.engine, &target)
+    park_counter_addition_choice(cx, target, CounterAdditionRule::OneOfPresentKind)
+}
+
+/// "Put up to X counters on this creature. This ability can't cause the total ... to be greater
+/// than N." With nothing that could be added, there is nothing to ask.
+pub(super) fn put_up_to_counters_on_source(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::PutUpToCountersOnSource {
+        counter,
+        count,
+        maximum_total,
+    } = effect
     else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let count = cx.engine.resolve_amount(
+        &count,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
+    let Some(object_id) = cx.top.source_permanent_id else {
         return Ok(EffectOutcome::Continue);
     };
-    if offered_counter_kinds.is_empty() {
+    park_counter_addition_choice(
+        cx,
+        StackTarget {
+            object_id,
+            group_index: 0,
+            damage_amount: 0,
+            counter_amount: 0,
+            kind: rv1::TargetRefKind::Permanent as i32,
+            zone_change_generation: Some(cx.top.source_zone_change),
+            required_controller: None,
+        },
+        CounterAdditionRule::UpTo {
+            counter,
+            count,
+            maximum_total,
+        },
+    )
+}
+
+fn park_counter_addition_choice(
+    cx: &mut EffectCx<'_>,
+    target: StackTarget,
+    rule: CounterAdditionRule,
+) -> Result<EffectOutcome, EngineError> {
+    let offers =
+        counter_addition_offers(cx.engine, cx.controller, &target, rule).unwrap_or_default();
+    if offers.is_empty() {
         return Ok(EffectOutcome::Continue);
     }
-
-    let prompt = "Choose a kind of counter on the target permanent.".to_string();
+    let prompt = counter_addition_prompt(rule);
     cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
         cx.controller,
         PendingResolutionPresentation {
@@ -97,7 +164,8 @@ pub(super) fn add_one_counter_of_chosen_kind_to_target(
             stack: cx.parked_stack(),
             counter_addition: PendingChosenCounterAddition {
                 target,
-                offered_counter_kinds,
+                rule,
+                offers,
                 stage: PendingChosenCounterAdditionStage::Selecting,
             },
         },
@@ -109,6 +177,17 @@ pub(super) fn add_one_counter_of_chosen_kind_to_target(
     );
     cx.events.push(ev_log(prompt));
     Ok(EffectOutcome::Suspended)
+}
+
+pub(in crate::engine) fn counter_addition_prompt(rule: CounterAdditionRule) -> String {
+    match rule {
+        CounterAdditionRule::OneOfPresentKind => {
+            "Choose a kind of counter on the target permanent.".into()
+        }
+        CounterAdditionRule::UpTo { counter, .. } => {
+            format!("Choose how many {} counters to put.", counter.label())
+        }
+    }
 }
 
 /// CR 122.5: move one counter from the ability's source or a target onto a target. A printed kind
@@ -1478,7 +1557,13 @@ pub(in crate::engine) fn card_result_characteristic_sum(
                         actual_output_zone: Zone::Graveyard,
                         outside_stack_mana_value: Some(value),
                         ..
-                    }) => i64::from(value),
+                    }) if filter.action == CardResultAction::Mill => i64::from(value),
+                    // A card exiled to pay the cost, from whichever zone the cost named.
+                    Ok(CommittedMovementEvidence::Public {
+                        actual_output_zone: Zone::Exile,
+                        outside_stack_mana_value: Some(value),
+                        ..
+                    }) if filter.action == CardResultAction::Exile => i64::from(value),
                     // The fallible Program input projection validates qualifying public Mill
                     // receipts before any amount reaches this legacy infallible evaluator.
                     // Unknown-hidden and non-Mill payment receipts are never dereferenced here.

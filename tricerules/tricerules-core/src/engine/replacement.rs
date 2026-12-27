@@ -445,6 +445,9 @@ pub(crate) struct ProposedCounterPlacement {
     pub(crate) entry_source: Option<EntryCounterSource>,
     pub(crate) entry_context: Option<EntryCounterReplacementContext>,
     pub(crate) counter_move_context: Option<CounterMoveReplacementContext>,
+    /// "This ability can't cause the total number of [these] counters to be greater than N"
+    /// (Clockwork Beast). Applied as the counters are placed, so no replacement effect passes it.
+    pub(crate) maximum_total: Option<u32>,
     /// Cost debit position, retained to bind a resolved event to its exact payment instruction.
     pub(crate) cost_debit_index: Option<usize>,
     /// CR 614.16 can make Doubling Season apply to counters created by a preceding replacement.
@@ -4041,6 +4044,7 @@ impl GameEngine {
                             controller: item.controller,
                             affected_player: None,
                             memory_jar_cohort: None,
+                            damage_prevention_shield: None,
                             delayed_phasing_cohort: None,
                             card_id: item.card_id.clone(),
                             card_name,
@@ -5400,6 +5404,7 @@ mod tests {
                     entry_source: None,
                     entry_context: None,
                     counter_move_context: None,
+                    maximum_total: None,
                     cost_debit_index: None,
                     effect_created_counters: true,
                     applied_replacements: Vec::new(),
@@ -5512,6 +5517,7 @@ mod tests {
                     entry_source: None,
                     entry_context: None,
                     counter_move_context: None,
+                    maximum_total: None,
                     cost_debit_index: None,
                     effect_created_counters: true,
                     applied_replacements: Vec::new(),
@@ -6492,6 +6498,7 @@ mod tests {
                 source_zone_change_generation: source_generation,
                 kind: CounterKind::Quest,
             }),
+            maximum_total: None,
             cost_debit_index: None,
             effect_created_counters: false,
             applied_replacements: Vec::new(),
@@ -7271,6 +7278,7 @@ mod tests {
                 compleated: None,
             }),
             counter_move_context: None,
+            maximum_total: None,
             cost_debit_index: None,
             effect_created_counters: false,
             applied_replacements: Vec::new(),

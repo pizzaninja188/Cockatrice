@@ -37,7 +37,7 @@
       (
         mode_id: "prevent_damage",
         presentation: OracleLines([4]),
-        effects: [PreventNextDamage(amount: 1, target: (kind: AnyTarget))],
+        effects: [PreventNextDamage(amount: 1, subject: Chosen((kind: AnyTarget)))],
         targeting: Some((groups: [
           (
             min: 1,

@@ -351,6 +351,7 @@ impl GameEngine {
             entry_source: None,
             entry_context: None,
             counter_move_context: None,
+            maximum_total: None,
             cost_debit_index: None,
             effect_created_counters: origin
                 == super::super::continuous::CounterPlacementOrigin::Effect,
@@ -392,6 +393,7 @@ impl GameEngine {
             entry_source: None,
             entry_context: None,
             counter_move_context: None,
+            maximum_total: None,
             cost_debit_index: None,
             effect_created_counters: origin
                 == super::super::continuous::CounterPlacementOrigin::Effect,
@@ -548,6 +550,7 @@ impl GameEngine {
                         compleated: compleated.clone(),
                     }),
                     counter_move_context: None,
+                    maximum_total: None,
                     cost_debit_index: None,
                     effect_created_counters,
                     applied_replacements: placement.applied_replacements.clone(),
@@ -1212,6 +1215,20 @@ impl GameEngine {
             source.counter_timestamps.remove(&context.kind);
         }
         candidates
+    }
+
+    /// How many applicable replacements would halve this placement.
+    pub(in crate::engine) fn halving_counter_replacements(
+        &self,
+        event: &ProposedCounterPlacement,
+    ) -> usize {
+        self.counter_replacement_candidates_in_current_state(event)
+            .iter()
+            .filter(|(instance, _)| {
+                instance.definition.modification
+                    == tricerules_card_model::primitives::CounterCountModification::HalveRoundedDown
+            })
+            .count()
     }
 
     fn counter_replacement_candidates_in_current_state(
@@ -3251,6 +3268,9 @@ impl GameEngine {
                 match &event.recipient {
                     CounterPlacementRecipient::Object { object_id, .. } => {
                         let before = self.state.objects[object_id].counter_count(kind);
+                        let count = event
+                            .maximum_total
+                            .map_or(count, |maximum| count.min(maximum.saturating_sub(before)));
                         self.state
                             .objects
                             .get_mut(object_id)
@@ -3574,32 +3594,26 @@ impl GameEngine {
         else {
             return false;
         };
-        if !matches!(
-            self.build_resolution_effects(&stack.item)
-                .0
-                .get(effect_index as usize)
-                .map(|entry| &entry.effect),
-            Some(SpellEffectKind::AddOneCounterOfChosenKindToTarget)
-        ) {
-            return false;
-        }
-        let targets = stack
-            .item
-            .targets
-            .iter()
-            .filter(|target| target.group_index == 0)
-            .collect::<Vec<_>>();
-        let [target] = targets.as_slice() else {
+        let effects = self.build_resolution_effects(&stack.item).0;
+        let Some(effect) = effects
+            .get(effect_index as usize)
+            .map(|entry| &entry.effect)
+            .filter(|effect| effect.is_chosen_counter_addition())
+        else {
             return false;
         };
-        let Some(target_generation) = target.zone_change_generation else {
+        let up_to = matches!(effect, SpellEffectKind::PutUpToCountersOnSource { .. });
+        let Some((recipient, recipient_generation)) =
+            Self::chosen_counter_addition_recipient(stack, up_to)
+        else {
             return false;
         };
         batch.events.len() == 1
             && batch.events[0].actor == stack.item.controller
             && batch.events[0].origin == super::super::continuous::CounterPlacementOrigin::Effect
             && batch.events[0].original_counters.len() == 1
-            && batch.events[0].original_counters.values().copied().eq([1])
+            && batch.events[0].maximum_total.is_some() == up_to
+            && (up_to || batch.events[0].original_counters.values().copied().eq([1]))
             && batch.events[0].entry_source.is_none()
             && batch.events[0].entry_context.is_none()
             && batch.events[0].counter_move_context.is_none()
@@ -3609,9 +3623,33 @@ impl GameEngine {
                 CounterPlacementRecipient::Object {
                     object_id,
                     zone_change_generation,
-                } if *object_id == target.object_id
-                    && *zone_change_generation == target_generation
+                } if *object_id == recipient
+                    && *zone_change_generation == recipient_generation
             )
+    }
+
+    /// The exact incarnation a chosen counter addition was made for: the ability's source, or its
+    /// one target.
+    fn chosen_counter_addition_recipient(
+        stack: &ParkedStackResolution,
+        on_source: bool,
+    ) -> Option<(ObjectId, u64)> {
+        if on_source {
+            return Some((
+                stack.item.source_permanent_id?,
+                stack.item.source_zone_change,
+            ));
+        }
+        let mut targets = stack
+            .item
+            .targets
+            .iter()
+            .filter(|target| target.group_index == 0);
+        let target = targets.next()?;
+        targets
+            .next()
+            .is_none()
+            .then_some((target.object_id, target.zone_change_generation?))
     }
 
     fn chosen_counter_addition_batch_is_current(
@@ -3619,39 +3657,22 @@ impl GameEngine {
         stack: &ParkedStackResolution,
         events: &[ProposedCounterPlacement],
     ) -> bool {
-        let targets = stack
-            .item
-            .targets
-            .iter()
-            .filter(|target| target.group_index == 0)
-            .collect::<Vec<_>>();
-        let [target] = targets.as_slice() else {
+        let [event] = events else {
             return false;
         };
-        let Some(expected_generation) = target.zone_change_generation else {
+        let Some((recipient, generation)) =
+            Self::chosen_counter_addition_recipient(stack, event.maximum_total.is_some())
+        else {
             return false;
         };
-        events.len() == 1
-            && matches!(
-                &events[0].recipient,
-                CounterPlacementRecipient::Object {
-                    object_id,
-                    zone_change_generation,
-                } if *object_id == target.object_id
-                    && *zone_change_generation == expected_generation
-            )
-            && self
-                .state
-                .zone_change_generation
-                .get(&target.object_id)
-                .copied()
-                == Some(expected_generation)
-            && self
-                .state
-                .objects
-                .get(&target.object_id)
-                .is_some_and(|object| object.zone == Zone::Battlefield)
-            && self.can_receive_counters(target.object_id)
+        matches!(
+            &event.recipient,
+            CounterPlacementRecipient::Object {
+                object_id,
+                zone_change_generation,
+            } if *object_id == recipient && *zone_change_generation == generation
+        ) && self.object_is_current_battlefield_generation(recipient, generation)
+            && self.can_receive_counters(recipient)
     }
 
     /// Recompute the supported begun counter-order offers after player departure. Their saved

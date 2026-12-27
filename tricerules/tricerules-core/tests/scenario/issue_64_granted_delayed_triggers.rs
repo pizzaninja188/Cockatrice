@@ -417,6 +417,7 @@ fn next_end_step_delayed_trigger_is_one_shot_and_keeps_object_identity() {
         payload: EventObserverPayload::StageDelayedTrigger(Box::new(DelayedTriggerPayload {
             affected_player: None,
             memory_jar_cohort: None,
+            damage_prevention_shield: None,
             delayed_phasing_cohort: None,
             source: TriggerObjectRef {
                 object_id: creature,

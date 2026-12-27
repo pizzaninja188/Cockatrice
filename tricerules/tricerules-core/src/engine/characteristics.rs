@@ -1946,7 +1946,8 @@ impl CharacteristicsEvaluator<'_> {
                 controller,
                 self.state.active_player_id(),
             ),
-            GameCondition::ObjectWasDealtDamageThisTurn { .. } => false,
+            GameCondition::ObjectWasDealtDamageThisTurn { .. }
+            | GameCondition::ObjectAttackedOrBlockedThisCombat { .. } => false,
             GameCondition::ObjectTapped { object, tapped } => {
                 if !matches!(object, ConditionObjectRef::Source) {
                     return false;

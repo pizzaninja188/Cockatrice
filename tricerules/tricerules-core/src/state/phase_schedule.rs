@@ -160,6 +160,7 @@ impl GameState {
             CurrentPhaseCondition::FirstCombatPhaseOfTurn => {
                 phase == TurnPhase::Combat && ordinal == Some(1)
             }
+            CurrentPhaseCondition::UpkeepStep => self.turn_step == TurnStep::Upkeep,
         }
     }
 

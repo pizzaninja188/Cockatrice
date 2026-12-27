@@ -999,6 +999,7 @@ impl GameEngine {
                 if *remaining == 0 {
                     depleted_effects.push(*effect_id);
                 }
+                self.state.tally_prevented_damage(*effect_id, *amount);
             }
         }
         if !depleted_effects.is_empty() {
@@ -2136,6 +2137,15 @@ impl GameEngine {
             })
             .collect();
         self.state.combat = Some(CombatState {
+            declared_creatures: attacks
+                .iter()
+                .map(|edge| {
+                    (
+                        edge.attacker.object_id,
+                        edge.attacker.zone_change_generation,
+                    )
+                })
+                .collect(),
             attacking: attacking_ids.clone(),
             attack_assignments: committed_engine_assignments,
             bands: bands.clone(),
@@ -2461,10 +2471,18 @@ impl GameEngine {
                 "block declaration must satisfy the maximum possible blocking requirements",
             ));
         }
+        let declared_blockers: Vec<_> = pairs
+            .iter()
+            .map(|pair| {
+                let blocker = self.payment_object_ref(pair.blocker_id);
+                (blocker.object_id, blocker.zone_change_generation)
+            })
+            .collect();
         if let Some(c) = self.state.combat.as_mut() {
             for pair in pairs {
                 c.record_block(pair.attacker_id, pair.blocker_id);
             }
+            c.declared_creatures.extend(declared_blockers);
             c.blockers_declared_by.push(defending_player);
         }
         let next_defender = self.next_blocking_player_needing_declaration();

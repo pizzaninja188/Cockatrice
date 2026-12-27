@@ -1347,6 +1347,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     id: card.id.clone(),
                     reason,
                 })?;
+            if condition.reads_attached_object_counters() {
+                return Err(RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason:
+                        "a static ability condition cannot count the attached object's counters"
+                            .into(),
+                });
+            }
         }
         if let StaticAbilityDef::BeginGameOnBattlefield(entry) = ability {
             // A card in an opening hand has only its front face's characteristics (CR 712.8a),
@@ -5150,7 +5158,27 @@ impl CardRegistry {
                             .flat_map(|bar| &bar.triggered_abilities)
                             .flat_map(|ability| &ability.effect),
                     )
-                    .any(SpellEffectKind::uses_attached_object_subject);
+                    .any(SpellEffectKind::uses_attached_object_subject)
+                    || face
+                        .activated_abilities
+                        .iter()
+                        .chain(
+                            face.class_level_bars
+                                .iter()
+                                .flat_map(|bar| &bar.activated_abilities),
+                        )
+                        .flat_map(|ability| &ability.conditions)
+                        .chain(
+                            face.triggered_abilities
+                                .iter()
+                                .chain(
+                                    face.class_level_bars
+                                        .iter()
+                                        .flat_map(|bar| &bar.triggered_abilities),
+                                )
+                                .filter_map(|ability| ability.intervening_if.as_ref()),
+                        )
+                        .any(GameCondition::reads_attached_object_counters);
                 if uses_attached_object && !can_reference_attached_object {
                     return Err(RegistryError::InvalidCard {
                         id: card.id.clone(),

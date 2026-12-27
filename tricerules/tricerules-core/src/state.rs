@@ -617,6 +617,9 @@ pub struct TriggerContext {
     /// The action a reflexive ability's "when you do" names, as an index into
     /// [`GameState::performed_actions`]. A copy of the ability refers to the same action.
     pub performed_action: Option<u32>,
+    /// The shield whose prevented damage a delayed ability counts, as a key into
+    /// [`GameState::prevented_damage_tallies`]. A copy of the ability reads the same tally.
+    pub damage_prevention_shield: Option<u32>,
 }
 
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
@@ -1589,13 +1592,30 @@ pub struct PendingCounterMove {
     pub offered_counter_kinds: Vec<CounterKind>,
 }
 
-/// One resolution-time counter-kind choice bound to the exact target receipt that passed the
-/// beginning-of-resolution legality check. Counter kinds are refreshed from that incarnation
-/// while the prompt is unanswered; once selected, the shared placement batch owns the kind.
+/// What a chosen counter addition lets its controller choose between.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterAdditionRule {
+    /// One counter of a kind already on the recipient (`AddOneCounterOfChosenKindToTarget`).
+    OneOfPresentKind,
+    /// Any number of `counter` from zero to `count`, without passing `maximum_total` on the
+    /// recipient (`PutUpToCountersOnSource`).
+    UpTo {
+        counter: CounterKind,
+        count: u32,
+        maximum_total: u32,
+    },
+}
+
+/// One resolution-time choice of the counters to add, bound to the exact recipient: the target
+/// receipt that passed the beginning-of-resolution legality check, or the ability's own source.
+/// The offers are refreshed from that incarnation while the prompt is unanswered; once selected,
+/// the shared placement batch owns the counters.
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct PendingChosenCounterAddition {
     pub target: StackTarget,
-    pub offered_counter_kinds: Vec<CounterKind>,
+    pub rule: CounterAdditionRule,
+    /// The counters each branch adds, in published branch order. A count of zero adds none.
+    pub offers: Vec<(CounterKind, u32)>,
     pub stage: PendingChosenCounterAdditionStage,
 }
 
@@ -4899,6 +4919,8 @@ pub struct DelayedTriggerPayload {
     pub affected_player: Option<PlayerId>,
     /// Present only for the closed Memory Jar delayed-return profile.
     pub memory_jar_cohort: Option<ObjectId>,
+    /// The shield whose prevented damage this ability counts ("prevented this way").
+    pub damage_prevention_shield: Option<u32>,
     pub card_id: String,
     pub card_name: String,
     pub source_face_index: usize,
@@ -5143,6 +5165,10 @@ pub struct CombatState {
     /// role, not the relation: a blocker stays blocking after every attacker it blocked leaves
     /// combat, until it is itself removed from combat or the combat phase ends.
     pub blocking: Vec<ObjectId>,
+    /// Every creature declared as an attacker or a blocker this combat, by exact incarnation, for
+    /// "attacked or blocked this combat". Nothing leaves this list before the combat ends, and
+    /// creatures put onto the battlefield attacking never join it (CR 508.4).
+    pub declared_creatures: Vec<(ObjectId, u64)>,
     /// CR 510.1c-d: how each creature with a choice divides its combat damage among the creatures
     /// it blocks or is blocked by, keyed by the source, whether attacker or blocker. Holds only
     /// the answers given in the current combat damage step.
@@ -5772,6 +5798,10 @@ pub struct GameState {
     /// Active CR 615.12 prohibitions, deliberately separate from prevention effects.
     pub damage_prevention_prohibitions: Vec<DamagePreventionProhibition>,
     pub next_damage_prevention_effect_id: u32,
+    /// Damage prevented so far by each shield a delayed ability counts, keyed by the shield's
+    /// effect id. It outlives the shield: Sacred Boon's is used up or expires before its counters
+    /// are placed.
+    pub(crate) prevented_damage_tallies: BTreeMap<u32, u32>,
     /// Active "if this permanent would die this turn, exile it instead" replacements.
     pub death_replacement_effects: Vec<ActiveDeathReplacement>,
     /// Opaque ids exposed by replacement-order prompts. Separate from effect identities so stale
@@ -5819,6 +5849,13 @@ pub struct PendingSpellCastState {
 }
 
 impl GameState {
+    /// Count `amount` as prevented by `shield`, if a delayed ability reads that shield.
+    pub(crate) fn tally_prevented_damage(&mut self, shield: u32, amount: u32) {
+        if let Some(prevented) = self.prevented_damage_tallies.get_mut(&shield) {
+            *prevented = prevented.saturating_add(amount);
+        }
+    }
+
     /// The current Class level for a battlefield object. An absent or stale designation is level
     /// 1, including for a permanent that has just become a copy of a Class.
     pub fn class_level(&self, object_id: ObjectId) -> u32 {

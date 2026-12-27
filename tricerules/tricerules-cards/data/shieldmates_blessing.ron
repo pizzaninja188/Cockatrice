@@ -10,6 +10,6 @@
   mana_cost: "{W}",
   types: ["Instant"],
   spell_effect: [
-    PreventNextDamage(amount: 3, target: (kind: AnyTarget)),
+    PreventNextDamage(amount: 3, subject: Chosen((kind: AnyTarget))),
   ],
 )

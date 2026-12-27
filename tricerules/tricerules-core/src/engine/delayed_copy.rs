@@ -73,6 +73,7 @@ impl GameEngine {
                 controller,
                 affected_player: None,
                 memory_jar_cohort: None,
+                damage_prevention_shield: None,
                 delayed_phasing_cohort: None,
                 card_id: top.card_id.clone(),
                 card_name: label.into(),

@@ -1740,6 +1740,16 @@ impl GameEngine {
                             == expected_generation
                         && super::combat::has_combat_role(&self.state, object_id, *role)
                 }),
+            // The declaration record names an exact incarnation, so it still answers when the
+            // intervening-if is checked again after that object left (CR 603.4, 608.2h).
+            GameCondition::ObjectAttackedOrBlockedThisCombat { object } => self
+                .condition_object_identity(object.clone(), context)
+                .is_some_and(|declared| {
+                    self.state
+                        .combat
+                        .as_ref()
+                        .is_some_and(|combat| combat.declared_creatures.contains(&declared))
+                }),
             GameCondition::ObjectMatches {
                 object: ConditionObjectRef::CastCostObject,
                 filter,
@@ -2499,6 +2509,21 @@ impl GameEngine {
                     *counter,
                 ))
             }
+            CountExpression::AttachedObjectCounterKindCount { counter } => {
+                super::targeting::attached_object_identity(
+                    &self.state,
+                    context.source_object_id,
+                    context.source_zone_change,
+                )
+                .map_or(0, |(object_id, generation)| {
+                    i64::from(self.source_counter_count(object_id, generation, *counter))
+                })
+            }
+            CountExpression::DamagePreventedThisWay => context
+                .stack_item
+                .and_then(|item| item.trigger_context.damage_prevention_shield)
+                .and_then(|shield| self.state.prevented_damage_tallies.get(&shield))
+                .map_or(0, |prevented| i64::from(*prevented)),
             CountExpression::AttachedObjectCounterCount => {
                 unreachable!("registry rejects attached-object counter counts outside attached static modifiers")
             }

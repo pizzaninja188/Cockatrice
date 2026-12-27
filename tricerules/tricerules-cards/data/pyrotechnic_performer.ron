@@ -17,6 +17,6 @@
       controller: Controller,
       filter: (permanent_type: Some(Creature)),
     ),
-    effect: [TriggerObjectDealsDamageEqualToPower(who: EachOpponent)],
+    effect: [SubjectDealsDamageEqualToPower(subject: TriggerObject, to: EachOpponent)],
   )],
 )

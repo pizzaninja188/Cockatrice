@@ -17,7 +17,7 @@
       ability_id: "activated_01",
       presentation: OracleLines([2]),
       costs: [Tap],
-      effect: [PreventNextDamage(amount: 2, target: (kind: AnyTarget))],
+      effect: [PreventNextDamage(amount: 2, subject: Chosen((kind: AnyTarget)))],
     ),
   ],
 )

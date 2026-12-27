@@ -345,39 +345,39 @@ mod tests {
         use CurrentPhaseCondition::*;
         let mut engine = engine();
         let holds = |engine: &GameEngine| {
-            [MainPhase, CombatPhase, FirstCombatPhaseOfTurn]
+            [MainPhase, CombatPhase, FirstCombatPhaseOfTurn, UpkeepStep]
                 .map(|condition| engine.state.current_phase_matches(condition))
         };
         engine.state.turn_step = TurnStep::Upkeep;
-        assert_eq!(holds(&engine), [false, false, false]);
+        assert_eq!(holds(&engine), [false, false, false, true]);
         engine.state.turn_step = TurnStep::Main1;
-        assert_eq!(holds(&engine), [true, false, false]);
+        assert_eq!(holds(&engine), [true, false, false, false]);
         assert!(!engine.state.is_second_main_phase());
 
         // The first combat, from beginning of combat through end of combat.
         engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
         engine.end_phase(&mut Vec::new()).expect("main 1 ends");
         assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
-        assert_eq!(holds(&engine), [false, true, true]);
+        assert_eq!(holds(&engine), [false, true, true, false]);
         engine.state.turn_step = TurnStep::EndCombat;
-        assert_eq!(holds(&engine), [false, true, true]);
+        assert_eq!(holds(&engine), [false, true, true, false]);
 
         // The added main phase is the second main phase.
         engine.end_phase(&mut Vec::new()).expect("combat ends");
         assert_eq!(engine.state.turn_step, TurnStep::Main2);
-        assert_eq!(holds(&engine), [true, false, false]);
+        assert_eq!(holds(&engine), [true, false, false, false]);
         assert!(engine.state.is_second_main_phase());
 
         // The ordinary combat is the second combat; the ordinary postcombat main the third main.
         engine.end_phase(&mut Vec::new()).expect("added main ends");
         assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
-        assert_eq!(holds(&engine), [false, true, false]);
+        assert_eq!(holds(&engine), [false, true, false, false]);
         engine.state.turn_step = TurnStep::EndCombat;
         engine
             .end_phase(&mut Vec::new())
             .expect("ordinary combat ends");
         assert_eq!(engine.state.turn_step, TurnStep::Main2);
-        assert_eq!(holds(&engine), [true, false, false]);
+        assert_eq!(holds(&engine), [true, false, false, false]);
         assert!(!engine.state.is_second_main_phase());
     }
 }

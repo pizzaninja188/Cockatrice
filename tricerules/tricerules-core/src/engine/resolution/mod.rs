@@ -39,7 +39,7 @@ pub(in crate::engine) use choices::{
     card_result_maximum,
 };
 pub(in crate::engine) use choices::{
-    chosen_counter_addition_target_counter_kinds, current_targeted_player_control_cohort,
+    counter_addition_offers, counter_addition_prompt, current_targeted_player_control_cohort,
     current_targeted_player_permanent_candidates, targeted_player_control_cohort_candidates,
 };
 
@@ -12103,9 +12103,9 @@ mod attached_subject_tests {
             ResolutionContinuation::ChosenCounterAddition {
                 counter_addition, ..
             } => counter_addition
-                .offered_counter_kinds
+                .offers
                 .iter()
-                .position(|kind| *kind == CounterKind::Poison)
+                .position(|(kind, _)| *kind == CounterKind::Poison)
                 .unwrap() as u32,
             _ => panic!("the counter-kind choice remains pending"),
         };
@@ -12365,9 +12365,9 @@ mod attached_subject_tests {
             ResolutionContinuation::ChosenCounterAddition {
                 counter_addition, ..
             } => counter_addition
-                .offered_counter_kinds
+                .offers
                 .iter()
-                .position(|offered| *offered == kind)
+                .position(|(offered, _)| *offered == kind)
                 .expect("the requested counter kind is offered") as u32,
             other => panic!("expected chosen-counter continuation, found {other:?}"),
         }
@@ -12453,7 +12453,7 @@ mod attached_subject_tests {
         assert!(matches!(
             engine.state.pending_resolution.as_ref().map(|pending| &pending.continuation),
             Some(ResolutionContinuation::ChosenCounterAddition { counter_addition, .. })
-                if counter_addition.offered_counter_kinds == [CounterKind::Poison]
+                if counter_addition.offers == [(CounterKind::Poison, 1)]
         ));
 
         engine

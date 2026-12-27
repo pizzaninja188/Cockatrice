@@ -2142,6 +2142,7 @@ impl GameEngine {
             static_emblems: Vec::new(),
             skip_next_untap: HashSet::new(),
             damage_prevention_effects: Vec::new(),
+            prevented_damage_tallies: BTreeMap::new(),
             damage_modifications: Vec::new(),
             next_damage_modification_id: 1,
             damage_prevention_prohibitions: Vec::new(),

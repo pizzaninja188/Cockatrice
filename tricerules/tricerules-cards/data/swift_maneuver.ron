@@ -12,7 +12,7 @@
   mana_cost: "{1}{W}",
   types: ["Instant"],
   spell_effect: [
-    PreventNextDamage(amount: 2, target: (kind: AnyTarget)),
+    PreventNextDamage(amount: 2, subject: Chosen((kind: AnyTarget))),
     CreateDelayedTrigger(
       subject: None,
       ability: (

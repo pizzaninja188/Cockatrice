@@ -16,7 +16,7 @@
       (
         mode_id: "mode_02",
         presentation: OracleLines([3]),
-        effects: [PreventNextDamage(amount: 3, target: (kind: AnyTarget))],
+        effects: [PreventNextDamage(amount: 3, subject: Chosen((kind: AnyTarget)))],
       ),
     ],
   ),

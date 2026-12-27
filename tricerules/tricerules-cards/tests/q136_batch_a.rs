@@ -74,7 +74,7 @@ fn q136_next_upkeep_draw_matches_the_printed_rider_and_delayed_draw() {
                     rider,
                     SpellEffectKind::PreventNextDamage {
                         amount: 2,
-                        target,
+                        subject: EffectSubject::Chosen(target),
                     } if target.kind == TargetKind::AnyTarget
                 ),
                 "{id}: printed two-point any-target shield"

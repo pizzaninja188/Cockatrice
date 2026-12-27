@@ -82,25 +82,25 @@ impl GameEngine {
             ));
         };
         let selector = pending.deciding_player;
-        let Some(current_kinds) = super::resolution::chosen_counter_addition_target_counter_kinds(
-            self,
-            match &pending.continuation {
-                ResolutionContinuation::ChosenCounterAddition {
-                    counter_addition, ..
-                } => &counter_addition.target,
-                _ => unreachable!("validated chosen-counter continuation"),
-            },
-        ) else {
+        let (target, rule) = match &pending.continuation {
+            ResolutionContinuation::ChosenCounterAddition {
+                counter_addition, ..
+            } => (counter_addition.target, counter_addition.rule),
+            _ => unreachable!("validated chosen-counter continuation"),
+        };
+        let Some(current_offers) =
+            super::resolution::counter_addition_offers(self, stack.item.controller, &target, rule)
+        else {
             return self.complete_chosen_counter_addition_without_placement(stack, Vec::new());
         };
-        if current_kinds.is_empty() {
+        if current_offers.is_empty() {
             return self.complete_chosen_counter_addition_without_placement(stack, Vec::new());
         }
         if let ResolutionContinuation::ChosenCounterAddition {
             counter_addition, ..
         } = &mut pending.continuation
         {
-            counter_addition.offered_counter_kinds = current_kinds;
+            counter_addition.offers = current_offers;
             counter_addition.stage = crate::state::PendingChosenCounterAdditionStage::Selecting;
         }
         pending.deciding_player = delegate;
@@ -108,11 +108,11 @@ impl GameEngine {
         pending.presentation.min = 1;
         pending.presentation.max = 1;
         pending.presentation.choice_kind = rv1::ChoiceKind::ResolutionBranch;
-        pending.presentation.prompt = "Choose a kind of counter on the target permanent.".into();
+        pending.presentation.prompt = super::resolution::counter_addition_prompt(rule);
         pending.resolution_prompt_semantics = None;
         self.state.pending_resolution = Some(pending);
         let mut events = vec![ev_log(format!(
-            "P{selector} selects P{delegate} to make P{}'s counter-kind choice.",
+            "P{selector} selects P{delegate} to make P{}'s counter choice.",
             stack.item.controller
         ))];
         events.push(
@@ -159,23 +159,21 @@ impl GameEngine {
                 "chosen-counter choice requires one offered branch index",
             ));
         }
-        let (stack, target, offered_kinds) = match &pending.continuation {
+        let (stack, target, rule, offers) = match &pending.continuation {
             ResolutionContinuation::ChosenCounterAddition {
                 stack,
                 counter_addition,
             } => (
                 stack.clone(),
                 counter_addition.target,
-                counter_addition.offered_counter_kinds.clone(),
+                counter_addition.rule,
+                counter_addition.offers.clone(),
             ),
             _ => unreachable!("validated chosen-counter continuation"),
         };
-        let Some(kind) = offered_kinds
-            .get(answer.selected_branch_index as usize)
-            .copied()
-        else {
+        let Some((kind, count)) = offers.get(answer.selected_branch_index as usize).copied() else {
             self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("unoffered counter-kind choice"));
+            return Err(EngineError::Illegal("unoffered counter choice"));
         };
         if !self.selection_is_valid_for_departed_controller(
             stack.item.controller,
@@ -186,26 +184,25 @@ impl GameEngine {
                 "chosen-counter answerer is not the controller or a rules delegate",
             ));
         }
-        let Some(current_kinds) =
-            super::resolution::chosen_counter_addition_target_counter_kinds(self, &target)
+        let Some(current_offers) =
+            super::resolution::counter_addition_offers(self, stack.item.controller, &target, rule)
         else {
             return self.complete_chosen_counter_addition_without_placement(stack, Vec::new());
         };
-        if current_kinds.is_empty() {
+        if current_offers.is_empty() {
             return self.complete_chosen_counter_addition_without_placement(stack, Vec::new());
         }
-        if current_kinds != offered_kinds {
+        if current_offers != offers {
             if let ResolutionContinuation::ChosenCounterAddition {
                 counter_addition, ..
             } = &mut pending.continuation
             {
-                counter_addition.offered_counter_kinds = current_kinds;
+                counter_addition.offers = current_offers;
             }
             pending.resolution_prompt_semantics = None;
             self.state.pending_resolution = Some(pending);
             let mut events = vec![ev_log(
-                "The target's counter-kind choices have changed; choose from the refreshed offer."
-                    .into(),
+                "The counter choices have changed; choose from the refreshed offer.".into(),
             )];
             events.push(
                 self.chosen_counter_addition_choice_event()
@@ -213,14 +210,17 @@ impl GameEngine {
             );
             return Ok(finish_with_events(self, events));
         }
-        let Some(proposal) = self.proposed_object_counter_placement(
+        let Some(mut proposal) = self.proposed_object_counter_placement(
             stack.item.controller,
             target.object_id,
-            [(kind, 1)],
+            [(kind, count)],
             super::super::continuous::CounterPlacementOrigin::Effect,
         ) else {
             return self.complete_chosen_counter_addition_without_placement(stack, Vec::new());
         };
+        if let crate::state::CounterAdditionRule::UpTo { maximum_total, .. } = rule {
+            proposal.maximum_total = Some(maximum_total);
+        }
         let (_, spell_label) = self.build_resolution_effects(&stack.item);
         let mut events = Vec::new();
         match self.begin_counter_placement_batch(
@@ -251,13 +251,14 @@ impl GameEngine {
         let Some(mut pending) = self.state.pending_resolution.take() else {
             return Ok(());
         };
-        let (stack, target, stage) = match &pending.continuation {
+        let (stack, target, rule, stage) = match &pending.continuation {
             ResolutionContinuation::ChosenCounterAddition {
                 stack,
                 counter_addition,
             } => (
                 stack.clone(),
                 counter_addition.target,
+                counter_addition.rule,
                 counter_addition.stage.clone(),
             ),
             _ => {
@@ -265,27 +266,27 @@ impl GameEngine {
                 return Ok(());
             }
         };
-        let Some(current_kinds) =
-            super::resolution::chosen_counter_addition_target_counter_kinds(self, &target)
+        let Some(current_offers) =
+            super::resolution::counter_addition_offers(self, stack.item.controller, &target, rule)
         else {
             let completed =
                 self.complete_chosen_counter_addition_without_placement(stack, Vec::new())?;
             events.extend(completed.events);
             return Ok(());
         };
-        if current_kinds.is_empty() {
+        if current_offers.is_empty() {
             let completed =
                 self.complete_chosen_counter_addition_without_placement(stack, Vec::new())?;
             events.extend(completed.events);
             return Ok(());
         }
-        let offered_kinds_changed = match &mut pending.continuation {
+        let offers_changed = match &mut pending.continuation {
             ResolutionContinuation::ChosenCounterAddition {
                 counter_addition, ..
             } => {
-                let changed = counter_addition.offered_counter_kinds != current_kinds;
+                let changed = counter_addition.offers != current_offers;
                 if changed {
-                    counter_addition.offered_counter_kinds = current_kinds;
+                    counter_addition.offers = current_offers;
                     pending.resolution_prompt_semantics = None;
                 }
                 changed
@@ -298,10 +299,8 @@ impl GameEngine {
             .is_some_and(|index| !self.state.players[index].has_lost);
         if controller_live {
             self.state.pending_resolution = Some(pending);
-            if offered_kinds_changed {
-                events.push(ev_log(
-                    "The target's counter-kind choices have changed.".into(),
-                ));
+            if offers_changed {
+                events.push(ev_log("The counter choices have changed.".into()));
                 events.push(
                     self.chosen_counter_addition_choice_event()
                         .expect("refreshed chosen-counter choice remains parked"),
@@ -330,10 +329,8 @@ impl GameEngine {
             && eligible.contains(&pending.deciding_player)
         {
             self.state.pending_resolution = Some(pending);
-            if offered_kinds_changed {
-                events.push(ev_log(
-                    "The target's counter-kind choices have changed.".into(),
-                ));
+            if offers_changed {
+                events.push(ev_log("The counter choices have changed.".into()));
                 events.push(
                     self.chosen_counter_addition_choice_event()
                         .expect("delegated chosen-counter choice remains parked"),
@@ -370,7 +367,7 @@ impl GameEngine {
             } if pending.deciding_player == selector
                 && current_decider_live
                 && *candidates == candidate_slots
-                && !offered_kinds_changed
+                && !offers_changed
         );
         if unchanged {
             self.state.pending_resolution = Some(pending);
@@ -391,13 +388,13 @@ impl GameEngine {
         pending.presentation.max = 1;
         pending.presentation.choice_kind = rv1::ChoiceKind::ResolutionBranch;
         pending.presentation.prompt = format!(
-            "P{selector}: choose a player to make P{}'s counter-kind choice.",
+            "P{selector}: choose a player to make P{}'s counter choice.",
             stack.item.controller
         );
         pending.resolution_prompt_semantics = None;
         self.state.pending_resolution = Some(pending);
         events.push(ev_log(format!(
-            "P{}'s counter-kind choice must be delegated under CR 800.4g–h.",
+            "P{}'s counter choice must be delegated under CR 800.4g–h.",
             stack.item.controller
         )));
         events.push(

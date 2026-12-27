@@ -92,6 +92,11 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         &[]
     }
 
+    /// The prevention shield the immediately preceding instruction created.
+    fn damage_prevention_shield(&self) -> Option<u32> {
+        None
+    }
+
     /// The exact permanents a completed damage instruction dealt damage to, or `None` when no
     /// damage receipt was published.
     fn damaged_permanents(&self) -> Option<&[TriggerObjectRef]> {
@@ -172,6 +177,7 @@ enum OperationValue {
     CounterPlacements(Vec<CounterPlacementReceipt>),
     SacrificedObjects(Vec<TriggerObjectRef>),
     ExiledObjects(Vec<TriggerObjectRef>),
+    DamagePreventionShield(u32),
     Count {
         kind: tricerules_card_model::primitives::CountResultKind,
         value: u32,
@@ -353,6 +359,12 @@ impl OperationResults {
         }
     }
 
+    pub(crate) fn record_damage_prevention_shield(&mut self, id: u32) {
+        self.values
+            .retain(|value| !matches!(value, OperationValue::DamagePreventionShield(_)));
+        self.values.push(OperationValue::DamagePreventionShield(id));
+    }
+
     pub(crate) fn from_count(
         kind: tricerules_card_model::primitives::CountResultKind,
         value: u32,
@@ -529,6 +541,9 @@ impl OperationResults {
                     }
                 }
                 OperationValue::ExiledObjects(objects) => self.record_exiled_objects(objects),
+                OperationValue::DamagePreventionShield(id) => {
+                    self.record_damage_prevention_shield(id)
+                }
                 OperationValue::Count { kind, value } => self.record_count(kind, value),
             }
         }
@@ -551,6 +566,12 @@ impl ResolutionFacts for OperationResults {
     }
     fn counter_placements(&self) -> &[CounterPlacementReceipt] {
         self.counter_placement_facts().unwrap_or(&[])
+    }
+    fn damage_prevention_shield(&self) -> Option<u32> {
+        self.values.iter().find_map(|value| match value {
+            OperationValue::DamagePreventionShield(id) => Some(*id),
+            _ => None,
+        })
     }
     /// Legacy effect lists record a sacrifice as its own receipt rather than a card cohort.
     fn performed_in_full(&self) -> bool {

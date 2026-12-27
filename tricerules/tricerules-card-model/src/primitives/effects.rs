@@ -1776,9 +1776,11 @@ pub enum SpellEffectKind {
     },
     /// "Whenever another Elemental you control enters, it deals damage equal to its power to ..."
     /// (Champion of the Path): the event's permanent is the damage source, live or as it last
-    /// existed. A permanent that is not a creature deals no damage.
-    TriggerObjectDealsDamageEqualToPower {
-        who: PlayerRecipient,
+    /// existed. A permanent that is not a creature deals no damage. Consuming Ferocity's enchanted
+    /// creature instead damages its own controller.
+    SubjectDealsDamageEqualToPower {
+        subject: EffectSubject,
+        to: SubjectDamageRecipient,
     },
     /// CR 701.14: two creatures deal noncombat damage equal to their current power to each
     /// other simultaneously. A chosen subject is a genuine CR 115 target; source, attachment,
@@ -3225,6 +3227,16 @@ pub enum SpellEffectKind {
         #[serde(default)]
         subject: EffectSubject,
     },
+    /// "Put up to `count` counters on this creature. This ability can't cause the total number of
+    /// [those] counters on this creature to be greater than `maximum_total`." The ability's
+    /// controller chooses the number as it resolves, and no counter replacement can take the
+    /// placement past the maximum. The four Clockwork creatures print it; `maximum_total` is
+    /// required because every card with this instruction states one, which also bounds the prompt.
+    PutUpToCountersOnSource {
+        counter: CounterKind,
+        count: Amount,
+        maximum_total: u32,
+    },
     /// Announce a fixed total divided among the chosen creature targets before paying costs
     /// (CR 601.2d, 602.2b). Ajani, Sleeper Agent and Ajani, Mentor of Heroes share this leaf;
     /// their authored target groups distinguish optional targets and controller restrictions.
@@ -3574,14 +3586,14 @@ pub enum SpellEffectKind {
         types: Vec<PermanentTypeFilter>,
         scope: PermanentSacrificeScope,
     },
-    /// CR 614.1a: place a prevention shield on the target (creature or player) that will absorb
+    /// CR 614.1a: place a prevention shield on the subject (creature or player) that will absorb
     /// the next `amount` damage dealt to it this turn. Healing Salve mode 2 (`amount: 3,
-    /// target: AnyTarget`); Circle of Protection variants use `amount: 1` and repeat.
+    /// subject: Chosen((kind: AnyTarget))`); Balduvian Hydra's shield is on its own `Source`.
     /// When damage would be dealt to a shielded object, subtract up to `amount` from the shield
     /// before recording the damage; the shield expires when fully consumed or at cleanup.
     PreventNextDamage {
         amount: u32,
-        target: ObjectFilter,
+        subject: EffectSubject,
     },
     /// CR 615: prevent all combat damage that would be dealt to the targeted creature this turn.
     /// Unlike [`Self::PreventAllCombatDamageTurn`], this effect is the conjunction of one exact
@@ -4466,6 +4478,16 @@ impl From<RelativePlayerSet> for MassPlayerSet {
     }
 }
 
+/// Who [`SpellEffectKind::SubjectDealsDamageEqualToPower`] damages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SubjectDamageRecipient {
+    /// Champion of the Path, Pyrotechnic Performer.
+    EachOpponent,
+    /// "to its controller": the damaging creature's current or last-known controller, who may not
+    /// be the resolving ability's (Consuming Ferocity).
+    SubjectController,
+}
+
 /// Which player an **untargeted** effect affects.
 ///
 /// Sibling of [`RelativePlayerSet`], and kept out of `ObjectFilter` for the same reason: naming a
@@ -4710,6 +4732,7 @@ impl SpellEffectKind {
             | Self::LookChooseToHand { count: amount, .. }
             | Self::PutCounters { count: amount, .. }
             | Self::PutCountersAll { count: amount, .. }
+            | Self::PutUpToCountersOnSource { count: amount, .. }
             | Self::TriggeringSpellEntersWithCounters { count: amount, .. }
             | Self::PutCountersAllPlaneswalkers { count: amount, .. }
             | Self::Amass { count: amount, .. }
@@ -4781,7 +4804,7 @@ impl SpellEffectKind {
         }
         if !effect.supports_conditional_instruction() {
             return Err(
-                "Conditional currently supports Destroy, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, DoubleCounters, AddMana, ApplyPermanentModifier, and AdditionalCombatPhase effects"
+                "Conditional currently supports Destroy, SubjectDealsDamageEqualToPower, GrantKeywords, ChoosePermanents, Draw, Discard, LookChooseToHand, CreateTokens, CreateAttachedTokens, Investigate, Scry, Surveil, Untap, UntapAll, SetSuspected, Sacrifice, RemoveAllAbilities, ExileSourceThenReturnTransformed, PutCounters, DoubleCounters, AddMana, ApplyPermanentModifier, and AdditionalCombatPhase effects"
                     .into(),
             );
         }
@@ -4808,6 +4831,8 @@ impl SpellEffectKind {
             self,
             SpellEffectKind::Destroy { .. }
                 | SpellEffectKind::DestroyPreventingRegeneration { .. }
+                // Consuming Ferocity: "it deals damage equal to its power to its controller."
+                | SpellEffectKind::SubjectDealsDamageEqualToPower { .. }
                 | SpellEffectKind::GrantKeywords { .. }
                 | SpellEffectKind::ChoosePermanents { .. }
                 | SpellEffectKind::Draw { .. }
@@ -5028,83 +5053,91 @@ impl SpellEffectKind {
         }
     }
     pub(crate) fn uses_attached_object_subject(&self) -> bool {
-        matches!(
-            self,
-            SpellEffectKind::PumpTarget {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::CreateAttachedTokens {
-                attached_to: AttachedTokenHosts::Subject(EffectSubject::AttachedObject),
-                ..
-            } | SpellEffectKind::PutCounters {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::DoubleCounters {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::RemoveCounters {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::RemoveAllCounters {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::PutCounterSnapshot {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::GrantKeywords {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::GrantKeywordChoice {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::GrantTriggeredAbility {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::CreateDelayedTrigger {
-                subject: Some(EffectSubject::AttachedObject),
-                ..
-            } | SpellEffectKind::AddTypes {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::Tap {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::Untap {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::SetPrepared {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::SetSuspected {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::TurnFaceUp {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::BecomeSaddled {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::Regenerate {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::Fight {
-                first: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::Fight {
-                second: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::ReturnToOwnersHand {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::Exile {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::ExileWithOwnerCastPermission {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::PutInOwnersLibrary {
-                subject: EffectSubject::AttachedObject,
-                ..
-            } | SpellEffectKind::Destroy {
-                subject: EffectSubject::AttachedObject,
-            } | SpellEffectKind::DestroyPreventingRegeneration {
-                subject: EffectSubject::AttachedObject,
-            }
-        )
+        if let Self::Conditional { condition, effect } = self {
+            return condition.reads_attached_object_counters()
+                || effect.uses_attached_object_subject();
+        }
+        self.amounts().any(Amount::reads_attached_object_counters)
+            || matches!(
+                self,
+                SpellEffectKind::PumpTarget {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::CreateAttachedTokens {
+                    attached_to: AttachedTokenHosts::Subject(EffectSubject::AttachedObject),
+                    ..
+                } | SpellEffectKind::PutCounters {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::DoubleCounters {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::RemoveCounters {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::RemoveAllCounters {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::PutCounterSnapshot {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::GrantKeywords {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::GrantKeywordChoice {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::GrantTriggeredAbility {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::CreateDelayedTrigger {
+                    subject: Some(EffectSubject::AttachedObject),
+                    ..
+                } | SpellEffectKind::AddTypes {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::Tap {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::Untap {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::SetPrepared {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::SetSuspected {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::TurnFaceUp {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::BecomeSaddled {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::Regenerate {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::Fight {
+                    first: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::Fight {
+                    second: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::ReturnToOwnersHand {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::Exile {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::ExileWithOwnerCastPermission {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::PutInOwnersLibrary {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                } | SpellEffectKind::Destroy {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::DestroyPreventingRegeneration {
+                    subject: EffectSubject::AttachedObject,
+                } | SpellEffectKind::SubjectDealsDamageEqualToPower {
+                    subject: EffectSubject::AttachedObject,
+                    ..
+                }
+            )
     }
 
     pub(crate) fn uses_trigger_object_reference(&self) -> bool {
@@ -5441,6 +5474,7 @@ impl SpellEffectKind {
             | Self::ReturnToOwnersHand { subject }
             | Self::PutInOwnersLibrary { subject, .. }
             | Self::Regenerate { subject }
+            | Self::PreventNextDamage { subject, .. }
             | Self::Explore { subject }
             | Self::Connive { subject, .. }
             | Self::CreateAttachedTokens {
@@ -5765,10 +5799,16 @@ impl SpellEffectKind {
         })
     }
 
+    /// The instructions whose counter choice parks the enclosing effect list.
+    pub fn is_chosen_counter_addition(&self) -> bool {
+        matches!(
+            self,
+            Self::AddOneCounterOfChosenKindToTarget | Self::PutUpToCountersOnSource { .. }
+        )
+    }
+
     pub(crate) fn contains_chosen_counter_add(&self) -> bool {
-        self.contains_legacy_flat_signature(|leaf| {
-            matches!(leaf, Self::AddOneCounterOfChosenKindToTarget)
-        })
+        self.contains_legacy_flat_signature(Self::is_chosen_counter_addition)
     }
 
     fn contains_phase_out(&self) -> bool {
@@ -5942,6 +5982,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileWithOwnerCastPermission { subject, .. }
             | SpellEffectKind::PutInOwnersLibrary { subject, .. }
             | SpellEffectKind::Regenerate { subject }
+            | SpellEffectKind::PreventNextDamage { subject, .. }
             | SpellEffectKind::Explore { subject }
             | SpellEffectKind::Connive { subject, .. }
             | SpellEffectKind::CreateAttachedTokens {
@@ -6014,7 +6055,6 @@ impl SpellEffectKind {
             | SpellEffectKind::Equip { target }
             | SpellEffectKind::EquipPlaneswalker { target }
             | SpellEffectKind::TargetPlayerSacrifices { target, .. }
-            | SpellEffectKind::PreventNextDamage { target, .. }
             | SpellEffectKind::PreventAllCombatDamageToTargetTurn { target }
             | SpellEffectKind::PreventAllCombatDamageByTargetTurn { target } => {
                 vec![TargetRole::Filtered(target)]
@@ -6066,7 +6106,7 @@ impl SpellEffectKind {
                 _ => Vec::new(),
             },
             SpellEffectKind::DamagePlayer { .. }
-            | SpellEffectKind::TriggerObjectDealsDamageEqualToPower { .. }
+            | SpellEffectKind::SubjectDealsDamageEqualToPower { .. }
             | SpellEffectKind::CreateTokenCopies {
                 source:
                     TokenCopySource::Source
@@ -6229,6 +6269,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ProhibitSpellCastsThisTurn(_)
             | SpellEffectKind::EndTheTurn
             | SpellEffectKind::AdditionalCombatPhase { .. }
+            | SpellEffectKind::PutUpToCountersOnSource { .. }
             | SpellEffectKind::None => Vec::new(),
         }
     }
@@ -6753,6 +6794,17 @@ impl SpellEffectKind {
                     .into(),
             );
         }
+        // "For each 1 damage prevented this way" names the shield the instruction right before the
+        // delayed trigger created.
+        if effects.iter().enumerate().any(|(index, effect)| {
+            effect.contains_legacy_flat_signature(Self::schedules_damage_prevented_reader)
+                && !(effect.schedules_damage_prevented_reader()
+                    && index.checked_sub(1).is_some_and(|previous| {
+                        matches!(effects[previous], SpellEffectKind::PreventNextDamage { .. })
+                    }))
+        }) {
+            return Err("DamagePreventedThisWay requires PreventNextDamage right before its delayed trigger".into());
+        }
         // "For each one they gained control of this way" reads the instruction right before it.
         if effects.iter().enumerate().any(|(index, effect)| {
             effect.amounts().any(|amount| {
@@ -7078,6 +7130,7 @@ impl SpellEffectKind {
             | Self::ReturnToOwnersHand { subject }
             | Self::PutInOwnersLibrary { subject, .. }
             | Self::Regenerate { subject }
+            | Self::PreventNextDamage { subject, .. }
             | Self::Explore { subject }
             | Self::Connive { subject, .. }
             | Self::CreateAttachedTokens {
@@ -7163,11 +7216,9 @@ impl SpellEffectKind {
                     .into(),
             );
         }
-        if self.contains_chosen_counter_add()
-            && !matches!(self, Self::AddOneCounterOfChosenKindToTarget)
-        {
+        if self.contains_chosen_counter_add() && !self.is_chosen_counter_addition() {
             return Err(
-                "AddOneCounterOfChosenKindToTarget must be a direct legacy effect-list instruction"
+                "AddOneCounterOfChosenKindToTarget and PutUpToCountersOnSource must be a direct legacy effect-list instruction"
                     .into(),
             );
         }
@@ -7933,7 +7984,15 @@ impl SpellEffectKind {
                     .into(),
             );
         }
+        if let SpellEffectKind::PutUpToCountersOnSource { maximum_total, .. } = self {
+            if context != EffectContext::Ability || *maximum_total == 0 {
+                return Err(
+                    "PutUpToCountersOnSource requires an ability and a nonzero maximum".into(),
+                );
+            }
+        }
         if let SpellEffectKind::PutCounters { counter, .. }
+        | SpellEffectKind::PutUpToCountersOnSource { counter, .. }
         | SpellEffectKind::TriggeringSpellEntersWithCounters { counter, .. }
         | SpellEffectKind::RemoveCounters { counter, .. }
         | SpellEffectKind::DoubleCounters {
@@ -7986,6 +8045,28 @@ impl SpellEffectKind {
                 | EffectSubject::TargetAlias(_) => {
                     return Err("Explore requires Source or Chosen subject".into());
                 }
+            }
+        }
+        if let SpellEffectKind::SubjectDealsDamageEqualToPower { subject, .. } = self {
+            if context != EffectContext::Ability
+                || !matches!(
+                    subject,
+                    EffectSubject::TriggerObject | EffectSubject::AttachedObject
+                )
+            {
+                return Err(
+                    "SubjectDealsDamageEqualToPower requires an ability's TriggerObject or AttachedObject"
+                        .into(),
+                );
+            }
+        }
+        if let SpellEffectKind::PreventNextDamage { amount, subject } = self {
+            if *amount == 0 || !matches!(subject, EffectSubject::Source | EffectSubject::Chosen(_))
+            {
+                return Err(
+                    "PreventNextDamage requires a positive amount and a Source or Chosen subject"
+                        .into(),
+                );
             }
         }
         if let SpellEffectKind::CreateAttachedTokens { attached_to, .. } = self {
@@ -8341,6 +8422,7 @@ impl SpellEffectKind {
             | SpellEffectKind::MillTargetPlayer { count: amount, .. }
             | SpellEffectKind::PutCounters { count: amount, .. }
             | SpellEffectKind::PutCountersAll { count: amount, .. }
+            | SpellEffectKind::PutUpToCountersOnSource { count: amount, .. }
             | SpellEffectKind::TriggeringSpellEntersWithCounters { count: amount, .. }
             | SpellEffectKind::ChooseHandCards { count: amount, .. }
             | SpellEffectKind::PutCountersAllPlaneswalkers { count: amount, .. }
@@ -10378,9 +10460,35 @@ impl SpellEffectKind {
                 effect.reads_trigger_object()
             }
             Self::MayBehold { if_beheld, .. } => if_beheld.iter().any(Self::reads_trigger_object),
-            Self::TriggerObjectDealsDamageEqualToPower { .. } => true,
+            Self::SubjectDealsDamageEqualToPower { subject, .. } => {
+                *subject == EffectSubject::TriggerObject
+            }
             _ => false,
         }
+    }
+
+    /// Whether an amount of this effect itself reads the damage a shield prevented. The abilities
+    /// it creates are checked by [`Self::schedules_damage_prevented_reader`].
+    pub fn reads_damage_prevented_this_way(&self) -> bool {
+        if self.amounts().any(Amount::reads_damage_prevented_this_way) {
+            return true;
+        }
+        match self {
+            Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
+                effect.reads_damage_prevented_this_way()
+            }
+            Self::MayBehold { if_beheld, .. } => {
+                if_beheld.iter().any(Self::reads_damage_prevented_this_way)
+            }
+            _ => false,
+        }
+    }
+
+    /// A delayed trigger whose effects read the damage prevented by the shield created right
+    /// before it.
+    pub(crate) fn schedules_damage_prevented_reader(&self) -> bool {
+        matches!(self, Self::CreateDelayedTrigger { ability, .. }
+            if ability.reads_damage_prevented_this_way())
     }
 
     pub(crate) fn uses_trigger_event_count(&self) -> bool {

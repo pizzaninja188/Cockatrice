@@ -3279,6 +3279,8 @@ impl GameEngine {
         owner: PlayerId,
     ) {
         let card_name = object_display_name(&self.state, self.registry, oid);
+        let input_zone = self.state.objects[&oid].zone;
+        let input_generation = self.payment_object_ref(oid).zone_change_generation;
         crate::engine::resolution::move_object_to_zone(
             &mut self.state,
             self.registry,
@@ -3296,13 +3298,16 @@ impl GameEngine {
         payment.paid_card_costs.push(PaidCardCost::Exile {
             object_id: oid,
             card_name,
-            result: card_result_entry(
+            result: committed_card_result_entry(
                 &self.state,
                 self.registry,
                 CardResultAction::Exile,
                 owner,
                 oid,
-            ),
+                input_zone,
+                input_generation,
+            )
+            .expect("a committed exile cost keeps its object"),
         });
     }
 

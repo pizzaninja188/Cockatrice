@@ -194,6 +194,33 @@ effect itself in a `Conditional` when the rest of the text applies anyway (Great
 phase ("after the second main phase this turn"), several added combats, and attack rules scoped to
 an added combat are not yet supported (#550).
 
+"Activate only during your upkeep" is `conditions: [ActivePlayer(players: Controller),
+CurrentPhase(phase: UpkeepStep)]` on the activated ability (Balduvian Hydra).
+
+A printed "At end of combat" trigger is `AtEachEndOfCombat`, any player's (CR 511.2). `AtEndOfCombat`
+is only for the delayed "at end of combat" an effect creates. "If this creature attacked or blocked
+this combat" is `ObjectAttackedOrBlockedThisCombat(object: Source)`, which stays true after the
+creature is removed from combat and is false for one put onto the battlefield attacking (Clockwork
+Beast).
+
+"Put up to X counters on this creature. This ability can't cause the total to be greater than N" is
+`PutUpToCountersOnSource(counter: ..., count: "X", maximum_total: N)`. The limit holds after counter
+replacements such as Doubling Season; other effects may exceed it.
+
+`PreventNextDamage(amount: N, subject: ...)` shields a `Chosen` target or the ability's own `Source`.
+Directly before a `CreateDelayedTrigger`, it lets that ability read `Count(DamagePreventedThisWay)`:
+what this shield has prevented by the time the delayed ability resolves (Sacred Boon).
+
+"Enchanted creature deals damage equal to its power to its controller" is
+`SubjectDealsDamageEqualToPower(subject: AttachedObject, to: SubjectController)`. "If that creature has
+three or more +1/+0 counters on it" is a `Quantity` over `AttachedObjectCounterKindCount(counter: ...)`
+(Consuming Ferocity). If the Aura left, both use the creature it last enchanted; if that creature left
+first, there is none.
+
+"X is the exiled card's mana value", for a card exiled as the ability's cost, is
+`CardResultCharacteristicSum(filter: (source: Payment, action: Exile, players: Controller),
+characteristic: ManaValue)` (Necropolis).
+
 "End the turn." is the instruction `EndTheTurn` (CR 725.1), in a spell's `spell_effect` or an
 ability's `effect` (Time Stop, Ultima, Sundial of the Infinite). Author it where the card prints
 it: abilities waiting to go on the stack when it resolves cease to exist, but the resolving object

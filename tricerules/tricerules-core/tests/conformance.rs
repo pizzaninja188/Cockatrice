@@ -498,6 +498,8 @@ enum Profile {
     /// Rich, then an opponent's creature destroyed by a real spell while the ability source is on
     /// the battlefield, for abilities that use what the source did then (The Darkness Crystal).
     OpponentCreatureDied,
+    /// Base, then player 0's next upkeep, for "Activate only during your upkeep" (Clockwork Beast).
+    Upkeep,
 }
 /// Stack spells: a green creature and a blue one-mana instant; a black four-mana sorcery and a
 /// red instant; a colorless artifact.
@@ -510,6 +512,7 @@ const PROFILES: &[Profile] = &[
     Profile::Combat,
     Profile::Damaged,
     Profile::OpponentCreatureDied,
+    Profile::Upkeep,
 ];
 
 fn fixture(case: &Case) -> GameEngine {
@@ -530,7 +533,7 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
         e.state.zone_change_generation.insert(planeswalker, 0);
         e.initial_response_batch();
     }
-    if profile != Profile::Base {
+    if !matches!(profile, Profile::Base | Profile::Upkeep) {
         rich_board(&mut e, case);
     }
     if let Profile::Stack(spells) = profile {
@@ -552,6 +555,28 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
         helpers::inject_card_into_hand(&mut e, 0, "murder");
     }
     e
+}
+
+/// Pass priority into `player`'s next upkeep, settling whatever triggers on the way.
+fn advance_to_next_upkeep(e: &mut GameEngine, player: i32) -> Result<(), String> {
+    let started = e.state.turn_instance;
+    for _ in 0..COMMAND_BUDGET {
+        if e.state.turn_instance != started
+            && e.state.active_player_id() == player
+            && e.state.turn_step == tricerules_core::TurnStep::Upkeep
+        {
+            top_up_pools(e);
+            e.initial_response_batch();
+            return Ok(());
+        }
+        helpers::resolve_cleanup_discards_if_any(e);
+        let priority = e.state.priority_player_id();
+        let batch = apply(e, priority, &helpers::pass())?;
+        if !settled(e) {
+            drain(e, batch, COMMAND_BUDGET)?;
+        }
+    }
+    Err("the fixture never reached the next upkeep".into())
 }
 
 /// Destroy player 1's Air Elemental with an actual Murder cast.
@@ -951,6 +976,9 @@ fn prepare(
         let oid = helpers::authoring_fixture::ability_source(e, 0, &case.card, case.face, index);
         if profile == Profile::OpponentCreatureDied {
             destroy_opponent_creature(e);
+        }
+        if profile == Profile::Upkeep {
+            advance_to_next_upkeep(e, actor)?;
         }
         offers::activation(e, actor, oid, index as u32)
     } else {

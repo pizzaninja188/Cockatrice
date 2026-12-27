@@ -715,6 +715,7 @@ impl GameEngine {
                     observed_object: watched,
                     affected_player: delayed.affected_player,
                     memory_jar_cohort: delayed.memory_jar_cohort,
+                    damage_prevention_shield: delayed.damage_prevention_shield,
                     delayed_phasing_cohort: delayed.delayed_phasing_cohort,
                     ..TriggerContext::default()
                 },
@@ -2877,6 +2878,9 @@ impl GameEngine {
                                 rv1::PhaseId::Main2,
                                 TriggerCondition::AtBeginningOfSecondMainPhase { player },
                             ) if self.state.is_second_main_phase() => player,
+                            (rv1::PhaseId::EndCombat, TriggerCondition::AtEachEndOfCombat) => {
+                                return true;
+                            }
                             _ => return false,
                         };
                         self.relative_player_matches(

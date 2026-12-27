@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::damage::{DamageEvent, DamageRecipient, DamageSpec};
+use tricerules_card_model::primitives::SubjectDamageRecipient;
 
 // Resolve the retained typed occurrence, never an unrelated player with the same number.
 pub(super) fn current_damage_recipient(
@@ -184,16 +185,35 @@ pub(super) fn creature_deals_damage_equal_to_power(
     Ok(EffectOutcome::Continue)
 }
 
-/// The event's permanent is the source (CR 120.2b), under its own or last-known controller. A
-/// permanent that is not a creature deals no damage (Champion of the Path ruling).
-pub(super) fn trigger_object_deals_damage_equal_to_power(
+/// The subject is the source (CR 120.2b), live or as it last existed, under its own or last-known
+/// controller. A permanent that is not a creature deals no damage (Champion of the Path ruling).
+pub(super) fn subject_deals_damage_equal_to_power(
     cx: &mut EffectCx<'_>,
-    who: PlayerRecipient,
+    subject: EffectSubject,
+    to: SubjectDamageRecipient,
 ) -> Result<EffectOutcome, EngineError> {
-    let Some(object) = cx.top.trigger_context.observed_object else {
+    let identity = match subject {
+        EffectSubject::TriggerObject => cx
+            .top
+            .trigger_context
+            .observed_object
+            .map(|object| (object.object_id, object.zone_change_generation)),
+        EffectSubject::AttachedObject => cx.top.source_permanent_id.and_then(|source| {
+            crate::engine::targeting::attached_object_identity(
+                &cx.engine.state,
+                source,
+                cx.top.source_zone_change,
+            )
+        }),
+        _ => {
+            return Err(EngineError::Illegal(
+                "power damage requires a trigger or attached object",
+            ))
+        }
+    };
+    let Some((source, generation)) = identity else {
         return Ok(EffectOutcome::Continue);
     };
-    let (source, generation) = (object.object_id, object.zone_change_generation);
     let live = cx
         .engine
         .object_is_current_battlefield_generation(source, generation);
@@ -234,7 +254,13 @@ pub(super) fn trigger_object_deals_damage_equal_to_power(
     let source_has_lifelink =
         cx.engine
             .object_has_keyword_at_generation(source, generation, Keyword::Lifelink);
-    let damage = player_recipients(cx, who)
+    let recipients = match to {
+        SubjectDamageRecipient::EachOpponent => {
+            player_recipients(cx, PlayerRecipient::EachOpponent)
+        }
+        SubjectDamageRecipient::SubjectController => vec![controller],
+    };
+    let damage = recipients
         .into_iter()
         .map(|player| {
             let mut event = DamageEvent::noncombat(

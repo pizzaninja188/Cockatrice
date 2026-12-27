@@ -61,6 +61,13 @@ pub enum CountExpression {
     /// Luxior's attached-object P/T modifier counts every physical counter entry on the currently
     /// attached object. This specialized leaf is admitted only by AttachedModifier.count.
     AttachedObjectCounterCount,
+    /// Counters of one kind on the object a resolving ability's Aura or Equipment is attached to,
+    /// live or as that object last existed (CR 608.2h). Consuming Ferocity bounds it with
+    /// `GameCondition::Quantity`.
+    AttachedObjectCounterKindCount { counter: CounterKind },
+    /// "For each 1 damage prevented this way": the damage the shield created right before the
+    /// delayed trigger has prevented so far, read as that trigger resolves (Sacred Boon).
+    DamagePreventedThisWay,
     /// Witchstalker Frenzy and Search Party Captain count distinct declared creatures; The Lunar
     /// Whale asks whether the source itself attacked. Read as each creature was when it attacked.
     DeclaredAttackers {
@@ -111,6 +118,7 @@ pub enum CountExpression {
     /// resolution; Combustible Gearhulk reads the event-time outside-stack mana value recorded
     /// with each public committed movement. Ninja's Blades and Blast of Genius read the mana value
     /// of a discarded card the same way; one discarded to a hidden zone counts 0 (CR 701.9c).
+    /// Necropolis reads the mana value of the card exiled to pay its ability's cost.
     CardResultCharacteristicSum {
         filter: CardResultFilter,
         characteristic: ObjectCharacteristic,
@@ -417,6 +425,7 @@ impl CountExpression {
         match self {
             Self::SourceCounterCount { .. }
             | Self::SourceTotalCounterCount
+            | Self::AttachedObjectCounterKindCount { .. }
             | Self::TappedForSourceKeywordThisTurn { .. } => true,
             Self::ObjectCharacteristic {
                 object: ConditionObjectRef::Source | ConditionObjectRef::AttachedObject,
@@ -569,6 +578,7 @@ impl CountExpression {
             | Self::MaximumCardsMatchingResult { .. }
             | Self::CardResultCharacteristicSum { .. }
             | Self::PermanentsGainedThisWay
+            | Self::DamagePreventedThisWay
             | Self::ProgramInputCount
             | Self::BoundCardResultCount { .. } => true,
             _ => self.sub_quantities().any(Self::reads_resolution_only_input),
@@ -671,7 +681,8 @@ impl CountExpression {
     ) -> Result<(), String> {
         match self {
             Self::CastCostPaymentCount { cost } => cost.validate(),
-            Self::SourceCounterCount { counter } => counter.validate(),
+            Self::SourceCounterCount { counter }
+            | Self::AttachedObjectCounterKindCount { counter } => counter.validate(),
             Self::SpellsCastThisTurn { filter, .. } => filter.validate(),
             Self::Cohort { cohort, aggregate } => cohort.validate(*aggregate),
             Self::PlayersWhoLostLifeThisTurn { .. }
@@ -756,6 +767,7 @@ impl CountExpression {
                                 | Self::MaximumCardsMatchingResult { .. }
                                 | Self::CardResultCharacteristicSum { .. }
                                 | Self::PermanentsGainedThisWay
+                                | Self::DamagePreventedThisWay
                                 | Self::ProgramInputCount
                                 | Self::BoundCardResultCount { .. }
                         )
@@ -791,18 +803,22 @@ impl CountExpression {
             | CountExpression::MaximumCardsMatchingResult { .. }
             | CountExpression::PlayerLifeAggregate { .. }
             | CountExpression::PermanentsGainedThisWay
+            | CountExpression::DamagePreventedThisWay
             | CountExpression::ProgramInputCount => Ok(()),
             CountExpression::CardResultCharacteristicSum {
                 filter,
                 characteristic: ObjectCharacteristic::ManaValue,
-            } if filter.source == CardResultSource::Payment
-                || !matches!(
-                    filter.action,
-                    CardResultAction::Mill | CardResultAction::Discard
-                ) =>
+            } if !matches!(
+                (filter.source, filter.action),
+                (CardResultSource::Payment, CardResultAction::Exile)
+                    | (
+                        CardResultSource::PreviousEffect | CardResultSource::PerformedAction,
+                        CardResultAction::Mill | CardResultAction::Discard
+                    )
+            ) =>
             {
                 Err(
-                    "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
+                    "ManaValue card-result sums require a Payment Exile result, or a PreviousEffect or PerformedAction Mill or Discard result"
                         .into(),
                 )
             }
@@ -833,6 +849,10 @@ impl CountExpression {
                 .sub_quantities()
                 .any(Self::references_previous_effect_object),
         }
+    }
+
+    pub(crate) fn reads_attached_object_counters(&self) -> bool {
+        self.any_leaf(|leaf| matches!(leaf, Self::AttachedObjectCounterKindCount { .. }))
     }
 
     /// Whether this quantity or any affine term satisfies a structural predicate.
@@ -1061,6 +1081,25 @@ impl Amount {
         }
     }
 
+    pub(crate) fn reads_damage_prevented_this_way(&self) -> bool {
+        match self {
+            Self::Count(expression) => {
+                expression.any_leaf(|leaf| matches!(leaf, CountExpression::DamagePreventedThisWay))
+            }
+            Self::DivideRoundedDown { amount, .. } => amount.reads_damage_prevented_this_way(),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn reads_attached_object_counters(&self) -> bool {
+        match self {
+            Self::Count(expression) => expression.reads_attached_object_counters(),
+            Self::DivideRoundedDown { amount, .. } => amount.reads_attached_object_counters(),
+            Self::Conditional { condition, .. } => condition.reads_attached_object_counters(),
+            _ => false,
+        }
+    }
+
     pub(crate) fn uses_trigger_event_count(&self) -> bool {
         match self {
             Self::EventCount => true,
@@ -1166,6 +1205,9 @@ impl Amount {
         }
         if context == EffectContext::Spell && self.uses_trigger_event_count() {
             return Err("spells cannot reference a trigger event's count".into());
+        }
+        if context == EffectContext::Spell && self.reads_damage_prevented_this_way() {
+            return Err("DamagePreventedThisWay is read only by a delayed trigger".into());
         }
         if context == EffectContext::Spell && self.reads_trigger_object() {
             return Err("spells cannot read a trigger event's object".into());
@@ -1731,7 +1773,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
+            "ManaValue card-result sums require a Payment Exile result, or a PreviousEffect or PerformedAction Mill or Discard result"
         );
     }
 
@@ -1748,8 +1790,17 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
+            "ManaValue card-result sums require a Payment Exile result, or a PreviousEffect or PerformedAction Mill or Discard result"
         );
+    }
+
+    #[test]
+    fn mana_value_card_result_sum_accepts_a_payment_exile() {
+        let expression: CountExpression = ron::from_str(
+            "CardResultCharacteristicSum(filter:(source:Payment,action:Exile,players:Controller),characteristic:ManaValue)",
+        )
+        .unwrap();
+        assert!(expression.validate().is_ok());
     }
 
     #[test]
@@ -1760,7 +1811,7 @@ mod hand_size_count_tests {
         .unwrap();
         assert_eq!(
             expression.validate().unwrap_err(),
-            "ManaValue card-result sums require a PreviousEffect or PerformedAction Mill or Discard result"
+            "ManaValue card-result sums require a Payment Exile result, or a PreviousEffect or PerformedAction Mill or Discard result"
         );
     }
 

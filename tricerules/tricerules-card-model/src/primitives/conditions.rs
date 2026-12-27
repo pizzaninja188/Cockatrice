@@ -104,6 +104,12 @@ pub enum GameCondition {
         object: ConditionObjectRef,
         role: CombatRole,
     },
+    /// Whether a bound object was declared as an attacker or as a blocker in the current combat
+    /// (CR 508.1, 509.1). Unlike [`Self::ObjectInCombat`] this is history: it stays true after the
+    /// creature is removed from combat, and is false for one that was put onto the battlefield
+    /// attacking or blocking (CR 508.4, 509.4). Clockwork Beast, Kjeldoran Home Guard and
+    /// Daredevil Dragster read it at end of combat.
+    ObjectAttackedOrBlockedThisCombat { object: ConditionObjectRef },
     /// Inspect the current derived characteristics of an exact object already bound by this
     /// stack item. Depressurize and Yip Yip! use this after an earlier instruction without
     /// adding the secondary predicate to cast-time target legality.
@@ -214,6 +220,12 @@ impl GameCondition {
                 condition,
                 Self::Quantity { count, .. } if count.references_previous_effect_object()
             )
+        })
+    }
+
+    pub(crate) fn reads_attached_object_counters(&self) -> bool {
+        self.any_node_matches(|condition| {
+            matches!(condition, Self::Quantity { count, .. } if count.reads_attached_object_counters())
         })
     }
 
@@ -341,6 +353,7 @@ impl GameCondition {
         }
         if self.any_node_matches(|condition| match condition {
             Self::ObjectWasDealtDamageThisTurn { object }
+            | Self::ObjectAttackedOrBlockedThisCombat { object }
             | Self::ObjectTapped { object, .. }
             | Self::ObjectInCombat { object, .. }
             | Self::ObjectMatches { object, .. }
@@ -448,6 +461,12 @@ impl GameCondition {
             Self::ObjectWasDealtDamageThisTurn { .. } => {
                 "a continuous-effect condition cannot read per-turn damage history"
             }
+            Self::ObjectAttackedOrBlockedThisCombat { .. } => {
+                "a continuous-effect condition cannot read combat history"
+            }
+            Self::Quantity { count, .. } if count.reads_attached_object_counters() => {
+                "a continuous-effect condition cannot count the attached object's counters"
+            }
             _ => return Ok(()),
         };
         Err(reason.into())
@@ -531,7 +550,8 @@ impl GameCondition {
             GameCondition::ControlsCreatureTiedForGreatestPower => Ok(()),
             GameCondition::ObservedObjectNameIsUnique => Ok(()),
             GameCondition::ActivePlayer { .. } | GameCondition::CurrentPhase { .. } => Ok(()),
-            GameCondition::ObjectWasDealtDamageThisTurn { object } => {
+            GameCondition::ObjectWasDealtDamageThisTurn { object }
+            | GameCondition::ObjectAttackedOrBlockedThisCombat { object } => {
                 validate_condition_object_reference(object)
             }
             // Read from last-known information once the object has moved, which records types
@@ -631,6 +651,9 @@ pub enum CurrentPhaseCondition {
     /// "If it's the first combat phase of the turn": a combat phase, and no earlier combat phase
     /// has occurred this turn. Combat phases added by CR 500.8 effects are later ones.
     FirstCombatPhaseOfTurn,
+    /// "During [your] upkeep" (CR 503.1): the one step any printed condition asks about by name.
+    /// The Clockwork creatures and Balduvian Hydra say "activate only during your upkeep".
+    UpkeepStep,
 }
 
 /// Event-scoped comparisons shared by fixed-threshold Opus abilities and source-relative

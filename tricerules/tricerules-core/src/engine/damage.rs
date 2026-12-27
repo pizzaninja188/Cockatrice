@@ -1427,6 +1427,7 @@ impl GameEngine {
                 }
             }
         }
+        self.state.tally_prevented_damage(effect_id, prevented);
         if exhausted {
             self.state
                 .damage_prevention_effects

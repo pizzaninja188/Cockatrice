@@ -108,11 +108,18 @@ impl GameEngine {
         };
         let options = match &addition.stage {
             crate::state::PendingChosenCounterAdditionStage::Selecting => addition
-                .offered_counter_kinds
+                .offers
                 .iter()
                 .enumerate()
-                .map(|(index, kind)| {
-                    let label = format!("Add one {} counter", kind.label());
+                .map(|(index, (kind, count))| {
+                    let label = match (addition.rule, count) {
+                        (crate::state::CounterAdditionRule::OneOfPresentKind, _) => {
+                            format!("Add one {} counter", kind.label())
+                        }
+                        (_, 0) => "Put no counters".to_string(),
+                        (_, 1) => format!("Put one {} counter", kind.label()),
+                        (_, count) => format!("Put {count} {} counters", kind.label()),
+                    };
                     rv1::ResolutionBranchOption {
                         branch_index: index as u32,
                         label: label.clone(),

@@ -103,8 +103,8 @@ pub(super) fn execute_effect(
         }
         effect @ SpellEffectKind::Fight { .. } => damage::fight(cx, effect)?,
         effect @ SpellEffectKind::DamageTargets { .. } => damage::damage_targets(cx, effect)?,
-        SpellEffectKind::TriggerObjectDealsDamageEqualToPower { who } => {
-            damage::trigger_object_deals_damage_equal_to_power(cx, who)?
+        SpellEffectKind::SubjectDealsDamageEqualToPower { subject, to } => {
+            damage::subject_deals_damage_equal_to_power(cx, subject, to)?
         }
         effect @ SpellEffectKind::DamagePlayer { .. } => damage::damage_player(cx, effect)?,
         effect @ SpellEffectKind::DamageAttackedPlayerOrPlaneswalker { .. } => {
@@ -287,6 +287,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::MoveCounter { .. } => choices::move_counter(cx, effect)?,
         SpellEffectKind::AddOneCounterOfChosenKindToTarget => {
             choices::add_one_counter_of_chosen_kind_to_target(cx)?
+        }
+        effect @ SpellEffectKind::PutUpToCountersOnSource { .. } => {
+            choices::put_up_to_counters_on_source(cx, effect)?
         }
         SpellEffectKind::DoubleYourCounters => pump_counters::double_your_counters(cx)?,
         effect @ SpellEffectKind::DoubleCounters { .. } => {

@@ -1308,6 +1308,18 @@ fn create_delayed_trigger_inner(
             }
         }
     };
+    // "Prevented this way" counts from the shield's creation, which is this ability's too.
+    let damage_prevention_shield = ability
+        .reads_damage_prevented_this_way()
+        .then(|| cx.previous_effect_result.damage_prevention_shield())
+        .flatten();
+    if let Some(shield) = damage_prevention_shield {
+        cx.engine
+            .state
+            .prevented_damage_tallies
+            .entry(shield)
+            .or_insert(0);
+    }
     let ability_text = ability.fallback_text(&card_name);
     let parent = cx
         .engine
@@ -1343,6 +1355,7 @@ fn create_delayed_trigger_inner(
                 controller: cx.controller,
                 affected_player,
                 memory_jar_cohort,
+                damage_prevention_shield,
                 delayed_phasing_cohort,
                 card_id: cx.top.card_id.clone(),
                 card_name,
@@ -1610,25 +1623,30 @@ pub(super) fn prevent_next_damage(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::PreventNextDamage { amount, .. } = effect else {
+    let SpellEffectKind::PreventNextDamage { amount, subject } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let target = cx
-        .targets
-        .first()
-        .copied()
-        .filter(|&target| cx.target_is_current_in_role(target, 0));
+    let target = match &subject {
+        // A chosen recipient can be a player, which no permanent-valued subject resolves.
+        EffectSubject::Chosen(_) => cx
+            .targets
+            .first()
+            .copied()
+            .filter(|&target| cx.target_is_current_in_role(target, 0)),
+        _ => resolve_effect_subject(cx.engine, cx.top, cx.targets, &subject),
+    };
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
 
     // CR 614.1a: place a damage prevention shield on the target object or player.
     if let Some(tid) = target {
-        engine.add_damage_prevention(
+        let shield = engine.add_damage_prevention(
             Some(cx.top),
             cx.spell_label,
             DamagePreventionScope::Recipient(tid),
             DamagePreventionAmount::Remaining(amount),
         );
+        cx.effect_result.record_damage_prevention_shield(shield);
         let tgt_name = if let Some(pi) = engine.state.player_idx(tid as i32) {
             format!("P{}", engine.state.players[pi].id)
         } else {

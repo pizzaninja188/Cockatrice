@@ -14,8 +14,8 @@ use tricerules_core::state::{BlockingChoice, TurnStep, Zone};
 use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
 use tricerules_proto::ruled::v1::cost_selection::Selection;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, CostObjectRef, CostObjectRefs, FaceUpProcedure, PaymentMana,
-    PaymentSelection, TargetRefKind,
+    AbilitySourceZone, CostObjectRef, CostObjectRefs, CounterRemovalSelection, FaceUpProcedure,
+    PaymentMana, PaymentSelection, TargetRefKind,
 };
 
 #[derive(Debug, Deserialize)]
@@ -123,7 +123,11 @@ struct Activate {
     mana: String,
     #[serde(default)]
     targets: Vec<Target>,
-    /// Permanents that pay a cost, each with that cost's position in the printed cost.
+    #[serde(default)]
+    x: u32,
+    /// Objects that pay a cost, each with that cost's position in the printed cost: a permanent,
+    /// a discarded hand card or an exiled graveyard card. The source itself pays with its one
+    /// kind of removable counter.
     #[serde(default)]
     costs: Vec<(u32, String)>,
     /// Creatures tapped together for the first printed cost (saddle, crew).
@@ -360,6 +364,36 @@ impl Run {
             .collect()
     }
 
+    /// Pays an ability's cost with this object in the field its zone calls for.
+    fn ability_cost(
+        &self,
+        source: u32,
+        counter_option: u32,
+        cost_index: u32,
+        object: u32,
+    ) -> CostSelection {
+        let state = &self.engine.state;
+        let selection = match state.objects[&object].zone {
+            Zone::Hand => {
+                let owner = state.player_idx(state.objects[&object].owner).unwrap();
+                let hand = &state.players[owner].hand;
+                Selection::HandIndex(hand.iter().position(|id| *id == object).unwrap() as u32)
+            }
+            Zone::Graveyard => Selection::GraveyardObjects(CostObjectRefs {
+                objects: vec![self.reference(object)],
+            }),
+            _ if object == source => Selection::CounterRemoval(CounterRemovalSelection {
+                source: Some(self.reference(object)),
+                option_id: counter_option,
+            }),
+            _ => return permanent_cost_selection(cost_index, object),
+        };
+        CostSelection {
+            cost_index,
+            selection: Some(selection),
+        }
+    }
+
     /// The player a pending choice waits for, or whoever has priority.
     fn actor(&self) -> i32 {
         let state = &self.engine.state;
@@ -453,6 +487,20 @@ impl Run {
                 give_mana(&mut self.engine, player, mana_from(&activate.mana));
                 let targets = self.targets(&activate.targets);
                 let source = self.object(&activate.source);
+                let ability_key = (u64::from(source) << 32) | u64::from(activate.ability);
+                let counter_option =
+                    self.engine
+                        .initial_response_batch()
+                        .legal_by_player
+                        .get(&player)
+                        .and_then(|legal| legal.cost_choices_by_ability.get(&ability_key))
+                        .and_then(|costs| {
+                            let mut removals = costs.choices.iter().filter_map(|choice| {
+                                choice.counter_removal.as_ref()?.options.first()
+                            });
+                            removals.next().map(|option| option.option_id)
+                        })
+                        .unwrap_or(0);
                 let mut command =
                     activate_ability_for(&self.engine, source, activate.ability, targets);
                 if let Some(Cmd::ActivateAbility(ability)) = &mut command.cmd {
@@ -461,9 +509,12 @@ impl Run {
                         Zone::Hand => AbilitySourceZone::Hand,
                         _ => AbilitySourceZone::Battlefield,
                     } as i32;
+                    ability.x_value = activate.x;
                     let costs = activate.costs.iter();
                     ability.cost_selections = costs
-                        .map(|(index, name)| permanent_cost_selection(*index, self.object(name)))
+                        .map(|(index, name)| {
+                            self.ability_cost(source, counter_option, *index, self.object(name))
+                        })
                         .collect();
                     if !activate.tap.is_empty() {
                         let objects = activate.tap.iter();

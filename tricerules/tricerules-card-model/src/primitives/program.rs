@@ -1211,6 +1211,7 @@ fn lower_alias_condition(
             }
         }
         GameCondition::ObjectWasDealtDamageThisTurn { object }
+        | GameCondition::ObjectAttackedOrBlockedThisCombat { object }
         | GameCondition::ObjectTapped { object, .. }
         | GameCondition::ObjectInCombat { object, .. }
         | GameCondition::ObjectMatches { object, .. }
@@ -4580,6 +4581,10 @@ fn compile_operation(
     let mut lowered_effect = authored_effect.clone();
     lower_bound_card_result_count(&mut lowered_effect, dependency.slot, &compiler.slots)?;
     let effect = &lowered_effect;
+    // No Program step creates a prevention shield, so the reader would always count 0.
+    if effect.schedules_damage_prevented_reader() {
+        return Err("DamagePreventedThisWay is not supported in a Program".into());
+    }
     let context = compiler.context;
     let result_bind_count = instruction.bind.len();
     let mut required_inputs = std::collections::BTreeSet::new();

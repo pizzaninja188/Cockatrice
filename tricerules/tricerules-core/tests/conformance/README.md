@@ -104,6 +104,8 @@ and a later profile never retries an execution failure.
 5. **Damaged.** Rich, then a creature that survived real damage this turn.
 6. **Opponent's creature died.** Rich, then an opponent's creature destroyed by a real spell once
    the ability source is on the battlefield.
+7. **Upkeep.** Base, advanced to player 0's next upkeep with the ability source on the battlefield,
+   for abilities restricted to their controller's upkeep.
 
 Fixture construction establishes test state directly. Every later action and choice uses an
 engine command.
