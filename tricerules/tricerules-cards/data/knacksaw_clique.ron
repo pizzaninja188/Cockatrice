@@ -1,0 +1,26 @@
+// Oracle 06af8e20-6f60-400d-9120-c99311232dde; source and rulings checked 2026-12-27 against Scryfall.
+// {Q} can't be paid while untapped, obeys the summoning-sickness rule and can't be responded to
+// (CR 107.6, 302.6, 602.5a).
+// The card stays in its owner's exile and is played with normal timing for its cost, or as the
+// turn's land play; unplayed, it stays exiled (rulings, CR 611.2a, 514.2).
+(
+  id: "knacksaw_clique",
+  name: "Knacksaw Clique",
+  face_id: "knacksaw_clique",
+  mana_cost: "{3}{U}",
+  types: ["Creature", "Faerie", "Rogue"],
+  power: 1,
+  toughness: 4,
+  keywords: [Flying],
+  activated_abilities: [(
+    ability_id: "exile_opponents_top",
+    presentation: OracleLines([2]),
+    costs: [Mana("{1}{U}"), Untap],
+    effect: [ExileTopWithPlayPermission(
+      player: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+      duration: ThisTurn,
+      granted_to: Controller,
+    )],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target opponent", effect_indices: [0])])),
+  )],
+)

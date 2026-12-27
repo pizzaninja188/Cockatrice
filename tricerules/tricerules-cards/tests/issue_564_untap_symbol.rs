@@ -115,3 +115,63 @@ fn issue_564_untap_costs_round_trip_through_ron() {
         "{written}"
     );
 }
+
+/// The shared contracts behind the last five cards reject authoring that has no meaning.
+#[test]
+fn issue_564_effect_contracts_reject_meaningless_authoring() {
+    use tricerules_cards::primitives::{EffectContext, SpellEffectKind};
+    let valid = |effect: &str| {
+        ron::from_str::<SpellEffectKind>(effect)
+            .unwrap_or_else(|error| panic!("{effect}: {error}"))
+            .validate(EffectContext::Ability)
+            .is_ok()
+    };
+    let target = "subject: Chosen((kind: Creature))";
+    let chosen = "protection: Choose([Color(White), Color(Red)])";
+    let theirs = "chooser: ControllerOfTargetGroup(group_index: 0)";
+    assert!(valid(&format!("GrantProtection({target}, {chosen})")));
+    assert!(valid(&format!(
+        "GrantProtection({target}, {chosen}, {theirs})"
+    )));
+    assert!(!valid(&format!(
+        "GrantProtection({target}, protection: Fixed(Color(Red)), {theirs})"
+    )));
+    assert!(!valid(&format!(
+        "GrantProtection({target}, {chosen}, chooser: EachOpponent)"
+    )));
+    assert!(!valid(
+        "ExileTopWithPlayPermission(player: Controller, granted_to: Controller)"
+    ));
+
+    let vikya = include_str!("../data/vikya,_scorching_stalwart.ron");
+    let loads = |from: &str, to: &str| {
+        assert!(vikya.contains(from), "{from}");
+        CardRegistry::from_chunks_and_tokens(&[&vikya.replace(from, to)], &[]).is_ok()
+    };
+    assert!(loads(
+        "minimum_other_attackers: 1",
+        "minimum_other_attackers: 2"
+    ));
+    assert!(!loads(
+        "minimum_other_attackers: 1",
+        "minimum_other_attackers: 0"
+    ));
+    assert!(loads(
+        r#"result: "excess_to_creatures""#,
+        r#"result: "excess""#
+    ));
+    assert!(!loads(
+        r#"result: "excess_to_creatures""#,
+        r#"result: "damaged""#
+    ));
+    assert!(!loads("min: Some(1)", "min: None"));
+    assert!(!loads("min: Some(1)", "min: Some(2), max: Some(1)"));
+
+    let wayfarer = include_str!("../data/pale_wayfarer.ron");
+    let wrong_group = wayfarer.replace(
+        "ControllerOfTargetGroup(group_index: 0)",
+        "ControllerOfTargetGroup(group_index: 1)",
+    );
+    assert_ne!(wayfarer, wrong_group);
+    assert!(CardRegistry::from_chunks_and_tokens(&[&wrong_group], &[]).is_err());
+}

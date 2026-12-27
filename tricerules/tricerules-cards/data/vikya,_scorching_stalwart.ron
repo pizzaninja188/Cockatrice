@@ -1,0 +1,40 @@
+// Oracle ad43ccce-3052-4817-8c46-f5c23cb49300; source and rulings checked 2026-12-27 against Scryfall.
+// {Q} can't be paid while untapped, obeys the summoning-sickness rule and can't be responded to
+// (CR 107.6, 302.6, 602.5a).
+// Training compares powers as attackers are declared (CR 702.149a). The damage uses its power as the
+// ability resolves, or its last-known power (CR 608.2h). Excess damage is CR 120.10, and only
+// excess dealt to a creature draws a card.
+(
+  id: "vikya,_scorching_stalwart",
+  name: "Vikya, Scorching Stalwart",
+  face_id: "vikya_scorching_stalwart",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Warrior"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "training",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 1, others_have_greater_power: true),
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+  activated_abilities: [(
+    ability_id: "damage_equal_to_power",
+    presentation: OracleLines([2]),
+    costs: [Mana("{4}{R}"), Untap, Discard],
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "damage", bind: ["damaged", "excess", "excess_to_creatures"],
+        kind: Perform(DamageTarget(amount: Count(SourcePower), target: (kind: AnyTarget)))),
+      (id: "draw_for_excess", kind: IfResult(
+        condition: Count(result: "excess_to_creatures", min: Some(1)),
+        yes: (steps: [(id: "draw", kind: Perform(Draw(count: 1)))]),
+        no: (),
+      )),
+    ]), target_bindings: [
+      (instruction_id: "damage", role: Target, target_group_index: 0),
+    ])),
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [])])),
+  )],
+)

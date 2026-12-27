@@ -1,0 +1,19 @@
+// Oracle 012c665c-24b1-49d6-b575-2b4ee1c3a833; source and rulings checked 2026-12-27 against Scryfall.
+// {Q} can't be paid while untapped, obeys the summoning-sickness rule and can't be responded to
+// (CR 107.6, 302.6, 602.5a).
+// The look is private; a card that isn't exiled stays on top (CR 701.20e, 406.3).
+(
+  id: "puresight_merrow",
+  name: "Puresight Merrow",
+  face_id: "puresight_merrow",
+  mana_cost: "{W/U}{W/U}",
+  types: ["Creature", "Merfolk", "Wizard"],
+  power: 2,
+  toughness: 2,
+  activated_abilities: [(
+    ability_id: "look_and_exile",
+    presentation: OracleLines([1]),
+    costs: [Mana("{W/U}"), Untap],
+    effect: [LookTopCardMayMove(destination: Exile)],
+  )],
+)

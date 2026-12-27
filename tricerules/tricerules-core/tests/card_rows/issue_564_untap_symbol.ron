@@ -1,0 +1,73 @@
+// Leech Bonder (#564): {U}, {Q}: Move a counter from target creature onto a second target creature.
+[
+  (
+    name: "leech bonder enters with two -1/-1 counters",
+    setup: [Hand(card: "leech_bonder")],
+    play: [
+      Cast(card: "leech_bonder"),
+      ResolveAll,
+      Expect([Counters("leech_bonder", MinusOneMinusOne, 2), PowerToughness("leech_bonder", 1, 1)]),
+    ],
+  ),
+  (
+    // Rulings 2008-05-01: any kind of counter moves, and the two creatures can be anyone's.
+    name: "leech bonder moves one counter of the chosen kind between two different creatures",
+    setup: [
+      Battlefield(card: "leech_bonder"),
+      Battlefield(card: "llanowar_elves"),
+      Battlefield(card: "colossal_dreadmaw", player: 1),
+      Battlefield(card: "sol_ring", player: 1),
+      Hand(card: "battlegrowth", name: "first growth"),
+      Hand(card: "battlegrowth", name: "second growth"),
+    ],
+    play: [
+      Cast(card: "first growth", targets: [Object("colossal_dreadmaw")]),
+      Cast(card: "second growth", targets: [Object("colossal_dreadmaw")]),
+      ResolveAll,
+      // It is untapped, so {Q} can't be paid.
+      Rejected(Activate(source: "leech_bonder", mana: "{U}", targets: [
+        Object("colossal_dreadmaw"), Group(1, Object("llanowar_elves")),
+      ])),
+      Attack(["leech_bonder"]),
+      Rejected(Activate(source: "leech_bonder", mana: "{U}", targets: [
+        Object("colossal_dreadmaw"), Group(1, Object("colossal_dreadmaw")),
+      ])),
+      Rejected(Activate(source: "leech_bonder", mana: "{U}", targets: [
+        Object("colossal_dreadmaw"), Group(1, Object("sol_ring")),
+      ])),
+      Activate(source: "leech_bonder", mana: "{U}", targets: [
+        Object("colossal_dreadmaw"), Group(1, Object("llanowar_elves")),
+      ]),
+      Pass,
+      ChooseBranch(0),
+      Expect([
+        Untapped("leech_bonder"),
+        Counters("colossal_dreadmaw", PlusOnePlusOne, 1),
+        Counters("llanowar_elves", PlusOnePlusOne, 1),
+        PowerToughness("llanowar_elves", 2, 2),
+      ]),
+    ],
+  ),
+  (
+    // Ruling 2008-05-01: if either creature becomes an illegal target, the counter doesn't move.
+    name: "leech bonder moves nothing when the second creature leaves first",
+    setup: [
+      Battlefield(card: "leech_bonder"),
+      Battlefield(card: "llanowar_elves"),
+      Battlefield(card: "colossal_dreadmaw", player: 1),
+      Hand(card: "battlegrowth"),
+      Hand(card: "lightning_bolt"),
+    ],
+    play: [
+      Cast(card: "battlegrowth", targets: [Object("colossal_dreadmaw")]),
+      ResolveAll,
+      Attack(["leech_bonder"]),
+      Activate(source: "leech_bonder", mana: "{U}", targets: [
+        Object("colossal_dreadmaw"), Group(1, Object("llanowar_elves")),
+      ]),
+      Cast(card: "lightning_bolt", targets: [Object("llanowar_elves")]),
+      ResolveAll,
+      Expect([InZone("llanowar_elves", "Graveyard"), Counters("colossal_dreadmaw", PlusOnePlusOne, 1)]),
+    ],
+  ),
+]
