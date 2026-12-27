@@ -905,6 +905,7 @@ pub(super) fn grant_protection(
     let SpellEffectKind::GrantProtection {
         subject,
         protection,
+        chooser,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -942,7 +943,7 @@ pub(super) fn grant_protection(
                         }
                     })
                     .collect();
-                return super::choices::park_resolution_branches(cx, false, branches);
+                return super::choices::park_resolution_branches_for(cx, chooser, false, branches);
             }
         }
     };

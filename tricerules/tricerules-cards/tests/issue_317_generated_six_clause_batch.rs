@@ -63,6 +63,7 @@ fn issue_317_careening_mine_cart_keeps_crew_and_attacks_for_treasure() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert!(!ability.may);

@@ -1324,10 +1324,16 @@ pub enum TriggerCondition {
     /// Missing Out, Aurelia, the Warleader). It is an event-time fact about this incarnation's
     /// attack declarations in the current turn, not a trigger-count cap: a first attack whose
     /// intervening-if fails still makes every later attack that turn ineligible (CR 603.4).
+    ///
+    /// `others_have_greater_power` counts only the other attackers whose power is greater than
+    /// this creature's as attackers are declared. With a minimum of one it is training (CR
+    /// 702.149a: Vikya, Scorching Stalwart; Hopeful Initiate).
     WheneverSelfAttacks {
         minimum_other_attackers: u32,
         #[serde(default, skip_serializing_if = "is_false")]
         first_time_each_turn: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        others_have_greater_power: bool,
     },
     /// One trigger for the controller's complete declared-attacker cohort. If exactly one
     /// creature attacked, it is exposed as `TriggerObject` (Widow's Walk); broader cohorts support
@@ -2620,10 +2626,12 @@ impl TriggeredAbilityDef {
                 TriggerCondition::WheneverSelfAttacks {
                     minimum_other_attackers: 0,
                     first_time_each_turn: false,
+                    others_have_greater_power: false,
                 } => Some(format!("Whenever {face_name} attacks")),
                 TriggerCondition::WheneverSelfAttacks {
                     minimum_other_attackers: 0,
                     first_time_each_turn: true,
+                    others_have_greater_power: false,
                 } => Some(format!(
                     "Whenever {face_name} attacks for the first time each turn"
                 )),
@@ -3218,6 +3226,16 @@ impl TriggeredAbilityDef {
         }
         if let Some(condition) = self.while_condition.as_ref() {
             condition.validate_unbound()?;
+        }
+        if matches!(
+            self.trigger,
+            TriggerCondition::WheneverSelfAttacks {
+                minimum_other_attackers: 0,
+                others_have_greater_power: true,
+                ..
+            }
+        ) {
+            return Err("others_have_greater_power requires at least one other attacker".into());
         }
         let requires_attack = self
             .effect

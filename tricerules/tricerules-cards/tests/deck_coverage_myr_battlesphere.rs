@@ -102,6 +102,7 @@ fn myr_battlesphere_complete_definition_and_rules_named_token_are_exact() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert!(!attack.may && attack.targeting.is_none());

@@ -1343,8 +1343,9 @@ fn narset_phase_a_fixture() -> String {
       mana_cost: "{0}", types: ["Instant"],
       spell_program: Some((body: (steps: [
         (id: "private_look", bind: [], input: None,
-         kind: Perform(LookTopCardOptionalToHand(
-            filter: (card_type: Some(Nonland), excluded_card_types: [Creature]),
+         kind: Perform(LookTopCardMayMove(
+            destination: RevealedToHand,
+            filter: Some((card_type: Some(Nonland), excluded_card_types: [Creature])),
          ))),
         (id: "tail_life", bind: [], input: None,
          kind: Perform(GainLife(amount: 7))),
@@ -1535,8 +1536,9 @@ fn narset_phase_a_profile_fixture(filter: NarsetPhaseAProfileFilter) -> String {
           mana_cost: "{{0}}", types: ["Instant"],
           spell_program: Some((body: (steps: [
             (id: "private_look", bind: [], input: None,
-             kind: Perform(LookTopCardOptionalToHand(
-                filter: {filter},
+             kind: Perform(LookTopCardMayMove(
+                destination: RevealedToHand,
+                filter: Some({filter}),
              ))),
             (id: "tail_life", bind: [], input: None,
              kind: Perform(GainLife(amount: 7))),
@@ -2104,8 +2106,9 @@ fn narset_phase_a_activated_fixture() -> String {
         ability_id: "activated_01", presentation: Fallback,
         costs: [],
         effect: [
-          LookTopCardOptionalToHand(
-            filter: (card_type: Some(Creature), excluded_card_types: []),
+          LookTopCardMayMove(
+            destination: RevealedToHand,
+            filter: Some((card_type: Some(Creature), excluded_card_types: [])),
           ),
           GainLife(amount: 7),
         ],
@@ -2282,14 +2285,15 @@ fn narset_phase_a_model_profiles_keep_program_spell_only() {
       mana_cost: "{0}", types: ["Instant"],
       spell_program: Some((body: (steps: [
         (id: "private_look", bind: [], input: None,
-         kind: Perform(LookTopCardOptionalToHand(
-            filter: (card_type: Some(Creature), excluded_card_types: []),
+         kind: Perform(LookTopCardMayMove(
+            destination: RevealedToHand,
+            filter: Some((card_type: Some(Creature), excluded_card_types: [])),
          ))),
       ], yields: []))),
     )"#;
     let spell_registry =
         tricerules_cards::CardRegistry::from_chunks_and_tokens(&[spell_program], &[])
-            .expect("LookTopCardOptionalToHand is valid in a spell CardProgram");
+            .expect("LookTopCardMayMove is valid in a spell CardProgram");
     assert!(spell_registry
         .get("narset_phase_a_model_spell_program")
         .is_some());
@@ -2302,8 +2306,9 @@ fn narset_phase_a_model_profiles_keep_program_spell_only() {
       activated_abilities: [(
         ability_id: "activated_01", presentation: Fallback, costs: [],
         effect: [
-          LookTopCardOptionalToHand(
-            filter: (card_type: Some(Creature), excluded_card_types: []),
+          LookTopCardMayMove(
+            destination: RevealedToHand,
+            filter: Some((card_type: Some(Creature), excluded_card_types: [])),
           ),
           GainLife(amount: 7),
         ],
@@ -2325,8 +2330,9 @@ fn narset_phase_a_model_profiles_keep_program_spell_only() {
         ability_id: "activated_01", presentation: Fallback, costs: [], effect: [],
         program: Some((body: (steps: [
           (id: "private_look", bind: [], input: None,
-           kind: Perform(LookTopCardOptionalToHand(
-              filter: (card_type: Some(Creature), excluded_card_types: []),
+           kind: Perform(LookTopCardMayMove(
+              destination: RevealedToHand,
+              filter: Some((card_type: Some(Creature), excluded_card_types: [])),
            ))),
         ], yields: []))),
       )],
@@ -2334,10 +2340,10 @@ fn narset_phase_a_model_profiles_keep_program_spell_only() {
     match tricerules_cards::CardRegistry::from_chunks_and_tokens(&[activated_program], &[]) {
         Err(tricerules_card_model::registry::RegistryError::InvalidCard { id, reason }) => {
             assert_eq!(id, "narset_phase_a_model_activated_program");
-            assert!(reason.contains("LookTopCardOptionalToHand"), "{reason}");
+            assert!(reason.contains("LookTopCardMayMove"), "{reason}");
             assert!(reason.contains("spell-only"), "{reason}");
         }
         Err(other) => panic!("expected semantic InvalidCard, not parse error: {other:?}"),
-        Ok(_) => panic!("LookTopCardOptionalToHand was admitted in an activated CardProgram"),
+        Ok(_) => panic!("LookTopCardMayMove was admitted in an activated CardProgram"),
     }
 }

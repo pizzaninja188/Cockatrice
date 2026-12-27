@@ -218,6 +218,7 @@ fn icewrought_sentry_and_sparktongue_compile_their_paid_reflexive_programs() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert_eq!(

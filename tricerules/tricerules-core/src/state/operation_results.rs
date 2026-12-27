@@ -215,6 +215,10 @@ impl OperationResults {
                     tricerules_card_model::primitives::CountResultKind::ExcessDamage,
                     0,
                 );
+                self.record_count(
+                    tricerules_card_model::primitives::CountResultKind::ExcessDamageToCreatures,
+                    0,
+                );
             }
             E::CreateTokenCopies {
                 source: TokenCopySource::TriggerObject | TokenCopySource::LinkedExile { .. },
@@ -346,16 +350,15 @@ impl OperationResults {
         kind: tricerules_card_model::primitives::CountResultKind,
         value: u32,
     ) {
-        if let Some(OperationValue::Count {
-            kind: existing_kind,
-            value: existing_value,
-        }) = self
-            .values
-            .iter_mut()
-            .find(|value| matches!(value, OperationValue::Count { .. }))
-        {
-            *existing_kind = kind;
-            *existing_value = value;
+        let existing = self.values.iter_mut().find_map(|existing| match existing {
+            OperationValue::Count {
+                kind: existing_kind,
+                value,
+            } if *existing_kind == kind => Some(value),
+            _ => None,
+        });
+        if let Some(existing) = existing {
+            *existing = value;
         } else {
             self.values.push(OperationValue::Count { kind, value });
         }

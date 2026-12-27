@@ -7,6 +7,7 @@ use tricerules_cards::TriggerCondition;
 const FIRST_ATTACK_EACH_TURN: TriggerCondition = TriggerCondition::WheneverSelfAttacks {
     minimum_other_attackers: 0,
     first_time_each_turn: true,
+    others_have_greater_power: false,
 };
 
 #[test]
@@ -18,6 +19,7 @@ fn issue_404_first_attack_qualifier_round_trips_and_defaults_off() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert_eq!(

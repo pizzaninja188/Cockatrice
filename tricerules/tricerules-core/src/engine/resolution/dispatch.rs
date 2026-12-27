@@ -197,8 +197,8 @@ pub(super) fn execute_effect(
             remainder,
             reveal,
         } => zones::look_choose_battlefield(cx, count, filter, max_selected, remainder, reveal)?,
-        effect @ SpellEffectKind::LookTopCardOptionalToHand { .. } => {
-            zones::look_top_card_optional_to_hand(cx, effect)?
+        effect @ SpellEffectKind::LookTopCardMayMove { .. } => {
+            zones::look_top_card_may_move(cx, effect)?
         }
         SpellEffectKind::ChaosWarp => chaos_warp::chaos_warp(cx)?,
         // No card admits this instruction until its simultaneous movement and

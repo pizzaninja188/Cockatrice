@@ -12,7 +12,10 @@ use crate::state::{
     OwnerZoneDestination, PendingLinkedExileAction, PendingLinkedExileChoiceStage,
     SpecialCastCompletion,
 };
-use tricerules_card_model::primitives::{ExilePlayPermissionDuration, XManaValueComparison};
+use tricerules_card_model::primitives::{
+    ExilePlayPermissionDuration, ExilePlayPermissionHolder, LookedTopCardDestination,
+    XManaValueComparison,
+};
 use tricerules_card_model::PresentationPathComponent;
 
 fn entry_counter_instruction(
@@ -762,6 +765,31 @@ pub(in crate::engine) fn park_player_set_discard_choice(
     ));
 }
 
+/// Move one card from its owner's library to exile face up and publish the move.
+pub(in crate::engine) fn exile_library_card_face_up(
+    engine: &mut GameEngine,
+    object_id: ObjectId,
+    library_position: u32,
+    events: &mut Vec<rv1::RuledEvent>,
+) -> Result<(), EngineError> {
+    let owner = engine.state.objects[&object_id].owner;
+    move_object_to_zone(
+        &mut engine.state,
+        engine.registry,
+        object_id,
+        Zone::Exile,
+        None,
+    )?;
+    events.push(permanent_moved_event_with_library_position(
+        &engine.state,
+        object_id,
+        owner,
+        rv1::permanent_moved::Destination::Exile,
+        library_position,
+    ));
+    Ok(())
+}
+
 pub(super) fn exile_top_with_play_permission(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -770,13 +798,14 @@ pub(super) fn exile_top_with_play_permission(
         player,
         count,
         duration,
+        granted_to,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let window = match duration {
         ExilePlayPermissionDuration::UntilEndOfRecipientNextTurn => {
-            "until the end of their next turn"
+            "until the end of that player's next turn"
         }
         ExilePlayPermissionDuration::ThisTurn => "this turn",
     };
@@ -809,20 +838,7 @@ pub(super) fn exile_top_with_play_permission(
                 cx.engine.registry,
                 *object_id,
             ));
-            move_object_to_zone(
-                &mut cx.engine.state,
-                cx.engine.registry,
-                *object_id,
-                Zone::Exile,
-                None,
-            )?;
-            cx.events.push(permanent_moved_event_with_library_position(
-                &cx.engine.state,
-                *object_id,
-                recipient,
-                rv1::permanent_moved::Destination::Exile,
-                0,
-            ));
+            exile_library_card_face_up(cx.engine, *object_id, 0, cx.events)?;
             cx.effect_result.record_cards([payment::card_result_entry(
                 &cx.engine.state,
                 cx.engine.registry,
@@ -831,8 +847,12 @@ pub(super) fn exile_top_with_play_permission(
                 *object_id,
             )])?;
         }
+        let holder = match granted_to {
+            ExilePlayPermissionHolder::ExilingPlayer => recipient,
+            ExilePlayPermissionHolder::Controller => cx.controller,
+        };
         cx.engine.grant_exile_play_permission_group(
-            recipient,
+            holder,
             &object_ids,
             &spell_label,
             crate::state::ExilePlayPermissionGrant::printed(
@@ -841,7 +861,7 @@ pub(super) fn exile_top_with_play_permission(
             ),
         )?;
         cx.events.push(ev_log(format!(
-            "P{recipient} exiles {} and may play those cards {window} ({spell_label}).",
+            "P{recipient} exiles {}. P{holder} may play those cards {window} ({spell_label}).",
             card_names.join(", ")
         )));
     }
@@ -7448,12 +7468,16 @@ pub(super) fn look_choose_to_hand(
     Ok(EffectOutcome::Suspended)
 }
 
-/// Look privately at exactly the top card and offer its optional public reveal into hand.
-pub(super) fn look_top_card_optional_to_hand(
+/// Look privately at exactly the top card and offer to move it to the printed destination.
+pub(super) fn look_top_card_may_move(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::LookTopCardOptionalToHand { filter } = effect else {
+    let SpellEffectKind::LookTopCardMayMove {
+        filter,
+        destination,
+    } = effect
+    else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let parked_stack = cx.parked_stack();
@@ -7471,12 +7495,18 @@ pub(super) fn look_top_card_optional_to_hand(
     };
 
     let looked = vec![top];
-    let selectable = zone_card_matches_filter(&engine.state, engine.registry, top, Some(&filter));
+    let selectable = zone_card_matches_filter(&engine.state, engine.registry, top, filter.as_ref());
     let legal = selectable.then_some(top).into_iter().collect::<Vec<_>>();
     let (candidate_card_ids, candidate_names) = candidate_identities(engine, &looked);
     let max = if selectable { 1 } else { 0 };
     let prompt = if selectable {
-        "Look at the top card. You may reveal it and put it into your hand.".to_string()
+        match destination {
+            LookedTopCardDestination::RevealedToHand => {
+                "Look at the top card. You may reveal it and put it into your hand."
+            }
+            LookedTopCardDestination::Exile => "Look at the top card. You may exile it.",
+        }
+        .to_string()
     } else {
         "Look at the top card.".to_string()
     };
@@ -7533,8 +7563,9 @@ pub(super) fn look_top_card_optional_to_hand(
                 looked_at: looked,
                 remainder: crate::state::PendingHandLookRemainderDisposition::KeepPosition {
                     filter,
+                    destination,
                 },
-                reveal: true,
+                reveal: destination == LookedTopCardDestination::RevealedToHand,
             },
         },
     ));

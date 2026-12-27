@@ -324,6 +324,15 @@ pub enum ProgramResultCondition {
         #[serde(default)]
         max: Option<u32>,
     },
+    /// The size of any typed `Count` result. `min: 1` over a damage step's excess is "if excess
+    /// damage was dealt this way" (Vikya, Scorching Stalwart; Torch the Witness).
+    Count {
+        result: String,
+        #[serde(default)]
+        min: Option<u32>,
+        #[serde(default)]
+        max: Option<u32>,
+    },
 }
 
 /// The semantic outcome of one typed discard operation. Empty selection is a decline only for an
@@ -385,6 +394,11 @@ pub enum CompiledProgramResultCondition {
         min: Option<u32>,
         max: Option<u32>,
     },
+    Count {
+        result: ResultSlotId,
+        min: Option<u32>,
+        max: Option<u32>,
+    },
 }
 
 /// Program leaves deliberately share the ordinary effect schema. The compiler below admits only
@@ -410,6 +424,9 @@ pub enum CountResultKind {
     /// Damage dealt beyond lethal damage, loyalty or defense (CR 120.10): Archaic's Agony exiles
     /// that many cards and Hell to Pay creates that many Treasures.
     ExcessDamage,
+    /// The part of [`Self::ExcessDamage`] dealt to permanents that were creatures as the damage was
+    /// dealt: "if excess damage was dealt to a creature this way" (Vikya, Scorching Stalwart).
+    ExcessDamageToCreatures,
     /// Permanents whose controller one `TargetPlayerGainsControl` changed.
     PermanentsGained,
 }
@@ -3294,6 +3311,28 @@ fn compile_program_condition(
                 CompiledProgramResultCondition::CounteredAbilitySourceMatches { result: slot },
             ))
         }
+        ProgramCondition::Result(ProgramResultCondition::Count { result, min, max }) => {
+            if min.is_none() && max.is_none() {
+                return Err("count result requires a minimum or maximum".into());
+            }
+            if min
+                .zip(*max)
+                .is_some_and(|(minimum, maximum)| minimum > maximum)
+            {
+                return Err("count result minimum cannot exceed its maximum".into());
+            }
+            let slot = result_slot(result, names, slots)?;
+            if !matches!(&slots[slot.0 as usize].result_type, ResultType::Count(_)) {
+                return Err(format!("result '{result}' is not a Count"));
+            }
+            Ok(CompiledProgramCondition::Result(
+                CompiledProgramResultCondition::Count {
+                    result: slot,
+                    min: *min,
+                    max: *max,
+                },
+            ))
+        }
         ProgramCondition::Result(ProgramResultCondition::PermanentCount { result, min, max }) => {
             if min.is_none() && max.is_none() {
                 return Err("permanent result count requires a minimum or maximum".into());
@@ -5027,10 +5066,10 @@ fn compile_operation(
                     cardinality: Cardinality { min: 0, max: None },
                 }])
             }
-            SpellEffectKind::LookTopCardOptionalToHand { .. } => {
+            SpellEffectKind::LookTopCardMayMove { .. } => {
                 effect.validate(context)?;
                 if context != EffectContext::Spell {
-                    return Err("LookTopCardOptionalToHand in a CardProgram is spell-only".into());
+                    return Err("LookTopCardMayMove in a CardProgram is spell-only".into());
                 }
                 // This fixed one-card optional look has no typed output. Its exact top-card identity,
                 // filter, and private choice are owned by the resolution continuation.
@@ -5790,8 +5829,11 @@ fn compile_operation(
                 }
                 validate_program_target_filter(target, "DamageTarget target")?;
                 let mut results = vec![ResultType::DamagedPermanents];
-                if result_bind_count == 2 {
+                if result_bind_count >= 2 {
                     results.push(ResultType::Count(CountResultKind::ExcessDamage));
+                }
+                if result_bind_count >= 3 {
+                    results.push(ResultType::Count(CountResultKind::ExcessDamageToCreatures));
                 }
                 Ok(results)
             }

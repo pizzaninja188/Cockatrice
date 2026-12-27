@@ -1019,6 +1019,15 @@ impl RevealedTopMatchedAction {
     }
 }
 
+/// Where [`SpellEffectKind::LookTopCardMayMove`] puts the looked-at card its controller chooses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LookedTopCardDestination {
+    /// "You may reveal it and put it into your hand" (Narset Transcendent, Domri Rade).
+    RevealedToHand,
+    /// "You may exile that card" (Puresight Merrow). Exile is public (CR 406.3).
+    Exile,
+}
+
 /// Esper Maduin leaves an unmatched public top card in place. Ajani, Sleeper Agent instead
 /// offers to put that one unmatched card on the bottom; matching cards still go to hand.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2008,11 +2017,14 @@ pub enum SpellEffectKind {
         reveal: bool,
     },
     /// Look privately at exactly the top library card. If it matches `filter`, its controller
-    /// may reveal that card and put it into their hand; otherwise it remains in its current
-    /// library position. Narset Transcendent (noncreature, nonland) and Domri Rade (creature)
-    /// share this bounded optional hand look with different filters.
-    LookTopCardOptionalToHand {
-        filter: ZoneCardFilter,
+    /// may move that card to `destination`; otherwise it remains in its current library position.
+    /// Omit `filter` for any card.
+    /// Narset Transcendent (noncreature, nonland) and Domri Rade (creature) reveal it and put it
+    /// into their hand; Puresight Merrow exiles any card.
+    LookTopCardMayMove {
+        #[serde(default)]
+        filter: Option<ZoneCardFilter>,
+        destination: LookedTopCardDestination,
     },
     /// CR 702.75 / 406.3: look at the top `count`, exile one face down, and put the rest on the
     /// bottom in a random order. Mosswort Bridge and Smuggler's Buggy use the same linked entry.
@@ -2458,11 +2470,14 @@ pub enum SpellEffectKind {
         choices: Vec<Keyword>,
     },
     /// CR 702.16 / layer 6: grant protection until end of turn. The explicit option list covers
-    /// both color choices and mixed choices such as Apostle's Blessing.
+    /// both color choices and mixed choices such as Apostle's Blessing. `chooser` picks from that
+    /// list: "the color of its controller's choice" (Pale Wayfarer) is `ControllerOfTargetGroup`.
     GrantProtection {
         #[serde(default)]
         subject: EffectSubject,
         protection: ProtectionGrant,
+        #[serde(default, skip_serializing_if = "PlayerRecipient::is_controller")]
+        chooser: PlayerRecipient,
     },
     /// CR 611.2c / 613.1f: the subject gains a triggered ability for the authored duration. The complete
     /// definition is embedded because the ability must keep functioning after the effect or its
@@ -2691,6 +2706,9 @@ pub enum SpellEffectKind {
     /// use the default "until the end of your next turn"; Heroes for Hire uses "this turn".
     /// Burning Curiosity's count reads a cast cost, Archaic's Agony's the excess damage dealt. The
     /// engine owns physical identity, expiry, and legality.
+    ///
+    /// "Target opponent exiles the top card of their library. Until end of turn, you may play that
+    /// card" (Knacksaw Clique) is a `TargetedPlayer` with `granted_to: Controller`.
     ExileTopWithPlayPermission {
         player: PlayerRecipient,
         #[serde(default = "default_amount_one")]
@@ -2700,6 +2718,8 @@ pub enum SpellEffectKind {
             skip_serializing_if = "ExilePlayPermissionDuration::is_default"
         )]
         duration: ExilePlayPermissionDuration,
+        #[serde(default, skip_serializing_if = "ExilePlayPermissionHolder::is_default")]
+        granted_to: ExilePlayPermissionHolder,
     },
     /// CR 701.57: Chimil, the Inner Sun and Geological Appraiser discover a fixed value. Exile
     /// cards until a nonland card with that mana value or less is found; offer a free cast whose
@@ -4580,6 +4600,7 @@ impl SpellEffectKind {
             | Self::ShuffleHandAndGraveyardIntoLibrary { who, .. }
             | Self::ChoosePermanents { chooser: who, .. }
             | Self::ChooseCohortPartition { chooser: who, .. }
+            | Self::GrantProtection { chooser: who, .. }
             | Self::ExileTopWithPlayPermission { player: who, .. }
             | Self::ChooseAndSacrifice { players: who, .. }
             | Self::ChoosePermanentsByTypeAndSacrificeRest { players: who, .. } => vec![*who],
@@ -4881,6 +4902,11 @@ impl SpellEffectKind {
             // "Target player investigates" (Panther Pounce).
             | Self::Investigate {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            // "Target opponent exiles the top card of their library" (Knacksaw Clique).
+            | Self::ExileTopWithPlayPermission {
+                player: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }
             // "... the total number of creatures those players control" (Officious
@@ -6035,7 +6061,7 @@ impl SpellEffectKind {
             | SpellEffectKind::RevealTopPutRandomOntoBattlefield { .. }
             | SpellEffectKind::ManifestDread
             | SpellEffectKind::LookChooseBattlefield { .. }
-            | SpellEffectKind::LookTopCardOptionalToHand { .. }
+            | SpellEffectKind::LookTopCardMayMove { .. }
             | SpellEffectKind::Hideaway { .. }
             | SpellEffectKind::PutPermanentFromHand { .. }
             | SpellEffectKind::LookChooseToHand { .. }
@@ -9041,7 +9067,21 @@ impl SpellEffectKind {
             SpellEffectKind::GrantProtection {
                 subject,
                 protection,
+                chooser,
             } => {
+                match (chooser, protection) {
+                    (PlayerRecipient::Controller, _)
+                    | (
+                        PlayerRecipient::ControllerOfTargetGroup { .. },
+                        ProtectionGrant::Choose(_),
+                    ) => {}
+                    _ => {
+                        return Err(
+                            "GrantProtection's choice belongs to the controller or a target's controller"
+                                .into(),
+                        )
+                    }
+                }
                 if let EffectSubject::Chosen(target) = subject {
                     if !target.is_permanent_only() {
                         return Err(format!(
@@ -9726,8 +9766,19 @@ impl SpellEffectKind {
                 Ok(())
             }
             SpellEffectKind::ExileTopWithPlayPermission {
-                count, ..
+                player,
+                count,
+                granted_to,
+                ..
             } => {
+                if *granted_to == ExilePlayPermissionHolder::Controller
+                    && *player == PlayerRecipient::Controller
+                {
+                    return Err(
+                        "ExileTopWithPlayPermission already lets the controller play their own card"
+                            .into(),
+                    );
+                }
                 if matches!(count, Amount::Fixed(0)) {
                     return Err("ExileTopWithPlayPermission requires a positive count".into());
                 }
@@ -9803,7 +9854,9 @@ impl SpellEffectKind {
                     Ok(())
                 }
             }
-            SpellEffectKind::LookTopCardOptionalToHand { filter } => filter.validate(),
+            SpellEffectKind::LookTopCardMayMove { filter, .. } => {
+                filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
+            }
             SpellEffectKind::ChooseCard { .. } => self.validate_choose_card(),
             SpellEffectKind::PutMilledCardsIntoHand { filter } => filter.validate(),
             // CR 701.18: scry is legal on spells and on abilities alike (scry lands, Sensei's
@@ -10341,6 +10394,23 @@ pub enum ExilePlayPermissionDuration {
 }
 
 impl ExilePlayPermissionDuration {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Who may play the cards an [`SpellEffectKind::ExileTopWithPlayPermission`] exiled.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExilePlayPermissionHolder {
+    /// The player whose library the cards came from (Clockwork Percussionist).
+    #[default]
+    ExilingPlayer,
+    /// The controller of the effect, whoever owns the cards (Knacksaw Clique; Grenzo, Havoc
+    /// Raiser and Ragavan print the same grant with "cast").
+    Controller,
+}
+
+impl ExilePlayPermissionHolder {
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }

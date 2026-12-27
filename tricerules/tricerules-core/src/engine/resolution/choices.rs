@@ -1820,7 +1820,7 @@ pub(super) fn park_resolution_branches(
     )
 }
 
-fn park_resolution_branches_for(
+pub(super) fn park_resolution_branches_for(
     cx: &mut EffectCx<'_>,
     chooser: PlayerRecipient,
     optional: bool,

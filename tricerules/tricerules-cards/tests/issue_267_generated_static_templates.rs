@@ -195,6 +195,7 @@ fn issue_267_trigger_and_spell_effects_keep_exact_filters_and_order() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert!(null_group.effect.is_empty() && null_group.program.is_some());

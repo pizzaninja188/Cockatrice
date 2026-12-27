@@ -138,6 +138,7 @@ fn assert_self_attacks(ability: &tricerules_cards::TriggeredAbilityDef) {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
 }

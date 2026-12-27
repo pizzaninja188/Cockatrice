@@ -5250,10 +5250,12 @@ impl GameEngine {
             super::replacement::BattlefieldEntryProgress::Ready(entry) => {
                 let entry = *entry;
                 self.commit_battlefield_entry(entry, None, &mut batch.events)?;
+                // The player may be playing another player's card (Knacksaw Clique).
+                let owner = self.state.objects[&oid].owner;
                 batch.events.push(permanent_moved_event(
                     &self.state,
                     oid,
-                    player,
+                    owner,
                     rv1::permanent_moved::Destination::Battlefield,
                 ));
             }

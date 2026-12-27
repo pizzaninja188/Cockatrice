@@ -4111,10 +4111,12 @@ impl GameEngine {
             } => {
                 let object_id = event.object_id;
                 self.commit_battlefield_entry(event, None, &mut events)?;
+                // The player may be playing another player's card (Knacksaw Clique).
+                let owner = self.state.objects[&object_id].owner;
                 events.push(permanent_moved_event(
                     &self.state,
                     object_id,
-                    player,
+                    owner,
                     rv1::permanent_moved::Destination::Battlefield,
                 ));
                 self.state.passes_since_stack_change = 0;

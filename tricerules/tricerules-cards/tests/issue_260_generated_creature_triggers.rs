@@ -24,6 +24,7 @@ fn issue_260_registers_all_ten_generated_cards_with_exact_typed_triggers() {
             TriggerCondition::WheneverSelfAttacks {
                 minimum_other_attackers: 0,
                 first_time_each_turn: false,
+                others_have_greater_power: false
             }
         );
         assert_eq!(

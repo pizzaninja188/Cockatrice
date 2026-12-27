@@ -195,6 +195,7 @@ fn pyreswipe_hawk_has_its_complete_single_face_and_attack_value_is_snapshotted_o
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     ));
     assert_eq!(

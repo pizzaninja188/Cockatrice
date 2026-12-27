@@ -11,8 +11,9 @@
         ability_id: "activated_01",
         presentation: OracleLines([1]),
         costs: [Loyalty(1)],
-        effect: [LookTopCardOptionalToHand(
-            filter: (card_type: Some(Nonland), excluded_card_types: [Creature]),
+        effect: [LookTopCardMayMove(
+            destination: RevealedToHand,
+            filter: Some((card_type: Some(Nonland), excluded_card_types: [Creature])),
         )],
     ), (
         ability_id: "activated_02",

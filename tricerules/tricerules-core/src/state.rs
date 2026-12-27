@@ -2408,7 +2408,11 @@ pub(crate) struct HandGraveyardLibraryRef {
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) enum PendingHandLookRemainderDisposition {
     Bottom(LibraryBottomOrder),
-    KeepPosition { filter: ZoneCardFilter },
+    /// The one looked-at card stays on top unless it matches and is moved to `destination`.
+    KeepPosition {
+        filter: Option<ZoneCardFilter>,
+        destination: tricerules_card_model::primitives::LookedTopCardDestination,
+    },
 }
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]

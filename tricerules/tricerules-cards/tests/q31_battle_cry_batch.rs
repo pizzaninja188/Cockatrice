@@ -58,6 +58,7 @@ fn q31_battle_cry_batch_maps_definitions() {
             TriggerCondition::WheneverSelfAttacks {
                 minimum_other_attackers: 0,
                 first_time_each_turn: false,
+                others_have_greater_power: false
             }
         );
         let [SpellEffectKind::PumpAll {

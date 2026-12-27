@@ -151,6 +151,10 @@ incarnation's first attack declaration of the turn, so a first attack whose inte
 (Delirium below four card types) still makes later attacks that turn ineligible. Never express it
 with `max_triggers_per_turn` or `triggers_only_once`, which count resolved triggers instead.
 
+Training (CR 702.149a) is `WheneverSelfAttacks(minimum_other_attackers: 1, others_have_greater_power:
+true)` with a +1/+1 counter on `Source` (Vikya, Scorching Stalwart). The flag makes the minimum count
+only other attackers whose power is greater than this creature's as attackers are declared.
+
 "You may [do something]. Do this only once each turn" is `may: true, once_each_turn_action: true`
 (Baron Strucker, HYDRA Overlord). Every trigger still goes on the stack; choosing to do it spends
 the turn's use, and declining keeps it available for the next trigger.
@@ -1445,6 +1449,11 @@ read forward/across sibling scopes. Each branch explicitly lists its `yields`; b
 yield compatible types, and an `If` binding exports their joined result to its parent.
 Conditions are evaluated on entry and are not reevaluated after a private choice resumes.
 
+`IfResult(Count(result: "name", min: ..., max: ...))` checks any typed count. `DamageTarget` binds up
+to three results in order: the damaged permanents, the excess damage (CR 120.10), and the part of that
+excess dealt to creatures. "If excess damage was dealt to a creature this way" reads the third with
+`min: Some(1)` (Vikya, Scorching Stalwart).
+
 `IfResult(CardResultCount(result: "name", min: ..., max: ..., card_type: ...))` checks a named,
 earlier in-scope `CardResultCohort` or imported `CastPaymentCohort`. Without `card_type` it also reads
 a `Draw` result, for "if you draw one or more cards this way" (Transcendent Archaic). It has ordinary optional
@@ -2655,6 +2664,17 @@ The shared pieces its last cards use work outside max speed too:
   kicked search is `CastCost(...)` (Grow from the Ashes).
 
 Reducing a player's speed (Spikeshell Harrier) is not supported yet.
+
+### A player's top card, and choices by a target's controller
+
+- "Target opponent exiles the top card of their library. Until end of turn, you may play that card"
+  is `ExileTopWithPlayPermission(player: TargetedPlayer(..), duration: ThisTurn, granted_to:
+  Controller)` with one authored player target group (Knacksaw Clique). Without `granted_to`, each
+  player may play the cards from their own library.
+- "Look at the top card of your library. You may [move it]" is `LookTopCardMayMove(filter,
+  destination)`: `RevealedToHand` (Narset Transcendent) or `Exile` (Puresight Merrow).
+- "Protection from the color of its controller's choice" adds `chooser:
+  ControllerOfTargetGroup(group_index: 0)` to a `GrantProtection` with a `Choose` list (Pale Wayfarer).
 
 ### Untap-symbol and untap costs
 

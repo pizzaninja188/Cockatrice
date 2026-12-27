@@ -127,6 +127,7 @@ fn issue_459_handwritten_mobilize_anchors_keep_the_recipe_shapes() {
                     == tricerules_cards::TriggerCondition::WheneverSelfAttacks {
                         minimum_other_attackers: 0,
                         first_time_each_turn: false,
+                        others_have_greater_power: false,
                     }
             })
             .unwrap_or_else(|| panic!("{id} must keep its mobilize attack trigger"));

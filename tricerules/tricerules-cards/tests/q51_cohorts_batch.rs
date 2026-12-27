@@ -728,6 +728,7 @@ fn q51_attack_team_pumps_map_attack_triggers() {
                 TriggerCondition::WheneverSelfAttacks {
                     minimum_other_attackers: 0,
                     first_time_each_turn: false,
+                    others_have_greater_power: false
                 }
             ),
             "{id}"

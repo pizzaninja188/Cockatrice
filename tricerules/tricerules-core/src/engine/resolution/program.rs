@@ -2946,6 +2946,17 @@ fn program_result_condition_holds(
                 &filter,
             ))
         }
+        CompiledProgramResultCondition::Count { result, min, max } => {
+            let Some(ProgramValue::Count(count)) =
+                run.slots.get(result.0 as usize).and_then(Option::as_ref)
+            else {
+                return Err(EngineError::ProgramInvariant(
+                    "count condition read an unavailable or wrong-typed slot",
+                ));
+            };
+            Ok(min.is_none_or(|minimum| *count >= minimum)
+                && max.is_none_or(|maximum| *count <= maximum))
+        }
         CompiledProgramResultCondition::PermanentCount { result, min, max } => {
             let Some(ProgramValue::PermanentSelection(selected)) =
                 run.slots.get(result.0 as usize).and_then(Option::as_ref)

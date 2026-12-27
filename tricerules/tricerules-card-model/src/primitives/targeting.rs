@@ -1271,6 +1271,10 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 | SpellEffectKind::SearchLibrary {
                     who: super::PlayerRecipient::ControllerOfTargetGroup { group_index },
                     ..
+                }
+                | SpellEffectKind::GrantProtection {
+                    chooser: super::PlayerRecipient::ControllerOfTargetGroup { group_index },
+                    ..
                 } => Some(*group_index),
                 _ => None,
             };

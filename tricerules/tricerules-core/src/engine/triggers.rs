@@ -2389,6 +2389,12 @@ impl GameEngine {
             } => {
                 let other_attacker_count =
                     u32::try_from(attacks.len().saturating_sub(1)).unwrap_or(u32::MAX);
+                // CR 702.149a compares powers as attackers are declared; a negative power counts
+                // as its actual value (CR 107.1b).
+                let signed_power = |object_id: ObjectId| {
+                    self.characteristics(object_id)
+                        .and_then(|characteristics| characteristics.signed_power())
+                };
                 let mut out = Vec::new();
                 for attack in attacks {
                     let attacker_id = attack.attacker.object_id;
@@ -2418,6 +2424,15 @@ impl GameEngine {
                         })
                         .count()
                         == 1;
+                    let stronger_attacker_count = || {
+                        let own = signed_power(attacker_id);
+                        let stronger = attacks
+                            .iter()
+                            .filter(|other| other.attacker.object_id != attacker_id)
+                            .filter(|other| signed_power(other.attacker.object_id) > own)
+                            .count();
+                        u32::try_from(stronger).unwrap_or(u32::MAX)
+                    };
                     let mut matching = self.matching_triggered_abilities(
                         &card_id,
                         attacker_id,
@@ -2427,11 +2442,17 @@ impl GameEngine {
                             let TriggerCondition::WheneverSelfAttacks {
                                 minimum_other_attackers,
                                 first_time_each_turn,
+                                others_have_greater_power,
                             } = tc
                             else {
                                 return false;
                             };
-                            other_attacker_count >= *minimum_other_attackers
+                            let counted_attackers = if *others_have_greater_power {
+                                stronger_attacker_count()
+                            } else {
+                                other_attacker_count
+                            };
+                            counted_attackers >= *minimum_other_attackers
                                 && (!*first_time_each_turn || first_attack_this_turn)
                         },
                     );

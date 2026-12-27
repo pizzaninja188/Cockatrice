@@ -255,6 +255,8 @@ pub(crate) struct CompletedDamage {
     /// This event's part of the excess damage dealt to its permanent (CR 120.10). Fixed when the
     /// final amounts are known, before any of the damage's results change the permanent.
     pub excess: u32,
+    /// Whether the damaged permanent was a creature when `excess` was fixed.
+    pub recipient_was_creature: bool,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -762,16 +764,12 @@ impl GameEngine {
             };
             let dealt = damage.result.dealt;
             let deathtouch = damage.spec.source_has_deathtouch;
+            damage.recipient_was_creature = self
+                .characteristics(object_id)
+                .is_some_and(|c| c.is_creature());
             let absorbed = match remaining.get(&object_id) {
                 // CR 702.2c: any damage from a source with deathtouch is lethal to a creature.
-                Some(&left)
-                    if deathtouch
-                        && self
-                            .characteristics(object_id)
-                            .is_some_and(|c| c.is_creature()) =>
-                {
-                    left.min(1)
-                }
+                Some(&left) if deathtouch && damage.recipient_was_creature => left.min(1),
                 Some(&left) => left,
                 None => self.damage_before_excess(object_id, deathtouch),
             };
@@ -828,6 +826,13 @@ impl GameEngine {
             tricerules_card_model::primitives::CountResultKind::ExcessDamage,
             completed
                 .iter()
+                .fold(0, |total, damage| total.saturating_add(damage.excess)),
+        );
+        results.record_count(
+            tricerules_card_model::primitives::CountResultKind::ExcessDamageToCreatures,
+            completed
+                .iter()
+                .filter(|damage| damage.recipient_was_creature)
                 .fold(0, |total, damage| total.saturating_add(damage.excess)),
         );
     }
@@ -1185,6 +1190,7 @@ impl GameEngine {
                             counter_placement_proposals: damage.counter_placement_proposals,
                             additional_counter_logs: damage.additional_counter_logs,
                             excess: 0,
+                            recipient_was_creature: false,
                             spec: damage.spec,
                         }
                     })
@@ -2617,6 +2623,7 @@ mod tests {
                     counter_placement_proposals: Vec::new(),
                     additional_counter_logs: Vec::new(),
                     excess: 0,
+                    recipient_was_creature: false,
                 })
                 .collect();
             engine.assign_excess_damage(&mut completed);

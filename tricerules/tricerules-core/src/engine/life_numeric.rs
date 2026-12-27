@@ -137,6 +137,7 @@ mod tests {
                 counter_placement_proposals: Vec::new(),
                 additional_counter_logs: Vec::new(),
                 excess: 0,
+                recipient_was_creature: false,
             });
         }
         let mut events = Vec::new();

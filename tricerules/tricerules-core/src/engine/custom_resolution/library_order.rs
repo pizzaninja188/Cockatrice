@@ -594,7 +594,7 @@ impl GameEngine {
         else {
             unreachable!("order-bottom returned above")
         };
-        if let crate::state::PendingHandLookRemainderDisposition::KeepPosition { filter } =
+        if let crate::state::PendingHandLookRemainderDisposition::KeepPosition { filter, .. } =
             &remainder
         {
             let exact_top = looked_at.len() == 1
@@ -613,14 +613,34 @@ impl GameEngine {
                         &self.state,
                         self.registry,
                         chosen[0],
-                        Some(filter),
+                        filter.as_ref(),
                     ));
             if !exact_top || !valid_choice {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::Illegal(
-                    "stale optional top-library hand look or choice",
+                    "stale optional top-library look or choice",
                 ));
             }
+        }
+        if matches!(
+            &remainder,
+            crate::state::PendingHandLookRemainderDisposition::KeepPosition {
+                destination: tricerules_card_model::primitives::LookedTopCardDestination::Exile,
+                ..
+            }
+        ) {
+            for &object_id in chosen {
+                resolution::zones::exile_library_card_face_up(self, object_id, 0, &mut ev)?;
+                ev.push(ev_log(format!(
+                    "P{controller} exiles {} from the top of their library.",
+                    object_display_name(&self.state, self.registry, object_id)
+                )));
+            }
+            return self.resume_parked_stack_with_completion(
+                stack,
+                OperationResults::default(),
+                ev,
+            );
         }
         let mut remaining: Vec<ObjectId> = looked_at
             .iter()

@@ -36,6 +36,7 @@ fn issue_139_refresh_publishes_targets_for_granted_trigger_beyond_printed_abilit
     let ability = targeted_graveyard_trigger(TriggerCondition::WheneverSelfAttacks {
         minimum_other_attackers: 0,
         first_time_each_turn: false,
+        others_have_greater_power: false,
     });
     engine.state.add_triggered_ability_grant(ContinuousEffect {
         trigger_grant_origin: None,

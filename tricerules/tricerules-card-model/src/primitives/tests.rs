@@ -8268,6 +8268,7 @@ fn coveted_jewel_control_change_requires_its_post_blocker_player_attack_group() 
     ability.trigger = super::TriggerCondition::WheneverSelfAttacks {
         minimum_other_attackers: 0,
         first_time_each_turn: false,
+        others_have_greater_power: false,
     };
     assert!(ability
         .validate_shape()

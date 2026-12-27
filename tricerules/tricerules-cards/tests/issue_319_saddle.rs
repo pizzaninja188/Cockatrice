@@ -82,6 +82,7 @@ fn saddled_attack_trigger(face: &CardFace, line: u16) -> &[SpellEffectKind] {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert_eq!(trigger.while_condition, Some(saddled_while_condition()));

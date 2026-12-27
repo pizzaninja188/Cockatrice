@@ -391,6 +391,7 @@ fn issue_49_attack_triggers_use_existing_ordered_effects() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     assert_eq!(

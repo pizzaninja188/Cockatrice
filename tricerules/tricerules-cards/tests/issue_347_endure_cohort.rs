@@ -76,6 +76,7 @@ fn issue_347_descendant_of_storms_endures_one_only_after_paying_one_w() {
         TriggerCondition::WheneverSelfAttacks {
             minimum_other_attackers: 0,
             first_time_each_turn: false,
+            others_have_greater_power: false
         }
     );
     let [InstructionKind::Choose {
