@@ -770,6 +770,35 @@ pub(super) fn permanents_entered_count(
     )
 }
 
+/// Distinct creatures tapped this turn to pay the source incarnation's `keyword` cost, each
+/// matched as it was when it was tapped (CR 702.122b, 702.171c).
+pub(super) fn tapped_for_source_keyword_count(
+    state: &GameState,
+    keyword: tricerules_card_model::ActivatedKeyword,
+    filter: &PermanentEventFilter,
+    context: ConditionContext<'_>,
+) -> u32 {
+    let source = (context.source_object_id, context.source_zone_change);
+    clamp_public_count(
+        state
+            .turn_history
+            .current
+            .keyword_cost_taps
+            .iter()
+            .filter(|fact| {
+                fact.keyword == keyword
+                    && (
+                        fact.permanent.object_id,
+                        fact.permanent.zone_change_generation,
+                    ) == source
+                    && permanent_event_fact_matches(state, filter, &fact.tapped, context)
+            })
+            .map(|fact| (fact.tapped.object_id, fact.tapped.zone_change_generation))
+            .collect::<HashSet<_>>()
+            .len(),
+    )
+}
+
 /// Public unlocked door designations on battlefield Rooms the selected players control; a fully
 /// unlocked Room contributes two.
 pub(super) fn unlocked_room_door_count(
@@ -943,6 +972,9 @@ pub(super) fn permanent_event_fact_matches(
             .required_designations
             .iter()
             .all(|designation| fact.designations.contains(designation))
+        && filter
+            .is_color
+            .is_none_or(|color| fact.colors.contains(&color))
         && filter.owner.is_none_or(|owner| match owner {
             CastTriggerPlayer::Controller => fact.owner == context.controller,
             CastTriggerPlayer::Opponent => state.are_opponents(fact.owner, context.controller),
@@ -2601,6 +2633,9 @@ impl GameEngine {
                 filter,
                 condition_context,
             )),
+            CountExpression::TappedForSourceKeywordThisTurn { keyword, filter } => i64::from(
+                tapped_for_source_keyword_count(&self.state, *keyword, filter, condition_context),
+            ),
             CountExpression::SourceTotalCounterCount => {
                 i64::from(self.source_total_counter_count(
                     context.source_object_id,
@@ -4163,6 +4198,7 @@ mod tests {
                 is_token: false,
                 supertypes: vec![],
                 all_creature_types: false,
+                colors: vec![],
                 keywords: vec![],
                 power: Some(2),
                 counters: Default::default(),

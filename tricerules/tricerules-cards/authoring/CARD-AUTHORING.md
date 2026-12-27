@@ -1231,6 +1231,20 @@ is in the game, or the captured pre-cleanup control cohort when the player leave
 resolution (CR 800.4i). If the chooser has left, the existing delegated-choice rule applies (CR
 800.4g). Keep this profile in an ability Program; the legacy flat-list shuffle form remains rejected.
 
+`ReturnToOwnersHand(subject: PreviousEffectObjects)` returns every chosen permanent of a
+`PermanentSelection` of any size at once, each to its owner's hand (Rambling Possum).
+
+`ExilePermanents(subjects: [Source, PreviousEffectObjects])` exiles the ability's source and the
+chosen permanents in one event, skipping any that already left. Bind its `ExiledCohort` and pass it
+to `ReturnExiledCohort(controller: Owner)` for "then return those cards to the battlefield under
+their owner's control" (Fortune, Loyal Steed). Only the exact exiled cards return, all at once; a
+token never does (CR 111.8). A single exile still uses `Exile` and `ReturnTriggeredCard`.
+
+"At end of combat, ..." inside an ability is `CreateDelayedTrigger(subject: None, ability: (trigger:
+AtEndOfCombat, program: ..))` (Fortune, Loyal Steed; CR 511.2, 603.7). The child Program captures
+nothing: its `Source` and `tapped_for_source_keyword` are the creating ability's source, even after
+it left. If the end of combat step is skipped, it waits for the next one (CR 603.7b).
+
 The ability-only `ShufflePermanentsIntoOwnersLibraries` profile requires exactly `Source` and one
 `Chosen(filter)` permanent, bound with role `Target` to one required single-target group (`min: 1`,
 `max: 1`). The Program group has an empty `effect_indices` list, and the ordinary effect and target
@@ -2187,7 +2201,10 @@ PutPermanentFromHand(filter: Some((card_type: Some(Land))), tapped: true)
 ```
 
 Omit `tapped` for an untapped entry (PuPu UFO), `filter` for any permanent card, and `up_to_count`
-(1 to 7) for one card. The choice is always optional, private to the controller, and made from the
+(a literal from 1 to 7, or an `Amount` read as the instruction resolves) for one card. A count of 0
+asks nothing. In a Program, `up_to_count` may be the bound characteristic sum of an earlier
+sacrifice: "up to X land cards ..., where X is the sacrificed creature's power" (The Gitrog,
+Ravenous Ride). The choice is always optional, private to the controller, and made from the
 hand as it is after earlier instructions (Lessons from Life, Embrace the Paradox). The prompt also
 appears when nothing qualifies, so opponents learn nothing. `max_mana_value: Some(TriggerObject)`
 works only in a triggered ability. `tapped_and_attacking: Some(filter)` puts a chosen card matching
@@ -2487,8 +2504,23 @@ Mount or Vehicle's current object (CR 702.171c, 702.122b-c). The record is bound
 zone-change generations (CR 400.7), so a creature that left and returned did not saddle it. Read
 the record with `tapped_for_source_keyword: Some(Saddle)` (or `Crew`) in a targeted
 `ObjectFilter` leaf: "target creature that saddled it this turn" (Giant Beaver) is
-`Chosen((kind: Creature, tapped_for_source_keyword: Some(Saddle)))`. Mass, characteristic and
-program-choice filters reject the field.
+`Chosen((kind: Creature, tapped_for_source_keyword: Some(Saddle)))`. Mass and characteristic
+filters reject the field, and so does any spell.
+
+An ability Program can also choose among those creatures as it resolves:
+
+- `ChoosePermanents(filter: (kind: Creature, tapped_for_source_keyword: Some(Saddle)), min, max)` is
+  an untargeted choice: "any number of creatures that saddled it this turn" (Rambling Possum), "up
+  to one" (Fortune, Loyal Steed) or exactly one (Calamity, Galloping Inferno). It offers a saddler
+  whoever controls it now.
+- `ChooseAndSacrifice(players: Controller, filter: (kind: Creature, tapped_for_source_keyword:
+  Some(Saddle)), ..)` is "sacrifice a creature that saddled it this turn" (The Gitrog, Ravenous
+  Ride). It offers only the saddlers the ability's controller still controls.
+
+"If it was saddled by a blue creature this turn" is a count of the same record:
+`Quantity(count: TappedForSourceKeywordThisTurn(keyword: Saddle, filter: (is_color: Some(Blue))),
+min: Some(1))` (Rideable Mantis). The filter is a `PermanentEventFilter` and reads each creature as
+it was when it was tapped, so it still counts one that has died or changed since.
 
 Two triggers read these events:
 
@@ -3750,3 +3782,9 @@ object. New copy-with-modification effects still require explicit implementation
 "Sacrifice it at the beginning of the next end step" is `sacrifice_timing: Some(NextEndStep)` (The
 Fire Crystal). "Target player creates" is `who: TargetedPlayer(...)` with a `Chosen` source; the
 player's target group comes first (Echocasting Symposium).
+
+"Create a tapped and attacking token that's a copy of it" is `tapped_and_attacking: true` on a copy
+of the `PreviousEffectObject` an ability Program chose (Calamity, Galloping Inferno). Its controller
+chooses the player, planeswalker or battle each token attacks, as `CreateAttackingTokens` does (CR
+508.4). A token with nobody to attack, or that isn't a creature, enters tapped and never attacks
+(CR 508.4a).

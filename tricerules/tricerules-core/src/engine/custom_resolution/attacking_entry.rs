@@ -90,20 +90,8 @@ impl GameEngine {
         if paid.is_some() {
             return self.enter_attacking(stack, entry, spell_label, paid, events);
         }
-        // CR 506.3b, 508.4a: outside a declared attack, or under a nonattacking player's control,
-        // it enters but is never an attacking creature.
         let controller = entry.destination_controller;
-        let can_attack = controller == self.state.active_player_id()
-            && self
-                .state
-                .combat
-                .as_ref()
-                .is_some_and(|combat| combat.attackers_declared);
-        let options = if can_attack {
-            self.legal_combat_defender_options()
-        } else {
-            Vec::new()
-        };
+        let options = self.attacking_entry_options(controller);
         match options.as_slice() {
             [] => self.enter_attacking(stack, entry, spell_label, None, events),
             [option] => {

@@ -59,6 +59,7 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
                     | ProgramValue::ManifestedPermanent(_)
                     | ProgramValue::CounteredAbilitySource(_)
                     | ProgramValue::ExiledObject(_)
+                    | ProgramValue::ExiledCohort(_)
                     | ProgramValue::TriggerObjectLinkedExileReceipt(_)
                     | ProgramValue::TokenCopyBatch(_)
                     | ProgramValue::CreatedTokenBatch(_)
@@ -74,6 +75,7 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
                 | ProgramValue::PermanentSelection(objects)
                 | ProgramValue::TokenCopyBatch(objects)
                 | ProgramValue::CreatedTokenBatch(objects)
+                | ProgramValue::ExiledCohort(objects)
                 | ProgramValue::ProliferatedPermanentSelection(objects),
             ) => objects,
             Some(
@@ -223,6 +225,7 @@ impl OperationResults {
                 self.record_exiled_objects([]);
                 self.record_cards([])?;
             }
+            E::ExilePermanents { .. } => self.record_exiled_objects([]),
             E::Discard { .. }
             | E::ChooseHandCards { .. }
             | E::ChooseLinkedExiledCard { .. }

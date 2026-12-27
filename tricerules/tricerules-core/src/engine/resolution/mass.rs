@@ -416,14 +416,17 @@ pub(super) fn sacrifice_all(
                 .source(oid)
                 .ok_or(EngineError::Illegal("sacrifice source missing"))?;
             let name = object_display_name(&cx.engine.state, cx.engine.registry, oid);
-            let was_creature = source.types.iter().any(|kind| kind == "Creature");
-            Ok((oid, source, name, was_creature))
+            let characteristics = cx
+                .engine
+                .characteristics(oid)
+                .ok_or(EngineError::Illegal("sacrifice source missing"))?;
+            Ok((oid, source, name, characteristics))
         })
         .collect::<Result<Vec<_>, EngineError>>()?;
     // Freeze every replacement destination before the first member leaves the battlefield.
     let died = sacrifice_permanents(&mut cx.engine.state, cx.engine.registry, &cohort)?;
     let mut departures = Vec::new();
-    for ((oid, source, name, was_creature), died) in before.into_iter().zip(died) {
+    for ((oid, source, name, characteristics), died) in before.into_iter().zip(died) {
         cx.events
             .push(ev_log(format!("P{} sacrifices {name}.", source.controller)));
         cx.events.push(permanent_moved_event(
@@ -432,16 +435,13 @@ pub(super) fn sacrifice_all(
             source.owner,
             rv1::permanent_moved::Destination::Graveyard,
         ));
-        cx.effect_result.record_cards([payment::card_result_entry(
-            &cx.engine.state,
-            cx.engine.registry,
-            CardResultAction::Sacrifice,
-            source.controller,
-            oid,
-        )])?;
+        let receipt = cx
+            .engine
+            .sacrifice_receipt(source.controller, &source, &characteristics)?;
+        cx.effect_result.record_cards([receipt])?;
         departures.push(super::super::mass_sacrifice::SacrificeDeparture {
             source,
-            was_creature,
+            was_creature: characteristics.is_creature(),
             died,
         });
     }
@@ -472,6 +472,29 @@ pub(super) fn choose_and_sacrifice(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    // CR 702.171c: the creatures that saddled the source are fixed facts of this turn, so they are
+    // identified once here; the parked choice then rechecks only what can still change.
+    let eligible = filter.tapped_for_source_keyword.map(|keyword| {
+        let source = (
+            cx.top.source_permanent_id.unwrap_or(cx.top.id),
+            cx.top.source_zone_change,
+        );
+        cx.engine
+            .state
+            .turn_history
+            .current
+            .keyword_cost_taps
+            .iter()
+            .filter(|fact| {
+                fact.keyword == keyword
+                    && (
+                        fact.permanent.object_id,
+                        fact.permanent.zone_change_generation,
+                    ) == source
+            })
+            .map(|fact| (fact.tapped.object_id, fact.tapped.zone_change_generation))
+            .collect()
+    });
     // "Any number" is bounded only by the permanents the player controls.
     let count = count.map_or(u32::MAX, |count| {
         cx.engine.resolve_amount(
@@ -495,6 +518,7 @@ pub(super) fn choose_and_sacrifice(
         accepted: Vec::new(),
         count,
         filter,
+        eligible,
         restriction,
         optional,
     };

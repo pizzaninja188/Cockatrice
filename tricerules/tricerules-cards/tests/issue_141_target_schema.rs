@@ -7,6 +7,7 @@ fn token_copy_requires_one_permanent_source() {
     let effect = SpellEffectKind::CreateTokenCopies {
         who: tricerules_cards::primitives::PlayerRecipient::Controller,
         sacrifice_timing: None,
+        tapped_and_attacking: false,
         count: 1.into(),
         source: TokenCopySource::Chosen(Box::new(ObjectFilter {
             kind: TargetKind::AnyPlayer,
@@ -18,6 +19,7 @@ fn token_copy_requires_one_permanent_source() {
     let effect = SpellEffectKind::CreateTokenCopies {
         who: tricerules_cards::primitives::PlayerRecipient::Controller,
         sacrifice_timing: None,
+        tapped_and_attacking: false,
         count: 2.into(),
         source: TokenCopySource::Chosen(Box::new(ObjectFilter::default_creature())),
         copy_exception: None,

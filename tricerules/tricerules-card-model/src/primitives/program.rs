@@ -463,6 +463,8 @@ pub enum ResultType {
     ExiledObject {
         cardinality: Cardinality,
     },
+    /// Every permanent one `ExilePermanents` instruction exiled, as the exact exiled object.
+    ExiledCohort,
     HandSelection {
         cardinality: Cardinality,
         ordered: bool,
@@ -3718,44 +3720,6 @@ fn same_block_direct_perform_producer(
     })
 }
 
-fn validate_program_revealed_card_mana_value_input(
-    effect: &EffectOp,
-    input: Option<ResultSlotId>,
-    steps: &[CompiledInstruction],
-    slots: &[CompiledSlot],
-) -> Result<(), String> {
-    if !matches!(
-        effect,
-        EffectOp::LoseLife {
-            amount: LifeAmount::RevealedCardManaValue,
-            ..
-        }
-    ) {
-        return Ok(());
-    }
-    let invalid = || {
-        "LoseLife(RevealedCardManaValue) must immediately follow RevealTopCardToHand and consume its receipt".to_string()
-    };
-    let input = input.ok_or_else(invalid)?;
-    let Some(producer) = steps.last() else {
-        return Err(invalid());
-    };
-    if producer.outputs.as_slice() != [input]
-        || !matches!(
-            &producer.kind,
-            CompiledInstructionKind::Perform(producer_effect)
-                if matches!(producer_effect.as_ref(), EffectOp::RevealTopCardToHand)
-        )
-        || !matches!(
-            slots.get(input.0 as usize).map(|slot| &slot.result_type),
-            Some(ResultType::RevealedCardReceipt)
-        )
-    {
-        return Err(invalid());
-    }
-    Ok(())
-}
-
 /// Admit and check the bound card result of an effect that reads a characteristic sum from it.
 /// Every amount consumer shares this contract; an effect without such a sum passes unchanged.
 fn require_card_result_characteristic_sum_input(
@@ -4945,6 +4909,26 @@ fn compile_operation(
             SpellEffectKind::ChooseHandCards { .. } => Err(
                 "ChooseHandCards in a resolution program supports only the exact spell target-discard profile".into(),
             ),
+            // The Gitrog, Ravenous Ride: "draw X cards, ... where X is the sacrificed creature's
+            // power."
+            SpellEffectKind::Draw {
+                who: PlayerRecipient::Controller,
+                ..
+            } if effect
+                .previous_effect_card_result_characteristic_sum()
+                .is_some() =>
+            {
+                require_card_result_characteristic_sum_input(
+                    effect,
+                    &mut dependency,
+                    &compiler.slots,
+                )?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::DrawReceipt {
+                    who: PlayerRecipient::Controller,
+                    cardinality: Cardinality { min: 0, max: None },
+                }])
+            }
             SpellEffectKind::Draw { who, count } => {
                 if *who == PlayerRecipient::ProgramInputPlayers {
                     dependency.require(&|actual| matches!(actual, ResultType::PlayerCohort))?;
@@ -5149,13 +5133,6 @@ fn compile_operation(
                 who: PlayerRecipient::EachOpponent | PlayerRecipient::Controller,
             } if context == EffectContext::Ability => {
                 dependency.require(&|actual| matches!(actual, ResultType::RevealedCardReceipt))?;
-                validate_program_revealed_card_mana_value_input(
-                    effect,
-                    dependency.slot,
-                    steps,
-                    &compiler.slots,
-                )?;
-
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -5445,7 +5422,7 @@ fn compile_operation(
                             .into(),
                     );
                 }
-                validate_program_choice_filter(filter)?;
+                validate_program_choice_filter(filter, context)?;
                 let references_no_target = constraints.iter().all(|constraint| {
                     matches!(
                         constraint,
@@ -5995,7 +5972,10 @@ fn compile_operation(
                 Ok(Vec::new())
             }
             SpellEffectKind::ReturnToOwnersHand { subject } => {
-                if matches!(subject, EffectSubject::PreviousEffectObject) {
+                if matches!(
+                    subject,
+                    EffectSubject::PreviousEffectObject | EffectSubject::PreviousEffectObjects
+                ) {
                     dependency
                         .require(&|actual| matches!(actual, ResultType::PermanentSelection { .. }))?;
                     validate_return_to_owners_hand_input(effect, dependency.slot, &compiler.slots)?;
@@ -6006,7 +5986,8 @@ fn compile_operation(
                     super::EffectSubject::Chosen(filter) => {
                         validate_program_target_filter(filter, "ReturnToOwnersHand target")?;
                     }
-                    super::EffectSubject::PreviousEffectObject => {}
+                    super::EffectSubject::PreviousEffectObject
+                    | super::EffectSubject::PreviousEffectObjects => {}
                     _ => {
                         return Err(
                             "ReturnToOwnersHand requires an owner-local chosen target or its exact typed selection input in a resolution program"
@@ -6014,6 +5995,17 @@ fn compile_operation(
                         );
                     }
                 }
+                Ok(Vec::new())
+            }
+            SpellEffectKind::ExilePermanents { .. } => {
+                dependency
+                    .require(&|actual| matches!(actual, ResultType::PermanentSelection { .. }))?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::ExiledCohort])
+            }
+            SpellEffectKind::ReturnExiledCohort { .. } => {
+                dependency.require(&|actual| matches!(actual, ResultType::ExiledCohort))?;
+                effect.validate(context)?;
                 Ok(Vec::new())
             }
             SpellEffectKind::ShuffleNonlandPermanentsIntoOwnersLibraries { .. } => {
@@ -6691,8 +6683,10 @@ fn compile_operation(
             SpellEffectKind::CreateDelayedTrigger {
                 subject: None,
                 affected_player: None,
-                ..
-            } if context == EffectContext::Spell => {
+                ability,
+            } if context == EffectContext::Spell
+                || ability.trigger == super::TriggerCondition::AtEndOfCombat =>
+            {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -6727,9 +6721,24 @@ fn compile_operation(
             // read from the trigger object stays with the ordinary effect-list owners.
             SpellEffectKind::PutPermanentFromHand {
                 max_mana_value: None,
+                up_to_count,
                 ..
+            } => {
+                require_card_result_characteristic_sum_input(
+                    effect,
+                    &mut dependency,
+                    &compiler.slots,
+                )?;
+                effect.validate(context)?;
+                if effect
+                    .previous_effect_card_result_characteristic_sum()
+                    .is_none()
+                {
+                    validate_program_live_amount("PutPermanentFromHand up_to_count", up_to_count)?;
+                }
+                Ok(Vec::new())
             }
-            | SpellEffectKind::GrantKeywordsAllPermanents { .. } => {
+            SpellEffectKind::GrantKeywordsAllPermanents { .. } => {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -7390,7 +7399,12 @@ fn validate_program_quantity(count: &CountExpression, role: &str) -> Result<(), 
     count.validate_condition_quantity()
 }
 
-fn validate_program_choice_filter(filter: &ObjectFilter) -> Result<(), String> {
+/// `effect.validate` has already checked the filter as a source-identified selection. Only an
+/// ability has a source whose keyword payers can be chosen from.
+fn validate_program_choice_filter(
+    filter: &ObjectFilter,
+    context: EffectContext,
+) -> Result<(), String> {
     if filter.controller == super::TargetController::DefendingPlayer {
         return Err("ChoosePermanents filter cannot use DefendingPlayer in spell_program".into());
     }
@@ -7406,10 +7420,13 @@ fn validate_program_choice_filter(filter: &ObjectFilter) -> Result<(), String> {
     }
     if let Some(branches) = &filter.any_of {
         for branch in branches {
-            validate_program_choice_filter(branch)?;
+            validate_program_choice_filter(branch, context)?;
         }
     }
-    filter.validate_characteristic_constraints()
+    match context {
+        EffectContext::Ability => Ok(()),
+        EffectContext::Spell => filter.validate_characteristic_constraints(),
+    }
 }
 
 fn validate_program_tap_permanent_cost_filter(filter: &ObjectFilter) -> Result<(), String> {
@@ -8000,6 +8017,7 @@ mod scalar_program_input_tests {
         ]);
         assert!(wrong_type.unwrap_err().contains("wrong type"));
 
+        // The typed receipt keeps its value past later instructions.
         for who in [PlayerRecipient::EachOpponent, PlayerRecipient::Controller] {
             let lose_life = SpellEffectKind::LoseLife {
                 amount: LifeAmount::RevealedCardManaValue,
@@ -8010,9 +8028,10 @@ mod scalar_program_input_tests {
                 instruction("intervening_noop", &[], None, scry_zero()),
                 instruction("lose_life", &[], Some("card"), lose_life),
             ]);
-            assert!(nonadjacent
-                .unwrap_err()
-                .contains("immediately follow RevealTopCardToHand"));
+            assert_eq!(
+                nonadjacent.unwrap().body.steps[2].input,
+                Some(ResultSlotId(0))
+            );
         }
     }
 
@@ -9069,7 +9088,7 @@ mod activated_x_mana_value_limit_program_rejections {
             SpellEffectKind::PutPermanentFromHand {
                 filter: None,
                 max_mana_value: Some(ManaValueLimit::TriggerObject),
-                up_to_count: 1,
+                up_to_count: Amount::Fixed(1),
                 tapped: false,
                 tapped_and_attacking: None,
             },

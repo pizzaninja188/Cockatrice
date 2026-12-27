@@ -3912,10 +3912,9 @@ impl GameEngine {
                 self.commit_battlefield_entry_state(entry.event.clone(), entry.event.attached_to)?,
             );
         }
-        let added_assignments = if let Some(attacking) = &attacking {
-            self.add_attacking_objects(&object_ids, &attacking.defenders)?
-        } else {
-            Vec::new()
+        let added_assignments = match attacking {
+            Some(attacking) => self.add_attacking_tokens(&object_ids, attacking.defenders)?,
+            None => Vec::new(),
         };
         for mut entry in entries {
             // Replacement choices may have changed both characteristics and entry status.
@@ -7249,6 +7248,7 @@ mod tests {
                     types: vec!["Creature".to_owned()],
                     supertypes: Vec::new(),
                     all_creature_types: false,
+                    colors: Vec::new(),
                     keywords: Vec::new(),
                     power: Some(1),
                     counters: BTreeMap::new(),

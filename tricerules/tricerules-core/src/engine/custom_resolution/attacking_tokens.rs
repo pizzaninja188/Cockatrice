@@ -151,14 +151,13 @@ impl GameEngine {
             .iter()
             .map(|entry| entry.event.object_id)
             .collect::<Vec<_>>();
+        let defenders = created_ids.iter().copied().zip(chosen_defenders).collect();
         if self.begin_token_entry_batch_with_stack(
             stack.clone(),
             entries,
             logs,
             TokenEntryBatchOptions {
-                attacking: Some(AttackingTokenBatch {
-                    defenders: chosen_defenders,
-                }),
+                attacking: Some(AttackingTokenBatch { defenders }),
                 delayed_sacrifice,
                 ..Default::default()
             },

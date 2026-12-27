@@ -2486,6 +2486,14 @@ fn capture_program_outputs_inner(
                     "Exile result exceeded its compiled cardinality",
                 )?)
             }
+            ResultType::ExiledCohort => ProgramValue::ExiledCohort(
+                result
+                    .exiled_objects()
+                    .ok_or(EngineError::ProgramInvariant(
+                        "ExilePermanents did not publish its movement result",
+                    ))?
+                    .to_vec(),
+            ),
             ResultType::CreatedTokenBatch { cardinality } => {
                 let value = required(
                     |value| matches!(value, ProgramValue::CreatedTokenBatch(_)),

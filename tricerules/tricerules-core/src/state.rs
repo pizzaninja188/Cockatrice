@@ -2121,6 +2121,9 @@ pub(crate) enum ProgramValue {
     /// The exact post-move object from Koya's optional targeted Exile. `None` is a completed
     /// optional-target Exile with no object to watch.
     ExiledObject(Option<TriggerObjectRef>),
+    /// Every permanent one `ExilePermanents` instruction exiled, as the exact exiled object. An
+    /// empty vector is a completed exile of nothing.
+    ExiledCohort(Vec<TriggerObjectRef>),
     RevealedCardReceipt(RevealedCardReceipt),
     /// Exact generations of the battlefield permanents one damage instruction actually dealt
     /// nonzero damage to (CR 120.3), in batch order. An empty vector is a completed receipt.
@@ -3545,6 +3548,10 @@ pub struct PendingPlayerSetSacrifice {
     pub accepted: Vec<AcceptedPermanentSelection>,
     pub count: u32,
     pub filter: ObjectFilter,
+    /// The exact permanents a filter that relates them to the ability's source allows, fixed as
+    /// the instruction begins. `None` when the filter reads only characteristics.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eligible: Option<Vec<(ObjectId, u64)>>,
     pub restriction: tricerules_card_model::primitives::SacrificeRestriction,
     /// "May sacrifice": every chooser may select none, so a choice is always offered to a player
     /// with at least one candidate.
@@ -3993,7 +4000,9 @@ pub struct TokenBattlefieldEntry {
 
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) struct AttackingTokenBatch {
-    pub defenders: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
+    /// The recipient its controller chose for each token, by the token's object id: an entry can
+    /// still be dropped between the choice and the commit.
+    pub defenders: Vec<(ObjectId, tricerules_proto::ruled::v1::CombatDefenderOption)>,
 }
 
 #[derive(serde::Serialize, Debug, Clone, Copy)]
@@ -4971,6 +4980,7 @@ pub enum EventObserverMatcher {
         controller: PlayerId,
     },
     AtBeginningOfNextEndStep,
+    AtEndOfCombat,
     AtBeginningOfControllerNextTurnEndStep {
         controller: PlayerId,
         created_turn_instance: u64,
@@ -5043,6 +5053,7 @@ pub(crate) enum ObservedGameEvent {
         active_player: PlayerId,
         turn_instance: u64,
     },
+    BeginningOfEndOfCombat,
     TurnEnded {
         active_player: PlayerId,
         turn_instance: u64,
@@ -5228,6 +5239,9 @@ pub struct TurnObjectFact {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub supertypes: Vec<String>,
     pub all_creature_types: bool,
+    /// Derived layer-5 colors at the event.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub colors: Vec<Color>,
     pub keywords: Vec<Keyword>,
     pub power: Option<u32>,
     /// Counters at the event; for a departure, immediately before it (CR 603.10a).
@@ -5302,11 +5316,12 @@ pub enum TargetingSourceKind {
 /// One creature tapped to pay the cost of a permanent's saddle or crew ability. The tapped
 /// creature "saddles" or "crews" that permanent (CR 702.171c, 702.122b-c); both identities are
 /// generation-bound, so neither a returned creature nor a returned permanent inherits it.
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub struct KeywordCostTapFact {
     pub keyword: tricerules_card_model::ActivatedKeyword,
     pub permanent: TriggerObjectRef,
-    pub tapped: TriggerObjectRef,
+    /// The payer as it was when it was tapped.
+    pub tapped: TurnObjectFact,
 }
 
 /// One committed occurrence, retained independently of the object's subsequent zone or types.
@@ -5997,6 +6012,10 @@ impl GameState {
                 (
                     EventObserverMatcher::AtBeginningOfNextEndStep,
                     ObservedGameEvent::BeginningOfEndStep { .. },
+                )
+                | (
+                    EventObserverMatcher::AtEndOfCombat,
+                    ObservedGameEvent::BeginningOfEndOfCombat,
                 ) => true,
                 (
                     EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {

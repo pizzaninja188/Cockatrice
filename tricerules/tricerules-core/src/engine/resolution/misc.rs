@@ -432,19 +432,9 @@ pub(super) fn sacrifice(
             controller_at_event: source.controller,
         });
         // CR 118.12: a replacement destination still pays this sacrifice instruction.
-        let mut receipt = payment::committed_card_result_entry(
-            &cx.engine.state,
-            cx.engine.registry,
-            CardResultAction::Sacrifice,
-            cx.controller,
-            oid,
-            Zone::Battlefield,
-            source.zone_change_generation,
-        )?;
-        receipt.matched_card_types = CardTypeFilter::ALL
-            .into_iter()
-            .filter(|card_type| characteristics.matches_card_type(*card_type))
-            .collect();
+        let receipt = cx
+            .engine
+            .sacrifice_receipt(cx.controller, &source, &characteristics)?;
         cx.effect_result.record_cards([receipt])?;
         cx.events.push(permanent_moved_event(
             &cx.engine.state,
@@ -1223,7 +1213,7 @@ fn create_delayed_trigger_inner(
         || memory_jar_delayed
         || matches!(
             ability.trigger,
-            TriggerCondition::AtBeginningOfNextTurnUpkeep
+            TriggerCondition::AtBeginningOfNextTurnUpkeep | TriggerCondition::AtEndOfCombat
         )
     {
         None
@@ -1287,6 +1277,7 @@ fn create_delayed_trigger_inner(
             TriggerCondition::AtBeginningOfNextEndStep => {
                 EventObserverMatcher::AtBeginningOfNextEndStep
             }
+            TriggerCondition::AtEndOfCombat => EventObserverMatcher::AtEndOfCombat,
             TriggerCondition::AtBeginningOfControllerNextTurnEndStep => {
                 EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {
                     controller: cx.controller,

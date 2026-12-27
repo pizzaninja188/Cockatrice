@@ -74,6 +74,31 @@ impl GameEngine {
         )
     }
 
+    /// The receipt of one committed sacrifice. CR 608.2h: later instructions read the permanent as
+    /// it last existed, so this keeps the incarnation that was sacrificed and the card types it had
+    /// then. `characteristics` were read before the move.
+    pub(super) fn sacrifice_receipt(
+        &self,
+        player: PlayerId,
+        source: &TriggerSourceSnapshot,
+        characteristics: &super::characteristics::Characteristics,
+    ) -> Result<crate::state::CardResultEntry, EngineError> {
+        let mut receipt = super::payment::committed_card_result_entry(
+            &self.state,
+            self.registry,
+            tricerules_card_model::primitives::CardResultAction::Sacrifice,
+            player,
+            source.object_id,
+            Zone::Battlefield,
+            source.zone_change_generation,
+        )?;
+        receipt.matched_card_types = tricerules_card_model::primitives::CardTypeFilter::ALL
+            .into_iter()
+            .filter(|card_type| characteristics.matches_card_type(*card_type))
+            .collect();
+        Ok(receipt)
+    }
+
     /// Commit one generation-validated simultaneous sacrifice cohort and retain its card-result
     /// receipt across the graveyard-order continuation.
     pub(super) fn commit_player_set_sacrifice(
@@ -94,13 +119,15 @@ impl GameEngine {
                     .source(oid)
                     .ok_or(EngineError::Illegal("sacrifice source missing"))?;
                 let name = super::events::object_display_name(&self.state, self.registry, oid);
-                let was_creature = source.types.iter().any(|kind| kind == "Creature");
-                Ok((oid, source, name, was_creature))
+                let characteristics = self
+                    .characteristics(oid)
+                    .ok_or(EngineError::Illegal("sacrifice source missing"))?;
+                Ok((oid, source, name, characteristics))
             })
             .collect::<Result<Vec<_>, EngineError>>()?;
         let died = resolution::sacrifice_permanents(&mut self.state, self.registry, cohort)?;
         let mut departures = Vec::new();
-        for ((oid, source, name, was_creature), died) in before.into_iter().zip(died) {
+        for ((oid, source, name, characteristics), died) in before.into_iter().zip(died) {
             events.push(super::events::ev_log(format!(
                 "P{} sacrifices {name}.",
                 source.controller
@@ -111,16 +138,11 @@ impl GameEngine {
                 source.owner,
                 rv1::permanent_moved::Destination::Graveyard,
             ));
-            effect_result.record_cards([super::payment::card_result_entry(
-                &self.state,
-                self.registry,
-                tricerules_card_model::primitives::CardResultAction::Sacrifice,
-                source.controller,
-                oid,
-            )])?;
+            let receipt = self.sacrifice_receipt(source.controller, &source, &characteristics)?;
+            effect_result.record_cards([receipt])?;
             departures.push(SacrificeDeparture {
                 source,
-                was_creature,
+                was_creature: characteristics.is_creature(),
                 died,
             });
         }
@@ -135,6 +157,7 @@ impl GameEngine {
         &self,
         player: PlayerId,
         filter: &tricerules_card_model::primitives::ObjectFilter,
+        eligible: Option<&[(ObjectId, u64)]>,
         excluded: &HashSet<ObjectId>,
         restriction: SacrificeRestriction,
     ) -> Vec<(ObjectId, u64)> {
@@ -146,6 +169,14 @@ impl GameEngine {
             .iter()
             .copied()
             .filter(|oid| !excluded.contains(oid))
+            .filter(|oid| {
+                eligible.is_none_or(|eligible| {
+                    eligible.iter().any(|&(object_id, generation)| {
+                        object_id == *oid
+                            && self.object_is_current_battlefield_generation(object_id, generation)
+                    })
+                })
+            })
             .filter_map(|oid| {
                 let characteristics = self.characteristics(oid)?;
                 if characteristics.controller != player
@@ -231,6 +262,7 @@ impl GameEngine {
             choice.candidate_generations = self.current_player_sacrifice_candidates(
                 choice.player,
                 &sacrifice.filter,
+                sacrifice.eligible.as_deref(),
                 &excluded,
                 sacrifice.restriction,
             );
@@ -380,6 +412,7 @@ impl GameEngine {
                 self.current_player_sacrifice_candidates(
                     choice.player,
                     &sacrifice.filter,
+                    sacrifice.eligible.as_deref(),
                     &HashSet::new(),
                     sacrifice.restriction,
                 )

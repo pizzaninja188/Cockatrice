@@ -1223,6 +1223,77 @@ pub(super) fn exile_permanents_or_graveyard_cards(
     Ok(EffectOutcome::Continue)
 }
 
+/// Exile the named subjects that are still on the battlefield in one event, and publish the exact
+/// objects that reached exile.
+pub(super) fn exile_permanents(
+    cx: &mut EffectCx<'_>,
+    subjects: &[EffectSubject],
+) -> Result<EffectOutcome, EngineError> {
+    let mut object_ids = Vec::new();
+    for object_id in subjects
+        .iter()
+        .flat_map(|subject| cx.resolve_battlefield_subjects(subject))
+    {
+        if !object_ids.contains(&object_id) {
+            object_ids.push(object_id);
+        }
+    }
+    let engine = &mut *cx.engine;
+    let snapshot = engine.snapshot_zone_event();
+    let departing = object_ids
+        .into_iter()
+        .map(|object_id| {
+            let object = &engine.state.objects[&object_id];
+            let name = object_display_name(&engine.state, engine.registry, object_id);
+            (object_id, object.owner, object.controller, name)
+        })
+        .collect::<Vec<_>>();
+    let leave_events = departing
+        .iter()
+        .filter_map(|(object_id, ..)| engine.battlefield_leave_event(*object_id))
+        .collect::<Vec<_>>();
+    for (object_id, ..) in &departing {
+        move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            *object_id,
+            Zone::Exile,
+            None,
+        )?;
+    }
+    if !departing.is_empty() {
+        engine.fire_zone_triggers(snapshot, leave_events, cx.events);
+    }
+    for (object_id, owner, controller_at_event, name) in departing {
+        cx.events
+            .push(ev_log(format!("{} exiles {name}.", cx.spell_label)));
+        cx.events.push(permanent_moved_event(
+            &engine.state,
+            object_id,
+            owner,
+            rv1::permanent_moved::Destination::Exile,
+        ));
+        if engine
+            .state
+            .objects
+            .get(&object_id)
+            .is_some_and(|object| object.zone == Zone::Exile)
+        {
+            cx.effect_result.record_exiled_objects([TriggerObjectRef {
+                object_id,
+                zone_change_generation: engine
+                    .state
+                    .zone_change_generation
+                    .get(&object_id)
+                    .copied()
+                    .unwrap_or(0),
+                controller_at_event,
+            }]);
+        }
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn exile_target_and_copy_unless_aura(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -1892,6 +1963,11 @@ pub(super) fn put_permanent_from_hand(
         ),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
+    let up_to_count = cx.engine.resolve_amount(
+        &up_to_count,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
     let trigger_object_max_mana_value = match max_mana_value {
         None => None,
         Some(tricerules_card_model::primitives::ManaValueLimit::TriggerObject) => {
@@ -2633,7 +2709,13 @@ pub(super) fn target_player_sacrifices(
             let pid = engine.state.players[pi].id;
             // Collect matching permanents on the target player's battlefield.
             let qualifying: Vec<ObjectId> = engine
-                .current_player_sacrifice_candidates(pid, &filter, &HashSet::new(), restriction)
+                .current_player_sacrifice_candidates(
+                    pid,
+                    &filter,
+                    None,
+                    &HashSet::new(),
+                    restriction,
+                )
                 .into_iter()
                 .map(|(oid, _)| oid)
                 .collect();
@@ -4192,8 +4274,36 @@ pub(super) fn return_exiled_cohort_to_owners_battlefield(
     let cohort = cx.top.exiled_cohorts.get(id).ok_or(EngineError::Illegal(
         "retained exile cohort was not captured",
     ))?;
+    return_exiled_incarnations(
+        cx,
+        cohort,
+        ReturnController::Owner,
+        ParkedStackResolution::dedicated(cx.top.clone()),
+    )
+}
+
+/// Return the cards the bound `ExilePermanents` instruction exiled, continuing the Program from
+/// `cx.parked_stack()` when an entry asks for a choice.
+pub(super) fn return_exiled_cohort(
+    cx: &mut EffectCx<'_>,
+    controller: ReturnController,
+) -> Result<EffectOutcome, EngineError> {
+    let cohort = cx.previous_effect_result.object_refs();
+    let stack = cx.parked_stack();
+    return_exiled_incarnations(cx, cohort, controller, stack)
+}
+
+/// Return every card of `cohort` that is still that incarnation in exile, all at once. An exiled
+/// token isn't a card and never returns (CR 111.8).
+fn return_exiled_incarnations(
+    cx: &mut EffectCx<'_>,
+    cohort: &[TriggerObjectRef],
+    controller: ReturnController,
+    stack: ParkedStackResolution,
+) -> Result<EffectOutcome, EngineError> {
     let entries = cohort
         .iter()
+        .filter(|reference| cx.engine.state.is_card_object(reference.object_id))
         .filter(|reference| {
             cx.engine
                 .state
@@ -4210,21 +4320,17 @@ pub(super) fn return_exiled_cohort_to_owners_battlefield(
                     == reference.zone_change_generation
         })
         .map(|reference| {
-            let owner = cx.engine.state.objects[&reference.object_id].owner;
-            plain_return_entry(cx.engine, reference.object_id, owner)
+            let destination_controller = match controller {
+                ReturnController::Owner => cx.engine.state.objects[&reference.object_id].owner,
+                ReturnController::AbilityController => cx.controller,
+            };
+            plain_return_entry(cx.engine, reference.object_id, destination_controller)
         })
         .collect();
     Ok(
         if cx
             .engine
-            .begin_zone_entry_batch(
-                ParkedStackResolution::dedicated(cx.top.clone()),
-                entries,
-                Zone::Exile,
-                cx.spell_label,
-                None,
-                cx.events,
-            )?
+            .begin_zone_entry_batch(stack, entries, Zone::Exile, cx.spell_label, None, cx.events)?
             .is_none()
         {
             EffectOutcome::Suspended

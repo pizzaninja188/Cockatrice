@@ -364,6 +364,7 @@ impl GameEngine {
             types: c.types,
             supertypes: c.supertypes,
             all_creature_types: c.all_creature_types,
+            colors: c.colors,
             keywords: c.keywords,
             power: c.power,
             counters: object.counters.clone(),
@@ -652,6 +653,13 @@ impl GameEngine {
                         turn_instance: self.state.turn_instance,
                     },
                 )),
+                GameEvent::PhaseBegan {
+                    phase: rv1::PhaseId::EndCombat,
+                    ..
+                } => delayed.extend(
+                    self.state
+                        .dispatch_event_observers(ObservedGameEvent::BeginningOfEndOfCombat),
+                ),
                 GameEvent::PhaseBegan {
                     phase: rv1::PhaseId::Upkeep,
                     active_player,
@@ -3527,6 +3535,10 @@ impl GameEngine {
             all_creature_types: characteristics
                 .as_ref()
                 .is_some_and(|c| c.all_creature_types),
+            colors: characteristics
+                .as_ref()
+                .map(|c| c.colors.clone())
+                .unwrap_or_default(),
             types: characteristics
                 .as_ref()
                 .map(|c| c.types.clone())
@@ -4463,6 +4475,7 @@ impl TriggerSourceSnapshot {
             types: self.types.clone(),
             supertypes: self.supertypes.clone(),
             all_creature_types: self.all_creature_types,
+            colors: self.colors.clone(),
             keywords: self.keywords.clone(),
             power: self.power_toughness.0.map(|p| p.max(0) as u32),
             counters: self.counters.clone(),
@@ -5818,6 +5831,7 @@ mod tests {
             is_token: false,
             supertypes: Vec::new(),
             all_creature_types: false,
+            colors: Vec::new(),
             types: vec!["Creature".into()],
             power_toughness: (None, None),
             event_conditions_checked: false,
@@ -5924,6 +5938,7 @@ mod tests {
             is_token: false,
             supertypes: Vec::new(),
             all_creature_types: false,
+            colors: Vec::new(),
             types: vec!["Enchantment".into(), "Creature".into()],
             power_toughness: (Some(4), Some(3)),
             event_conditions_checked: false,
@@ -6537,6 +6552,7 @@ mod tests {
             is_token: false,
             supertypes: Vec::new(),
             all_creature_types: false,
+            colors: Vec::new(),
             types: vec!["Enchantment".into()],
             power_toughness: (None, None),
             event_conditions_checked: false,
@@ -6661,6 +6677,7 @@ mod tests {
             is_token: false,
             supertypes: Vec::new(),
             all_creature_types: false,
+            colors: Vec::new(),
             types: vec!["Artifact".into()],
             power_toughness: (None, None),
             event_conditions_checked: false,
@@ -6769,6 +6786,7 @@ mod tests {
             is_token: false,
             supertypes: Vec::new(),
             all_creature_types: false,
+            colors: Vec::new(),
             types: vec!["Artifact".into()],
             power_toughness: (None, None),
             event_conditions_checked: false,

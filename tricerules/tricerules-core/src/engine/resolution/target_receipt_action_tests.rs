@@ -253,6 +253,7 @@ fn invoke_copy_action(
                 SpellEffectKind::CreateTokenCopies {
                     who: tricerules_card_model::primitives::PlayerRecipient::Controller,
                     sacrifice_timing: None,
+                    tapped_and_attacking: false,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),
@@ -280,6 +281,7 @@ fn invoke_copy_action(
                     SpellEffectKind::CreateTokenCopies {
                         who: tricerules_card_model::primitives::PlayerRecipient::Controller,
                         sacrifice_timing: None,
+                        tapped_and_attacking: false,
                         count: tricerules_card_model::primitives::Amount::Fixed(1),
                         source: tricerules_card_model::primitives::TokenCopySource::Chosen(
                             Box::new(ObjectFilter::default_creature()),
@@ -293,6 +295,7 @@ fn invoke_copy_action(
                 SpellEffectKind::CreateTokenCopies {
                     who: tricerules_card_model::primitives::PlayerRecipient::Controller,
                     sacrifice_timing: None,
+                    tapped_and_attacking: false,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),
@@ -307,6 +310,7 @@ fn invoke_copy_action(
                 SpellEffectKind::CreateTokenCopies {
                     who: tricerules_card_model::primitives::PlayerRecipient::Controller,
                     sacrifice_timing: None,
+                    tapped_and_attacking: false,
                     count: tricerules_card_model::primitives::Amount::Fixed(1),
                     source: tricerules_card_model::primitives::TokenCopySource::Chosen(Box::new(
                         ObjectFilter::default_creature(),

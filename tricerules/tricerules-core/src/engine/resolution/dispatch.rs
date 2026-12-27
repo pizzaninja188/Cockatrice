@@ -621,6 +621,10 @@ pub(super) fn execute_effect(
             linked_exile_id,
             capture_exile_cohort,
         )?,
+        SpellEffectKind::ExilePermanents { subjects } => zones::exile_permanents(cx, &subjects)?,
+        SpellEffectKind::ReturnExiledCohort { controller } => {
+            zones::return_exiled_cohort(cx, controller)?
+        }
         SpellEffectKind::ReturnExiledCohortToOwnersBattlefield { cohort_id } => {
             zones::return_exiled_cohort_to_owners_battlefield(cx, &cohort_id)?
         }

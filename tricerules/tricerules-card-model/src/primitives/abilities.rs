@@ -1294,6 +1294,9 @@ pub enum TriggerCondition {
     },
     /// Delayed-trigger-only condition: the next end step that begins after creation.
     AtBeginningOfNextEndStep,
+    /// Delayed-trigger-only condition (CR 511.2): the next end of combat step. A combat whose end
+    /// of combat step is skipped does not use it up (CR 603.7b). Fortune, Loyal Steed.
+    AtEndOfCombat,
     /// Delayed-trigger-only condition: the end step of the creating controller's next actual
     /// turn. Extra turns count; a skipped turn does not. If that turn has no end step, the
     /// delayed trigger expires without waiting for a later turn.
@@ -1715,6 +1718,7 @@ impl TriggerCondition {
         matches!(
             self,
             Self::AtBeginningOfNextEndStep
+                | Self::AtEndOfCombat
                 | Self::AtBeginningOfControllerNextTurnEndStep
                 | Self::AtBeginningOfNextTurnUpkeep
                 | Self::WhenControllerLosesControlOf
@@ -1889,6 +1893,7 @@ impl TriggerCondition {
                     ..
                 }
                 | Self::AtBeginningOfNextEndStep
+                | Self::AtEndOfCombat
                 | Self::AtBeginningOfControllerNextTurnEndStep
                 | Self::AtBeginningOfNextTurnUpkeep
                 | Self::WhenControllerLosesControlOf
@@ -2625,6 +2630,7 @@ impl TriggeredAbilityDef {
                 TriggerCondition::AtBeginningOfNextEndStep => {
                     Some("At the beginning of the next end step".into())
                 }
+                TriggerCondition::AtEndOfCombat => Some("At end of combat".into()),
                 _ => None,
             };
             if let (Some(trigger), Some(mut effects)) =

@@ -396,6 +396,14 @@ fn compile_authored_program_children(
         let captures_targeted_player = subject.is_none()
             && affected_player
                 == &Some(crate::primitives::PlayerRecipient::ProgramInputPlayer);
+        // An end of combat child reads its source and captures nothing.
+        if subject.is_none()
+            && affected_player.is_none()
+            && ability.trigger == TriggerCondition::AtEndOfCombat
+        {
+            children.push((instruction.id.clone(), ability.clone(), false, false));
+            return Ok(());
+        }
         if !captures_object && !captures_targeted_player {
             return Err(format!(
                 "nested delayed Program child at {source_path}.program.instruction={} has no supported typed object or player capture",
@@ -428,7 +436,12 @@ fn compile_authored_program_children(
                 instruction.id
             ));
         }
-        children.push((instruction.id.clone(), ability.clone(), captures_object));
+        children.push((
+            instruction.id.clone(),
+            ability.clone(),
+            captures_object,
+            captures_targeted_player,
+        ));
         Ok(())
     })
     .map_err(|reason| RegistryError::InvalidCard {
@@ -436,7 +449,7 @@ fn compile_authored_program_children(
         reason: format!("resolution program owner {parent_owner:?} at {source_path}: {reason}"),
     })?;
 
-    for (instruction_id, ability, captures_object) in children {
+    for (instruction_id, ability, captures_object, captures_targeted_player) in children {
         let program = ability
             .program
             .as_ref()
@@ -458,7 +471,7 @@ fn compile_authored_program_children(
                 targeting: ability.targeting.as_ref(),
                 cast_cost_groups,
                 captured_trigger_object_ref: captures_object,
-                captured_delayed_affected_player: !captures_object,
+                captured_delayed_affected_player: captures_targeted_player,
             },
             &format!("{source_path}.program.instruction={instruction_id}.ability"),
             Some(&ability.trigger),

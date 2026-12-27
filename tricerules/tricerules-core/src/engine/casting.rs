@@ -3915,25 +3915,21 @@ impl GameEngine {
             .tapped_groups
             .iter()
             .flatten()
-            .map(
-                |&(object_id, zone_change_generation)| crate::state::KeywordCostTapFact {
+            .filter_map(|&(object_id, zone_change_generation)| {
+                let tapped = self.event_object_fact(object_id)?;
+                debug_assert_eq!(tapped.zone_change_generation, zone_change_generation);
+                Some(crate::state::KeywordCostTapFact {
                     keyword,
                     permanent,
-                    tapped: crate::state::TriggerObjectRef {
-                        object_id,
-                        zone_change_generation,
-                        controller_at_event: self
-                            .characteristics(object_id)
-                            .map_or(player, |characteristics| characteristics.controller),
-                    },
-                },
-            )
+                    tapped,
+                })
+            })
             .collect::<Vec<_>>();
         self.state
             .turn_history
             .current
             .keyword_cost_taps
-            .extend(facts.iter().copied());
+            .extend(facts.iter().cloned());
         facts
             .into_iter()
             .map(GameEvent::TappedForKeywordCost)

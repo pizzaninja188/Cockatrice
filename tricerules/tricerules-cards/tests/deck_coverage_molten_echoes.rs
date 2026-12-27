@@ -72,7 +72,7 @@ fn molten_echoes_copy_matching_creature_is_a_mandatory_typed_program() {
             if matches!(effect.as_ref(), SpellEffectKind::CreateTokenCopies {
                 count: Amount::Fixed(1),
                 source: TokenCopySource::TriggerObject,
-                copy_exception: None, sacrifice_timing: None,
+                copy_exception: None, tapped_and_attacking: false, sacrifice_timing: None,
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
             })
     ));

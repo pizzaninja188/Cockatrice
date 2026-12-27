@@ -84,7 +84,10 @@ pub(super) fn return_to_owners_hand(
                 (0..cx.targets_by_role.len())
                     .flat_map(|role| cx.current_battlefield_targets(role))
                     .collect()
-            } else if matches!(subject, EffectSubject::PreviousEffectObject) {
+            } else if matches!(
+                subject,
+                EffectSubject::PreviousEffectObject | EffectSubject::PreviousEffectObjects
+            ) {
                 cx.resolve_battlefield_subjects(&subject)
             } else {
                 resolve_zone_effect_subject(

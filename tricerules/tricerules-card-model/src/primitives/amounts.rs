@@ -165,6 +165,14 @@ pub enum CountExpression {
         #[serde(default)]
         filter: Box<PermanentEventFilter>,
     },
+    /// CR 702.122b / 702.171c: the distinct creatures tapped this turn to pay the cost of this
+    /// source incarnation's `keyword` ability, each read as it was when it was tapped. Rideable
+    /// Mantis asks whether a creature of one color saddled it.
+    TappedForSourceKeywordThisTurn {
+        keyword: super::ActivatedKeyword,
+        #[serde(default)]
+        filter: Box<PermanentEventFilter>,
+    },
     /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
     /// using last-known counters if it has departed.
     SourceTotalCounterCount,
@@ -407,7 +415,9 @@ pub struct QuantityTerm {
 impl CountExpression {
     pub(crate) fn requires_source_context(&self) -> bool {
         match self {
-            Self::SourceCounterCount { .. } | Self::SourceTotalCounterCount => true,
+            Self::SourceCounterCount { .. }
+            | Self::SourceTotalCounterCount
+            | Self::TappedForSourceKeywordThisTurn { .. } => true,
             Self::ObjectCharacteristic {
                 object: ConditionObjectRef::Source | ConditionObjectRef::AttachedObject,
                 ..
@@ -708,7 +718,8 @@ impl CountExpression {
                 ..
             } => Err("PlayersMatching does not support TargetedPlayer".into()),
             Self::SpellsCastLastTurn { filter, .. } => filter.validate(),
-            Self::PermanentsEnteredThisTurn { filter, .. } => filter.validate(),
+            Self::PermanentsEnteredThisTurn { filter, .. }
+            | Self::TappedForSourceKeywordThisTurn { filter, .. } => filter.validate(),
             Self::PlayersInGame { .. }
             | Self::PlayersMatching { .. }
             | Self::PermanentCardsEnteredGraveyardThisTurn { .. }

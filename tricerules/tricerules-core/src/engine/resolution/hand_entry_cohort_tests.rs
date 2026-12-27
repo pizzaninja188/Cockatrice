@@ -37,7 +37,7 @@ fn hand_entry_stack_item(
         SpellEffectKind::PutPermanentFromHand {
             filter,
             max_mana_value: None,
-            up_to_count,
+            up_to_count: tricerules_card_model::Amount::Fixed(up_to_count),
             tapped: false,
             tapped_and_attacking: None,
         },
@@ -505,7 +505,7 @@ fn permanent_cards_drawn_before_the_choice_are_eligible_for_the_same_hand_effect
         SpellEffectKind::PutPermanentFromHand {
             filter: None,
             max_mana_value: None,
-            up_to_count: 7,
+            up_to_count: tricerules_card_model::Amount::Fixed(7),
             tapped: false,
             tapped_and_attacking: None,
         },

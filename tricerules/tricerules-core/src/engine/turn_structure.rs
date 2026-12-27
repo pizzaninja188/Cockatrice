@@ -165,6 +165,29 @@ impl GameEngine {
         Ok(())
     }
 
+    /// CR 511.1-2: begin the end of combat step, however combat reached it. "At end of combat"
+    /// abilities trigger as it begins, before the active player gets priority.
+    pub(super) fn begin_end_of_combat_step(&mut self, ev: &mut Vec<rv1::RuledEvent>) {
+        let ap = self.state.active_player_id();
+        self.state.turn_step = TurnStep::EndCombat;
+        if let Some(i) = self.state.player_idx(ap) {
+            self.state.priority_idx = i;
+        }
+        self.state.passes_since_stack_change = 0;
+        ev.push(ev_phase(self, rv1::PhaseId::EndCombat));
+        self.fire_triggers(
+            &[GameEvent::PhaseBegan {
+                phase: rv1::PhaseId::EndCombat,
+                active_player: ap,
+            }],
+            ev,
+        );
+        self.flush_staged_triggers(ev);
+        if self.state.blocking_choice().is_none() {
+            ev.push(ev_priority_changed(self));
+        }
+    }
+
     fn begin_phase(
         &mut self,
         phase: TurnPhase,

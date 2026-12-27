@@ -1122,6 +1122,11 @@ impl CharacteristicsEvaluator<'_> {
                 filter,
                 context,
             ))),
+            CountExpression::TappedForSourceKeywordThisTurn { keyword, filter } => {
+                Some(i64::from(super::history::tapped_for_source_keyword_count(
+                    self.state, *keyword, filter, context,
+                )))
+            }
             // CR 700.5: mana-cost symbols are layer-independent; a projected entrant is not yet
             // on the battlefield, so it never contributes to the devotion that admits it.
             CountExpression::Devotion { color } => Some(i64::from(devotion_value(

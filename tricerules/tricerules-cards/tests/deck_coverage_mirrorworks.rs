@@ -86,7 +86,7 @@ fn mirrorworks_is_registered_as_a_complete_card() {
                 if matches!(effect.as_ref(), tricerules_cards::SpellEffectKind::CreateTokenCopies {
                     count: tricerules_cards::Amount::Fixed(1),
                     source: TokenCopySource::TriggerObject,
-                    copy_exception: None, sacrifice_timing: None,
+                    copy_exception: None, tapped_and_attacking: false, sacrifice_timing: None,
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 })
         )

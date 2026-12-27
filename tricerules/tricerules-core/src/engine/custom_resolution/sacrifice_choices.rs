@@ -23,12 +23,15 @@ impl GameEngine {
         let source = self
             .trigger_source_snapshot(oid)
             .ok_or(EngineError::Illegal("sacrificed object missing"))?;
-        let was_creature = self
+        let characteristics = self
             .characteristics(oid)
-            .is_some_and(|value| value.is_creature());
+            .ok_or(EngineError::Illegal("sacrificed object missing"))?;
+        let was_creature = characteristics.is_creature();
 
         let zone_snapshot = self.snapshot_zone_event();
         let died = sacrifice_permanent(&mut self.state, self.registry, oid)?;
+
+        let receipt = self.sacrifice_receipt(pending.deciding_player, &source, &characteristics)?;
 
         let mut ev = vec![
             permanent_moved_event(
@@ -50,13 +53,7 @@ impl GameEngine {
         );
         let _ = self.apply_sbas(&mut ev);
         let result = CardResultCohort {
-            cards: vec![payment::card_result_entry(
-                &self.state,
-                self.registry,
-                CardResultAction::Sacrifice,
-                pending.deciding_player,
-                oid,
-            )],
+            cards: vec![receipt],
             program_discard_result: None,
             incomplete: false,
         };

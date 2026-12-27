@@ -1780,13 +1780,7 @@ impl GameEngine {
                 if !self.active_player_has_eligible_attackers() {
                     // No eligible attackers — skip all declare substeps.
                     self.state.combat = None;
-                    self.state.turn_step = EndCombat;
-                    if let Some(i) = self.state.player_idx(ap) {
-                        self.state.priority_idx = i;
-                    }
-                    self.state.passes_since_stack_change = 0;
-                    ev.push(ev_phase(self, rv1::PhaseId::EndCombat));
-                    ev.push(ev_priority_changed(self));
+                    self.begin_end_of_combat_step(ev);
                 } else {
                     self.state.turn_step = DeclareAttackers;
                     if let Some(i) = self.state.player_idx(ap) {
@@ -1910,13 +1904,7 @@ impl GameEngine {
             }
             CombatDamage => {
                 self.clear_step_mana_pools();
-                self.state.turn_step = EndCombat;
-                if let Some(i) = self.state.player_idx(ap) {
-                    self.state.priority_idx = i;
-                }
-                self.state.passes_since_stack_change = 0;
-                ev.push(ev_phase(self, rv1::PhaseId::EndCombat));
-                ev.push(ev_priority_changed(self));
+                self.begin_end_of_combat_step(ev);
             }
             EndCombat | Main2 => {
                 if let Some(batch) = self.end_phase(ev)? {

@@ -92,3 +92,109 @@ fn issue_562_payer_filters_need_a_source_identified_selection() {
         "WheneverSelfTappedForKeywordCost needs distinct keywords",
     );
 }
+
+const SADDLERS: &str = "(kind: Creature, tapped_for_source_keyword: Some(Saddle))";
+
+/// An attack trigger whose Program is these steps.
+fn attack_program(steps: &str) -> String {
+    mount(
+        SADDLE_ABILITY,
+        &format!(
+            r#"(ability_id: "attack", presentation: Fallback, trigger: WheneverSelfAttacks(minimum_other_attackers: 0), program: Some((body: (steps: [{steps}]))))"#
+        ),
+    )
+}
+
+fn accept(raw: &str) {
+    if let Err(error) = CardRegistry::from_chunks_and_tokens(&[raw], &[]) {
+        panic!("{error}\n{raw}");
+    }
+}
+
+#[test]
+fn issue_562_only_an_ability_can_choose_or_sacrifice_its_saddlers() {
+    let choose = format!(
+        r#"(id: "choose", bind: ["chosen"], kind: Perform(ChoosePermanents(filter: {SADDLERS}, min: 0, max: 1)))"#
+    );
+    let bounce = r#"(id: "bounce", input: "chosen", kind: Perform(ReturnToOwnersHand(subject: PreviousEffectObjects)))"#;
+    accept(&attack_program(&format!("{choose}, {bounce}")));
+    let spell = |steps: &str| {
+        format!(
+            r#"(id: "spell_fixture", name: "Spell fixture", face_id: "spell_fixture", types: ["Sorcery"], spell_program: Some((body: (steps: [{steps}]))))"#
+        )
+    };
+    accept(&spell(&format!(
+        "{}, {bounce}",
+        choose.replace(SADDLERS, "(kind: Creature)")
+    )));
+    reject(
+        &spell(&format!("{choose}, {bounce}")),
+        "tapped_for_source_keyword",
+    );
+
+    let sacrifice = |players: &str, filter: &str| {
+        format!(
+            r#"(id: "sacrifice", kind: Perform(ChooseAndSacrifice(players: {players}, count: 1, filter: {filter}, optional: true)))"#
+        )
+    };
+    accept(&attack_program(&sacrifice("Controller", SADDLERS)));
+    let reason = "keyword payer requires an ability and its controller";
+    reject(&attack_program(&sacrifice("EachPlayer", SADDLERS)), reason);
+    reject(&spell(&sacrifice("Controller", SADDLERS)), reason);
+    reject(
+        &attack_program(&sacrifice(
+            "Controller",
+            &format!("(any_of: Some([{SADDLERS}, (kind: AnyPermanent)]))"),
+        )),
+        "tapped_for_source_keyword",
+    );
+}
+
+#[test]
+fn issue_562_end_of_combat_and_exile_cohort_programs_are_closed() {
+    let blink = format!(
+        r#"(id: "choose", bind: ["chosen"], kind: Perform(ChoosePermanents(filter: {SADDLERS}, min: 0, max: 1))), (id: "exile", bind: ["exiled"], input: "chosen", kind: Perform(ExilePermanents(subjects: [Source, PreviousEffectObjects]))), (id: "return", input: "exiled", kind: Perform(ReturnExiledCohort(controller: Owner)))"#
+    );
+    accept(&attack_program(&blink));
+    let delayed = |trigger: &str| {
+        attack_program(&format!(
+            r#"(id: "later", kind: Perform(CreateDelayedTrigger(subject: None, ability: (ability_id: "later", presentation: Fallback, trigger: {trigger}, program: Some((body: (steps: [{blink}])))))))"#
+        ))
+    };
+    accept(&delayed("AtEndOfCombat"));
+    reject(
+        &delayed("AtBeginningOfNextTurnUpkeep"),
+        "operation whitelist",
+    );
+
+    // The condition only ever watches from a delayed trigger.
+    reject(
+        &mount(
+            SADDLE_ABILITY,
+            r#"(ability_id: "printed", presentation: Fallback, trigger: AtEndOfCombat, effect: [Draw(count: 1)])"#,
+        ),
+        "delayed",
+    );
+    reject(
+        &attack_program(&blink.replace("[Source, PreviousEffectObjects]", "[Source]")),
+        "ExilePermanents requires",
+    );
+    // Only an `ExilePermanents` result can be returned this way.
+    reject(
+        &attack_program(&blink.replace(r#"input: "exiled""#, r#"input: "chosen""#)),
+        "wrong type",
+    );
+}
+
+#[test]
+fn issue_562_attacking_copies_copy_only_the_creature_an_ability_chose() {
+    let copy = r#"(ability_id: "copy", presentation: Fallback, trigger: WheneverSelfAttacks(minimum_other_attackers: 0), effect: [CreateTokenCopies(count: 1, source: Source, tapped_and_attacking: true)])"#;
+    reject(
+        &mount(SADDLE_ABILITY, copy),
+        "tapped_and_attacking requires",
+    );
+    accept(&mount(
+        SADDLE_ABILITY,
+        &copy.replace(", tapped_and_attacking: true", ""),
+    ));
+}

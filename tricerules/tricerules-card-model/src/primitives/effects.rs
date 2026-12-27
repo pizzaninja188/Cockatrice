@@ -1517,8 +1517,8 @@ fn is_one(value: &u32) -> bool {
     *value == 1
 }
 
-fn default_put_permanent_from_hand_up_to_count() -> u32 {
-    1
+fn default_put_permanent_from_hand_up_to_count() -> Amount {
+    Amount::Fixed(1)
 }
 
 /// Registry token id of the predefined Clue token (CR 111.10f) that `Investigate` creates.
@@ -1686,7 +1686,8 @@ pub enum SpellEffectKind {
     /// Optionally put a permanent card from the resolving spell or ability controller's hand onto
     /// the battlefield. PuPu UFO narrows the private choice to lands; Kodama of the East Tree adds
     /// an observed-object mana-value ceiling and retains exact trigger provenance through the
-    /// choice. `up_to_count` is the authored maximum for this optional selection. `tapped` is
+    /// choice. `up_to_count` is the maximum for this optional selection, read as the instruction
+    /// resolves; 0 asks nothing (The Gitrog, Ravenous Ride: "up to X land cards"). `tapped` is
     /// "onto the battlefield tapped" (Lessons from Life, Embrace the Paradox).
     PutPermanentFromHand {
         #[serde(default)]
@@ -1694,7 +1695,7 @@ pub enum SpellEffectKind {
         #[serde(default)]
         max_mana_value: Option<ManaValueLimit>,
         #[serde(default = "default_put_permanent_from_hand_up_to_count")]
-        up_to_count: u32,
+        up_to_count: Amount,
         #[serde(default)]
         tapped: bool,
         /// A chosen card matching this enters tapped and attacking (CR 508.4), whatever `tapped`
@@ -2738,6 +2739,17 @@ pub enum SpellEffectKind {
         subject: EffectSubject,
         placement: LibraryPlacement,
     },
+    /// Exile the source and/or every permanent an earlier instruction chose, in one event, and
+    /// publish the exact exiled incarnations for `ReturnExiledCohort`. Fortune, Loyal Steed.
+    ExilePermanents {
+        subjects: Vec<EffectSubject>,
+    },
+    /// Return the cards the bound `ExilePermanents` exiled, simultaneously, if each is still that
+    /// incarnation in exile (CR 400.7). A token never returns (CR 111.8).
+    ReturnExiledCohort {
+        #[serde(default)]
+        controller: ReturnController,
+    },
     /// CR 400.3 / 701.24: move every current permanent-valued subject into its owner's library,
     /// then shuffle each affected library once. Subjects share one simultaneous departure
     /// snapshot. Floodpits Drowner and Void Stalker use this indivisible instruction.
@@ -3052,6 +3064,11 @@ pub enum SpellEffectKind {
         /// Duplication), covering every token the instruction made.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
+        /// "Create a tapped and attacking token that's a copy of it" (Calamity, Galloping
+        /// Inferno). The controller chooses whom each token attacks (CR 508.4); with nobody to
+        /// attack, the tokens still enter tapped.
+        #[serde(default, skip_serializing_if = "is_false")]
+        tapped_and_attacking: bool,
     },
     /// CR 701.36: choose a creature token you control during resolution, then copy it.
     /// Untargeted (Wake the Reflections, Rootborn Defenses).
@@ -4645,6 +4662,10 @@ impl SpellEffectKind {
             | Self::ChooseHandCards { count: amount, .. }
             | Self::ExileTopWithPlayPermission { count: amount, .. }
             | Self::SearchLibrary { count: amount, .. }
+            | Self::PutPermanentFromHand {
+                up_to_count: amount,
+                ..
+            }
             | Self::SetSourceBasePower { amount } => Some(amount),
             Self::LoseLife {
                 amount: LifeAmount::Amount(amount),
@@ -5347,9 +5368,9 @@ impl SpellEffectKind {
             Self::CreateDelayedTrigger { subject, .. } => {
                 subject.as_ref().is_some_and(is_previous_object)
             }
-            Self::ShufflePermanentsIntoOwnersLibraries { subjects, .. } => {
-                subjects.iter().any(is_previous_object)
-            }
+            Self::ShufflePermanentsIntoOwnersLibraries { subjects, .. }
+            | Self::ExilePermanents { subjects } => subjects.iter().any(is_previous_object),
+            Self::ReturnExiledCohort { .. } => true,
             Self::ReturnTriggeredCard { reference, .. } => {
                 *reference == TriggeredCardReference::PreviousEffectObject
             }
@@ -6070,6 +6091,9 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileAll { .. }
             | SpellEffectKind::SacrificeAll { .. }
             | SpellEffectKind::ReturnAllToOwnersHand { .. }
+            // `validate` admits only untargeted subjects.
+            | SpellEffectKind::ExilePermanents { .. }
+            | SpellEffectKind::ReturnExiledCohort { .. }
             | SpellEffectKind::DamageAll { .. }
             | SpellEffectKind::CreateTokens { .. }
             | SpellEffectKind::CreateAttachedTokens {
@@ -7052,7 +7076,10 @@ impl SpellEffectKind {
             Self::ShuffleLibrary { who } if *who != PlayerRecipient::Controller => {
                 return Err("ShuffleLibrary shuffles its controller's library".into())
             }
-            Self::PutPermanentFromHand { up_to_count, .. } if !(1..=7).contains(up_to_count) => {
+            Self::PutPermanentFromHand {
+                up_to_count: Amount::Fixed(count),
+                ..
+            } if !(1..=7).contains(count) => {
                 return Err("PutPermanentFromHand up_to_count must be in 1..=7".into())
             }
             Self::ExileAll {
@@ -7524,7 +7551,8 @@ impl SpellEffectKind {
             for filter in filter.iter().chain(tapped_and_attacking) {
                 filter.validate()?;
             }
-            if tapped_and_attacking.is_some() && *up_to_count != 1 {
+            up_to_count.validate_effect(context)?;
+            if tapped_and_attacking.is_some() && *up_to_count != Amount::Fixed(1) {
                 return Err(
                     "PutPermanentFromHand tapped_and_attacking supports only one card".into(),
                 );
@@ -7811,9 +7839,20 @@ impl SpellEffectKind {
             source,
             who,
             copy_exception,
+            tapped_and_attacking,
             ..
         } = self
         {
+            // The controller chooses whom the tokens attack, once, for one instruction's batch.
+            if *tapped_and_attacking
+                && (context != EffectContext::Ability
+                    || !matches!(source, TokenCopySource::PreviousEffectObject { .. }))
+            {
+                return Err(
+                    "CreateTokenCopies tapped_and_attacking requires an ability copying its PreviousEffectObject"
+                        .into(),
+                );
+            }
             if !who.is_controller()
                 && !matches!(
                     (who, source),
@@ -7965,6 +8004,20 @@ impl SpellEffectKind {
                         );
                     }
                 }
+            }
+        }
+        if let SpellEffectKind::ExilePermanents { subjects } = self {
+            if context != EffectContext::Ability
+                || !matches!(
+                    subjects.as_slice(),
+                    [EffectSubject::PreviousEffectObjects]
+                        | [EffectSubject::Source, EffectSubject::PreviousEffectObjects]
+                )
+            {
+                return Err(
+                    "ExilePermanents requires an ability and PreviousEffectObjects, optionally after Source"
+                        .into(),
+                );
             }
         }
         if let SpellEffectKind::ShuffleNonlandPermanentsIntoOwnersLibraries { players } = self {
@@ -8800,7 +8853,19 @@ impl SpellEffectKind {
                 restriction,
                 optional,
             } => {
-                filter.validate_characteristic_constraints()?;
+                // "Sacrifice a creature that saddled it" reads the resolving ability's own source,
+                // so only its controller can be asked.
+                let mut characteristics = filter.clone();
+                if characteristics.tapped_for_source_keyword.take().is_some()
+                    && (context != EffectContext::Ability
+                        || *players != PlayerRecipient::Controller)
+                {
+                    return Err(
+                        "ChooseAndSacrifice of a keyword payer requires an ability and its controller"
+                            .into(),
+                    );
+                }
+                characteristics.validate_characteristic_constraints()?;
                 if !matches!(
                     players,
                     PlayerRecipient::Controller
@@ -8836,7 +8901,6 @@ impl SpellEffectKind {
                     leaf.controller == TargetController::Any
                         && leaf.owner == super::TargetOwner::Any
                         && leaf.excluded_objects.is_empty()
-                        && leaf.tapped_for_source_keyword.is_none()
                 }) {
                     return Err(
                         "ChooseAndSacrifice.filter cannot constrain controller, owner, or exclude objects"
@@ -9066,11 +9130,12 @@ impl SpellEffectKind {
                     && !matches!(
                         ability.trigger,
                         TriggerCondition::AtBeginningOfNextTurnUpkeep
+                            | TriggerCondition::AtEndOfCombat
                     )
                     && !Self::is_memory_jar_delayed(ability)
                 {
                     return Err(
-                        "subjectless CreateDelayedTrigger requires a next-turn upkeep condition"
+                        "subjectless CreateDelayedTrigger requires a next-turn upkeep or end of combat condition"
                             .into(),
                     );
                 }
@@ -9107,11 +9172,17 @@ impl SpellEffectKind {
                             ability.trigger,
                             TriggerCondition::AtBeginningOfNextTurnUpkeep
                         );
+                    // Its body reads the creating ability's source and captures nothing else.
+                    let source_ability_profile = context == EffectContext::Ability
+                        && subject.is_none()
+                        && affected_player.is_none()
+                        && ability.trigger == TriggerCondition::AtEndOfCombat;
                     if !matches!(subject, Some(EffectSubject::PreviousEffectObject))
                         && !spell_captured_player_profile
+                        && !source_ability_profile
                     {
                         return Err(
-                            "authored delayed programs require the exact PreviousEffectObject capture"
+                            "authored delayed programs require the exact PreviousEffectObject capture or an end of combat ability"
                                 .into(),
                         );
                     }
@@ -11176,6 +11247,7 @@ mod issue_158_predicate_tests {
 
 #[cfg(test)]
 mod activated_x_mana_value_limit_tests {
+    use super::Amount;
     use super::{EffectContext, ManaValueLimit, ObjectFilter, SpellEffectKind};
 
     #[test]
@@ -11202,7 +11274,7 @@ mod activated_x_mana_value_limit_tests {
         let hand_entry = |limit| SpellEffectKind::PutPermanentFromHand {
             filter: None,
             max_mana_value: Some(limit),
-            up_to_count: 1,
+            up_to_count: Amount::Fixed(1),
             tapped: false,
             tapped_and_attacking: None,
         };
@@ -11288,13 +11360,16 @@ mod activated_x_mana_value_limit_tests {
                 .expect("legacy hand-entry RON parses");
         assert!(matches!(
             legacy,
-            SpellEffectKind::PutPermanentFromHand { up_to_count: 1, .. }
+            SpellEffectKind::PutPermanentFromHand {
+                up_to_count: Amount::Fixed(1),
+                ..
+            }
         ));
 
         let hand_entry = |up_to_count| SpellEffectKind::PutPermanentFromHand {
             filter: None,
             max_mana_value: None,
-            up_to_count,
+            up_to_count: Amount::Fixed(up_to_count),
             tapped: false,
             tapped_and_attacking: None,
         };

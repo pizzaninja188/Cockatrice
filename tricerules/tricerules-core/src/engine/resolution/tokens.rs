@@ -11,6 +11,7 @@ pub(super) fn create_token_copies(
         who,
         copy_exception,
         sacrifice_timing,
+        tapped_and_attacking,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -102,13 +103,13 @@ pub(super) fn create_token_copies(
         if let Some(exception) = copy_exception.as_ref() {
             copying::apply_token_copy_exception(&mut snapshot, exception)?;
         }
-        let Some(produced_objects) = cx.engine.create_tokens(
-            TokenCreationRequest::copies_of(&snapshot, count, recipients, cx.spell_label),
-            parked_stack,
-            false,
-            sacrifice_timing,
-            cx.events,
-        )?
+        let request = TokenCreationRequest::copies_of(&snapshot, count, recipients, cx.spell_label);
+        if tapped_and_attacking {
+            return begin_attacking_tokens(cx, request, sacrifice_timing);
+        }
+        let Some(produced_objects) =
+            cx.engine
+                .create_tokens(request, parked_stack, false, sacrifice_timing, cx.events)?
         else {
             return Ok(EffectOutcome::Suspended);
         };
@@ -692,45 +693,51 @@ pub(super) fn create_attacking_tokens(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let item = cx.top.clone();
-    let parked_stack = cx.parked_stack();
     let controller = cx.controller;
     let count = cx.engine.resolve_amount(
         &count,
-        AmountContext::for_stack_item(&item, controller)
+        AmountContext::for_stack_item(cx.top, controller)
             .with_previous_effect_result(cx.previous_effect_result),
     );
-    if count == 0 {
+    let request = TokenCreationRequest {
+        token_id: &token,
+        copy: None,
+        count,
+        recipients: vec![controller],
+        spell_label: cx.spell_label,
+    };
+    begin_attacking_tokens(cx, request, sacrifice_timing)
+}
+
+/// CR 508.4: create the requested tokens tapped and attacking. The resolving controller chooses
+/// whom each one attacks; with nobody to attack they enter tapped and never attack (CR 508.4a).
+fn begin_attacking_tokens(
+    cx: &mut EffectCx<'_>,
+    request: TokenCreationRequest<'_>,
+    sacrifice_timing: Option<DelayedTokenSacrificeTiming>,
+) -> Result<EffectOutcome, EngineError> {
+    if request.count == 0 {
         return Ok(EffectOutcome::Continue);
     }
-    let options = cx.engine.legal_combat_defender_options();
-    if options.is_empty() {
-        return Err(EngineError::Illegal(
-            "no legal defending recipient for attacking tokens",
-        ));
-    }
-    let (entries, logs) = cx.engine.prepare_token_entries(
-        TokenCreationRequest {
-            token_id: &token,
-            copy: None,
-            count,
-            recipients: vec![controller],
-            spell_label: cx.spell_label,
-        },
-        true,
-    )?;
+    let item = cx.top.clone();
+    let parked_stack = cx.parked_stack();
+    let controller = cx.controller;
+    let options = cx.engine.attacking_entry_options(controller);
+    let (entries, logs) = cx.engine.prepare_token_entries(request, true)?;
     let minted_ids = entries
         .iter()
         .map(|entry| entry.event.object_id)
         .collect::<Vec<_>>();
-    if options.len() == 1 {
-        let defenders = vec![options[0]; entries.len()];
+    if options.len() <= 1 || entries.is_empty() {
+        let attacking = options.first().map(|&option| AttackingTokenBatch {
+            defenders: minted_ids.iter().map(|&token| (token, option)).collect(),
+        });
         if cx.engine.begin_token_entry_batch_with_stack(
             parked_stack.clone(),
             entries,
             logs,
             TokenEntryBatchOptions {
-                attacking: Some(AttackingTokenBatch { defenders }),
+                attacking,
                 delayed_sacrifice: sacrifice_timing,
                 ..Default::default()
             },

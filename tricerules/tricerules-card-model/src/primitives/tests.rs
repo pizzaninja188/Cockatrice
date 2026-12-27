@@ -4676,6 +4676,7 @@ fn trigger_object_copy_is_trigger_context_scoped() {
         source: TokenCopySource::TriggerObject,
         copy_exception: None,
         sacrifice_timing: None,
+        tapped_and_attacking: false,
     };
     assert!(effect.uses_trigger_object_reference());
     assert!(effect

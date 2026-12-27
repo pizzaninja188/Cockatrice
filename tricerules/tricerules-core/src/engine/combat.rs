@@ -1563,6 +1563,50 @@ impl GameEngine {
             .collect()
     }
 
+    /// CR 506.3b, 508.4a: whom a permanent `controller` puts onto the battlefield attacking can
+    /// attack. Empty outside a declared attack, or under a nonattacking player's control; the
+    /// permanent then enters but is never an attacking creature.
+    pub(super) fn attacking_entry_options(
+        &self,
+        controller: PlayerId,
+    ) -> Vec<rv1::CombatDefenderOption> {
+        if controller != self.state.active_player_id()
+            || self
+                .state
+                .combat
+                .as_ref()
+                .is_none_or(|combat| !combat.attackers_declared)
+        {
+            return Vec::new();
+        }
+        self.legal_combat_defender_options()
+    }
+
+    /// Add the entered tokens that can attack the recipient chosen for them. A token that isn't a
+    /// creature, or whose recipient is gone, is on the battlefield but never attacks (CR 508.4a).
+    pub(super) fn add_attacking_tokens(
+        &mut self,
+        entered: &[ObjectId],
+        defenders: Vec<(ObjectId, rv1::CombatDefenderOption)>,
+    ) -> Result<Vec<rv1::AttackAssignment>, EngineError> {
+        let (tokens, defenders): (Vec<_>, Vec<_>) = defenders
+            .into_iter()
+            .filter(|(token, option)| {
+                entered.contains(token)
+                    && self.characteristics(*token).is_some_and(|values| {
+                        values.is_creature()
+                            && self
+                                .attacking_entry_options(values.controller)
+                                .contains(option)
+                    })
+            })
+            .unzip();
+        if tokens.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.add_attacking_objects(&tokens, &defenders)
+    }
+
     pub(super) fn add_attacking_objects(
         &mut self,
         object_ids: &[ObjectId],
@@ -2013,16 +2057,10 @@ impl GameEngine {
         if assignments.is_empty() {
             self.clear_step_mana_pools();
             self.state.combat = None;
-            self.state.turn_step = TurnStep::EndCombat;
-            if let Some(i) = self.state.player_idx(ap) {
-                self.state.priority_idx = i;
-            }
-            self.state.passes_since_stack_change = 0;
             let mut b2 = RuledEventBatch::default();
             b2.events
                 .push(ev_log("No attackers — skipped to end combat".to_string()));
-            b2.events.push(ev_phase(self, rv1::PhaseId::EndCombat));
-            b2.events.push(ev_priority_changed(self));
+            self.begin_end_of_combat_step(&mut b2.events);
             fill_legal(&mut b2, self);
             return Ok(b2);
         }

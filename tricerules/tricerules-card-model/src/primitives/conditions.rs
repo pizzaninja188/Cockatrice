@@ -968,6 +968,9 @@ pub struct PermanentEventFilter {
     /// control attack" (Clandestine Meddler).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_designations: Vec<super::PermanentDesignation>,
+    /// The permanent was this color at the event: "saddled by a blue creature" (Rideable Mantis).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_color: Option<super::Color>,
     /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
     /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed

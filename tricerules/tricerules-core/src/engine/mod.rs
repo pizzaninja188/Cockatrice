@@ -1091,6 +1091,7 @@ struct TriggerSourceSnapshot {
     owner: PlayerId,
     is_token: bool,
     all_creature_types: bool,
+    colors: Vec<Color>,
     power_toughness: (Option<i64>, Option<i64>),
     object_id: ObjectId,
     card_id: String,

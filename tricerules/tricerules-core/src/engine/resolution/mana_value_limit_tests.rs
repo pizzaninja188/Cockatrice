@@ -252,7 +252,7 @@ fn put_permanent_from_hand_rejects_activated_x_before_any_hand_choice_or_move() 
     let effect = SpellEffectKind::PutPermanentFromHand {
         filter: None,
         max_mana_value: Some(ManaValueLimit::ActivatedAbilityX),
-        up_to_count: 1,
+        up_to_count: tricerules_card_model::Amount::Fixed(1),
         tapped: false,
         tapped_and_attacking: None,
     };

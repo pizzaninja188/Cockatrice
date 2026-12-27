@@ -79,6 +79,7 @@ impl ActivatedAbilityDef {
             cost_modifiers: Vec::new(),
             effect: vec![SpellEffectKind::CreateTokenCopies {
                 sacrifice_timing: None,
+                tapped_and_attacking: false,
                 count: Amount::Fixed(1),
                 source: TokenCopySource::SourceCard,
                 who: PlayerRecipient::Controller,

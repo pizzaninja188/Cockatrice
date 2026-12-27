@@ -426,6 +426,13 @@ pub(in crate::engine) fn permanent_choice_prompt(
             TargetController::DefendingPlayer => " the defending player controls",
         }
     };
+    // CR 702.171c, 702.122b: "a creature that saddled it this turn".
+    let payer = match filter.tapped_for_source_keyword {
+        None => "",
+        Some(tricerules_card_model::ActivatedKeyword::Saddle) => " that saddled it this turn",
+        Some(tricerules_card_model::ActivatedKeyword::Crew) => " that crewed it this turn",
+    };
+    let controller = format!("{controller}{payer}");
 
     if min == 1 && max == 1 {
         format!("Choose a {singular}{controller}.")
@@ -575,21 +582,14 @@ pub(super) fn choose_permanents(
                 .state
                 .objects
                 .get(oid)
+                .filter(|object| !object.face_down)
                 .map(|object| object.card_id.clone())
                 .unwrap_or_default()
         })
         .collect::<Vec<_>>();
     let candidate_names = candidates
         .iter()
-        .map(|oid| {
-            cx.engine
-                .state
-                .objects
-                .get(oid)
-                .and_then(|object| cx.engine.registry.get(&object.card_id))
-                .map(|definition| definition.name.clone())
-                .unwrap_or_else(|| "[object]".to_string())
-        })
+        .map(|oid| object_display_name(&cx.engine.state, cx.engine.registry, *oid))
         .collect::<Vec<_>>();
     let prompt = if max == 1 && constraints.contains(&PermanentChoiceConstraint::CanBecomeSuspected)
     {
@@ -1431,10 +1431,18 @@ pub(in crate::engine) fn card_result_characteristic_sum(
                         _ => 0,
                     }
                 } else {
-                    let (power, toughness) = engine.object_power_toughness(
-                        entry.object_id,
-                        engine.card_result_generation(entry),
-                    );
+                    // CR 608.2h: a permanent this action moved is read as it last existed on the
+                    // battlefield, not as the new object it became.
+                    let generation = match entry.provenance {
+                        crate::state::CardResultProvenance::CommittedMovement {
+                            input_zone: Zone::Battlefield,
+                            input_generation,
+                            ..
+                        } => input_generation,
+                        _ => engine.card_result_generation(entry),
+                    };
+                    let (power, toughness) =
+                        engine.object_power_toughness(entry.object_id, generation);
                     match characteristic {
                         ObjectCharacteristic::Power => power,
                         ObjectCharacteristic::Toughness => toughness,

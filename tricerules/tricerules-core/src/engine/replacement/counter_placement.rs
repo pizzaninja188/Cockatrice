@@ -530,6 +530,7 @@ impl GameEngine {
                                 types: characteristics.types.clone(),
                                 supertypes: characteristics.supertypes.clone(),
                                 all_creature_types: characteristics.all_creature_types,
+                                colors: characteristics.colors.clone(),
                                 keywords: characteristics.keywords.clone(),
                                 power: characteristics.power,
                                 // Its entry counters are the event being replaced.
