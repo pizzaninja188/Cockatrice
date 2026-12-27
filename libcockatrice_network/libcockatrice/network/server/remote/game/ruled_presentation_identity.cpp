@@ -157,7 +157,13 @@ bool supportedSchema()
         // and numbers are unchanged. Copies that no permanent prepared omit preparation_source. The
         // copy's own object id stays paired with its generation below.
         // OpeningActions.keep_hand_size and redraw_hand_size (per-player) are card counts.
-        const QByteArray expected("c13f8c2e8887d08e224d5d578112d2e4555a9b56232fbcbfc9967ff24ef3f278");
+        // Banding (CR 702.22) adds AttackAssignment.band, a public label with no meaning outside its
+        // declaration, and per-player LegalActions.banding_attacker_ids, object ids projected below.
+        // Combat damage sources and recipients can each be an attacker or a blocker, so
+        // DamagePair.recipient_id, AssignCombatDamage.source_id and CombatDamageAssigned.source_id
+        // rename fields already projected. The per-player CombatDamageOffer and CombatDamageRecipient
+        // add object ids projected below, damage amounts and a boolean.
+        const QByteArray expected("a5d831beba0e7f5c47215d0761da2a7b0523e9e7c77abf2bd47be66c905c8c23");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -170,16 +176,17 @@ bool supportedSchema()
 const QSet<QString> &objectFields()
 {
     static const QSet<QString> fields = {
-        "SubmitTriggerOrder.trigger_object_id", "DamagePair.blocker_id", "AssignCombatDamage.attacker_id",
+        "SubmitTriggerOrder.trigger_object_id", "DamagePair.recipient_id", "AssignCombatDamage.source_id",
         "BlockPair.attacker_id", "BlockPair.blocker_id", "LegalTargetGroup.valid_permanent_ids",
         "LegalTargetGroup.valid_stack_ids", "LegalTargetGroup.valid_graveyard_ids",
         "LegalTargetGroup.valid_exile_ids",
         "ExilePlayPermissionGroup.object_ids", "LegalActions.attack_requirement_ids",
         "LegalActions.required_blocker_ids", "LegalActions.selectable_attacker_ids",
+        "LegalActions.banding_attacker_ids", "CombatDamageOffer.source_id", "CombatDamageRecipient.object_id",
         "PendingAbilityActivation.reserved_object_id", "PendingSpellCast.reserved_object_id",
         "TriggerOrderCandidate.trigger_object_id", "PermanentsUntapped.object_ids", "AttachmentRecipient.object_id",
         "AuraAttached.aura_object_id", "FaceChanged.object_id", "ResolutionChoiceProgress.source_object_id",
-        "ResolutionChoiceRequired.source_object_id", "TokenCreated.object_id", "CombatDamageAssigned.attacker_id",
+        "ResolutionChoiceRequired.source_object_id", "TokenCreated.object_id", "CombatDamageAssigned.source_id",
         "StackPushed.object_id", "StackPushed.copy_source_object_id",
         "CostSelection.permanent_id", "StackResolved.object_id", "StackObjectCountered.object_id",
         "StackObjectRemoved.object_id", "StackTargetsChanged.object_id", "EmblemMarkerView.object_id", "RuledPerPlayerView.graveyard_object_ids",

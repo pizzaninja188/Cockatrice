@@ -1422,10 +1422,13 @@ pub(crate) fn assign_combat_damage_cmd_with_player(
 ) -> RuledCommand {
     RuledCommand {
         cmd: Some(Cmd::AssignCombatDamage(AssignCombatDamage {
-            attacker_id,
+            source_id: attacker_id,
             assignments: pairs
                 .into_iter()
-                .map(|(blocker_id, damage)| DamagePair { blocker_id, damage })
+                .map(|(blocker_id, damage)| DamagePair {
+                    recipient_id: blocker_id,
+                    damage,
+                })
                 .collect(),
             defending_player_damage,
         })),
@@ -1610,11 +1613,6 @@ pub(crate) fn setup_trample_single_blocker_assign_phase() -> (GameEngine, u32, u
     .expect("declare single blocker");
 
     // Trample + 1 blocker must require explicit assignment.
-    assert!(
-        e.state.combat.as_ref().unwrap().damage_assignment_needed,
-        "damage_assignment_needed must be true for trample+single-blocker"
-    );
-
     // Pass priority in declare-blockers to open assign-combat-damage phase.
     e.apply_scenario_command(0, &pass())
         .expect("active pass declare blockers");

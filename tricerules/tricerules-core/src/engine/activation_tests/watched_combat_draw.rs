@@ -502,16 +502,10 @@ fn combat(
             .map(|id| std::collections::HashMap::from([(attacker, vec![id])]))
             .unwrap_or_default(),
         blocking: blocker.into_iter().collect(),
-        damage_assignments: std::collections::HashMap::new(),
-        trample_player_damage: std::collections::HashMap::new(),
-        damage_assignment_needed: false,
         attackers_declared: true,
         blockers_declared_by: vec![43],
         blockers_declared: true,
-        assign_combat_damage_phase: false,
-        first_strike_attackers: vec![],
-        first_strike_blockers: std::collections::HashMap::new(),
-        first_strike_damage_done: false,
+        ..Default::default()
     };
     engine.state.active_player_idx = 1;
     engine.state.priority_idx = 1;

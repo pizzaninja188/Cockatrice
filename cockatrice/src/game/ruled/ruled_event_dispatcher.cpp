@@ -1122,9 +1122,6 @@ void RuledEventDispatcher::processBatch(const ruled::v1::RuledEventBatch &batch)
         if (e.has_blockers_declared()) {
             applyBlockersDeclared(e.blockers_declared(), ctx);
         }
-        if (e.has_combat_damage_assigned()) {
-            applyCombatDamageAssigned(e.combat_damage_assigned(), ctx);
-        }
         if (e.has_blockers_preview()) {
             applyBlockersPreview(e.blockers_preview(), ctx);
         }
@@ -1238,6 +1235,7 @@ void RuledEventDispatcher::applyPhaseChanged(const ruled::v1::PhaseChanged &pc, 
     state->pendingAttackerOids.clear();
     state->pendingAttackAssignments.clear();
     state->attackerAwaitingDefenderOid = 0;
+    state->bandBeingFormed = 0;
     state->pendingBlocks.clear();
     state->remoteBlockPreviewPairs.clear();
     state->remoteAttackerPreviewOids.clear();
@@ -1260,11 +1258,6 @@ void RuledEventDispatcher::applyPhaseChanged(const ruled::v1::PhaseChanged &pc, 
         state->currentAttackerOids.clear();
         state->currentAttackAssignments.clear();
         state->remoteAttackerPreviewOids.clear();
-        state->clearCombatDamageAssignmentState();
-        state->committedBlockerGroups.clear();
-    }
-    if (combatPhase == RuledCombatPhase::AssignCombatDamage) {
-        state->seedDefaultCombatDamageForCurrentAttacker();
     }
     ctx.combatStateDirty = true;
 }
@@ -2553,7 +2546,7 @@ void RuledEventDispatcher::applyBattlefieldObjectMap(const ruled::v1::Battlefiel
             state->engineOidToCardId.insert(entry.engine_object_id(), entry.server_card_id());
         }
     }
-    auto pruneByKnownOid = [&validOids](QHash<quint32, quint32> &pairs) {
+    auto pruneByKnownOid = [&validOids](auto &pairs) {
         for (auto it = pairs.begin(); it != pairs.end();) {
             if (!validOids.contains(it.key()) || !validOids.contains(it.value())) {
                 it = pairs.erase(it);
@@ -2807,6 +2800,7 @@ void RuledEventDispatcher::applyAttackersDeclared(const ruled::v1::AttackersDecl
     state->pendingAttackerOids.clear();
     state->pendingAttackAssignments.clear();
     state->attackerAwaitingDefenderOid = 0;
+    state->bandBeingFormed = 0;
     state->pendingAttackDeclaration.reset();
     state->remoteAttackerPreviewOids.clear();
     state->remoteAttackPreviewAssignments.clear();
@@ -2844,43 +2838,13 @@ void RuledEventDispatcher::applyBlockersDeclared(const ruled::v1::BlockersDeclar
     state->pendingBlocks.clear();
     state->remoteBlockPreviewPairs.clear();
     state->stagedBlockerOids.clear();
-    state->committedBlockerGroups.clear();
     for (int bpi = 0; bpi < bd.block_pairs_size(); ++bpi) {
         const auto &bp = bd.block_pairs(bpi);
         const auto attOid = static_cast<quint32>(bp.attacker_id());
         const auto blkOid = static_cast<quint32>(bp.blocker_id());
         state->committedBlocks.insert(blkOid, attOid);
-        state->committedBlockerGroups[attOid].append(blkOid);
-    }
-    // Queue attackers that need explicit combat damage assignment: any attacker with 2+ blockers,
-    // or a trample attacker with 1+ blockers (CR 702.19: trample excess goes to defending player).
-    state->clearCombatDamageAssignmentState();
-    for (auto it = state->committedBlockerGroups.constBegin(); it != state->committedBlockerGroups.constEnd(); ++it) {
-        const bool singleWithTrample = it.value().size() == 1 && state->engineOidTrample.value(it.key(), false);
-        if (it.value().size() > 1 || singleWithTrample) {
-            state->combatDamagePendingAttackers.append(it.key());
-        }
-    }
-    if (!state->combatDamagePendingAttackers.isEmpty()) {
-        state->currentCombatDamageAttackerIdx = 0;
-        state->seedDefaultCombatDamageForCurrentAttacker();
     }
     state->blockersSubmittedThisStep = true;
-    ctx.combatStateDirty = true;
-}
-
-void RuledEventDispatcher::applyCombatDamageAssigned(const ruled::v1::CombatDamageAssigned &cda, BatchContext &ctx)
-{
-    const quint32 doneAtt = cda.attacker_id();
-    if (state->currentCombatDamageAttackerIdx >= 0 &&
-        state->currentCombatDamageAttackerIdx < state->combatDamagePendingAttackers.size() &&
-        state->combatDamagePendingAttackers.at(state->currentCombatDamageAttackerIdx) == doneAtt) {
-        state->pendingCombatDamageByBlocker.clear();
-        state->currentCombatDamageAttackerIdx++;
-        if (state->currentCombatDamageAttackerIdx < state->combatDamagePendingAttackers.size()) {
-            state->seedDefaultCombatDamageForCurrentAttacker();
-        }
-    }
     ctx.combatStateDirty = true;
 }
 
@@ -2903,17 +2867,9 @@ void RuledEventDispatcher::applyRemovedFromCombat(const ruled::v1::CreaturesRemo
         const auto oid = static_cast<quint32>(rawOid);
         state->currentAttackerOids.remove(oid);
         state->currentAttackAssignments.remove(oid);
-        // Clean up attacker-side of blocker groups.
-        state->committedBlockerGroups.remove(oid);
-        // Clean up blocker-side: remove this blocker from any group.
-        state->committedBlocks.remove(oid);
-        for (auto git = state->committedBlockerGroups.begin(); git != state->committedBlockerGroups.end();) {
-            git.value().removeAll(oid);
-            if (git.value().isEmpty()) {
-                git = state->committedBlockerGroups.erase(git);
-            } else {
-                ++git;
-            }
+        // Drop its blocks from both ends.
+        for (auto it = state->committedBlocks.begin(); it != state->committedBlocks.end();) {
+            it = it.key() == oid || it.value() == oid ? state->committedBlocks.erase(it) : std::next(it);
         }
     }
     ctx.combatStateDirty = true;
@@ -3269,6 +3225,15 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
     for (const auto &pair : actions.legal_block_pairs()) {
         state->legalBlockAttackerOidsByBlocker[pair.blocker_id()].insert(pair.attacker_id());
     }
+    state->bandingAttackerOids.clear();
+    for (const quint32 oid : actions.banding_attacker_ids()) {
+        state->bandingAttackerOids.insert(oid);
+    }
+    if (state->isAssigningCombatDamage() || actions.combat_damage_offers_size() > 0) {
+        state->applyCombatDamageOffers(
+            {actions.combat_damage_offers().begin(), actions.combat_damage_offers().end()});
+        ctx.combatStateDirty = true;
+    }
 }
 
 void RuledEventDispatcher::applyNoLegalActions(bool preserveCombatCapabilities)
@@ -3297,6 +3262,8 @@ void RuledEventDispatcher::applyNoLegalActions(bool preserveCombatCapabilities)
         state->selectableAttackerOids.clear();
         state->legalAttackAssignmentsByAttacker.clear();
         state->legalBlockAttackerOidsByBlocker.clear();
+        state->bandingAttackerOids.clear();
+        state->applyCombatDamageOffers({});
     }
     emit state->undoableManaAbilitiesChanged(0);
 }

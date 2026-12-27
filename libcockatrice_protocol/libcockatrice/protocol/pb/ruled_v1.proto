@@ -52,8 +52,7 @@ message RuledCommand {
     // UI-only: active player's in-progress attacker selection. Servatrice broadcasts AttackersPreview
     // without forwarding to the engine; DeclareAttackers remains the legal commit.
     PreviewDeclareAttackers preview_declare_attackers = 14;
-    // Active player assigns combat damage among blockers for one multiply-blocked attacker.
-    // assignments must list each blocker exactly once; sum of damage must equal attacker power.
+    // Divide one creature's combat damage, as offered by LegalActions.combat_damage_offers.
     AssignCombatDamage assign_combat_damage = 16;
     // Activate an activated ability on a battlefield permanent (non-mana abilities only).
     ActivateAbility activate_ability = 17;
@@ -424,19 +423,38 @@ message SubmitTriggerOrder {
   uint32 trigger_object_id = 1;
 }
 
-// Per-blocker damage from one attacker during assign combat damage.
+// Damage one creature assigns to one creature it is blocking or blocked by.
 message DamagePair {
-  uint32 blocker_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  uint32 recipient_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint32 damage = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
+// Answers one CombatDamageOffer (CR 510.1c-d). assignments must list each offered recipient exactly
+// once, and with defending_player_damage must add up to the offered total.
 message AssignCombatDamage {
-  uint32 attacker_id = 1;
+  // The attacking or blocking creature whose damage is divided.
+  uint32 source_id = 1;
   repeated DamagePair assignments = 2;
-  // CR 702.19: trample excess damage assigned to the defending player.
-  // Must be 0 for non-trample attackers; for trample, sum(assignments) + defending_player_damage
-  // must equal the attacker's power and each blocker must receive >= lethal damage.
+  // CR 702.19b: trample damage assigned to the player or permanent the source attacks. Nonzero
+  // only where the offer allows it, and then each recipient needs its offered lethal damage.
   uint32 defending_player_damage = 3;
+}
+
+// One creature whose combat damage the recipient player must divide in the current damage step.
+// The player isn't always its controller (CR 702.22j-k).
+message CombatDamageOffer {
+  uint32 source_id = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  uint32 total_damage = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  repeated CombatDamageRecipient recipients = 3 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // CR 702.19b: once every recipient is assigned lethal damage, the rest may go to the defender.
+  bool may_assign_to_defender = 4 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+}
+
+message CombatDamageRecipient {
+  uint32 object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Lethal damage from this source, counting marked damage and damage already assigned to the
+  // creature by others in this step (CR 702.19b).
+  uint32 lethal_damage = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message DiscardToHandSize {
@@ -735,13 +753,16 @@ message LandSource {
 // zone-change generation so a leave-and-return object cannot inherit a staged or committed edge.
 // For player defenders, defender_zone_change_generation is zero. defending_player_id is the
 // engine-derived player who may block for this edge (the attacked player, planeswalker controller,
-// or Battle protector); commands must submit the published value unchanged.
+// or Battle protector); commands must submit the published value unchanged, except for band.
 message AttackAssignment {
   uint32 attacker_object_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint64 attacker_zone_change_generation = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   TargetRef defender = 3 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   uint64 defender_zone_change_generation = 4 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   int32 defending_player_id = 5 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // CR 702.22c: attackers declared with the same nonzero number form one band. 0 is no band, and
+  // is the value in published legal edges. The number has no meaning outside its declaration.
+  uint32 band = 6 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 // One engine-authored recipient option for a creature entering the battlefield attacking
@@ -1575,6 +1596,12 @@ message LegalActions {
   repeated uint32 affordable_hand_indices = 30 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated CostObjectRef affordable_objects = 31 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   AutomationState automation = 32 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // CR 702.22c: the selectable attackers with banding. A declared band holds at least two attackers
+  // with the same defender, at most one of them absent from this list.
+  repeated uint32 banding_attacker_ids = 33 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Combat damage this player must divide now, in the order to announce it. Empty for everyone
+  // else, including while another player divides damage.
+  repeated CombatDamageOffer combat_damage_offers = 34 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // A staged announcement target uses the same explicit domains as TargetRef. Object receipts
@@ -2276,7 +2303,7 @@ message CardCatalog {
 }
 
 message CombatDamageAssigned {
-  uint32 attacker_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  uint32 source_id = 1 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
   repeated DamagePair assignments = 2 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 

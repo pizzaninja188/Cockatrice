@@ -1401,6 +1401,8 @@ pub enum BlockingChoice {
     TriggerOrder,
     /// A trigger is parked awaiting its target before it reaches the stack (CR 603.3d).
     TriggerTarget,
+    /// CR 510.1: a combat damage step waits for a player to divide combat damage.
+    CombatDamage,
 }
 
 /// A triggered ability that has fired but is waiting for the controller to choose a target
@@ -5119,13 +5121,17 @@ pub struct CombatAttackAssignment {
     pub defending_player: PlayerId,
 }
 
-#[derive(serde::Serialize, Debug, Clone)]
+#[derive(serde::Serialize, Debug, Clone, Default)]
 pub struct CombatState {
     /// Every attacking creature still in combat (CR 508.1k). An attacker keeps this role after
     /// the player, planeswalker or battle it attacked leaves (CR 506.4c, 800.4e).
     pub attacking: Vec<ObjectId>,
     /// One generation-bound defender designation for every attacking creature (CR 508.1b).
     pub attack_assignments: HashMap<ObjectId, CombatAttackAssignment>,
+    /// Every attacking band (CR 702.22c), as declared less the members since removed from combat
+    /// (CR 702.22f). A band lasts for the combat even if banding is lost (CR 702.22e), so nothing
+    /// rechecks the keyword. A lone survivor is no longer in a band.
+    pub bands: Vec<Vec<ObjectId>>,
     /// Maps each attacker to all creatures currently blocking it (may be multiple — CR 509.1h).
     /// An attacker's key stays after its last blocker leaves: the key is the "blocked" status.
     /// Write through [`CombatState::record_block`] so `blocking` stays in step.
@@ -5134,23 +5140,20 @@ pub struct CombatState {
     /// role, not the relation: a blocker stays blocking after every attacker it blocked leaves
     /// combat, until it is itself removed from combat or the combat phase ends.
     pub blocking: Vec<ObjectId>,
-    /// Explicit combat damage from each multiply-blocked (or trample) attacker to its blockers;
-    /// populated when the active player submits `AssignCombatDamage` for that attacker.
+    /// CR 510.1c-d: how each creature with a choice divides its combat damage among the creatures
+    /// it blocks or is blocked by, keyed by the source, whether attacker or blocker. Holds only
+    /// the answers given in the current combat damage step.
     pub damage_assignments: HashMap<ObjectId, Vec<(ObjectId, u32)>>,
-    /// CR 702.19: for trample attackers, the excess damage assigned to the defending player
-    /// (above the lethal damage dealt to all blockers). Keyed by attacker ObjectId.
+    /// CR 702.19b: the rest of a trampling attacker's damage, assigned to what it is attacking.
     pub trample_player_damage: HashMap<ObjectId, u32>,
-    /// True when blockers_declared and at least one attacker has 2+ blockers (or has trample
-    /// with 1+ blockers) without a full `damage_assignments` entry; active player must assign.
-    pub damage_assignment_needed: bool,
     /// True once active player has finalized attackers for this combat.
     pub attackers_declared: bool,
     /// Defending players that have finalized their declarations, in APNAP order.
     pub blockers_declared_by: Vec<PlayerId>,
     /// True after every attacked defending player has finalized blockers.
     pub blockers_declared: bool,
-    /// True only after both players have passed priority in declare blockers while assignment
-    /// is still required — then the active player may submit `AssignCombatDamage`.
+    /// True while a combat damage step waits for damage to be divided (CR 510.1), before it
+    /// deals any. Players cannot act meanwhile: see [`BlockingChoice::CombatDamage`].
     pub assign_combat_damage_phase: bool,
     /// Snapshot of attackers that participated in the first-strike damage step (CR 510.4).
     /// Captured immediately before first-strike damage resolves; empty if no first-strike
@@ -5168,9 +5171,19 @@ pub struct CombatState {
 
 impl CombatState {
     /// CR 509.1g-h: `attacker` becomes blocked and `blocker` becomes a blocking creature. A
-    /// creature declared to block several attackers is one blocking creature.
+    /// creature declared to block several attackers is one blocking creature. The rest of the
+    /// attacker's band becomes blocked by the same creature, even one that could not have been
+    /// declared as its blocker (CR 702.22h).
     pub fn record_block(&mut self, attacker: ObjectId, blocker: ObjectId) {
-        self.blockers.entry(attacker).or_default().push(blocker);
+        let blocked = self
+            .band_of(attacker)
+            .map_or_else(|| vec![attacker], <[_]>::to_vec);
+        for attacker in blocked {
+            let blockers = self.blockers.entry(attacker).or_default();
+            if !blockers.contains(&blocker) {
+                blockers.push(blocker);
+            }
+        }
         if !self.blocking.contains(&blocker) {
             self.blocking.push(blocker);
         }
@@ -5180,6 +5193,33 @@ impl CombatState {
     pub fn clear_blocks(&mut self) {
         self.blockers.clear();
         self.blocking.clear();
+    }
+
+    /// The band attacker `id` is in, itself included.
+    pub fn band_of(&self, id: ObjectId) -> Option<&[ObjectId]> {
+        self.bands
+            .iter()
+            .find(|band| band.contains(&id))
+            .map(Vec::as_slice)
+    }
+
+    /// The attackers still in combat that `blocker` blocks, in attack order.
+    pub fn blocked_by(&self, blocker: ObjectId) -> Vec<ObjectId> {
+        self.attacking
+            .iter()
+            .copied()
+            .filter(|attacker| {
+                self.blockers
+                    .get(attacker)
+                    .is_some_and(|blockers| blockers.contains(&blocker))
+            })
+            .collect()
+    }
+
+    /// Forget how damage was divided: a new combat damage step, or one whose combat changed.
+    pub fn clear_damage_assignments(&mut self) {
+        self.damage_assignments.clear();
+        self.trample_player_damage.clear();
     }
 
     /// CR 509.1g: whether `id` is a blocking creature in this combat.
@@ -5977,6 +6017,13 @@ impl GameState {
         }
         if self.pending_trigger_order.is_some() {
             return Some(BlockingChoice::TriggerOrder);
+        }
+        if self
+            .combat
+            .as_ref()
+            .is_some_and(|combat| combat.assign_combat_damage_phase)
+        {
+            return Some(BlockingChoice::CombatDamage);
         }
         None
     }

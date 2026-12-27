@@ -1316,9 +1316,12 @@ fn issue_308_far_fortune_adds_one_after_trample_damage_is_divided() {
         if engine.state.turn_step != TurnStep::DeclareBlockers {
             break;
         }
-        if engine.state.combat.as_ref().is_some_and(|combat| {
-            combat.damage_assignment_needed && combat.assign_combat_damage_phase
-        }) {
+        if engine
+            .state
+            .combat
+            .as_ref()
+            .is_some_and(|combat| combat.assign_combat_damage_phase)
+        {
             break;
         }
         pass_once(&mut engine);

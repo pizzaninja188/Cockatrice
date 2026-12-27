@@ -140,15 +140,18 @@ ruledCombatFocus(const RuledClientState &state, quint32 hoveredOid, int localPla
         focus.active = state.currentAttackerOids.contains(hoveredOid) ||
                        state.pendingAttackerOids.contains(hoveredOid) ||
                        state.remoteAttackerPreviewOids.contains(hoveredOid);
-        for (const auto *pairs : {&state.committedBlocks, &state.pendingBlocks, &state.remoteBlockPreviewPairs}) {
-            for (auto it = pairs->cbegin(); it != pairs->cend(); ++it) {
+        const auto focusPairs = [&focus, hoveredOid](const auto &pairs) {
+            for (auto it = pairs.cbegin(); it != pairs.cend(); ++it) {
                 if (it.key() == hoveredOid || it.value() == hoveredOid) {
                     focus.active = true;
                     focus.battlefield.insert(it.key());
                     focus.battlefield.insert(it.value());
                 }
             }
-        }
+        };
+        focusPairs(state.committedBlocks);
+        focusPairs(state.pendingBlocks);
+        focusPairs(state.remoteBlockPreviewPairs);
     }
     if (!focus.active) {
         return focus;

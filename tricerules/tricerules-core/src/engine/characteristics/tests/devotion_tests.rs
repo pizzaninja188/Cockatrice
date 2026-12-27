@@ -87,7 +87,6 @@ fn assert_recovered_god_stays_out_of_combat(
     );
     assert!(combat.first_strike_attackers.is_empty() && combat.first_strike_blockers.is_empty());
     assert!(combat.damage_assignments.is_empty() && combat.trample_player_damage.is_empty());
-    assert!(!combat.damage_assignment_needed);
     let life = engine.state.players[1].life;
     engine
         .resolve_combat_damage(
@@ -341,14 +340,16 @@ fn devotion_removed_blocker_invalidates_assignments_and_recomputes_remaining_tra
     assert_eq!(combat.blockers[&attacker], vec![second]);
     assert_eq!(combat.first_strike_blockers[&attacker], vec![second]);
     assert!(combat.damage_assignments.is_empty() && combat.trample_player_damage.is_empty());
-    assert!(
-        combat.damage_assignment_needed,
-        "a remaining blocker with trample requires a fresh assignment"
-    );
     assert_eq!(events.len(), 1);
     assert!(
         matches!(&events[0].ev, Some(rv1::ruled_event::Ev::RemovedFromCombat(removed)) if removed.object_ids == vec![first])
     );
+    // The Mammoth deals no regular damage after its first strike; put it back in this step.
+    let combat = engine.state.combat.as_mut().unwrap();
+    combat.first_strike_attackers.clear();
+    let offers = engine.combat_damage_offers();
+    assert_eq!(offers.len(), 1, "the trampler divides its damage afresh");
+    assert_eq!(offers[0].recipients, [(second, 1)], "a 1/1 fixture");
 }
 
 fn devotion_engine() -> (GameEngine, ObjectId) {
@@ -590,7 +591,6 @@ fn devotion_combat_with_defender(
             blockers.iter().map(|id| (*id, 2)).collect(),
         )]),
         trample_player_damage: HashMap::from([(attacker, 2)]),
-        damage_assignment_needed: false,
         attackers_declared: true,
         blockers_declared_by: vec![1],
         blockers_declared: true,
@@ -598,6 +598,7 @@ fn devotion_combat_with_defender(
         first_strike_attackers: vec![attacker],
         first_strike_blockers: blocker_map,
         first_strike_damage_done: true,
+        ..Default::default()
     });
 }
 
@@ -627,7 +628,6 @@ fn devotion_instruction_boundary_removes_attacker_before_supporter_returns() {
     assert!(combat.attacking.is_empty() && combat.attack_assignments.is_empty());
     assert!(combat.first_strike_attackers.is_empty());
     assert!(combat.damage_assignments.is_empty() && combat.trample_player_damage.is_empty());
-    assert!(!combat.damage_assignment_needed);
     let removals: Vec<_> = events
         .iter()
         .filter_map(|event| match &event.ev {
@@ -727,7 +727,6 @@ fn devotion_instruction_boundary_removes_blocker_but_preserves_blocked_status() 
         .unwrap()
         .is_empty());
     assert!(combat.damage_assignments.is_empty() && combat.trample_player_damage.is_empty());
-    assert!(!combat.damage_assignment_needed);
     assert!(events.iter().any(|event| matches!(&event.ev, Some(rv1::ruled_event::Ev::RemovedFromCombat(removed)) if removed.object_ids == vec![god])));
 }
 

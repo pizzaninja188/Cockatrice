@@ -1584,7 +1584,8 @@ impl GameEngine {
                 Some(BlockingChoice::Resolution)
                 | Some(BlockingChoice::AbilityActivation)
                 | Some(BlockingChoice::AttackDeclaration)
-                | Some(BlockingChoice::TriggerTarget) => return,
+                | Some(BlockingChoice::TriggerTarget)
+                | Some(BlockingChoice::CombatDamage) => return,
                 // Not a stopping condition here: this is the block we are draining, and the
                 // handling below is what either prompts for it or finishes it.
                 Some(BlockingChoice::TriggerOrder) | None => {}
@@ -2661,17 +2662,22 @@ impl GameEngine {
                     }
                 }
 
-                // CR 509.3c: "becomes blocked" is one occurrence per attacker this declaration
-                // turned from unblocked to blocked, however many edges name it.
+                // CR 509.3a, 509.3c: "blocks" and "becomes blocked" are one occurrence for each
+                // creature this declaration made blocking or blocked, however many edges name it.
                 for source in sources {
-                    if !edges
+                    let blocks = edges
                         .iter()
-                        .any(|edge| edge.attacker.object_id == source.object_id)
-                    {
+                        .any(|edge| edge.blocker.object_id == source.object_id);
+                    let becomes_blocked = edges
+                        .iter()
+                        .any(|edge| edge.attacker.object_id == source.object_id);
+                    if !blocks && !becomes_blocked {
                         continue;
                     }
                     out.extend(self.matching_snapshot_abilities(source, |condition| {
-                        *condition == TriggerCondition::WheneverSelfBecomesBlocked
+                        blocks && *condition == TriggerCondition::WheneverSelfBlocks
+                            || becomes_blocked
+                                && *condition == TriggerCondition::WheneverSelfBecomesBlocked
                     }));
                 }
 
@@ -6876,16 +6882,10 @@ mod tests {
             .collect(),
             blockers: [(201, vec![300])].into_iter().collect(),
             blocking: vec![300],
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
             blockers_declared_by: vec![0],
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         });
         let event = GameEvent::BlockersDeclared { edges: Vec::new() };
 
@@ -7974,18 +7974,10 @@ mod tests {
         let combat = CombatState {
             attacking,
             attack_assignments,
-            blockers: std::collections::HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: std::collections::HashMap::new(),
-            trample_player_damage: std::collections::HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
             blockers_declared_by: attacks.iter().map(|(_, defender)| *defender).collect(),
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: std::collections::HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         };
         engine.state.turn_step = TurnStep::CombatDamage;
         engine.state.combat = Some(combat.clone());
@@ -8484,18 +8476,10 @@ mod tests {
                     defending_player: 29,
                 },
             )]),
-            blockers: std::collections::HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: std::collections::HashMap::new(),
-            trample_player_damage: std::collections::HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
             blockers_declared_by: vec![29],
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: std::collections::HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         };
         engine.state.turn_step = TurnStep::CombatDamage;
         engine.state.combat = Some(combat.clone());

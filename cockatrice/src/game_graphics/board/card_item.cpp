@@ -269,6 +269,12 @@ void CardItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
             renderedAnnotation += QStringLiteral("summoning sick");
         }
     }
+    if (const quint32 band = ruledHandler && ruledOid != 0 && inTableZone ? ruledHandler->bandNumberForAttacker(ruledOid) : 0) {
+        if (!renderedAnnotation.isEmpty()) {
+            renderedAnnotation += QLatin1Char('\n');
+        }
+        renderedAnnotation += tr("Band %1").arg(band);
+    }
 
     if (!renderedAnnotation.isEmpty()) {
         painter->save();
@@ -328,12 +334,12 @@ void CardItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
             const auto ruledPhase = ruledHandler->getCombatPhase();
             using RuledPhase = RuledClientState::RuledCombatPhase;
             if (ruledPhase == RuledPhase::AssignCombatDamage) {
-                const quint32 curAtt = ruledHandler->currentCombatDamageAttackerOid();
-                const int dmg = static_cast<int>(ruledHandler->assignedCombatDamageForBlocker(ruledOid));
-                if (dmg > 0) {
-                    outlineColor = QColor(200, 40, 40); // red tint for blockers with assigned damage
-                } else if (curAtt != 0 && ruledHandler->getCommittedBlocks().value(ruledOid, 0) == curAtt) {
-                    outlineColor = QColor(255, 200, 0); // yellow for blockers of current attacker
+                if (ruledHandler->assignedCombatDamageFor(ruledOid) > 0) {
+                    outlineColor = QColor(200, 40, 40); // red tint for creatures with assigned damage
+                } else if (ruledHandler->isCombatDamageRecipient(ruledOid)) {
+                    outlineColor = QColor(255, 200, 0); // yellow for other possible recipients
+                } else if (ruledHandler->currentCombatDamageSourceOid() == ruledOid) {
+                    outlineColor = QColor(80, 160, 255); // blue for the creature dealing the damage
                 }
             } else if (ruledHandler->isPendingAttacker(ruledOid)) {
                 outlineColor = QColor(255, 215, 0); // gold for pending attackers
@@ -385,12 +391,9 @@ void CardItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
             if (defense >= 0) {
                 paintNumberEllipse(defense, 14, QColor(205, 125, 35), 0, 1, painter);
             }
-            if (ruledPhase == RuledPhase::AssignCombatDamage) {
-                const quint32 curAtt = ruledHandler->currentCombatDamageAttackerOid();
-                if (curAtt != 0 && ruledHandler->getCommittedBlocks().value(ruledOid, 0) == curAtt) {
-                    const int dmg = static_cast<int>(ruledHandler->assignedCombatDamageForBlocker(ruledOid));
-                    paintNumberEllipse(dmg, 14, dmg > 0 ? QColor(220, 60, 60) : QColor(140, 140, 140), 0, 1, painter);
-                }
+            if (ruledPhase == RuledPhase::AssignCombatDamage && ruledHandler->isCombatDamageRecipient(ruledOid)) {
+                const int dmg = static_cast<int>(ruledHandler->assignedCombatDamageFor(ruledOid));
+                paintNumberEllipse(dmg, 14, dmg > 0 ? QColor(220, 60, 60) : QColor(140, 140, 140), 0, 1, painter);
             }
         }
         if (ruledTargetSelectionOid != 0 && RuledActions::isSelectedSpellTarget(ruledGame, ruledTargetSelectionOid)) {

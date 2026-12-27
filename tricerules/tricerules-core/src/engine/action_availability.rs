@@ -237,11 +237,6 @@ pub(super) fn affordable_objects(
         && engine.state.opening.is_none()
         && engine.state.pending_spell_cast.is_none()
         && engine.state.blocking_choice().is_none()
-        && !engine.state.combat.as_ref().is_some_and(|combat| {
-            combat.blockers_declared
-                && combat.damage_assignment_needed
-                && combat.assign_combat_damage_phase
-        })
         && super::priority::instant_timing_step_allowed(&engine.state)
         && !super::combat::priority_locked_for_combat_declaration(&engine.state);
     if priority_window || payment_window {
@@ -1116,20 +1111,10 @@ mod tests {
         let forest = put(&mut e, "Forest", rv1::DevZone::Battlefield);
         e.state.turn_step = TurnStep::DeclareBlockers;
         e.state.combat = Some(CombatState {
-            attacking: vec![],
-            attack_assignments: HashMap::new(),
-            blockers: HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: true,
             attackers_declared: true,
             blockers_declared_by: vec![1],
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: vec![],
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         });
         assert!(hints(&e, 0).contains(&gnomes));
         assert!(hints(&e, 0).contains(&forest));

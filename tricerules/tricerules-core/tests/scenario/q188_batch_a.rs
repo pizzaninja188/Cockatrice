@@ -740,6 +740,7 @@ fn q188_canary_creature_hardest_tenacious_tosk() {
             .copied()
             .unwrap_or(0),
         defending_player_id: 1,
+        band: 0,
     };
     e.apply_scenario_command(
         0,
@@ -1087,6 +1088,7 @@ fn q188_canary_static_hardest_ghostly_prison() {
             .copied()
             .unwrap_or(0),
         defending_player_id: 1,
+        band: 0,
     };
     e.apply_scenario_command(
         0,

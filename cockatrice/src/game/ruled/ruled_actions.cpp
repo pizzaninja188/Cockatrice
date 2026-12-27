@@ -577,15 +577,8 @@ bool tryHandleCombatRightClick(CardItem *card)
         return false;
     }
     using Phase = RuledClientState::RuledCombatPhase;
-    if (state->getCombatPhase() == Phase::AssignCombatDamage && state->localPlayerIsActive()) {
-        const quint32 curAtt = state->currentCombatDamageAttackerOid();
-        if (curAtt == 0) {
-            return false;
-        }
-        if (state->getCommittedBlocks().value(oid, 0) != curAtt) {
-            return false;
-        }
-        state->bumpBlockerCombatDamage(oid, -1);
+    if (state->getCombatPhase() == Phase::AssignCombatDamage && state->isCombatDamageRecipient(oid)) {
+        state->bumpCombatDamage(oid, -1);
         return true;
     }
     return false;
@@ -628,6 +621,10 @@ bool tryHandleCombatClick(CardItem *card)
         if (!state->isSelectableAttacker(oid)) {
             return true;
         }
+        if (state->isFormingBand()) {
+            state->toggleBandMember(oid);
+            return true;
+        }
         state->togglePendingAttacker(oid);
         return true;
     }
@@ -652,17 +649,13 @@ bool tryHandleCombatClick(CardItem *card)
         }
     }
 
-    if (phase == Phase::AssignCombatDamage && state->localPlayerIsActive() && creature) {
-        const quint32 curAtt = state->currentCombatDamageAttackerOid();
-        if (curAtt == 0) {
-            return false;
+    if (phase == Phase::AssignCombatDamage && creature) {
+        // A creature that both takes and deals damage takes this one's; click any other to divide its own.
+        if (state->isCombatDamageRecipient(oid)) {
+            state->bumpCombatDamage(oid, +1);
+            return true;
         }
-        // Only accept blockers assigned to the current attacker.
-        if (state->getCommittedBlocks().value(oid, 0) != curAtt) {
-            return false;
-        }
-        state->bumpBlockerCombatDamage(oid, +1);
-        return true;
+        return state->selectCombatDamageSource(oid);
     }
 
     return false;

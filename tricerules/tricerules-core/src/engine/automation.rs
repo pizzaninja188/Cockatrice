@@ -354,11 +354,6 @@ impl GameEngine {
             && self.state.pending_attack_declaration.is_none()
             && self.state.cleanup_discard_player.is_none()
             && !super::combat::priority_locked_for_combat_declaration(&self.state)
-            && !self
-                .state
-                .combat
-                .as_ref()
-                .is_some_and(|combat| combat.assign_combat_damage_phase)
     }
 
     /// Only the semantic optional-effect gate is eligible, never target selection or payment.

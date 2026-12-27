@@ -310,7 +310,7 @@ Every signal is declared on `RuledClientState` and emitted by it or by the dispa
 | `combatStateChanged()` | `TabGame`, `GamePromptWidget` | Combat buttons, arrows, and — via `notifyHandUiChanged()` — hand-selection UI. |
 | `legalActionsChanged()` | `RuledTargetUi` | Reconcile staged spell/ability targets against the latest settled authoritative target sets. |
 | `blockerRejected()` | `GamePromptWidget` | Sticky error label; emitted *before* `combatStateChanged` so the refresh does not overwrite it. |
-| `combatDamageUiChanged()` | `TabGame` | Assign-combat-damage prompt (attacker, assigned/power, legality). |
+| `combatDamageUiChanged()` | `TabGame` | Assign-combat-damage prompt (creature, assigned/total, legality). |
 | `spellTargetSelectionChanged()` | `CardItem`, `PlayerTarget` | Repaint target highlights. |
 | `spellDamageAllocationUiChanged()` | `CardItem`, `PlayerTarget`, `TabGame` | Repaint per-target damage allocation. |
 | `battlefieldMapUpdated()` | `CardItem`, `TabGame` | Repaint after the identity maps change. |
@@ -330,8 +330,8 @@ Every signal is declared on `RuledClientState` and emitted by it or by the dispa
 | `triggerNeedsTarget(QString)` | *(none today)* | Emitted on `TriggerNeedsTarget`; the prompt text currently reaches the panel through `enginePromptFeed` instead. Wire it, or drop it, when the trigger-target UI next changes. |
 
 Incoming direction — `GamePromptWidget` signals connect straight to `RuledClientState` slots
-(`confirmAttackers`, `skipAttackers`, `confirmBlockers`, `skipBlockers`,
-`confirmCombatDamageForCurrentAttacker`, `openingPickFirstSeat`, `openingMulliganKeep`,
+(`confirmAttackers`, `toggleBandForming`, `skipAttackers`, `confirmBlockers`, `skipBlockers`,
+`confirmCombatDamage`, `openingPickFirstSeat`, `openingMulliganKeep`,
 `openingMulliganRedraw`, `openingBottomCancel`, `openingBottomDone`, `submitResolutionHandPick`).
 The `connect` lines live in `tab_game.cpp` and are the accepted residual fork delta there.
 

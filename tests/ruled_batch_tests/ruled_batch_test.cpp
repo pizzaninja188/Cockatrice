@@ -12657,6 +12657,56 @@ TEST_F(RuledBatchTest, TargetRelationKeysProjectCandidatesAndKeepPlayerKeysForTh
     EXPECT_FALSE(observerProjection.legal_by_player().contains(p1->getPlayerId()));
 }
 
+TEST_F(RuledBatchTest, CombatDamageOffersNamePresentedCreaturesForTheirAssignerOnly)
+{
+    constexpr quint32 firstId = 11060;
+    constexpr quint32 secondId = 11061;
+    constexpr quint64 generation = 23;
+
+    ruled::v1::RuledEventBatch batch;
+    for (const quint32 id : {firstId, secondId}) {
+        auto *boundary = batch.add_events()->mutable_presentation_identity_break();
+        boundary->set_object_id(id);
+        boundary->set_zone_change_generation(generation);
+    }
+    auto *view = batch.add_events()->mutable_zone_view();
+    for (const auto &[player, id] : {std::pair{p1, firstId}, std::pair{p2, secondId}}) {
+        auto *playerView = view->add_per_player();
+        playerView->set_player_id(player->getPlayerId());
+        auto *object = playerView->add_battlefield_objects();
+        object->set_object_id(id);
+        object->set_zone_change_generation(generation);
+    }
+
+    auto &legal = (*batch.mutable_legal_by_player())[p1->getPlayerId()];
+    legal.add_selectable_attacker_ids(firstId);
+    legal.add_banding_attacker_ids(firstId);
+    legal.add_required_blocker_ids(secondId);
+    auto *offer = legal.add_combat_damage_offers();
+    offer->set_source_id(firstId);
+    offer->set_total_damage(3);
+    auto *recipient = offer->add_recipients();
+    recipient->set_object_id(secondId);
+    recipient->set_lethal_damage(2);
+
+    ASSERT_TRUE(prepareIdentityBatch(batch));
+    const auto actorProjection = redactFor(batch, p1);
+    const auto &projected = actorProjection.legal_by_player().at(p1->getPlayerId());
+    ASSERT_EQ(projected.combat_damage_offers_size(), 1);
+    const auto &projectedOffer = projected.combat_damage_offers(0);
+    EXPECT_EQ(projectedOffer.source_id(), projected.selectable_attacker_ids(0));
+    EXPECT_EQ(projected.banding_attacker_ids(0), projected.selectable_attacker_ids(0));
+    ASSERT_EQ(projectedOffer.recipients_size(), 1);
+    EXPECT_EQ(projectedOffer.recipients(0).object_id(), projected.required_blocker_ids(0));
+    EXPECT_EQ(projectedOffer.recipients(0).lethal_damage(), 2u);
+
+    const auto otherProjection = redactFor(batch, p2);
+    for (const auto &[player, actions] : otherProjection.legal_by_player()) {
+        EXPECT_EQ(actions.combat_damage_offers_size(), 0) << player;
+        EXPECT_EQ(actions.banding_attacker_ids_size(), 0) << player;
+    }
+}
+
 TEST_F(RuledBatchTest, ActivatedAbilityModeOffersProjectPackedKeyAndTargetGenerationForActorOnly)
 {
     constexpr quint32 sourceId = 11050;

@@ -256,6 +256,7 @@ template <class T> QJsonValue value(const std::optional<T> &v);
 template <class T> QJsonValue value(const QList<T> &v);
 template <class T> QJsonValue value(const QSet<T> &v);
 template <class K, class V> QJsonValue value(const QHash<K, V> &v);
+template <class K, class V> QJsonValue value(const QMultiHash<K, V> &v);
 template <class K, class V> QJsonValue value(const QMap<K, V> &v);
 template <class K, class V> QJsonValue value(const std::pair<K, V> &v);
 
@@ -288,6 +289,17 @@ template <class Container> QJsonValue map(const Container &v)
 template <class K, class V> QJsonValue value(const QHash<K, V> &v)
 {
     return map(v);
+}
+template <class K, class V> QJsonValue value(const QMultiHash<K, V> &v)
+{
+    QList<std::pair<K, V>> sorted;
+    for (auto it = v.cbegin(); it != v.cend(); ++it)
+        sorted.append({it.key(), it.value()});
+    std::sort(sorted.begin(), sorted.end());
+    QJsonArray result;
+    for (const auto &[key, entry] : sorted)
+        result.append(QJsonObject{{"key", value(key)}, {"value", value(entry)}});
+    return result;
 }
 template <class K, class V> QJsonValue value(const QMap<K, V> &v)
 {

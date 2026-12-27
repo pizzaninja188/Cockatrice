@@ -1809,6 +1809,11 @@ impl GameEngine {
                     "must pay or cancel the pending attack declaration before casting",
                 ));
             }
+            Some(BlockingChoice::CombatDamage) => {
+                return Err(EngineError::Illegal(
+                    "must assign combat damage before casting",
+                ));
+            }
             None => {}
         }
         // CR 107.3a: X comes from the mana cost, or from an additional cost that announces it.

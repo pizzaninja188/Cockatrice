@@ -4,7 +4,7 @@
 // declared as an attacker), 509.3a (whenever this creature blocks), 611.2a and 514.2
 // (until-end-of-turn duration) and 613.4c (layer 7c self pump).
 // Two independent typed entries: the shipped `WheneverSelfAttacks` self-pump (Brazen Wolves,
-// Borderland Marauder) and the shipped `WheneverSelfBlocksCreature` self-pump (Royal Trooper,
+// Borderland Marauder) and the shipped `WheneverSelfBlocks` self-pump (Royal Trooper,
 // Sustainer of the Realm). No card-specific ruling is pinned.
 (
   id: "fortress_cyclops",
@@ -24,7 +24,7 @@
     (
       ability_id: "triggered_02",
       presentation: OracleLines([2]),
-      trigger: WheneverSelfBlocksCreature(attacker: ()),
+      trigger: WheneverSelfBlocks,
       effect: [PumpTarget(power: 0, toughness: 3, subject: Source)],
     ),
   ],

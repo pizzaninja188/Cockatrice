@@ -284,6 +284,11 @@ GamePromptWidget::GamePromptWidget(QWidget *parent) : QWidget(parent)
     connect(confirmAttackersButton, &QPushButton::clicked, this, &GamePromptWidget::confirmAttackersRequested);
     combatRow->addWidget(confirmAttackersButton);
 
+    bandAttackersButton = new QPushButton(this);
+    bandAttackersButton->setObjectName("bandAttackersButton");
+    connect(bandAttackersButton, &QPushButton::clicked, this, &GamePromptWidget::bandAttackersRequested);
+    combatRow->addWidget(bandAttackersButton);
+
     confirmBlockersButton = new QPushButton(this);
     confirmBlockersButton->setObjectName("confirmBlockersButton");
     connect(confirmBlockersButton, &QPushButton::clicked, this, &GamePromptWidget::confirmBlockersRequested);
@@ -395,6 +400,7 @@ void GamePromptWidget::retranslateUi()
                                             promptState.activationPaymentRetryable;
     resolutionHandPickConfirmButton->setText(activationPaymentRetryMode ? tr("Retry") : tr("Confirm"));
     confirmAttackersButton->setText(tr("OK"));
+    bandAttackersButton->setText(formingBand ? tr("Finish Band") : tr("Band"));
     confirmBlockersButton->setText(tr("OK"));
     resetBlockersButton->setText(tr("Reset Blockers"));
     confirmCombatDamageButton->setText(tr("OK"));
@@ -692,6 +698,18 @@ void GamePromptWidget::setCombatMode(CombatMode mode, bool localPlayerHasButtons
     refreshPromptLabel();
 }
 
+void GamePromptWidget::setBandForming(bool available, bool forming)
+{
+    if (available == bandAvailable && forming == formingBand) {
+        return;
+    }
+    bandAvailable = available;
+    formingBand = forming;
+    bandAttackersButton->setText(formingBand ? tr("Finish Band") : tr("Band"));
+    updateCombatButtonsVisibility();
+    refreshPromptLabel();
+}
+
 void GamePromptWidget::setStickyBlockerError(const QString &msg)
 {
     stickyBlockerError = msg;
@@ -795,27 +813,23 @@ void GamePromptWidget::refreshTargetingPromptText()
     setPromptText(text);
 }
 
-void GamePromptWidget::setCombatDamageStatus(const QString &attackerName, int assigned, int power,
+void GamePromptWidget::setCombatDamageStatus(const QString &sourceName, int assigned, int total,
                                               int playerDamage, bool legal)
 {
-    if (attackerName.isEmpty()) {
+    if (sourceName.isEmpty()) {
         confirmCombatDamageButton->setEnabled(false);
         emit primaryActionAvailabilityChanged();
         return;
     }
     QString detail;
     if (playerDamage > 0) {
-        // Trample: show blocker assignment and implied player damage separately.
-        detail = tr("Assigned %1 to blockers, %2 tramples to player (of %3).")
-                     .arg(assigned)
-                     .arg(playerDamage)
-                     .arg(power);
+        // Trample: show what the blockers get and what goes past them separately.
+        detail = tr("Assigned %1 to blockers, %2 tramples over (of %3).").arg(assigned).arg(playerDamage).arg(total);
     } else {
-        detail = tr("Assigned %1 of %2.").arg(assigned).arg(power);
+        detail = tr("Assigned %1 of %2.").arg(assigned).arg(total);
     }
-    setPromptText(tr("Assign combat damage for %1\n%2").arg(attackerName).arg(detail));
-    // OK button: legal already validates totals; power > 0 guards against 0-power edge case.
-    confirmCombatDamageButton->setEnabled(legal && power > 0);
+    setPromptText(tr("Assign combat damage for %1\n%2").arg(sourceName).arg(detail));
+    confirmCombatDamageButton->setEnabled(legal);
     emit primaryActionAvailabilityChanged();
 }
 
@@ -823,6 +837,7 @@ void GamePromptWidget::hideActionAndCombatButtons()
 {
     passPriorityButton->setVisible(false);
     confirmAttackersButton->setVisible(false);
+    bandAttackersButton->setVisible(false);
     confirmBlockersButton->setVisible(false);
     resetBlockersButton->setVisible(false);
     confirmCombatDamageButton->setVisible(false);
@@ -999,7 +1014,7 @@ void GamePromptWidget::updateCombatButtonsVisibility()
         localPlayerHasPriority && currentCombatMode == CombatMode::DeclareAttackers && localPlayerHasCombatButtons;
     const bool showBlockers =
         localPlayerHasPriority && currentCombatMode == CombatMode::DeclareBlockers && localPlayerHasCombatButtons;
-    // Assign combat damage UI is driven by combat role, not priority (AP assigns; engine validates).
+    // Assign combat damage UI is driven by the engine's offer, not priority.
     const bool showCombatDamage =
         currentCombatMode == CombatMode::AssignCombatDamage && localPlayerHasCombatButtons;
     const bool waitingOnOpponentCombatDamage =
@@ -1007,6 +1022,7 @@ void GamePromptWidget::updateCombatButtonsVisibility()
     passPriorityButton->setVisible(localPlayerHasPriority && !showAttackers && !showBlockers && !showCombatDamage &&
                                    !waitingOnOpponentCombatDamage);
     confirmAttackersButton->setVisible(showAttackers);
+    bandAttackersButton->setVisible(showAttackers && (bandAvailable || formingBand));
     confirmBlockersButton->setVisible(showBlockers);
     // CR 508.1d / 509.1c: gray out OK while a required attacker/blocker is still unstaged, so the
     // player cannot submit a declaration the engine would reject (which softlocks the combat step).
@@ -1103,6 +1119,9 @@ void GamePromptWidget::refreshPromptLabel()
                 promptLabel->setText(
                     tr("%1's Declare Attackers step. Choose an opponent or other legal defender to attack.")
                         .arg(activePlayerName));
+            } else if (formingBand) {
+                promptLabel->setText(tr("Click attackers to put them in a band or take them out: any number with "
+                                        "banding, and at most one without."));
             } else if (!combatDeclarationSatisfied) {
                 promptLabel->setText(
                     tr("%1's Declare Attackers step. %2").arg(activePlayerName,

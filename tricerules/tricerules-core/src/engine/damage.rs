@@ -284,35 +284,6 @@ enum DamageBatchProgress {
 }
 
 impl GameEngine {
-    fn damage_batch_needs_ordering(&self, damage: &[DamageSpec]) -> bool {
-        let by_event: Vec<Vec<DamageReplacementApplication>> = damage
-            .iter()
-            .map(|spec| self.damage_replacement_applications(&spec.event))
-            .collect();
-        if by_event.iter().any(|candidates| candidates.len() > 1) {
-            return true;
-        }
-        if by_event.iter().any(|candidates| {
-            candidates
-                .iter()
-                .any(|candidate| matches!(candidate, DamageReplacementApplication::Modification(_)))
-        }) {
-            // Combat's legacy fast path commits each assigned event directly. Even a single
-            // modifier must route the whole simultaneous batch through the shared event pipeline.
-            return true;
-        }
-        self.state.damage_prevention_effects.iter().any(|effect| {
-            matches!(effect.amount, DamagePreventionAmount::Remaining(_))
-                && by_event
-                    .iter()
-                    .filter(|candidates| {
-                        candidates.contains(&DamageReplacementApplication::Effect(effect.id))
-                    })
-                    .count()
-                    > 1
-        })
-    }
-
     fn protection_applications(&self, event: &DamageEvent) -> Vec<ProtectionQuality> {
         let DamageRecipient::Permanent(recipient) = event.recipient else {
             return Vec::new();
@@ -328,6 +299,7 @@ impl GameEngine {
             .unwrap_or_default()
     }
 
+    #[cfg(test)]
     fn damage_replacement_applications(
         &self,
         event: &DamageEvent,
@@ -1629,6 +1601,7 @@ impl GameEngine {
         ));
     }
 
+    #[cfg(test)]
     pub(crate) fn process_or_park_combat_damage(
         &mut self,
         event: DamageEvent,
@@ -1709,7 +1682,7 @@ impl GameEngine {
         })
     }
 
-    fn process_prepared_combat_damage_batch(
+    pub(super) fn process_prepared_combat_damage_batch(
         &mut self,
         damage: Vec<DamageSpec>,
         events: &mut Vec<rv1::RuledEvent>,
@@ -1736,132 +1709,6 @@ impl GameEngine {
             applications: Vec::new(),
         };
         self.advance_or_park_damage_batch(pending, DamageBatchContinuation::Combat, events)
-    }
-
-    /// Preflight a simultaneous combat-damage batch. The legacy commit loop remains the fast path
-    /// when there is no modified amount, Wither, or ordering decision. Damage replacements use the
-    /// shared result pipeline; CR 616 ordering parks the whole batch before any damage is committed.
-    pub(super) fn try_park_ordered_combat_damage(
-        &mut self,
-        combat: &CombatState,
-        pass: super::combat::DamagePass,
-        events: &mut Vec<rv1::RuledEvent>,
-    ) -> Result<bool, EngineError> {
-        let active = self.state.active_player_id();
-        let mut damage = Vec::new();
-
-        let mut push =
-            |engine: &GameEngine, source: ObjectId, recipient: DamageRecipient, amount: u32| {
-                if amount == 0 {
-                    return;
-                }
-                let controller = engine
-                    .state
-                    .objects
-                    .get(&source)
-                    .map(|object| object.controller)
-                    .unwrap_or(active);
-                let mut event = DamageEvent::combat(
-                    source,
-                    controller,
-                    object_display_name(&engine.state, engine.registry, source),
-                    recipient,
-                    amount,
-                );
-                engine.capture_combat_damage_source(&mut event);
-                damage.push(DamageSpec {
-                    event,
-                    source_has_deathtouch: engine
-                        .effective_has_keyword(source, Keyword::Deathtouch),
-                    source_has_lifelink: engine.effective_has_keyword(source, Keyword::Lifelink),
-                });
-            };
-
-        for &attacker in &combat.attacking {
-            if self.state.objects.get(&attacker).map(|object| object.zone)
-                != Some(Zone::Battlefield)
-            {
-                continue;
-            }
-            let attacker_participates =
-                super::combat::object_participates_in_pass(self, combat, pass, attacker, true);
-            let attacker_power = self.effective_power(attacker).unwrap_or(0);
-            let has_trample = self.effective_has_keyword(attacker, Keyword::Trample);
-            let blockers = combat
-                .blockers
-                .get(&attacker)
-                .map(Vec::as_slice)
-                .unwrap_or(&[]);
-            if blockers.is_empty() {
-                // CR 510.1c: a blocked creature with no creature left blocking it assigns no
-                // combat damage, unless trample assigns it all to the defender (CR 702.19d).
-                if attacker_participates && (has_trample || !combat.is_blocked(attacker)) {
-                    if let Some(recipient) = self.combat_defender_recipient(combat, attacker) {
-                        push(self, attacker, recipient, attacker_power);
-                    }
-                }
-                continue;
-            }
-
-            for &blocker in blockers {
-                let participates =
-                    super::combat::object_participates_in_pass(self, combat, pass, blocker, false)
-                        && self.state.objects.get(&blocker).map(|object| object.zone)
-                            == Some(Zone::Battlefield);
-                if participates {
-                    push(
-                        self,
-                        blocker,
-                        DamageRecipient::Permanent(attacker),
-                        self.effective_power(blocker).unwrap_or(0),
-                    );
-                }
-            }
-
-            if !attacker_participates {
-                continue;
-            }
-            if blockers.len() == 1 && !has_trample {
-                push(
-                    self,
-                    attacker,
-                    DamageRecipient::Permanent(blockers[0]),
-                    attacker_power,
-                );
-            } else {
-                let assignments =
-                    combat
-                        .damage_assignments
-                        .get(&attacker)
-                        .ok_or(EngineError::Illegal(
-                            "combat damage assignments missing for multiply-blocked attacker",
-                        ))?;
-                for &(blocker, amount) in assignments {
-                    push(self, attacker, DamageRecipient::Permanent(blocker), amount);
-                }
-                let player_damage = combat
-                    .trample_player_damage
-                    .get(&attacker)
-                    .copied()
-                    .unwrap_or(0);
-                if let Some(recipient) = self.combat_defender_recipient(combat, attacker) {
-                    push(self, attacker, recipient, player_damage);
-                }
-            }
-        }
-
-        if !self.damage_batch_needs_ordering(&damage)
-            && !damage
-                .iter()
-                .any(|d| self.effective_has_keyword(d.event.source.object_id, Keyword::Wither))
-        {
-            return Ok(false);
-        }
-        let completed = self.process_prepared_combat_damage_batch(damage, events)?;
-        if let Some(completed) = completed {
-            self.commit_completed_damage_batch(&completed, events)?;
-        }
-        Ok(true)
     }
 
     fn combat_damage_occurrence_survives(&self, damage: &PendingDamageEvent) -> bool {
@@ -2460,6 +2307,7 @@ impl GameEngine {
                 })
             })
             .collect::<Vec<_>>();
+        let first_event = events.len();
         for damage in completed {
             let recipient_is_current = match damage.spec.event.recipient {
                 DamageRecipient::Player(_) => true,
@@ -2507,6 +2355,7 @@ impl GameEngine {
             event.amount = dealt;
             trigger_events.push(GameEvent::DamageDealt { event });
         }
+        merge_life_changes(events, first_event);
         let lifelink_gains = lifelink_by_source
             .into_iter()
             .map(|((_, controller), dealt)| (controller, dealt))
@@ -2575,6 +2424,37 @@ impl GameEngine {
             });
         id
     }
+}
+
+/// CR 120.3a, 510.2: damage dealt to a player at one time is published as one life change. Merges
+/// those from `start` on into each player's last one, which already has the resulting total, and
+/// drops a player whose life did not change (all of it prevented).
+fn merge_life_changes(events: &mut Vec<rv1::RuledEvent>, start: usize) {
+    use rv1::ruled_event::Ev;
+    let mut by_player = HashMap::<PlayerId, (i32, usize)>::new();
+    for event in &events[start..] {
+        if let Some(Ev::LifeChanged(change)) = &event.ev {
+            let (delta, count) = by_player.entry(change.player_id).or_default();
+            *delta = delta.saturating_add(change.delta);
+            *count += 1;
+        }
+    }
+    let mut index = 0;
+    events.retain_mut(|event| {
+        index += 1;
+        if index <= start {
+            return true;
+        }
+        let Some(Ev::LifeChanged(change)) = &mut event.ev else {
+            return true;
+        };
+        let Some((delta, count)) = by_player.get_mut(&change.player_id) else {
+            return true;
+        };
+        *count -= 1;
+        change.delta = *delta;
+        *count == 0 && change.delta != 0
+    });
 }
 
 #[cfg(test)]
@@ -4035,18 +3915,10 @@ mod tests {
                 (first, assignment(first)),
                 (second, assignment(second)),
             ]),
-            blockers: HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
             blockers_declared_by: vec![1],
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         };
         engine.state.combat = Some(combat.clone());
         engine
@@ -4065,13 +3937,13 @@ mod tests {
                 duration: EffectDuration::UntilEndOfTurn,
             });
         let mut events = Vec::new();
-        assert!(engine
-            .try_park_ordered_combat_damage(
+        engine
+            .resolve_combat_damage(
                 &combat,
                 super::super::combat::DamagePass::Normal,
                 &mut events,
             )
-            .unwrap());
+            .unwrap();
         assert!(engine.state.pending_resolution.is_none());
         assert_eq!(
             engine.state.players[1].life, 12,
@@ -4352,26 +4224,20 @@ mod tests {
             attack_assignments: assignments,
             blockers: HashMap::from([(attacker, vec![blocker])]),
             blocking: vec![blocker],
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
             blockers_declared_by: vec![1, unrelated_defender],
             blockers_declared: true,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: vec![],
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         };
         engine.state.combat = Some(combat.clone());
         let mut events = Vec::new();
-        assert!(engine
-            .try_park_ordered_combat_damage(
+        engine
+            .resolve_combat_damage(
                 &combat,
                 super::super::combat::DamagePass::Normal,
-                &mut events
+                &mut events,
             )
-            .unwrap());
+            .unwrap();
         engine.publish_resolution_prompt_ids(&mut events).unwrap();
         assert!(engine.state.pending_resolution.is_some());
         assert_eq!(engine.state.players[unrelated_defender as usize].life, 20);
@@ -4398,13 +4264,13 @@ mod tests {
         let combat = combat.clone();
         engine.state.add_damage_prevention_shield(unrelated, 1);
         engine.state.add_damage_prevention_shield(unrelated, 1);
-        assert!(engine
-            .try_park_ordered_combat_damage(
+        engine
+            .resolve_combat_damage(
                 &combat,
                 super::super::combat::DamagePass::Normal,
-                &mut Vec::new()
+                &mut Vec::new(),
             )
-            .unwrap());
+            .unwrap();
         let original = engine.state.pending_resolution.clone().unwrap();
         assert_eq!(original.deciding_player, 0);
         assert_eq!(original.presentation.candidates.len(), 4);

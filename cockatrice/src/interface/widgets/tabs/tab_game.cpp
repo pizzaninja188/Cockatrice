@@ -658,11 +658,12 @@ void TabGame::connectToGameEventHandler()
                         localHasButtons = handler->localPlayerIsDefender();
                     } else if (phase == Phase::AssignCombatDamage) {
                         mode = GamePromptWidget::CombatMode::AssignCombatDamage;
-                        localHasButtons = handler->localPlayerIsActive();
+                        localHasButtons = handler->isAssigningCombatDamage();
                     }
                     // CR 508.1d / 509.1c: disable the confirm (OK) button while a required
                     // attacker/blocker is still unstaged, so an illegal declaration can't be sent.
                     const bool declarationSatisfied = handler->combatDeclarationSatisfied();
+                    gamePromptWidget->setBandForming(handler->canFormBand(), handler->isFormingBand());
                     gamePromptWidget->setCombatMode(mode, localHasButtons, declarationSatisfied,
                                                     handler->isChoosingAttackDefender(),
                                                     handler->attackDeclarationExplanation([this](int playerId) {
@@ -673,10 +674,10 @@ void TabGame::connectToGameEventHandler()
                         return;
                     }
                     if (phase == Phase::AssignCombatDamage) {
-                        if (handler->localPlayerIsActive()) {
+                        if (handler->isAssigningCombatDamage()) {
                             gamePromptWidget->setCombatDamageStatus(
-                                handler->currentCombatDamageAttackerDisplayName(),
-                                handler->localCombatDamageAssignedTotal(), handler->currentCombatDamageAttackerPower(),
+                                handler->currentCombatDamageSourceDisplayName(),
+                                handler->localCombatDamageAssignedTotal(), handler->currentCombatDamageTotal(),
                                 handler->localCombatDamagePlayerDamage(), handler->localCombatDamageAssignmentLegal());
                         } else {
                             gamePromptWidget->setPromptText(tr("Wait — your opponent is assigning combat damage."));
@@ -689,12 +690,12 @@ void TabGame::connectToGameEventHandler()
                 return;
             }
             if (handler->getCombatPhase() != RuledClientState::RuledCombatPhase::AssignCombatDamage ||
-                !handler->localPlayerIsActive()) {
+                !handler->isAssigningCombatDamage()) {
                 return;
             }
             gamePromptWidget->setCombatDamageStatus(
-                handler->currentCombatDamageAttackerDisplayName(), handler->localCombatDamageAssignedTotal(),
-                handler->currentCombatDamageAttackerPower(), handler->localCombatDamagePlayerDamage(),
+                handler->currentCombatDamageSourceDisplayName(), handler->localCombatDamageAssignedTotal(),
+                handler->currentCombatDamageTotal(), handler->localCombatDamagePlayerDamage(),
                 handler->localCombatDamageAssignmentLegal());
         });
         connect(game->getGameEventHandler()->ruled(), &RuledClientState::spellDamageAllocationUiChanged, this,
@@ -713,12 +714,14 @@ void TabGame::connectToGameEventHandler()
                 });
         connect(gamePromptWidget, &GamePromptWidget::confirmAttackersRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::confirmAttackers);
+        connect(gamePromptWidget, &GamePromptWidget::bandAttackersRequested, game->getGameEventHandler()->ruled(),
+                &RuledClientState::toggleBandForming);
         connect(gamePromptWidget, &GamePromptWidget::confirmBlockersRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::confirmBlockers);
         connect(gamePromptWidget, &GamePromptWidget::resetBlockersRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::clearPendingBlocks);
         connect(gamePromptWidget, &GamePromptWidget::confirmCombatDamageRequested, game->getGameEventHandler()->ruled(),
-                &RuledClientState::confirmCombatDamageForCurrentAttacker);
+                &RuledClientState::confirmCombatDamage);
         connect(gamePromptWidget, &GamePromptWidget::cancelTargetingRequested, this, [this]() {
             if (!game) {
                 return;
@@ -1197,14 +1200,14 @@ void TabGame::refreshRuledCombatArrows()
         return;
     }
 
-    QHash<quint32, quint32> blocksToDraw = handler->getCommittedBlocks();
+    QMultiHash<quint32, quint32> blocksToDraw = handler->getCommittedBlocks();
     const QHash<quint32, quint32> &pendingBlocks = handler->getPendingBlocks();
     for (auto it = pendingBlocks.constBegin(); it != pendingBlocks.constEnd(); ++it) {
-        blocksToDraw.insert(it.key(), it.value());
+        blocksToDraw.replace(it.key(), it.value());
     }
     const QHash<quint32, quint32> &remotePreview = handler->getRemoteBlockPreviewPairs();
     for (auto it = remotePreview.constBegin(); it != remotePreview.constEnd(); ++it) {
-        blocksToDraw.insert(it.key(), it.value());
+        blocksToDraw.replace(it.key(), it.value());
     }
 
     for (auto it = blocksToDraw.constBegin(); it != blocksToDraw.constEnd(); ++it) {

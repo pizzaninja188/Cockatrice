@@ -12375,7 +12375,6 @@ TEST_F(RuledClientTest, RemovedFromCombatPrunesAttackersAndBlockPairs)
     removed.add_events()->mutable_removed_from_combat()->add_object_ids(200);
     apply(removed);
     EXPECT_TRUE(state->getCommittedBlocks().isEmpty());
-    EXPECT_FALSE(state->committedBlockerGroups.contains(100));
     EXPECT_TRUE(state->isCurrentAttacker(100));
 
     ruled::v1::RuledEventBatch removedAttacker;
@@ -12634,90 +12633,206 @@ TEST_F(RuledClientTest, StalePairsArePrunedWhenPermanentsLeaveTheBattlefield)
 // Combat damage assignment (CR 510.1a-d, 702.19)
 // ---------------------------------------------------------------------------------------
 
-TEST_F(RuledClientTest, MultipleBlockersQueueAnAssignmentSeededLethalFirst)
+namespace
 {
-    apply(phaseBatch(ruled::v1::PHASE_ID_DECLARE_BLOCKERS, kLocalPlayer));
-    ruled::v1::RuledEventBatch batch;
-    // A 5/5 attacker blocked by a 2/2 and a 3/3.
-    auto *ev = batch.add_events();
-    addPermanent(ev, kLocalPlayer, 100, 1);
-    addPermanent(ev, kOpponent, 200, 2);
-    addPermanent(ev, kOpponent, 201, 3);
-    auto *view = batch.add_events()->mutable_zone_view()->add_per_player();
-    view->set_player_id(kLocalPlayer);
-    for (const auto &[oid, power, toughness] :
-         std::initializer_list<std::tuple<quint32, quint32, quint32>>{{100, 5, 5}, {200, 2, 2}, {201, 3, 3}}) {
-        auto *object = view->add_battlefield_objects();
-        object->set_object_id(oid);
-        object->set_power(power);
-        object->set_toughness(toughness);
+void addCombatDamageOffer(ruled::v1::LegalActions &actions,
+                          quint32 source,
+                          quint32 total,
+                          std::initializer_list<std::pair<quint32, quint32>> recipients,
+                          bool mayAssignToDefender = false)
+{
+    auto *offer = actions.add_combat_damage_offers();
+    offer->set_source_id(source);
+    offer->set_total_damage(total);
+    offer->set_may_assign_to_defender(mayAssignToDefender);
+    for (const auto &[oid, lethal] : recipients) {
+        auto *recipient = offer->add_recipients();
+        recipient->set_object_id(oid);
+        recipient->set_lethal_damage(lethal);
     }
-    auto *bd = batch.add_events()->mutable_blockers_declared();
-    for (const quint32 blocker : {200u, 201u}) {
-        auto *pair = bd->add_block_pairs();
-        pair->set_attacker_id(100);
-        pair->set_blocker_id(blocker);
-    }
+}
+} // namespace
+
+TEST_F(RuledClientTest, CombatDamageOfferIsSeededLethalFirstAndKeepsEditsWhenRepeated)
+{
+    // The opponent is the active player: with banding, the defender divides (CR 702.22j).
+    auto batch = phaseBatch(ruled::v1::PHASE_ID_ASSIGN_COMBAT_DAMAGE, kOpponent);
+    addCombatDamageOffer((*batch.mutable_legal_by_player())[kLocalPlayer], 100, 5, {{200, 2}, {201, 3}});
     apply(batch);
 
-    EXPECT_EQ(state->currentCombatDamageAttackerOid(), 100u);
-    EXPECT_EQ(state->currentCombatDamageAttackerPower(), 5);
-    // Greedy lethal-first: 2 to the 2/2, the remaining 3 to the last blocker.
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(200), 2u);
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(201), 3u);
-    EXPECT_EQ(state->localCombatDamageAssignedTotal(), 5);
+    EXPECT_TRUE(state->isAssigningCombatDamage());
+    EXPECT_EQ(state->currentCombatDamageSourceOid(), 100u);
+    EXPECT_EQ(state->currentCombatDamageTotal(), 5);
+    EXPECT_EQ(state->assignedCombatDamageFor(200), 2u);
+    EXPECT_EQ(state->assignedCombatDamageFor(201), 3u);
     EXPECT_TRUE(state->localCombatDamageAssignmentLegal());
 
-    // Reducing below the attacker's power makes it illegal again (no trample here).
-    state->bumpBlockerCombatDamage(201, -1);
+    state->bumpCombatDamage(201, -1);
     EXPECT_EQ(state->localCombatDamageAssignedTotal(), 4);
     EXPECT_FALSE(state->localCombatDamageAssignmentLegal());
-    // Bumping never exceeds the attacker's power.
-    state->bumpBlockerCombatDamage(201, +99);
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(201), 5u);
+    state->bumpCombatDamage(999, +1);
+    EXPECT_EQ(state->localCombatDamageAssignedTotal(), 4) << "only offered recipients take damage";
+
+    // The same offer again (say, a refresh) keeps the split; a changed one starts over.
+    apply(batch);
+    EXPECT_EQ(state->assignedCombatDamageFor(201), 2u);
+    state->bumpCombatDamage(201, +99);
+    EXPECT_EQ(state->assignedCombatDamageFor(201), 5u) << "never more than the source deals";
+    (*batch.mutable_legal_by_player())[kLocalPlayer].mutable_combat_damage_offers(0)->set_total_damage(4);
+    apply(batch);
+    EXPECT_EQ(state->assignedCombatDamageFor(201), 2u);
+
+    state->clearSessionState();
+    EXPECT_FALSE(state->isAssigningCombatDamage()) << "a reconnect starts from the next offer";
+    apply(batch);
+    EXPECT_TRUE(state->isAssigningCombatDamage());
+
+    // Another player's turn to divide ends it here.
+    ruled::v1::RuledEventBatch answered;
+    (*answered.mutable_legal_by_player())[kLocalPlayer];
+    apply(answered);
+    EXPECT_FALSE(state->isAssigningCombatDamage());
+    EXPECT_EQ(state->localCombatDamageAssignedTotal(), 0);
 }
 
-TEST_F(RuledClientTest, TrampleAssignsLethalToBlockerAndTheRemainderToThePlayer)
+TEST_F(RuledClientTest, TrampleAssignsLethalToBlockersAndTheRemainderToTheDefender)
 {
-    apply(phaseBatch(ruled::v1::PHASE_ID_DECLARE_BLOCKERS, kLocalPlayer));
-    ruled::v1::RuledEventBatch batch;
-    auto *ev = batch.add_events();
-    addPermanent(ev, kLocalPlayer, 100, 1)->add_keywords("Trample"); // CR 702.19
-    addPermanent(ev, kOpponent, 200, 2);
-    auto *view = batch.add_events()->mutable_zone_view()->add_per_player();
-    view->set_player_id(kLocalPlayer);
-    auto *attackerView = view->add_battlefield_objects();
-    attackerView->set_object_id(100);
-    attackerView->set_power(6);
-    attackerView->set_toughness(6);
-    auto *blockerView = view->add_battlefield_objects();
-    blockerView->set_object_id(200);
-    blockerView->set_power(1);
-    blockerView->set_toughness(2);
-    auto *pair = batch.add_events()->mutable_blockers_declared()->add_block_pairs();
-    pair->set_attacker_id(100);
-    pair->set_blocker_id(200);
+    auto batch = phaseBatch(ruled::v1::PHASE_ID_ASSIGN_COMBAT_DAMAGE, kLocalPlayer);
+    addCombatDamageOffer((*batch.mutable_legal_by_player())[kLocalPlayer], 100, 6, {{200, 2}}, true);
     apply(batch);
-
-    // A single blocker still needs an explicit assignment when the attacker tramples.
-    EXPECT_EQ(state->currentCombatDamageAttackerOid(), 100u);
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(200), 2u);
+    EXPECT_EQ(state->assignedCombatDamageFor(200), 2u);
     EXPECT_EQ(state->localCombatDamagePlayerDamage(), 4);
     EXPECT_TRUE(state->localCombatDamageAssignmentLegal());
 
     host.sentCommands.clear();
-    state->confirmCombatDamageForCurrentAttacker();
+    state->confirmCombatDamage();
     ASSERT_EQ(host.sentCommands.size(), 1);
     const auto &acd = host.sentCommands[0].assign_combat_damage();
-    EXPECT_EQ(acd.attacker_id(), 100u);
+    EXPECT_EQ(acd.source_id(), 100u);
     ASSERT_EQ(acd.assignments_size(), 1);
-    EXPECT_EQ(acd.assignments(0).blocker_id(), 200u);
+    EXPECT_EQ(acd.assignments(0).recipient_id(), 200u);
     EXPECT_EQ(acd.assignments(0).damage(), 2u);
     EXPECT_EQ(acd.defending_player_damage(), 4u);
 
-    // Assigning less than lethal to the blocker is illegal under CR 702.19.
-    state->bumpBlockerCombatDamage(200, -1);
+    // Trampling over without lethal damage to the blocker is illegal (CR 702.19b).
+    state->bumpCombatDamage(200, -1);
     EXPECT_FALSE(state->localCombatDamageAssignmentLegal());
+    host.sentCommands.clear();
+    state->confirmCombatDamage();
+    EXPECT_TRUE(host.sentCommands.isEmpty());
+
+    // A trampler too small to kill its blockers divides its damage among them.
+    auto weak = batch;
+    weak.clear_events();
+    auto &actions = (*weak.mutable_legal_by_player())[kLocalPlayer];
+    actions.clear_combat_damage_offers();
+    addCombatDamageOffer(actions, 100, 3, {{200, 2}, {201, 2}}, true);
+    apply(weak);
+    EXPECT_EQ(state->assignedCombatDamageFor(201), 1u);
+    EXPECT_TRUE(state->localCombatDamageAssignmentLegal());
+}
+
+TEST_F(RuledClientTest, AnyOfferedCombatDamageSourceCanBeDividedFirst)
+{
+    auto batch = phaseBatch(ruled::v1::PHASE_ID_ASSIGN_COMBAT_DAMAGE, kLocalPlayer);
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    addCombatDamageOffer(actions, 100, 2, {{200, 1}, {201, 1}});
+    // A blocker's damage, divided by the active player (CR 702.22k).
+    addCombatDamageOffer(actions, 300, 3, {{101, 2}, {102, 4}});
+    apply(batch);
+    EXPECT_FALSE(state->selectCombatDamageSource(200));
+    EXPECT_TRUE(state->selectCombatDamageSource(300));
+    EXPECT_EQ(state->currentCombatDamageTotal(), 3);
+    EXPECT_TRUE(state->isCombatDamageRecipient(101));
+    EXPECT_FALSE(state->isCombatDamageRecipient(200));
+    EXPECT_EQ(state->assignedCombatDamageFor(101), 2u);
+    EXPECT_EQ(state->assignedCombatDamageFor(102), 1u);
+
+    // With that one answered, the other is next.
+    actions.mutable_combat_damage_offers()->RemoveLast();
+    apply(batch);
+    EXPECT_EQ(state->currentCombatDamageSourceOid(), 100u);
+    EXPECT_EQ(state->localCombatDamageAssignedTotal(), 2);
+}
+
+TEST_F(RuledClientTest, BandsAreStagedFromLegalAttackersAndSentWithTheDeclaration)
+{
+    auto batch = phaseBatch(ruled::v1::PHASE_ID_DECLARE_ATTACKERS, kLocalPlayer);
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const quint32 oid : {100u, 101u, 102u, 103u}) {
+        actions.add_selectable_attacker_ids(oid);
+        *actions.add_legal_attack_assignments() = playerAttackAssignment(oid);
+    }
+    actions.add_banding_attacker_ids(100);
+    actions.add_banding_attacker_ids(103);
+    apply(batch);
+
+    state->togglePendingAttacker(101);
+    state->togglePendingAttacker(102);
+    EXPECT_FALSE(state->canFormBand()) << "neither has banding";
+    state->togglePendingAttacker(100);
+    ASSERT_TRUE(state->canFormBand());
+    state->toggleBandForming();
+    ASSERT_TRUE(state->isFormingBand());
+    state->toggleBandMember(101);
+    state->toggleBandMember(102);
+    EXPECT_EQ(state->bandNumberForAttacker(101), 1u);
+    EXPECT_EQ(state->bandNumberForAttacker(102), 0u) << "one creature without banding at most";
+    state->toggleBandMember(103);
+    EXPECT_EQ(state->bandNumberForAttacker(103), 0u) << "not attacking";
+    state->toggleBandMember(100);
+    state->toggleBandForming();
+    EXPECT_FALSE(state->isFormingBand());
+    EXPECT_EQ(state->bandNumberForAttacker(100), 1u);
+    EXPECT_TRUE(state->combatDeclarationSatisfied()) << "a band changes no published edge";
+
+    // Taking an attacker back breaks up a band of two.
+    state->togglePendingAttacker(101);
+    EXPECT_EQ(state->bandNumberForAttacker(100), 0u);
+    state->togglePendingAttacker(101);
+    state->toggleBandForming();
+    state->toggleBandMember(100);
+    state->toggleBandMember(101);
+
+    host.sentCommands.clear();
+    state->confirmAttackers();
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    QHash<quint32, quint32> bands;
+    for (const auto &assignment : host.sentCommands[0].declare_attackers().assignments()) {
+        bands.insert(assignment.attacker_object_id(), assignment.band());
+    }
+    EXPECT_EQ(bands.size(), 3);
+    EXPECT_NE(bands.value(100), 0u);
+    EXPECT_EQ(bands.value(100), bands.value(101));
+    EXPECT_EQ(bands.value(102), 0u);
+}
+
+TEST_F(RuledClientTest, ABlockedBandShowsEveryBlockAndLosesMembersThatLeaveCombat)
+{
+    ruled::v1::RuledEventBatch setup;
+    auto *declared = setup.add_events()->mutable_attackers_declared();
+    for (const quint32 oid : {100u, 101u}) {
+        auto *assignment = declared->add_assignments();
+        *assignment = playerAttackAssignment(oid);
+        assignment->set_band(1);
+    }
+    auto *blocks = setup.add_events()->mutable_blockers_declared();
+    for (const quint32 attacker : {100u, 101u}) {
+        auto *pair = blocks->add_block_pairs();
+        pair->set_attacker_id(attacker);
+        pair->set_blocker_id(200);
+    }
+    apply(setup);
+    EXPECT_EQ(state->bandNumberForAttacker(100), 1u);
+    EXPECT_TRUE(state->getCommittedBlocks().contains(200, 100));
+    EXPECT_TRUE(state->getCommittedBlocks().contains(200, 101));
+
+    ruled::v1::RuledEventBatch removed;
+    removed.add_events()->mutable_removed_from_combat()->add_object_ids(100);
+    apply(removed);
+    EXPECT_EQ(state->bandNumberForAttacker(101), 0u);
+    EXPECT_FALSE(state->getCommittedBlocks().contains(200, 100));
+    EXPECT_TRUE(state->getCommittedBlocks().contains(200, 101));
 }
 
 TEST_F(RuledClientTest, NegativeEnginePowerIsShownSignedAndNeverFallsBackToOracle)
@@ -13517,10 +13632,6 @@ TEST_F(RuledClientTest, SerializedZoneViewThenIdentityMapPreservesDamageForComba
     EXPECT_EQ(state->battlefieldGenerationByOid.value(200), 4u);
     EXPECT_EQ(state->combatPowerForCreatureOid(100), 5);
     EXPECT_EQ(state->combatToughnessForCreatureOid(200), 5);
-    // Damage already marked on the blocker reduces the lethal assignment from five to two;
-    // the remaining three trample damage goes to the defending player (CR 702.19).
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(200), 2u);
-    EXPECT_EQ(state->localCombatDamagePlayerDamage(), 3);
 
     // An unchanged battlefield view omits the object projection but may still be followed by a
     // complete identity-map refresh. That map must preserve the same (ObjectId, generation) data.
@@ -13538,8 +13649,6 @@ TEST_F(RuledClientTest, SerializedZoneViewThenIdentityMapPreservesDamageForComba
     EXPECT_EQ(state->battlefieldGenerationByOid.value(200), 4u);
     EXPECT_EQ(state->combatPowerForCreatureOid(100), 5);
     EXPECT_EQ(state->combatToughnessForCreatureOid(200), 5);
-    EXPECT_EQ(state->assignedCombatDamageForBlocker(200), 2u);
-    EXPECT_EQ(state->localCombatDamagePlayerDamage(), 3);
 }
 
 TEST_F(RuledClientTest, IdentityMapRebindPreservesCombatProjectionForTheSameObjectGeneration)

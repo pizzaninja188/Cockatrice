@@ -1,8 +1,7 @@
 //! Registry conformance for the reviewed block-pump cohort.
 //!
 //! Every included card is a normal-layout creature with one blocking trigger and
-//! an until-end-of-turn self pump. The attacker filter is empty because the
-//! Oracle line has no restriction. Each fingerprint is SHA-256 of the exact
+//! an until-end-of-turn self pump. Each fingerprint is SHA-256 of the exact
 //! pinned Oracle lines.
 
 use tricerules_cards::primitives::{SpellEffectKind, TriggerCondition};
@@ -133,25 +132,12 @@ fn blocks_pump_batch_maps_definitions() {
             "{} presentation",
             card.id
         );
-        let TriggerCondition::WheneverSelfBlocksCreature { attacker } = &trigger.trigger else {
-            panic!("{}: {:?}", card.id, trigger.trigger);
-        };
-        assert!(
-            attacker.required_keywords.is_empty(),
-            "{} no keyword filter",
+        assert_eq!(
+            trigger.trigger,
+            TriggerCondition::WheneverSelfBlocks,
+            "{}",
             card.id
         );
-        assert!(
-            attacker.required_subtypes.is_empty(),
-            "{} no subtype filter",
-            card.id
-        );
-        assert!(
-            attacker.excluded_keywords.is_empty(),
-            "{} no excluded keyword",
-            card.id
-        );
-        assert!(attacker.power.is_none(), "{} no power filter", card.id);
         assert!(
             matches!(
                 trigger.effect.as_slice(),

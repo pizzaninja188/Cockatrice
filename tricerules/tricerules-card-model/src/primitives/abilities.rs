@@ -1391,6 +1391,10 @@ pub enum TriggerCondition {
     /// the declaration event regardless of the number of creatures attacking that player.
     /// Curse of Opulence and Curse of Disturbance use this shape.
     WheneverAttachedPlayerIsAttacked,
+    /// CR 509.3a: whenever this creature blocks. One occurrence per combat, however many
+    /// creatures it blocks: a creature that blocks one member of a band blocks them all
+    /// (CR 702.22h). It supplies no `TriggerObject` (Royal Trooper, Sustainer of the Realm).
+    WheneverSelfBlocks,
     /// CR 509.3b: whenever this creature blocks a creature matching `attacker`. One occurrence
     /// is created for each attacker-blocker edge, which also supports creatures that may block
     /// more than one creature (Palace Guard, Guardian of the Gateless).

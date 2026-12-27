@@ -1015,10 +1015,6 @@ fn two_blockers_damage_order_required_and_resolves() {
         .expect("declare two blockers");
 
     assert!(
-        e.state.combat.as_ref().unwrap().damage_assignment_needed,
-        "damage_assignment_needed must be true after multi-block"
-    );
-    assert!(
         !e.state.combat.as_ref().unwrap().assign_combat_damage_phase,
         "still in declare blockers priority before passes"
     );
@@ -1161,7 +1157,7 @@ fn two_blockers_insufficient_power_kills_only_first_in_order() {
 
 #[test]
 fn single_blocker_no_damage_order_needed() {
-    // Regression: single blocker must not trigger damage_assignment_needed; combat proceeds normally.
+    // Regression: a single blocker leaves nothing to assign; combat proceeds normally.
     let mut e = engine_at_attack(
         903,
         Some([
@@ -1185,11 +1181,6 @@ fn single_blocker_no_damage_order_needed() {
         }]),
     )
     .expect("declare single blocker");
-
-    assert!(
-        !e.state.combat.as_ref().unwrap().damage_assignment_needed,
-        "damage_assignment_needed must be false for single-blocker combat"
-    );
 
     // Combat resolves normally without any AssignCombatDamage step: both 2/2s die.
     e.apply_scenario_command(0, &pass())
@@ -1476,7 +1467,7 @@ fn assign_combat_damage_two_multi_blocked_attackers_requires_both() {
             .combat
             .as_ref()
             .expect("combat still active")
-            .damage_assignment_needed,
+            .assign_combat_damage_phase,
         "still waiting on atk2 assignment"
     );
 
@@ -1777,6 +1768,7 @@ fn propaganda_does_not_tax_a_creature_attacking_its_controllers_planeswalker() {
             .copied()
             .unwrap_or(0),
         defending_player_id: 1,
+        band: 0,
     };
 
     let batch = e

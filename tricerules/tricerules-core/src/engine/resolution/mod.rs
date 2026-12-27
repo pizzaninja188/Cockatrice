@@ -11898,18 +11898,8 @@ mod attached_subject_tests {
                     defending_player: 20,
                 },
             )]),
-            blockers: HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
-            blockers_declared_by: Vec::new(),
-            blockers_declared: false,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         });
         let mut item = triggered_item(source, 0);
         item.controller = 10;

@@ -1722,14 +1722,6 @@ fn garruk_emblem_grants_real_blocked_trample_damage() {
             }]),
         )
         .expect("block the creature");
-    assert!(
-        engine
-            .state
-            .combat
-            .as_ref()
-            .unwrap()
-            .damage_assignment_needed
-    );
     pass_both_players(&mut engine);
     assert!(
         engine

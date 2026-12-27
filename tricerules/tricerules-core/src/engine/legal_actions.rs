@@ -28,6 +28,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
         batch.legal_by_player.clear();
         return;
     }
+    let combat_damage_offers = eng.combat_damage_offers();
     for p in &eng.state.players {
         if p.has_lost {
             batch.legal_by_player.remove(&p.id);
@@ -414,6 +415,12 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
         } else {
             Vec::new()
         };
+        // CR 702.22c: which of them can hold a band together.
+        let mut banding_attacker_ids: Vec<_> = selectable_attacker_ids
+            .iter()
+            .copied()
+            .filter(|&id| eng.effective_has_keyword(id, Keyword::Banding))
+            .collect();
         let mut legal_attack_assignments = if attackers_open && p.id == eng.state.active_player_id()
         {
             eng.legal_attack_assignments(p.id)
@@ -446,6 +453,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
             minimum_attack_requirement_count = 0;
             attack_declaration_limits.clear();
             selectable_attacker_ids.clear();
+            banding_attacker_ids.clear();
             legal_attack_assignments.clear();
             legal_block_pairs.clear();
             required_blocker_ids.clear();
@@ -570,6 +578,12 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                 zone_land_actions,
                 exile_play_permission_groups,
                 legal_attack_assignments,
+                banding_attacker_ids,
+                combat_damage_offers: combat_damage_offers
+                    .iter()
+                    .filter(|offer| offer.assigner == p.id)
+                    .map(super::combat::CombatDamageOffer::wire)
+                    .collect(),
                 pending_spell_cast,
                 pending_attack_declaration,
             },
@@ -2810,13 +2824,6 @@ fn legal_hand_actions_for_slots(
     if eng.state.blocking_choice().is_some() && !free_cast {
         return Vec::new();
     }
-    if eng.state.combat.as_ref().is_some_and(|combat| {
-        combat.blockers_declared
-            && combat.damage_assignment_needed
-            && combat.assign_combat_damage_phase
-    }) {
-        return Vec::new();
-    }
     if eng.state.priority_player_id() != pid && !free_cast {
         return Vec::new();
     }
@@ -3077,12 +3084,7 @@ fn legal_zone_cast_actions_for(
             || eng.state.blocking_choice().is_some()
             || super::priority::cleanup_withholds_priority(&eng.state)
             || eng.state.priority_player_id() != pid
-            || priority_locked_for_combat_declaration(&eng.state)
-            || eng.state.combat.as_ref().is_some_and(|combat| {
-                combat.blockers_declared
-                    && combat.damage_assignment_needed
-                    && combat.assign_combat_damage_phase
-            }))
+            || priority_locked_for_combat_declaration(&eng.state))
     {
         return Vec::new();
     }
@@ -4084,23 +4086,20 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
             vec!["Waiting: opponent choosing trigger target".into()]
         };
     }
-    if let Some(c) = &eng.state.combat {
-        if c.blockers_declared && c.damage_assignment_needed && c.assign_combat_damage_phase {
-            if pid == eng.state.active_player_id() {
-                let mut out = Vec::new();
-                for (&att, blks) in &c.blockers {
-                    if eng.attacker_needs_explicit_damage_assignment(att, blks.len())
-                        && !c.damage_assignments.contains_key(&att)
-                    {
-                        let name = object_display_name(&eng.state, eng.registry, att);
-                        out.push(format!("Assign combat damage for {name}"));
-                    }
-                }
-                return out;
-            } else {
-                return vec!["Waiting: opponent assigning combat damage".into()];
-            }
+    if eng.state.blocking_choice() == Some(BlockingChoice::CombatDamage) {
+        let mut out: Vec<_> = eng
+            .combat_damage_offers()
+            .iter()
+            .filter(|offer| offer.assigner == pid)
+            .map(|offer| {
+                let name = object_display_name(&eng.state, eng.registry, offer.source);
+                format!("Assign combat damage for {name}")
+            })
+            .collect();
+        if out.is_empty() {
+            out.push("Waiting: opponent assigning combat damage".into());
         }
+        return out;
     }
     let mut v = vec!["Pass priority".into()];
     if eng.state.priority_player_id() != pid {

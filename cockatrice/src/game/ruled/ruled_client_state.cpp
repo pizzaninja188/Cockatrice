@@ -1620,9 +1620,12 @@ bool RuledClientState::combatDeclarationSatisfied() const
             }
             const auto &assignment = pendingAttackAssignments[oid];
             const auto candidates = legalAttackAssignmentsByAttacker.value(oid);
-            if (std::none_of(candidates.cbegin(), candidates.cend(), [&assignment](const auto &candidate) {
-                    return candidate.SerializeAsString() == assignment.SerializeAsString();
-                })) {
+            // The band is this declaration's own grouping, not part of the published edge.
+            auto edge = assignment;
+            edge.clear_band();
+            const auto staged = edge.SerializeAsString();
+            if (std::none_of(candidates.cbegin(), candidates.cend(),
+                             [&staged](const auto &candidate) { return candidate.SerializeAsString() == staged; })) {
                 return false;
             }
             satisfied += attackRequirementOids.contains(oid) ? 1 : 0;
@@ -1689,6 +1692,7 @@ void RuledClientState::togglePendingAttacker(quint32 engineOid)
         if (attackerAwaitingDefenderOid == engineOid) {
             attackerAwaitingDefenderOid = 0;
         }
+        dissolveLoneBands();
     } else if (selectableAttackerOids.contains(engineOid)) {
         pendingAttackerOids.insert(engineOid);
         const auto candidates = legalAttackAssignmentsByAttacker.value(engineOid);
@@ -1713,8 +1717,94 @@ void RuledClientState::clearPendingAttackers()
     pendingAttackerOids.clear();
     pendingAttackAssignments.clear();
     attackerAwaitingDefenderOid = 0;
+    bandBeingFormed = 0;
     syncAttackersPreviewToServer();
     emit combatStateChanged();
+}
+
+bool RuledClientState::canFormBand() const
+{
+    return currentCombatPhase == RuledCombatPhase::DeclareAttackers && localPlayerIsActive() &&
+           pendingAttackAssignments.size() > 1 && attackerAwaitingDefenderOid == 0 &&
+           std::any_of(bandingAttackerOids.cbegin(), bandingAttackerOids.cend(),
+                       [this](quint32 oid) { return pendingAttackAssignments.contains(oid); });
+}
+
+void RuledClientState::toggleBandForming()
+{
+    if (bandBeingFormed != 0) {
+        bandBeingFormed = 0;
+        dissolveLoneBands();
+        syncAttackersPreviewToServer();
+    } else if (canFormBand()) {
+        for (const auto &assignment : std::as_const(pendingAttackAssignments)) {
+            bandBeingFormed = qMax(bandBeingFormed, static_cast<quint32>(assignment.band()));
+        }
+        ++bandBeingFormed;
+    }
+    emit combatStateChanged();
+}
+
+void RuledClientState::toggleBandMember(quint32 engineOid)
+{
+    const auto member = pendingAttackAssignments.find(engineOid);
+    if (bandBeingFormed == 0 || member == pendingAttackAssignments.end()) {
+        return;
+    }
+    if (member->band() == bandBeingFormed) {
+        member->clear_band();
+    } else {
+        // CR 702.22c-d: one creature without banding at most, and a single defender.
+        int withoutBanding = bandingAttackerOids.contains(engineOid) ? 0 : 1;
+        for (auto it = pendingAttackAssignments.cbegin(); it != pendingAttackAssignments.cend(); ++it) {
+            if (it->band() != bandBeingFormed) {
+                continue;
+            }
+            if (it->defender().SerializeAsString() != member->defender().SerializeAsString()) {
+                emitLocalLog(tr("Creatures in a band must attack the same player or permanent."));
+                return;
+            }
+            withoutBanding += bandingAttackerOids.contains(it.key()) ? 0 : 1;
+        }
+        if (withoutBanding > 1) {
+            emitLocalLog(tr("A band can have only one creature without banding."));
+            return;
+        }
+        member->set_band(bandBeingFormed);
+        dissolveLoneBands();
+    }
+    syncAttackersPreviewToServer();
+    emit combatStateChanged();
+}
+
+void RuledClientState::dissolveLoneBands()
+{
+    QHash<quint32, int> sizes;
+    for (const auto &assignment : std::as_const(pendingAttackAssignments)) {
+        ++sizes[assignment.band()];
+    }
+    for (auto &assignment : pendingAttackAssignments) {
+        if (assignment.band() != bandBeingFormed && sizes.value(assignment.band()) < 2) {
+            assignment.clear_band();
+        }
+    }
+}
+
+quint32 RuledClientState::bandNumberForAttacker(quint32 engineOid) const
+{
+    for (const auto *assignments :
+         {&pendingAttackAssignments, &remoteAttackPreviewAssignments, &currentAttackAssignments}) {
+        const auto it = assignments->constFind(engineOid);
+        if (it == assignments->cend()) {
+            continue;
+        }
+        const quint32 band = it->band();
+        // CR 702.22f: a creature whose last band mate left combat is in no band.
+        const auto members = std::count_if(assignments->cbegin(), assignments->cend(),
+                                           [band](const auto &assignment) { return assignment.band() == band; });
+        return members > 1 || (band != 0 && band == bandBeingFormed) ? band : 0;
+    }
+    return 0;
 }
 
 bool RuledClientState::isLegalAttackPlayerDefender(int playerId) const
@@ -1949,6 +2039,8 @@ void RuledClientState::confirmAttackers()
     if (currentCombatPhase == RuledCombatPhase::DeclareAttackers && !combatDeclarationSatisfied()) {
         return;
     }
+    bandBeingFormed = 0;
+    dissolveLoneBands();
     ruled::v1::RuledCommand ruledCommand;
     auto *declare = ruledCommand.mutable_declare_attackers();
     for (const auto &assignment : std::as_const(pendingAttackAssignments)) {
@@ -2006,7 +2098,9 @@ void RuledClientState::confirmBlockers()
         if (accepted) {
             return;
         }
-        pendingBlocks = committedBlocks;
+        for (auto it = committedBlocks.cbegin(); it != committedBlocks.cend(); ++it) {
+            pendingBlocks.insert(it.key(), it.value());
+        }
         committedBlocks.clear();
         blockersSubmittedThisStep = false;
         // Fire blockerRejected first so the prompt widget sets its sticky label before
@@ -2017,7 +2111,10 @@ void RuledClientState::confirmBlockers()
     // Eagerly flip the guard to prevent a double-submit while the round-trip is in flight;
     // the callback above resets it if the engine rejects.
     blockersSubmittedThisStep = true;
-    committedBlocks = pendingBlocks;
+    committedBlocks.clear();
+    for (auto it = pendingBlocks.cbegin(); it != pendingBlocks.cend(); ++it) {
+        committedBlocks.insert(it.key(), it.value());
+    }
     pendingBlocks.clear();
     stagedBlockerOids.clear();
     emit combatStateChanged();
@@ -2116,12 +2213,19 @@ void RuledClientState::sendOpeningBottomCommandSequence(const QList<int> &adjust
 // Combat damage assignment
 // ---------------------------------------------------------------------------------------
 
-quint32 RuledClientState::currentCombatDamageAttackerOid() const
+const ruled::v1::CombatDamageOffer *RuledClientState::currentCombatDamageOffer() const
 {
-    if (currentCombatDamageAttackerIdx < 0 || currentCombatDamageAttackerIdx >= combatDamagePendingAttackers.size()) {
-        return 0;
-    }
-    return combatDamagePendingAttackers.at(currentCombatDamageAttackerIdx);
+    const auto it = std::find_if(combatDamageOffers.cbegin(), combatDamageOffers.cend(), [this](const auto &offer) {
+        return offer.source_id() == currentCombatDamageSource;
+    });
+    return it == combatDamageOffers.cend() ? nullptr : &*it;
+}
+
+bool RuledClientState::isCombatDamageRecipient(quint32 engineOid) const
+{
+    const auto *offer = currentCombatDamageOffer();
+    return offer && std::any_of(offer->recipients().begin(), offer->recipients().end(),
+                                [engineOid](const auto &recipient) { return recipient.object_id() == engineOid; });
 }
 
 int RuledClientState::combatPowerForCreatureOid(quint32 engineOid) const
@@ -2159,202 +2263,130 @@ int RuledClientState::combatToughnessForCreatureOid(quint32 engineOid) const
     return 1;
 }
 
-void RuledClientState::seedDefaultCombatDamageForCurrentAttacker()
+void RuledClientState::applyCombatDamageOffers(const QVector<ruled::v1::CombatDamageOffer> &offers)
 {
-    if (!localPlayerIsActive()) {
+    const auto *current = currentCombatDamageOffer();
+    const std::string edited = current ? current->SerializeAsString() : std::string();
+    combatDamageOffers = offers;
+    current = currentCombatDamageOffer();
+    if (!current || current->SerializeAsString() != edited) {
+        currentCombatDamageSource = current          ? currentCombatDamageSource
+                                    : offers.isEmpty() ? 0
+                                                       : offers.constFirst().source_id();
+        seedCombatDamage();
+    }
+}
+
+bool RuledClientState::selectCombatDamageSource(quint32 engineOid)
+{
+    if (std::none_of(combatDamageOffers.cbegin(), combatDamageOffers.cend(),
+                     [engineOid](const auto &offer) { return offer.source_id() == engineOid; })) {
+        return false;
+    }
+    if (engineOid != currentCombatDamageSource) {
+        currentCombatDamageSource = engineOid;
+        seedCombatDamage();
+        emit combatDamageUiChanged();
+        emit combatStateChanged();
+    }
+    return true;
+}
+
+void RuledClientState::seedCombatDamage()
+{
+    pendingCombatDamageByRecipient.clear();
+    const auto *offer = currentCombatDamageOffer();
+    if (!offer) {
         return;
     }
-    const quint32 curAtt = currentCombatDamageAttackerOid();
-    if (curAtt == 0) {
-        return;
-    }
-    const QList<quint32> blockers = committedBlockerGroups.value(curAtt);
-    const bool hasTramp = engineOidTrample.value(curAtt, false);
-    // Single-blocker without trample: no explicit assignment needed; skip.
-    if (blockers.size() < 2 && !hasTramp) {
-        return;
-    }
-    const int power = combatPowerForCreatureOid(curAtt);
-    if (power <= 0) {
-        return;
-    }
-    for (quint32 blk : blockers) {
-        pendingCombatDamageByBlocker.remove(blk);
-    }
-    int remaining = power;
-    for (int i = 0; i < blockers.size(); ++i) {
-        const quint32 blk = blockers.at(i);
-        const int lethal = qMax(1, combatToughnessForCreatureOid(blk) - engineOidMarkedDamage.value(blk, 0));
-        if (hasTramp) {
-            // CR 702.19: trample — assign exactly lethal to each blocker; remainder goes to
-            // the defending player (not to the last blocker).
-            const int assign = qMin(remaining, lethal);
-            remaining -= assign;
-            if (assign > 0) {
-                pendingCombatDamageByBlocker.insert(blk, static_cast<quint32>(assign));
-            }
-        } else if (i == blockers.size() - 1) {
-            // Non-trample last blocker: receives all remaining damage.
-            if (remaining > 0) {
-                pendingCombatDamageByBlocker.insert(blk, static_cast<quint32>(remaining));
-            }
-            break;
-        } else {
-            // Non-trample middle blocker: assign up to lethal.
-            const int assign = qMin(remaining, lethal);
-            remaining -= assign;
-            if (assign > 0) {
-                pendingCombatDamageByBlocker.insert(blk, static_cast<quint32>(assign));
-            }
+    quint32 remaining = offer->total_damage();
+    for (int i = 0; i < offer->recipients_size() && remaining > 0; ++i) {
+        const auto &recipient = offer->recipients(i);
+        const bool takesTheRest = i == offer->recipients_size() - 1 && !offer->may_assign_to_defender();
+        const quint32 damage = takesTheRest ? remaining : qMin<quint32>(remaining, recipient.lethal_damage());
+        if (damage > 0) {
+            pendingCombatDamageByRecipient.insert(recipient.object_id(), damage);
+            remaining -= damage;
         }
     }
-    emit combatDamageUiChanged();
-    emit combatStateChanged();
 }
 
-void RuledClientState::bumpBlockerCombatDamage(quint32 blockerOid, int delta)
+void RuledClientState::bumpCombatDamage(quint32 recipientOid, int delta)
 {
-    const quint32 curAtt = currentCombatDamageAttackerOid();
-    if (curAtt == 0 || delta == 0) {
+    if (delta == 0 || !isCombatDamageRecipient(recipientOid)) {
         return;
     }
-    const QList<quint32> &blockers = committedBlockerGroups.value(curAtt);
-    if (!blockers.contains(blockerOid)) {
-        return;
-    }
-    const int power = combatPowerForCreatureOid(curAtt);
-    if (power <= 0) {
-        return;
-    }
-    const quint32 cur = pendingCombatDamageByBlocker.value(blockerOid, 0);
-    qint64 next = static_cast<qint64>(cur) + delta;
-    if (next < 0) {
-        next = 0;
-    }
-    if (next > power) {
-        next = power;
-    }
+    const int next =
+        qBound(0, static_cast<int>(assignedCombatDamageFor(recipientOid)) + delta, currentCombatDamageTotal());
     if (next == 0) {
-        pendingCombatDamageByBlocker.remove(blockerOid);
+        pendingCombatDamageByRecipient.remove(recipientOid);
     } else {
-        pendingCombatDamageByBlocker.insert(blockerOid, static_cast<quint32>(next));
+        pendingCombatDamageByRecipient.insert(recipientOid, static_cast<quint32>(next));
     }
     emit combatDamageUiChanged();
     emit combatStateChanged();
 }
 
-void RuledClientState::clearCombatDamageAssignmentState()
+QString RuledClientState::currentCombatDamageSourceDisplayName() const
 {
-    combatDamagePendingAttackers.clear();
-    currentCombatDamageAttackerIdx = -1;
-    pendingCombatDamageByBlocker.clear();
-}
-
-QString RuledClientState::currentCombatDamageAttackerDisplayName() const
-{
-    const quint32 att = currentCombatDamageAttackerOid();
-    if (att == 0) {
+    if (!isAssigningCombatDamage()) {
         return {};
     }
-    const QString name = host->battlefieldCardName(att);
-    if (!name.isEmpty()) {
-        return name;
-    }
-    return tr("creature");
+    const QString name = host->battlefieldCardName(currentCombatDamageSource);
+    return name.isEmpty() ? tr("creature") : name;
 }
 
-int RuledClientState::currentCombatDamageAttackerPower() const
+int RuledClientState::currentCombatDamageTotal() const
 {
-    const quint32 att = currentCombatDamageAttackerOid();
-    if (att == 0) {
-        return 0;
-    }
-    return combatPowerForCreatureOid(att);
+    const auto *offer = currentCombatDamageOffer();
+    return offer ? static_cast<int>(offer->total_damage()) : 0;
 }
 
 int RuledClientState::localCombatDamageAssignedTotal() const
 {
     int sum = 0;
-    for (auto it = pendingCombatDamageByBlocker.constBegin(); it != pendingCombatDamageByBlocker.constEnd(); ++it) {
-        sum += static_cast<int>(it.value());
+    for (const quint32 damage : pendingCombatDamageByRecipient) {
+        sum += static_cast<int>(damage);
     }
     return sum;
 }
 
 int RuledClientState::localCombatDamagePlayerDamage() const
 {
-    const quint32 curAtt = currentCombatDamageAttackerOid();
-    if (curAtt == 0 || !engineOidTrample.value(curAtt, false)) {
-        return 0;
-    }
-    const int power = currentCombatDamageAttackerPower();
-    const QList<quint32> blockers = committedBlockerGroups.value(curAtt);
-    int sum = 0;
-    for (quint32 blk : blockers) {
-        sum += static_cast<int>(pendingCombatDamageByBlocker.value(blk, 0));
-    }
-    return qMax(0, power - sum);
+    const auto *offer = currentCombatDamageOffer();
+    return offer && offer->may_assign_to_defender()
+               ? qMax(0, currentCombatDamageTotal() - localCombatDamageAssignedTotal())
+               : 0;
 }
 
 bool RuledClientState::localCombatDamageAssignmentLegal() const
 {
-    const quint32 curAtt = currentCombatDamageAttackerOid();
-    if (curAtt == 0) {
+    const auto *offer = currentCombatDamageOffer();
+    if (!offer || localCombatDamageAssignedTotal() + localCombatDamagePlayerDamage() != currentCombatDamageTotal()) {
         return false;
     }
-    const int power = currentCombatDamageAttackerPower();
-    if (power <= 0) {
-        return false;
-    }
-    const QList<quint32> blockers = committedBlockerGroups.value(curAtt);
-    int sum = 0;
-    for (quint32 blk : blockers) {
-        sum += static_cast<int>(pendingCombatDamageByBlocker.value(blk, 0));
-    }
-    if (engineOidTrample.value(curAtt, false)) {
-        // CR 702.19: each blocker must receive >= lethal; total assigned to blockers must be <= power
-        // (remainder goes to the defending player).
-        if (sum > power) {
-            return false;
-        }
-        for (quint32 blk : blockers) {
-            const int lethal = qMax(1, combatToughnessForCreatureOid(blk) - engineOidMarkedDamage.value(blk, 0));
-            if (static_cast<int>(pendingCombatDamageByBlocker.value(blk, 0)) < lethal) {
-                return false;
-            }
-        }
-        return true;
-    }
-    return sum == power;
+    // CR 702.19b: damage may trample over only once every blocker is assigned lethal damage.
+    return localCombatDamagePlayerDamage() == 0 ||
+           std::all_of(offer->recipients().begin(), offer->recipients().end(), [this](const auto &recipient) {
+               return assignedCombatDamageFor(recipient.object_id()) >= recipient.lethal_damage();
+           });
 }
 
-void RuledClientState::confirmCombatDamageForCurrentAttacker()
+void RuledClientState::confirmCombatDamage()
 {
-    const quint32 curAtt = currentCombatDamageAttackerOid();
-    if (curAtt == 0) {
-        return;
-    }
-    if (!localCombatDamageAssignmentLegal()) {
+    const auto *offer = currentCombatDamageOffer();
+    if (!offer || !localCombatDamageAssignmentLegal()) {
         return;
     }
     ruled::v1::RuledCommand ruledCommand;
-    auto *acd = ruledCommand.mutable_assign_combat_damage();
-    acd->set_attacker_id(curAtt);
-    const QList<quint32> blockers = committedBlockerGroups.value(curAtt);
-    const int power = currentCombatDamageAttackerPower();
-    int blockerSum = 0;
-    for (quint32 blk : blockers) {
-        const auto dmg = pendingCombatDamageByBlocker.value(blk, 0);
-        auto *pair = acd->add_assignments();
-        pair->set_blocker_id(blk);
-        pair->set_damage(dmg);
-        blockerSum += static_cast<int>(dmg);
+    auto *command = ruledCommand.mutable_assign_combat_damage();
+    command->set_source_id(offer->source_id());
+    for (const auto &recipient : offer->recipients()) {
+        auto *pair = command->add_assignments();
+        pair->set_recipient_id(recipient.object_id());
+        pair->set_damage(assignedCombatDamageFor(recipient.object_id()));
     }
-    // CR 702.19: for trample, set the defending player's share of the damage.
-    const int playerDmg = qMax(0, power - blockerSum);
-    if (engineOidTrample.value(curAtt, false) && playerDmg > 0) {
-        acd->set_defending_player_damage(static_cast<uint32_t>(playerDmg));
-    }
+    command->set_defending_player_damage(static_cast<quint32>(localCombatDamagePlayerDamage()));
     host->sendRuledCommand(ruledCommand);
     emit combatStateChanged();
 }
@@ -2469,6 +2501,11 @@ void RuledClientState::clearSessionState(RuledSessionResetScope scope)
     stagedBlockerOids.clear();
     attackersSubmittedThisStep = false;
     blockersSubmittedThisStep = false;
+    bandingAttackerOids.clear();
+    bandBeingFormed = 0;
+    combatDamageOffers.clear();
+    currentCombatDamageSource = 0;
+    pendingCombatDamageByRecipient.clear();
 
     // Legal actions + opening sequence. Skipped on the game-start transition: the incoming
     // session's first batch has already populated these (see SessionResetScope), and clearing

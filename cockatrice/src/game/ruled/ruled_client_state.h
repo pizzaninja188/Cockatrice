@@ -1181,11 +1181,16 @@ public:
     // Exact defender candidates keyed by attacker OID, rebuilt from each LegalActions snapshot.
     QHash<quint32, QVector<ruled::v1::AttackAssignment>> legalAttackAssignmentsByAttacker;
     quint32 attackerAwaitingDefenderOid = 0;
+    // CR 702.22c: selectable attackers with banding, and the number of the band being put together
+    // by clicks (0 when none is). Membership itself lives in AttackAssignment.band.
+    QSet<quint32> bandingAttackerOids;
+    quint32 bandBeingFormed = 0;
     // Defender's local pending block pairs: blockerOid -> attackerOid.
     QHash<quint32, quint32> pendingBlocks;
-    // Defender's locally confirmed block pairs to keep combat arrows visible
-    // after submit until combat ends (or permanents leave battlefield).
-    QHash<quint32, quint32> committedBlocks;
+    // Confirmed blocks, blockerOid -> each attackerOid it blocks, to keep combat arrows visible
+    // after submit until combat ends (or permanents leave battlefield). A creature that blocks one
+    // member of a band blocks them all (CR 702.22h).
+    QMultiHash<quint32, quint32> committedBlocks;
     // Opponent's in-progress pairs from BlockersPreview (Servatrice); cleared on declare / phase reset.
     QHash<quint32, quint32> remoteBlockPreviewPairs;
     // Engine-authored requirement pool, achievable minimum and declaration caps (CR 508.1c-d).
@@ -1206,13 +1211,11 @@ public:
     // keep declaration controls hidden until the next combat step resets them.
     bool attackersSubmittedThisStep = false;
     bool blockersSubmittedThisStep = false;
-    // Assign combat damage: populated after BlockersDeclared when any attacker has 2+ blockers
-    // OR has trample with 1+ blockers (CR 702.19).
-    QList<quint32> combatDamagePendingAttackers;
-    int currentCombatDamageAttackerIdx = -1;
-    QHash<quint32, QList<quint32>> committedBlockerGroups; // attackerOid → [blockerOids]
-    /// Blocker engine oid → pending damage from the current attacker (local UI until OK).
-    QHash<quint32, quint32> pendingCombatDamageByBlocker;
+    // Combat damage the engine asks this player to divide now (LegalActions.combat_damage_offers),
+    // which creature is being worked on, and the unsent split among its recipients.
+    QVector<ruled::v1::CombatDamageOffer> combatDamageOffers;
+    quint32 currentCombatDamageSource = 0;
+    QHash<quint32, quint32> pendingCombatDamageByRecipient;
 
     // -----------------------------------------------------------------------------------
     // Stack.
@@ -1857,7 +1860,7 @@ public:
     {
         return pendingBlocks;
     }
-    [[nodiscard]] const QHash<quint32, quint32> &getCommittedBlocks() const
+    [[nodiscard]] const QMultiHash<quint32, quint32> &getCommittedBlocks() const
     {
         return committedBlocks;
     }
@@ -1897,6 +1900,16 @@ public:
     bool chooseAttackPermanentDefender(quint32 engineOid);
     void submitAttackingTokenDefender(const ruled::v1::CombatDefenderOption &option);
     void clearPendingAttackers();
+    /// CR 702.22c: whether two staged attackers, one of them with banding, could form a band.
+    [[nodiscard]] bool canFormBand() const;
+    [[nodiscard]] bool isFormingBand() const
+    {
+        return bandBeingFormed != 0;
+    }
+    /// Put a staged attacker in the band being formed, or take it out. Explains a refusal.
+    void toggleBandMember(quint32 engineOid);
+    /// Number of the attacking band `engineOid` is in, staged or declared by either side; 0 if none.
+    [[nodiscard]] quint32 bandNumberForAttacker(quint32 engineOid) const;
     void toggleStagedBlocker(quint32 blockerOid);
     void clearStagedBlockers();
     void pairStagedBlockerToAttacker(quint32 attackerOid);
@@ -1905,6 +1918,8 @@ public:
 public slots:
     /// Combat declaration submissions (CR 508.1 / 509.1). Wired to the prompt widget's buttons.
     void confirmAttackers();
+    /// Start choosing the members of a new band, or finish the one being formed.
+    void toggleBandForming();
     /// Complete the local submission rollback after the server acknowledges cancellation.
     void finishAttackDeclarationCancellation(quint64 transactionId);
     void skipAttackers();
@@ -1915,10 +1930,20 @@ public:
     // -----------------------------------------------------------------------------------
     // Combat damage assignment (CR 510.1a-d, 702.19).
     // -----------------------------------------------------------------------------------
-    [[nodiscard]] quint32 currentCombatDamageAttackerOid() const;
-    [[nodiscard]] quint32 assignedCombatDamageForBlocker(quint32 blockerOid) const
+    /// True while the engine waits for this player to divide combat damage. That isn't always the
+    /// active player (CR 702.22j).
+    [[nodiscard]] bool isAssigningCombatDamage() const
     {
-        return pendingCombatDamageByBlocker.value(blockerOid, 0);
+        return currentCombatDamageSource != 0;
+    }
+    [[nodiscard]] quint32 currentCombatDamageSourceOid() const
+    {
+        return currentCombatDamageSource;
+    }
+    [[nodiscard]] bool isCombatDamageRecipient(quint32 engineOid) const;
+    [[nodiscard]] quint32 assignedCombatDamageFor(quint32 engineOid) const
+    {
+        return pendingCombatDamageByRecipient.value(engineOid, 0);
     }
     /// ZoneView is stripped on client broadcasts; falls back to the host's CardItem P/T.
     [[nodiscard]] int combatPowerForCreatureOid(quint32 engineOid) const;
@@ -1935,21 +1960,28 @@ public:
     {
         return engineOidBattleProtector.value(engineOid, -1);
     }
-    /// Greedy lethal-first split in `committedBlockerGroups` order (convenience default; any
-    /// sum==power split is allowed).
-    void seedDefaultCombatDamageForCurrentAttacker();
-    void bumpBlockerCombatDamage(quint32 blockerOid, int delta);
-    void clearCombatDamageAssignmentState();
-    [[nodiscard]] QString currentCombatDamageAttackerDisplayName() const;
-    [[nodiscard]] int currentCombatDamageAttackerPower() const;
+    /// Replace the engine's offers. A repeated offer keeps the split being edited.
+    void applyCombatDamageOffers(const QVector<ruled::v1::CombatDamageOffer> &offers);
+    /// Work on another offered creature. Returns false if `engineOid` isn't one.
+    bool selectCombatDamageSource(quint32 engineOid);
+    void bumpCombatDamage(quint32 recipientOid, int delta);
+    [[nodiscard]] QString currentCombatDamageSourceDisplayName() const;
+    [[nodiscard]] int currentCombatDamageTotal() const;
     [[nodiscard]] int localCombatDamageAssignedTotal() const;
-    /// CR 702.19: for a trample attacker, the defending player's damage = max(0, power - blocker_sum).
-    /// Returns 0 for non-trample attackers.
+    /// CR 702.19b: damage left over for the attacked player or permanent, where that is allowed.
     [[nodiscard]] int localCombatDamagePlayerDamage() const;
     [[nodiscard]] bool localCombatDamageAssignmentLegal() const;
-    /// Sends AssignCombatDamage for the attacker currently being assigned. No-op when illegal.
-    void confirmCombatDamageForCurrentAttacker();
+    /// Sends AssignCombatDamage for the current creature. No-op when illegal.
+    void confirmCombatDamage();
 
+private:
+    [[nodiscard]] const ruled::v1::CombatDamageOffer *currentCombatDamageOffer() const;
+    /// Lethal damage to each recipient in turn; the rest goes to the defender if it may, else to
+    /// the last recipient. Only a starting point: the engine accepts other splits.
+    void seedCombatDamage();
+    void dissolveLoneBands();
+
+public:
     // -----------------------------------------------------------------------------------
     // Stack queries.
     // -----------------------------------------------------------------------------------

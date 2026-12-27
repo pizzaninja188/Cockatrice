@@ -2889,19 +2889,8 @@ mod tests {
         assert!(!holds(&engine, CombatRole::Attacking), "no combat yet");
         engine.state.combat = Some(CombatState {
             attacking: vec![creature],
-            attack_assignments: HashMap::new(),
-            blockers: HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
-            blockers_declared_by: Vec::new(),
-            blockers_declared: false,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: Vec::new(),
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         });
         assert!(holds(&engine, CombatRole::Attacking));
         assert!(holds(&engine, CombatRole::AttackingOrBlocking));

@@ -175,6 +175,9 @@ public slots:
     /// to prevent submitting an illegal declaration that the engine would reject (softlock).
     void setCombatMode(CombatMode mode, bool localPlayerHasButtons, bool declarationSatisfied = true,
                        bool choosingAttackDefender = false, const QString &attackExplanation = {});
+    /// CR 702.22c: whether the staged attackers can be banded, and whether clicks on them now choose
+    /// the members of a band.
+    void setBandForming(bool available, bool forming);
     void setTargetingMode(bool enabled, const QString &effectText = {});
     void setRuledStackHasItems(bool hasItems);
     /// CR 510.4: true while the engine reports a pending first-strike damage substep.
@@ -192,9 +195,9 @@ public slots:
     // Targeting sources — wired straight to the PlayerActions signals that raise/drop them.
     void setSpellCastPending(bool pending);
     void setActivatedAbilityTargetPending(bool pending, const QString &promptText);
-    /// Active player only: drives assign-combat-damage title, assigned/power line, and OK enable.
-    /// `playerDamage` is the implied trample damage to the defending player (0 for non-trample).
-    void setCombatDamageStatus(const QString &attackerName, int assigned, int power, int playerDamage, bool legal);
+    /// Drives the assign-combat-damage title, the assigned/total line, and OK for whoever divides
+    /// the damage. `playerDamage` is what tramples over (0 for non-trample).
+    void setCombatDamageStatus(const QString &sourceName, int assigned, int total, int playerDamage, bool legal);
     void setActivePlayerName(const QString &name);
     void setPriorityPlayerName(const QString &name);
     void setLocalPlayerIsActive(bool isActive);
@@ -216,6 +219,7 @@ signals:
     void ruledActivationChoiceRequested(int playerId, quint64 transactionId, quint64 revision);
     void passPriorityRequested();
     void confirmAttackersRequested();
+    void bandAttackersRequested();
     void confirmBlockersRequested();
     void resetBlockersRequested();
     void confirmCombatDamageRequested();
@@ -263,6 +267,7 @@ private:
     QLabel *promptLabel;
     QPushButton *passPriorityButton;
     QPushButton *confirmAttackersButton;
+    QPushButton *bandAttackersButton;
     QPushButton *confirmBlockersButton;
     QPushButton *resetBlockersButton;
     QPushButton *confirmCombatDamageButton;
@@ -290,6 +295,8 @@ private:
     bool combatDeclarationSatisfied = true;
     QString attackDeclarationExplanation;
     bool choosingAttackDefender = false;
+    bool bandAvailable = false;
+    bool formingBand = false;
     /// A sub-state of PromptMode::Targeting: allocating a multi-target spell's damage.
     bool spellDamageAllocationMode = false;
     bool ruledStackHasItems = false;

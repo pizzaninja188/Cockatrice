@@ -33,7 +33,6 @@ class CardsRevealed;
 class BattlefieldObjectMap;
 class BlockersDeclared;
 class BlockersPreview;
-class CombatDamageAssigned;
 class CreaturesRemovedFromCombat;
 class ExileObjectMap;
 class CommandZoneObjectMap;
@@ -145,7 +144,6 @@ private:
     void applyAttackersPreview(const ruled::v1::AttackersPreview &ap, BatchContext &ctx);
     void applyBlockersDeclared(const ruled::v1::BlockersDeclared &bd, BatchContext &ctx);
     void applyBlockersPreview(const ruled::v1::BlockersPreview &bp, BatchContext &ctx);
-    void applyCombatDamageAssigned(const ruled::v1::CombatDamageAssigned &cda, BatchContext &ctx);
     void applyRemovedFromCombat(const ruled::v1::CreaturesRemovedFromCombat &rfc, BatchContext &ctx);
     void applyLifeChanged(const ruled::v1::LifeChanged &lc, BatchContext &ctx);
     void applyManaPoolUpdated(const ruled::v1::ManaPoolUpdated &mpu, BatchContext &ctx);

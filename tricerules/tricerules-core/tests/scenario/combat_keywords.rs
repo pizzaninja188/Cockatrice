@@ -1146,8 +1146,7 @@ fn menace_single_creature_auto_skips_blockers() {
 
 #[test]
 fn trample_single_blocker_damage_assignment_needed() {
-    // Verify that a trample attacker with a single blocker sets damage_assignment_needed
-    // (unlike a non-trample single-blocker which proceeds automatically).
+    // Verify that a trample attacker with a single blocker opens damage assignment (unlike a non-trample single-blocker which proceeds automatically).
     setup_trample_single_blocker_assign_phase();
 }
 
@@ -1233,7 +1232,6 @@ fn trample_rejects_less_than_lethal_to_blocker() {
     );
     // State remains in assign phase for retry.
     assert!(e.state.combat.as_ref().unwrap().assign_combat_damage_phase);
-    assert!(e.state.combat.as_ref().unwrap().damage_assignment_needed);
 }
 
 #[test]

@@ -2852,6 +2852,15 @@ impl GameEngine {
     }
 
     fn current_phase_id(&self) -> rv1::PhaseId {
+        // Damage is divided as a damage step begins, which the turn step has not reached yet.
+        if self
+            .state
+            .combat
+            .as_ref()
+            .is_some_and(|combat| combat.assign_combat_damage_phase)
+        {
+            return rv1::PhaseId::AssignCombatDamage;
+        }
         match self.state.turn_step {
             TurnStep::Untap => rv1::PhaseId::Untap,
             TurnStep::Upkeep => rv1::PhaseId::Upkeep,
@@ -2859,18 +2868,7 @@ impl GameEngine {
             TurnStep::Main1 => rv1::PhaseId::Main1,
             TurnStep::BeginCombat => rv1::PhaseId::BeginCombat,
             TurnStep::DeclareAttackers => rv1::PhaseId::DeclareAttackers,
-            TurnStep::DeclareBlockers => {
-                if self
-                    .state
-                    .combat
-                    .as_ref()
-                    .is_some_and(|combat| combat.assign_combat_damage_phase)
-                {
-                    rv1::PhaseId::AssignCombatDamage
-                } else {
-                    rv1::PhaseId::DeclareBlockers
-                }
-            }
+            TurnStep::DeclareBlockers => rv1::PhaseId::DeclareBlockers,
             TurnStep::FirstStrikeDamage => rv1::PhaseId::FirstStrikeDamage,
             TurnStep::CombatDamage => rv1::PhaseId::CombatDamage,
             TurnStep::EndCombat => rv1::PhaseId::EndCombat,
@@ -2917,10 +2915,7 @@ impl GameEngine {
         }
         if self.state.combat.as_ref().is_some_and(|combat| {
             (self.state.turn_step == TurnStep::DeclareAttackers && !combat.attackers_declared)
-                || (self.state.turn_step == TurnStep::DeclareBlockers
-                    && (!combat.blockers_declared
-                        || combat.damage_assignment_needed
-                        || combat.assign_combat_damage_phase))
+                || (self.state.turn_step == TurnStep::DeclareBlockers && !combat.blockers_declared)
         }) {
             return false;
         }
@@ -3031,7 +3026,14 @@ impl GameEngine {
                 .events
                 .insert(0, events::ev_phase(self, self.current_phase_id()));
         }
-        if saw_priority && !self.state.is_terminal() && self.state.blocking_choice().is_none() {
+        // Priority also names who divides combat damage.
+        if saw_priority
+            && !self.state.is_terminal()
+            && matches!(
+                self.state.blocking_choice(),
+                None | Some(BlockingChoice::CombatDamage)
+            )
+        {
             batch.events.push(events::ev_priority_changed(self));
         }
         (
@@ -3238,6 +3240,9 @@ impl GameEngine {
                 BlockingChoice::TriggerTarget => {
                     matches!(cmd.cmd.as_ref(), Some(Cmd::ChooseTriggerTarget(_)))
                 }
+                BlockingChoice::CombatDamage => {
+                    matches!(cmd.cmd.as_ref(), Some(Cmd::AssignCombatDamage(_)))
+                }
             };
             if !answered {
                 return Err(EngineError::Illegal(match blocking {
@@ -3252,6 +3257,7 @@ impl GameEngine {
                         "order your simultaneous triggers before acting"
                     }
                     BlockingChoice::TriggerTarget => "choose the trigger's target before acting",
+                    BlockingChoice::CombatDamage => "assign combat damage before acting",
                 }));
             }
         }
@@ -3401,15 +3407,17 @@ impl GameEngine {
             Some(Cmd::DevCommand(dc)) => self.apply_dev_command(player, dc),
             Some(Cmd::DiscardToHandSize(d)) => self.discard_to_hand_size(player, d),
             Some(Cmd::AssignCombatDamage(acd)) => {
-                if self.state.active_player_id() != player {
-                    return Err(EngineError::Illegal("not active player"));
-                }
                 let pairs: Vec<(ObjectId, u32)> = acd
                     .assignments
                     .iter()
-                    .map(|p| (p.blocker_id, p.damage))
+                    .map(|p| (p.recipient_id, p.damage))
                     .collect();
-                self.assign_combat_damage(acd.attacker_id, &pairs, acd.defending_player_damage)
+                self.assign_combat_damage(
+                    player,
+                    acd.source_id,
+                    &pairs,
+                    acd.defending_player_damage,
+                )
             }
         };
         self.settle_command_batch(res?)
@@ -3424,6 +3432,7 @@ impl GameEngine {
             return Ok(self.finish_terminal_batch(b));
         }
         self.drain_immediate_observer_actions(None, &mut b.events)?;
+        self.continue_combat_damage_assignment(&mut b.events)?;
         self.reconcile_pending_ability_activation(&mut b.events);
         if self.state.is_terminal() {
             return Ok(self.finish_terminal_batch(b));
@@ -3433,8 +3442,10 @@ impl GameEngine {
         // legal actions still refresh so the deciding player's client sees the drawn/revealed
         // cards and the choice prompt. Spell payment is another incomplete rules transaction: a
         // mana ability can lower life to 0 during payment, but CR 601.2h must finish before SBAs
-        // eliminate that caster or change priority.
+        // eliminate that caster or change priority. Nor does anyone have priority while a combat
+        // damage step's damage is being divided (CR 510.1, 704.3): they run once it is dealt.
         if self.state.opening.is_none()
+            && self.state.blocking_choice() != Some(BlockingChoice::CombatDamage)
             && self.state.pending_resolution.is_none()
             && self.state.pending_spell_cast.is_none()
             && self.state.pending_attack_declaration.is_none()

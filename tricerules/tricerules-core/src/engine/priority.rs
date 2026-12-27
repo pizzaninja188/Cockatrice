@@ -961,6 +961,10 @@ impl GameEngine {
             })
             .unwrap_or_default();
         self.remove_combat_participants(&departing_participants, events);
+        // Whatever left with the player may have changed how the rest may divide combat damage.
+        if let Some(combat) = self.state.combat.as_mut() {
+            combat.clear_damage_assignments();
+        }
         for participant in &mut self.state.players {
             participant.library.retain(|id| !owned.contains(id));
             participant.hand.retain(|id| !owned.contains(id));
@@ -1056,6 +1060,25 @@ impl GameEngine {
             .stack_presentations
             .retain(|id, _| !owned.contains(id));
         self.state.objects.retain(|id, _| !owned.contains(id));
+        // CR 611.3a, 800.4a: a static ability's effects end with its source, which leaves here
+        // without the zone move that would otherwise end them.
+        let ended = |source: Option<ObjectId>, duration: &EffectDuration| {
+            source.is_some_and(|id| owned.contains(&id))
+                && matches!(
+                    duration,
+                    EffectDuration::WhileSourceOnBattlefield
+                        | EffectDuration::WhileSourceInGraveyard
+                )
+        };
+        self.state
+            .continuous_effects
+            .retain(|effect| !ended(effect.source_id, &effect.duration));
+        self.state
+            .damage_prevention_effects
+            .retain(|effect| !ended(effect.source_id, &effect.duration));
+        self.state
+            .damage_modifications
+            .retain(|effect| !ended(effect.source_id, &effect.duration));
         self.state
             .linked_choices
             .retain(|record| !owned.contains(&record.key.source_object_id));
@@ -1622,6 +1645,11 @@ impl GameEngine {
                     "must pay or cancel the pending attack declaration before passing priority",
                 ));
             }
+            Some(BlockingChoice::CombatDamage) => {
+                return Err(EngineError::Illegal(
+                    "must assign combat damage before passing priority",
+                ));
+            }
             None => {}
         }
         if self.state.stack.is_empty()
@@ -1786,22 +1814,7 @@ impl GameEngine {
                     if let Some(i) = self.state.player_idx(ap) {
                         self.state.priority_idx = i;
                     }
-                    self.state.combat = Some(CombatState {
-                        attacking: vec![],
-                        attack_assignments: HashMap::new(),
-                        blockers: HashMap::new(),
-                        blocking: Vec::new(),
-                        damage_assignments: HashMap::new(),
-                        trample_player_damage: HashMap::new(),
-                        damage_assignment_needed: false,
-                        attackers_declared: false,
-                        blockers_declared_by: Vec::new(),
-                        blockers_declared: false,
-                        assign_combat_damage_phase: false,
-                        first_strike_attackers: Vec::new(),
-                        first_strike_blockers: HashMap::new(),
-                        first_strike_damage_done: false,
-                    });
+                    self.state.combat = Some(CombatState::default());
                     ev.push(ev_phase(self, rv1::PhaseId::DeclareAttackers));
                     ev.push(ev_priority_changed(self));
                 }
@@ -1820,9 +1833,6 @@ impl GameEngine {
                     let blocking_players = self.blocking_player_ids();
                     if let Some(c) = self.state.combat.as_mut() {
                         c.clear_blocks();
-                        c.damage_assignments.clear();
-                        c.damage_assignment_needed = false;
-                        c.assign_combat_damage_phase = false;
                         c.blockers_declared = true;
                         c.blockers_declared_by = blocking_players;
                     }
@@ -1851,57 +1861,9 @@ impl GameEngine {
                     ev.push(ev_priority_changed(self));
                 }
             }
-            DeclareBlockers => {
-                // After blockers are declared, players receive priority in declare blockers before
-                // moving to damage-order assignment (multi-block) or combat damage.
-                let c = self
-                    .state
-                    .combat
-                    .clone()
-                    .ok_or(EngineError::Illegal("combat?"))?;
-                let multiblock_missing = c.blockers.iter().any(|(atk, blks)| {
-                    // Trample with 1+ blockers also requires explicit damage assignment (CR 702.19).
-                    let has_trample =
-                        self.effective_has_keyword(*atk, tricerules_card_model::Keyword::Trample);
-                    let needs_assign = blks.len() > 1 || (blks.len() == 1 && has_trample);
-                    needs_assign && !c.damage_assignments.contains_key(atk)
-                });
-                if multiblock_missing {
-                    if !c.assign_combat_damage_phase {
-                        if let Some(cc) = self.state.combat.as_mut() {
-                            cc.assign_combat_damage_phase = true;
-                        }
-                        self.clear_step_mana_pools();
-                        self.state.turn_step = DeclareBlockers;
-                        if let Some(i) = self.state.player_idx(ap) {
-                            self.state.priority_idx = i;
-                        }
-                        self.state.passes_since_stack_change = 0;
-                        ev.push(ev_log(
-                            "Proceeding to combat damage assignment (after declare blockers)."
-                                .into(),
-                        ));
-                        ev.push(ev_phase(self, rv1::PhaseId::AssignCombatDamage));
-                        ev.push(ev_priority_changed(self));
-                    } else {
-                        return Err(EngineError::Illegal(
-                            "must assign combat damage before combat damage resolves",
-                        ));
-                    }
-                } else {
-                    if c.damage_assignment_needed {
-                        return Err(EngineError::Illegal(
-                            "must assign combat damage before combat damage resolves",
-                        ));
-                    }
-                    self.resolve_combat_damage_step(ev)?;
-                }
-            }
-            FirstStrikeDamage => {
-                // CR 510.4: after first-strike damage and priority, the regular combat damage
-                // step deals damage from remaining attackers/blockers (and double-strikers).
-                self.resolve_combat_damage_step(ev)?;
-            }
+            // CR 510.4: after a first-strike damage step the regular one follows. Each begins by
+            // dividing the damage it deals.
+            DeclareBlockers | FirstStrikeDamage => self.begin_combat_damage_step(ev)?,
             CombatDamage => {
                 self.clear_step_mana_pools();
                 self.begin_end_of_combat_step(ev);
@@ -2346,11 +2308,6 @@ impl GameEngine {
             }
             DeclareBlockers => {
                 if let Some(c) = &self.state.combat {
-                    if c.assign_combat_damage_phase {
-                        return Err(EngineError::Illegal(
-                            "cannot use structured yield during combat damage assignment",
-                        ));
-                    }
                     if c.blockers_declared {
                         return Err(EngineError::Illegal("blockers already declared"));
                     }

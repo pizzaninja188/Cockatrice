@@ -3084,19 +3084,8 @@ mod sba_tests {
         let target = add_creature(&mut e, 0, 2, 0);
         e.state.combat = Some(CombatState {
             attacking: vec![target],
-            attack_assignments: HashMap::new(),
-            blockers: HashMap::new(),
-            blocking: Vec::new(),
-            damage_assignments: HashMap::new(),
-            trample_player_damage: HashMap::new(),
-            damage_assignment_needed: false,
             attackers_declared: true,
-            blockers_declared_by: Vec::new(),
-            blockers_declared: false,
-            assign_combat_damage_phase: false,
-            first_strike_attackers: vec![],
-            first_strike_blockers: HashMap::new(),
-            first_strike_damage_done: false,
+            ..Default::default()
         });
         e.state.continuous_effects.push(ContinuousEffect {
             trigger_grant_origin: None,

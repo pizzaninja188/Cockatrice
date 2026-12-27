@@ -505,6 +505,24 @@ TEST_F(GamePromptWidgetTest, AwaitingAttackDefenderHasItsOwnPrompt)
     EXPECT_EQ(label("promptLabel")->text(), QStringLiteral("p1's Declare Attackers step. Choose attackers."));
 }
 
+// CR 702.22c: the band control shows only where a band can be formed, and never replaces OK.
+TEST_F(GamePromptWidgetTest, BandButtonFollowsTheStagedAttackers)
+{
+    widget->setLocalPlayerHasPriority(true);
+    widget->setCombatMode(GamePromptWidget::CombatMode::DeclareAttackers, true);
+    EXPECT_TRUE(btn("bandAttackersButton")->isHidden());
+    widget->setBandForming(true, false);
+    EXPECT_FALSE(btn("bandAttackersButton")->isHidden());
+    QSignalSpy spy(widget.get(), &GamePromptWidget::bandAttackersRequested);
+    btn("bandAttackersButton")->click();
+    EXPECT_EQ(spy.count(), 1);
+    widget->setBandForming(true, true);
+    EXPECT_EQ(btn("bandAttackersButton")->text(), QStringLiteral("Finish Band"));
+    EXPECT_FALSE(btn("confirmAttackersButton")->isHidden());
+    widget->setCombatMode(GamePromptWidget::CombatMode::DeclareAttackers, false);
+    EXPECT_TRUE(btn("bandAttackersButton")->isHidden());
+}
+
 // CR 509.1c: OK is disabled (but still shown) while a required blocker is unstaged.
 TEST_F(GamePromptWidgetTest, DeclareBlockersDisablesConfirmWhenRequirementUnmet)
 {

@@ -111,3 +111,51 @@ impl GameEngine {
             .maximum_requirements(self.attack_requirement_ids().len(), &untaxed_defenders)
     }
 }
+
+/// The bands of an attack declaration: creatures sharing a nonzero band number, in order.
+pub(super) fn declared_bands<'a>(
+    assignments: impl Iterator<Item = &'a rv1::AttackAssignment>,
+) -> Vec<Vec<ObjectId>> {
+    let mut bands = BTreeMap::<u32, Vec<ObjectId>>::new();
+    for assignment in assignments.filter(|assignment| assignment.band != 0) {
+        bands
+            .entry(assignment.band)
+            .or_default()
+            .push(assignment.attacker_object_id);
+    }
+    bands.into_values().filter(|band| band.len() > 1).collect()
+}
+
+impl GameEngine {
+    /// CR 702.22c-d: a band has at most one creature without banding, and attacks one defender.
+    pub(super) fn validate_attacking_bands(
+        &self,
+        assignments: &[rv1::AttackAssignment],
+        parsed: &HashMap<ObjectId, CombatAttackAssignment>,
+    ) -> Result<(), EngineError> {
+        let bands = declared_bands(assignments.iter());
+        let banded = assignments.iter().filter(|a| a.band != 0).count();
+        if banded != bands.iter().map(Vec::len).sum::<usize>() {
+            return Err(EngineError::Illegal("a band needs two or more creatures"));
+        }
+        for band in &bands {
+            let without_banding = band
+                .iter()
+                .filter(|&&id| !self.effective_has_keyword(id, Keyword::Banding))
+                .count();
+            if without_banding > 1 {
+                return Err(EngineError::Illegal(
+                    "a band can have only one creature without banding",
+                ));
+            }
+            let mut defenders = band.iter().map(|id| parsed[id].defender);
+            let first = defenders.next();
+            if defenders.any(|defender| Some(defender) != first) {
+                return Err(EngineError::Illegal(
+                    "a band must attack a single player or permanent",
+                ));
+            }
+        }
+        Ok(())
+    }
+}

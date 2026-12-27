@@ -333,6 +333,10 @@ pub enum Keyword {
     /// CR 702.179a: a player with no speed who controls this permanent has their speed become 1,
     /// as a state-based action (CR 704.5aa). It has no other effect and never resets a speed.
     StartYourEngines,
+    /// CR 702.22: attackers may form a band that is blocked as a group, and the player this
+    /// creature belongs to divides the damage of creatures it blocks or is blocked by.
+    /// Multiple instances are redundant (CR 702.22m).
+    Banding,
 }
 
 impl Keyword {
@@ -387,6 +391,7 @@ impl Keyword {
             Keyword::Fear => "Fear",
             Keyword::Shadow => "Shadow",
             Keyword::StartYourEngines => "Start your engines!",
+            Keyword::Banding => "Banding",
         }
     }
 
@@ -413,6 +418,7 @@ impl Keyword {
             Keyword::Shroud => Some(15),
             Keyword::Defender => Some(16),
             Keyword::Flash => Some(17),
+            Keyword::Banding => Some(18),
             Keyword::Wither
             | Keyword::Convoke
             | Keyword::ReadAhead

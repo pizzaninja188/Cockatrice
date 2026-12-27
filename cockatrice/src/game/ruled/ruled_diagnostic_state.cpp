@@ -67,10 +67,11 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
     FIELD(attackersSubmittedThisStep);
     FIELD(blockersSubmittedThisStep);
     FIELD(attackerAwaitingDefenderOid);
-    FIELD(combatDamagePendingAttackers);
-    FIELD(currentCombatDamageAttackerIdx);
-    FIELD(committedBlockerGroups);
-    FIELD(pendingCombatDamageByBlocker);
+    FIELD(bandingAttackerOids);
+    FIELD(bandBeingFormed);
+    FIELD(combatDamageOffers);
+    FIELD(currentCombatDamageSource);
+    FIELD(pendingCombatDamageByRecipient);
     FIELD(stackOidOrder);
     FIELD(triggerOrderCandidateOids);
     FIELD(firstStrikeStepPending);
