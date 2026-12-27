@@ -1,0 +1,18 @@
+// Oracle 274b999f-f193-48fd-9a4a-0fdaf535e6c3; source and Scryfall rulings checked 2026-12-26. CR
+// 701.17 and 614.1a (each mill by an opponent is replaced once; milling zero cards isn't replaced)
+// and 616.1 (the milling player orders it with other mill replacements).
+(
+  id: "bruvac_the_grandiloquent",
+  name: "Bruvac the Grandiloquent",
+  face_id: "bruvac_the_grandiloquent",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Human", "Advisor"],
+  supertypes: ["Legendary"],
+  power: Some(1),
+  toughness: Some(4),
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: ReplaceMill(players: Opponents, modification: Double),
+  )],
+)
