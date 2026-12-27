@@ -244,3 +244,30 @@ fn issue_552_living_armor_on_a_zero_mana_value_creature_puts_no_counters() {
         (Some(0), Some(2))
     );
 }
+
+/// CR 508.4: a creature that is attacking without having been declared never "attacked".
+#[test]
+fn issue_552_a_clockwork_creature_put_into_combat_attacking_keeps_its_counters() {
+    let mut e = engine(552_006, &[], &[]);
+    let bears = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+    let steed = inject_permanent_on_battlefield(&mut e, 0, "clockwork_steed");
+    e.state
+        .objects
+        .get_mut(&steed)
+        .expect("steed")
+        .set_counter(plus_power(), 4);
+    advance_main1_to_declare_attackers(&mut e);
+    e.apply_scenario_command(0, &declare_attackers(vec![bears]))
+        .expect("only the Bears are declared");
+    let combat = e.state.combat.as_mut().expect("combat");
+    let assignment = combat.attack_assignments[&bears];
+    combat.attacking.push(steed);
+    combat.attack_assignments.insert(steed, assignment);
+
+    while e.state.turn_step != TurnStep::EndCombat {
+        pass_priority_round(&mut e);
+    }
+    assert_eq!(e.state.players[1].life, 14, "both creatures dealt damage");
+    assert!(e.state.stack.is_empty(), "the ability did not trigger");
+    assert_eq!(e.state.objects[&steed].counter_count(plus_power()), 4);
+}

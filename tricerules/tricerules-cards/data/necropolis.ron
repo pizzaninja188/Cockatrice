@@ -1,0 +1,30 @@
+// Oracle c84adca4-19dd-432d-a363-e98d3b699af8; source checked 2026-12-27 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No pinned ruling. CR 702.3 (defender), 602.2b (the card is exiled as a cost) and 202.3 (X is that
+// card's mana value; an {X} in its mana cost is 0).
+(
+  id: "necropolis",
+  name: "Necropolis",
+  face_id: "necropolis",
+  mana_cost: "{5}",
+  types: ["Artifact", "Creature", "Wall"],
+  power: 0,
+  toughness: 1,
+  keywords: [Defender],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [ExileGraveyardCards(
+      constraint: ExactCount(1),
+      filter: (card_type: Some(Creature)),
+    )],
+    effect: [PutCounters(
+      counter: PowerToughness((power: 0, toughness: 1)),
+      count: Count(CardResultCharacteristicSum(
+        filter: (source: Payment, action: Exile, players: Controller),
+        characteristic: ManaValue,
+      )),
+      subject: Source,
+    )],
+  )],
+)

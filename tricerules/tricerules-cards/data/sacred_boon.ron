@@ -1,0 +1,33 @@
+// Oracle 32a8d49b-cdfb-4944-bfb5-afd704cc3658; source checked 2026-12-27 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No pinned ruling. CR 615.7 (the shield prevents the next 3 damage), 603.7 (delayed trigger) and
+// 608.2h (the prevented damage is counted as the trigger resolves).
+(
+  id: "sacred_boon",
+  name: "Sacred Boon",
+  face_id: "sacred_boon",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  spell_effect: [
+    PreventNextDamage(amount: 3, subject: Chosen((kind: Creature))),
+    CreateDelayedTrigger(
+      subject: Some(Chosen((kind: Creature))),
+      ability: (
+        ability_id: "delayed_01",
+        presentation: OracleFragment(line: 1, part: Sentence(2)),
+        trigger: AtBeginningOfNextEndStep,
+        effect: [PutCounters(
+          counter: PowerToughness((power: 0, toughness: 1)),
+          count: Count(DamagePreventedThisWay),
+          subject: TriggerObject,
+        )],
+      ),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature",
+    effect_indices: [0, 1],
+  )])),
+)

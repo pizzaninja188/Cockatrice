@@ -1,0 +1,47 @@
+// Oracle 8efbe68c-622c-4986-a375-7e0bf780eb2e; source checked 2026-12-27 against the pinned
+// Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// No pinned ruling. CR 303.4a (enchant), 608.2c (the counters are counted after the new one), 608.2h
+// (if the Aura left, the creature it last enchanted; none if that creature left first, as for
+// Followed Footsteps, ruling 2007-02-01), 120.1 (the creature is the damage's source,
+// its own controller the recipient) and 701.19c (it can't be regenerated).
+(
+  id: "consuming_ferocity",
+  name: "Consuming Ferocity",
+  face_id: "consuming_ferocity",
+  mana_cost: "{1}{R}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: Creature, excluded_subtypes: ["Wall"]))],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 1),
+    ),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: AtBeginningOfUpkeep(player: Controller),
+    effect: [
+      PutCounters(
+        counter: PowerToughness((power: 1, toughness: 0)),
+        count: 1,
+        subject: AttachedObject,
+      ),
+      Conditional(
+        condition: Quantity(
+          count: AttachedObjectCounterKindCount(counter: PowerToughness((power: 1, toughness: 0))),
+          min: Some(3),
+        ),
+        effect: SubjectDealsDamageEqualToPower(subject: AttachedObject, to: SubjectController),
+      ),
+      Conditional(
+        condition: Quantity(
+          count: AttachedObjectCounterKindCount(counter: PowerToughness((power: 1, toughness: 0))),
+          min: Some(3),
+        ),
+        effect: DestroyPreventingRegeneration(subject: AttachedObject),
+      ),
+    ],
+  )],
+)
