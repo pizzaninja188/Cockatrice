@@ -1,0 +1,116 @@
+// The Ancient One (#392): a reflexive ability that reads the discard that created it (CR 603.12).
+// spell_reflexive_triggers.rs covers a discard to a hidden zone.
+[
+  (
+    name: "the ancient one can't attack with seven permanent cards in your graveyard",
+    setup: [
+      Battlefield(card: "the_ancient_one"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "island"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      // Neither an instant card nor the opponent's cards count.
+      Graveyard(card: "lightning_bolt"),
+      Graveyard(card: "craw_wurm", player: 1),
+    ],
+    play: [
+      Rejected(Attack(["the_ancient_one"])),
+      Expect([PowerToughness("the_ancient_one", 8, 8), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "the ancient one can attack with eight permanent cards in your graveyard",
+    setup: [
+      Battlefield(card: "the_ancient_one"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "island"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "craw_wurm"),
+    ],
+    play: [
+      Attack(["the_ancient_one"]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 12)]),
+    ],
+  ),
+  (
+    name: "the ancient one can't block without eight permanent cards",
+    setup: [Battlefield(card: "the_ancient_one", player: 1), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Rejected(Block([("the_ancient_one", "grizzly_bears")])),
+      Expect([Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "the ancient one mills the target player for the discarded card's mana value",
+    setup: [
+      Battlefield(card: "the_ancient_one"),
+      Hand(card: "hill_giant"),
+      LibraryTop(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Activate(source: "the_ancient_one", ability: 0, mana: "{2}{U}{B}"),
+      Pass,
+      Choose(["hill_giant"]),
+      Rejected(TriggerTargets([Object("the_ancient_one")])),
+      TriggerTargets([Player(1)]),
+      Expect([InZone("hill_giant", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 0), HandChange(0, 0)]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 4)]),
+    ],
+  ),
+  (
+    name: "the ancient one can mill you, and a card with mana value 0 mills nothing",
+    setup: [Battlefield(card: "the_ancient_one"), Hand(card: "ornithopter"), Hand(card: "sol_ring")],
+    play: [
+      Activate(source: "the_ancient_one", ability: 0, mana: "{2}{U}{B}"),
+      Pass,
+      Choose(["ornithopter"]),
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Expect([InZone("ornithopter", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 0), StackSize(0)]),
+      Activate(source: "the_ancient_one", ability: 0, mana: "{2}{U}{B}"),
+      Pass,
+      Choose(["sol_ring"]),
+      TriggerTargets([Player(0)]),
+      ResolveAll,
+      // Two draws and one milled card.
+      Expect([LibraryLost(0, 3), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "each of the ancient one's triggers keeps its own discard, even after it dies",
+    setup: [
+      Battlefield(card: "the_ancient_one"),
+      Hand(card: "hill_giant"),
+      Hand(card: "sol_ring"),
+      Hand(card: "murder"),
+    ],
+    play: [
+      Activate(source: "the_ancient_one", ability: 0, mana: "{2}{U}{B}"),
+      Pass,
+      Choose(["hill_giant"]),
+      TriggerTargets([Player(1)]),
+      Activate(source: "the_ancient_one", ability: 0, mana: "{2}{U}{B}"),
+      Pass,
+      Choose(["sol_ring"]),
+      TriggerTargets([Player(1)]),
+      Expect([StackSize(2), LibraryLost(1, 0)]),
+      Cast(card: "murder", targets: [Object("the_ancient_one")]),
+      Pass,
+      Expect([InZone("the_ancient_one", "Graveyard"), StackSize(2)]),
+      Pass,
+      Expect([StackSize(1), LibraryLost(1, 1)]),
+      Pass,
+      Expect([StackSize(0), LibraryLost(1, 5)]),
+    ],
+  ),
+]

@@ -385,3 +385,102 @@ fn killmonger_gets_plus_two_plus_one_with_two_creature_cards_in_your_graveyard()
         (Some(5), Some(4))
     );
 }
+
+/// Activate The Ancient One and discard `card`, stopping once the discard is chosen.
+fn ancient_one_discards(e: &mut GameEngine, card: &str) -> u32 {
+    let source = inject_permanent_on_battlefield(e, 0, "the_ancient_one");
+    let discarded = inject_card_into_hand(e, 0, card);
+    grant_pool(e, 0);
+    e.apply_scenario_command(0, &activate_ability(source, 0, Vec::new()))
+        .expect("activate The Ancient One");
+    pass_both_players(e);
+    e.apply_scenario_command(0, &submit_resolution_choice(vec![discarded]))
+        .expect("discard");
+    discarded
+}
+
+/// CR 701.9c: a card discarded to a hidden zone has no known mana value, but it was discarded, so
+/// the reflexive ability still triggers and mills nothing.
+#[test]
+fn the_ancient_one_mills_nothing_for_a_card_discarded_to_the_library() {
+    for (destination, milled) in [(1, 0), (0, 4)] {
+        let mut e = engine(392_001);
+        inject_permanent_on_battlefield(&mut e, 0, "library_of_leng");
+        let giant = ancient_one_discards(&mut e, "hill_giant");
+        assert!(
+            e.state.pending_triggers.is_empty() && e.state.stack.is_empty(),
+            "the discard is unfinished until its destination is chosen"
+        );
+        e.apply_scenario_command(0, &submit_resolution_choice(vec![destination]))
+            .expect("choose where the discarded card goes");
+        let zone = [Zone::Graveyard, Zone::Library][destination as usize];
+        assert_eq!(e.state.objects[&giant].zone, zone);
+        let library = e.state.players[1].library.len();
+        choose_reflexive_targets(&mut e, target_player(1));
+        pass_both_players(&mut e);
+        assert!(e.state.stack.is_empty());
+        assert_eq!(library - e.state.players[1].library.len(), milled);
+    }
+}
+
+#[test]
+fn the_ancient_one_mills_only_what_a_short_library_has() {
+    let mut e = engine(392_002);
+    ancient_one_discards(&mut e, "hill_giant");
+    let removed: Vec<u32> = e.state.players[1].library.drain(2..).collect();
+    for card in removed {
+        e.state.objects.remove(&card);
+    }
+    choose_reflexive_targets(&mut e, target_player(1));
+    pass_both_players(&mut e);
+    assert!(e.state.players[1].library.is_empty());
+    assert_eq!(e.state.players[1].graveyard.len(), 2);
+    assert!(!e.state.players[1].has_lost, "milling isn't drawing");
+}
+
+/// CR 608.2h: the reflexive ability reads the sacrificed creature as it last existed on the
+/// battlefield, as Tip the Scales does.
+#[test]
+fn a_reflexive_ability_reads_the_toughness_of_the_creature_its_action_sacrificed() {
+    let fixture = r#"(
+        id: "scales_fixture", name: "Scales Fixture", face_id: "scales_fixture",
+        mana_cost: "{0}", types: ["Creature", "Wall"], power: 2, toughness: 5,
+        activated_abilities: [(
+            ability_id: "activated_01", presentation: Fallback, costs: [Mana("{0}")], effect: [],
+            program: Some((body: (steps: [
+                (id: "sacrifice", bind: ["sacrificed"], kind: Perform(Sacrifice(subject: Source))),
+                (id: "when_you_do", input: Some("sacrificed"), kind: Perform(CreateReflexiveTrigger(
+                    when: Some(Performed),
+                    ability: (
+                        ability_id: "reflexive_01", presentation: Fallback,
+                        effect: [GainLife(amount: Count(CardResultCharacteristicSum(
+                            filter: (source: PerformedAction, action: Sacrifice, players: Controller),
+                            characteristic: Toughness,
+                        )))],
+                    ),
+                ))),
+            ]))),
+        )],
+    )"#;
+    let registry = Box::leak(Box::new(
+        tricerules_card_model::CardRegistry::from_chunks_and_tokens(
+            &[
+                fixture,
+                include_str!("../../../tricerules-cards/data/island.ron"),
+            ],
+            &[],
+        )
+        .expect("the fixture registry validates"),
+    ));
+    let decks = Some(vec![vec!["island".into(); 30]; 2]);
+    let mut e = GameEngine::new(registry, 392_003, &[0, 1], 20, decks, true).expect("engine");
+    advance_to_main1_from_game_start(&mut e);
+    let wall = inject_permanent_on_battlefield(&mut e, 0, "scales_fixture");
+    e.apply_scenario_command(0, &activate_ability(wall, 0, Vec::new()))
+        .expect("activate");
+    pass_both_players(&mut e);
+    assert_eq!(e.state.objects[&wall].zone, Zone::Graveyard);
+    assert!(reflexive_on_stack(&e));
+    pass_both_players(&mut e);
+    assert_eq!(e.state.players[0].life, 25);
+}

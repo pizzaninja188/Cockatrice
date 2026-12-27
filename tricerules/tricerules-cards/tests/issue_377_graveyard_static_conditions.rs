@@ -7,9 +7,9 @@
 //! enters-or-attacks loot union, the hybrid activated surveil, and conditional Villain hexproof)
 //! is covered by exact control-clause recipes. Killmonger, Scourge of Wakanda is authored
 //! directly now that a sacrifice-gated "when you do" reflexive trigger is expressible; its cohort
-//! static is pinned here. The other three cohort identities stay excluded because a non-cohort
-//! printed clause still has no exact recipe; those cards must not appear in the registry until
-//! their narrower blockers land.
+//! static is pinned here. The Ancient One is also authored directly, and its card rows cover its
+//! static. A cohort identity whose non-cohort printed clause still has no exact recipe stays
+//! excluded; it must not appear in the registry until its narrower blocker lands.
 
 use tricerules_cards::primitives::Cohort;
 use tricerules_cards::primitives::{CardTypeFilter, StaticAbilityDef};
@@ -53,16 +53,12 @@ fn self_modifier(definition: &StaticAbilityDef) -> (&GameCondition, i32, i32, &[
 #[test]
 fn issue_377_excluded_identities_stay_unregistered() {
     let registry = tricerules_cards::registry::global();
-    for blocked in [
-        // Cohort identities that stay behind a narrower non-cohort clause blocker.
-        "the_ancient_one",
-        "waterlogged_hulk_watertight_gondola",
-    ] {
-        assert!(
-            registry.get(blocked).is_none(),
-            "{blocked} must stay excluded until its blocker lands"
-        );
-    }
+    // Stays behind a narrower non-cohort clause blocker.
+    let blocked = "waterlogged_hulk_watertight_gondola";
+    assert!(
+        registry.get(blocked).is_none(),
+        "{blocked} must stay excluded until its blocker lands"
+    );
 }
 
 #[test]

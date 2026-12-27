@@ -1,0 +1,48 @@
+// Oracle 6615f881-960c-4216-a32a-63856bc3afd0 (pinned oracle_cards snapshot); rulings 2023-11-10:
+// the player is targeted only as the reflexive ability goes on the stack (CR 603.3d, 603.12), and
+// losing permanent cards after attacking or blocking doesn't remove it from combat (CR 506.4).
+// CR 202.3e: X in the discarded card's mana cost is 0. CR 701.9c: a card discarded to a hidden zone
+// has no known mana value, so nothing is milled, but it was still discarded.
+(
+  id: "the_ancient_one",
+  name: "The Ancient One",
+  face_id: "the_ancient_one",
+  mana_cost: "{U}{B}",
+  types: ["Creature", "Spirit", "God"],
+  supertypes: ["Legendary"],
+  power: 8,
+  toughness: 8,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(
+      restriction: (cant_attack: true, cant_block: true),
+      condition: Some(Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), max: Some(7))),
+    ),
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{2}{U}{B}")],
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "draw", kind: Perform(Draw(count: 1))),
+      (id: "discard", bind: ["discarded"], kind: Perform(Discard(who: Controller, quantity: Exact(1)))),
+      (id: "when_you_do", input: Some("discarded"), kind: Perform(CreateReflexiveTrigger(
+        when: Some(Performed),
+        ability: (
+          ability_id: "reflexive_01",
+          presentation: OracleFragment(line: 2, part: Sentence(2)),
+          effect: [MillTargetPlayer(
+            count: Count(CardResultCharacteristicSum(
+              filter: (source: PerformedAction, action: Discard, players: Controller),
+              characteristic: ManaValue,
+            )),
+            target: (kind: AnyPlayer),
+          )],
+          targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+        ),
+      ))),
+    ]))),
+  )],
+)
