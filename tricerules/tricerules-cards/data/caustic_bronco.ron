@@ -1,0 +1,51 @@
+// Oracle 165bdc68-1da0-47db-a069-978fc4c04b3f; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 508.1m (attack trigger), 701.20a (reveal), 202.3
+// (mana value; X is 0 in a library), 702.171b (saddled) and 608.2h: per the 2024-04-12 ruling, if
+// it has left the battlefield, whether it was saddled is read as it last existed there.
+(
+  id: "caustic_bronco",
+  name: "Caustic Bronco",
+  face_id: "caustic_bronco",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Snake", "Horse", "Mount"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "attack_reveal",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    program: Some((body: (steps: [
+      (id: "reveal_top", bind: ["revealed_card"], kind: Perform(RevealTopCardToHand)),
+      (id: "if_saddled", kind: If(
+        condition: ObjectMatches(
+          object: Source,
+          filter: (kind: AnyPermanent, required_designations: [Saddled]),
+        ),
+        yes: (steps: [
+          (id: "opponents_lose", input: "revealed_card", kind: Perform(LoseLife(
+            amount: RevealedCardManaValue,
+            who: EachOpponent,
+          ))),
+        ]),
+        no: (steps: [
+          (id: "you_lose", input: "revealed_card", kind: Perform(LoseLife(
+            amount: RevealedCardManaValue,
+            who: Controller,
+          ))),
+        ]),
+      )),
+    ]))),
+  )],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 3, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)

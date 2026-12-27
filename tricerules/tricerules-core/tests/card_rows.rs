@@ -124,6 +124,9 @@ struct Activate {
     /// Permanents that pay a cost, each with that cost's position in the printed cost.
     #[serde(default)]
     costs: Vec<(u32, String)>,
+    /// Creatures tapped together for the first printed cost (saddle, crew).
+    #[serde(default)]
+    tap: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -449,6 +452,18 @@ impl Run {
                     ability.cost_selections = costs
                         .map(|(index, name)| permanent_cost_selection(*index, self.object(name)))
                         .collect();
+                    if !activate.tap.is_empty() {
+                        let objects = activate.tap.iter();
+                        let objects = objects
+                            .map(|name| self.reference(self.object(name)))
+                            .collect();
+                        ability.cost_selections.push(CostSelection {
+                            cost_index: 0,
+                            selection: Some(Selection::BattlefieldObjects(CostObjectRefs {
+                                objects,
+                            })),
+                        });
+                    }
                 }
                 (player, command)
             }

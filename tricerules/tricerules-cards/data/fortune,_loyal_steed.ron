@@ -1,0 +1,65 @@
+// Oracle dc440b62-0bf0-4f23-9210-3550ff0a8d4d; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 701.22a (scry), 702.171b-c (saddled; which creatures
+// saddled it), 511.2 and 603.7 (delayed trigger at end of combat, created even if Fortune has
+// left, 2024-04-12 ruling), 608.2d (the creature is chosen, untargeted, as that ability resolves),
+// 400.7 (only the exact exiled cards return, as new objects) and 111.8 (an exiled token doesn't
+// return).
+(
+  id: "fortune,_loyal_steed",
+  name: "Fortune, Loyal Steed",
+  face_id: "fortune_loyal_steed",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Beast", "Mount"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "enters_scry",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Scry(count: 2)],
+    ),
+    (
+      ability_id: "attack_while_saddled",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      while_condition: Some(ObjectMatches(
+        object: Source,
+        filter: (kind: AnyPermanent, required_designations: [Saddled]),
+      )),
+      program: Some((body: (steps: [
+        (id: "at_end_of_combat", kind: Perform(CreateDelayedTrigger(
+          subject: None,
+          ability: (
+            ability_id: "end_of_combat",
+            presentation: OracleLines([2]),
+            trigger: AtEndOfCombat,
+            program: Some((body: (steps: [
+              (id: "choose_saddler", bind: ["saddler"], kind: Perform(ChoosePermanents(
+                filter: (kind: Creature, tapped_for_source_keyword: Some(Saddle)),
+                min: 0,
+                max: 1,
+              ))),
+              (id: "exile", bind: ["exiled"], input: "saddler", kind: Perform(
+                ExilePermanents(subjects: [Source, PreviousEffectObjects]))),
+              (id: "return", input: "exiled", kind: Perform(ReturnExiledCohort(controller: Owner))),
+            ]))),
+          ),
+        ))),
+      ]))),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([3]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)

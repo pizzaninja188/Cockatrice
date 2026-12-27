@@ -1,0 +1,45 @@
+// Oracle 4b100e6f-6c19-49d2-b9c4-613d63d42151; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 702.171b-c (saddled; which creatures saddled it,
+// recorded as exact objects for the turn), 603.2 ("while saddled" is part of the trigger event,
+// 2024-04-12 ruling), 611.2a (until end of turn), 115.10a and 608.2d (an untargeted choice made on
+// resolution).
+(
+  id: "rambling_possum",
+  name: "Rambling Possum",
+  face_id: "rambling_possum",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Possum", "Mount"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "attack_while_saddled",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    while_condition: Some(ObjectMatches(
+      object: Source,
+      filter: (kind: AnyPermanent, required_designations: [Saddled]),
+    )),
+    program: Some((body: (steps: [
+      (id: "pump", kind: Perform(PumpTarget(power: 1, toughness: 2, subject: Source))),
+      (id: "choose_saddlers", bind: ["saddlers"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature, tapped_for_source_keyword: Some(Saddle)),
+        min: 0,
+        max: 4294967295,
+      ))),
+      (id: "return_saddlers", input: "saddlers", kind: Perform(
+        ReturnToOwnersHand(subject: PreviousEffectObjects))),
+    ]))),
+  )],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)

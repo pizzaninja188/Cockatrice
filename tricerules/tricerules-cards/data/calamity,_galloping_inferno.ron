@@ -1,0 +1,62 @@
+// Oracle eb37496e-374f-41b9-bd52-f52f37bdac31; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 702.10 (haste), 702.171b-c (saddled; which creatures
+// saddled it), 608.2c-d (each untargeted choice is made as its instruction resolves, so both may
+// name the same creature, 2024-04-12 ruling), 707.2 (copiable values), 508.4 (the token enters
+// attacking a recipient its controller chooses and was never declared as an attacker) and 603.7
+// (delayed sacrifice of that token).
+(
+  id: "calamity,_galloping_inferno",
+  name: "Calamity, Galloping Inferno",
+  face_id: "calamity_galloping_inferno",
+  mana_cost: "{4}{R}{R}",
+  types: ["Creature", "Horse", "Mount"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 6,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "attack_while_saddled",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    while_condition: Some(ObjectMatches(
+      object: Source,
+      filter: (kind: AnyPermanent, required_designations: [Saddled]),
+    )),
+    program: Some((body: (steps: [
+      (id: "choose_first", bind: ["first_saddler"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature, excluded_supertypes: ["Legendary"], tapped_for_source_keyword: Some(Saddle)),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "copy_first", input: "first_saddler", kind: Perform(CreateTokenCopies(
+        count: 1,
+        source: PreviousEffectObject(),
+        tapped_and_attacking: true,
+        sacrifice_timing: Some(NextEndStep),
+      ))),
+      (id: "choose_second", bind: ["second_saddler"], kind: Perform(ChoosePermanents(
+        filter: (kind: Creature, excluded_supertypes: ["Legendary"], tapped_for_source_keyword: Some(Saddle)),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "copy_second", input: "second_saddler", kind: Perform(CreateTokenCopies(
+        count: 1,
+        source: PreviousEffectObject(),
+        tapped_and_attacking: true,
+        sacrifice_timing: Some(NextEndStep),
+      ))),
+    ]))),
+  )],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([3]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)

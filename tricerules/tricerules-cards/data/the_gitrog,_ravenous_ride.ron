@@ -1,0 +1,63 @@
+// Oracle 7739311a-682b-48a6-8db2-c07f44141751; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 702.19 (trample), 702.10 (haste), 510.3a (combat
+// damage trigger), 702.171c (which creatures saddled it, as exact objects for the turn), 701.21a
+// (you sacrifice only a permanent you control), 608.2h (X is the creature's power as it last
+// existed on the battlefield, 2024-04-12 ruling), 107.1b (a negative power counts as 0) and 305.4
+// (putting a land onto the battlefield isn't playing it).
+(
+  id: "the_gitrog,_ravenous_ride",
+  name: "The Gitrog, Ravenous Ride",
+  face_id: "the_gitrog_ravenous_ride",
+  mana_cost: "{3}{B}{G}",
+  types: ["Creature", "Frog", "Horror", "Mount"],
+  supertypes: ["Legendary"],
+  power: 6,
+  toughness: 5,
+  keywords: [Trample, Haste],
+  triggered_abilities: [(
+    ability_id: "combat_damage",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    program: Some((body: (steps: [
+      (id: "may_sacrifice", bind: ["sacrificed"], kind: Perform(ChooseAndSacrifice(
+        players: Controller,
+        count: 1,
+        filter: (kind: Creature, tapped_for_source_keyword: Some(Saddle)),
+        optional: true,
+      ))),
+      (id: "if_you_do", kind: IfResult(
+        condition: CardResultCount(result: "sacrificed", min: Some(1)),
+        yes: (steps: [
+          (id: "draw", input: "sacrificed", kind: Perform(Draw(
+            who: Controller,
+            count: Count(CardResultCharacteristicSum(
+              filter: (source: PreviousEffect, action: Sacrifice, players: Controller),
+              characteristic: Power,
+            )),
+          ))),
+          (id: "put_lands", input: "sacrificed", kind: Perform(PutPermanentFromHand(
+            filter: Some((card_type: Some(Land))),
+            up_to_count: Count(CardResultCharacteristicSum(
+              filter: (source: PreviousEffect, action: Sacrifice, players: Controller),
+              characteristic: Power,
+            )),
+            tapped: true,
+          ))),
+        ]),
+        no: (),
+      )),
+    ]))),
+  )],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([3]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)

@@ -1,0 +1,82 @@
+// Mounts that ask whether, or by what, they were saddled (CR 702.171b-c).
+[
+  (
+    name: "caustic bronco unsaddled costs you the revealed card's mana value",
+    setup: [Battlefield(card: "caustic_bronco"), LibraryTop(card: "divination")],
+    play: [
+      Attack(["caustic_bronco"]),
+      ResolveAll,
+      Expect([InZone("divination", "Hand"), Life(0, 17), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "caustic bronco saddled costs each opponent instead",
+    setup: [
+      Battlefield(card: "caustic_bronco"),
+      Battlefield(card: "grizzly_bears", name: "a"),
+      Battlefield(card: "grizzly_bears", name: "b"),
+      LibraryTop(card: "divination"),
+    ],
+    play: [
+      Rejected(Activate(source: "caustic_bronco", tap: ["a"])),
+      Activate(source: "caustic_bronco", tap: ["a", "b"]),
+      ResolveAll,
+      Attack(["caustic_bronco"]),
+      ResolveAll,
+      Expect([InZone("divination", "Hand"), Life(0, 20), Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "caustic bronco costs nothing for a land",
+    setup: [Battlefield(card: "caustic_bronco"), LibraryTop(card: "island")],
+    play: [
+      Attack(["caustic_bronco"]),
+      ResolveAll,
+      Expect([InZone("island", "Hand"), Life(0, 20), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "rideable mantis saddled by blue flies and stays tapped",
+    setup: [Battlefield(card: "rideable_mantis"), Battlefield(card: "storm_crow"), Battlefield(card: "raging_goblin")],
+    play: [
+      Activate(source: "rideable_mantis", tap: ["storm_crow"]),
+      ResolveAll,
+      Attack(["rideable_mantis"]),
+      ResolveAll,
+      Expect([Has("rideable_mantis", Flying), Lacks("rideable_mantis", Trample), Tapped("rideable_mantis")]),
+    ],
+  ),
+  (
+    name: "rideable mantis saddled by red and white tramples and untaps",
+    setup: [Battlefield(card: "rideable_mantis"), Battlefield(card: "raging_goblin"), Battlefield(card: "savannah_lions")],
+    play: [
+      Activate(source: "rideable_mantis", tap: ["raging_goblin", "savannah_lions"]),
+      ResolveAll,
+      Attack(["rideable_mantis"]),
+      ResolveAll,
+      Expect([Lacks("rideable_mantis", Flying), Has("rideable_mantis", Trample), Untapped("rideable_mantis")]),
+    ],
+  ),
+  (
+    name: "rideable mantis remembers a saddler that died",
+    setup: [Battlefield(card: "rideable_mantis"), Battlefield(card: "raging_goblin"), Hand(card: "shock")],
+    play: [
+      Activate(source: "rideable_mantis", tap: ["raging_goblin"]),
+      ResolveAll,
+      Cast(card: "shock", targets: [Object("raging_goblin")]),
+      ResolveAll,
+      Attack(["rideable_mantis"]),
+      ResolveAll,
+      Expect([InZone("raging_goblin", "Graveyard"), Has("rideable_mantis", Trample)]),
+    ],
+  ),
+  (
+    name: "rideable mantis gets nothing unsaddled",
+    setup: [Battlefield(card: "rideable_mantis"), Battlefield(card: "storm_crow")],
+    play: [
+      Attack(["rideable_mantis"]),
+      ResolveAll,
+      Expect([Lacks("rideable_mantis", Flying), Lacks("rideable_mantis", Trample), Tapped("rideable_mantis")]),
+    ],
+  ),
+]

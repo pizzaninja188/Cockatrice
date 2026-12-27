@@ -21,26 +21,26 @@ use tricerules_proto::ruled::v1::{
     TargetRefKind,
 };
 
-fn new_engine(seed: u64, cards: &[&str]) -> GameEngine {
+pub(super) fn new_engine(seed: u64, cards: &[&str]) -> GameEngine {
     engine_at_main1(
         seed,
         Some([deck_with("plains", cards), deck_with("forest", &[])]),
     )
 }
 
-fn saddled(engine: &GameEngine, object_id: u32) -> bool {
+pub(super) fn saddled(engine: &GameEngine, object_id: u32) -> bool {
     engine
         .state
         .has_designation(object_id, PermanentDesignation::Saddled)
 }
 
-fn has_keyword(engine: &GameEngine, object_id: u32, keyword: Keyword) -> bool {
+pub(super) fn has_keyword(engine: &GameEngine, object_id: u32, keyword: Keyword) -> bool {
     engine
         .characteristics(object_id)
         .is_some_and(|characteristics| characteristics.has_keyword(keyword))
 }
 
-fn pt(engine: &GameEngine, object_id: u32) -> (Option<u32>, Option<u32>) {
+pub(super) fn pt(engine: &GameEngine, object_id: u32) -> (Option<u32>, Option<u32>) {
     (
         engine.effective_power(object_id),
         engine.effective_toughness(object_id),
@@ -48,7 +48,7 @@ fn pt(engine: &GameEngine, object_id: u32) -> (Option<u32>, Option<u32>) {
 }
 
 /// Activate the keyword ability (Saddle or Crew) of `permanent` by tapping `payers`.
-fn activate_keyword(
+pub(super) fn activate_keyword(
     engine: &GameEngine,
     permanent: u32,
     keyword: ActivatedKeyword,
@@ -85,13 +85,13 @@ fn activate_keyword(
     command
 }
 
-fn bears(engine: &mut GameEngine, count: usize) -> Vec<u32> {
+pub(super) fn bears(engine: &mut GameEngine, count: usize) -> Vec<u32> {
     (0..count)
         .map(|_| inject_permanent_on_battlefield(engine, 0, "grizzly_bears"))
         .collect()
 }
 
-fn saddle(engine: &mut GameEngine, mount: u32, saddlers: &[u32]) {
+pub(super) fn saddle(engine: &mut GameEngine, mount: u32, saddlers: &[u32]) {
     engine
         .apply_scenario_command(
             0,
@@ -103,7 +103,7 @@ fn saddle(engine: &mut GameEngine, mount: u32, saddlers: &[u32]) {
     assert!(saddled(engine, mount));
 }
 
-fn advance_to_declare_attackers(engine: &mut GameEngine) {
+pub(super) fn advance_to_declare_attackers(engine: &mut GameEngine) {
     engine
         .apply_scenario_command(0, &primitive_yield())
         .expect("main phase to beginning of combat");
@@ -133,7 +133,7 @@ fn choose_trigger_target(object_id: u32) -> RuledCommand {
     }
 }
 
-fn move_to_graveyard(engine: &mut GameEngine, card_name: &str) {
+pub(super) fn move_to_graveyard(engine: &mut GameEngine, card_name: &str) {
     engine.enable_dev_commands();
     engine
         .apply_scenario_command(

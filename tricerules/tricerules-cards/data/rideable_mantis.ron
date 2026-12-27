@@ -1,0 +1,53 @@
+// Oracle 92bd07be-3ed2-41de-a08c-95ba66b044d7; source and rulings checked 2026-12-26 against the
+// pinned Scryfall bulk and rulings files. CR 508.1m (attack trigger), 702.171c (a creature saddles
+// it as it is tapped for the saddle cost, so its colors are read as it was then) and 611.2a (until
+// end of turn). Scryfall lists no rulings.
+(
+  id: "rideable_mantis",
+  name: "Rideable Mantis",
+  face_id: "rideable_mantis",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Insect", "Mount"],
+  power: 3,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "attack",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [
+      Conditional(
+        condition: Quantity(
+          count: TappedForSourceKeywordThisTurn(keyword: Saddle, filter: (is_color: Some(Blue))),
+          min: Some(1),
+        ),
+        effect: GrantKeywords(keywords: [Flying], subject: Source),
+      ),
+      Conditional(
+        condition: Quantity(
+          count: TappedForSourceKeywordThisTurn(keyword: Saddle, filter: (is_color: Some(Red))),
+          min: Some(1),
+        ),
+        effect: GrantKeywords(keywords: [Trample], subject: Source),
+      ),
+      Conditional(
+        condition: Quantity(
+          count: TappedForSourceKeywordThisTurn(keyword: Saddle, filter: (is_color: Some(White))),
+          min: Some(1),
+        ),
+        effect: Untap(subject: Source),
+      ),
+    ],
+  )],
+  activated_abilities: [(
+    ability_id: "saddle",
+    keyword: Some(Saddle),
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [BecomeSaddled(subject: Source)],
+    timing: SorcerySpeed,
+  )],
+)
