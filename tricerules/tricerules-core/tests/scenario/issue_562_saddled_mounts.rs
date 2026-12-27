@@ -594,6 +594,26 @@ fn issue_562_fortune_blinks_itself_and_one_saddler_at_end_of_combat() {
 }
 
 #[test]
+fn issue_562_fortunes_return_waits_for_a_choice_a_saddler_makes_as_it_enters() {
+    let mut engine = new_engine(562_145, &[FORTUNE]);
+    let mare = inject_permanent_on_battlefield(&mut engine, 0, "diamond_mare");
+    let fortune = fortune_attacks(&mut engine, &[mare]);
+    let before = [fortune, mare].map(|object| generation_of(&engine, object));
+    end_combat(&mut engine).expect("up to one saddler");
+    answer(&mut engine, &[mare]).expect("a color as Diamond Mare enters");
+    engine
+        .apply_scenario_command(0, &select_resolution_branch(0))
+        .expect("choose the color");
+    let order = settle(&mut engine).expect("CR 613.7m: their timestamp order");
+    assert_eq!(order.choice_kind, ChoiceKind::SimultaneousEntryOrder as i32);
+    answer(&mut engine, &[fortune, mare]).expect("Fortune's scry, once both have returned");
+    for (object, old) in [fortune, mare].into_iter().zip(before) {
+        assert_eq!(zone(&engine, object), Zone::Battlefield);
+        assert!(generation_of(&engine, object) > old);
+    }
+}
+
+#[test]
 fn issue_562_fortune_may_blink_alone() {
     let mut engine = new_engine(562_141, &[FORTUNE]);
     let bear = bears(&mut engine, 1)[0];
