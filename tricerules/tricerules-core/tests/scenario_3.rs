@@ -601,6 +601,9 @@ mod issue_562_saddled_mounts;
 #[path = "scenario/issue_564_untap_symbol_effects.rs"]
 mod issue_564_untap_symbol_effects;
 
+#[path = "scenario/issue_565_announced_x.rs"]
+mod issue_565_announced_x;
+
 #[path = "scenario/issue_71_filters.rs"]
 mod issue_71_filters;
 

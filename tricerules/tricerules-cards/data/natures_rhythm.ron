@@ -1,0 +1,16 @@
+// Oracle 0259f063-3e3f-4e07-9066-f748d4819829; source and rulings (none published) checked 2026-12-27
+// against the pinned Scryfall bulk oracle-cards.jsonl.gz. CR 107.3a (X is announced for the cost
+// being paid), 202.3e (X in a library card's cost is 0), 701.23 (search) and 702.180 (harmonize).
+(
+  id: "natures_rhythm",
+  name: "Nature's Rhythm",
+  face_id: "nature_s_rhythm",
+  mana_cost: "{X}{G}{G}",
+  harmonize_cost: Some("{X}{G}{G}{G}{G}"),
+  types: ["Sorcery"],
+  spell_effect: [SearchLibrary(
+    filter: Some((card_type: Some(Creature))),
+    mana_value_x: Some(AtMost),
+    destination: Battlefield(tapped: false),
+  )],
+)

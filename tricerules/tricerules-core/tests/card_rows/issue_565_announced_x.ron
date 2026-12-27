@@ -1,0 +1,66 @@
+// Nature's Rhythm and Zenith Festival (#565) cast from hand. issue_565_announced_x.rs covers
+// harmonize, the exact search candidates and how long the exiled cards stay playable.
+[
+  (
+    name: "nature's rhythm puts a creature card with mana value at most X onto the battlefield",
+    setup: [
+      Hand(card: "natures_rhythm"),
+      LibraryTop(card: "grizzly_bears"),
+      LibraryTop(card: "hill_giant"),
+    ],
+    play: [
+      Cast(card: "natures_rhythm", mana: "{2}{G}{G}", x: 2),
+      Pass,
+      Rejected(Choose(["hill_giant"])),
+      Choose(["grizzly_bears"]),
+      Expect([
+        InZone("grizzly_bears", "Battlefield"),
+        Untapped("grizzly_bears"),
+        Controller("grizzly_bears", 0),
+        InZone("hill_giant", "Library"),
+        InZone("natures_rhythm", "Graveyard"),
+        LibraryLost(0, 1),
+      ]),
+    ],
+  ),
+  (
+    name: "nature's rhythm may find nothing",
+    setup: [Hand(card: "natures_rhythm"), LibraryTop(card: "ornithopter")],
+    play: [
+      Cast(card: "natures_rhythm", mana: "{G}{G}"),
+      Pass,
+      Choose([]),
+      Expect([InZone("ornithopter", "Library"), InZone("natures_rhythm", "Graveyard"), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "zenith festival exiles exactly X cards",
+    setup: [
+      Hand(card: "zenith_festival"),
+      LibraryTop(card: "craw_wurm"),
+      LibraryTop(card: "hill_giant"),
+      LibraryTop(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "zenith_festival", mana: "{2}{R}{R}", x: 2),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Exile"),
+        InZone("hill_giant", "Exile"),
+        InZone("craw_wurm", "Library"),
+        InZone("zenith_festival", "Graveyard"),
+        LibraryLost(0, 2),
+        LibraryLost(1, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "zenith festival with X = 0 exiles nothing",
+    setup: [Hand(card: "zenith_festival")],
+    play: [
+      Cast(card: "zenith_festival", mana: "{R}{R}"),
+      ResolveAll,
+      Expect([InZone("zenith_festival", "Graveyard"), LibraryLost(0, 0)]),
+    ],
+  ),
+]

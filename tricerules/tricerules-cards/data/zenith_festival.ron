@@ -1,0 +1,12 @@
+// Oracle 4dabba8c-0490-41ec-a03e-f7d0c9f0edb6; source and the 2025-04-04 rulings checked 2026-12-27
+// against the pinned Scryfall bulk oracle-cards.jsonl.gz. CR 107.3a (X is announced for the cost
+// being paid) and 702.180 (harmonize). Exiled cards keep their normal costs and timing.
+(
+  id: "zenith_festival",
+  name: "Zenith Festival",
+  face_id: "zenith_festival",
+  mana_cost: "{X}{R}{R}",
+  harmonize_cost: Some("{X}{R}{R}"),
+  types: ["Sorcery"],
+  spell_effect: [ExileTopWithPlayPermission(player: Controller, count: "X")],
+)
