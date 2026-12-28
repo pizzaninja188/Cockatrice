@@ -1,0 +1,54 @@
+// Oracle 4b473a42-a0c5-43d5-93f9-c599e963a06b; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 700.2i: up to five pawprints of modes, none of them if the caster likes; CR 700.2d: a mode chosen
+// more than once resolves that many times in a row. Modes resolve in printed order. None of the
+// {P} symbols is a cost.
+// Nothing here targets: the permanent to copy is chosen on resolution (CR 707.2).
+(
+  id: "season_of_weaving",
+  name: "Season of Weaving",
+  face_id: "season_of_weaving",
+  mana_cost: "{4}{U}{U}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 0,
+    max_modes: 5,
+    mode_budget: Some(5),
+    repeatable_modes: true,
+    modes: [
+      (
+        mode_id: "draw",
+        presentation: OracleLines([2]),
+        budget_cost: 1,
+        program: Some((body: (steps: [
+          (id: "draw", kind: Perform(Draw(who: Controller, count: 1))),
+        ]))),
+      ),
+      (
+        mode_id: "copy",
+        presentation: OracleLines([3]),
+        budget_cost: 2,
+        program: Some((body: (steps: [
+          (id: "choose", bind: ["original"], kind: Perform(ChoosePermanents(
+            filter: (kind: AnyPermanent, permanent_types: [Artifact, Creature], controller: You),
+            min: 1,
+            max: 1,
+          ))),
+          (id: "copy", input: Some("original"), kind: Perform(CreateTokenCopies(
+            count: 1,
+            source: PreviousEffectObject(),
+          ))),
+        ]))),
+      ),
+      (
+        mode_id: "bounce",
+        presentation: OracleLines([4]),
+        budget_cost: 3,
+        program: Some((body: (steps: [
+          (id: "return_all", kind: Perform(ReturnAllToOwnersHand(
+            kind: (kind: AnyPermanent, excluded_permanent_types: [Land], token: Some(false)),
+          ))),
+        ]))),
+      ),
+    ],
+  ),
+)

@@ -1,0 +1,41 @@
+// Oracle 31b5d0ad-3a4d-4f43-b0a9-c9f7a362680f; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 700.2i: up to five pawprints of modes, none of them if the caster likes; CR 700.2d: a mode chosen
+// more than once resolves that many times in a row. Modes resolve in printed order. None of the
+// {P} symbols is a cost.
+// Both counts are read as their mode resolves, so creatures sacrificed to an earlier mode count.
+(
+  id: "season_of_loss",
+  name: "Season of Loss",
+  face_id: "season_of_loss",
+  mana_cost: "{3}{B}{B}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 0,
+    max_modes: 5,
+    mode_budget: Some(5),
+    repeatable_modes: true,
+    modes: [
+      (
+        mode_id: "sacrifice",
+        presentation: OracleLines([2]),
+        budget_cost: 1,
+        effects: [ChooseAndSacrifice(players: EachPlayer, count: 1, filter: (kind: Creature))],
+      ),
+      (
+        mode_id: "draw",
+        presentation: OracleLines([3]),
+        budget_cost: 2,
+        effects: [Draw(count: Count(CreatureDeathsUnderControlThisTurn(players: Controller)))],
+      ),
+      (
+        mode_id: "drain",
+        presentation: OracleLines([4]),
+        budget_cost: 3,
+        effects: [LoseLife(
+          amount: Amount(Count(GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature)))))),
+          who: EachOpponent,
+        )],
+      ),
+    ],
+  ),
+)

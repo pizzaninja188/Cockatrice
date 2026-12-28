@@ -1,0 +1,53 @@
+// Oracle 5fe29c25-a7ad-4c79-a5a5-da1bbc832141; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 700.2i: up to five pawprints of modes, none of them if the caster likes; CR 700.2d: a mode chosen
+// more than once resolves that many times in a row. Modes resolve in printed order. None of the
+// {P} symbols is a cost.
+// CR 603.7b: the last mode's trigger watches every cast until the end of your next turn. CR 603.7d: its
+// damage comes from the spell itself. The pinned rulings let you decline the target.
+(
+  id: "season_of_the_bold",
+  name: "Season of the Bold",
+  face_id: "season_of_the_bold",
+  mana_cost: "{3}{R}{R}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 0,
+    max_modes: 5,
+    mode_budget: Some(5),
+    repeatable_modes: true,
+    modes: [
+      (
+        mode_id: "treasure",
+        presentation: OracleLines([2]),
+        budget_cost: 1,
+        effects: [CreateTokens(token: "treasure", count: 1, tapped: true)],
+      ),
+      (
+        mode_id: "exile",
+        presentation: OracleLines([3]),
+        budget_cost: 2,
+        effects: [ExileTopWithPlayPermission(player: Controller, count: 2)],
+      ),
+      (
+        mode_id: "burn",
+        presentation: OracleLines([4]),
+        budget_cost: 3,
+        effects: [CreateRepeatingDelayedTrigger(
+          duration: UntilEndOfYourNextTurn,
+          ability: (
+            ability_id: "burn_on_cast",
+            presentation: OracleLines([4]),
+            trigger: WheneverPlayerCastsSpell(caster: Controller),
+            effect: [DamageTarget(amount: 2, target: (kind: Creature))],
+            targeting: Some((groups: [(
+              min: 0,
+              max: 1,
+              prompt: "Choose up to one target creature",
+              effect_indices: [0],
+            )])),
+          ),
+        )],
+      ),
+    ],
+  ),
+)

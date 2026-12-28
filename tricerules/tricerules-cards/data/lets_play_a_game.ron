@@ -1,0 +1,36 @@
+// Oracle dd893746-e8bd-49fa-a1ce-755d5bd4f513; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 601.2b and 700.2a: delirium is read as the modes are chosen, while the spell is cast, and the
+// spell itself is never in the graveyard then. CR 207.2c: the ability word has no rules meaning.
+(
+  id: "lets_play_a_game",
+  name: "Let's Play a Game",
+  face_id: "let_s_play_a_game",
+  mana_cost: "{3}{B}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    mode_limit: Some(Conditional(
+      condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
+      when_true: 3,
+      otherwise: 1,
+    )),
+    modes: [
+      (
+        mode_id: "shrink",
+        presentation: OracleLines([2]),
+        effects: [PumpAll(filter: (controller: Opponents), power: -1, toughness: -1)],
+      ),
+      (
+        mode_id: "discard",
+        presentation: OracleLines([3]),
+        effects: [Discard(who: EachOpponent, quantity: Exact(2))],
+      ),
+      (
+        mode_id: "drain",
+        presentation: OracleLines([4]),
+        effects: [LoseLife(amount: Fixed(3), who: EachOpponent), GainLife(amount: 3)],
+      ),
+    ],
+  ),
+)

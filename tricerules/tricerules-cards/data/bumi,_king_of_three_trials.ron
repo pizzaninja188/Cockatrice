@@ -1,0 +1,41 @@
+// Oracle f7493bcf-5c17-4562-a759-37082ec49ff8; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 603.3c and 700.2b: X is read as the ability is put on the stack. With no Lesson card, or no mode chosen,
+// the ability is removed from the stack. CR 701.22 (scry), 701.66 (earthbend).
+(
+  id: "bumi,_king_of_three_trials",
+  name: "Bumi, King of Three Trials",
+  face_id: "bumi_king_of_three_trials",
+  mana_cost: "{5}{G}",
+  types: ["Creature", "Human", "Noble", "Ally"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "three_trials",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((
+      min_modes: 0,
+      max_modes: 3,
+      mode_limit: Some(Count(GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))))),
+      modes: [
+        (
+          mode_id: "counters",
+          presentation: OracleLines([2]),
+          effects: [PutCounters(counter: PlusOnePlusOne, count: 3, subject: Source)],
+        ),
+        (
+          mode_id: "scry",
+          presentation: OracleLines([3]),
+          effects: [Scry(who: TargetedPlayer(group_index: 0, kind: AnyPlayer), count: 3)],
+          targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player to scry 3", effect_indices: [0])])),
+        ),
+        (
+          mode_id: "earthbend",
+          presentation: OracleLines([4]),
+          effects: [Earthbend(count: 3)],
+        ),
+      ],
+    )),
+  )],
+)

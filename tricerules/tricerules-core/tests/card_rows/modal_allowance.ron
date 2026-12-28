@@ -1,0 +1,247 @@
+// How many modes may be chosen (#383): read from the graveyard, capped by pawprints, or repeated.
+[
+  (
+    name: "lets play a game with three card types chooses one mode",
+    setup: [
+      Hand(card: "lets_play_a_game"), Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "lightning_bolt"), Graveyard(card: "forest", name: "four types in theirs", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "lets_play_a_game", modes: [(0, []), (2, [])])),
+      Cast(card: "lets_play_a_game", modes: [(2, [])]), ResolveAll,
+      Expect([Life(0, 23), Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "lets play a game with delirium runs all three modes",
+    setup: [
+      Hand(card: "lets_play_a_game"), Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "lightning_bolt"), Graveyard(card: "divination"),
+      Battlefield(card: "hill_giant"), Battlefield(card: "hill_giant", name: "their giant", player: 1),
+      Hand(card: "shock", player: 1), Hand(card: "forest", name: "their forest", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "lets_play_a_game", modes: [(2, []), (2, [])])),
+      Cast(card: "lets_play_a_game", modes: [(0, []), (1, []), (2, [])]), Pass,
+      Choose(["shock", "their forest"]), ResolveAll,
+      Expect([
+        PowerToughness("their giant", 2, 2), PowerToughness("hill_giant", 3, 3), HandChange(1, -2),
+        InZone("shock", "Graveyard"), Life(0, 23), Life(1, 17),
+      ]),
+    ],
+  ),
+  (
+    name: "wail with seven permanent cards chooses one mode",
+    setup: [
+      Hand(card: "wail_of_the_forgotten"), Battlefield(card: "hill_giant", player: 1),
+      Battlefield(card: "forest", name: "land", player: 1),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "ornithopter"),
+      Graveyard(card: "bonesplitter"), Graveyard(card: "pacifism"), Graveyard(card: "serra_angel"),
+      Graveyard(card: "llanowar_elves"), Graveyard(card: "lightning_bolt"), Graveyard(card: "divination"),
+    ],
+    play: [
+      Rejected(Cast(card: "wail_of_the_forgotten", modes: [(0, [Object("hill_giant")]), (2, [])])),
+      Rejected(Cast(card: "wail_of_the_forgotten", modes: [(0, [Object("land")])])),
+      Rejected(Cast(card: "wail_of_the_forgotten", modes: [(1, [Player(0)])])),
+      Cast(card: "wail_of_the_forgotten", modes: [(0, [Object("hill_giant")])]), ResolveAll,
+      Expect([InZone("hill_giant", "Hand"), HandChange(1, 1)]),
+    ],
+  ),
+  (
+    name: "wail with eight permanent cards runs all three modes",
+    setup: [
+      Hand(card: "wail_of_the_forgotten"), Battlefield(card: "hill_giant", player: 1), Hand(card: "shock", player: 1),
+      Graveyard(card: "forest"), Graveyard(card: "grizzly_bears"), Graveyard(card: "ornithopter"),
+      Graveyard(card: "bonesplitter"), Graveyard(card: "pacifism"), Graveyard(card: "serra_angel"),
+      Graveyard(card: "llanowar_elves"), Graveyard(card: "forest", name: "second forest"),
+      LibraryTop(card: "divination"), LibraryTop(card: "lightning_bolt"), LibraryTop(card: "opt"),
+    ],
+    play: [
+      Cast(card: "wail_of_the_forgotten", modes: [(0, [Object("hill_giant")]), (1, [Player(1)]), (2, [])]), Pass,
+      Choose(["shock"]), Choose(["lightning_bolt"]), Choose(["divination", "opt"]), ResolveAll,
+      Expect([
+        InZone("hill_giant", "Hand"), InZone("shock", "Graveyard"), InZone("lightning_bolt", "Hand"),
+        InZone("opt", "Graveyard"), InZone("divination", "Graveyard"), LibraryLost(0, 3),
+      ]),
+    ],
+  ),
+  (
+    name: "bumi with no lesson has no mode to choose",
+    setup: [Hand(card: "bumi,_king_of_three_trials"), Battlefield(card: "forest", name: "land"), Graveyard(card: "divination")],
+    play: [
+      Cast(card: "bumi,_king_of_three_trials"), Pass,
+      Expect([StackSize(0), PowerToughness("bumi,_king_of_three_trials", 4, 4)]),
+    ],
+  ),
+  (
+    name: "bumi with one lesson chooses at most one mode",
+    setup: [
+      Hand(card: "bumi,_king_of_three_trials"), Battlefield(card: "forest", name: "land"),
+      Graveyard(card: "abandon_attachments"), Graveyard(card: "waterbending_lesson", player: 1),
+    ],
+    play: [
+      Cast(card: "bumi,_king_of_three_trials"), Pass,
+      Rejected(TriggerModes([(0, []), (2, [Object("land")])])),
+      TriggerModes([(0, [])]), ResolveAll,
+      Expect([Counters("bumi,_king_of_three_trials", PlusOnePlusOne, 3), Counters("land", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "bumi may choose no mode and the ability leaves the stack",
+    setup: [Hand(card: "bumi,_king_of_three_trials"), Graveyard(card: "abandon_attachments")],
+    play: [
+      Cast(card: "bumi,_king_of_three_trials"), Pass, TriggerModes([]),
+      Expect([StackSize(0), Counters("bumi,_king_of_three_trials", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "bumi with three lessons runs all three modes in printed order",
+    setup: [
+      Hand(card: "bumi,_king_of_three_trials"), Battlefield(card: "forest", name: "land"),
+      Graveyard(card: "abandon_attachments"), Graveyard(card: "waterbending_lesson"),
+      Graveyard(card: "abandon_attachments", name: "third lesson"),
+      LibraryTop(card: "opt", player: 1), LibraryTop(card: "shock", player: 1), LibraryTop(card: "divination", player: 1),
+    ],
+    play: [
+      Cast(card: "bumi,_king_of_three_trials"), Pass,
+      Rejected(TriggerModes([(0, []), (0, []), (0, [])])),
+      TriggerModes([(2, [Object("land")]), (1, [Player(1)]), (0, [])]), Pass,
+      Expect([Counters("bumi,_king_of_three_trials", PlusOnePlusOne, 3), Counters("land", PlusOnePlusOne, 0)]),
+      Choose(["divination", "shock"]), ResolveAll,
+      Expect([Counters("land", PlusOnePlusOne, 3), Has("land", Haste), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "season of loss spends at most five pawprints",
+    setup: [Hand(card: "season_of_loss"), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Rejected(Cast(card: "season_of_loss", modes: [(0, []), (0, []), (0, []), (0, []), (0, []), (0, [])])),
+      Rejected(Cast(card: "season_of_loss", modes: [(0, []), (1, []), (2, [])])),
+      Rejected(Cast(card: "season_of_loss", modes: [(1, []), (1, []), (1, [])])),
+      Rejected(Cast(card: "season_of_loss", modes: [(2, []), (2, [])])),
+      Cast(card: "season_of_loss", modes: [(0, []), (0, []), (0, []), (0, []), (0, [])]), ResolveAll,
+      Expect([InZone("hill_giant", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "season of loss may choose no mode",
+    setup: [Hand(card: "season_of_loss"), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Cast(card: "season_of_loss"), Expect([StackSize(1)]), ResolveAll,
+      Expect([InZone("season_of_loss", "Graveyard"), InZone("hill_giant", "Battlefield"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "season of loss draws for your own creatures it just sacrificed",
+    setup: [
+      Hand(card: "season_of_loss"), Battlefield(card: "hill_giant"), Battlefield(card: "ornithopter"), Battlefield(card: "serra_angel"),
+      Battlefield(card: "hill_giant", name: "their giant", player: 1), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_loss", modes: [(1, []), (0, []), (0, [])]), Pass,
+      Choose(["ornithopter"]), Choose(["grizzly_bears"]), Choose(["hill_giant"]), ResolveAll,
+      Expect([
+        InZone("ornithopter", "Graveyard"), InZone("hill_giant", "Graveyard"), InZone("serra_angel", "Battlefield"),
+        InZone("grizzly_bears", "Graveyard"), InZone("their giant", "Graveyard"),
+        HandChange(0, 1), LibraryLost(0, 2), LibraryLost(1, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "season of loss drains for creature cards in your graveyard only",
+    setup: [
+      Hand(card: "season_of_loss"), Battlefield(card: "ornithopter"), Graveyard(card: "hill_giant"), Graveyard(card: "divination"),
+      Graveyard(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_loss", modes: [(0, []), (2, [])]), ResolveAll,
+      Expect([Life(0, 20), Life(1, 18), InZone("ornithopter", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "season of gathering repeats its counter mode on any creature",
+    setup: [
+      Hand(card: "season_of_gathering"), Battlefield(card: "hill_giant"), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "bonesplitter", player: 1), Battlefield(card: "ornithopter", player: 1),
+      Battlefield(card: "pacifism", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_gathering", modes: [(0, []), (1, []), (0, []), (0, [])]), Pass,
+      Rejected(Choose(["ornithopter"])),
+      Choose(["hill_giant"]), Choose(["hill_giant"]), Choose(["grizzly_bears"]), ChooseBranch(0), ResolveAll,
+      Expect([
+        PowerToughness("hill_giant", 5, 5), Has("hill_giant", Trample), Has("hill_giant", Vigilance),
+        PowerToughness("grizzly_bears", 3, 3), Has("grizzly_bears", Trample),
+        InZone("bonesplitter", "Graveyard"), InZone("ornithopter", "Graveyard"),
+      ]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("hill_giant", 5, 5), Lacks("hill_giant", Trample), Lacks("hill_giant", Vigilance)]),
+    ],
+  ),
+  (
+    name: "season of gathering destroys enchantments, then draws for the greatest power",
+    setup: [
+      Hand(card: "season_of_gathering"), Battlefield(card: "hill_giant"), Battlefield(card: "ornithopter"),
+      Battlefield(card: "glorious_anthem"), Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_gathering", modes: [(2, []), (1, [])]), Pass, ChooseBranch(1), ResolveAll,
+      Expect([InZone("glorious_anthem", "Graveyard"), InZone("ornithopter", "Battlefield"), LibraryLost(0, 3)]),
+    ],
+  ),
+  (
+    name: "season of weaving copies first, then returns every nonland nontoken permanent",
+    setup: [
+      Hand(card: "season_of_weaving"), Battlefield(card: "hill_giant"), Battlefield(card: "bonesplitter"),
+      Battlefield(card: "forest", name: "land"), Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_weaving", modes: [(2, []), (1, [])]), Pass,
+      Rejected(Choose(["land"])), Rejected(Choose(["serra_angel"])),
+      Choose(["bonesplitter"]), ResolveAll,
+      Expect([
+        InZone("hill_giant", "Hand"), InZone("bonesplitter", "Hand"), InZone("land", "Battlefield"),
+        InZone("serra_angel", "Hand"), Tokens(0, "bonesplitter", 1),
+      ]),
+    ],
+  ),
+  (
+    name: "season of weaving draws and copies twice",
+    setup: [Hand(card: "season_of_weaving"), Battlefield(card: "hill_giant"), Battlefield(card: "ornithopter")],
+    play: [
+      Cast(card: "season_of_weaving", modes: [(0, []), (1, []), (1, [])]), Pass,
+      Choose(["hill_giant"]), Choose(["ornithopter"]), ResolveAll,
+      Expect([LibraryLost(0, 1), Tokens(0, "hill_giant", 1), Tokens(0, "ornithopter", 1)]),
+    ],
+  ),
+  (
+    name: "season of the bold makes tapped treasures and exiles two cards",
+    setup: [Hand(card: "season_of_the_bold"), LibraryTop(card: "divination"), LibraryTop(card: "shock"), LibraryTop(card: "opt")],
+    play: [
+      Cast(card: "season_of_the_bold", modes: [(0, []), (1, []), (0, []), (0, [])]), ResolveAll,
+      Expect([Tokens(0, "treasure", 3), InZone("opt", "Exile"), InZone("shock", "Exile"), InZone("divination", "Library")]),
+    ],
+  ),
+  (
+    name: "season of the bold burns on each cast through your next turn",
+    setup: [
+      Hand(card: "season_of_the_bold"), Hand(card: "ornithopter"), Hand(card: "memnite"), Hand(card: "memnite", name: "late memnite"),
+      Hand(card: "memnite", name: "too late"), Battlefield(card: "hill_giant", player: 1), Battlefield(card: "serra_angel", player: 1),
+      Hand(card: "opt", player: 1),
+    ],
+    play: [
+      Cast(card: "season_of_the_bold", modes: [(2, [])]), ResolveAll,
+      Cast(card: "ornithopter"), Rejected(TriggerTargets([Player(1)])), TriggerTargets([Object("serra_angel")]), ResolveAll,
+      Expect([InZone("serra_angel", "Battlefield")]),
+      Cast(card: "memnite"), TriggerTargets([Object("serra_angel")]), ResolveAll,
+      Expect([InZone("serra_angel", "Graveyard")]),
+      AdvanceTo(1, "Upkeep"),
+      Pass, Expect([StackSize(0)]),
+      AdvanceTo(0, "Main1"),
+      Cast(card: "late memnite"), TriggerTargets([]), ResolveAll,
+      AdvanceTo(1, "Upkeep"), AdvanceTo(0, "Main1"),
+      Cast(card: "too late"), Expect([StackSize(1)]), ResolveAll,
+      Expect([InZone("hill_giant", "Battlefield")]),
+    ],
+  ),
+]

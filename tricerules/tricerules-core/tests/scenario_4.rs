@@ -982,3 +982,6 @@ mod issue_567_replacement_order;
 
 #[path = "scenario/issue_382_chosen_discards.rs"]
 mod issue_382_chosen_discards;
+
+#[path = "scenario/issue_383_modal_allowance.rs"]
+mod issue_383_modal_allowance;

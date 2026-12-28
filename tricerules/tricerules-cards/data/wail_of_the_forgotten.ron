@@ -1,0 +1,42 @@
+// Oracle 030b5408-f216-43e4-8593-f78d22821876; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 601.2b and 700.2a: descend 8 is read as the modes are chosen; the spell itself is on the stack, so
+// it never counts, not even when cast from the graveyard. CR 110.4a: permanent cards.
+(
+  id: "wail_of_the_forgotten",
+  name: "Wail of the Forgotten",
+  face_id: "wail_of_the_forgotten",
+  mana_cost: "{U}{B}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 3,
+    mode_limit: Some(Conditional(
+      condition: Quantity(
+        count: GraveyardCards(
+          owners: Controller,
+          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
+        ),
+        min: Some(8),
+      ),
+      when_true: 3,
+      otherwise: 1,
+    )),
+    modes: [
+      (
+        mode_id: "bounce",
+        presentation: OracleLines([2]),
+        effects: [ReturnToOwnersHand(subject: Chosen((kind: AnyPermanent, excluded_permanent_types: [Land])))],
+      ),
+      (
+        mode_id: "discard",
+        presentation: OracleLines([3]),
+        effects: [ChooseHandCards(action: Discard, count: 1, target: (kind: OpponentPlayer))],
+      ),
+      (
+        mode_id: "look",
+        presentation: OracleLines([4]),
+        effects: [LookChooseOneToHandRestToGraveyard(count: 3)],
+      ),
+    ],
+  ),
+)

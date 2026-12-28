@@ -1,0 +1,71 @@
+// Oracle 3ea060d8-449c-4a5e-8883-b45bd7707b5b; Oracle text and rulings checked 2026-12-27 against the pinned Scryfall bulk.
+// CR 700.2i: up to five pawprints of modes, none of them if the caster likes; CR 700.2d: a mode chosen
+// more than once resolves that many times in a row. Modes resolve in printed order. None of the
+// {P} symbols is a cost.
+// Nothing here targets: the creature and the permanent type are chosen on resolution.
+(
+  id: "season_of_gathering",
+  name: "Season of Gathering",
+  face_id: "season_of_gathering",
+  mana_cost: "{4}{G}{G}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 0,
+    max_modes: 5,
+    mode_budget: Some(5),
+    repeatable_modes: true,
+    modes: [
+      (
+        mode_id: "counter",
+        presentation: OracleLines([2]),
+        budget_cost: 1,
+        program: Some((body: (steps: [
+          (id: "choose", bind: ["creature"], kind: Perform(ChoosePermanents(
+            filter: (kind: Creature, controller: You),
+            min: 1,
+            max: 1,
+          ))),
+          (id: "counter", input: Some("creature"), kind: Perform(PutCounters(
+            counter: PlusOnePlusOne,
+            count: 1,
+            subject: PreviousEffectObject,
+          ))),
+          (id: "keywords", input: Some("creature"), kind: Perform(GrantKeywords(
+            subject: PreviousEffectObject,
+            keywords: [Vigilance, Trample],
+          ))),
+        ]))),
+      ),
+      (
+        mode_id: "destroy",
+        presentation: OracleLines([3]),
+        budget_cost: 2,
+        program: Some((body: (steps: [
+          (id: "choose_type", kind: Choose(
+            choice: "destroyed_type",
+            chooser: Controller,
+            optional: false,
+            branches: [
+              (branch_id: "artifact", cost: None,
+               body: (steps: [(id: "destroy_artifacts", kind: Perform(DestroyAll(kind: (kind: AnyPermanent, permanent_types: [Artifact]))))])),
+              (branch_id: "enchantment", cost: None,
+               body: (steps: [(id: "destroy_enchantments", kind: Perform(DestroyAll(kind: (kind: AnyPermanent, permanent_types: [Enchantment]))))])),
+            ],
+            otherwise: (),
+          )),
+        ]))),
+      ),
+      (
+        mode_id: "draw",
+        presentation: OracleLines([4]),
+        budget_cost: 3,
+        program: Some((body: (steps: [
+          (id: "draw", kind: Perform(Draw(who: Controller, count: Count(BattlefieldMaximum(
+            filter: (controllers: Controller, matching: (kind: Creature)),
+            characteristic: Power,
+          ))))),
+        ]))),
+      ),
+    ],
+  ),
+)
