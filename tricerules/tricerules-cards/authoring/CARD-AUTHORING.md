@@ -2197,10 +2197,11 @@ counters, attachments and status, and the copied values are read once, on resolu
 | `GraveyardCard(filter)` | a target permanent card in a graveyard | Likeness Looter |
 | `LinkedExiledCard(producer_ability_id: .., linked_exile_id: .., filter: ..)` | "you may have it become a copy of a card exiled with it" | Lazav, Wearer of Faces |
 | `TriggerExiledCard(filter: ..)` | "you may choose a creature card from among them" | Kaya, Spirits' Justice |
+| `TriggeringSpell` | "that spell", in a flat `WheneverPlayerCastsSpell` trigger | The Myriad Pools |
 
 - A targeted subject takes the first target group and a targeted `copied` the next, with
   `distinct_from: [0]` for "a second target". Nothing happens unless both are still legal.
-- The last two choose on resolution, may decline, and offer only face-up cards still in exile. The
+- `LinkedExiledCard` and `TriggerExiledCard` choose on resolution, may decline, and offer only face-up cards still in exile. The
   linked producer is the ability on the same face that exiles with that `linked_exile_id`.
 - `mana_value_is_x: true` is "with mana value X", for a `Source` subject and an activated ability with
   an {X} mana cost. The engine offers each X together with its targets. An {X} in the cost of a card
@@ -2486,6 +2487,15 @@ It copies the spell as it last existed on the stack if it has already left. "Tha
 single creature you control" is the cast filter
 `targets_only: Some((controllers: Controller, matching: (permanent_type: Some(Creature))))`: every
 target must be the same object, and that object must match as the spell is cast (CR 115.9c).
+
+### Mana produced by this permanent (The Myriad Pools)
+
+"Whenever you cast a permanent spell using mana produced by [this]" is the cast filter
+`mana_from_source: true` beside the printed spell filter, here `card_type: Some(NonlandPermanent)`.
+Nothing is authored on the mana ability: mana from any mana ability of a permanent with such a trigger
+gets its own pool group, which can pay any cost and which the player chooses to spend. A trigger
+with an ordinal and a delayed trigger cannot use it. Mana a resolving spell or ability adds is not
+tracked.
 
 ### Exile instead of a graveyard (Leyline of the Void, Rest in Peace)
 

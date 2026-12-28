@@ -2530,7 +2530,7 @@ impl Compiler<'_> {
                         return Err("Chain Veil permission is not admitted in a Program".into());
                     }
                     if effect.contains_flat_triggering_spell_instruction() {
-                        return Err("CounterTriggeringSpell and CopyTriggeringSpell are not admitted in a Program".into());
+                        return Err("an instruction about the triggering spell itself is not admitted in a Program".into());
                     }
                     if effect.contains_memory_jar_leaf() {
                         return Err("Memory Jar hand cohorts cannot occur in a Program".into());

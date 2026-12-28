@@ -1322,7 +1322,9 @@ impl PlayerState {
     }
 }
 
-/// Source LKI retained for restricted mana whose spending effect creates a delayed trigger.
+/// Source LKI retained for mana whose producer matters when it is spent: a spending effect creates
+/// a delayed trigger (Path of Ancestry), or a trigger reads "using mana produced by [this]" (The
+/// Myriad Pools).
 /// These fields stay bound to the activation that produced the group, even if the source changes
 /// zones, changes face, or changes controller before the mana is spent.
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
@@ -5504,6 +5506,9 @@ pub struct SpellCastFact {
     pub mana_spent: u64,
     /// Distinct colors among that mana (CR 601.2h): the receipt a cast trigger's converge reads.
     pub mana_colors_spent: ManaColorsSpent,
+    /// The permanents, as those incarnations, known to have produced mana spent on this cast. Only
+    /// producers whose mana is tracked appear ([`ManaSpendingOrigin`]).
+    pub mana_producers: Vec<(ObjectId, u64)>,
     pub matched_card_types: Vec<CardTypeFilter>,
     /// Deduplicated derived types of generation-matching battlefield permanents targeted when the
     /// spell became cast.

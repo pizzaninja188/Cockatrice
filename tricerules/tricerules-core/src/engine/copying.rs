@@ -380,6 +380,78 @@ impl GameEngine {
     }
 }
 
+/// CR 707.2 / 708.2: what a copy of a face-down creature copies: only what the effect that turned it
+/// face down lists, a 2/2 with no name and, for disguise and cloak, ward {2}.
+fn face_down_values(
+    registry: &'static CardRegistry,
+    effect: Option<crate::state::FaceDownEffect>,
+) -> CopiableValues {
+    let listed = effect
+        .and_then(crate::state::FaceDownEffect::listed_abilities_definition)
+        .and_then(|definition_id| registry.get(definition_id));
+    let face = match listed {
+        Some(definition) => CardFace {
+            name: String::new(),
+            ..definition.primary_face().clone()
+        },
+        None => CardFace {
+            types: vec!["Creature".into()],
+            is_creature: true,
+            power: Some(2),
+            toughness: Some(2),
+            ..Default::default()
+        },
+    };
+    CopiableValues {
+        source_card_id: listed.map_or_else(String::new, |definition| definition.id.clone()),
+        source_face_index: 0,
+        face,
+        prototyped: false,
+        room_faces: None,
+        display_name: "Face-down creature".into(),
+    }
+}
+
+/// The card values of the face a spell was cast as, with the choice to cast it prototyped.
+pub(super) fn cast_face_values(
+    registry: &'static CardRegistry,
+    item: &StackItem,
+) -> Option<CopiableValues> {
+    let definition = registry.get(&item.card_id)?;
+    let face = definition.face(item.face_index)?;
+    Some(CopiableValues {
+        source_card_id: item.card_id.clone(),
+        source_face_index: item.face_index,
+        face: if item.prototyped {
+            face.prototyped_face().unwrap_or_else(|| face.clone())
+        } else {
+            face.clone()
+        },
+        prototyped: item.prototyped,
+        room_faces: (definition.layout == Layout::Room).then(|| definition.faces.clone()),
+        display_name: face.name.clone(),
+    })
+}
+
+/// What a permanent that becomes a copy of this spell copies (CR 707.2): the printed values of the
+/// face it was cast as and the choices made while casting it, or only the public face-down values.
+pub(super) fn spell_copy_snapshot(
+    registry: &'static CardRegistry,
+    item: &StackItem,
+) -> Option<TokenCopySnapshot> {
+    let values = if item.cast_method == crate::state::SpellCastMethod::Disguise {
+        face_down_values(registry, Some(crate::state::FaceDownEffect::Disguise))
+    } else {
+        cast_face_values(registry, item)?
+    };
+    Some(TokenCopySnapshot {
+        token_id: values.source_card_id.clone(),
+        values,
+        faces: None,
+        face_up_index: 0,
+    })
+}
+
 pub(super) fn copiable_values_from(
     state: &GameState,
     registry: &'static CardRegistry,
@@ -388,20 +460,7 @@ pub(super) fn copiable_values_from(
     let object = state.objects.get(&oid)?;
     // CR 707.2: layer 1b values are public and copied even when the underlying card is not.
     if object.face_down && object.zone == Zone::Battlefield {
-        return Some(CopiableValues {
-            source_card_id: String::new(),
-            source_face_index: 0,
-            face: CardFace {
-                types: vec!["Creature".into()],
-                is_creature: true,
-                power: Some(2),
-                toughness: Some(2),
-                ..Default::default()
-            },
-            prototyped: false,
-            room_faces: None,
-            display_name: "Face-down creature".into(),
-        });
+        return Some(face_down_values(registry, object.face_down_effect));
     }
     if let Some(values) = object
         .copiable_values

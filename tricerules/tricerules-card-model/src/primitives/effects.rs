@@ -455,6 +455,9 @@ pub enum CopiedObject {
     /// "You may choose a creature card from among them": one matching card the trigger event put
     /// into exile and that is still there, chosen as this resolves. Kaya, Spirits' Justice.
     TriggerExiledCard { filter: ZoneCardFilter },
+    /// "that spell": the spell whose cast triggered this ability, as it is on the stack or as it
+    /// last was there (CR 608.2h). The Myriad Pools.
+    TriggeringSpell,
 }
 
 /// Which finite creature-subtype operation a copy exception applies after copying.
@@ -5908,12 +5911,17 @@ impl SpellEffectKind {
         })
     }
 
-    /// "Counter that spell" and "copy that spell" are read from a trigger's flat effect list.
+    /// "Counter that spell", "copy that spell" and "becomes a copy of that spell" are read from a trigger's flat effect list.
     pub(crate) fn contains_flat_triggering_spell_instruction(&self) -> bool {
         self.contains_legacy_flat_signature(|leaf| {
             matches!(
                 leaf,
-                Self::CounterTriggeringSpell | Self::CopyTriggeringSpell { .. }
+                Self::CounterTriggeringSpell
+                    | Self::CopyTriggeringSpell { .. }
+                    | Self::BecomeCopy {
+                        copied: CopiedObject::TriggeringSpell,
+                        ..
+                    }
             )
         })
     }
@@ -6039,9 +6047,9 @@ impl SpellEffectKind {
             .chain(match copied {
                 CopiedObject::Permanent(filter) => Some(TargetRole::Filtered(filter)),
                 CopiedObject::GraveyardCard(filter) => Some(TargetRole::GraveyardCard(filter)),
-                CopiedObject::LinkedExiledCard { .. } | CopiedObject::TriggerExiledCard { .. } => {
-                    None
-                }
+                CopiedObject::LinkedExiledCard { .. }
+                | CopiedObject::TriggerExiledCard { .. }
+                | CopiedObject::TriggeringSpell => None,
             })
             .collect(),
             SpellEffectKind::ExilePermanents { subjects } => subjects
@@ -7609,7 +7617,7 @@ impl SpellEffectKind {
             _ => false,
         };
         if wrapped_counter {
-            return Err("CounterTriggeringSpell and CopyTriggeringSpell require a flat cast-triggered ability".into());
+            return Err("an instruction about the triggering spell itself requires a flat cast-triggered ability".into());
         }
         if context == EffectContext::Spell && self.uses_trigger_object_reference() {
             return Err("spells cannot reference a trigger object".into());
@@ -8668,6 +8676,8 @@ impl SpellEffectKind {
                     }
                     // Its owner context and link were checked with the other linked choices.
                     CopiedObject::LinkedExiledCard { .. } => {}
+                    // `requires_triggering_spell_context` limits it to a cast trigger.
+                    CopiedObject::TriggeringSpell => {}
                     CopiedObject::TriggerExiledCard { filter } => {
                         filter.validate()?;
                         if context != EffectContext::Ability {
@@ -9753,6 +9763,9 @@ impl SpellEffectKind {
                 TriggerCondition::WheneverPlayerCastsSpell { .. }
             ) =>
             {
+                if ability.trigger.reads_mana_from_source() {
+                    return Err("a delayed trigger has no source that produces mana".into());
+                }
                 if ability.program.is_some()
                     || ability.modal.is_some()
                     || ability.may
@@ -10613,7 +10626,11 @@ impl SpellEffectKind {
         match self {
             Self::CounterTriggeringSpell
             | Self::CopyTriggeringSpell { .. }
-            | Self::TriggeringSpellEntersWithCounters { .. } => true,
+            | Self::TriggeringSpellEntersWithCounters { .. }
+            | Self::BecomeCopy {
+                copied: CopiedObject::TriggeringSpell,
+                ..
+            } => true,
             Self::Draw { who, .. } => *who == PlayerRecipient::EachOtherPlayerThanAffectedPlayer,
             Self::ConditionalCastCost { effect, .. } => effect.requires_triggering_spell_context(),
             Self::MayBehold { if_beheld, .. } => if_beheld

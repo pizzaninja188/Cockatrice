@@ -74,6 +74,8 @@ pub(super) struct AttackManaAbilityReceiptInput {
     pub mana_output: ManaAmount,
     pub snow_source: bool,
     pub restriction_group_id: Option<u32>,
+    /// What the produced mana's group was registered with, authored or for source tracking.
+    pub mana_restriction: Option<tricerules_card_model::ManaSpendingRestriction>,
     pub activation_uses: Vec<super::casting::LimitedActivationUse>,
     pub mana_damage: Option<super::damage::DamageSpec>,
     pub mana_damage_results: Vec<super::damage::CompletedDamage>,
@@ -416,6 +418,7 @@ impl GameEngine {
             mana_output,
             snow_source,
             restriction_group_id,
+            mana_restriction,
             activation_uses,
             mana_damage,
             mana_damage_results,
@@ -472,7 +475,6 @@ impl GameEngine {
             && !source_riders
             && !has_cost_triggers
             && activation_uses.is_empty();
-        let mana_restriction = ability.mana_restriction().cloned();
         let restriction_presentation = restriction_group_id
             .and_then(|group_id| self.state.mana_restriction_groups.get(group_id))
             .and_then(|group| group.presentation.clone());

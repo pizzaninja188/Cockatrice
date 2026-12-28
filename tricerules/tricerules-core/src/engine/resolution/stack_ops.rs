@@ -1067,6 +1067,19 @@ fn copy_ability(
     Ok(EffectOutcome::Continue)
 }
 
+/// "That spell" of a trigger that copies the spell it saw cast. One still on the stack is read as
+/// it is now, for example with targets changed since it was cast; otherwise as it last was there
+/// (CR 608.2h).
+pub(super) fn take_triggering_spell(cx: &mut EffectCx<'_>) -> Option<StackItem> {
+    let state = &mut cx.engine.state;
+    let captured = state.captured_spell_copies.remove(&cx.top.id)?;
+    let live = state
+        .stack
+        .iter()
+        .find(|spell| spell.id == captured.id && spell.cast_occurrence == captured.cast_occurrence);
+    Some(live.cloned().unwrap_or(captured))
+}
+
 pub(super) fn copy_target_spell(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -1079,27 +1092,7 @@ pub(super) fn copy_target_spell(
                 .and_then(|id| cx.engine.state.stack.iter().find(|spell| spell.id == *id))
                 .cloned(),
         ),
-        SpellEffectKind::CopyTriggeringSpell { count } => (
-            count,
-            cx.engine
-                .state
-                .captured_spell_copies
-                .remove(&cx.top.id)
-                .map(|captured| {
-                    // CR 608.2h: a spell still on the stack is copied as it is now, for example
-                    // with targets changed since it was cast.
-                    cx.engine
-                        .state
-                        .stack
-                        .iter()
-                        .find(|spell| {
-                            spell.id == captured.id
-                                && spell.cast_occurrence == captured.cast_occurrence
-                        })
-                        .cloned()
-                        .unwrap_or(captured)
-                }),
-        ),
+        SpellEffectKind::CopyTriggeringSpell { count } => (count, take_triggering_spell(cx)),
         _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
     };
     match original {

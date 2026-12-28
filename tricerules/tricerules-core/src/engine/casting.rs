@@ -2445,7 +2445,9 @@ impl GameEngine {
             })),
         });
         self.state.once_each_turn_uses.extend(once_each_turn_uses);
-        let fact = self.record_spell_cast(player, oid, origin, mana_value, mana_spent);
+        let mana_producers = self.tracked_mana_producers(&payment.restricted_mana_spent);
+        let fact =
+            self.record_spell_cast(player, oid, origin, mana_value, mana_spent, mana_producers);
         if let Some((counter, count, source)) = entry_counters {
             self.state
                 .spell_entry_counter_grants
@@ -4695,40 +4697,48 @@ impl GameEngine {
             })
         };
 
-        let mana_restriction = ability.mana_restriction().cloned();
-        let mana_spending_origin = mana_restriction
-            .as_ref()
-            .filter(|restriction| {
-                super::mana_spending::restriction_requires_source_tracking(restriction)
-            })
-            .map(|_| {
-                let source_face_index = self
+        let authored_restriction = ability.mana_restriction();
+        let tracks_source = self.tracks_mana_it_produces(permanent_id, card_id)
+            || authored_restriction
+                .is_some_and(super::mana_spending::restriction_requires_source_tracking);
+        // Mana the source's own trigger asks about keeps its producer through a group of its own,
+        // so its player chooses when to spend it.
+        let mana_restriction = authored_restriction
+            .cloned()
+            .or_else(|| tracks_source.then(super::mana_spending::tracked_mana_group));
+        let mana_spending_origin = tracks_source.then(|| {
+            let source_face_index = self
+                .state
+                .objects
+                .get(&permanent_id)
+                .map(|object| object.face_up_index)
+                .unwrap_or(0);
+            crate::state::ManaSpendingOrigin {
+                source_object_id: permanent_id,
+                source_zone_change_generation: self
                     .state
-                    .objects
+                    .zone_change_generation
                     .get(&permanent_id)
-                    .map(|object| object.face_up_index)
-                    .unwrap_or(0);
-                crate::state::ManaSpendingOrigin {
-                    source_object_id: permanent_id,
-                    source_zone_change_generation: self
-                        .state
-                        .zone_change_generation
-                        .get(&permanent_id)
-                        .copied()
-                        .unwrap_or(0),
-                    source_face_change_generation: self
-                        .state
-                        .face_change_generation
-                        .get(&permanent_id)
-                        .copied()
-                        .unwrap_or(0),
-                    source_face_index,
-                    controller: player,
-                    card_id: card_id.to_owned(),
-                    source_label: card_name.clone(),
-                    ability_presentation: primary_presentation.clone(),
-                }
-            });
+                    .copied()
+                    .unwrap_or(0),
+                source_face_change_generation: self
+                    .state
+                    .face_change_generation
+                    .get(&permanent_id)
+                    .copied()
+                    .unwrap_or(0),
+                source_face_index,
+                controller: player,
+                card_id: card_id.to_owned(),
+                source_label: if concealed {
+                    card_name.clone()
+                } else {
+                    self.effective_face(permanent_id)
+                        .map_or_else(|| card_name.clone(), |face| face.name.clone())
+                },
+                ability_presentation: primary_presentation.clone(),
+            }
+        });
 
         // CR 107.4h: snow provenance is fixed by the source as the mana is produced, before a
         // sacrifice or other cost can move the source (CR 605.3a mana abilities resolve at once).
@@ -4751,7 +4761,7 @@ impl GameEngine {
         let payment_receipt = payment.clone();
         self.record_limited_activations(activation_uses.clone());
 
-        let restriction_presentation = mana_restriction.as_ref().and_then(|restriction| {
+        let restriction_presentation = authored_restriction.and_then(|restriction| {
             primary_presentation.as_ref().map(|parent| {
                 child_presentation_ref(
                     self.registry,
@@ -4869,6 +4879,7 @@ impl GameEngine {
                 mana_output: amount,
                 snow_source,
                 restriction_group_id,
+                mana_restriction,
                 activation_uses,
                 mana_damage: attack_mana_damage,
                 mana_damage_results: attack_mana_damage_results,
@@ -6690,7 +6701,7 @@ mod cast_snapshot_tests {
         e.state.stack.push(copy);
         assert_eq!(e.state.turn_history.current.spell_casts.len(), 1);
         // Exercise the commit seam, not a new cast-copy permission or gameplay flow.
-        let fact = e.record_spell_cast(7, copy_id, Zone::Exile, 1, 0);
+        let fact = e.record_spell_cast(7, copy_id, Zone::Exile, 1, 0, Vec::new());
         assert_eq!(fact.occurrence.zone_change_generation, None);
         assert_eq!(
             e.state.stack.last().unwrap().cast_occurrence,

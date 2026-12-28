@@ -1237,6 +1237,7 @@ fn record_spell_cast(
             mana_value: 1,
             mana_spent: 1,
             mana_colors_spent: Default::default(),
+            mana_producers: vec![],
             matched_card_types: vec![],
             targeted_permanent_types: vec![],
             sole_target: None,

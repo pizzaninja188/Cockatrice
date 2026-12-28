@@ -25522,6 +25522,36 @@ fn become_copy_bindings_need_an_ability_that_supplies_them() {
             ),
         ],
     );
+    check(
+        card(
+            r#"triggered_abilities: [(ability_id: "a", presentation: Fallback,
+            trigger: WheneverPlayerCastsSpell(filter: (mana_from_source: true)),
+            effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent, controller: You)),
+                copied: TriggeringSpell, duration: UntilEndOfTurn)])]"#,
+        ),
+        &[
+            // No spell was cast, and mana is not counted for an ordinal.
+            (
+                "WheneverPlayerCastsSpell(filter: (mana_from_source: true))",
+                "WhenSelfDies",
+            ),
+            ("true))", "true), ordinal: Some(2))"),
+            // "That spell" is captured only for a flat instruction.
+            (
+                "effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent, controller: You)),
+                copied: TriggeringSpell, duration: UntilEndOfTurn)]",
+                "program: Some((body: (steps: [(id: \"a\", kind: Perform(BecomeCopy(subject: Source,
+                copied: TriggeringSpell, duration: UntilEndOfTurn)))])))",
+            ),
+            // Another reader of cast filters has no source to ask.
+            (
+                "effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent, controller: You)),
+                copied: TriggeringSpell, duration: UntilEndOfTurn)]",
+                "effect: [CreateRepeatingDelayedTrigger(ability: (ability_id: \"b\", presentation: Fallback,
+                trigger: WheneverPlayerCastsSpell(filter: (mana_from_source: true)), effect: [Draw(count: 1)]))]",
+            ),
+        ],
+    );
     let dies = card(
         r#"triggered_abilities: [(ability_id: "a", presentation: Fallback, trigger: WhenSelfDies,
             effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent)),

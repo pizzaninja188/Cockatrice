@@ -757,9 +757,42 @@ impl GameEngine {
             .map(|(watched, payload)| {
                 let mut trigger = self.collected_delayed_trigger(watched, payload);
                 trigger.trigger_context.set_triggering_spell(fact);
+                trigger.captured_spell = self.captured_triggering_spell(&trigger.ability, fact);
                 trigger
             })
             .collect()
+    }
+
+    /// The spell an ability that copies "that spell" keeps, in case it leaves the stack first
+    /// (CR 608.2h). `None` for every other ability.
+    fn captured_triggering_spell(
+        &self,
+        ability: &TriggeredAbilityDef,
+        fact: &crate::state::SpellCastFact,
+    ) -> Option<Box<StackItem>> {
+        use tricerules_card_model::primitives::CopiedObject;
+        ability
+            .effect
+            .iter()
+            .any(|effect| {
+                matches!(
+                    effect,
+                    SpellEffectKind::CopyTriggeringSpell { .. }
+                        | SpellEffectKind::BecomeCopy {
+                            copied: CopiedObject::TriggeringSpell,
+                            ..
+                        }
+                )
+            })
+            .then(|| {
+                self.state
+                    .stack
+                    .iter()
+                    .find(|spell| spell.id == fact.occurrence.object_id)
+                    .cloned()
+                    .map(Box::new)
+            })
+            .flatten()
     }
 
     /// CR 603.2c: all damage one simultaneous batch deals to a permanent is a single event for
@@ -3188,31 +3221,20 @@ impl GameEngine {
                 })
                 })
                 .collect(),
-            GameEvent::SpellCast { fact } => {
-                sources
-                    .iter()
-                    .flat_map(|source| {
-                        self.matching_snapshot_abilities(source, |tc| {
-                            self.spell_cast_trigger_matches(tc, fact, source.controller)
-                        })
+            GameEvent::SpellCast { fact } => sources
+                .iter()
+                .flat_map(|source| {
+                    self.matching_snapshot_abilities(source, |tc| {
+                        let producer = (source.object_id, source.zone_change_generation);
+                        let tc = super::mana_spending::bind_mana_producer(tc, fact, producer);
+                        self.spell_cast_trigger_matches(&tc, fact, source.controller)
                     })
-                    .map(|mut trigger| {
-                        // "Copy that spell" copies the last-known spell if it leaves the stack first.
-                        if trigger.ability.effect.iter().any(|effect| {
-                            matches!(effect, SpellEffectKind::CopyTriggeringSpell { .. })
-                        }) {
-                            trigger.captured_spell = self
-                                .state
-                                .stack
-                                .iter()
-                                .find(|spell| spell.id == fact.occurrence.object_id)
-                                .cloned()
-                                .map(Box::new);
-                        }
-                        trigger
-                    })
-                    .collect()
-            }
+                })
+                .map(|mut trigger| {
+                    trigger.captured_spell = self.captured_triggering_spell(&trigger.ability, fact);
+                    trigger
+                })
+                .collect(),
             GameEvent::SpellCopied { fact } => {
                 debug_assert!(fact.occurrence.zone_change_generation.is_none());
                 sources

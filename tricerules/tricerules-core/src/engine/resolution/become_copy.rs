@@ -1,13 +1,14 @@
 //! "[A permanent] becomes a copy of ..." (CR 707.2, 613.2a): one layer-1 copy effect on a permanent
 //! already on the battlefield. The copied values are read once, as the instruction resolves.
+use super::stack_ops::take_triggering_spell;
 use super::zones::{
     choice_candidate_source_zone, choose_card_filter_matches, linked_exile_key,
     live_choose_card_candidate,
 };
 use super::*;
 use crate::engine::copying::{
-    apply_token_copy_exception, retain_resolving_ability, token_copy_snapshot_from,
-    CopyEffectDuration,
+    apply_token_copy_exception, retain_resolving_ability, spell_copy_snapshot,
+    token_copy_snapshot_from, CopyEffectDuration,
 };
 use crate::state::{CardChoiceCandidateRef, PendingBecomeCopy};
 use tricerules_card_model::primitives::CopiedObject;
@@ -60,7 +61,7 @@ pub(super) fn become_copy(
         copy_exception,
         keeps_this_ability,
     };
-    let (object_id, snapshot) = match copied {
+    let snapshot = match copied {
         CopiedObject::Permanent(_) => {
             // A target that was legal as this began to resolve and left since then gives its
             // last known copiable values (CR 608.2h).
@@ -71,16 +72,16 @@ pub(super) fn become_copy(
             else {
                 return Ok(EffectOutcome::Continue);
             };
-            let snapshot = cx.target_token_copy_snapshot_in_role(target, copied_role);
-            (target, snapshot)
+            cx.target_token_copy_snapshot_in_role(target, copied_role)
         }
         CopiedObject::GraveyardCard(_) => {
             let Some(target) = cx.first_current_graveyard_target(copied_role) else {
                 return Ok(EffectOutcome::Continue);
             };
-            let snapshot = token_copy_snapshot_from(&cx.engine.state, cx.engine.registry, target);
-            (target, snapshot)
+            token_copy_snapshot_from(&cx.engine.state, cx.engine.registry, target)
         }
+        CopiedObject::TriggeringSpell => take_triggering_spell(cx)
+            .and_then(|spell| spell_copy_snapshot(cx.engine.registry, &spell)),
         CopiedObject::LinkedExiledCard {
             producer_ability_id,
             linked_exile_id,
@@ -112,7 +113,7 @@ pub(super) fn become_copy(
         }
     };
     if let Some(snapshot) = snapshot {
-        let copied_name = object_display_name(&cx.engine.state, cx.engine.registry, object_id);
+        let copied_name = snapshot.values.display_name.clone();
         let log =
             cx.engine
                 .apply_become_copy(cx.top, &copy, snapshot, &copied_name, cx.spell_label)?;

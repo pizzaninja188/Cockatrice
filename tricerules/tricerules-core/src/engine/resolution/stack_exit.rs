@@ -596,6 +596,7 @@ impl GameEngine {
         }
         self.retire_memory_jar_cohort(top);
         self.state.captured_activated_abilities.remove(&top.id);
+        self.state.captured_spell_copies.remove(&top.id);
         let released_state_trigger = self
             .state
             .millennium_calendar_state_trigger_stack_keys

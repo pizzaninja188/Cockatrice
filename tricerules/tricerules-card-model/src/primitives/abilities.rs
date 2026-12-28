@@ -1939,10 +1939,23 @@ impl TriggerCondition {
                 filter: Some(filter),
                 ..
             } => filter.validate(),
-            Self::WheneverPlayerCastsSpell { filter, .. } => filter.validate_linked(),
+            Self::WheneverPlayerCastsSpell {
+                filter, ordinal, ..
+            } => {
+                if ordinal.is_some() && filter.reads_mana_from_source() {
+                    return Err("mana_from_source cannot count casts for an ordinal".into());
+                }
+                filter.validate_linked()
+            }
             Self::WheneverSpellBecomesTarget { spell_filter, .. } => spell_filter.validate(),
             _ => Ok(()),
         }
+    }
+
+    /// Whether this trigger asks which casts used mana its own source produced.
+    pub fn reads_mana_from_source(&self) -> bool {
+        matches!(self, Self::WheneverPlayerCastsSpell { filter, .. }
+            if filter.reads_mana_from_source())
     }
 
     /// Whether a matching event supplies the distinct object referenced by
@@ -2462,6 +2475,12 @@ pub struct SpellCastFilter {
     /// `WheneverPlayerCastsSpell` trigger accepts it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_chosen_quality: Option<AbilityLinkId>,
+    /// "using mana produced by [this permanent]" (The Myriad Pools): at least one mana spent on
+    /// the cast came from the permanent that has this trigger. The engine keeps mana such a
+    /// permanent makes in its own pool group, so the player chooses whether to spend it. Only a
+    /// `WheneverPlayerCastsSpell` trigger without an ordinal accepts it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub mana_from_source: bool,
 }
 
 /// CR 115.9c: exactly one permanent was chosen as the spell's targets, however many targets it has,
@@ -2493,7 +2512,20 @@ impl SpellCastFilter {
         if self.has_linked_choice() {
             return Err("source_chosen_quality is only read by a printed cast trigger".into());
         }
+        if self.reads_mana_from_source() {
+            return Err("mana_from_source is only read by a cast trigger".into());
+        }
         self.validate_linked()
+    }
+
+    /// Whether this filter asks if the trigger's source produced mana spent on the cast.
+    pub fn reads_mana_from_source(&self) -> bool {
+        self.mana_from_source
+            || self
+                .any_of
+                .iter()
+                .flatten()
+                .any(Self::reads_mana_from_source)
     }
 
     fn has_linked_choice(&self) -> bool {
@@ -3050,7 +3082,7 @@ impl TriggeredAbilityDef {
                 .flat_map(|mode| &mode.effects)
                 .any(SpellEffectKind::contains_flat_triggering_spell_instruction)
         }) {
-            return Err("CounterTriggeringSpell and CopyTriggeringSpell require a flat cast-triggered ability".into());
+            return Err("an instruction about the triggering spell itself requires a flat cast-triggered ability".into());
         }
         if self.modal.as_ref().is_some_and(|modal| {
             modal

@@ -3,9 +3,10 @@
 use super::triggers::CollectedTrigger;
 use super::*;
 use crate::state::{ManaSpendingOrigin, SpellCastFact};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use tricerules_card_model::primitives::{ManaSpendingEffect, ManaSpendingRestriction};
-use tricerules_card_model::{AbilityId, AbilityPresentation};
+use tricerules_card_model::{AbilityId, AbilityPresentation, ChoiceId, ChoicePresentation};
 
 impl GameEngine {
     /// CR 107.4h and 205.4g: mana produced now by `source` comes from a snow source when the
@@ -18,6 +19,87 @@ impl GameEngine {
                 .any(|supertype| supertype == "Snow")
         })
     }
+
+    /// Whether `source` has, or on another of its faces will have, a trigger that asks which casts
+    /// used mana it produced. A face-down permanent answers only for the abilities it shows.
+    pub(super) fn tracks_mana_it_produces(&self, source: ObjectId, card_id: &str) -> bool {
+        let Some(object) = self.state.objects.get(&source) else {
+            return false;
+        };
+        let on_a_printed_face = !object.face_down
+            && self.registry.get(&object.card_id).is_some_and(|card| {
+                card.faces
+                    .iter()
+                    .flat_map(|face| &face.triggered_abilities)
+                    .any(|ability| ability.trigger.reads_mana_from_source())
+            });
+        on_a_printed_face
+            || self
+                .effective_triggered_abilities(source, card_id, object.face_up_index)
+                .iter()
+                .any(|(_, ability, _)| ability.trigger.reads_mana_from_source())
+    }
+
+    /// The permanents whose tracked mana was in one committed payment, each once.
+    pub(super) fn tracked_mana_producers(
+        &self,
+        restricted_mana_spent: &[(u32, ManaAmount)],
+    ) -> Vec<(ObjectId, u64)> {
+        let mut producers = Vec::new();
+        for (group_id, amount) in restricted_mana_spent {
+            let origin = self
+                .state
+                .mana_restriction_groups
+                .get(*group_id)
+                .and_then(|group| group.origin.as_ref())
+                .filter(|_| mana_amount_total(*amount) > 0);
+            if let Some(origin) = origin {
+                let producer = (
+                    origin.source_object_id,
+                    origin.source_zone_change_generation,
+                );
+                if !producers.contains(&producer) {
+                    producers.push(producer);
+                }
+            }
+        }
+        producers
+    }
+}
+
+/// The group of mana that is tracked only for its producer: it can pay any cost.
+pub(super) fn tracked_mana_group() -> ManaSpendingRestriction {
+    ManaSpendingRestriction {
+        restriction_id: ChoiceId::new("mana_from_source").expect("valid choice id"),
+        presentation: ChoicePresentation::Generated,
+        unrestricted: true,
+        cast_spell: Vec::new(),
+        activate_ability: Vec::new(),
+        activate_any_ability: false,
+        all_nonspell_costs: false,
+        special_actions: Vec::new(),
+        spending_effects: Vec::new(),
+    }
+}
+
+/// `trigger` with "using mana produced by [this permanent]" answered for `source` and one cast.
+pub(super) fn bind_mana_producer<'a>(
+    trigger: &'a TriggerCondition,
+    fact: &SpellCastFact,
+    source: (ObjectId, u64),
+) -> Cow<'a, TriggerCondition> {
+    fn clear(filter: &mut SpellCastFilter) {
+        filter.mana_from_source = false;
+        filter.any_of.iter_mut().flatten().for_each(clear);
+    }
+    if !trigger.reads_mana_from_source() || !fact.mana_producers.contains(&source) {
+        return Cow::Borrowed(trigger);
+    }
+    let mut bound = trigger.clone();
+    if let TriggerCondition::WheneverPlayerCastsSpell { filter, .. } = &mut bound {
+        clear(filter);
+    }
+    Cow::Owned(bound)
 }
 
 pub(super) fn restriction_requires_source_tracking(restriction: &ManaSpendingRestriction) -> bool {
@@ -126,10 +208,10 @@ impl GameEngine {
         origin: Option<ManaSpendingOrigin>,
         preferred_group_id: Option<u32>,
     ) -> Result<u32, EngineError> {
-        let source_bound = restriction_requires_source_tracking(restriction);
-        if source_bound != origin.is_some() {
+        let source_bound = origin.is_some();
+        if restriction_requires_source_tracking(restriction) && !source_bound {
             return Err(EngineError::Illegal(
-                "mana spending origin does not match its spending effects",
+                "mana with this spending effect needs its origin",
             ));
         }
 
@@ -159,7 +241,7 @@ impl GameEngine {
                 .state
                 .mana_restriction_groups
                 .iter()
-                .find(|(_, group)| &group.restriction == restriction)
+                .find(|(_, group)| group.origin.is_none() && &group.restriction == restriction)
             {
                 return Ok(group_id);
             }

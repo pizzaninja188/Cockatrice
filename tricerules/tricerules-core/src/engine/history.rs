@@ -368,6 +368,8 @@ pub(super) fn spell_cast_matches(
 ) -> bool {
     // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
     filter.source_chosen_quality.is_none()
+        // Only the trigger's own source can answer this; see `bind_mana_producer`.
+        && !filter.mana_from_source
         && filter
             .card_type
             .is_none_or(|kind| fact.matched_card_types.contains(&kind))
@@ -1294,6 +1296,7 @@ impl GameEngine {
         origin: Zone,
         mana_value: u32,
         mana_spent: u64,
+        mana_producers: Vec<(ObjectId, u64)>,
     ) -> crate::state::SpellCastFact {
         let item_index = self
             .state
@@ -1402,6 +1405,7 @@ impl GameEngine {
             mana_value,
             mana_spent,
             mana_colors_spent: item.mana_spent_to_cast.colors,
+            mana_producers,
             matched_card_types: CardTypeFilter::ALL
                 .into_iter()
                 .filter(|filter| characteristics.matches_card_type(*filter))
@@ -2846,6 +2850,7 @@ mod tests {
             mana_value: 2,
             mana_spent: 2,
             mana_colors_spent: Default::default(),
+            mana_producers: vec![],
             matched_card_types: vec![CardTypeFilter::Instant],
             targeted_permanent_types: vec![],
             sole_target: None,

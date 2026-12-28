@@ -1228,6 +1228,7 @@ impl GameEngine {
         }
         for id in discarded_activation_receipts {
             self.state.captured_activated_abilities.remove(&id);
+            self.state.captured_spell_copies.remove(&id);
         }
         self.state
             .active_event_observers

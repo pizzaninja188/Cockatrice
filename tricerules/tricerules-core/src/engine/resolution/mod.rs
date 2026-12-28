@@ -770,17 +770,8 @@ impl GameEngine {
         else {
             return false;
         };
-        let mut values = CopiableValues {
-            source_card_id: item.card_id.clone(),
-            source_face_index: item.face_index,
-            face: if item.prototyped {
-                face.prototyped_face().unwrap_or_else(|| face.clone())
-            } else {
-                face.clone()
-            },
-            prototyped: item.prototyped,
-            room_faces: (definition.layout == Layout::Room).then(|| definition.faces.clone()),
-            display_name: face.name.clone(),
+        let Some(mut values) = copying::cast_face_values(self.registry, item) else {
+            return false;
         };
         if item.cast_method == crate::state::SpellCastMethod::Disguise {
             // CR 707.2 / 708.2: the copied values are the face-down ones, which include no name.
