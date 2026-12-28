@@ -695,6 +695,22 @@ impl GameEngine {
         {
             match policy {
                 LibraryLookRemainderPolicy::KeepPosition => {}
+                LibraryLookRemainderPolicy::Hand => {
+                    // A chosen card that didn't enter goes to hand with the rest.
+                    let remaining: Vec<ObjectId> = looked_refs
+                        .into_iter()
+                        .filter_map(|(oid, _)| (!committed.contains(&oid)).then_some(oid))
+                        .collect();
+                    if !remaining.is_empty() {
+                        crate::engine::library_choices::put_into_hand(
+                            self,
+                            library_owner,
+                            &remaining,
+                            false,
+                            events,
+                        )?;
+                    }
+                }
                 LibraryLookRemainderPolicy::RandomBottom => {
                     let idx = self
                         .state

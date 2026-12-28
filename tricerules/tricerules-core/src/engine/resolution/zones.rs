@@ -13,8 +13,8 @@ use crate::state::{
     SpecialCastCompletion,
 };
 use tricerules_card_model::primitives::{
-    ExilePlayPermissionDuration, ExilePlayPermissionHolder, LookedTopCardDestination,
-    XManaValueComparison,
+    ExilePlayPermissionDuration, ExilePlayPermissionHolder, LibraryLookRemainderPolicy,
+    LookedTopCardDestination, XManaValueComparison,
 };
 use tricerules_card_model::PresentationPathComponent;
 
@@ -7611,7 +7611,7 @@ pub(super) fn look_choose_battlefield(
     count: u32,
     card_type: tricerules_card_model::primitives::CardTypeFilter,
     max_selected: u32,
-    remainder: tricerules_card_model::primitives::LibraryLookRemainderPolicy,
+    remainder: LibraryLookRemainderPolicy,
     reveal: bool,
 ) -> Result<EffectOutcome, EngineError> {
     let filter = ZoneCardFilter {
@@ -7635,8 +7635,15 @@ pub(super) fn look_choose_battlefield(
     } else {
         format!("{noun}s")
     };
+    let remainder_text = match remainder {
+        LibraryLookRemainderPolicy::Hand if count == 1 => {
+            " If you don't, put the card into your hand."
+        }
+        LibraryLookRemainderPolicy::Hand => " Put the rest into your hand.",
+        LibraryLookRemainderPolicy::KeepPosition | LibraryLookRemainderPolicy::RandomBottom => "",
+    };
     let prompt = format!(
-        "Look at {look_phrase}. You may put up to {max_selected} {noun} onto the battlefield."
+        "Look at {look_phrase}. You may put up to {max_selected} {noun} onto the battlefield.{remainder_text}"
     );
     let presentation = publish_library_look(cx, &looked, selectable, min, max, prompt);
     cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(

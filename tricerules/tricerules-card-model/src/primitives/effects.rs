@@ -1000,6 +1000,10 @@ pub enum LibraryBottomOrder {
 pub enum LibraryLookRemainderPolicy {
     KeepPosition,
     RandomBottom,
+    /// Every looked-at card that didn't enter goes to the looking player's hand, unrevealed and
+    /// without being drawn (CR 121.5). Wickerfolk Thresher (one land) and Genesis Ultimatum (any
+    /// number of permanents from five) print this.
+    Hand,
 }
 
 /// What a player does after revealing a top library card that matches
@@ -2017,7 +2021,8 @@ pub enum SpellEffectKind {
     /// Look at a bounded library prefix, choose up to max_selected matching permanents for
     /// simultaneous battlefield entry, then apply the remainder policy.
     /// Into the Wilds (1, Land, 1, KeepPosition) and Deploy the Gatewatch
-    /// (7, Planeswalker, 2, RandomBottom) share this private LibraryLook continuation.
+    /// (7, Planeswalker, 2, RandomBottom) share this private LibraryLook continuation, as does
+    /// Wickerfolk Thresher (1, Land, 1, Hand).
     LookChooseBattlefield {
         count: u32,
         filter: CardTypeFilter,

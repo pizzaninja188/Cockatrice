@@ -567,7 +567,7 @@ impl GameEngine {
                 })
                 .collect();
             let completion = (*remainder
-                == tricerules_card_model::primitives::LibraryLookRemainderPolicy::RandomBottom
+                != tricerules_card_model::primitives::LibraryLookRemainderPolicy::KeepPosition
                 || chosen.is_empty())
             .then_some(crate::state::ZoneEntryCompletion::LibraryLookRemainder {
                 library_owner: controller,
@@ -800,7 +800,10 @@ mod library_look_choose_battlefield_tests {
 
     #[test]
     fn deploy_private_fixture_preserves_previous_result_and_tail_once_across_all_entry_choices() {
-        for count in 0..=2 {
+        use tricerules_card_model::primitives::LibraryLookRemainderPolicy as Remainder;
+        for (count, remainder) in (0..=2).flat_map(|count| {
+            [Remainder::RandomBottom, Remainder::Hand].map(|remainder| (count, remainder))
+        }) {
             let mut engine = GameEngine::new(
                 tricerules_cards::registry::global(),
                 90_210,
@@ -840,8 +843,7 @@ mod library_look_choose_battlefield_tests {
                     count: 7,
                     filter: tricerules_card_model::primitives::CardTypeFilter::Planeswalker,
                     max_selected: 2,
-                    remainder:
-                        tricerules_card_model::primitives::LibraryLookRemainderPolicy::RandomBottom,
+                    remainder,
                     reveal: false,
                 },
                 tail,
@@ -880,8 +882,7 @@ mod library_look_choose_battlefield_tests {
                     stage: PendingLibraryLookStage::ChooseBattlefield {
                         filter: tricerules_card_model::primitives::CardTypeFilter::Planeswalker,
                         max_selected: 2,
-                        remainder:
-                            tricerules_card_model::primitives::LibraryLookRemainderPolicy::RandomBottom,
+                        remainder,
                         reveal: false,
                     },
                     candidates: looked.iter().map(|&oid| (oid, 0)).collect(),
@@ -936,17 +937,23 @@ mod library_look_choose_battlefield_tests {
                 assert_eq!(engine.state.objects[&oid].zone, Zone::Battlefield);
                 assert!(engine.state.objects[&oid].tapped);
             }
-            let bottom_count = 3 - count;
-            assert!(
-                engine.state.players[0]
-                    .library
-                    .iter()
-                    .rev()
-                    .take(bottom_count)
-                    .any(|oid| *oid == rest),
-                "the remainder is bottomed before the saved tail finishes"
-            );
-            assert_eq!(batches.iter().flat_map(|batch| &batch.events).filter(|event| matches!(&event.ev, Some(rv1::ruled_event::Ev::Log(log)) if log.text.contains("in a random order"))).count(), 1);
+            let rest_count = 3 - count;
+            let random_bottoms = batches.iter().flat_map(|batch| &batch.events).filter(|event| matches!(&event.ev, Some(rv1::ruled_event::Ev::Log(log)) if log.text.contains("in a random order"))).count();
+            if remainder == Remainder::Hand {
+                assert!(engine.state.players[0].hand.ends_with(&looked[count..]));
+                assert_eq!(random_bottoms, 0);
+            } else {
+                assert!(
+                    engine.state.players[0]
+                        .library
+                        .iter()
+                        .rev()
+                        .take(rest_count)
+                        .any(|oid| *oid == rest),
+                    "the remainder is bottomed before the saved tail finishes"
+                );
+                assert_eq!(random_bottoms, 1);
+            }
             assert!(engine.state.stack.is_empty());
         }
     }
