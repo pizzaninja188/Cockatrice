@@ -1,8 +1,7 @@
 //! Issue #373 registry and presentation conformance for the retained graveyard-count batch.
 //!
-//! Thirteen Standard identities generate from the exact typed recipes; the rest of the 32-card
-//! cohort stays excluded behind open blockers (see the issue report). These assertions pin the
-//! complete typed payloads consumers rely on: CR 404.2 public graveyard card data, CR 608.2h
+//! Thirteen Standard identities generate from the exact typed recipes. These assertions pin
+//! the complete typed payloads consumers rely on: CR 404.2 public graveyard card data, CR 608.2h
 //! resolution-time quantity evaluation (including Join the Dead's exhaustive "instead" branch),
 //! CR 603.4 intervening-if re-checks, CR 602.5b activation conditions, and CR 701.17/701.25 mill
 //! and surveil ordering.
@@ -51,15 +50,6 @@ fn issue_373_registers_the_thirteen_retained_identities() {
         assert_eq!(definition.face_count(), 1);
         assert_eq!(definition.primary_face().face_id.as_str(), face_id);
     }
-
-    // Terror Tide left this list when #384 added scaled mass pumps.
-    // Peer Past the Veil left this list when #364 added the distinct-card-types quantity.
-    // Wick's Patrol left this list when #367 added the graveyard maximum and Performed receipts.
-    // Accumulate Wisdom left this list when #381 authored it.
-    assert!(
-        registry.get("quag_feast").is_none(),
-        "quag_feast must stay excluded until its blocker lands"
-    );
 }
 
 #[test]

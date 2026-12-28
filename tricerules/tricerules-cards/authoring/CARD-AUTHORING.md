@@ -1066,6 +1066,10 @@ triggers, other conditions, costs and statics reject it. Every form reads the ob
 on the battlefield, or that generation's last-known battlefield value after it left; with neither
 it reads as false in a predicate and as zero in an amount (CR 608.2h), and a negative value counts
 as zero (CR 107.1b).
+To compare such a value with another count, bound their difference: `Quantity(count: Affine(terms:
+[...]), min: Some(0))` with coefficient 1 on the larger side and -1 on the smaller reads "its mana
+value is less than or equal to the number of cards in your graveyard" (Quag Feast) and "has the
+greatest power" (Getaway Glamer). Placed after a `Mill` step, the condition sees the milled cards.
 `SourceTotalCounterCount` belongs to the ability-only source-condition family beside
 `SourceCounterCount`. `TargetedPlayer`, `AffectedPlayer` and `ChosenTarget` player sets remain
 unsupported. Those live-state and turn-history

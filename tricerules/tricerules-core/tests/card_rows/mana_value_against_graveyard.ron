@@ -1,0 +1,59 @@
+// A chosen permanent's mana value compared with a graveyard count the same spell just raised (#386).
+[
+  (
+    name: "quag feast counts the two cards it mills and destroys at an equal mana value",
+    setup: [Hand(card: "quag_feast"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "quag_feast", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([LibraryLost(0, 2), LibraryLost(1, 0), InZone("grizzly_bears", "Graveyard")]),
+    ],
+  ),
+  (
+    // Quag Feast is still on the stack and the opponent's graveyard is not yours, so three is too many.
+    name: "quag feast mills but spares a permanent one above the count",
+    setup: [
+      Hand(card: "quag_feast"),
+      Battlefield(card: "jace_beleren", player: 1),
+      Graveyard(card: "shock", player: 1),
+    ],
+    play: [
+      Cast(card: "quag_feast", targets: [Object("jace_beleren")]),
+      ResolveAll,
+      Expect([
+        LibraryLost(0, 2),
+        InZone("quag_feast", "Graveyard"),
+        InZone("jace_beleren", "Battlefield"),
+      ]),
+    ],
+  ),
+  (
+    name: "quag feast destroys a planeswalker with one card already in your graveyard",
+    setup: [
+      Hand(card: "quag_feast"),
+      Battlefield(card: "jace_beleren", player: 1),
+      Graveyard(card: "shock"),
+    ],
+    play: [
+      Cast(card: "quag_feast", targets: [Object("jace_beleren")]),
+      ResolveAll,
+      Expect([InZone("jace_beleren", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "quag feast hits an uncrewed vehicle but no other artifact or land",
+    setup: [
+      Hand(card: "quag_feast"),
+      Battlefield(card: "sky_skiff", player: 1),
+      Battlefield(card: "short_sword", player: 1),
+      Battlefield(card: "swamp", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "quag_feast", targets: [Object("short_sword")])),
+      Rejected(Cast(card: "quag_feast", targets: [Object("swamp")])),
+      Cast(card: "quag_feast", targets: [Object("sky_skiff")]),
+      ResolveAll,
+      Expect([InZone("sky_skiff", "Graveyard"), InZone("short_sword", "Battlefield")]),
+    ],
+  ),
+]

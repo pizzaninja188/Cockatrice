@@ -1,0 +1,39 @@
+// Oracle 78957246-4092-4f4a-80e3-142e24226962; no Scryfall rulings (checked 2026-12-28). CR 608.2c and
+// 608.2h: the comparison is made after the mill, while Quag Feast is still on the stack and so not in
+// your graveyard. A Vehicle is a legal target whether or not it is a creature (CR 301.7).
+(
+  id: "quag_feast",
+  name: "Quag Feast",
+  face_id: "quag_feast",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  spell_program: Some((
+    body: (steps: [
+      (id: "mill_two", kind: Perform(Mill(count: 2))),
+      (id: "if_small_enough", kind: If(
+        condition: Quantity(
+          count: Affine(terms: [
+            (coefficient: 1, quantity: GraveyardCards(owners: Controller)),
+            (coefficient: -1, quantity: ObjectManaValue(object: ChosenTarget(group_index: 0, target_index: 0))),
+          ]),
+          min: Some(0),
+        ),
+        yes: (steps: [
+          (id: "destroy", bind: ["destroyed"], kind: Perform(Destroy(subject: Chosen((any_of: Some([
+            (kind: Creature),
+            (kind: AnyPermanent, permanent_types: [Planeswalker]),
+            (kind: AnyPermanent, required_subtypes: ["Vehicle"]),
+          ])))))),
+        ]),
+        no: (),
+      )),
+    ]),
+    target_bindings: [(instruction_id: "destroy", role: Subject, target_group_index: 0)],
+  )),
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target creature, planeswalker, or Vehicle",
+    effect_indices: [],
+  )])),
+)
