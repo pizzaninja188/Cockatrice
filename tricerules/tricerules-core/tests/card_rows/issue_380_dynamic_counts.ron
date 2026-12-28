@@ -1,0 +1,128 @@
+// Counts read from public zones by a targeted mill, a hand reveal and a library look (#380).
+[
+  (
+    name: "master pakku mills the target for each lesson in your graveyard",
+    setup: [
+      Battlefield(card: "master_pakku"),
+      Graveyard(card: "true_ancestry"),
+      Graveyard(card: "airbending_lesson"),
+      // None of these count: a nonlesson card and the opponent's Lesson.
+      Graveyard(card: "shock"),
+      Graveyard(card: "true_ancestry", name: "theirs", player: 1),
+    ],
+    play: [
+      Attack(["master_pakku"]),
+      TriggerTargets([Player(1)]),
+      Pass,
+      Expect([LibraryLost(1, 2), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "master pakku mills nothing without lessons and can target you",
+    setup: [Battlefield(card: "master_pakku"), Graveyard(card: "shock")],
+    play: [
+      Attack(["master_pakku"]),
+      TriggerTargets([Player(0)]),
+      Pass,
+      Expect([LibraryLost(1, 0), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "master pakku has prowess",
+    setup: [Battlefield(card: "master_pakku"), Hand(card: "shock"), Hand(card: "grizzly_bears")],
+    play: [
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([PowerToughness("master_pakku", 1, 3)]),
+      Cast(card: "shock", targets: [Player(1)]),
+      ResolveAll,
+      Expect([PowerToughness("master_pakku", 2, 4)]),
+    ],
+  ),
+  (
+    name: "klaw reveals one more card than your creature cards and discards one of them",
+    setup: [
+      Hand(card: "klaw,_sonic_subjugator"),
+      Graveyard(card: "grizzly_bears"),
+      // Neither counts: a noncreature card and the target's creature card.
+      Graveyard(card: "shock"),
+      Graveyard(card: "grizzly_bears", name: "theirs", player: 1),
+      Hand(card: "murder", player: 1),
+      Hand(card: "serra_angel", player: 1),
+      Hand(card: "ornithopter", player: 1),
+    ],
+    play: [
+      Cast(card: "klaw,_sonic_subjugator"),
+      Pass,
+      TriggerTargets([Player(1)]),
+      Pass,
+      Rejected(Choose(["murder"])),
+      Choose(["murder", "ornithopter"]),
+      Rejected(Choose(["serra_angel"])),
+      Rejected(Choose(["murder", "ornithopter"])),
+      Choose(["ornithopter"]),
+      Expect([
+        InZone("ornithopter", "Graveyard"),
+        InZone("murder", "Hand"),
+        InZone("serra_angel", "Hand"),
+        HandChange(1, -1),
+      ]),
+    ],
+  ),
+  (
+    name: "sinuous benthisaur looks at one card for each of your caves and puts two into your hand",
+    setup: [
+      Hand(card: "sinuous_benthisaur"),
+      Battlefield(card: "hidden_courtyard"),
+      Graveyard(card: "hidden_nursery"),
+      Graveyard(card: "hidden_volcano"),
+      // None of these count: a noncave land and the opponent's Caves.
+      Battlefield(card: "forest"),
+      Battlefield(card: "hidden_courtyard", name: "their_cave", player: 1),
+      Graveyard(card: "hidden_nursery", name: "their_card", player: 1),
+      LibraryTop(card: "murder", name: "fourth"),
+      LibraryTop(card: "shock", name: "third"),
+      LibraryTop(card: "serra_angel", name: "second"),
+      LibraryTop(card: "ornithopter", name: "first"),
+    ],
+    play: [
+      Cast(card: "sinuous_benthisaur"),
+      Pass,
+      Pass,
+      Rejected(Choose(["first", "fourth"])),
+      Rejected(Choose(["first"])),
+      Choose(["first", "third"]),
+      Expect([
+        InZone("first", "Hand"),
+        InZone("third", "Hand"),
+        InZone("second", "Library"),
+        InZone("fourth", "Library"),
+        LibraryLost(0, 2),
+      ]),
+    ],
+  ),
+  (
+    name: "sinuous benthisaur with one cave puts the only card into your hand",
+    setup: [
+      Hand(card: "sinuous_benthisaur"),
+      Battlefield(card: "hidden_courtyard"),
+      LibraryTop(card: "shock"),
+    ],
+    play: [
+      Cast(card: "sinuous_benthisaur"),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Hand"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "sinuous benthisaur without caves looks at nothing",
+    setup: [Hand(card: "sinuous_benthisaur"), LibraryTop(card: "shock")],
+    play: [
+      Cast(card: "sinuous_benthisaur"),
+      ResolveAll,
+      Expect([InZone("shock", "Library"), LibraryLost(0, 0)]),
+    ],
+  ),
+]

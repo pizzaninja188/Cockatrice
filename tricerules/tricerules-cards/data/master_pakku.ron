@@ -1,0 +1,29 @@
+// Oracle b1727c07-c829-4d64-a1c5-8b53c743888a; no rulings (checked 2026-12-27). CR 702.108a (prowess),
+// 603.2e (becomes tapped) and 608.2h (X is counted once, as the ability resolves).
+(
+  id: "master_pakku",
+  name: "Master Pakku",
+  face_id: "master_pakku",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Human", "Advisor", "Ally"],
+  supertypes: ["Legendary"],
+  power: 1,
+  toughness: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+      effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfBecomesTapped,
+      effect: [MillTargetPlayer(
+        count: Count(GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"])))),
+        target: (kind: AnyPlayer),
+      )],
+    ),
+  ],
+)

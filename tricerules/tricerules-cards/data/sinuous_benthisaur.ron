@@ -1,0 +1,26 @@
+// Oracle d3cad867-142c-4e9d-bcd8-0e7ed1fd2f77; ruling 2023-11-10 (checked 2026-12-27): with X 1 you put
+// that card into your hand, and with X 0 you look at nothing.
+(
+  id: "sinuous_benthisaur",
+  name: "Sinuous Benthisaur",
+  face_id: "sinuous_benthisaur",
+  mana_cost: "{5}{U}",
+  types: ["Creature", "Dinosaur"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [LookChooseToHand(
+      count: Count(Affine(terms: [
+        (coefficient: 1, quantity: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, required_subtypes: ["Cave"])))),
+        (coefficient: 1, quantity: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Cave"])))),
+      ])),
+      min: 2,
+      max: 2,
+      reveal: false,
+      bottom_order: Random,
+    )],
+  )],
+)

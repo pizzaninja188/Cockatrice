@@ -1,0 +1,29 @@
+// Oracle 1c233e08-d5a3-48d7-9074-20393896a480; no rulings (checked 2026-12-27). The target player picks
+// which cards to reveal; you then choose among only those (CR 701.20a, 608.2d). A smaller hand is
+// revealed whole (CR 609.3).
+(
+  id: "klaw,_sonic_subjugator",
+  name: "Klaw, Sonic Subjugator",
+  face_id: "klaw_sonic_subjugator",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Rogue", "Villain"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ChooseHandCards(
+      action: Discard,
+      count: 1,
+      target: (kind: AnyPlayer),
+      chooser: Controller,
+      visibility: PublicReveal,
+      reveals: Some(Count(Affine(
+        constant: 1,
+        terms: [(coefficient: 1, quantity: GraveyardCards(owners: Controller, filter: Some((card_type: Some(Creature)))))],
+      ))),
+    )],
+  )],
+)

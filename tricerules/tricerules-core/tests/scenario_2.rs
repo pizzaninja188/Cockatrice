@@ -975,3 +975,6 @@ mod x_pumps_batch;
 
 #[path = "scenario/issue_338_cast_costs.rs"]
 mod issue_338_cast_costs;
+
+#[path = "scenario/issue_380_partial_hand_reveals.rs"]
+mod issue_380_partial_hand_reveals;
