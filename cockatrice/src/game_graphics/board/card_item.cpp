@@ -352,18 +352,6 @@ void CardItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
                 // may not have arrived yet — draw a faint marker.
                 outlineColor = QColor(255, 80, 80, 200); // red-ish
             }
-            if (ruledHandler->isPendingChoiceCandidate(RuledClientState::ChoiceKind::CopySource, ruledOid)) {
-                outlineColor = QColor(80, 200, 255); // cyan for an eligible untargeted copy source
-            }
-            if (ruledHandler->isPendingChoiceCandidate(RuledClientState::ChoiceKind::PermanentChoice, ruledOid)) {
-                outlineColor = QColor(80, 200, 255); // cyan for an eligible untargeted permanent choice
-            }
-            if (ruledHandler->isPendingChoiceCandidate(RuledClientState::ChoiceKind::AuraPermanent, ruledOid)) {
-                outlineColor = QColor(180, 100, 255); // violet for a legal returning-Aura recipient
-            }
-            if (ruledHandler->isPendingChoiceCandidate(RuledClientState::ChoiceKind::Proliferate, ruledOid)) {
-                outlineColor = QColor(80, 200, 255); // eligible counter-bearing permanent
-            }
             if (ruledHandler->isProliferateObjectSelected(ruledOid)) {
                 outlineColor = QColor(80, 230, 130); // selected Proliferate recipient
             }

@@ -322,12 +322,6 @@ RuledTargetClickEligibility RuledTargetUi::playerEligibility(const RuledPlayerAc
         return RuledTargetClickEligibility::NotTargeting;
     }
     const int targetPlayerId = target ? target->getPlayerInfo()->getId() : -1;
-    if (state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::Proliferate)) {
-        return targetPlayerId >= 0 &&
-                       state->isProliferatePlayerCandidate(static_cast<quint32>(targetPlayerId))
-                   ? RuledTargetClickEligibility::Legal
-                   : RuledTargetClickEligibility::Illegal;
-    }
     const auto eligibility = ::ruledPendingAbilityTargetClickEligibility(
         actions->pendingRuledSpellCast, actions->pendingActivatedAbility, *state, RuledTargetCandidateKind::Player,
         targetPlayerId >= 0 ? static_cast<quint32>(targetPlayerId) : 0,

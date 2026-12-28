@@ -77,6 +77,58 @@ TEST(RuledInteractionFocus, CombatSelectionOnlyUsesTheActingSeatsCandidates)
     EXPECT_EQ(ruledCombatSelection(state, 2, 20), RuledTargetClickEligibility::NotTargeting);
 }
 
+TEST(RuledInteractionFocus, AttackDefenderChoiceOffersExactPlayersAndPermanents)
+{
+    RuledClientState state(nullptr);
+    state.currentCombatPhase = RuledClientState::RuledCombatPhase::DeclareAttackers;
+    state.currentActivePlayerId = 2;
+    state.selectableAttackerOids = {10};
+    ruled::v1::AttackAssignment player;
+    player.set_attacker_object_id(10);
+    player.mutable_defender()->set_kind(ruled::v1::TARGET_REF_KIND_PLAYER);
+    player.mutable_defender()->set_object_id(3);
+    auto battle = player;
+    battle.mutable_defender()->set_kind(ruled::v1::TARGET_REF_KIND_PERMANENT);
+    battle.mutable_defender()->set_object_id(30);
+    state.legalAttackAssignmentsByAttacker.insert(10, {player, battle});
+    using E = RuledTargetClickEligibility;
+    // Until an attacker needs a defender, only attackers are choices.
+    EXPECT_EQ(ruledCombatSelection(state, 2, 30), E::Illegal);
+    EXPECT_EQ(ruledCombatPlayerSelection(state, 2, 3), E::NotTargeting);
+    state.attackerAwaitingDefenderOid = 10;
+    EXPECT_EQ(ruledCombatSelection(state, 2, 30), E::Legal);
+    EXPECT_EQ(ruledCombatSelection(state, 2, 10), E::Legal);
+    EXPECT_EQ(ruledCombatSelection(state, 2, 3), E::Illegal); // a player id is not a permanent id
+    EXPECT_EQ(ruledCombatPlayerSelection(state, 2, 3), E::Legal);
+    EXPECT_EQ(ruledCombatPlayerSelection(state, 2, 2), E::Illegal);
+    EXPECT_EQ(ruledCombatPlayerSelection(state, 2, 30), E::Illegal);
+    EXPECT_EQ(ruledCombatPlayerSelection(state, 3, 3), E::NotTargeting);
+}
+
+TEST(RuledInteractionSelection, BoardClickChoicesProjectTheirExactCandidates)
+{
+    using Kind = RuledClientState::ChoiceKind;
+    using Zone = RuledTargetCandidateKind;
+    using E = RuledTargetClickEligibility;
+    for (const auto kind : {Kind::PermanentChoice, Kind::CopySource, Kind::LegendKeep, Kind::CostObjects,
+                            Kind::Proliferate}) {
+        SCOPED_TRACE(static_cast<int>(kind));
+        RuledClientState state(nullptr);
+        state.pendingChoice.emplace();
+        state.pendingChoice->kind = kind;
+        state.pendingChoice->candidateOids = {10};
+        const auto eligible = [&](Zone zone, quint32 id) { return ruledTargetClickEligibility({}, {}, state, zone, id, 2); };
+        EXPECT_EQ(eligible(Zone::Battlefield, 10), E::Legal);
+        EXPECT_EQ(eligible(Zone::Battlefield, 11), E::Illegal);
+        EXPECT_EQ(eligible(Zone::Graveyard, 10), E::Illegal);
+        EXPECT_EQ(eligible(Zone::Player, 10), E::Illegal);
+        // Only Proliferate offers players, in an identity domain separate from permanents.
+        state.pendingChoice->candidatePlayerIds = {3};
+        EXPECT_EQ(eligible(Zone::Player, 3), kind == Kind::Proliferate ? E::Legal : E::Illegal);
+        EXPECT_EQ(eligible(Zone::Battlefield, 3), E::Illegal);
+    }
+}
+
 TEST(RuledInteractionSelection, CostCandidatesRespectDomainGenerationAndCompetingSelections)
 {
     PendingRuledSpellCast spell;

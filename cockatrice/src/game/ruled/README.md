@@ -118,7 +118,7 @@ be noise. The `[[nodiscard]]` query methods are the read API consumers should pr
 ### `ruled_interaction_ui.{h,cpp}` — card and player affordances
 
 Projects the current target-click eligibility onto visible physical card and player surfaces.
-Illegal candidates receive a 45% black veil; legal candidates have a cyan inset boundary.
+Illegal candidates receive a black veil (45% by default); legal candidates have a white inset boundary.
 `ruled_interaction_visual.h` owns the shared painter. It runs after artwork and before counters,
 annotations and selection markers, preserving their contrast and the upstream inspection behavior.
 Choice-local and historical reveal tiles must not be resolved as physical card IDs. Legal-action,
@@ -220,7 +220,10 @@ Paints the common card/player selection dimming and hover focus beneath counters
 markers. Target and payment candidates come from the existing click/offer contracts; view-local
 picker IDs are never interpreted as physical cards. `ruled_interaction_focus.h` follows published
 stack targets, captured source generations, copy origins, and combat assignments. Selection takes
-precedence over incidental hover. Scene hover/zone changes and ruled state signals invalidate the
+precedence over incidental hover. Every board-click choice kind belongs in
+`ruledTargetClickEligibility`, which clicks and painting share; do not add a separate candidate
+outline to the card or player items. A cast offered during resolution only outlines its offer,
+because mana sources stay usable beside it. Scene hover/zone changes and ruled state signals invalidate the
 visuals, including cached player avatars. Appearance settings control dim strength and hover dimming.
 These are presentation hints, not authority to submit an action.
 

@@ -98,6 +98,24 @@ RuledInteractionFocus hoverFocus(PlayerLogic *owner)
     return focus;
 }
 
+/// A cast offered during resolution. Mana sources stay usable beside it, so nothing else is ineligible.
+bool specialCastOffered(const RuledClientState &state, const CardItem *card)
+{
+    const auto &zone = card->getZone()->getName();
+    if (zone == ZoneNames::HAND) {
+        const auto *owner = card->getOwner()->getPlayerInfo();
+        const int slot = owner->getLocal() ? state.engineHandSlotForServerCard(owner->getId(), card->getId()) : -1;
+        return slot >= 0 && state.specialCastObjectForSource(slot, RuledCastSource::Hand) != 0;
+    }
+    if (zone != ZoneNames::GRAVE && zone != ZoneNames::EXILE) {
+        return false;
+    }
+    const auto oid = physicalOid(state, card);
+    return oid != 0 && state.specialCastObjectForSource(static_cast<int>(oid), zone == ZoneNames::GRAVE
+                                                                                  ? RuledCastSource::Graveyard
+                                                                                  : RuledCastSource::Exile) != 0;
+}
+
 RuledTargetClickEligibility cardSelection(RuledPlayerActions *actions, CardItem *card)
 {
     using E = RuledTargetClickEligibility;
@@ -144,7 +162,7 @@ RuledTargetClickEligibility cardSelection(RuledPlayerActions *actions, CardItem 
             card->getOwner()->getPlayerInfo()->getId(),
             card->getOwner()->getGame()->getPlayerManager()->getLocalPlayerId());
     }
-    return E::NotTargeting;
+    return specialCastOffered(*state, card) ? E::Legal : E::NotTargeting;
 }
 
 bool relatedCard(const RuledInteractionFocus &focus, const CardItem *card)
@@ -321,6 +339,13 @@ void RuledInteractionUi::paintPlayer(PlayerTarget *player, QPainter *painter, co
         if (focus.active) {
             visual.related = focus.players.contains(player->getOwner()->getPlayerInfo()->getId());
             visual.dimmed = !visual.related && SettingsCache::instance().cardsDisplay().getRuledHoverDimming();
+        } else if (actions) {
+            auto *game = player->getOwner()->getGame();
+            const auto *state = RuledActions::stateFor(game);
+            if (state && !selectionInProgress(actions, *state, player->getOwner())) {
+                visual = selectionVisual(ruledCombatPlayerSelection(*state, game->getPlayerManager()->getLocalPlayerId(),
+                                                                    player->getOwner()->getPlayerInfo()->getId()));
+            }
         }
     }
     QPainterPath shape;

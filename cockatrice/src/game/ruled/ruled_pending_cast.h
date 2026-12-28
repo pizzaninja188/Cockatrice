@@ -1751,17 +1751,17 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
                    ? RuledTargetClickEligibility::Legal
                    : RuledTargetClickEligibility::Illegal;
     }
-    if (state.hasPendingChoiceOfKind(RuledClientState::ChoiceKind::PermanentChoice)) {
-        return kind == RuledTargetCandidateKind::Battlefield &&
-                       state.isPendingChoiceCandidate(RuledClientState::ChoiceKind::PermanentChoice, oid)
-                   ? RuledTargetClickEligibility::Legal
-                   : RuledTargetClickEligibility::Illegal;
-    }
-    if (state.hasPendingChoiceOfKind(RuledClientState::ChoiceKind::AuraPermanent)) {
-        return kind == RuledTargetCandidateKind::Battlefield &&
-                       state.isPendingChoiceCandidate(RuledClientState::ChoiceKind::AuraPermanent, oid)
-                   ? RuledTargetClickEligibility::Legal
-                   : RuledTargetClickEligibility::Illegal;
+    // Untargeted choices answered by clicking a battlefield permanent.
+    for (const auto choice : {RuledClientState::ChoiceKind::PermanentChoice, RuledClientState::ChoiceKind::CopySource,
+                              RuledClientState::ChoiceKind::LegendKeep, RuledClientState::ChoiceKind::AuraPermanent,
+                              RuledClientState::ChoiceKind::CostObjects, RuledClientState::ChoiceKind::Proliferate}) {
+        if (state.hasPendingChoiceOfKind(choice)) {
+            // Proliferate also offers players; every other kind has no player candidates.
+            const bool legal = kind == RuledTargetCandidateKind::Battlefield ? state.isPendingChoiceCandidate(choice, oid)
+                                                                             : kind == RuledTargetCandidateKind::Player &&
+                                                                                   state.isProliferatePlayerCandidate(oid);
+            return legal ? RuledTargetClickEligibility::Legal : RuledTargetClickEligibility::Illegal;
+        }
     }
     if (state.hasPendingChoiceOfKind(RuledClientState::ChoiceKind::AuraPlayer)) {
         return kind == RuledTargetCandidateKind::Player &&

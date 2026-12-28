@@ -22,13 +22,27 @@ ruledCombatSelection(const RuledClientState &state, int localPlayerId, quint32 o
     using Phase = RuledClientState::RuledCombatPhase;
     if (state.currentCombatPhase == Phase::DeclareAttackers && state.currentActivePlayerId == localPlayerId &&
         !state.attackersSubmittedThisStep) {
-        return state.selectableAttackerOids.contains(oid) ? E::Legal : E::Illegal;
+        return state.selectableAttackerOids.contains(oid) || state.isLegalAttackPermanentDefender(oid) ? E::Legal
+                                                                                                       : E::Illegal;
     }
     if (state.currentCombatPhase == Phase::DeclareBlockers && state.currentPriorityPlayerId == localPlayerId &&
         !state.blockersSubmittedThisStep) {
         return !state.legalBlockAttackerOidsByBlocker.value(oid).isEmpty() ? E::Legal : E::Illegal;
     }
     return E::NotTargeting;
+}
+
+/// Players join the combat selection only while an attacker is waiting for its defender.
+[[nodiscard]] inline RuledTargetClickEligibility
+ruledCombatPlayerSelection(const RuledClientState &state, int localPlayerId, int playerId)
+{
+    using E = RuledTargetClickEligibility;
+    if (state.currentCombatPhase != RuledClientState::RuledCombatPhase::DeclareAttackers ||
+        state.currentActivePlayerId != localPlayerId || state.attackersSubmittedThisStep ||
+        !state.isChoosingAttackDefender()) {
+        return E::NotTargeting;
+    }
+    return state.isLegalAttackPlayerDefender(playerId) ? E::Legal : E::Illegal;
 }
 
 [[nodiscard]] inline bool ruledFocusPermanentCurrent(const RuledClientState &state, quint32 oid, quint64 generation)

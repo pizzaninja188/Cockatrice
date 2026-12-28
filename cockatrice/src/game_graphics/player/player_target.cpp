@@ -292,16 +292,6 @@ void PlayerTarget::paint(QPainter *painter, const QStyleOptionGraphicsItem * /*o
         if (GameEventHandler *handler = ruledGame->getGameEventHandler()) {
             RuledClientState *const ruled = handler->ruled();
             const quint32 playerId = static_cast<quint32>(ownerId);
-            if (ruled->isProliferatePlayerCandidate(playerId)) {
-                const qreal inset = border + 2.0;
-                QRectF candidateRect = avatarBoundingRect.adjusted(inset, inset, -inset, -inset);
-                QPen candidatePen(QColor(80, 200, 255));
-                candidatePen.setWidthF(3.0);
-                candidatePen.setJoinStyle(Qt::RoundJoin);
-                painter->setPen(candidatePen);
-                painter->setBrush(Qt::NoBrush);
-                painter->drawRoundedRect(candidateRect, 4.0, 4.0);
-            }
             if (ruled->isProliferatePlayerSelected(playerId)) {
                 const qreal inset = border + 6.0;
                 QRectF selectedRect = avatarBoundingRect.adjusted(inset, inset, -inset, -inset);
